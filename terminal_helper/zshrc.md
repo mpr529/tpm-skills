@@ -25,7 +25,7 @@ Starts the SSH agent and loads your private key(s) from `~/.ssh/`. This is requi
 Sets the terminal for GPG passphrase prompts. If Workiva enforces signed commits, this prevents `git push` from being blocked.
 
 ### 🏢 wk CLI
-Adds the Workiva CLI to your PATH, loads your Workiva profile, and runs `wk login` to refresh your service tokens. These tokens are what allow MCP servers to authenticate with Jira and Monday.com.
+Adds the Workiva CLI to your PATH, loads your Workiva profile, and runs `wk login` to refresh your service tokens. These tokens are what allow MCP servers to authenticate with Jira and Monday.com. If `wk` is not installed yet, this section is skipped at startup so your shell still loads.
 
 > **Note:** If `wk login` is too noisy at startup, you can comment it out and run it manually before starting an MCP session.
 
@@ -34,9 +34,6 @@ Adds `/usr/local/sbin` to your PATH so command-line tools installed via Homebrew
 
 ### 🖊️ Editor Aliases
 Adds short aliases to open your current directory in VS Code (`vs`) or Cursor (`cursor`) from the terminal.
-
-### 🌿 Git Helpers
-Adds a `cleanup` alias to delete merged branches, and a `git_undo` function to soft-reset your last commit.
 
 ### 💻 Git-Aware Prompt
 Customizes your terminal prompt to show your current git branch — **green** when clean, **red** when there are uncommitted changes. Helps you stay oriented without running `git status` constantly.

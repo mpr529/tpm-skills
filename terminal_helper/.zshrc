@@ -33,18 +33,23 @@ fi
 # -----------------------------------------------------------------------------
 # wk CLI — Required for Jira/Confluence & Monday.com MCP authentication
 # Provisions the Workiva service tokens that MCP servers use to connect.
+# This section is a no-op when ~/.wk/profile or ~/.wk/bin/wk is missing (drop-in
+# safe before wk is installed).
 # NOTE: `wk login` is kept here to ensure tokens are fresh at shell startup.
 #       If you find this too noisy, comment it out and run `wk login` manually
 #       before starting your MCP session.
 # -----------------------------------------------------------------------------
 echo "🏢 [wk CLI] Configuring Workiva CLI and logging in..."
-export PATH="$HOME/.wk/bin:$PATH"
-source ~/.wk/profile
-wk login
-if [ $? -eq 0 ]; then
-    echo "✅ [wk CLI] Logged in. Jira & Monday.com MCP tokens are fresh."
+if [[ -f "$HOME/.wk/profile" && -x "$HOME/.wk/bin/wk" ]]; then
+    export PATH="$HOME/.wk/bin:$PATH"
+    source "$HOME/.wk/profile"
+    if wk login; then
+        echo "✅ [wk CLI] Logged in. Jira & Monday.com MCP tokens are fresh."
+    else
+        echo "❌ [wk CLI] Login failed. Jira & Monday.com MCP may not authenticate."
+    fi
 else
-    echo "❌ [wk CLI] Login failed. Jira & Monday.com MCP may not authenticate."
+    echo "⏭️ [wk CLI] Skipped: wk not installed or path incomplete. Jira and Monday.com MCP will not get fresh tokens until wk is set up."
 fi
 
 
@@ -64,18 +69,6 @@ echo "🖊️  [Editors] Loading editor aliases (cursor, finder)..."
 alias cursor='open . -a /Applications/Cursor.app'
 alias finder='open .'
 echo "✅ [Editors] Aliases ready."
-
-
-# -----------------------------------------------------------------------------
-# Git helpers
-# -----------------------------------------------------------------------------
-echo "🌿 [Git] Loading Git helpers and aliases..."
-alias cleanup="git branch --merged master | grep -v '* master' | xargs -n 1 git branch -d"
-
-git_undo() {
-    git reset HEAD~1
-}
-echo "✅ [Git] Git helpers ready."
 
 
 # -----------------------------------------------------------------------------
