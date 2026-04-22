@@ -1,5 +1,5 @@
 # SKILL: TPM Skill Authoring
-**Version:** 1.0
+**Version:** 1.2
 **Category:** Leadership & Standardization
 **PDLC Phases:** All phases
 **Skill tier:** Foundational (meta-skill)
@@ -395,6 +395,7 @@ due to low context-independence.
 
 - `SKILL: RAID Log Management` — the first skill authored using this framework; use as a reference implementation
 - `SKILL: Status Reporting & Program Health` — a primary consumer of outputs from cross-cutting skills; good second skill to author
+- `SKILL: Build a Program Plan` — upstream of status reporting and RAID; defines milestones, Epics, and governance baselines
 - `SKILL: Retrospective Facilitation` — repository retrospectives should use this skill to audit and improve SKILL.md quality over time
 - `SKILL: TPM Playbook Development` — the playbook is the parent document; SKILL.md files are its modular components
 
@@ -404,5 +405,6 @@ due to low context-independence.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.2 | 2026-04-22 | — | Related skills: added Build a Program Plan |
 | 1.1 | 2026-04-22 | — | Added dual-format standard; updated repository structure, file naming, and authoring prompts to require both process reference and agent skill variants with references/ files |
 | 1.0 | 2026-04-20 | — | Initial version |

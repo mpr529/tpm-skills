@@ -14,11 +14,12 @@ This repo also ships each capability as a **human-readable process reference** u
 |-------|----------------------|
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
 | [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log — risks, assumptions, issues, decisions — including mitigation plans and status-report summaries |
+| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan — milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) | Clone **tpm-skills** from GitHub and copy all skill folders into `~/.cursor/skills/` so TPM skills work in every Cursor project |
 
 **Bootstrap:** With this repo open as your Cursor workspace, the sync skill under `.cursor/skills/` is available so you can run *“Sync skills to my user profile”* without hunting for `SKILL.md` elsewhere.
 
-**Process references (human format):** [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md)
+**Process references (human format):** [program_plan_process.md](process-reference/program_plan_process.md) · [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md)
 
 **Authoring standard:** [skill_authoring_skill.md](skill_authoring_skill.md) · Framework views: [tpm_skills_framework.html](tpm_skills_framework.html), [tpm_skill_md_prioritization.html](tpm_skill_md_prioritization.html)
 

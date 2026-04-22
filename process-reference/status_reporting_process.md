@@ -1,8 +1,8 @@
 # SKILL: Status Reporting & Program Health
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `tpm-status-report/SKILL.md`
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-status-report/SKILL.md`
 
-**Version:** 1.0
+**Version:** 1.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -351,3 +351,4 @@ Status reports (oldest first):
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-04-20 | — | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
+| 1.1 | 2026-04-22 | — | Agent skill path in banner; related skill Build a Program Plan now published |

@@ -1,8 +1,8 @@
 # SKILL: RAID Log Management
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `tpm-raid-log/SKILL.md`
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-raid-log/SKILL.md`
 
-**Version:** 1.0
+**Version:** 1.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -225,6 +225,7 @@ Program summary: [paste]
 ## Related skills
 
 - `SKILL: Status Reporting & Program Health` — RAID items feed the status report
+- `SKILL: Build a Program Plan` — planning assumptions, dependencies, and decisions seed the RAID log
 - `SKILL: Risk Identification & Mitigation` — deeper guidance on risk analysis techniques
 - `SKILL: Retrospective Facilitation` — RAID close-out feeds the retro
 - `SKILL: Escalation Management` — criteria and process for escalating P1 items
@@ -236,3 +237,4 @@ Program summary: [paste]
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | 2026-04-20 | — | Initial version |
+| 1.1 | 2026-04-22 | — | Related skills: link to Build a Program Plan; fix agent skill path in banner |
