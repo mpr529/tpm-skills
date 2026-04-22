@@ -14,6 +14,9 @@ This repo also ships each capability as a **human-readable process reference** u
 |-------|----------------------|
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
 | [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log — risks, assumptions, issues, decisions — including mitigation plans and status-report summaries |
+| [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) | Clone **tpm-skills** from GitHub and copy all skill folders into `~/.cursor/skills/` so TPM skills work in every Cursor project |
+
+**Bootstrap:** With this repo open as your Cursor workspace, the sync skill under `.cursor/skills/` is available so you can run *“Sync skills to my user profile”* without hunting for `SKILL.md` elsewhere.
 
 **Process references (human format):** [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md)
 
@@ -25,7 +28,7 @@ This repo also ships each capability as a **human-readable process reference** u
 
 The core idea is the same regardless of which AI tool you use: **paste the skill content into the conversation or set it up as a persistent instruction.** The skill tells the AI how TPM work is done at Workiva so you don't have to explain it every time.
 
-For the full process doc (prompts, narrative context), open the matching file under `process-reference/`. For agent execution in Cursor or Claude Code, use the `SKILL.md` under `agent-skills/<skill-name>/`.
+For the full process doc (prompts, narrative context), open the matching file under `process-reference/`. For agent execution in Cursor or Claude Code, use the `SKILL.md` under `agent-skills/<skill-name>/` (or `.cursor/skills/sync-skills-to-user/SKILL.md` for the install/sync helper).
 
 ---
 
@@ -49,7 +52,7 @@ Cursor will pull the latest from GitHub and update your local copies automatical
 
 **Using skills day-to-day:**
 
-Once synced, ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly, for example: `@agent-skills/tpm-status-report/SKILL.md` or `@agent-skills/tpm-raid-log/SKILL.md` (use the path Cursor shows for the synced skill if it differs).
+Once synced, ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly, for example: `@agent-skills/tpm-status-report/SKILL.md` or `@agent-skills/tpm-raid-log/SKILL.md`. While working inside this repo before sync, you can use `@.cursor/skills/sync-skills-to-user/SKILL.md` (after sync, use the path Cursor shows under `~/.cursor/skills/` if it differs).
 
 ---
 
