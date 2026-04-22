@@ -1,1 +1,84 @@
-# tpm-skills
+# Workiva TPM Skills
+
+A shared library of AI-ready skill files for Workiva **technical program managers (TPMs)** and the PMO.
+
+Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work — drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Google Gemini**, **ChatGPT**, **Cursor**, and **Claude Code**.
+
+This repo also ships each capability as a **human-readable process reference** under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
+
+---
+
+## What's in here
+
+| Skill | What it helps you do |
+|-------|----------------------|
+| [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
+| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log — risks, assumptions, issues, decisions — including mitigation plans and status-report summaries |
+
+**Process references (human format):** [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md)
+
+**Authoring standard:** [skill_authoring_skill.md](skill_authoring_skill.md) · Framework views: [tpm_skills_framework.html](tpm_skills_framework.html), [tpm_skill_md_prioritization.html](tpm_skill_md_prioritization.html)
+
+---
+
+## How to use
+
+The core idea is the same regardless of which AI tool you use: **paste the skill content into the conversation or set it up as a persistent instruction.** The skill tells the AI how TPM work is done at Workiva so you don't have to explain it every time.
+
+For the full process doc (prompts, narrative context), open the matching file under `process-reference/`. For agent execution in Cursor or Claude Code, use the `SKILL.md` under `agent-skills/<skill-name>/`.
+
+---
+
+### Cursor *(available to some)*
+
+**First-time setup (takes ~1 minute):**
+
+1. Open **this repo** in Cursor (clone it if you haven't already).
+2. In the chat, type: *"Sync skills to my user profile"*
+3. Cursor will copy the Workiva TPM skills into your personal Cursor folder.
+
+**That's it.** From then on the skills are available in **every project** you open in Cursor — you don't need this repo open anymore.
+
+**Updating skills:**
+
+When new skills are added or existing ones are updated, open any project in Cursor and type:
+
+> *"Sync skills to my user profile"*
+
+Cursor will pull the latest from GitHub and update your local copies automatically.
+
+**Using skills day-to-day:**
+
+Once synced, ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly, for example: `@agent-skills/tpm-status-report/SKILL.md` or `@agent-skills/tpm-raid-log/SKILL.md` (use the path Cursor shows for the synced skill if it differs).
+
+---
+
+### Claude Code *(available to a few)*
+
+1. Open this repo as your project in Claude Code.
+2. Claude will use the relevant skill automatically based on what you're working on.
+3. Or reference explicitly: *"Using the tpm-status-report skill, draft this week's program health section"* or *"Using the tpm-raid-log skill, triage these RAID entries."*
+
+---
+
+## Skill format
+
+**Agent skill** (`agent-skills/<skill-name>/SKILL.md`):
+
+- **YAML frontmatter** — skill name, description, and trigger phrases so the agent can auto-select the skill
+- **Task detection** — which workflow to run from the user's intent
+- **Key definitions & quality rules** — non-negotiables for TPM outputs
+- **Task instructions** — imperative steps the agent follows
+- **Reference material** — pointer to detailed schemas, criteria tables, tooling mappings, and failure modes in `references/`
+
+**Process reference** (`process-reference/*.md`):
+
+- Full context for humans: purpose, templates, prompts, and operational detail aligned with the same capability
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
+
+This is a shared asset. The goal is a library that reflects how Workiva's TPMs run programs — not generic program-management advice.
