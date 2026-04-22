@@ -1,0 +1,162 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); color: var(--color-text-primary); }
+.wrap { padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--color-border-primary); font-size: 13px; cursor: pointer; background: var(--color-background-secondary); color: var(--color-text-secondary); transition: all .15s; }
+.tab.active, .tab:hover { background: var(--color-text-primary); color: var(--color-background-primary); border-color: transparent; }
+.section-label { font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--color-text-tertiary); margin: 18px 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.card { border-radius: var(--border-radius-lg); border: 1px solid var(--color-border-tertiary); padding: 14px 16px; background: var(--color-background-secondary); }
+.card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.card-title { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.card-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+.phase-pill { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 10px; margin-top: 8px; background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); color: var(--color-text-tertiary); }
+.count { font-size: 12px; color: var(--color-text-tertiary); margin-left: auto; }
+</style>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+<script>
+const COLORS = {
+  purple: '#7F77DD',
+  teal: '#1D9E75',
+  coral: '#D85A30',
+  amber: '#BA7517',
+  blue: '#378ADD',
+  pink: '#D4537E',
+  green: '#639922',
+  gray: '#888780'
+};
+
+const data = {
+  "All": null,
+  "Cross-cutting": {
+    color: 'gray',
+    skills: [
+      { name: "Stakeholder communication", desc: "Translate technical complexity into business impact for executives, PMs, and engineering leads. Adapt message by audience.", phases: ["All phases"] },
+      { name: "Risk identification & mitigation", desc: "Surface, document, and drive resolution of risks before they become issues. Maintain a live risk register.", phases: ["All phases"] },
+      { name: "Dependency management", desc: "Map cross-team and cross-service dependencies. Own the critical path and proactively resolve blockers.", phases: ["All phases"] },
+      { name: "Status reporting & program health", desc: "Produce accurate, concise program status updates (RAG). Drive accountability without micromanaging.", phases: ["All phases"] },
+      { name: "Meeting facilitation", desc: "Run efficient syncs — pre-read, agenda, decisions captured, action items assigned with due dates.", phases: ["All phases"] },
+      { name: "RAID log management", desc: "Maintain a living record of Risks, Assumptions, Issues, and Decisions across the full lifecycle.", phases: ["All phases"] },
+      { name: "Escalation management", desc: "Know when and how to escalate. Frame problems clearly, bring a proposed resolution, drive to closure.", phases: ["All phases"] },
+      { name: "Tooling & process standardization", desc: "Define and enforce consistent use of project tracking, wiki, and SDLC tooling across the portfolio.", phases: ["All phases"] },
+    ]
+  },
+  "Discovery & Planning": {
+    color: 'purple',
+    skills: [
+      { name: "Build a program plan", desc: "Define scope, milestones, resource assignments, and critical path. Decompose epics into a delivery schedule.", phases: ["Discovery", "Planning"] },
+      { name: "Requirements intake & scoping", desc: "Partner with Product to distill business goals into traceable, delivery-ready requirements. Flag scope ambiguity early.", phases: ["Discovery"] },
+      { name: "Capacity & resource planning", desc: "Map engineering capacity against demand. Flag over-allocation and negotiate trade-offs with leadership.", phases: ["Planning"] },
+      { name: "OKR & success metric alignment", desc: "Ensure the program ties to measurable outcomes. Define what 'done' and 'successful' mean up front.", phases: ["Discovery", "Planning"] },
+      { name: "Roadmap facilitation", desc: "Drive quarterly or PI planning. Align product, engineering, and design around a coherent delivery sequence.", phases: ["Planning"] },
+      { name: "Make-buy-partner analysis", desc: "Support build vs. buy decisions by structuring tradeoffs across cost, time, and capability.", phases: ["Discovery"] },
+    ]
+  },
+  "Design & Architecture": {
+    color: 'blue',
+    skills: [
+      { name: "Technical feasibility review", desc: "Partner with architects to validate that proposed designs can be delivered within scope, time, and cost constraints.", phases: ["Design"] },
+      { name: "Design review facilitation", desc: "Organize and track design reviews (PRDs, TDDs, ADRs). Ensure decisions are documented and communicated.", phases: ["Design"] },
+      { name: "API & integration mapping", desc: "Surface integration points between services and teams early. Track contract dependencies and version risks.", phases: ["Design"] },
+      { name: "Prototyping & spike coordination", desc: "Manage time-boxed discovery work. Capture outputs and connect findings to go/no-go decisions.", phases: ["Design"] },
+    ]
+  },
+  "Development & Execution": {
+    color: 'teal',
+    skills: [
+      { name: "Sprint & iteration tracking", desc: "Monitor velocity, flag burndown anomalies, and surface impediments before they affect committed dates.", phases: ["Development"] },
+      { name: "Scope change management", desc: "Triage change requests against scope, schedule, and budget impact. Own the change control process.", phases: ["Development"] },
+      { name: "Cross-team coordination", desc: "Run multi-team syncs. Own shared milestones and ensure handoffs between teams happen cleanly.", phases: ["Development"] },
+      { name: "Technical debt tracking", desc: "Maintain visibility into tech debt decisions made during delivery. Advocate for paydown investment.", phases: ["Development"] },
+      { name: "Vendor & third-party management", desc: "Track SLA commitments from external partners. Escalate delays and manage contractual dependencies.", phases: ["Development"] },
+      { name: "Feature flag & rollout strategy", desc: "Coordinate staged release plans including kill-switch design, gradual rollout gates, and rollback plans.", phases: ["Development", "Release"] },
+    ]
+  },
+  "Quality & Testing": {
+    color: 'amber',
+    skills: [
+      { name: "QA strategy coordination", desc: "Ensure test plans exist, are resourced, and align with exit criteria. Track bug triage and resolution SLAs.", phases: ["Testing"] },
+      { name: "Definition of done (DoD) governance", desc: "Define and enforce DoD across teams. Prevent premature sign-off on incomplete features.", phases: ["Testing"] },
+      { name: "Performance & load test planning", desc: "Coordinate non-functional testing (load, latency, chaos). Ensure results feed go/no-go criteria.", phases: ["Testing"] },
+      { name: "UAT facilitation", desc: "Organize user acceptance testing with internal or external stakeholders. Capture and triage feedback.", phases: ["Testing"] },
+      { name: "Security & compliance review tracking", desc: "Ensure security reviews, pen tests, and compliance checkpoints are scheduled and completed on time.", phases: ["Testing", "Release"] },
+    ]
+  },
+  "Release & Launch": {
+    color: 'coral',
+    skills: [
+      { name: "Launch readiness review", desc: "Run a structured readiness checklist across engineering, ops, support, marketing, and legal before GA.", phases: ["Release"] },
+      { name: "Go-live runbook ownership", desc: "Author and rehearse the deployment runbook. Assign owners to each step and define rollback triggers.", phases: ["Release"] },
+      { name: "Incident bridge coordination", desc: "Lead war room response during launch incidents. Maintain comms cadence, capture timeline, drive resolution.", phases: ["Release"] },
+      { name: "Release communication plan", desc: "Align internal stakeholders and external comms (release notes, docs, support) ahead of launch.", phases: ["Release"] },
+    ]
+  },
+  "Post-Launch & Operations": {
+    color: 'green',
+    skills: [
+      { name: "Post-launch monitoring coordination", desc: "Define SLO/SLA targets with engineering. Track leading indicators of feature health post-release.", phases: ["Post-launch"] },
+      { name: "Retrospective facilitation", desc: "Run blameless retros. Synthesize findings into actionable process improvements.", phases: ["Post-launch"] },
+      { name: "OKR outcome measurement", desc: "Close the loop on success metrics defined at program outset. Report actuals vs. targets to leadership.", phases: ["Post-launch"] },
+      { name: "Lessons learned & knowledge capture", desc: "Document program learnings in a reusable format. Feed insights back into the planning playbook.", phases: ["Post-launch"] },
+    ]
+  },
+  "Leadership & Influence": {
+    color: 'pink',
+    skills: [
+      { name: "Influence without authority", desc: "Drive alignment and accountability across teams where you hold no formal reporting relationship.", phases: ["All phases"] },
+      { name: "Executive storytelling", desc: "Distill program complexity into crisp narratives for senior leaders. Lead with impact, not status.", phases: ["All phases"] },
+      { name: "Negotiation & trade-off facilitation", desc: "Structure and facilitate hard decisions — scope cuts, timeline slips, resource conflicts — and document outcomes.", phases: ["All phases"] },
+      { name: "TPM playbook development", desc: "Build reusable templates, checklists, and standards that raise the floor across the TPM org.", phases: ["All phases"] },
+      { name: "Mentoring & onboarding TPMs", desc: "Support junior TPMs through shadowing, coaching, and structured onboarding to program tools and norms.", phases: ["All phases"] },
+    ]
+  }
+};
+
+const tabs = document.getElementById('tabs');
+const content = document.getElementById('content');
+let active = 'All';
+
+function render(cat) {
+  content.innerHTML = '';
+  const cats = cat === 'All' ? Object.keys(data).filter(k => k !== 'All') : [cat];
+  cats.forEach(c => {
+    const info = data[c];
+    if (!info) return;
+    const label = document.createElement('div');
+    label.className = 'section-label';
+    label.textContent = c + ' — ' + info.skills.length + ' skills';
+    content.appendChild(label);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    info.skills.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<div class="card-head"><div class="dot" style="background:${COLORS[info.color]}"></div><div class="card-title">${s.name}</div></div><div class="card-desc">${s.desc}</div>${s.phases.map(p => `<span class="phase-pill">${p}</span>`).join(' ')}`;
+      grid.appendChild(card);
+    });
+    content.appendChild(grid);
+  });
+}
+
+Object.keys(data).forEach(k => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (k === active ? ' active' : '');
+  const count = k === 'All' ? Object.values(data).filter(v=>v).reduce((a,b)=>a+b.skills.length,0) : (data[k]?.skills.length ?? '');
+  btn.textContent = k + (count ? ` (${count})` : '');
+  btn.onclick = () => {
+    active = k;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    render(k);
+  };
+  tabs.appendChild(btn);
+});
+
+render('All');
+</script>
