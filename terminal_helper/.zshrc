@@ -43,6 +43,7 @@ echo "🏢 [wk CLI] Configuring Workiva CLI and logging in..."
 if [[ -f "$HOME/.wk/profile" && -x "$HOME/.wk/bin/wk" ]]; then
     export PATH="$HOME/.wk/bin:$PATH"
     source "$HOME/.wk/profile"
+    wk plugin update
     if wk login; then
         echo "✅ [wk CLI] Logged in. Jira & Monday.com MCP tokens are fresh."
     else
