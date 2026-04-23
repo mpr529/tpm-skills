@@ -1,0 +1,162 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.wrap { padding: 1rem 0; font-family: var(--font-sans); color: var(--color-text-primary); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; font-size: 12px; color: var(--color-text-secondary); align-items: center; }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--color-border-primary); font-size: 12px; cursor: pointer; background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.filter.on { background: var(--color-text-primary); color: var(--color-background-primary); border-color: transparent; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--color-border-tertiary); }
+td { padding: 10px 10px; border-bottom: 1px solid var(--color-border-tertiary); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--color-background-secondary); }
+.skill-name { font-weight: 500; font-size: 13px; line-height: 1.3; }
+.skill-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+.badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 10px; }
+.tier-1 { background: #E1F5EE; color: #0F6E56; }
+.tier-2 { background: #EEEDFE; color: #3C3489; }
+.tier-3 { background: #F1EFE8; color: #444441; }
+@media (prefers-color-scheme: dark) {
+  .tier-1 { background: #085041; color: #9FE1CB; }
+  .tier-2 { background: #3C3489; color: #CECBF6; }
+  .tier-3 { background: #444441; color: #D3D1C7; }
+}
+.dots { display: flex; gap: 3px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-secondary); }
+.dot.filled { background: var(--color-text-primary); }
+.cat-pill { font-size: 10px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--color-border-tertiary); color: var(--color-text-tertiary); }
+.output-tag { font-size: 10px; color: var(--color-text-secondary); background: var(--color-background-primary); border: 1px solid var(--color-border-tertiary); border-radius: 6px; padding: 1px 6px; display: inline-block; margin-top: 3px; }
+.sort-btn { cursor: pointer; user-select: none; }
+.sort-btn:hover { color: var(--color-text-primary); }
+</style>
+<div class="wrap">
+  <div class="filters" id="filters">
+    <button class="filter on" data-tier="all">All tiers</button>
+    <button class="filter" data-tier="1">Tier 1 — Build first</button>
+    <button class="filter" data-tier="2">Tier 2 — Build next</button>
+    <button class="filter" data-tier="3">Lower priority</button>
+  </div>
+  <div class="legend">
+    <span style="font-size:12px;color:var(--color-text-tertiary)">Score dimensions:</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--color-text-primary)"></span> Repeatability</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--color-text-primary)"></span> Structured output</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--color-text-primary)"></span> Knowledge-intensity</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--color-text-primary)"></span> Context-independence</span>
+  </div>
+  <table id="tbl">
+    <thead>
+      <tr>
+        <th class="sort-btn" data-col="skill">Skill</th>
+        <th>Category</th>
+        <th class="sort-btn" data-col="score">AI-boost score ▾</th>
+        <th>Primary output</th>
+        <th>Tier</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+<script>
+const skills = [
+  { skill:"Build a program plan", cat:"Discovery & Planning", rep:5, struct:5, know:4, ctx:4, output:"Milestone plan + RACI draft", tier:1 },
+  { skill:"Risk identification & mitigation", cat:"Cross-cutting", rep:5, struct:5, know:5, ctx:3, output:"Risk register + mitigations", tier:1 },
+  { skill:"Launch readiness review", cat:"Release & Launch", rep:5, struct:5, know:5, ctx:3, output:"Readiness checklist + gap report", tier:1 },
+  { skill:"OKR & success metric alignment", cat:"Discovery & Planning", rep:4, struct:5, know:4, ctx:3, output:"Metrics framework draft", tier:1 },
+  { skill:"Go-live runbook ownership", cat:"Release & Launch", rep:5, struct:5, know:4, ctx:3, output:"Runbook template + owner matrix", tier:1 },
+  { skill:"Status reporting & program health", cat:"Cross-cutting", rep:5, struct:5, know:3, ctx:4, output:"Status report draft (RAG)", tier:1 },
+  { skill:"RAID log management", cat:"Cross-cutting", rep:5, struct:5, know:3, ctx:4, output:"Populated RAID log", tier:1 },
+  { skill:"QA strategy coordination", cat:"Quality & Testing", rep:4, struct:5, know:4, ctx:3, output:"Test strategy outline", tier:1 },
+  { skill:"Retrospective facilitation", cat:"Post-Launch & Ops", rep:5, struct:4, know:4, ctx:3, output:"Retro agenda + findings summary", tier:1 },
+  { skill:"Requirements intake & scoping", cat:"Discovery & Planning", rep:4, struct:5, know:4, ctx:3, output:"Scoping doc + assumption log", tier:1 },
+  { skill:"Definition of done governance", cat:"Quality & Testing", rep:5, struct:5, know:3, ctx:4, output:"DoD checklist per tier", tier:1 },
+  { skill:"Roadmap facilitation", cat:"Discovery & Planning", rep:4, struct:4, know:4, ctx:3, output:"PI/quarterly planning template", tier:2 },
+  { skill:"Design review facilitation", cat:"Design & Architecture", rep:4, struct:4, know:4, ctx:3, output:"Review template + decision log", tier:2 },
+  { skill:"Release communication plan", cat:"Release & Launch", rep:4, struct:5, know:3, ctx:3, output:"Comms plan + stakeholder matrix", tier:2 },
+  { skill:"OKR outcome measurement", cat:"Post-Launch & Ops", rep:4, struct:4, know:3, ctx:3, output:"Outcomes report template", tier:2 },
+  { skill:"Scope change management", cat:"Development", rep:4, struct:5, know:3, ctx:3, output:"Change request template + impact analysis", tier:2 },
+  { skill:"Lessons learned & knowledge capture", cat:"Post-Launch & Ops", rep:4, struct:4, know:4, ctx:3, output:"Lessons doc + playbook delta", tier:2 },
+  { skill:"Performance & load test planning", cat:"Quality & Testing", rep:3, struct:4, know:5, ctx:2, output:"NFR test plan outline", tier:2 },
+  { skill:"Technical feasibility review", cat:"Design & Architecture", rep:3, struct:4, know:5, ctx:2, output:"Feasibility assessment template", tier:2 },
+  { skill:"Feature flag & rollout strategy", cat:"Development", rep:4, struct:5, know:4, ctx:2, output:"Rollout plan + kill-switch criteria", tier:2 },
+  { skill:"TPM playbook development", cat:"Leadership", rep:3, struct:5, know:4, ctx:4, output:"Playbook structure + section drafts", tier:2 },
+  { skill:"Meeting facilitation", cat:"Cross-cutting", rep:4, struct:3, know:2, ctx:4, output:"Agenda template + notes structure", tier:3 },
+  { skill:"Post-launch monitoring coordination", cat:"Post-Launch & Ops", rep:3, struct:3, know:3, ctx:2, output:"SLO tracker template", tier:3 },
+  { skill:"API & integration mapping", cat:"Design & Architecture", rep:3, struct:4, know:3, ctx:2, output:"Dependency matrix template", tier:3 },
+  { skill:"Capacity & resource planning", cat:"Discovery & Planning", rep:3, struct:3, know:3, ctx:2, output:"Capacity model template", tier:3 },
+  { skill:"Security & compliance review tracking", cat:"Quality & Testing", rep:3, struct:4, know:3, ctx:2, output:"Compliance tracker template", tier:3 },
+  { skill:"UAT facilitation", cat:"Quality & Testing", rep:3, struct:3, know:3, ctx:2, output:"UAT plan + feedback log", tier:3 },
+  { skill:"Stakeholder communication", cat:"Cross-cutting", rep:3, struct:2, know:3, ctx:2, output:"Comms template library", tier:3 },
+  { skill:"Executive storytelling", cat:"Leadership", rep:2, struct:3, know:4, ctx:2, output:"Narrative framework", tier:3 },
+  { skill:"Dependency management", cat:"Cross-cutting", rep:3, struct:3, know:2, ctx:2, output:"Dependency tracker template", tier:3 },
+  { skill:"Escalation management", cat:"Cross-cutting", rep:2, struct:3, know:3, ctx:1, output:"Escalation brief template", tier:3 },
+  { skill:"Influence without authority", cat:"Leadership", rep:1, struct:1, know:3, ctx:1, output:"Situation framing guide", tier:3 },
+  { skill:"Negotiation & trade-off facilitation", cat:"Leadership", rep:1, struct:2, know:3, ctx:1, output:"Trade-off doc template", tier:3 },
+];
+
+skills.forEach(s => { s.score = s.rep + s.struct + s.know + s.ctx; });
+skills.sort((a,b) => b.score - a.score);
+
+let filterTier = 'all';
+let sortCol = 'score';
+let sortDir = -1;
+
+function dots(n, max=5) {
+  return Array.from({length:max}, (_,i) => `<div class="dot${i<n?' filled':''}"></div>`).join('');
+}
+
+function render() {
+  let rows = [...skills];
+  if (filterTier !== 'all') rows = rows.filter(s => s.tier == filterTier);
+  rows.sort((a,b) => {
+    if (sortCol === 'score') return sortDir * (b.score - a.score);
+    if (sortCol === 'skill') return sortDir * a.skill.localeCompare(b.skill);
+    return 0;
+  });
+
+  document.getElementById('tbody').innerHTML = rows.map(s => {
+    const tierLabel = s.tier === 1 ? `<span class="badge tier-1">Tier 1 — Build first</span>` :
+                      s.tier === 2 ? `<span class="badge tier-2">Tier 2 — Build next</span>` :
+                                     `<span class="badge tier-3">Lower priority</span>`;
+    return `<tr>
+      <td><div class="skill-name">${s.skill}</div></td>
+      <td><span class="cat-pill">${s.cat}</span></td>
+      <td>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div style="font-size:11px;color:var(--color-text-tertiary)">Repeatability</div>
+          <div class="dots">${dots(s.rep)}</div>
+          <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">Structured output</div>
+          <div class="dots">${dots(s.struct)}</div>
+          <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">Knowledge-intensity</div>
+          <div class="dots">${dots(s.know)}</div>
+          <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">Context-independence</div>
+          <div class="dots">${dots(s.ctx)}</div>
+        </div>
+      </td>
+      <td><span class="output-tag">${s.output}</span></td>
+      <td>${tierLabel}</td>
+    </tr>`;
+  }).join('');
+}
+
+document.querySelectorAll('.filter').forEach(btn => {
+  btn.onclick = () => {
+    filterTier = btn.dataset.tier;
+    document.querySelectorAll('.filter').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    render();
+  };
+});
+
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.onclick = () => {
+    if (sortCol === btn.dataset.col) sortDir *= -1;
+    else { sortCol = btn.dataset.col; sortDir = 1; }
+    render();
+  };
+});
+
+render();
+</script>
