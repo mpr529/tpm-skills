@@ -35,25 +35,61 @@ For the full process doc (prompts, narrative context), open the matching file un
 
 ### Cursor *(available to some)*
 
-**First-time setup (takes ~1 minute):**
+New users: follow the steps below once to copy every skill from **tpm-skills** into your **user** skills folder (`~/.cursor/skills/` on macOS/Linux). After that, skills work in **any** Cursor project; you do not need this repo open for day-to-day work.
 
-1. Open **this repo** in Cursor (clone it if you haven't already).
-2. In the chat, type: *"Sync skills to my user profile"*
-3. Cursor will copy the Workiva TPM skills into your personal Cursor folder.
+#### Prerequisites
 
-**That's it.** From then on the skills are available in **every project** you open in Cursor — you don't need this repo open anymore.
+- **Git** and access to clone **`Workiva/tpm-skills`** (private repo — use org SSO / credentials as required).
+- **SSH to GitHub** configured for `git@github.com` (the sync skill clones over SSH). Use HTTPS for your initial clone if your org prefers it; the agent still uses SSH when running the sync from the skill definition.
+- **Cursor** with **Agent Skills** enabled (same setup your team uses when syncing skills to your profile).
 
-**Updating skills:**
+#### 1. Clone this repository
 
-When new skills are added or existing ones are updated, open any project in Cursor and type:
+```bash
+git clone git@github.com:Workiva/tpm-skills.git
+cd tpm-skills
+```
 
-> *"Sync skills to my user profile"*
+#### 2. Open the repo in Cursor
 
-Cursor will pull the latest from GitHub and update your local copies automatically.
+Open the **`tpm-skills`** folder as the workspace (**File → Open Folder…**, or `cursor .` from that directory).
 
-**Using skills day-to-day:**
+The bootstrap skill lives at [`.cursor/skills/sync-skills-to-user/SKILL.md`](.cursor/skills/sync-skills-to-user/SKILL.md), so Cursor can load it when this repository is the project root.
 
-Once synced, ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly, for example: `@agent-skills/tpm-status-report/SKILL.md` or `@agent-skills/tpm-raid-log/SKILL.md`. While working inside this repo before sync, you can use `@.cursor/skills/sync-skills-to-user/SKILL.md` (after sync, use the path Cursor shows under `~/.cursor/skills/` if it differs).
+#### 3. Run sync (first time)
+
+In **Chat**, either:
+
+- Ask in plain language, e.g. *“Sync skills to my user profile”* or *“Install Workiva TPM skills into Cursor”*, **or**
+- Reference the bootstrap skill explicitly, e.g. `@.cursor/skills/sync-skills-to-user/SKILL.md`, and ask it to run the sync.
+
+The agent should clone **`Workiva/tpm-skills`** (shallow clone to a temp directory), then copy each skill folder that contains a **`SKILL.md`** into **`~/.cursor/skills/`** — including packages under **`agent-skills/`** and **`sync-skills-to-user`** under **`.cursor/skills/`**.
+
+#### 4. Confirm it worked
+
+In a terminal:
+
+```bash
+ls ~/.cursor/skills
+```
+
+You should see directories such as **`tpm-status-report`**, **`tpm-raid-log`**, **`tpm-program-plan`**, and **`sync-skills-to-user`**, each with a **`SKILL.md`**.
+
+#### 5. Use skills in any project
+
+Open **another** repository (or stay in **tpm-skills**). Ask normally — Cursor can match skills from their descriptions and triggers (e.g. *“Draft this week’s status report”*, *“Triage the RAID log”*, *“Build a program plan from this brief”*).
+
+To target a skill directly, use **`@`** with the path Cursor shows for the synced skill under **`~/.cursor/skills`** (for example `@tpm-status-report/SKILL.md` if that is how your client lists user skills).
+
+#### 6. Update skills after the repo changes
+
+From **any** project, run sync again, e.g. *“Sync skills to my user profile.”* That re-clones **`Workiva/tpm-skills`** and refreshes the matching folders under **`~/.cursor/skills/`**.
+
+#### Troubleshooting
+
+- **Clone / permission errors:** Check VPN, GitHub access, and SSH (`ssh -T git@github.com`).
+- **Skill does not activate:** Use **`@…/SKILL.md`** on the copy under **`~/.cursor/skills`**, or confirm your Cursor settings allow **user** skills.
+- **Org-specific Cursor policy:** Internal docs may override paths or toggles — align with your team if anything above differs.
 
 ---
 
@@ -86,19 +122,3 @@ Once synced, ask your question — Cursor will pick the right skill automaticall
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
 
 This is a shared asset. The goal is a library that reflects how Workiva's TPMs run programs — not generic program-management advice.
-
----
-
-### Utilization of the Infrastructure Provisioning System (IPS) is recommended.
-
-Management of AWS resources and Helm charts for Kubernetes resources should be done with [workiva.yml](https://github.com/Workiva/wk/blob/master/docs/workiva-yml.md) if possible.
-
-IPS documentation can be found here: https://wiki.atl.workiva.net/pages/viewpage.action?pageId=176753272
-
-### 🚀 Start with the TypeScript Golden Path
-
-If you're building a new TypeScript microfrontend, deliver faster using our
-[Golden Path templates](https://frontend.workiva.dev/topics/typescript/golden-paths/delivering-a-new-microfrontend/1-introduction.html)
- — a preconfigured, supported starting point with testing, logging, feature flags, and more wired in.
-
-Questions? Drop into [#support-frontend-dx](https://slack.com/app_redirect?channel=support-frontend-dx) on Slack!
