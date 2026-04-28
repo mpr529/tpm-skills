@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-program-plan/SKILL.md`
 
-**Version:** 1.1
+**Version:** 1.2
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -21,10 +21,40 @@ This skill defines how TPMs produce and maintain a program plan in a SaaS delive
 ## When to use this skill
 
 - At **program kickoff**, after a charter or executive brief exists but before engineering execution is fully committed
+- When the program has an approved or **`In Development` Workiva Product Brief** — use prompt template 7 to derive the plan structure directly from the Brief's sections
 - When **re-baselining** after a major scope or timeline change
 - When **onboarding** a new TPM or lead who needs a single source of truth for the program
 - Before standing up **JIRA Initiative structure** and **Monday.com** program boards (plan first, tooling second)
 - When the status report skill is invoked but **milestones or Epic mapping are missing or inconsistent**
+
+---
+
+## Upstream artifact: Workiva Product Brief
+
+When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)** (`product-brief-workiva`) has been written for the program, it is the **preferred upstream input** for the program plan. It provides PM-reviewed, structured inputs for scope, outcomes, workstream candidates, and launch strategy — and reduces rework caused by the TPM and PM deriving scope independently.
+
+**Handoff rule:** Baseline the program plan when the Product Brief reaches **`In Development`** status (Document Status field) or when the Product Owner and Engineering Leader approvals are signed in the Brief's Approvers section — whichever comes first. Do not baseline against an `Early Draft` or `Seeking Feedback` brief; scope and KPRs may still change.
+
+### What the Brief provides and where it maps
+
+| Product Brief section | Maps to program plan | What to extract |
+|---|---|---|
+| Header: **Project Name**, **Product Owner** | §1 Document control; §4 Stakeholder map | Align Initiative title to Project Name; Product Owner is Accountable for scope decisions in RACI |
+| **Section 1: Goal** | §2 Mission / target outcomes | Use verbatim or lightly adapted as the mission statement; do not invent a separate north star |
+| **Section 3: Measuring Success** — Objective + GSM | §2 Target outcomes | Pull the primary GSM metric and target range as verifiable outcomes; these become RAG anchors in status reporting |
+| **Section 4: User Stories** — In scope / Out of scope / Future | §3 Scope | Copy in-scope stories as capabilities; copy out-of-scope items verbatim as exclusions; Future → Deferred / future phase |
+| **Section 5: KPRs** — functional area headings | §5 Workstreams & Epic mapping | Use functional groupings (not individual KPR bullets) as workstream candidates; name Epics as outcomes, not tasks |
+| **Section 6: Launch Plan** — stage table (EAP, Beta, LA, GA) | §6 Milestone plan | Map each customer-facing stage to one or more M-IDs; add internal delivery gates the Brief does not list (feature complete, QA entry, security review) |
+| **Section 10–11: Approvers / Project Team** | §4 RACI + §8 Resourcing | Align names; TPM extends with engineering-only roles as needed |
+| **Section 9: Resource Links** | §9 Tooling & sources of truth | Link Opportunity Proposal, Productboard, Figma, Amplitude tracking plan |
+| **Section 8: Decision Log** | §12 Revision history + RAID D-* seed | Reference Brief decisions rather than re-arguing them; import as D-* RAID entries |
+
+### What stays in the Brief — do not duplicate
+
+- Full JTBD problem statement and solution summary — quote one sentence in the mission, then link
+- Complete GSM tables, KPR bullets, and instrumentation tracking plan — link to the Brief
+- AI Use & Quality, LLM evaluation, observability requirements — surface as **milestones or planning risks** only (e.g. "Eval framework complete," "Observability dashboard live")
+- FAQ answers — use only if an answer resolves a scope boundary; reflect that boundary in §3
 
 ---
 
@@ -314,6 +344,47 @@ Program plan:
 [paste]
 ```
 
+### 7. Draft a program plan from a Workiva Product Brief
+
+**When:** A Workiva Product Brief exists at `In Development` status or with signed Product Owner + Engineering Leader approvals. This is the preferred starting point over an unstructured charter.
+
+**Prompt template:**
+```
+You are a technical program manager drafting a program plan from a Workiva Product Brief. The Product Brief is the source of truth for product scope and intent — do not contradict its in-scope / out-of-scope / future boundaries or the primary GSM metric.
+
+Produce a complete program plan using the extraction rules below:
+
+Extraction rules:
+- §2 Mission: use the Brief Goal (Section 1) verbatim or lightly adapted; do not invent a second north star
+- §2 Target outcomes: pull the GSM Objective, primary metric, and target range as verifiable outcomes
+- §3 Scope — In scope: extract from Brief Section 4 User Stories in-scope list or Section 5 KPR functional areas
+- §3 Scope — Out of scope: copy Brief Section 4 "Out of scope / Future" items verbatim as exclusions
+- §5 Workstreams: derive from Brief Section 5 KPR functional area headings, not individual bullets; name Epics as outcomes
+- §6 Milestones: map each Brief Section 6 customer-facing stage (EAP, Beta, LA, GA) to one or more M-IDs; add internal delivery gates (feature complete, QA entry, security review, instrumentation sign-off) the Brief does not list; see launch layering rules in the references file
+- §4 RACI: seed from Brief Approvers (Section 10) and Project Team (Section 11); TPM extends with engineering roles
+- §9 Tooling: populate from Brief Section 9 Resource Links (Opportunity Proposal, Figma, tracking plan, etc.)
+- §11 Assumptions / risks: check Brief AI Use & Quality and observability requirements for planning risks
+
+Output all program plan sections in order. Apply M-ID and Monday.com CSV rules as in standard template 1.
+
+Product Brief inputs:
+Goal (Section 1): [paste]
+GSM Objective + primary metric + target range (Section 3): [paste]
+User Stories — in scope / out of scope (Section 4): [paste]
+KPR functional area headings (Section 5): [paste]
+Launch Plan stages and deviations (Section 6): [paste]
+Approvers (Section 10): [paste]
+Project Team (Section 11): [paste]
+Resource Links (Section 9): [paste]
+
+Additional inputs:
+Program name: [name]
+Target completion or launch window: [date or quarter]
+Known teams involved: [list]
+Known constraints (compliance, fixed date, tech stack): [list]
+Existing JIRA Initiative key (if any): [key or none]
+```
+
 ### 6. Extract RAID seed entries from the plan
 
 **When:** Baseline is approved; populate or update the RAID log.
@@ -357,6 +428,7 @@ Program plan:
 - `SKILL: RAID Log Management` — receives assumptions, risks, and decisions seeded from planning
 - `SKILL: TPM Skill Authoring` — meta-skill used to author and maintain this package
 - `SKILL: Requirements Intake & Scoping` — (planned) upstream; scope boundaries in this plan should align with intake outputs when that skill exists
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see "Upstream artifact" section above for extraction rules and handoff point
 
 ---
 
@@ -364,5 +436,6 @@ Program plan:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.2 | 2026-04-28 | — | Added "Upstream artifact: Workiva Product Brief" section (mapping table, handoff rule); extended "When to use" with Brief path; added prompt template 7 (draft from Brief); added product-brief-workiva to Related skills |
 | 1.1 | 2026-04-22 | — | M-IDs on milestones; §6a Monday.com import companion, CSV convention, prompt 4a |
 | 1.0 | 2026-04-22 | — | Initial version. JIRA Initiative/Epic + Monday.com alignment. |

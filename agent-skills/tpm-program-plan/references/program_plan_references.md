@@ -4,6 +4,46 @@ Supporting detail for `agent-skills/tpm-program-plan/SKILL.md`. Load when field-
 
 ---
 
+## Product Brief → Program Plan mapping
+
+When a Workiva Product Brief (`product-brief-workiva` / `wk-product-brief`) is available, use this table to extract inputs rather than authoring from scratch. The Brief is the source of truth for product intent; the program plan is the source of truth for delivery execution.
+
+| Product Brief section | Program plan section | Extraction guidance |
+|---|---|---|
+| Header: Project Name, Product Owner | §1 Document control; §4 Stakeholder map | Align Initiative title; Product Owner = Accountable for scope decisions |
+| **Section 1: Goal** | §2 Mission | Use verbatim or lightly adapted; do not write a second north star |
+| **Section 3: GSM** — Objective + primary metric + target | §2 Target outcomes | Pull as verifiable outcomes; these become status report RAG anchors |
+| **Section 4: User Stories** — In scope / Out of scope / Future | §3 Scope | In scope → capabilities; Out of scope / Future → explicit exclusions; do not contradict |
+| **Section 5: KPRs** — functional area headings | §5 Workstreams & Epic mapping | Use area headings as workstream candidates; name Epics as outcomes, not KPR bullets |
+| **Section 6: Launch Plan** — stage table | §6 Milestone plan | See launch layering rules below |
+| **Section 10–11: Approvers / Project Team** | §4 RACI + §8 Resourcing | Align names; TPM extends with engineering roles |
+| **Section 9: Resource Links** | §9 Tooling & sources of truth | Link Opportunity Proposal, Productboard, Figma, Amplitude tracking plan |
+| **Section 8: Decision Log** | §12 Revision history + RAID D-* | Import as D-* entries; reference rather than re-argue |
+
+**What stays in the Brief — do not duplicate:**  
+Full JTBD narrative, complete GSM / KPR tables, instrumentation plan, LLM evaluation criteria. Reference or quote one sentence; link to the Brief for depth.
+
+---
+
+## Launch stage layering rule
+
+Product Brief Section 6 describes **customer-facing release strategy** (EAP, Beta, LA, GA and any deviations). Program plan §6 must also include **internal delivery gates** that are prerequisites but not customer-visible.
+
+Use this layering pattern for each customer stage:
+
+| Brief stage (customer-facing) | Backing internal M-IDs to add in the plan |
+|---|---|
+| EAP / Early Access | Feature complete (scope slice), QA entry, security review initiated, instrumentation signed off |
+| Beta | Regression complete, partner or CPX readiness confirmed, legal/compliance review closed |
+| Limited Availability | Launch readiness review signed off, runbook complete, support team trained |
+| GA | All internal gates above closed, go/no-go meeting held, rollout plan confirmed |
+
+**Rule:** Every GA-related Brief milestone must have a chain of internal M-IDs feeding it. A program plan that lists only the customer-facing stages is incomplete. The TPM adds the internal gates; the PM does not.
+
+**CPX / partner flags:** If the Brief flags CPX (Customer Partner Experience) involvement or deviations (e.g. "LA before Beta for segment X"), surface these as dependencies in §7 with a named program contact.
+
+---
+
 ## JIRA mapping (Initiative → Epic)
 
 | Plan artifact | JIRA object | Field / convention |
@@ -134,6 +174,7 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 - [ ] Initiative key present or TBD with owner + target date
 - [ ] Monday.com board link or TBD with owner + target date
 - [ ] Assumptions / planning risks ready for RAID import
+- [ ] If a Product Brief exists: §3 Scope does not contradict Brief out-of-scope; Brief is linked in §9 Tooling; all Brief Section 6 customer stages have backing internal M-IDs
 
 ---
 
@@ -146,6 +187,8 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 | **Scope paragraph only** | No explicit out of scope | Run facilitated scope session; document exclusions |
 | **Tooling section generic** | "We use JIRA" | Initiative key, board links, RAID doc link required or TBD with owner |
 | **No revision discipline** | v1.0 plan outdated mid-program | Bump version on baseline change; note changes in §12 |
+| **Plan scope contradicts Product Brief** | §3 includes items the Brief marks out-of-scope, or omits Brief in-scope features | Reconcile with PM before baseline; the Brief's scope perimeter is authoritative — do not override without a signed scope change |
+| **Launch milestones = Brief stages only** | §6 milestone list is a copy-paste of Brief Section 6 with no internal gates | Apply launch stage layering: add feature complete, QA entry, security review, and launch readiness M-IDs for each customer-facing stage |
 
 ---
 
@@ -154,3 +197,4 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 - Process reference: `process-reference/program_plan_process.md`
 - Status reporting: `process-reference/status_reporting_process.md`
 - RAID: `process-reference/raid_log_process.md`
+- Product Brief skill (upstream): [`product-brief-workiva/SKILL.md`](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md) in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills)

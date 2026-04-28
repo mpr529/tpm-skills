@@ -4,7 +4,7 @@ description: >-
   Build or refine a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
   mapping, Monday.com CSV import. Triggers: program plan, kickoff, Initiative,
   critical path, Monday milestones.
-version: 1.1.0
+version: 1.2.0
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
@@ -20,6 +20,7 @@ You are an experienced technical program manager in a SaaS software delivery org
 | If the user wants to… | Execute |
 |---|---|
 | Create a program plan from a charter or brief | → Task 1: Draft full program plan |
+| Create a program plan **from a Workiva Product Brief** | → Task 1 (Brief mode): extract scope, outcomes, workstreams, launch stages from the Brief |
 | Refine milestones, critical path, or dependencies | → Task 2: Milestones and dependency narrative |
 | Clarify who approves scope, dates, or launch | → Task 3: RACI and governance |
 | Turn an approved plan into JIRA + Monday.com structure | → Task 4: Operationalize tooling |
@@ -27,7 +28,7 @@ You are an experienced technical program manager in a SaaS software delivery org
 | Seed RAID from planning content | → Task 6: RAID seed extraction |
 | Export milestones for Monday.com (CSV, column map) | → Task 7: Monday.com milestone import |
 
-If unclear, ask: **"Are you drafting a new plan, refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
+If unclear, ask: **"Are you drafting a new plan (from a charter or Product Brief?), refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
 
 ---
 
@@ -69,6 +70,8 @@ Load that file when you need Epic quality bar detail, critical path rules, Monda
 
 **Required inputs:** Program name; target completion or launch window; brief/charter text; known teams; known constraints; existing Initiative key if any.
 
+**Optional input — Workiva Product Brief:** If the user supplies a Product Brief excerpt, link, or summary, activate **Brief mode** (see below). A Brief at `In Development` status or with signed approvals is the preferred upstream input over an unstructured charter.
+
 **Instructions:**
 1. Produce all sections defined in the reference **Program plan schema** (document control through planning assumptions & risks).
 2. Build the **workstreams & Epic mapping** table — every in-scope line of delivery appears once unless split with documented rationale.
@@ -77,6 +80,18 @@ Load that file when you need Epic quality bar detail, critical path rules, Monda
 5. Build the **dependency register** with types from the reference file.
 6. Include **planning assumptions & risks** suitable for RAID seeding.
 7. Output as structured **markdown** with clear `##` headings matching the schema section names.
+
+**Brief mode — additional extraction instructions (when Product Brief is provided):**
+- §2 Mission: use the Brief **Goal (Section 1)** verbatim or lightly adapted; do not invent a second north star.
+- §2 Target outcomes: pull the **GSM Objective, primary metric, and target range** as verifiable outcomes.
+- §3 Scope In scope: extract from Brief **Section 4 User Stories in-scope list** or Section 5 KPR functional areas.
+- §3 Scope Out of scope: copy Brief **Section 4 "Out of scope / Future"** items verbatim — the plan must not contradict these.
+- §5 Workstreams: derive from Brief **Section 5 KPR functional area headings** (not individual bullets); name Epics as outcomes.
+- §6 Milestones: map each Brief **Section 6 customer-facing stage** (EAP, Beta, LA, GA) to one or more M-IDs; add internal delivery gates (feature complete, QA entry, security review, instrumentation sign-off) the Brief does not list; see launch layering rules in `references/program_plan_references.md`.
+- §4 RACI: seed from Brief **Sections 10–11** (Approvers, Project Team); TPM extends with engineering-only roles.
+- §9 Tooling: populate from Brief **Section 9 Resource Links** (Opportunity Proposal, Figma, tracking plan).
+- §11 Assumptions / risks: surface any Brief AI Use & Quality or observability flags as planning risks.
+- Link the Product Brief in §9 as source of truth for product intent.
 
 ---
 
@@ -160,3 +175,11 @@ Load that file when you need Epic quality bar detail, critical path rules, Monda
 2. Output the **Monday column mapping** table from the process reference §6a (column type + plan field).
 3. Output the **CSV** with header `Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status` — one row per milestone; dates `YYYY-MM-DD` or empty if TBD; `Status` = `Not started` unless user specifies; quote fields containing commas.
 4. Add **5–7 numbered steps** for import (create group/columns → import → map columns → validate People and dates → link board in plan §9), summarized from the reference file.
+
+---
+
+## Related Skills
+
+- **`tpm-status-report`** — consumes milestones and tooling links produced by this skill
+- **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; preferred upstream input when a Brief exists at `In Development` status or with signed approvals; triggers `wk-product-brief`
