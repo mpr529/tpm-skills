@@ -9,7 +9,7 @@ description: >-
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**  
-> `process-reference/monday_board_launch_report_process.md` in the **tpm-skills** repository.
+> `process-reference/monday_launch_reminders.md` in the **tpm-skills** repository.
 
 # Monday board launch report (MCP)
 
