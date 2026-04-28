@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-program-plan/SKILL.md`
 
-**Version:** 1.2
+**Version:** 1.2.1
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -32,6 +32,8 @@ This skill defines how TPMs produce and maintain a program plan in a SaaS delive
 ## Upstream artifact: Workiva Product Brief
 
 When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)** (`product-brief-workiva`) has been written for the program, it is the **preferred upstream input** for the program plan. It provides PM-reviewed, structured inputs for scope, outcomes, workstream candidates, and launch strategy — and reduces rework caused by the TPM and PM deriving scope independently.
+
+**Finding the skill if the link moves:** The canonical home is the **[Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills)** repository, folder **`product-brief-workiva`**, file **`SKILL.md`**. If the default branch or path changes, browse that repo for `product-brief-workiva` or search the codebase for YAML frontmatter **`name: wk-product-brief`** (the skill’s stable identifier).
 
 **Handoff rule:** Baseline the program plan when the Product Brief reaches **`In Development`** status (Document Status field) or when the Product Owner and Engineering Leader approvals are signed in the Brief's Approvers section — whichever comes first. Do not baseline against an `Early Draft` or `Seeking Feedback` brief; scope and KPRs may still change.
 
@@ -344,6 +346,25 @@ Program plan:
 [paste]
 ```
 
+### 6. Extract RAID seed entries from the plan
+
+**When:** Baseline is approved; populate or update the RAID log.
+
+**Prompt template:**
+```
+You are a technical program manager translating planning content into RAID entries.
+
+From the program plan below, produce:
+1. **Assumptions** — table: Title, Owner, Validation method, Validation date (A-* IDs optional)
+2. **Risks** — table: Title, Description, Category, Probability, Impact, Owner, Mitigation, Target date (R-*)
+3. **Decisions** — table: Title, Context, Options, Rationale, Made by (D-*) for any decisions already captured in the plan
+
+Do not invent risks — only derive from stated assumptions, dependencies, or scope. If the plan is silent, say "No additional entries beyond explicit plan content."
+
+Program plan:
+[paste]
+```
+
 ### 7. Draft a program plan from a Workiva Product Brief
 
 **When:** A Workiva Product Brief exists at `In Development` status or with signed Product Owner + Engineering Leader approvals. This is the preferred starting point over an unstructured charter.
@@ -385,25 +406,6 @@ Known constraints (compliance, fixed date, tech stack): [list]
 Existing JIRA Initiative key (if any): [key or none]
 ```
 
-### 6. Extract RAID seed entries from the plan
-
-**When:** Baseline is approved; populate or update the RAID log.
-
-**Prompt template:**
-```
-You are a technical program manager translating planning content into RAID entries.
-
-From the program plan below, produce:
-1. **Assumptions** — table: Title, Owner, Validation method, Validation date (A-* IDs optional)
-2. **Risks** — table: Title, Description, Category, Probability, Impact, Owner, Mitigation, Target date (R-*)
-3. **Decisions** — table: Title, Context, Options, Rationale, Made by (D-*) for any decisions already captured in the plan
-
-Do not invent risks — only derive from stated assumptions, dependencies, or scope. If the plan is silent, say "No additional entries beyond explicit plan content."
-
-Program plan:
-[paste]
-```
-
 ---
 
 ## Common failure modes
@@ -428,7 +430,7 @@ Program plan:
 - `SKILL: RAID Log Management` — receives assumptions, risks, and decisions seeded from planning
 - `SKILL: TPM Skill Authoring` — meta-skill used to author and maintain this package
 - `SKILL: Requirements Intake & Scoping` — (planned) upstream; scope boundaries in this plan should align with intake outputs when that skill exists
-- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see "Upstream artifact" section above for extraction rules and handoff point
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for extraction rules, handoff point, and how to find the skill if the URL changes
 
 ---
 
@@ -436,6 +438,7 @@ Program plan:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.2.1 | 2026-04-28 | — | AI guide: prompt templates 6 (RAID) and 7 (Product Brief) reordered for sequential numbering; added "Finding the skill if the link moves" under Upstream artifact |
 | 1.2 | 2026-04-28 | — | Added "Upstream artifact: Workiva Product Brief" section (mapping table, handoff rule); extended "When to use" with Brief path; added prompt template 7 (draft from Brief); added product-brief-workiva to Related skills |
 | 1.1 | 2026-04-22 | — | M-IDs on milestones; §6a Monday.com import companion, CSV convention, prompt 4a |
 | 1.0 | 2026-04-22 | — | Initial version. JIRA Initiative/Epic + Monday.com alignment. |

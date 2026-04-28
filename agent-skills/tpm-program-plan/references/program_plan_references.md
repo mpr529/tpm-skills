@@ -8,6 +8,8 @@ Supporting detail for `agent-skills/tpm-program-plan/SKILL.md`. Load when field-
 
 When a Workiva Product Brief (`product-brief-workiva` / `wk-product-brief`) is available, use this table to extract inputs rather than authoring from scratch. The Brief is the source of truth for product intent; the program plan is the source of truth for delivery execution.
 
+**Finding the skill:** Hosted in repo **Workiva/wk-product-skills**, folder **`product-brief-workiva`**, file **`SKILL.md`**. If a deep link goes stale, browse that repo or search for **`name: wk-product-brief`** in YAML frontmatter.
+
 | Product Brief section | Program plan section | Extraction guidance |
 |---|---|---|
 | Header: Project Name, Product Owner | §1 Document control; §4 Stakeholder map | Align Initiative title; Product Owner = Accountable for scope decisions |
@@ -197,4 +199,4 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 - Process reference: `process-reference/program_plan_process.md`
 - Status reporting: `process-reference/status_reporting_process.md`
 - RAID: `process-reference/raid_log_process.md`
-- Product Brief skill (upstream): [`product-brief-workiva/SKILL.md`](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md) in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills)
+- Product Brief skill (upstream): [`product-brief-workiva/SKILL.md`](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md) in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — see **Finding the skill** at the top of this file if the path changes

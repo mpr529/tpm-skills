@@ -4,7 +4,7 @@ description: >-
   Build or refine a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
   mapping, Monday.com CSV import. Triggers: program plan, kickoff, Initiative,
   critical path, Monday milestones.
-version: 1.2.0
+version: 1.2.1
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
@@ -182,4 +182,4 @@ Load that file when you need Epic quality bar detail, critical path rules, Monda
 
 - **`tpm-status-report`** — consumes milestones and tooling links produced by this skill
 - **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6
-- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; preferred upstream input when a Brief exists at `In Development` status or with signed approvals; triggers `wk-product-brief`
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; preferred upstream input when a Brief exists at `In Development` status or with signed approvals; triggers `wk-product-brief`. If that URL breaks, open the **wk-product-skills** repo and locate folder **`product-brief-workiva`** / `SKILL.md`, or search for **`name: wk-product-brief`** in frontmatter.
