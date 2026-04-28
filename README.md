@@ -16,6 +16,7 @@ This repo also ships each capability as a **human-readable process reference** u
 | [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log — risks, assumptions, issues, decisions — including mitigation plans and status-report summaries |
 | [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan — milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice — cut filler, banned terms, and LLM-default phrasing without inventing facts |
+[ [tpm-monday-launch-reminders](agent-skills/tpm-monday-launch-reminders/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) | Clone **tpm-skills** from GitHub and copy all skill folders into `~/.cursor/skills/` so TPM skills work in every Cursor project |
 
 **Bootstrap:** With this repo open as your Cursor workspace, the sync skill under `.cursor/skills/` is available so you can run *“Sync skills to my user profile”* without hunting for `SKILL.md` elsewhere.
