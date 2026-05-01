@@ -38,7 +38,8 @@ Steps:
 1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install
    If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
-   to the chosen target directory(ies)
+   to the chosen target directory, keeping the folder name intact
+   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing)
 3. Write a .tpm-skills-manifest.json in each target directory with
    the install date and list of installed skills
 4. Remove the temp clone
