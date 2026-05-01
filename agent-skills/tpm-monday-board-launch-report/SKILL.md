@@ -6,6 +6,10 @@ description: >-
   Handles parent/subitem hierarchy (containers, Done parents). Use when the user asks
   for a launch/board health report, backlog by owner, overdue vs upcoming timelines,
   or to scan a Monday board similar to Customize Workiva / Automated Tables workflows.
+version: 1.0.0
+updated: 2026-05-01
+author: TPM Skills Repository
+tags: [tpm, program-management, monday, launch, reporting]
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**  
