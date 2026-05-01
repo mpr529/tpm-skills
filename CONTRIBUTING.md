@@ -9,8 +9,6 @@ Every capability ships in **two** forms:
 
 Do not merge a skill that only includes one format.
 
-**Exception — bootstrap / tooling:** Meta skills that only install or wire up other skills (for example **sync-skills-to-user**) live under **`.cursor/skills/<name>/`** and do not require a process-reference twin.
-
 ## Before you draft
 
 Read **[skill_authoring_skill.md](./skill_authoring_skill.md)** for:

@@ -2,7 +2,7 @@
 
 A shared library of AI-ready skill files for Workiva **technical program managers (TPMs)** and the PMO.
 
-Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work — drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Google Gemini**, **ChatGPT**, **Cursor**, and **Claude Code**.
+Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work: drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Google Gemini**, **ChatGPT**, **Cursor**, and **Claude Code**.
 
 This repo also ships each capability as a **human-readable process reference** under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
 
@@ -13,13 +13,11 @@ This repo also ships each capability as a **human-readable process reference** u
 | Skill | What it helps you do |
 |-------|----------------------|
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
-| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log — risks, assumptions, issues, decisions — including mitigation plans and status-report summaries |
-| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan — milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
-| [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice — cut filler, banned terms, and LLM-default phrasing without inventing facts |
-| [tpm-monday-launch-reminders](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
-| [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) | Clone **tpm-skills** from GitHub and copy all skill folders into `~/.cursor/skills/` so TPM skills work in every Cursor project |
-
-**Bootstrap:** With this repo open as your Cursor workspace, the sync skill under `.cursor/skills/` is available so you can run *“Sync skills to my user profile”* without hunting for `SKILL.md` elsewhere.
+| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries |
+| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
+| [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts |
+| [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
+| [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
 
 **Process references (human format):** [program_plan_process.md](process-reference/program_plan_process.md) · [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md) · [improve_ai_writing_prompt.md](process-reference/improve_ai_writing_prompt.md)
 
@@ -27,79 +25,58 @@ This repo also ships each capability as a **human-readable process reference** u
 
 ---
 
-## How to use
+## Quick Install
 
-The core idea is the same regardless of which AI tool you use: **paste the skill content into the conversation or set it up as a persistent instruction.** The skill tells the AI how TPM work is done at Workiva so you don't have to explain it every time.
+Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
-For the full process doc (prompts, narrative context), open the matching file under `process-reference/`. For agent execution in Cursor or Claude Code, use the `SKILL.md` under `agent-skills/<skill-name>/` (or `.cursor/skills/sync-skills-to-user/SKILL.md` for the install/sync helper).
+```
+Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
+
+Ask me if I want to install for Cursor (~/.cursor/skills/),
+Claude Code (~/.claude/skills/), or both.
+
+Steps:
+1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install
+   If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git
+2. Copy each skill folder from agent-skills/ that contains a SKILL.md
+   to the chosen target directory(ies)
+3. Write a .tpm-skills-manifest.json in each target directory with
+   the install date and list of installed skills
+4. Remove the temp clone
+5. List the installed skills to verify
+6. Show me what skills are available with a brief description
+   and an example prompt I can try for each
+```
+
+After install, skills are available in **every project**. No need to re-install per project.
 
 ---
 
-### Cursor *(available to some)*
+## Updating Skills
 
-New users: follow the steps below once to copy every skill from **tpm-skills** into your **user** skills folder (`~/.cursor/skills/` on macOS/Linux). After that, skills work in **any** Cursor project; you do not need this repo open for day-to-day work.
+To get the latest skills, **paste the same install prompt again**. It will overwrite your local copies with the newest versions from the repo.
 
-#### Prerequisites
-
-- **Git** and access to clone **`Workiva/tpm-skills`** (private repo — use org SSO / credentials as required).
-- **SSH to GitHub** configured for `git@github.com` (the sync skill clones over SSH). Use HTTPS for your initial clone if your org prefers it; the agent still uses SSH when running the sync from the skill definition.
-- **Cursor** with **Agent Skills** enabled (same setup your team uses when syncing skills to your profile).
-
-#### 1. Clone this repository
-
-```bash
-git clone git@github.com:Workiva/tpm-skills.git
-cd tpm-skills
-```
-
-#### 2. Open the repo in Cursor
-
-Open the **`tpm-skills`** folder as the workspace (**File → Open Folder…**, or `cursor .` from that directory).
-
-The bootstrap skill lives at [`.cursor/skills/sync-skills-to-user/SKILL.md`](.cursor/skills/sync-skills-to-user/SKILL.md), so Cursor can load it when this repository is the project root.
-
-#### 3. Run sync (first time)
-
-In **Chat**, either:
-
-- Ask in plain language, e.g. *“Sync skills to my user profile”* or *“Install Workiva TPM skills into Cursor”*, **or**
-- Reference the bootstrap skill explicitly, e.g. `@.cursor/skills/sync-skills-to-user/SKILL.md`, and ask it to run the sync.
-
-The agent should clone **`Workiva/tpm-skills`** (shallow clone to a temp directory), then copy each skill folder that contains a **`SKILL.md`** into **`~/.cursor/skills/`** — including packages under **`agent-skills/`** and **`sync-skills-to-user`** under **`.cursor/skills/`**.
-
-#### 4. Confirm it worked
-
-In a terminal:
-
-```bash
-ls ~/.cursor/skills
-```
-
-You should see directories such as **`tpm-status-report`**, **`tpm-raid-log`**, **`tpm-program-plan`**, **`tpm-ai-writing`**, and **`sync-skills-to-user`**, each with a **`SKILL.md`**.
-
-#### 5. Use skills in any project
-
-Open **another** repository (or stay in **tpm-skills**). Ask normally — Cursor can match skills from their descriptions and triggers (e.g. *“Draft this week’s status report”*, *“Triage the RAID log”*, *“Build a program plan from this brief”*).
-
-To target a skill directly, use **`@`** with the path Cursor shows for the synced skill under **`~/.cursor/skills`** (for example `@tpm-status-report/SKILL.md` if that is how your client lists user skills).
-
-#### 6. Update skills after the repo changes
-
-From **any** project, run sync again, e.g. *“Sync skills to my user profile.”* That re-clones **`Workiva/tpm-skills`** and refreshes the matching folders under **`~/.cursor/skills/`**.
-
-#### Troubleshooting
-
-- **Clone / permission errors:** Check VPN, GitHub access, and SSH (`ssh -T git@github.com`).
-- **Skill does not activate:** Use **`@…/SKILL.md`** on the copy under **`~/.cursor/skills`**, or confirm your Cursor settings allow **user** skills.
-- **Org-specific Cursor policy:** Internal docs may override paths or toggles — align with your team if anything above differs.
+An installed update-check skill compares your local version against the repo once per session and prompts you when newer skills are available.
 
 ---
 
-### Claude Code *(available to a few)*
+## Using Skills
 
-1. Open this repo as your project in Claude Code.
-2. Claude will use the relevant skill automatically based on what you're working on.
-3. Or reference explicitly: *"Using the tpm-status-report skill, draft this week's program health section"* or *"Using the tpm-raid-log skill, triage these RAID entries."*
+Once installed, skills activate automatically based on what you ask:
+
+| Try saying… | Skill that activates |
+|-------------|---------------------|
+| *"Draft this week's status report"* | tpm-status-report |
+| *"Triage the RAID log"* | tpm-raid-log |
+| *"Build a program plan from this brief"* | tpm-program-plan |
+| *"Tighten up this draft for exec review"* | tpm-ai-writing |
+| *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
+
+**In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, etc.
+
+**In Cursor**, you can reference a skill directly with `@tpm-status-report/SKILL.md`.
+
+For the full process doc (prompts, narrative context), open the matching file under `process-reference/`.
 
 ---
 
@@ -107,7 +84,7 @@ From **any** project, run sync again, e.g. *“Sync skills to my user profile.�
 
 **Agent skill** (`agent-skills/<skill-name>/SKILL.md`):
 
-- **YAML frontmatter** — skill name, description, and trigger phrases so the agent can auto-select the skill
+- **YAML frontmatter** — skill name, description, version, and trigger phrases so the agent can auto-select the skill
 - **Task detection** — which workflow to run from the user's intent
 - **Key definitions & quality rules** — non-negotiables for TPM outputs
 - **Task instructions** — imperative steps the agent follows
