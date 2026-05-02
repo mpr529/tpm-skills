@@ -171,7 +171,7 @@ When **two or more** validated Initiative keys share one export:
 
 ---
 
-## Related skills
+## Related Skills
 
 - **`tpm-program-plan`** — upstream mapping of workstreams to Epics
 - **`tpm-status-report`** — consumes Initiative/Epic health

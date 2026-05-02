@@ -88,7 +88,7 @@ Load it before spawning runs if you need field-level structure or aggregation ed
 
 ---
 
-## Related skills
+## Related Skills
 
 - **`tpm-status-report`** — use consensus to stress-test RAG narrative or exec summary claims before distribution; see [`agent-skills/tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-raid-log`** — promote splits to Decisions or Issues, outliers to Risks; see [`agent-skills/tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)

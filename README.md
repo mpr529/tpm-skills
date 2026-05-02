@@ -4,8 +4,6 @@ A shared library of AI-ready skill files for Workiva **technical program manager
 
 Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work: drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Google Gemini**, **ChatGPT**, **Cursor**, and **Claude Code**.
 
-This repo also ships each capability as a **human-readable process reference** under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
-
 ---
 
 ## What's in here
@@ -20,10 +18,9 @@ This repo also ships each capability as a **human-readable process reference** u
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
 | [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions |
+| [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences |
 
-**Process references (human format):** [program_plan_process.md](process-reference/program_plan_process.md) · [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md) · [improve_ai_writing_prompt.md](process-reference/improve_ai_writing_prompt.md) · [jira_program_hierarchy_process.md](process-reference/jira_program_hierarchy_process.md) · [tpm_consensus_process.md](process-reference/tpm_consensus_process.md)
-
-**Authoring standard:** [skill_authoring_skill.md](skill_authoring_skill.md) · Framework views: [tpm_skills_framework.html](tpm_skills_framework.html), [tpm_skill_md_prioritization.html](tpm_skill_md_prioritization.html)
+Each skill also has a human-readable process reference under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
 
 ---
 
@@ -78,24 +75,6 @@ Once installed, skills activate automatically based on what you ask:
 **In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
 **In Cursor**, you can reference a skill directly with `@tpm-status-report/SKILL.md`.
-
-For the full process doc (prompts, narrative context), open the matching file under `process-reference/`.
-
----
-
-## Skill format
-
-**Agent skill** (`agent-skills/<skill-name>/SKILL.md`):
-
-- **YAML frontmatter** — skill name, description, version, and trigger phrases so the agent can auto-select the skill
-- **Task detection** — which workflow to run from the user's intent
-- **Key definitions & quality rules** — non-negotiables for TPM outputs
-- **Task instructions** — imperative steps the agent follows
-- **Reference material** — pointer to detailed schemas, criteria tables, tooling mappings, and failure modes in `references/`
-
-**Process reference** (`process-reference/*.md`):
-
-- Full context for humans: purpose, templates, prompts, and operational detail aligned with the same capability
 
 ---
 

@@ -163,6 +163,9 @@ Apply these rules to every output you produce:
 
 ---
 
-## Related skills
+## Related Skills
 
+- **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans
+- **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log
 - **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders
