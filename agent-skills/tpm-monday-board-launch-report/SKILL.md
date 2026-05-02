@@ -3,9 +3,10 @@ name: monday-board-launch-report
 description: >-
   Produces a grouped Monday.com board status report via MCP user-monday: fuzzy board
   lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links.
-  Handles parent/subitem hierarchy (containers, Done parents). Use when the user asks
-  for a launch/board health report, backlog by owner, overdue vs upcoming timelines,
-  or to scan a Monday board similar to Customize Workiva / Automated Tables workflows.
+  Handles parent/subitem hierarchy (containers, Done parents). Triggers on
+  "launch board report", "board health report", "Monday board status",
+  "backlog by owner", "overdue vs upcoming", "scan Monday board",
+  "what's past due on Monday".
 version: 1.0.0
 updated: 2026-05-01
 author: TPM Skills Repository
