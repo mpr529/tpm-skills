@@ -102,3 +102,9 @@ Load those when the user needs long lists or copy-paste blocks verbatim.
 1. Comment only on **voice, clarity, and credibility** — not program merit.  
 2. Give **three strengths** and **three risks** still present in the after version.  
 3. If the after version adds **new factual claims** not in before, list them under **Unsupported additions**.
+
+---
+
+## Related Skills
+
+- `SKILL: TPM Peer Review Panel` (`tpm-critique`) — run tpm-critique on your artifact first to get multi-persona feedback, then use tpm-ai-writing to polish voice and clarity based on the UX and VP persona findings
