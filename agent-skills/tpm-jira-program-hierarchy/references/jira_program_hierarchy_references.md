@@ -85,8 +85,10 @@ Assign **severity** using the rubric below. Every finding must cite **at least o
 
 - **Workiva theme:** Inline the full contents of **`tpm_html_theme.css`** from this skill’s `references/` folder (duplicate of the canonical file under **`agent-skills/tpm-skill-dashboard/references/tpm_html_theme.css`**—**keep both copies identical** when editing tokens or layout). No external CSS URLs.
 - **Shell:** Match **tpm-skill-dashboard** chrome: `header` with `.logo` (**WORKIVA**), `h1`, `div.meta`; body in `main.page-main`; `footer` with generator id.
-- **Tree:** Use `.tree`, `.node-key`, `.node-meta` from the theme. Nested `<ul>` / `<li>`; must work **offline** (no external JS CDNs required for v1).
-- **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate.
+- **Tree:** Use `.tree`, `.node-key`, `.node-meta` from the theme. Each row is `<li class="tree-node tree-node--initiative|capability|feature">` by depth (L1 / L2 / L3). The theme applies a **colored left bar + light tint**: **Initiative** = purple, **Capability** = green, **Feature** = blue. Nested `<ul>` / `<li>`; must work **offline** (no external JS CDNs required for v1).
+- **PMO labels in `.node-meta`:** Show **Initiative** (L1), **Capability** (L2), **Feature** (L3) explicitly, plus Jira type, project, status — e.g. `Capability · Jira: Epic · DOC · In Progress`.
+- **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate. Panel title: **`Structure gaps — {INITIATIVE_KEY}`**; lead text must state findings apply **only** to that Initiative and this export’s linked subgraph (not portfolio-wide unless requested).
+- **Not a gap (HTML):** PMO labels **Capability** / **Feature** in the tree while Jira `issuetype.name` is **Epic** is intentional—do not add a table row that only restates that contrast.
 - **Links:** `href="{JIRA_BASE}/browse/{KEY}"` with `rel="noopener noreferrer"`.
 - **Meta line:** Initiative key, generation time (UTC), `projects.initiative`, disclaimer: “Generated from live Jira; verify before executive use.”
 

@@ -194,6 +194,49 @@ main#mainContent,
   margin: 0.35rem 0;
 }
 
+/* PMO level accents — Jira hierarchy tree (L1 Initiative, L2 Capability, L3 Feature) */
+.tree li.tree-node {
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem 0.55rem 0.9rem;
+  border: 1px solid var(--wk-border);
+  border-left-width: 5px;
+  background: var(--wk-bg);
+}
+
+.tree li.tree-node--initiative {
+  border-left-color: var(--wk-purple);
+  background: linear-gradient(
+    to right,
+    var(--wk-purple-light) 0%,
+    rgba(213, 177, 235, 0.22) 14%,
+    var(--wk-bg) 42%
+  );
+  border-color: var(--wk-purple-light);
+}
+
+.tree li.tree-node--capability {
+  border-left-color: var(--wk-green);
+  background: linear-gradient(
+    to right,
+    var(--wk-green-light) 0%,
+    rgba(227, 248, 216, 0.45) 12%,
+    var(--wk-bg) 40%
+  );
+  border-color: var(--wk-green-mid);
+}
+
+.tree li.tree-node--feature {
+  border-left-color: var(--wk-blue-mid);
+  border-left-width: 4px;
+  background: linear-gradient(
+    to right,
+    var(--wk-blue-light) 0%,
+    rgba(197, 226, 255, 0.28) 10%,
+    var(--wk-bg) 36%
+  );
+  border-color: var(--wk-border);
+}
+
 .tree .node-key {
   font-weight: 600;
 }

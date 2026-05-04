@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -66,9 +66,10 @@ flowchart TD
 ### 1. HTML tree (`/tmp/`)
 
 - **Self-contained** HTML: nested tree, each node links to `{JIRA_BASE}/browse/{KEY}`.
-- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, `.banner`, `.gap-table`)—see `agent-skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`; canonical copy lives next to **`generate_dashboard.py`** under tpm-skill-dashboard. **Inline** the CSS in `<style>`; do not link to external stylesheets.
+- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, PMO level accents on each `li.tree-node` — `tree-node--initiative`, `tree-node--capability`, `tree-node--feature`, `.banner`, `.gap-table`)—see `agent-skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`; canonical copy lives next to **`generate_dashboard.py`** under tpm-skill-dashboard. **Inline** the CSS in `<style>`; do not link to external stylesheets.
+- **Node copy:** Label **L2** epics as **Capability** and **L3** epics as **Feature** in the visible meta line (e.g. `Capability · Jira: Epic · {project} · {status}`), while preserving the real Jira `issuetype`.
 - **Filename:** `tpm-jira-hierarchy-{INITIATIVE_KEY}-{timestamp}.html`
-- **Content:** Summary, status, issue type per node; optional embedded gap summary table if the user requests audit + HTML together.
+- **Content:** Summary, status, PMO level + Jira type per node; optional embedded gap summary. If gaps are included, title **`Structure gaps — {INITIATIVE_KEY}`** and state explicitly that findings apply **only** to that Initiative and the linked subgraph in the export—not a portfolio-wide audit.
 
 ### 2. Gap / health report (Markdown)
 
@@ -128,7 +129,7 @@ Site base URL if needed: [https://...atlassian.net]
 1. Inline `references/tpm_html_theme.css` into `<style>` (Workiva theme; same base as tpm-skill-dashboard).
 2. Validate the key is in projects.initiative (default TPMO) and issue type is Initiative.
 3. Walk the tree using only the configured "is made up of" link direction; paginate fully.
-4. Write self-contained HTML to /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].html with `header`/`main.page-main`/`footer` chrome and browse links per node.
+4. Write self-contained HTML to /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].html with `header`/`main.page-main`/`footer` chrome, `li.tree-node` level classes (initiative / capability / feature), Capability·Feature labels in `.node-meta`, and browse links per node.
 5. Open the file (macOS: open).
 6. Summarize depth, counts at L2/L3, and any obvious structural anomalies (no full audit unless asked).
 ```

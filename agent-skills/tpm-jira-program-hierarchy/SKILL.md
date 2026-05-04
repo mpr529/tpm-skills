@@ -3,7 +3,7 @@ name: tpm-jira-program-hierarchy
 description: >-
   Jira PMO hierarchy via MCP: TPMO Initiative, Capability/Feature epics, is-made-of links. HTML tree,
   gap audit, create/link after confirm. Triggers: jira hierarchy, TPMO tree, initiative links.
-version: 1.0.1
+version: 1.0.2
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---
@@ -73,12 +73,14 @@ Full checklist IDs, traversal steps, default `TPMO` config keys, severity rubric
 **Instructions:**
 
 1. **Load styling:** Read the full contents of `references/tpm_html_theme.css` (in this skill directory). Embed it inside a single `<style>...</style>` in the document head—no external stylesheets (file must stay self-contained in `/tmp`).
-2. **Document shell:** Use the same chrome as the skill dashboard: top **`header`** with `div.logo` text `WORKIVA`, an `h1` (e.g. `Jira program hierarchy — {KEY}`), and `div.meta` with generation time (UTC) and initiative project. Wrap body content in `main.page-main`. Use `footer` for a one-line generator note (`tpm-jira-program-hierarchy`). Use classes from the theme for trees (`.tree`, `.node-key`, `.node-meta`), banners (`.banner`, `.banner.info`), panels (`.content-panel`), and gap tables (`.gap-table`, `.severity-P1` / `P2` / `P3`) when embedding audit snippets.
-3. Fetch the Initiative; **validate** project and issue type against reference defaults.
-4. **BFS traverse** using only the configured **`is made up of`** direction; build L1→L2→L3 tree. Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
-5. Write **self-contained HTML** to `/tmp/tpm-jira-hierarchy-{KEY}-{timestamp}.html` (use ISO-like timestamp).
-6. Run **`open <path>`** on macOS when possible.
-7. Return a short summary: counts of L2/L3, max depth, and whether any soft anomalies were noted.
+2. **Document shell:** Use the same chrome as the skill dashboard: top **`header`** with `div.logo` text `WORKIVA`, an `h1` (e.g. `Jira program hierarchy — {KEY}`), and `div.meta` with generation time (UTC) and initiative project. Wrap body content in `main.page-main`. Use `footer` for a one-line generator note (`tpm-jira-program-hierarchy`). Use classes from the theme for trees (`.tree`, `.node-key`, `.node-meta`), level accents (`li.tree-node` + `tree-node--initiative` | `tree-node--capability` | `tree-node--feature`), banners (`.banner`, `.banner.info`), panels (`.content-panel`), and gap tables (`.gap-table`, `.severity-P1` / `P2` / `P3`) when embedding audit snippets.
+3. **Node labels (PMO semantics):** In each node’s `.node-meta` line, show the **PMO level name** explicitly—**Initiative** (L1), **Capability** (L2; even when Jira `issuetype` is Epic), **Feature** (L3; same). Include Jira issue type in the same line, e.g. `Capability · Jira: Epic · DOC · In Progress`, so stakeholders see Capability/Feature naming without losing the real Jira type.
+4. **Fetch the Initiative** and **validate** project and issue type against reference defaults.
+5. **BFS traverse** using only the configured **`is made up of`** direction; build L1→L2→L3 tree. Wrap each `<li>` in `class="tree-node tree-node--initiative"` (root only), `tree-node--capability` (depth 2), or `tree-node--feature` (depth 3+). Omit `tree-node--feature` only if you intentionally render flat L2—but default is all three levels styled when depth allows. Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
+6. **Structure gaps panel:** If you embed a gap summary, title it **`Structure gaps — {KEY}`** and open with one sentence stating that **findings apply only to that Initiative** (key + short title) and its linked subgraph shown in the export—not a portfolio-wide audit unless the user asked for one. Do **not** use vague “sample” framing.
+7. Write **self-contained HTML** to `/tmp/tpm-jira-hierarchy-{KEY}-{timestamp}.html` (use ISO-like timestamp).
+8. Run **`open <path>`** on macOS when possible.
+9. Return a short summary: counts of L2/L3, max depth, and whether any soft anomalies were noted.
 
 ---
 
