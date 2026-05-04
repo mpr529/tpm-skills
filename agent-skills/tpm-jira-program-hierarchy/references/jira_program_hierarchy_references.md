@@ -1,0 +1,119 @@
+# JIRA program hierarchy — reference material
+
+Supporting detail for `agent-skills/tpm-jira-program-hierarchy/SKILL.md`. Load when running gap audits, parsing link types, or planning create/link operations.
+
+---
+
+## Default configuration (Workiva PMO)
+
+Values are **defaults**; your site may rename issue types or link labels. Confirm in Jira **Issue linking** admin before first use.
+
+| Key | Default | Notes |
+|-----|---------|--------|
+| `projects.initiative` | `TPMO` | **All L1 Initiatives** expected here |
+| `issue_types.initiative` | `Initiative` | Adjust if custom type name |
+| `issue_types.capability` | `Epic` | L2 semantic: Capability |
+| `issue_types.feature` | `Epic` | L3 semantic: Feature |
+| `link_type_is_made_up_of` | *(discover)* | Record **outward** and **inward** names from Jira; many sites use "is made up of" / "is part of" or similar |
+
+**L2/L3 project targets:** Often a **delivery team project**—set `projects.default_l2` and `projects.default_l3` when your PMO standardizes them; otherwise take **explicit project key** from the user for every create operation.
+
+---
+
+## Traversal algorithm
+
+1. **Input:** Initiative key `K0`. Fetch issue; confirm `fields.project.key == projects.initiative` and issue type matches `issue_types.initiative`.
+2. **Queue:** BFS starting at `K0`, level tag `L1`.
+3. For each issue, fetch **issue links** via MCP (paginate as required).
+4. For each link where the type matches **`is made up of`** in the **correct direction** (child is "part of" parent—map using your site’s outward/inward names):
+   - If current is **L1**, linked child should be treated as **L2 candidate**.
+   - If current is **L2**, linked child should be treated as **L3 candidate**.
+5. **Reject** edges that would jump **L1→L3** without an L2 (flag as gap: *orphan feature under initiative*).
+6. **Visited set:** Track by issue id/key; **cycle** detection → P1 gap.
+7. **Stop:** No new keys queued.
+
+Optional: annotate each node with **summary**, **status**, **assignee**, **project key**, **issue type name**.
+
+---
+
+## Gap analysis checklist
+
+Assign **severity** using the rubric below. Every finding must cite **at least one issue key** or **link observation**.
+
+### P1 — structure broken or PMO violation
+
+| ID | Check | Condition |
+|----|--------|-----------|
+| G-P1-01 | Initiative project | Root key not in `projects.initiative` |
+| G-P1-02 | Initiative type | Root issue type ≠ `issue_types.initiative` |
+| G-P1-03 | Cycle | Any key appears twice in traversal path |
+| G-P1-04 | Wrong link type | L1→L2 or L2→L3 edge uses unexpected link type |
+| G-P1-05 | L3 under L1 | Feature linked directly to Initiative (skipping Capability) |
+
+### P2 — likely causes confusion or reporting drift
+
+| ID | Check | Condition |
+|----|--------|-----------|
+| G-P2-01 | Zero L2 | Initiative has no outgoing `is made up of` to valid L2 types |
+| G-P2-02 | Orphan L2 | L2 has no parent link back to Initiative |
+| G-P2-03 | Type mismatch | Child level expected type ≠ actual `issuetype.name` |
+| G-P2-04 | Duplicate semantics | Same summary on multiple L2 or L3 under one parent |
+| G-P2-05 | Multi-parent (L3) | L3 linked as child to **more than one** L2 for same hierarchy |
+
+### P3 — hygiene / scale warnings
+
+| ID | Check | Condition |
+|----|--------|-----------|
+| G-P3-01 | Fan-out L2 | Count of L2 exceeds `max_recommended_l2` (default 15 if unset—tune per PMO) |
+| G-P3-02 | Fan-out L3 | Any L3 count per L2 exceeds `max_recommended_l3_per_l2` (default 25) |
+| G-P3-03 | Stale / unclear status | Initiative or Capability `Done` but open children (policy-dependent—flag for human) |
+
+**Evidence table columns:** `Key | Observed level | issuetype | project | parent key | link type | Finding ID`
+
+---
+
+## MCP operational rules
+
+1. **Before any call:** List and read the relevant **Atlassian MCP** tool JSON descriptors (search workspace `.cursor` / MCP config paths as used for other Workiva MCP servers).
+2. **Reads:** Prefer minimal payloads first (metadata + links), expand only when building HTML.
+3. **Writes:** Always **dry-run** in Markdown **before** `createIssue` / link APIs; mirror field names from descriptors exactly.
+4. **Errors:** Surface HTTP / permission errors verbatim; suggest project admin or scheme check.
+
+---
+
+## HTML output conventions
+
+- **Workiva theme:** Inline the full contents of **`tpm_html_theme.css`** from this skill’s `references/` folder (duplicate of the canonical file under **`agent-skills/tpm-skill-dashboard/references/tpm_html_theme.css`**—**keep both copies identical** when editing tokens or layout). No external CSS URLs.
+- **Shell:** Match **tpm-skill-dashboard** chrome: `header` with `.logo` (**WORKIVA**), `h1`, `div.meta`; body in `main.page-main`; `footer` with generator id.
+- **Tree:** Use `.tree`, `.node-key`, `.node-meta` from the theme. Nested `<ul>` / `<li>`; must work **offline** (no external JS CDNs required for v1).
+- **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate.
+- **Links:** `href="{JIRA_BASE}/browse/{KEY}"` with `rel="noopener noreferrer"`.
+- **Meta line:** Initiative key, generation time (UTC), `projects.initiative`, disclaimer: “Generated from live Jira; verify before executive use.”
+
+---
+
+## Write operation checklist (post-approval only)
+
+- [ ] New **L1** (if ever created via skill) → project **`projects.initiative` only**
+- [ ] L2/L3 → project from user or `default_l2` / `default_l3`
+- [ ] Issue types match `issue_types.capability` / `issue_types.feature`
+- [ ] **Link** created with correct inward/outward for **`is made up of`**
+- [ ] User received back **all new keys** in chat
+
+---
+
+## Common failure modes (extended)
+
+| Failure mode | Signs | Corrective action |
+|--------------|-------|-------------------|
+| Link synonym mismatch | Tools show type name with different casing | Update reference table; re-audit |
+| Child in wrong project | Allowed by PMO but surprises users | P2 gap; document in program plan §9 |
+| MCP rate limits | Partial tree | Retry with backoff; state partial export clearly |
+
+---
+
+## Related files
+
+- Process reference: `process-reference/jira_program_hierarchy_process.md`
+- Program plan skill: `agent-skills/tpm-program-plan/SKILL.md`
+- Shared HTML theme (canonical): `agent-skills/tpm-skill-dashboard/references/tpm_html_theme.css`

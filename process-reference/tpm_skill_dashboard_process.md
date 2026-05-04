@@ -68,6 +68,7 @@ This is the same mechanism used by the `tpm-skills-update-check` skill.
 - **Environment-aware**: Asks the user whether they're in Claude Code or Cursor and scans the correct skills directory
 - **Responsive**: Adapts from 3-column to single-column layout on smaller screens
 - **Print-friendly**: Print media query produces a clean, static layout
+- **Shared HTML theme**: Workiva colors, typography, header/footer, and common components are defined in **`references/tpm_html_theme.css`**. `generate_dashboard.py` reads that file at runtime and appends dashboard-only CSS (skill cards, modals, search). The **tpm-jira-program-hierarchy** skill ships a duplicate of the same file for Jira tree exports—**edit the canonical `tpm_html_theme.css` here first**, then copy to the Jira skill when changing tokens or layout.
 
 ## Copy-Pasteable Prompt
 
@@ -79,5 +80,7 @@ Show me my installed TPM skills as an interactive dashboard
 
 - Agent skill: `agent-skills/tpm-skill-dashboard/SKILL.md`
 - References: `agent-skills/tpm-skill-dashboard/references/tpm_skill_dashboard_references.md`
+- Shared CSS: `agent-skills/tpm-skill-dashboard/references/tpm_html_theme.css`
+- Jira hierarchy (uses same theme): `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 - Update check: `agent-skills/tpm-skills-update-check/SKILL.md`
 - Visualize (similar pattern): `agent-skills/tpm-visualize/SKILL.md`

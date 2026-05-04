@@ -8,6 +8,10 @@ Usage: python3 generate_dashboard.py <skills_dir> <env_name>
   env_name    Environment label shown in the header ("Claude Code" or "Cursor")
 
 Outputs the path to the generated HTML file on stdout.
+
+Shared Workiva TPM HTML styling lives in tpm_html_theme.css (same directory).
+Dashboard-specific CSS (cards, modals, search) is appended by load_tpm_html_styles().
+The Jira program hierarchy skill ships a copy of tpm_html_theme.css for consistent exports.
 """
 
 import json
@@ -253,127 +257,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TPM Skills Dashboard -- {{ENV_NAME}}</title>
   <style>
-    :root {
-      --wk-green: #66CC66;
-      --wk-green-mid: #85DD85;
-      --wk-green-light: #E3F8D8;
-      --wk-text: #333333;
-      --wk-bg: #FFFFFF;
-      --wk-warm: #FCF4E8;
-      --wk-link: #0074E8;
-      --wk-yellow: #FBAD17;
-      --wk-yellow-light: #F9CB76;
-      --wk-purple: #8C4CBD;
-      --wk-purple-light: #D5B1EB;
-      --wk-blue-light: #C5E2FF;
-      --wk-blue-mid: #7CBEFF;
-      --wk-red: #FF6633;
-      --wk-salmon: #FF9966;
-      --wk-peach: #FFCC99;
-      --wk-border: #E0E0E0;
-      --wk-bg-alt: #F8F9FA;
-      --font-main: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      --max-width: 1100px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body { font-family: var(--font-main); color: var(--wk-text); background: #F5F0EA; line-height: 1.6; }
-
-    header { background: var(--wk-text); color: var(--wk-bg); padding: 1.25rem 2rem 1rem; text-align: center; }
-    header .logo { font-size: 1rem; font-weight: 700; letter-spacing: 2px; color: var(--wk-green); margin-bottom: 0.35rem; }
-    header h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--wk-bg); }
-    header .meta { font-size: 0.82rem; opacity: 0.8; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; align-items: center; }
-
-    .version-badge { padding: 0.2rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; }
-    .version-badge.up-to-date { background: var(--wk-green); color: var(--wk-text); }
-    .version-badge.update-available { background: var(--wk-yellow); color: var(--wk-text); cursor: pointer; }
-    .version-badge.update-available:hover { filter: brightness(1.1); }
-    .version-badge.unknown { background: #999; color: white; }
-
-    .quick-start { max-width: var(--max-width); margin: 0.75rem auto 0; padding: 0 1.5rem; }
-    .quick-start details { border: 1px solid var(--wk-border); border-radius: 8px; overflow: hidden; }
-    .quick-start summary { cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.92rem; background: var(--wk-bg); border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 0.5rem; list-style: none; }
-    .quick-start summary::-webkit-details-marker { display: none; }
-    .quick-start summary::before { content: '\25B6'; font-size: 0.7rem; transition: transform 0.2s; color: var(--wk-green); }
-    .quick-start details[open] > summary::before { transform: rotate(90deg); }
-    .quick-start details[open] > summary { border-bottom-color: var(--wk-border); }
-    .quick-start .qs-content { padding: 1rem; background: var(--wk-bg); }
-    .quick-start .qs-content p { margin-bottom: 1rem; font-size: 0.95rem; }
-    .quick-start .qs-content p:last-child { margin-bottom: 0; }
-
-    .copy-btn { background: var(--wk-bg); border: 1px solid var(--wk-border); border-radius: 4px; padding: 0.3rem 0.6rem; font-size: 0.75rem; cursor: pointer; color: var(--wk-text); transition: all 0.15s; font-family: var(--font-main); }
-    .copy-btn:hover { background: var(--wk-bg-alt); border-color: var(--wk-green); }
-    .copy-btn.copied { background: var(--wk-green-light); border-color: var(--wk-green); color: var(--wk-text); }
-
-    .controls { max-width: var(--max-width); margin: 0.75rem auto; padding: 0 1.5rem; }
-
-    .search-bar { width: 100%; padding: 0.55rem 1rem 0.55rem 2.5rem; border: 1px solid var(--wk-border); border-radius: 8px; font-size: 0.9rem; font-family: var(--font-main); color: var(--wk-text); background: var(--wk-bg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 0.75rem center; transition: border-color 0.15s; }
-    .search-bar:focus { outline: none; border-color: var(--wk-green); box-shadow: 0 0 0 3px rgba(102, 204, 102, 0.15); }
-
-    .skill-count { display: block; margin-top: 0.4rem; font-size: 0.78rem; color: #999; }
-
-    .dashboard { max-width: var(--max-width); margin: 0 auto; padding: 0 1.5rem 2rem; }
-
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.75rem; }
-
-    .skill-card { background: var(--wk-blue-light); border: 1px solid #A8D1F5; border-radius: 8px; padding: 1rem; cursor: pointer; transition: all 0.2s; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .skill-card:hover, .skill-card:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-    .skill-card:focus-visible { outline: 2px solid var(--wk-link); outline-offset: 2px; }
-    .skill-card .card-name { font-size: 1rem; font-weight: 600; color: var(--wk-text); flex-grow: 1; display: flex; align-items: center; justify-content: center; }
-    .skill-card .card-footer { display: flex; align-items: center; justify-content: flex-end; width: 100%; margin-top: 0.5rem; }
-    .skill-card .card-version { font-size: 0.7rem; color: #555; background: rgba(255,255,255,0.5); padding: 0.1rem 0.45rem; border-radius: 4px; }
-
-    .modal-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 2rem; animation: fadeIn 0.15s ease; }
-    .modal-backdrop.open { display: flex; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    .modal { background: var(--wk-bg); border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; }
-    .modal-header { padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--wk-border); display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; background: var(--wk-bg); border-radius: 12px 12px 0 0; z-index: 1; }
-    .modal-header h2 { font-size: 1.35rem; font-weight: 600; color: var(--wk-text); }
-    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #767676; padding: 0.25rem; line-height: 1; border-radius: 4px; transition: all 0.15s; }
-    .modal-close:hover { background: var(--wk-bg-alt); color: var(--wk-text); }
-    .modal-body { padding: 1.25rem 1.5rem 1.5rem; }
-    .modal-command { display: flex; align-items: center; gap: 0.75rem; background: var(--wk-bg-alt); padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; border: 1px solid var(--wk-border); }
-    .modal-command code { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 1rem; font-weight: 600; color: var(--wk-link); flex-grow: 1; }
-    .modal-section { margin-bottom: 1.25rem; }
-    .modal-section h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: #767676; margin-bottom: 0.5rem; }
-    .modal-section p { font-size: 0.92rem; line-height: 1.55; }
-    .modal-triggers { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .trigger-phrase { font-size: 0.82rem; padding: 0.25rem 0.6rem; border-radius: 4px; background: var(--wk-warm); color: var(--wk-text); font-style: italic; }
-    .modal-version { font-size: 0.78rem; color: #767676; margin-left: auto; }
-
-    .update-modal-body { padding: 1.25rem 1.5rem 1.5rem; }
-    .update-modal-body p { font-size: 0.92rem; line-height: 1.55; margin-bottom: 1rem; }
-    .install-block { position: relative; background: var(--wk-warm); border: 1px solid var(--wk-border); border-radius: 6px; padding: 1rem; padding-top: 2.2rem; }
-    .install-block pre { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; color: var(--wk-text); }
-    .install-block .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; }
-
-    .empty-state { text-align: center; padding: 3rem 1.5rem; color: #767676; }
-    .empty-state h2 { font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--wk-text); }
-    .empty-state p { font-size: 0.95rem; margin-bottom: 1.5rem; }
-
-    footer { max-width: var(--max-width); margin: 0 auto; padding: 1rem; text-align: center; font-size: 0.75rem; color: #999; }
-
-    @media print {
-      header { background: white; color: var(--wk-text); }
-      header .logo { color: var(--wk-green); }
-      header h1 { color: var(--wk-text); }
-      .controls, .quick-start, .modal-backdrop { display: none !important; }
-      .skill-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
-      .skill-card:hover { transform: none; }
-    }
-
-    @media (max-width: 768px) {
-      header h1 { font-size: 1.4rem; }
-      .card-grid { grid-template-columns: 1fr; }
-      .modal { max-height: 90vh; margin: 1rem; }
-    }
-
-    @media (max-width: 480px) {
-      header { padding: 1.5rem 1rem; }
-      .controls, .dashboard, .quick-start { padding-left: 1rem; padding-right: 1rem; }
-    }
+{{TPM_HTML_STYLES}}
+  </style>
   </style>
 </head>
 <body>
@@ -640,6 +525,95 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 </body>
 </html>"""
+def _dashboard_only_css() -> str:
+    """Dashboard-specific rules (cards, modals, search). Appended after tpm_html_theme.css."""
+    return """
+.version-badge { padding: 0.2rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; }
+.version-badge.up-to-date { background: var(--wk-green); color: var(--wk-text); }
+.version-badge.update-available { background: var(--wk-yellow); color: var(--wk-text); cursor: pointer; }
+.version-badge.update-available:hover { filter: brightness(1.1); }
+.version-badge.unknown { background: #999; color: white; }
+
+.quick-start { max-width: var(--max-width); margin: 0.75rem auto 0; padding: 0 1.5rem; }
+.quick-start details { border: 1px solid var(--wk-border); border-radius: 8px; overflow: hidden; }
+.quick-start summary { cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.92rem; background: var(--wk-bg); border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 0.5rem; list-style: none; }
+.quick-start summary::-webkit-details-marker { display: none; }
+.quick-start summary::before { content: '\25B6'; font-size: 0.7rem; transition: transform 0.2s; color: var(--wk-green); }
+.quick-start details[open] > summary::before { transform: rotate(90deg); }
+.quick-start details[open] > summary { border-bottom-color: var(--wk-border); }
+.quick-start .qs-content { padding: 1rem; background: var(--wk-bg); }
+.quick-start .qs-content p { margin-bottom: 1rem; font-size: 0.95rem; }
+.quick-start .qs-content p:last-child { margin-bottom: 0; }
+
+.controls { max-width: var(--max-width); margin: 0.75rem auto; padding: 0 1.5rem; }
+
+.search-bar { width: 100%; padding: 0.55rem 1rem 0.55rem 2.5rem; border: 1px solid var(--wk-border); border-radius: 8px; font-size: 0.9rem; font-family: var(--font-main); color: var(--wk-text); background: var(--wk-bg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 0.75rem center; transition: border-color 0.15s; }
+.search-bar:focus { outline: none; border-color: var(--wk-green); box-shadow: 0 0 0 3px rgba(102, 204, 102, 0.15); }
+
+.skill-count { display: block; margin-top: 0.4rem; font-size: 0.78rem; color: #999; }
+
+.dashboard { max-width: var(--max-width); margin: 0 auto; padding: 0 1.5rem 2rem; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.75rem; }
+
+.skill-card { background: var(--wk-blue-light); border: 1px solid #A8D1F5; border-radius: 8px; padding: 1rem; cursor: pointer; transition: all 0.2s; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.skill-card:hover, .skill-card:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.skill-card:focus-visible { outline: 2px solid var(--wk-link); outline-offset: 2px; }
+.skill-card .card-name { font-size: 1rem; font-weight: 600; color: var(--wk-text); flex-grow: 1; display: flex; align-items: center; justify-content: center; }
+.skill-card .card-footer { display: flex; align-items: center; justify-content: flex-end; width: 100%; margin-top: 0.5rem; }
+.skill-card .card-version { font-size: 0.7rem; color: #555; background: rgba(255,255,255,0.5); padding: 0.1rem 0.45rem; border-radius: 4px; }
+
+.modal-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 2rem; animation: fadeIn 0.15s ease; }
+.modal-backdrop.open { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal { background: var(--wk-bg); border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; }
+.modal-header { padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--wk-border); display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; background: var(--wk-bg); border-radius: 12px 12px 0 0; z-index: 1; }
+.modal-header h2 { font-size: 1.35rem; font-weight: 600; color: var(--wk-text); }
+.modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #767676; padding: 0.25rem; line-height: 1; border-radius: 4px; transition: all 0.15s; }
+.modal-close:hover { background: var(--wk-bg-alt); color: var(--wk-text); }
+.modal-body { padding: 1.25rem 1.5rem 1.5rem; }
+.modal-command { display: flex; align-items: center; gap: 0.75rem; background: var(--wk-bg-alt); padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; border: 1px solid var(--wk-border); }
+.modal-command code { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 1rem; font-weight: 600; color: var(--wk-link); flex-grow: 1; }
+.modal-section { margin-bottom: 1.25rem; }
+.modal-section h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: #767676; margin-bottom: 0.5rem; }
+.modal-section p { font-size: 0.92rem; line-height: 1.55; }
+.modal-triggers { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.trigger-phrase { font-size: 0.82rem; padding: 0.25rem 0.6rem; border-radius: 4px; background: var(--wk-warm); color: var(--wk-text); font-style: italic; }
+.modal-version { font-size: 0.78rem; color: #767676; margin-left: auto; }
+
+.update-modal-body { padding: 1.25rem 1.5rem 1.5rem; }
+.update-modal-body p { font-size: 0.92rem; line-height: 1.55; margin-bottom: 1rem; }
+.install-block { position: relative; background: var(--wk-warm); border: 1px solid var(--wk-border); border-radius: 6px; padding: 1rem; padding-top: 2.2rem; }
+.install-block pre { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; color: var(--wk-text); }
+.install-block .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+.empty-state { text-align: center; padding: 3rem 1.5rem; color: #767676; }
+.empty-state h2 { font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--wk-text); }
+.empty-state p { font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+@media print {
+  .controls, .quick-start, .modal-backdrop { display: none !important; }
+  .skill-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
+  .skill-card:hover { transform: none; }
+}
+
+@media (max-width: 768px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .modal { max-height: 90vh; margin: 1rem; }
+}
+
+@media (max-width: 480px) {
+  .controls, .dashboard, .quick-start { padding-left: 1rem; padding-right: 1rem; }
+}
+""".strip()
+
+
+def load_tpm_html_styles() -> str:
+    """Shared TPM theme (tpm_html_theme.css) + dashboard-only rules."""
+    theme_path = Path(__file__).resolve().parent / "tpm_html_theme.css"
+    theme = theme_path.read_text(encoding="utf-8")
+    return theme.strip() + "\n\n" + _dashboard_only_css()
 
 
 # ---------------------------------------------------------------------------
@@ -661,6 +635,7 @@ def main():
     install_json = json.dumps(INSTALL_PROMPT, ensure_ascii=False).replace("</", "<\\/")
 
     html = HTML_TEMPLATE
+    html = html.replace("{{TPM_HTML_STYLES}}", load_tpm_html_styles())
     html = html.replace("{{SKILLS_DATA}}", skills_json)
     html = html.replace("{{INSTALL_PROMPT}}", install_json)
     html = html.replace("{{VERSION_STATUS}}", version_status)

@@ -1,0 +1,202 @@
+# SKILL: JIRA Program Hierarchy (PMO standard)
+> **Format:** TPM Process Reference (prompt-template / wiki variant)
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
+
+**Version:** 1.0.1
+**Category:** Discovery & Planning
+**PDLC Phases:** Discovery · Planning · Development & Execution
+**Skill tier:** Foundational
+**AI-boost type:** Structured analysis · Tooling alignment · Delivery governance
+
+---
+
+## Purpose
+
+The PMO standard **program hierarchy** in Jira ties strategic intent to shippable work using a **three-level link-based model**: an **Initiative** (L1) in the **`TPMO`** project decomposes into **Capability** epics (L2), which further decompose into **Feature** epics (L3). Dependencies between levels use the issue link type **`is made up of`** (exact outward/inward link names vary by Jira site—document your site in the reference config).
+
+This skill enables TPMs to **visualize** that hierarchy as a clickable HTML tree, **audit** it for structural gaps, and **create or extend** issues and links in Jira (with human confirmation before writes), using the **Atlassian / Jira MCP** as the primary integration.
+
+---
+
+## When to use this skill
+
+- After a new **Initiative** is created in **`TPMO`**, to verify L2/L3 structure before execution commits
+- Before steerco or quarterly planning, to export a **readable tree** for stakeholders
+- When **status reporting** or program plans reference an Initiative but Epic linkage looks wrong or empty
+- When standing up **Capability** and **Feature** epics from a program plan or briefing
+- When cleaning up **orphan epics**, wrong **link types**, or **initiatives outside `TPMO`**
+
+---
+
+## Definitions
+
+| Term | Definition |
+|---|---|
+| **L1 / Initiative** | Top-level program container; issue type **`Initiative`** (or org equivalent). **Must** live in the **`TPMO`** project unless PMO publishes an allowlist override. |
+| **L2 / Capability** | Mid-level epic describing a coherent **capability** or workstream slice under the Initiative. Typically an **Epic** (or org-named epic type). |
+| **L3 / Feature** | Delivery epic implementing a **feature** under a Capability. Typically an **Epic** (or org-named epic type). |
+| **`is made up of`** | Issue link type connecting parent concept → child work (L1→L2, L2→L3). v1 traversal **does not** require Epic Link / parent fields—only this link type in the configured direction. |
+| **Gap** | Any deviation from the PMO rules in the reference file (wrong project, wrong issue type, wrong/missing links, structural anomalies). |
+
+---
+
+## PMO hierarchy model
+
+```mermaid
+flowchart TD
+  TPMO[TPMO_project_L1_Initiative]
+  Cap[L2_Capability_Epic]
+  Feat[L3_Feature_Epic]
+
+  TPMO -->|"is made up of"| Cap
+  Cap -->|"is made up of"| Feat
+```
+
+**Rules (summary):**
+
+1. **L1 home:** Initiative keys use the **`TPMO`** project (configurable key: `projects.initiative`).
+2. **Links:** Only the configured **`is made up of`** relationship defines parentage for traversal between levels.
+3. **Issue types:** L1 = Initiative, L2 = Capability type, L3 = Feature type—exact names are **configurable** (`issue_types.*` in the agent reference).
+4. **L2/L3 projects:** May live in **other** Jira projects for team execution; only L1 placement in **`TPMO`** is fixed by this standard.
+
+---
+
+## Standard outputs
+
+### 1. HTML tree (`/tmp/`)
+
+- **Self-contained** HTML: nested tree, each node links to `{JIRA_BASE}/browse/{KEY}`.
+- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, `.banner`, `.gap-table`)—see `agent-skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`; canonical copy lives next to **`generate_dashboard.py`** under tpm-skill-dashboard. **Inline** the CSS in `<style>`; do not link to external stylesheets.
+- **Filename:** `tpm-jira-hierarchy-{INITIATIVE_KEY}-{timestamp}.html`
+- **Content:** Summary, status, issue type per node; optional embedded gap summary table if the user requests audit + HTML together.
+
+### 2. Gap / health report (Markdown)
+
+Structured sections: **Executive summary** → **P1/P2/P3 findings** → **Evidence** (issue keys, link types seen) → **Recommended corrections**.
+
+See the reference file for the full checklist and severity rubric.
+
+### 3. Build plan (dry-run, then execute)
+
+- **Dry-run:** Table of operations: create issue (project, type, summary), create link (inward/outward, keys).
+- **Execute:** Only after explicit user confirmation; log all created keys and links in the chat transcript.
+
+---
+
+## Quality standards
+
+An engagement meets the bar when:
+
+- **MCP schemas were read** before tool calls (no guessed tool names or parameters).
+- **Initiative project** was validated (`TPMO` or configured `projects.initiative`) before reporting "healthy."
+- **Traversal is complete** (pagination / all link pages fetched) or explicitly documented as partial.
+- **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** (same as tpm-skill-dashboard base tokens).
+- **Writes:** No create/link without **confirmed** dry-run from the user.
+- **Gaps** cite specific keys and observed link types; no generic "check Jira" advice.
+
+---
+
+## Configuration (org)
+
+Record in the agent `references/` file (do not hardcode secrets):
+
+| Key | Example | Purpose |
+|---|---|---|
+| `projects.initiative` | `TPMO` | L1 Initiative project key |
+| `issue_types.initiative` | `Initiative` | L1 type name |
+| `issue_types.capability` | `Epic` | L2 type name |
+| `issue_types.feature` | `Epic` | L3 type name |
+| `link_type_is_made_up_of.outward` | *(site-specific)* | Outward link name from parent POV |
+| `link_type_is_made_up_of.inward` | *(site-specific)* | Inward link name from child POV |
+| `projects.default_l2` / `projects.default_l3` | optional | Defaults when creating L2/L3 |
+
+---
+
+## AI usage guide
+
+### 1. Visualize hierarchy as HTML
+
+**When:** Stakeholders need a clickable tree from an Initiative key.
+
+**Prompt template:**
+```
+Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
+
+Initiative key: [TPMO-###]
+Site base URL if needed: [https://...atlassian.net]
+
+1. Inline `references/tpm_html_theme.css` into `<style>` (Workiva theme; same base as tpm-skill-dashboard).
+2. Validate the key is in projects.initiative (default TPMO) and issue type is Initiative.
+3. Walk the tree using only the configured "is made up of" link direction; paginate fully.
+4. Write self-contained HTML to /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].html with `header`/`main.page-main`/`footer` chrome and browse links per node.
+5. Open the file (macOS: open).
+6. Summarize depth, counts at L2/L3, and any obvious structural anomalies (no full audit unless asked).
+```
+
+### 2. Gap / health audit only
+
+**When:** You suspect mis-linked epics, wrong projects, or empty decomposition.
+
+**Prompt template:**
+```
+Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
+
+Initiative key: [TPMO-###]
+
+Run the full gap checklist from the skill references (wrong project, wrong link types, type mismatches, orphans, cycles, fan-out).
+
+Output:
+1. Markdown report with P1/P2/P3
+2. Evidence table: Key | Level | Issue type | Parent | Link type used | Finding
+3. Recommended fixes (no Jira writes unless I confirm)
+```
+
+### 3. Propose then build (partial or full)
+
+**When:** You need new Capabilities/Features linked under an Initiative.
+
+**Prompt template:**
+```
+Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
+
+Initiative key: [TPMO-###]
+Intent: [e.g. add Capability "API hardening" with Features A, B under it; or full structure from pasted table]
+
+1. Produce a dry-run operations table (create + link rows).
+2. Stop for my explicit "approve" before any MCP write.
+3. After approval, create issues in the correct projects (new L1 only in TPMO; L2/L3 per reference defaults).
+4. Link each child to parent with "is made up of" per site schema.
+5. Return a list of new keys and re-run a quick gap check on the subgraph.
+```
+
+---
+
+## Common failure modes
+
+| Failure mode | Signs | Corrective action |
+|---|---|---|
+| **Wrong link direction** | Tree empty or inverted vs expectations | Re-read MCP issue link payload; confirm outward vs inward names for your site |
+| **Initiative not in TPMO** | Audit flags project mismatch | Move Initiative or fix key; do not silently treat non-TPMO keys as L1 without PMO exception |
+| **Incomplete pagination** | Tree truncates Mid-list | Page until `nextPageToken` (or equivalent) exhausted |
+| **Epic Link assumed** | Skill relies on parent field that is empty | v1 uses link type only; add links per PMO standard |
+| **Unauthorized writes** | MCP errors on create | Confirm Jira permissions, project issue type scheme, and role |
+| **Type scheme mismatch** | Create fails for Capability/Feature | Use project-specific types from reference; adjust `projects.default_l2` / `default_l3` |
+
+---
+
+## Related skills
+
+- `SKILL: Build a Program Plan` — defines workstreams and Epic mapping upstream of Jira structure
+- `SKILL: Status Reporting & Program Health` — consumes Initiative / Epic progress; hierarchy quality affects report accuracy
+- `SKILL: RAID Log Management` — hierarchy gaps often surface as risks or issues
+- `SKILL: Monday board launch report` — sibling MCP-heavy pattern for tool discovery
+- `SKILL: TPM Skill Dashboard` — canonical **`tpm_html_theme.css`** for shared HTML export styling
+
+---
+
+## Changelog
+
+| Version | Date | Author | Changes |
+|---------|------|--------|---------|
+| 1.0.1 | 2026-05-04 | — | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard) |
+| 1.0 | 2026-05-04 | — | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build |
