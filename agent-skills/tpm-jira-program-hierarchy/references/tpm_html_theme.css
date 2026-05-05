@@ -246,6 +246,83 @@ main#mainContent,
   color: #767676;
 }
 
+/* Multi-initiative: toolbar + one <details> per Initiative (collapsed by default) */
+.hierarchy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.hierarchy-toolbar .hierarchy-toolbar-hint {
+  font-size: 0.88rem;
+  color: #767676;
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.hierarchy-multi-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+details.tree-branch {
+  margin: 0;
+  border-radius: 6px;
+}
+
+details.tree-branch > summary {
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem 0.55rem 0.9rem;
+  border: 1px solid var(--wk-purple-light);
+  border-left: 5px solid var(--wk-purple);
+  background: linear-gradient(
+    to right,
+    var(--wk-purple-light) 0%,
+    rgba(213, 177, 235, 0.22) 14%,
+    var(--wk-bg) 42%
+  );
+}
+
+details.tree-branch > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.tree-branch > summary::marker {
+  content: '';
+}
+
+details.tree-branch > summary .node-key {
+  font-weight: 600;
+}
+
+details.tree-branch > summary .node-meta {
+  font-size: 0.82rem;
+  color: #767676;
+}
+
+details.tree-branch[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
+.tree-branch-body {
+  padding: 0.35rem 0 0.25rem 0.5rem;
+  margin-top: 0.25rem;
+}
+
+details.tree-branch:focus-within {
+  outline: none;
+}
+
+details.tree-branch > summary:focus {
+  outline: 2px solid var(--wk-link);
+  outline-offset: 2px;
+}
+
 .gap-table {
   width: 100%;
   border-collapse: collapse;
@@ -313,7 +390,8 @@ footer {
 
   .banner,
   .content-panel,
-  .tree ul {
+  .tree ul,
+  details.tree-branch {
     break-inside: avoid;
   }
 }

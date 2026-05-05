@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 
-**Version:** 1.0.2
+**Version:** 1.0.4
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -15,6 +15,8 @@
 The PMO standard **program hierarchy** in Jira ties strategic intent to shippable work using a **three-level link-based model**: an **Initiative** (L1) in the **`TPMO`** project decomposes into **Capability** epics (L2), which further decompose into **Feature** epics (L3). Dependencies between levels use the issue link type **`is made up of`** (exact outward/inward link names vary by Jira site—document your site in the reference config).
 
 This skill enables TPMs to **visualize** that hierarchy as a clickable HTML tree, **audit** it for structural gaps, and **create or extend** issues and links in Jira (with human confirmation before writes), using the **Atlassian / Jira MCP** as the primary integration.
+
+When the user does **not** name an Initiative key, the agent must **prompt** for either a **list of keys** in `projects.initiative` (default **TPMO**) or approval to process **all** issues of the Initiative type in that project (via JQL + MCP search, fully paginated).
 
 ---
 
@@ -66,10 +68,12 @@ flowchart TD
 ### 1. HTML tree (`/tmp/`)
 
 - **Self-contained** HTML: nested tree, each node links to `{JIRA_BASE}/browse/{KEY}`.
-- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, PMO level accents on each `li.tree-node` — `tree-node--initiative`, `tree-node--capability`, `tree-node--feature`, `.banner`, `.gap-table`)—see `agent-skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`; canonical copy lives next to **`generate_dashboard.py`** under tpm-skill-dashboard. **Inline** the CSS in `<style>`; do not link to external stylesheets.
+- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, PMO level accents on each `li.tree-node`, **multi-initiative** `.hierarchy-toolbar` / `.hierarchy-multi-root` / `details.tree-branch`, `.banner`, `.gap-table`)—see `agent-skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`; canonical copy lives next to **`generate_dashboard.py`** under tpm-skill-dashboard. **Inline** the CSS in `<style>`; do not link to external stylesheets.
 - **Node copy:** Label **L2** epics as **Capability** and **L3** epics as **Feature** in the visible meta line (e.g. `Capability · Jira: Epic · {project} · {status}`), while preserving the real Jira `issuetype`.
-- **Filename:** `tpm-jira-hierarchy-{INITIATIVE_KEY}-{timestamp}.html`
+- **Filename — single Initiative:** `tpm-jira-hierarchy-{INITIATIVE_KEY}-{timestamp}.html`
+- **Filename — multiple Initiatives (default):** one combined page `tpm-jira-hierarchy-{PROJECT}-ALL-{count}initiatives-{timestamp}.html` with each Initiative in a **collapsed** `<details>` row, **Expand all** / **Collapse all** toolbar, and minimal **inline** script (see agent skill **Task 1 · Multiple Initiatives**). Exclude external JS CDNs.
 - **Content:** Summary, status, PMO level + Jira type per node; optional embedded gap summary. If gaps are included, title **`Structure gaps — {INITIATIVE_KEY}`** and state explicitly that findings apply **only** to that Initiative and the linked subgraph in the export—not a portfolio-wide audit.
+- **No key from user:** Before generating HTML, prompt: (1) paste/list Initiative keys, or (2) run **all** `issue_types.initiative` issues in `projects.initiative` (discover keys with `jira_search_issues`, JQL, full pagination). For **two or more** keys, default to the **combined** HTML unless the user asks for separate files per Initiative.
 
 ### 2. Gap / health report (Markdown)
 
@@ -91,9 +95,10 @@ An engagement meets the bar when:
 - **MCP schemas were read** before tool calls (no guessed tool names or parameters).
 - **Initiative project** was validated (`TPMO` or configured `projects.initiative`) before reporting "healthy."
 - **Traversal is complete** (pagination / all link pages fetched) or explicitly documented as partial.
-- **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** (same as tpm-skill-dashboard base tokens).
+- **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** (same as tpm-skill-dashboard base tokens). **Multi-initiative** combined pages use native `<details>` plus small inline script only—no third-party CDN.
 - **Writes:** No create/link without **confirmed** dry-run from the user.
 - **Gaps** cite specific keys and observed link types; no generic "check Jira" advice.
+- **Initiative scope:** If the user gives no key, the agent obtains scope by **user list** or **full Initiative-type listing** in `projects.initiative`—never a guessed key.
 
 ---
 
@@ -117,21 +122,29 @@ Record in the agent `references/` file (do not hardcode secrets):
 
 ### 1. Visualize hierarchy as HTML
 
-**When:** Stakeholders need a clickable tree from an Initiative key.
+**When:** Stakeholders need a clickable tree from one or more Initiative keys, or from every Initiative in **TPMO**.
 
 **Prompt template:**
 ```
 Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
 
-Initiative key: [TPMO-###]
+Initiative key(s): [TPMO-###, ...]  OR  leave blank to be prompted for a list / all Initiatives in TPMO
 Site base URL if needed: [https://...atlassian.net]
 
+If no keys provided:
+  - Ask me to either list TPMO Initiative keys OR generate trees for all issues of type Initiative in project TPMO (paginated JQL via MCP).
+
+If exactly one Initiative key: write /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].html (full single-tree layout).
+
+If two or more Initiative keys: write one combined /tmp/tpm-jira-hierarchy-TPMO-ALL-[N]initiatives-[timestamp].html unless I ask for separate files — collapsible Initiative rows, Expand all / Collapse all, inline script per agent skill.
+
+For each resolved Initiative key (traversal):
 1. Inline `references/tpm_html_theme.css` into `<style>` (Workiva theme; same base as tpm-skill-dashboard).
 2. Validate the key is in projects.initiative (default TPMO) and issue type is Initiative.
 3. Walk the tree using only the configured "is made up of" link direction; paginate fully.
-4. Write self-contained HTML to /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].html with `header`/`main.page-main`/`footer` chrome, `li.tree-node` level classes (initiative / capability / feature), Capability·Feature labels in `.node-meta`, and browse links per node.
-5. Open the file (macOS: open).
-6. Summarize depth, counts at L2/L3, and any obvious structural anomalies (no full audit unless asked).
+4. Apply markup: single-tree vs combined multi-initiative layout per skill.
+5. Open the file when practical (macOS: open).
+6. Summarize depth, counts at L2/L3, and any obvious structural anomalies per key (no full audit unless asked).
 ```
 
 ### 2. Gap / health audit only
@@ -142,12 +155,14 @@ Site base URL if needed: [https://...atlassian.net]
 ```
 Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
 
-Initiative key: [TPMO-###]
+Initiative key(s): [TPMO-###, ...]  OR  leave blank to be prompted for a list / all Initiatives in TPMO
 
-Run the full gap checklist from the skill references (wrong project, wrong link types, type mismatches, orphans, cycles, fan-out).
+If no keys: resolve scope (user list or paginated JQL for all Initiative-type issues in TPMO).
+
+Run the full gap checklist from the skill references (wrong project, wrong link types, type mismatches, orphans, cycles, fan-out) for each Initiative key.
 
 Output:
-1. Markdown report with P1/P2/P3
+1. Markdown report with P1/P2/P3 (grouped by Initiative if multiple)
 2. Evidence table: Key | Level | Issue type | Parent | Link type used | Finding
 3. Recommended fixes (no Jira writes unless I confirm)
 ```
@@ -199,5 +214,6 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-04-22 | — | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
 | 1.0.1 | 2026-05-04 | — | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard) |
 | 1.0 | 2026-05-04 | — | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build |
