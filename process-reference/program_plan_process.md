@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-program-plan/SKILL.md`
 
-**Version:** 1.2.1
+**Version:** 1.2.2
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -429,6 +429,7 @@ Existing JIRA Initiative key (if any): [key or none]
 - `SKILL: Status Reporting & Program Health` — consumes milestones, Epic progress, and tooling links from this plan
 - `SKILL: RAID Log Management` — receives assumptions, risks, and decisions seeded from planning
 - `SKILL: TPM Skill Authoring` — meta-skill used to author and maintain this package
+- `SKILL: JIRA Program Hierarchy (PMO standard)` — operationalizes `TPMO` Initiative L1 and Capability/Feature linkage in Jira; use after plan baselines to match §5 workstreams — see `process-reference/jira_program_hierarchy_process.md` / `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 - `SKILL: Requirements Intake & Scoping` — (planned) upstream; scope boundaries in this plan should align with intake outputs when that skill exists
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for extraction rules, handoff point, and how to find the skill if the URL changes
 
@@ -438,6 +439,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.2.2 | 2026-05-04 | — | Related skills: added JIRA Program Hierarchy (PMO standard) |
 | 1.2.1 | 2026-04-28 | — | AI guide: prompt templates 6 (RAID) and 7 (Product Brief) reordered for sequential numbering; added "Finding the skill if the link moves" under Upstream artifact |
 | 1.2 | 2026-04-28 | — | Added "Upstream artifact: Workiva Product Brief" section (mapping table, handoff rule); extended "When to use" with Brief path; added prompt template 7 (draft from Brief); added product-brief-workiva to Related skills |
 | 1.1 | 2026-04-22 | — | M-IDs on milestones; §6a Monday.com import companion, CSV convention, prompt 4a |
