@@ -259,7 +259,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <style>
 {{TPM_HTML_STYLES}}
   </style>
-  </style>
 </head>
 <body>
 
