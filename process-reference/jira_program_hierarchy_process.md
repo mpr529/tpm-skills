@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 
-**Version:** 1.0.4
+**Version:** 1.0.5
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -79,7 +79,7 @@ flowchart TD
 
 Structured sections: **Executive summary** → **P1/P2/P3 findings** → **Evidence** (issue keys, link types seen) → **Recommended corrections**.
 
-See the reference file for the full checklist and severity rubric.
+See the reference file for the full checklist and severity rubric. **L2 with no linked L3** (**G-P2-06**): every Capability with zero Feature links must be listed with **evaluation criteria** (when thin L3 is plausibly expected vs. when the TPM should verify missing links)—see `agent-skills/tpm-jira-program-hierarchy/references/jira_program_hierarchy_references.md` → *L2 with no linked L3 — evaluation criteria*.
 
 ### 3. Build plan (dry-run, then execute)
 
@@ -97,7 +97,7 @@ An engagement meets the bar when:
 - **Traversal is complete** (pagination / all link pages fetched) or explicitly documented as partial.
 - **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** (same as tpm-skill-dashboard base tokens). **Multi-initiative** combined pages use native `<details>` plus small inline script only—no third-party CDN.
 - **Writes:** No create/link without **confirmed** dry-run from the user.
-- **Gaps** cite specific keys and observed link types; no generic "check Jira" advice.
+- **Gaps** cite specific keys and observed link types; no generic "check Jira" advice. **G-P2-06** (L2 with no linked L3): every affected Capability listed with evaluation framing per reference.
 - **Initiative scope:** If the user gives no key, the agent obtains scope by **user list** or **full Initiative-type listing** in `projects.initiative`—never a guessed key.
 
 ---
@@ -159,11 +159,11 @@ Initiative key(s): [TPMO-###, ...]  OR  leave blank to be prompted for a list / 
 
 If no keys: resolve scope (user list or paginated JQL for all Initiative-type issues in TPMO).
 
-Run the full gap checklist from the skill references (wrong project, wrong link types, type mismatches, orphans, cycles, fan-out) for each Initiative key.
+Run the full gap checklist from the skill references (wrong project, wrong link types, type mismatches, orphans, cycles, fan-out, **G-P2-06** L2-with-no-L3 with expected-vs-investigate framing) for each Initiative key.
 
 Output:
 1. Markdown report with P1/P2/P3 (grouped by Initiative if multiple)
-2. Evidence table: Key | Level | Issue type | Parent | Link type used | Finding
+2. Evidence table: Key | Level | Issue type | Parent | Link type used | Finding | **Review** (for G-P2-06 only: criteria pointers for expected vs. gap)
 3. Recommended fixes (no Jira writes unless I confirm)
 ```
 
@@ -214,6 +214,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.5 | 2026-04-22 | — | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2) |
 | 1.0.4 | 2026-04-22 | — | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
 | 1.0.1 | 2026-05-04 | — | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard) |
 | 1.0 | 2026-05-04 | — | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build |

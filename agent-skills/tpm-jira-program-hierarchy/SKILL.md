@@ -5,7 +5,7 @@ description: >-
   gap audit, create/link after confirm. If no Initiative key given, prompt for keys or all TPMO
   Initiatives (JQL via MCP). Multi-initiative: one collapsible HTML page. Triggers: jira hierarchy,
   TPMO tree, initiative links.
-version: 1.0.4
+version: 1.0.5
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---
@@ -80,7 +80,7 @@ Full checklist IDs, traversal steps, default `TPMO` config keys, severity rubric
 1. **Validate L1** — Project must be `projects.initiative` (default **`TPMO`**) and type must match `issue_types.initiative` before calling the tree healthy.
 2. **No write without confirm** — Task 3 always **dry-runs** operations; execute MCP creates/links only after explicit user approval.
 3. **Complete reads** — Page through all link/issue results; if truncated, say so in the output.
-4. **Evidence-based gaps** — Every gap cites keys and observed link types (Task 2).
+4. **Evidence-based gaps** — Every gap cites keys and observed link types (Task 2). **G-P2-06** (L2 with no linked L3): list every affected Capability and apply **`references/jira_program_hierarchy_references.md` → L2 with no linked L3 — evaluation criteria** so the user can decide expected vs. missing links—do not treat empty L3 alone as P1.
 5. **HTML** — Self-contained file under `/tmp/`, browse links for every node, **Workiva theme** from `references/tpm_html_theme.css` inlined in `<style>` (same tokens/header as tpm-skill-dashboard). **Multi-initiative** exports may include a small inline `<script>` for expand/collapse-all only (no third-party CDN). Run **`open <path>`** on macOS when available.
 
 ---
@@ -147,8 +147,8 @@ When **two or more** validated Initiative keys share one export:
 **Instructions:**
 
 1. Traverse as in Task 1; collect all edges with link type names and issue metadata.
-2. Evaluate **every** checklist row in `references/jira_program_hierarchy_references.md` (P1/P2/P3).
-3. Output **Markdown:** executive summary → prioritized findings → **evidence table** (columns per reference) → recommended fixes **without** Jira writes unless the user separately requests Task 3.
+2. Evaluate **every** checklist row in `references/jira_program_hierarchy_references.md` (P1/P2/P3), including **G-P2-06** (L2 with no linked L3): enumerate each such L2 key and include **evaluation criteria** from the reference (expected vs. investigate—human judgment required).
+3. Output **Markdown:** executive summary → prioritized findings → **evidence table** (columns per reference; **G-P2-06** rows include a brief **Review** note per reference) → recommended fixes **without** Jira writes unless the user separately requests Task 3.
 4. Optionally offer to **embed** a summary table into HTML if the user wants both—generate HTML after audit using the same `/tmp/` naming pattern, **`tpm_html_theme.css`** inlined, and `.gap-table` / severity classes from the reference.
 
 **Multiple Initiatives:** Repeat the traverse and checklist **per Initiative key** when **Initiative scope** returns a list (or all TPMO Initiatives). Keep findings grouped by key.

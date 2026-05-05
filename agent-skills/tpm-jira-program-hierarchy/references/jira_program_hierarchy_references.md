@@ -75,6 +75,7 @@ Assign **severity** using the rubric below. Every finding must cite **at least o
 | G-P2-03 | Type mismatch       | Child level expected type ≠ actual `issuetype.name`           |
 | G-P2-04 | Duplicate semantics | Same summary on multiple L2 or L3 under one parent            |
 | G-P2-05 | Multi-parent (L3)   | L3 linked as child to **more than one** L2 for same hierarchy |
+| G-P2-06 | L2 with no linked L3 | A **Capability** (L2) has **zero** children via the configured L2→L3 link (`is made up of` / site equivalent). **Not** a P1 by itself—see **L2 with no linked L3 — evaluation criteria** below; list **every** affected L2 key so the user can judge expected vs. missing links. |
 
 
 ### P3 — hygiene / scale warnings
@@ -88,6 +89,30 @@ Assign **severity** using the rubric below. Every finding must cite **at least o
 
 
 **Evidence table columns:** `Key | Observed level | issuetype | project | parent key | link type | Finding ID`
+
+For **G-P2-06**, add a short **Review** cell or bullet per L2 key: cite **which criteria** below lean *expected* vs *unexpected* (do not substitute the TPM’s judgment—surface evidence only).
+
+---
+
+### L2 with no linked L3 — evaluation criteria
+
+When **G-P2-06** applies, the hierarchy is **thin at L3** for that Capability. The agent **must** flag each such L2 and frame the finding for **human evaluation**: PMO does not universally treat this as a defect.
+
+**Often consistent with “expected” (no corrective action yet):**
+
+- Initiative or Capability is **new**; planning or epic-cutting is still in flight.
+- Capability is an **intentional umbrella** or early placeholder; **Feature epics are not cut** or not yet linked under PMO rules.
+- Organization policy allows **delivery only under L2** for a phase (L3 optional until a named gate).
+- Capability and Initiative remain in **early lifecycle** statuses (e.g. Open / To Do / early In Progress) with no steerco expectation of Feature roll-up yet.
+
+**Often consistent with “unexpected” or worth investigating (possible missing or wrong links):**
+
+- **Peer L2** siblings under the same Initiative **do** have L3 linked; this Capability is an **outlier** without a documented reason.
+- Capability (or children visible elsewhere in Jira) is **actively executing** while **no L3** exists under the PMO link—work may sit on stories/other epics **not** linked as Features.
+- **Reporting, steerco, or stage gates** assume Feature-level breakdown for this program; empty L3 **contradicts** that expectation.
+- Capability is **Done** or **late In Progress** with **no L3** and no written exception—may indicate **links were never created** or work was tracked outside the hierarchy.
+
+**Audit output:** Group **G-P2-06** rows together; include Initiative key, each L2 key, summary, status, project, and **one line** of observational context (e.g. sibling L3 counts, status mismatch) to support the TPM’s *expected vs. gap* decision. Do **not** auto-escalate to P1 solely for empty L3.
 
 ---
 
@@ -107,7 +132,7 @@ Assign **severity** using the rubric below. Every finding must cite **at least o
 - **Tree — single Initiative:** Use `.tree`, `.node-key`, `.node-meta`. Each row is `<li class="tree-node tree-node--initiative|capability|feature">` by depth (L1 / L2 / L3). The theme applies a **colored left bar + light tint**: **Initiative** = purple, **Capability** = green, **Feature** = blue.
 - **Tree — multiple Initiatives (one HTML page):** Wrap the page in a **toolbar** (`.hierarchy-toolbar`: **Expand all** / **Collapse all**, `role="toolbar"`) and **`<div class="hierarchy-multi-root">`**. Each Initiative is **`<details class="tree-branch tree-branch--initiative">`** with **no** `open` attribute (initial view = Initiative rows only). `<summary>` holds the Initiative link + `.node-meta`; **`<div class="tree-branch-body">`** contains `<ul class="tree">` for L2/L3 only. End `<body>` with the **inline script** from **`SKILL.md` → Task 1 · Multiple Initiatives** (toggles all `.tree-branch--initiative` `open`). No external JS CDN.
 - **PMO labels in `.node-meta`:** Show **Initiative** (L1), **Capability** (L2), **Feature** (L3) explicitly, plus Jira type, project, status — e.g. `Capability · Jira: Epic · DOC · In Progress`.
-- **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate. Panel title: `**Structure gaps — {INITIATIVE_KEY}`**; lead text must state findings apply **only** to that Initiative and this export’s linked subgraph (not portfolio-wide unless requested).
+- **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate. Panel title: `**Structure gaps — {INITIATIVE_KEY}`**; lead text must state findings apply **only** to that Initiative and this export’s linked subgraph (not portfolio-wide unless requested). For **G-P2-06**, group rows and include a **Review** hint (expected vs. investigate) per *L2 with no linked L3 — evaluation criteria*.
 - **Not a gap (HTML):** PMO labels **Capability** / **Feature** in the tree while Jira `issuetype.name` is **Epic** is intentional—do not add a table row that only restates that contrast.
 - **Links:** `href="{JIRA_BASE}/browse/{KEY}"` with `rel="noopener noreferrer"`.
 - **Meta line:** Initiative key, generation time (UTC), `projects.initiative`, disclaimer: “Generated from live Jira; verify before executive use.”
