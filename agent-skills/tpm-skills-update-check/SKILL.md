@@ -3,7 +3,8 @@ name: tpm-skills-update-check
 description: >-
   Check whether installed TPM skills are up to date. Run this once per
   conversation the first time any TPM skill is used (tpm-status-report,
-  tpm-raid-log, tpm-program-plan, tpm-ai-writing, monday-board-launch-report).
+  tpm-raid-log, tpm-program-plan, tpm-ai-writing, tpm-consensus,
+  monday-board-launch-report).
 version: 1.0.0
 updated: 2026-05-01
 author: TPM Skills Repository

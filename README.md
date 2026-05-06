@@ -19,8 +19,9 @@ This repo also ships each capability as a **human-readable process reference** u
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts |
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
+| [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions |
 
-**Process references (human format):** [program_plan_process.md](process-reference/program_plan_process.md) · [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md) · [improve_ai_writing_prompt.md](process-reference/improve_ai_writing_prompt.md) · [jira_program_hierarchy_process.md](process-reference/jira_program_hierarchy_process.md)
+**Process references (human format):** [program_plan_process.md](process-reference/program_plan_process.md) · [status_reporting_process.md](process-reference/status_reporting_process.md) · [raid_log_process.md](process-reference/raid_log_process.md) · [improve_ai_writing_prompt.md](process-reference/improve_ai_writing_prompt.md) · [jira_program_hierarchy_process.md](process-reference/jira_program_hierarchy_process.md) · [tpm_consensus_process.md](process-reference/tpm_consensus_process.md)
 
 **Authoring standard:** [skill_authoring_skill.md](skill_authoring_skill.md) · Framework views: [tpm_skills_framework.html](tpm_skills_framework.html), [tpm_skill_md_prioritization.html](tpm_skill_md_prioritization.html)
 
@@ -69,11 +70,12 @@ Once installed, skills activate automatically based on what you ask:
 |-------------|---------------------|
 | *"Draft this week's status report"* | tpm-status-report |
 | *"Triage the RAID log"* | tpm-raid-log |
+| *"Run consensus on this decision"* | tpm-consensus |
 | *"Build a program plan from this brief"* | tpm-program-plan |
 | *"Tighten up this draft for exec review"* | tpm-ai-writing |
 | *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
 
-**In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, etc.
+**In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
 **In Cursor**, you can reference a skill directly with `@tpm-status-report/SKILL.md`.
 

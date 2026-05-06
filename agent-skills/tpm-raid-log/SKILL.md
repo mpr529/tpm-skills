@@ -140,3 +140,9 @@ Flag P1 items with no mitigation plan for escalation automatically.
 4. Identify which assumptions were invalidated and what the downstream impact was.
 5. Extract 3–5 lessons for future programs, grounded in specific RAID entries — not generic advice.
 6. Format as a close-out summary document suitable for inclusion in a retrospective.
+
+---
+
+## Related skills
+
+- **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
