@@ -160,3 +160,9 @@ Apply these rules to every output you produce:
 4. Assess overall trajectory: Improving / Stable / Declining — with a one-sentence rationale.
 5. Recommend 2–3 focus areas for the TPM to prioritize in the next reporting period, grounded in the trend data.
 6. Output as a trend analysis summary with a RAG-by-dimension heat table across all periods provided.
+
+---
+
+## Related skills
+
+- **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)

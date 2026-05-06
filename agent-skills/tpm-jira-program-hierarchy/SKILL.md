@@ -176,5 +176,6 @@ When **two or more** validated Initiative keys share one export:
 - **`tpm-program-plan`** — upstream mapping of workstreams to Epics
 - **`tpm-status-report`** — consumes Initiative/Epic health
 - **`tpm-raid-log`** — log structural risks as program issues
+- **`tpm-consensus`** — poll multiple analyses before structural commits; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`monday-board-launch-report`** — MCP discovery pattern reference
 - **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (canonical copy under tpm-skill-dashboard); keep duplicates in sync

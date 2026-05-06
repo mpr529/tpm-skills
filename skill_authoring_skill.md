@@ -1,5 +1,5 @@
 # SKILL: TPM Skill Authoring
-**Version:** 1.3
+**Version:** 1.4
 **Category:** Leadership & Standardization
 **PDLC Phases:** All phases
 **Skill tier:** Foundational (meta-skill)
@@ -399,6 +399,7 @@ due to low context-independence.
 - `SKILL: JIRA Program Hierarchy (PMO standard)` — operationalizes `TPMO` Initiative L1 and Capability/Feature linkage in Jira via MCP; complements program plan Task 4
 - `SKILL: Retrospective Facilitation` — repository retrospectives should use this skill to audit and improve SKILL.md quality over time
 - `SKILL: TPM Playbook Development` — the playbook is the parent document; SKILL.md files are its modular components
+- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — multi-run deliberation before publishing high-stakes skill changes; see `process-reference/tpm_consensus_process.md` / `agent-skills/tpm-consensus/SKILL.md`
 
 ---
 
@@ -406,6 +407,7 @@ due to low context-independence.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.4 | 2026-05-05 | — | Related skills: added Stochastic Multi-Agent Consensus (TPM) |
 | 1.3 | 2026-05-04 | — | Related skills: added JIRA Program Hierarchy (PMO standard) |
 | 1.2 | 2026-04-22 | — | Related skills: added Build a Program Plan |
 | 1.1 | 2026-04-22 | — | Added dual-format standard; updated repository structure, file naming, and authoring prompts to require both process reference and agent skill variants with references/ files |

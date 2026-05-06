@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-status-report/SKILL.md`
 
-**Version:** 1.1
+**Version:** 1.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -339,6 +339,7 @@ Status reports (oldest first):
 ## Related skills
 
 - `SKILL: RAID Log Management` — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
+- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — stress-test RAG rationale or exec narrative with parallel analyses — see `process-reference/tpm_consensus_process.md` / `agent-skills/tpm-consensus/SKILL.md`
 - `SKILL: Build a Program Plan` — milestones in the status report are defined in the program plan
 - `SKILL: Escalation Management` — items flagged in the status report that require escalation follow the escalation skill process
 - `SKILL: Retrospective Facilitation` — trend analysis across status reports (prompt template 6) feeds the retrospective
@@ -352,3 +353,4 @@ Status reports (oldest first):
 |---------|------|--------|---------|
 | 1.0 | 2026-04-20 | — | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
 | 1.1 | 2026-04-22 | — | Agent skill path in banner; related skill Build a Program Plan now published |
+| 1.2 | 2026-05-05 | — | Related skills: Stochastic Multi-Agent Consensus (TPM) |

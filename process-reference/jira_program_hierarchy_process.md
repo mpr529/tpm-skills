@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-jira-program-hierarchy/SKILL.md`
 
-**Version:** 1.0.5
+**Version:** 1.0.6
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -205,6 +205,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 - `SKILL: Build a Program Plan` — defines workstreams and Epic mapping upstream of Jira structure
 - `SKILL: Status Reporting & Program Health` — consumes Initiative / Epic progress; hierarchy quality affects report accuracy
 - `SKILL: RAID Log Management` — hierarchy gaps often surface as risks or issues
+- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — poll multiple analyses before structural or hierarchy commits on judgment-heavy topics — see `process-reference/tpm_consensus_process.md` / `agent-skills/tpm-consensus/SKILL.md`
 - `SKILL: Monday board launch report` — sibling MCP-heavy pattern for tool discovery
 - `SKILL: TPM Skill Dashboard` — canonical **`tpm_html_theme.css`** for shared HTML export styling
 
@@ -214,6 +215,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.6 | 2026-05-06 | — | Related skills: link to tpm-consensus (process + agent skill) for parity with agent SKILL.md |
 | 1.0.5 | 2026-04-22 | — | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2) |
 | 1.0.4 | 2026-04-22 | — | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
 | 1.0.1 | 2026-05-04 | — | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard) |
