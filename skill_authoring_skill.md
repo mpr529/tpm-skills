@@ -51,10 +51,10 @@ A spec-compliant SKILL.md written for Claude to execute, structured for use in C
 
 | Format | Convention | Example |
 |---|---|---|
-| Process reference | `SCREAMING-KEBAB-CASE.md` | `RAID-LOG-MANAGEMENT.md` |
+| Process reference | `lowercase_snake_case.md` | `raid_log_process.md` |
 | Agent skill directory | `lowercase-kebab-case/` | `tpm-raid-log/` |
 | Agent skill file | Always `SKILL.md` | `SKILL.md` |
-| Reference file | `SCREAMING-KEBAB-CASE-REFERENCE.md` | `RAID-REFERENCE.md` |
+| Reference file | `lowercase_snake_case.md` | `raid_references.md` |
 
 ### Content split between SKILL.md and references/
 
