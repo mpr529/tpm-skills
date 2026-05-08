@@ -1,7 +1,7 @@
 # SKILL: Monday Board Launch Report
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-monday-board-launch-report/SKILL.md`  
-> *(Some teammates mirror this skill under `~/.cursor/skills/monday-board-launch-report/SKILL.md`; keep wording aligned when updating either copy.)*
+> *(Some teammates mirror this skill under `~/.cursor/skills/tpm-monday-board-launch-report/SKILL.md`; keep wording aligned when updating either copy.)*
 
 **Version:** 1.0  
 **Category:** Release & Launch  
