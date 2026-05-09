@@ -17,7 +17,9 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts |
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
+| [tpm-skill-dashboard](agent-skills/tpm-skill-dashboard/SKILL.md) | Generate an interactive HTML dashboard of installed TPM skills with search, version checks against the repo, and quick-start guidance |
 | [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions |
+| [tpm-critique](agent-skills/tpm-critique/SKILL.md) | Review any TPM artifact through five expert personas (EM, PM, UX, VP/Sponsor, TPM); cross-persona synthesis and a prioritized action list |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences |
 
 Each skill also has a human-readable process reference under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
@@ -72,6 +74,8 @@ Once installed, skills activate automatically based on what you ask:
 | *"Build a program plan from this brief"* | tpm-program-plan |
 | *"Tighten up this draft for exec review"* | tpm-ai-writing |
 | *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
+| *"Show me the TPM skill dashboard"* | tpm-skill-dashboard |
+| *"Critique this before I send"* | tpm-critique |
 
 **In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
