@@ -66,16 +66,19 @@ An installed update-check skill compares your local version against the repo onc
 
 Once installed, skills activate automatically based on what you ask:
 
-| Try saying… | Skill that activates |
-|-------------|---------------------|
-| *"Tighten up this draft for exec review"* | tpm-ai-writing |
-| *"Run consensus on this decision"* | tpm-consensus |
-| *"Critique this before I send"* | tpm-critique |
-| *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
-| *"Build a program plan from this brief"* | tpm-program-plan |
-| *"Triage the RAID log"* | tpm-raid-log |
-| *"Show me the TPM skill dashboard"* | tpm-skill-dashboard |
-| *"Draft this week's status report"* | tpm-status-report |
+| Skill folder | What it does (short) | Example prompt |
+|--------------|----------------------|----------------|
+| **tpm-ai-writing** | Tightens TPM comms; removes “AI voice,” banned terms, filler. | **Revision pass** for an exec audience—de-AI this draft: *[paste markdown]* |
+| **tpm-consensus** | Runs parallel analyses (N≤5), then consensus / splits / outliers. | **Stochastic consensus**, N=3: Go/no-go on slipping launch 2 weeks vs cutting scope. Facts: *[paste]* |
+| **tpm-critique** | 5-persona review (EM, PM, UX, VP, TPM) + synthesis + action list. | **/tpm-critique** — gut-check this status report before I send: *[paste or file path]* |
+| **tpm-jira-program-hierarchy** | TPMO Initiative → Capability/Feature tree via Jira MCP; HTML / gap audit / create+link. | **Jira hierarchy HTML** for Initiative **TPMO-123**; open the export when ready. |
+| **tpm-monday-board-launch-report** | Monday **user-monday** MCP: in progress, past due, upcoming by owner. | **Monday launch board report** for board title ~`Customize Workiva Launch`; today = **YYYY-MM-DD**. |
+| **tpm-program-plan** | Program plan: milestones, RACI, deps, Jira/Monday mapping, CSV. | **Draft a program plan** from this charter: *[paste]*. Target GA window: Q4. |
+| **tpm-raid-log** | RAID create/triage/summarize for status / closeout. | **Triage this RAID log** and flag anything that meets escalation rules: *[paste]* |
+| **tpm-skill-dashboard** | Static HTML dashboard of installed TPM skills + update hint. | Generate the **TPM skill dashboard** for **Cursor**; run `python3` on `references/generate_dashboard.py` with `~/.cursor/skills`. |
+| **tpm-skills-update-check** | Compares manifest `source_commit` to `git ls-remote` on the repo. | **Check if my TPM skills are outdated** against `Workiva/tpm-skills`. |
+| **tpm-status-report** | Weekly status, RAG, Jira Epics, Monday streams, exec summary. | **Draft this week’s status report** for Initiative **[KEY]**: *[paste Epic summary, milestones, RAID]*. |
+| **tpm-visualize** | Branded HTML explainer with Mermaid for stakeholders. | **Visualize for execs**: *[paste concept]*. Audience: non-technical; title: … |
 
 **In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
