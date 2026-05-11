@@ -22,6 +22,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences |
 
+**CI for this repo:** [`agent-skills/ci-review/SKILL.md`](agent-skills/ci-review/SKILL.md) drives automated AI code review in GitHub Actions only. It lives under **`agent-skills/`** in the repository (not under `.claude/`). Do not copy it into `~/.claude/skills/` or `~/.cursor/skills/` — the [Quick Install](#quick-install) steps skip it on purpose.
+
 Each skill also has a human-readable process reference under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
 
 ---
