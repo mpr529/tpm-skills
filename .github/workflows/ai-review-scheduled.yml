@@ -15,6 +15,7 @@ jobs:
     uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.18
     secrets: inherit
     with:
+      skill-path: agent-skills/ci-review/SKILL.md
       file-patterns: |
         **/*.md
         **/*.yml
