@@ -41,7 +41,9 @@ Steps:
    If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
    to the chosen target directory, keeping the folder name intact
-   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing)
+   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
+   Skip agent-skills/ci-review — it is only for CI AI code review on this
+   repository and must not be installed to Cursor or Claude Code.
 3. Write a .tpm-skills-manifest.json in each target directory with
    the install date and list of installed skills
 4. Remove the temp clone

@@ -29,7 +29,7 @@ Apply all standards in `CONTRIBUTING.md` and `skill_authoring_skill.md` as the r
 **E. README and discoverability**
 
 - New or renamed skills should appear in the skill table in `README.md` with an accurate one-line description and correct link to `agent-skills/<skill>/SKILL.md`.
-- Install / update instructions in `README.md` must stay consistent with actual folder layout (`agent-skills/`, not legacy paths).
+- Install / update instructions in `README.md` (and the mirrored prompt in `agent-skills/tpm-skill-dashboard/references/tpm_skill_dashboard_references.md`) must stay consistent with actual folder layout (`agent-skills/`, not legacy paths). They must tell installers to **skip** `agent-skills/ci-review` — that skill is for GitHub Actions only, not Cursor or Claude Code.
 
 **F. Voice, quality, and tooling claims**
 

@@ -9,7 +9,7 @@ Every capability ships in **two** forms:
 
 Do not merge a skill that only includes one format.
 
-**Portable installs:** Some skills only copy `agent-skills/<skill-name>/` into `~/.cursor/skills/` or `~/.claude/skills/`. Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so installs work without the full repo. `SKILL.md` should point at `process-reference/` for the canonical human doc and at `references/` for on-demand detail.
+**Portable installs:** Some skills only copy `agent-skills/<skill-name>/` into `~/.cursor/skills/` or `~/.claude/skills/`. Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so installs work without the full repo. `SKILL.md` should point at `process-reference/` for the canonical human doc and at `references/` for on-demand detail. Do **not** install `agent-skills/ci-review/` — it exists only for CI AI code review in this repository; install prompts in `README.md` must skip it.
 
 ## Before you draft
 
