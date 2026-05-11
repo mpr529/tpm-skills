@@ -70,7 +70,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 - Known dependencies (internal and external)
 - Technology stack or key technical components
 - Any known constraints or concerns
-- **Preferred artifact format:** Confluence wiki page, Google Doc, or Markdown file
+- **Preferred artifact format** *(if not provided up front, you will ask in step 1)*: Confluence wiki page, Google Doc, or Markdown file
 
 **Instructions:**
 1. If the preferred artifact format was not included in the initial request, ask: **"Where would you like this RAID log saved? Options: (1) Confluence wiki page, (2) Google Doc, or (3) Markdown file."** Wait for the response before proceeding.
