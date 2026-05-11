@@ -70,16 +70,19 @@ An installed update-check skill compares your local version against the repo onc
 
 Once installed, skills activate automatically based on what you ask:
 
-| Try saying… | Skill that activates |
-|-------------|---------------------|
-| *"Tighten up this draft for exec review"* | tpm-ai-writing |
-| *"Run consensus on this decision"* | tpm-consensus |
-| *"Critique this before I send"* | tpm-critique |
-| *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
-| *"Build a program plan from this brief"* | tpm-program-plan |
-| *"Triage the RAID log"* | tpm-raid-log |
-| *"Show me the TPM skill dashboard"* | tpm-skill-dashboard |
-| *"Draft this week's status report"* | tpm-status-report |
+| Skill folder | What it does (short) | Try saying… |
+|--------------|----------------------|-------------|
+| **tpm-ai-writing** | Tightens TPM comms; less AI voice and filler. | *"Tighten this draft for exec review."* |
+| **tpm-consensus** | Parallel takes on one decision, then merge agree / disagree / outliers. | *"Run consensus on this decision."* |
+| **tpm-critique** | Five-lens review with a prioritized fix list. | *"Critique this before I send."* |
+| **tpm-jira-program-hierarchy** | TPMO-style Jira tree, gap audit, or planned creates/links after you confirm. | *"Show the hierarchy for Initiative TPMO-123."* |
+| **tpm-monday-board-launch-report** | Launch-board snapshot from Monday (by owner). | *"Pull the launch board status from Monday."* |
+| **tpm-program-plan** | Program plan: milestones, RACI, deps, Jira/Monday alignment. | *"Build a program plan from this brief."* |
+| **tpm-raid-log** | Create, triage, or summarize RAID. | *"Triage the RAID log."* |
+| **tpm-skill-dashboard** | Local HTML index of installed TPM skills. | *"Show me the TPM skill dashboard."* |
+| **tpm-skills-update-check** | Nudge to compare install vs latest on GitHub. | *"Are my TPM skills up to date?"* |
+| **tpm-status-report** | Weekly status, RAG, Epics, milestones, exec summary. | *"Draft this week's status report."* |
+| **tpm-visualize** | Stakeholder-friendly HTML page with diagrams. | *"Visualize this for a non-technical audience."* |
 
 **In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
