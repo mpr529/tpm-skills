@@ -1,0 +1,25 @@
+name: AI Code Review (Scheduled)
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  scheduled-review:
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@v0.2.0
+    secrets: inherit
+    with:
+      file-patterns: |
+        *.md
+        *.yml
+        *.yaml
+        *.html
+        *.py
+      excluded-patterns: |
+        **/__pycache__/**
