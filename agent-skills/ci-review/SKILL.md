@@ -10,7 +10,7 @@ Apply all standards in `CONTRIBUTING.md` and `skill_authoring_skill.md` as the r
 
 **B. Dual-format requirement**
 
-- Net-new or materially expanded capabilities must ship as **both** `process-reference/<name>.md` and `agent-skills/<skill-name>/SKILL.md` (plus `references/` when needed). Flag PRs that add or change only one side without justification.
+- Net-new or materially expanded capabilities must ship as **both** `process-reference/<name>.md` and `agent-skills/<skill-name>/SKILL.md` (plus `references/` when needed). Flag PRs that add or change only one side without justification. **Exception:** `ci-review` is documented in `CONTRIBUTING.md` as CI-only and single-format — do not flag that folder for missing `process-reference/`.
 - `SKILL.md` should point at `process-reference/` for the canonical human doc and at `references/` for portable install detail; paths must resolve to real files.
 
 **C. Naming and layout**
