@@ -22,6 +22,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences |
 
+**CI for this repo:** [`agent-skills/ci-review/SKILL.md`](agent-skills/ci-review/SKILL.md) drives automated AI code review in GitHub Actions only. It lives under **`agent-skills/`** in the repository (not under `.claude/`). Do not copy it into `~/.claude/skills/` or `~/.cursor/skills/` — the [Quick Install](#quick-install) steps skip it on purpose.
+
 Each skill also has a human-readable process reference under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
 
 ---
@@ -41,7 +43,9 @@ Steps:
    If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
    to the chosen target directory, keeping the folder name intact
-   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing)
+   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
+   Skip agent-skills/ci-review — it is only for CI AI code review on this
+   repository and must not be installed to Cursor or Claude Code.
 3. Write a .tpm-skills-manifest.json in each target directory with
    the install date and list of installed skills
 4. Remove the temp clone
