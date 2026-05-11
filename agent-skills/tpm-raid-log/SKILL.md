@@ -1,7 +1,7 @@
 ---
 name: tpm-raid-log
 description: Create, populate, triage, or summarize a RAID log for a technical program. Use when starting a new program, running a weekly program sync, preparing a status report, or closing out a program. Triggers on "create a RAID log", "update RAID log", "triage risks", "review our RAID", "what risks should I log", "summarize RAID for status report", or any request to manage program risks, assumptions, issues, or decisions.
-version: 1.0.0
+version: 1.1.0
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -70,13 +70,19 @@ Flag P1 items with no mitigation plan for escalation automatically.
 - Known dependencies (internal and external)
 - Technology stack or key technical components
 - Any known constraints or concerns
+- **Preferred artifact format:** Confluence wiki page, Google Doc, or Markdown file
 
 **Instructions:**
-1. Generate 5–8 Risks spanning Schedule, Scope, Technical, Dependency, and Resource categories. For each: assign Probability, Impact, and a specific mitigation approach.
-2. Generate 3–5 Assumptions embedded in the plan that require validation. For each: suggest a validation method and a target validation date relative to the program timeline.
-3. Log any Decisions already described in the context.
-4. Output four separate markdown tables — one per RAID category — using the schema above.
-5. After the tables, add a brief **"Top 3 items to act on this week"** section calling out the highest-priority items requiring immediate owner assignment.
+1. If the preferred artifact format was not included in the initial request, ask: **"Where would you like this RAID log saved? Options: (1) Confluence wiki page, (2) Google Doc, or (3) Markdown file."** Wait for the response before proceeding.
+2. Generate 5–8 Risks spanning Schedule, Scope, Technical, Dependency, and Resource categories. For each: assign Probability, Impact, and a specific mitigation approach.
+3. Generate 3–5 Assumptions embedded in the plan that require validation. For each: suggest a validation method and a target validation date relative to the program timeline.
+4. Log any Decisions already described in the context.
+5. Produce four RAID tables — one per category — using the schema in `references/raid_references.md`.
+6. After the tables, add a brief **"Top 3 items to act on this week"** section calling out the highest-priority items requiring immediate owner assignment.
+7. Deliver the artifact in the format chosen in step 1:
+   - **Confluence wiki page:** Format all tables using Confluence wiki markup (pipe-delimited table syntax). If the Confluence space key or parent page title is not known, ask for them. Output the complete page content in a fenced `confluence-wiki` code block and instruct the user to create a new Confluence page with that content.
+   - **Google Doc:** Format the log with document-style headings (H1 for the RAID log title, H2 for each RAID category). If Google Drive MCP tools are available in the current session, offer to create the Google Doc automatically; otherwise output the full content in a fenced code block for the user to paste into a new Google Doc.
+   - **Markdown file:** Output the full RAID log as a single fenced markdown block. Suggest a filename using the convention `raid-log-[program-name]-[YYYY-MM-DD].md`, ready to save locally or commit to a repository.
 
 ---
 
