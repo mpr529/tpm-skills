@@ -31,7 +31,15 @@ jobs:
           grep -E '^agent-skills/[^/]+/SKILL\.md$' /tmp/all_added.txt > /tmp/added.txt || true
 
           if [ ! -s /tmp/added.txt ]; then
-            echo "has_new_skills=false" >> "$GITHUB_OUTPUT"
+      - name: Detect new skills and README coverage
+        id: analyze
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          BASE="${BASE_SHA}"
+          HEAD="${HEAD_SHA}"
             echo "needs_comment=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
