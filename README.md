@@ -10,14 +10,16 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 | Skill | What it helps you do |
 |-------|----------------------|
-| [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
-| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries |
-| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
-| [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation |
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts |
-| [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
-| [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
 | [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions |
+| [tpm-critique](agent-skills/tpm-critique/SKILL.md) | Review any TPM artifact through five expert personas (EM, PM, UX, VP/Sponsor, TPM); cross-persona synthesis and a prioritized action list |
+| [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation |
+| [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
+| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
+| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries |
+| [tpm-skill-dashboard](agent-skills/tpm-skill-dashboard/SKILL.md) | Generate an interactive HTML dashboard of installed TPM skills with search, version checks against the repo, and quick-start guidance |
+| [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
+| [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences |
 
 Each skill also has a human-readable process reference under [`process-reference/`](./process-reference/) for wikis, training, or copy-paste prompts outside the IDE.
@@ -66,12 +68,14 @@ Once installed, skills activate automatically based on what you ask:
 
 | Try saying… | Skill that activates |
 |-------------|---------------------|
-| *"Draft this week's status report"* | tpm-status-report |
-| *"Triage the RAID log"* | tpm-raid-log |
-| *"Run consensus on this decision"* | tpm-consensus |
-| *"Build a program plan from this brief"* | tpm-program-plan |
 | *"Tighten up this draft for exec review"* | tpm-ai-writing |
+| *"Run consensus on this decision"* | tpm-consensus |
+| *"Critique this before I send"* | tpm-critique |
 | *"Pull the launch board status from Monday"* | tpm-monday-board-launch-report |
+| *"Build a program plan from this brief"* | tpm-program-plan |
+| *"Triage the RAID log"* | tpm-raid-log |
+| *"Show me the TPM skill dashboard"* | tpm-skill-dashboard |
+| *"Draft this week's status report"* | tpm-status-report |
 
 **In Claude Code**, skills are also available as slash commands: `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus`, etc.
 
