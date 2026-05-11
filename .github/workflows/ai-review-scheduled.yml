@@ -12,14 +12,16 @@ permissions:
 
 jobs:
   scheduled-review:
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@v0.2.0
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.18
     secrets: inherit
     with:
       file-patterns: |
-        *.md
-        *.yml
-        *.yaml
-        *.html
-        *.py
+        **/*.md
+        **/*.yml
+        **/*.yaml
+        **/*.html
+        **/*.py
       excluded-patterns: |
         **/__pycache__/**
+        **/generated/**
+        **/*.generated.*

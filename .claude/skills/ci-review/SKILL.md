@@ -36,3 +36,4 @@ Apply all standards in `CONTRIBUTING.md` and `skill_authoring_skill.md` as the r
 - Content should reflect **Workiva TPM practice** (concrete program artifacts, JIRA/Monday/MCP where claimed) — flag generic program-management filler that could apply to any company.
 - Do not invent org facts; quality rules in skills should be **enforceable** (reviewers can tell pass/fail from the text).
 - Workflows under `.github/workflows/` should follow existing repo patterns (`permissions`, internal actions versions) when touched in the same PR.
+- When changing AI code review workflows that call `Workiva/gha-ai-code-review`, pin reusable workflows to a **semver tag without a `v` prefix** (for example `@0.1.18`, not `@v0.1.18`) so GitHub resolves the ref. Use **recursive** `file-patterns` (for example `**/*.md`) so nested paths under `agent-skills/` and `process-reference/` are included — bare `*.md` only matches the repository root.
