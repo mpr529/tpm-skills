@@ -102,7 +102,7 @@ Use escalation flags sparingly. Over-flagging dilutes the signal for stakeholder
 
 | Practice | Standard |
 |---|---|
-| **Home** | Lives in the program's single source of truth (Confluence, Notion, or shared tracker). Linked from the program plan and status report. |
+| **Home** | Lives in the program's preferred artifact: a Confluence wiki page, Google Doc, or Markdown file committed to the program repo. Linked from the program plan and status report. |
 | **Cadence** | Reviewed in the weekly program sync. Each owner verbally confirms status. TPM updates within 24 hours. |
 | **Status report integration** | P1 items and escalation-flagged items roll up into the weekly status report. Link to entries — do not copy-paste. |
 | **Closure** | Resolved items are marked `Resolved` with a resolution summary — never deleted. This creates the audit trail for retrospectives. |

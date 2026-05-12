@@ -112,7 +112,7 @@ Escalate an item when any of the following are true:
 
 ## Operationalizing the RAID log
 
-- **Home:** The RAID log lives in the program's single source of truth (e.g. Confluence, Notion, or a shared tracker). Link it from the program plan and status report.
+- **Home:** The RAID log lives in the program's preferred artifact: a Confluence wiki page, Google Doc, or Markdown file committed to the program repo. Link it from the program plan and status report.
 - **Cadence:** Review in the weekly program sync. Each owner verbally confirms status. TPM updates the log live or within 24 hours.
 - **Status report integration:** P1 items and escalation-flagged items roll up automatically into the weekly status report. Do not copy-paste — link to the RAID log entry.
 - **Closure:** Resolved items are not deleted — they are marked `Resolved` with a resolution summary. This creates the audit trail used in retrospectives.
@@ -136,10 +136,13 @@ For Risks: identify at least 5–8 likely risks across schedule, scope, technica
 For Assumptions: identify 3–5 assumptions embedded in the plan that need validation.
 For Decisions: if any decisions are described in the context, log them.
 
+Also ask: where should this RAID log be saved? Options: (1) Confluence wiki page, (2) Google Doc, or (3) Markdown file. Deliver the output formatted for the chosen artifact — Confluence wiki markup in a fenced code block, Google Doc heading structure (H1 title / H2 per category), or a fenced markdown block with a suggested filename.
+
 Output as a structured table for each RAID category.
 
 Program context:
 [Paste: program name, objective, timeline, key milestones, teams involved, known dependencies, technology stack, any known constraints]
+[Also specify: preferred artifact format — Confluence wiki page, Google Doc, or Markdown file]
 ```
 
 ### 2. Triage and prioritize an existing RAID log
