@@ -1,5 +1,5 @@
 # Suggests README updates when a PR adds a new agent skill (comment-only; never fails CI).
-name: README skill list reminder
+name: Readme Reminder
 
 on:
   pull_request:
