@@ -59,19 +59,19 @@ Ask me if I want to install for Cursor (~/.cursor/skills/),
 Claude Code (~/.claude/skills/), or both.
 
 Steps:
-1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install
-   If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git
+1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install.
+   If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git.
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
    to the chosen target directory, keeping the folder name intact
    (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
    Skip agent-skills/ci-review — it is only for CI AI code review on this
    repository and must not be installed to Cursor or Claude Code.
 3. Write a .tpm-skills-manifest.json in each target directory with
-   the install date and list of installed skills
-4. Remove the temp clone
-5. List the installed skills to verify
+   the install date and list of installed skills.
+4. Remove the temp clone.
+5. List the installed skills to verify.
 6. Show me what skills are available with a brief description
-   and an example prompt I can try for each
+   and an example prompt I can try for each.
 ```
 
 After install, skills are available in **every project** — no re-install needed per project. To update, paste the same prompt again.
