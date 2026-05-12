@@ -85,12 +85,7 @@ After install, skills are available in **every project** — no re-install neede
 
 ## 💬 Using Skills
 
-Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also call them explicitly:
-
-| Tool | How to invoke |
-|------|--------------|
-| **Claude Code** | Slash commands — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-consensus` |
-| **Cursor** | `@` reference — `@tpm-status-report/SKILL.md` |
+Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
 
 ---
 
