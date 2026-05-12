@@ -40,18 +40,14 @@ jobs:
 
           echo "has_new_skills=true" >> "$GITHUB_OUTPUT"
           MISSING_INV=""
-          MISSING_USE=""
           while read -r path; do
             skill=$(echo "$path" | cut -d/ -f2)
             if ! grep -qF "agent-skills/${skill}/" README.md; then
               MISSING_INV="${MISSING_INV} ${skill}"
             fi
-            if ! grep -qF "**${skill}**" README.md; then
-              MISSING_USE="${MISSING_USE} ${skill}"
-            fi
           done < /tmp/added.txt
 
-          if [ -z "${MISSING_INV// /}" ] && [ -z "${MISSING_USE// /}" ]; then
+          if [ -z "${MISSING_INV// /}" ]; then
             echo "needs_comment=false" >> "$GITHUB_OUTPUT"
             echo "all_ok=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -63,36 +59,19 @@ jobs:
           {
             echo "<!-- readme-skills-reminder -->"
             echo "### README: new skill(s) detected"
-            echo "This PR **adds** new \`agent-skills/*/SKILL.md\` paths. Please confirm **README.md** includes both:"
-            echo "1. **What's in here** — a row with \`[skill-name](agent-skills/skill-name/SKILL.md)\`"
-            echo "2. **Using Skills** — a row starting with \`| **skill-name** |\`"
+            echo "This PR **adds** new \`agent-skills/*/SKILL.md\` paths. Please confirm **README.md** includes a row in the Skills table:"
             echo ""
+            echo "| Skill | What it does | Try saying… |"
+            echo "|-------|-------------|-------------|"
             if [ -n "${MISSING_INV// /}" ]; then
-              echo "**Possibly missing from the inventory table:**${MISSING_INV}"
+              echo "**Possibly missing from the skills table:**${MISSING_INV}"
               echo ""
             fi
-            if [ -n "${MISSING_USE// /}" ]; then
-              echo "**Possibly missing from the Using Skills table:**${MISSING_USE}"
-              echo ""
-            fi
-            echo "#### Copy-paste starters (fill from each \`SKILL.md\` \`description\` and triggers)"
+            echo "#### Copy-paste starter (fill from each \`SKILL.md\` \`description\` and triggers)"
             echo ""
-            echo "**What's in here** (one row per skill):"
-            echo ""
-            echo "| Skill | What it helps you do |"
-            echo "|-------|----------------------|"
             while read -r path; do
               skill=$(echo "$path" | cut -d/ -f2)
-              echo "| [\`${skill}\`](agent-skills/${skill}/SKILL.md) | _One line from \`description\` in YAML frontmatter._ |"
-            done < /tmp/added.txt
-            echo ""
-            echo "**Using Skills** (one row per skill):"
-            echo ""
-            echo "| Skill folder | What it does (short) | Try saying… |"
-            echo "|--------------|----------------------|-------------|"
-            while read -r path; do
-              skill=$(echo "$path" | cut -d/ -f2)
-              echo "| **${skill}** | _Short blurb._ | *\"Short try-saying phrase.\"* |"
+              echo "| [\`${skill}\`](agent-skills/${skill}/SKILL.md) | _One line from \`description\` in YAML frontmatter._ | *\"Short try-saying phrase.\"* |"
             done < /tmp/added.txt
           } > comment.md
 
