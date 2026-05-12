@@ -1,5 +1,3 @@
-# Workiva TPM Skills
-
 <div align="center">
 
 [![Skills](https://img.shields.io/badge/11%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](agent-skills/)
@@ -7,6 +5,8 @@
 [![Cursor](https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](#quick-install)
 
 </div>
+
+# Workiva TPM Skills
 
 A shared library of AI-ready skill files for Workiva **technical program managers (TPMs)** and the PMO.
 
