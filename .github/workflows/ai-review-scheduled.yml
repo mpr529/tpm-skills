@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   scheduled-review:
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.18
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.21
     secrets: inherit
     with:
       skill-path: agent-skills/ci-review/SKILL.md
