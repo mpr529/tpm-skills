@@ -129,7 +129,7 @@ jobs:
 
       - name: Delete reminder when README is complete
         if: steps.analyze.outputs.has_new_skills == 'true' && steps.analyze.outputs.all_ok == 'true' && steps.find.outputs.comment-id != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             await github.rest.issues.deleteComment({
