@@ -20,6 +20,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 |-------|-------------|-------------|
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts | *"Tighten this draft for exec review."* |
 | [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions | *"Run consensus on this decision."* |
+| [tpm-debate](agent-skills/tpm-debate/SKILL.md) | Multi-round adversarial debate: N personas discuss a topic for R rounds with full transcript visibility, optional user steering, and a neutral synthesizer pass | *"Run a debate on this decision."* |
 | [tpm-critique](agent-skills/tpm-critique/SKILL.md) | Review any TPM artifact through five expert personas (EM, PM, UX, VP/Sponsor, TPM); cross-persona synthesis and a prioritized action list | *"Critique this before I send."* |
 | [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation | *"Show the hierarchy for TPMO-123."* |
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending | *"Pull the launch board status."* |
@@ -85,7 +86,7 @@ After install, skills are available in **every project** — no re-install neede
 
 ## 💬 Using Skills
 
-Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
+Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, `/tpm-debate`, etc.
 
 ---
 
