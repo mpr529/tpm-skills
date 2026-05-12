@@ -80,5 +80,4 @@ The synthesizer markdown must follow this order:
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.1 | 2026-05-11 | Removed CLI/scripted-run section; added sequential fallback pattern; simplified to IDE-native only |
-| 1.0 | 2026-05-08 | Initial reference for tpm-debate |
+| 1.0.0 | 2026-05-11 | Initial release |

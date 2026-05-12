@@ -3,8 +3,8 @@ name: tpm-debate
 description: >-
   Multi-round TPM persona debate, parallel per round, then synthesis.
   Triggers: tpm debate, agent debate, multi-modal debate, spawn a chat room,
-  /tpm-debate. Optional script writes JSON and markdown.
-version: 1.1.0
+  /tpm-debate. Sequential fallback included for non-parallel environments.
+version: 1.0.0
 updated: 2026-05-11
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]

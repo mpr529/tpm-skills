@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-debate/SKILL.md`
 
-**Version:** 1.1.0
+**Version:** 1.0.0
 **Category:** Leadership & Influence
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -232,5 +232,4 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-05-11 | — | Removed scripted-run path; IDE-native only; added sequential fallback Task B; added pre-distribution stress test Task D and RAID promotion Task E |
-| 1.0.0 | 2026-05-08 | — | Initial publication |
+| 1.0.0 | 2026-05-11 | — | Initial publication |
