@@ -9,7 +9,6 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 [![Skills](https://img.shields.io/badge/11%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](agent-skills/)
 [![Claude](https://img.shields.io/badge/Claude%20Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white)](#quick-install)
 [![Cursor](https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](#quick-install)
-[![Last Commit](https://img.shields.io/github/last-commit/Workiva/tpm-skills?style=for-the-badge&color=22863a)](https://github.com/Workiva/tpm-skills/commits)
 
 </div>
 
