@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-consensus/SKILL.md`
 
-**Version:** 1.2
+**Version:** 1.2.0
 **Category:** Leadership & Influence
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -205,6 +205,6 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.2 | 2026-05-06 | — | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
-| 1.1 | 2026-05-06 | — | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended |
-| 1.0 | 2026-05-05 | — | Initial publication |
+| 1.2.0 | 2026-05-06 | — | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
+| 1.1.0 | 2026-05-06 | — | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended |
+| 1.0.0 | 2026-05-05 | — | Initial publication |

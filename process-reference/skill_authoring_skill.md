@@ -1,5 +1,5 @@
 # SKILL: TPM Skill Authoring
-**Version:** 1.4
+**Version:** 1.4.0
 **Category:** Leadership & Standardization
 **PDLC Phases:** All phases
 **Skill tier:** Foundational (meta-skill)
@@ -407,8 +407,8 @@ due to low context-independence.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.4 | 2026-05-05 | — | Related skills: added Stochastic Multi-Agent Consensus (TPM) |
-| 1.3 | 2026-05-04 | — | Related skills: added JIRA Program Hierarchy (PMO standard) |
-| 1.2 | 2026-04-22 | — | Related skills: added Build a Program Plan |
-| 1.1 | 2026-04-22 | — | Added dual-format standard; updated repository structure, file naming, and authoring prompts to require both process reference and agent skill variants with references/ files |
-| 1.0 | 2026-04-20 | — | Initial version |
+| 1.4.0 | 2026-05-05 | — | Related skills: added Stochastic Multi-Agent Consensus (TPM) |
+| 1.3.0 | 2026-05-04 | — | Related skills: added JIRA Program Hierarchy (PMO standard) |
+| 1.2.0 | 2026-04-22 | — | Related skills: added Build a Program Plan |
+| 1.1.0 | 2026-04-22 | — | Added dual-format standard; updated repository structure, file naming, and authoring prompts to require both process reference and agent skill variants with references/ files |
+| 1.0.0 | 2026-04-20 | — | Initial version |
