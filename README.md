@@ -1,9 +1,5 @@
 # Workiva TPM Skills
 
-A shared library of AI-ready skill files for Workiva **technical program managers (TPMs)** and the PMO.
-
-Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work: drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Cursor** and **Claude Code**.
-
 <div align="center">
 
 [![Skills](https://img.shields.io/badge/11%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](agent-skills/)
@@ -11,6 +7,10 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 [![Cursor](https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](#quick-install)
 
 </div>
+
+A shared library of AI-ready skill files for Workiva **technical program managers (TPMs)** and the PMO.
+
+Each skill is a structured document that gives an AI the context, frameworks, templates, and decision logic to help you do real TPM work: drafting program status and RAG health, maintaining and triaging RAID logs, synthesizing JIRA and Monday.com inputs, and more. The skills work with **Cursor** and **Claude Code**.
 
 ---
 
