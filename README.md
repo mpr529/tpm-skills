@@ -50,9 +50,6 @@ curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/i
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
 ```
 
-<details id="alternative-ai-assisted-install">
-<summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
-
 Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
 ```
@@ -77,15 +74,13 @@ Steps:
    and an example prompt I can try for each
 ```
 
-</details>
-
 After install, skills are available in **every project** — no re-install needed per project. To update, paste the same prompt again.
 
 ---
 
 ## 💬 Using Skills
 
-Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
+Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or paste the install prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
 
 ---
 
