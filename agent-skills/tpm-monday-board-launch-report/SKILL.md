@@ -1,5 +1,5 @@
 ---
-name: monday-board-launch-report
+name: tpm-monday-board-launch-report
 description: >-
   Produces a grouped Monday.com board status report via MCP user-monday: fuzzy board
   lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links.

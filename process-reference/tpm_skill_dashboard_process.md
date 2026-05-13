@@ -1,5 +1,8 @@
 # TPM Skill Dashboard — Process Reference
 
+> **Format:** TPM Process Reference (prompt-template / wiki variant)
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-skill-dashboard/SKILL.md`
+
 ## Overview
 
 The TPM Skill Dashboard generates an interactive HTML page that displays all installed TPM skills as a visual, searchable card grid. It helps users discover what skills are available, understand what each skill does, and check whether their skills are up to date. The dashboard works in both Claude Code and Cursor — it asks the user which environment they're in, then scans the appropriate skills directory.

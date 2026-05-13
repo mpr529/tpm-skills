@@ -9,6 +9,12 @@ author: TPM Skills Repository
 tags: [tpm, update, maintenance]
 ---
 
+## Process reference (human / wiki)
+
+For full human-oriented context and training copy, see [`process-reference/tpm_skills_update_check_process.md`](../../process-reference/tpm_skills_update_check_process.md) in the **tpm-skills** repository.
+
+---
+
 # TPM skills update check
 
 If you have not already checked for TPM skill updates in this conversation, do so now (once per session only).

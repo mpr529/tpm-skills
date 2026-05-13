@@ -39,6 +39,8 @@ Full milestone granularity rules, JIRA and Monday.com field mappings, RACI templ
 
 Load that file when you need Epic quality bar detail, critical path rules, Monday.com **import workflow**, or tooling mapping depth.
 
+For the human-readable process reference (wiki / claude.ai), see [`process-reference/program_plan_process.md`](../../process-reference/program_plan_process.md) in the **tpm-skills** repository.
+
 ---
 
 ## Key Definitions
