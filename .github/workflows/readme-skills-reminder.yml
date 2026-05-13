@@ -61,12 +61,12 @@ jobs:
             echo "### README: new skill(s) detected"
             echo "This PR **adds** new \`agent-skills/*/SKILL.md\` paths. Please confirm **README.md** includes a row in the Skills table:"
             echo ""
-            echo "| Skill | What it does | Try saying… |"
-            echo "|-------|-------------|-------------|"
             if [ -n "${MISSING_INV// /}" ]; then
               echo "**Possibly missing from the skills table:**${MISSING_INV}"
               echo ""
             fi
+            echo "| Skill | What it does | Try saying… |"
+            echo "|-------|-------------|-------------|"
             echo "#### Copy-paste starter (fill from each \`SKILL.md\` \`description\` and triggers)"
             echo ""
             while read -r path; do
