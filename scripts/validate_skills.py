@@ -79,7 +79,8 @@ def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
     if not text.startswith("---"):
         return None, text
     rest = text[3:].lstrip("\n")
-    for sep in ("\n---\n", "\r\n---\r\n"):
+    # Prefer newline after closing `---` (usual); allow closing `---` at EOF with no trailing newline.
+    for sep in ("\n---\n", "\r\n---\r\n", "\n---", "\r\n---"):
         i = rest.find(sep)
         if i != -1:
             return rest[:i], rest[i + len(sep) :]
