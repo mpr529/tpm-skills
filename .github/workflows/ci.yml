@@ -23,8 +23,13 @@ jobs:
     steps:
       - uses: Workiva/gha-setup-credentials@v2.1.10
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Validate agent skills (SKILL.md contract)
+        env:
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py
 
       - name: Store Build Artifacts
