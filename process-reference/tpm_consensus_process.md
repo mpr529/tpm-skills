@@ -197,7 +197,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 - `SKILL: Status Reporting & Program Health` — consensus output can tighten exec summaries and RAG rationale; see `process-reference/status_reporting_process.md`
 - `SKILL: RAID Log Management` — splits and outliers seed Risks, Issues, or Decisions; see `process-reference/raid_log_process.md`
 - `SKILL: Build a Program Plan` — use consensus for milestone sequencing or dependency calls; see `process-reference/program_plan_process.md`
-- `SKILL: TPM Skill Authoring` — meta guidance for maintaining this repository; see `skill_authoring_skill.md`
+- **Contributing** — [`CONTRIBUTING.md`](../CONTRIBUTING.md); meta authoring guidance in [`skill_authoring_skill.md`](skill_authoring_skill.md)
 
 ---
 

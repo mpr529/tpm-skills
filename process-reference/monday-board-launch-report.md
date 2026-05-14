@@ -283,7 +283,8 @@ footer so recipients understand the delta.
 
 - `SKILL: Status Reporting & Program Health` — consumes similar Monday state for **program-level** narrative; use this launch report as **input** to status sections or RAID follow-ups  
 - `SKILL: RAID Log Management` — past-due or stuck items may become **risks** or **actions**; link bidirectionally when triaging  
-- `SKILL: TPM Skill Authoring` (`skill_authoring_skill.md`) — dual-format packaging and review checklist for this skill family  
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md) — dual-format packaging and review checklist for this skill family  
+- `SKILL: TPM Skill Authoring` ([`skill_authoring_skill.md`](skill_authoring_skill.md)) — full TPM skill authoring meta-skill (process reference for the repo)
 
 ---
 
