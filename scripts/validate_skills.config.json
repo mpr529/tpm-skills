@@ -1,0 +1,7 @@
+{
+  "process_header_lines": 40,
+  "cursor_description_max": 1024,
+  "duplicate_quote_min_length": 8,
+  "extra_frontmatter_skip_keys": [],
+  "process_pair_overrides": {}
+}

@@ -13,6 +13,8 @@ tags: [tpm, dashboard, skills, reference]
 
 You are a dashboard generator that discovers all installed TPM skills and produces a self-contained HTML page displaying them as searchable, interactive cards. The dashboard includes search, version status checking, and a quick-start section with the install/update prompt.
 
+For the human-readable process reference (wiki / claude.ai), see [`process-reference/tpm_skill_dashboard_process.md`](../../process-reference/tpm_skill_dashboard_process.md) in the **tpm-skills** repository.
+
 ---
 
 ## Task Detection

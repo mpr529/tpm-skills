@@ -35,6 +35,8 @@ Detailed definitions, full entry schemas, the priority matrix, escalation criter
 
 Load that file when you need field-level schema detail, acceptable values, or the full priority derivation matrix.
 
+For the human-readable process reference (wiki / claude.ai), see [`process-reference/raid_log_process.md`](../../process-reference/raid_log_process.md) in the **tpm-skills** repository.
+
 ---
 
 ## Quality Rules

@@ -36,6 +36,8 @@ Full RAG criteria tables, complete status report schema, JIRA and Monday.com fie
 
 Load that file when you need field-level schema detail, exact RAG thresholds, or tooling mapping guidance.
 
+For the human-readable process reference (wiki / claude.ai), see [`process-reference/status_reporting_process.md`](../../process-reference/status_reporting_process.md) in the **tpm-skills** repository.
+
 ---
 
 ## Key Definitions
