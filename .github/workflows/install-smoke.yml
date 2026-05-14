@@ -1,4 +1,4 @@
-name: Install smoke
+name: Install Smoke
 
 on:
   push:
