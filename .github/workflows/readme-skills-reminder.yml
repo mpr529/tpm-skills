@@ -1,5 +1,5 @@
 # Suggests README updates when a PR adds a new agent skill (comment-only; never fails CI).
-name: README skill list reminder
+name: Readme Reminder
 
 on:
   pull_request:
@@ -23,16 +23,6 @@ jobs:
 
       - name: Detect new skills and README coverage
         id: analyze
-        run: |
-          set -euo pipefail
-          BASE="${{ github.event.pull_request.base.sha }}"
-          HEAD="${{ github.event.pull_request.head.sha }}"
-          git diff --name-only --diff-filter=A "$BASE" "$HEAD" > /tmp/all_added.txt
-          grep -E '^agent-skills/[^/]+/SKILL\.md$' /tmp/all_added.txt > /tmp/added.txt || true
-
-          if [ ! -s /tmp/added.txt ]; then
-      - name: Detect new skills and README coverage
-        id: analyze
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -40,6 +30,10 @@ jobs:
           set -euo pipefail
           BASE="${BASE_SHA}"
           HEAD="${HEAD_SHA}"
+          git diff --name-only --diff-filter=A "$BASE" "$HEAD" > /tmp/all_added.txt
+          grep -E '^agent-skills/[^/]+/SKILL\.md$' /tmp/all_added.txt > /tmp/added.txt || true
+
+          if [ ! -s /tmp/added.txt ]; then
             echo "needs_comment=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
