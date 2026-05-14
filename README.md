@@ -30,37 +30,19 @@ Each skill also has a human-readable process reference under [`process-reference
 
 ## Quick Install
 
-### One-line shell (recommended)
+**Claude Code**
 
-Use **`master`** below, or replace `master` with a **tag or commit** for a pinned install.
-
-Fences use **`javascript`** so GitHub adds syntax coloring; each block is still a normal **shell** line to copy and run.
-
-**Claude Code** (`~/.claude/skills/`):
-
-```javascript
+```bash
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
 ```
 
-**Cursor** (`~/.cursor/skills/`):
+**Cursor**
 
-```javascript
+```bash
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
 ```
 
-Re-run the same line to refresh; add `--force` if you changed files locally and want them overwritten.
-
-**Homebrew** (after the formula is published in your tap, for example `workiva/tap`):
-
-```javascript
-brew install workiva/tap/tpm-skills && tpm-skills sync --claude
-```
-
-```javascript
-brew install workiva/tap/tpm-skills && tpm-skills sync --cursor
-```
-
-Tap owners: copy [`packaging/homebrew/tpm-skills.rb`](packaging/homebrew/tpm-skills.rb) into the tap repo and update `url` / `sha256` / `version` on each release (see [`packaging/homebrew/README.md`](packaging/homebrew/README.md)).
+Homebrew and other install options: [`packaging/homebrew/README.md`](packaging/homebrew/README.md).
 
 ---
 
@@ -68,7 +50,7 @@ Tap owners: copy [`packaging/homebrew/tpm-skills.rb`](packaging/homebrew/tpm-ski
 
 Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
-```markdown
+```
 Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
 
 Ask me if I want to install for Cursor (~/.cursor/skills/),
@@ -96,7 +78,7 @@ After install, skills are available in **every project**. No need to re-install 
 
 ## Updating Skills
 
-Re-run the **same `curl | bash` line** (with `--force` if needed), or run **`tpm-skills sync --claude`** / **`--cursor`** after `brew upgrade`. You can also **paste the same AI install prompt again**; it will overwrite your local copies with the newest versions from the repo.
+Re-run the [Quick Install](#quick-install) commands, or use Homebrew per [`packaging/homebrew/README.md`](packaging/homebrew/README.md). You can also paste the [AI-assisted install](#alternative-ai-assisted-install) prompt again.
 
 An installed update-check skill compares your local version against the repo once per session and prompts you when newer skills are available.
 
