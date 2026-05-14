@@ -1,0 +1,35 @@
+name: Install smoke
+
+on:
+  push:
+    branches:
+      - "master"
+      - "experiments/**/*"
+      - "_integration/**/*"
+  pull_request:
+    branches:
+      - "*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  install-smoke:
+    runs-on: small-al2023
+    steps:
+      - uses: Workiva/gha-setup-credentials@v2.1.10
+      - uses: actions/checkout@v6
+
+      - name: Bash syntax check
+        run: bash -n scripts/sync.sh scripts/install.sh bin/tpm-skills
+
+      - name: sync.sh dry-run (isolated HOME)
+        run: |
+          export HOME="$(mktemp -d)"
+          ./scripts/sync.sh --all --dry-run --ref ci-smoke
+
+      - name: install.sh uses local tree (dry-run)
+        run: |
+          export HOME="$(mktemp -d)"
+          ./scripts/install.sh --all --dry-run

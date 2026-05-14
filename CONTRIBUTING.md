@@ -15,11 +15,13 @@ Do not merge a skill that only includes one format.
 
 ## Before you draft
 
-Read **[skill_authoring_skill.md](./skill_authoring_skill.md)** for:
+Authoring order and split:
 
-- Authoring order (process reference → agent skill → reference file)
-- Content split between `SKILL.md` and `references/`
-- Naming conventions and frontmatter quality
+1. **Process reference first** — `process-reference/<name>.md`: full human context, templates, failure modes, related skills.
+2. **Agent skill** — `agent-skills/<skill-name>/SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder) and `description` aligned with triggers; task detection that is specific enough to auto-invoke.
+3. **Reference files** — `agent-skills/<skill-name>/references/…`: definitions, tables, and long material loaded on demand; keep `SKILL.md` scannable.
+
+Use **kebab-case** folder names under `agent-skills/` matching the skill id. Follow patterns from existing skills for frontmatter and cross-links between process reference and `SKILL.md`.
 
 ## Proposing a change
 

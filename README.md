@@ -30,6 +30,40 @@ Each skill also has a human-readable process reference under [`process-reference
 
 ## Quick Install
 
+### One-line shell (recommended)
+
+Use **`master`** below, or replace `master` with a **tag or commit** for a pinned install.
+
+**Claude Code** (`~/.claude/skills/`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
+```
+
+**Cursor** (`~/.cursor/skills/`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
+```
+
+Re-run the same line to refresh; add `--force` if you changed files locally and want them overwritten.
+
+**Homebrew** (after the formula is published in your tap, for example `workiva/tap`):
+
+```bash
+brew install workiva/tap/tpm-skills && tpm-skills sync --claude
+```
+
+```bash
+brew install workiva/tap/tpm-skills && tpm-skills sync --cursor
+```
+
+Tap owners: copy [`packaging/homebrew/tpm-skills.rb`](packaging/homebrew/tpm-skills.rb) into the tap repo and update `url` / `sha256` / `version` on each release (see [`packaging/homebrew/README.md`](packaging/homebrew/README.md)).
+
+---
+
+### Alternative: AI-assisted install
+
 Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
 ```
@@ -60,7 +94,7 @@ After install, skills are available in **every project**. No need to re-install 
 
 ## Updating Skills
 
-To get the latest skills, **paste the same install prompt again**. It will overwrite your local copies with the newest versions from the repo.
+Re-run the **same `curl | bash` line** (with `--force` if needed), or run **`tpm-skills sync --claude`** / **`--cursor`** after `brew upgrade`. You can also **paste the same AI install prompt again**; it will overwrite your local copies with the newest versions from the repo.
 
 An installed update-check skill compares your local version against the repo once per session and prompts you when newer skills are available.
 

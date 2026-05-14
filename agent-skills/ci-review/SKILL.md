@@ -4,9 +4,9 @@ description: Non-interactive CI code review for pull requests. Runs automaticall
 allowed-tools: Bash(git:*), Read, Grep, Glob
 ---
 
-**A. Repository baseline (`CONTRIBUTING.md` and `skill_authoring_skill.md`)**
+**A. Repository baseline (`CONTRIBUTING.md`)**
 
-Apply all standards in `CONTRIBUTING.md` and `skill_authoring_skill.md` as the review baseline — they are already in context from Step 1. Use them to evaluate every changed file against dual-format requirements, naming, frontmatter, and authoring split rules.
+Apply all standards in `CONTRIBUTING.md` as the review baseline — it is already in context from Step 1. Use it to evaluate every changed file against dual-format requirements, naming, frontmatter, and authoring split rules.
 
 **B. Dual-format requirement**
 
