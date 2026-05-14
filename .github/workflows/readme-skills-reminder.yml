@@ -65,10 +65,10 @@ jobs:
               echo "**Possibly missing from the skills table:**${MISSING_INV}"
               echo ""
             fi
-            echo "| Skill | What it does | Try saying… |"
-            echo "|-------|-------------|-------------|"
             echo "#### Copy-paste starter (fill from each \`SKILL.md\` \`description\` and triggers)"
             echo ""
+            echo "| Skill | What it does | Try saying… |"
+            echo "|-------|-------------|-------------|"
             while read -r path; do
               skill=$(echo "$path" | cut -d/ -f2)
               echo "| [\`${skill}\`](agent-skills/${skill}/SKILL.md) | _One line from \`description\` in YAML frontmatter._ | *\"Short try-saying phrase.\"* |"
