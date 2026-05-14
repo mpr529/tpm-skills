@@ -15,7 +15,9 @@ Do not merge a skill that only includes one format.
 
 ## Before you draft
 
-Authoring order and split:
+Read **[process-reference/skill_authoring_skill.md](./process-reference/skill_authoring_skill.md)** (meta-skill for this repository) for authoring order, content split between `SKILL.md` and `references/`, naming conventions, and frontmatter quality.
+
+In short:
 
 1. **Process reference first** — `process-reference/<name>.md`: full human context, templates, failure modes, related skills.
 2. **Agent skill** — `agent-skills/<skill-name>/SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder) and `description` aligned with triggers; task detection that is specific enough to auto-invoke.
