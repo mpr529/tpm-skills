@@ -16,7 +16,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation |
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending |
 | [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping |
-| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, and summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries |
+| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, or summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries |
 | [tpm-skill-dashboard](agent-skills/tpm-skill-dashboard/SKILL.md) | Generate an interactive HTML dashboard of installed TPM skills with search, version checks against the repo, and quick-start guidance |
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install |
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health |
@@ -42,11 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/i
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
 ```
 
-Homebrew and other install options: [`packaging/homebrew/README.md`](packaging/homebrew/README.md).
-
----
-
-### Alternative: AI-assisted install
+<details id="alternative-ai-assisted-install">
+<summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
 
 Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
@@ -74,11 +71,13 @@ Steps:
 
 After install, skills are available in **every project**. No need to re-install per project.
 
+</details>
+
 ---
 
 ## Updating Skills
 
-Re-run the [Quick Install](#quick-install) commands, or use Homebrew per [`packaging/homebrew/README.md`](packaging/homebrew/README.md). You can also paste the [AI-assisted install](#alternative-ai-assisted-install) prompt again.
+Re-run the [Quick Install](#quick-install) commands, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again.
 
 An installed update-check skill compares your local version against the repo once per session and prompts you when newer skills are available.
 

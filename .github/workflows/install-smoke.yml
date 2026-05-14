@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Bash syntax check
-        run: bash -n scripts/sync.sh scripts/install.sh bin/tpm-skills
+        run: bash -n scripts/sync.sh scripts/install.sh
 
       - name: sync.sh dry-run (isolated HOME)
         run: |
