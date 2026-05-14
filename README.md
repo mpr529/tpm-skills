@@ -34,15 +34,17 @@ Each skill also has a human-readable process reference under [`process-reference
 
 Use **`master`** below, or replace `master` with a **tag or commit** for a pinned install.
 
+Fences use **`javascript`** so GitHub adds syntax coloring; each block is still a normal **shell** line to copy and run.
+
 **Claude Code** (`~/.claude/skills/`):
 
-```bash
+```javascript
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
 ```
 
 **Cursor** (`~/.cursor/skills/`):
 
-```bash
+```javascript
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
 ```
 
@@ -50,11 +52,11 @@ Re-run the same line to refresh; add `--force` if you changed files locally and 
 
 **Homebrew** (after the formula is published in your tap, for example `workiva/tap`):
 
-```bash
+```javascript
 brew install workiva/tap/tpm-skills && tpm-skills sync --claude
 ```
 
-```bash
+```javascript
 brew install workiva/tap/tpm-skills && tpm-skills sync --cursor
 ```
 
@@ -66,7 +68,7 @@ Tap owners: copy [`packaging/homebrew/tpm-skills.rb`](packaging/homebrew/tpm-ski
 
 Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
 
-```
+```markdown
 Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
 
 Ask me if I want to install for Cursor (~/.cursor/skills/),
