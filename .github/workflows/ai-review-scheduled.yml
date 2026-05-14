@@ -2,7 +2,9 @@ name: AI Code Review (Scheduled)
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    # 12:00 AM and 12:00 PM Central Standard Time (CST, UTC-6). Cron is always UTC.
+    # During Central Daylight Time (CDT, UTC-5), these runs are 1:00 AM and 1:00 PM local.
+    - cron: "0 6,18 * * *"
   workflow_dispatch:
 
 permissions:
