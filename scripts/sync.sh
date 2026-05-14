@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
-# Sync Workiva TPM agent skills from a repo root into ~/.claude/skills and/or ~/.cursor/skills.
-# Portable: bash 3.2+. See README for usage.
+#
+# sync.sh — copy TPM agent skills from this repo into global IDE skill folders.
+#
+# Flow:
+#   1. Find repo root (TPM_SKILLS_ROOT or parent of this script). Require agent-skills/ there.
+#   2. List subdirs of agent-skills/; keep only folders that match tpm-* or workiva-* and contain
+#      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
+#   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
+#      copy or symlink each skill folder into that directory. Without --force, existing folders
+#      are left alone so personal edits are not overwritten by mistake.
+#   4. Optionally copy process-reference/ into the target as .../process-reference/ (--with-process-reference).
+#   5. Write .tpm-skills-manifest.json (repo name, ref label, timestamp, list of skill ids).
+#
+# Portable: bash 3.2+. See README or run: ./scripts/sync.sh --help
+#
 
 set -euo pipefail
 
@@ -110,11 +123,17 @@ run_rsync_copy() {
   local src="$1"
   local dst="$2"
   if [[ $DRY_RUN -eq 1 ]]; then
-    echo "[dry-run] rsync -a --delete ${src}/ ${dst}/"
+    echo "[dry-run] mirror-with-delete ${src}/ -> ${dst}/"
     return 0
   fi
   mkdir -p "$dst"
-  rsync -a --delete "${src}/" "${dst}/"
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete "${src}/" "${dst}/"
+  else
+    rm -rf "${dst:?}"
+    mkdir -p "$dst"
+    cp -R "${src}/." "${dst}/"
+  fi
 }
 
 run_ln_sf() {
@@ -170,13 +189,9 @@ sync_process_reference_to_target() {
   if [[ $FORCE -eq 1 ]]; then
     run_rsync_copy "$PROC_REF" "$dest_root"
   else
-    # merge without --delete so we do not wipe unknown files unless --force
+    # merge without --delete so we do not wipe unknown files in dest
     if command -v rsync >/dev/null 2>&1; then
-      if [[ $DRY_RUN -eq 1 ]]; then
-        echo "[dry-run] rsync -a ${PROC_REF}/ ${dest_root}/"
-      else
-        rsync -a "${PROC_REF}/" "${dest_root}/"
-      fi
+      rsync -a "${PROC_REF}/" "${dest_root}/"
     else
       cp -R "$PROC_REF/." "$dest_root/"
     fi

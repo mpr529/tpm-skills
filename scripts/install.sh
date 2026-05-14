@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Bootstrap: fetch Workiva/tpm-skills and run scripts/sync.sh (or use local clone when available).
-# Usage: curl -fsSL .../install.sh | bash -s -- [--ref REF] [sync.sh args...]
+#
+# install.sh — entrypoint for "curl …/install.sh | bash" one-line installs.
+#
+# Flow:
+#   1. If this file lives inside a checkout that already has agent-skills/ next to scripts/,
+#      run sync.sh from that tree (no download). Use --download to force a fresh GitHub fetch anyway.
+#   2. Otherwise download a tarball for --ref (tries …/refs/heads/<ref> then …/refs/tags/<ref>),
+#      extract to a temp directory, and run sync.sh from that extracted tree.
+#   3. Arguments meant for sync.sh (--claude, --cursor, --force, …) are forwarded. This script owns
+#      --ref for the GitHub ref; any duplicate --ref in forwarded args is stripped so the manifest
+#      matches the ref you passed to install.sh.
+#
 # Examples:
 #   bash scripts/install.sh --claude
 #   bash scripts/install.sh --ref master --cursor --force
-
+#
 set -euo pipefail
 
 usage() {
@@ -46,6 +56,19 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# install.sh owns --ref; strip duplicate --ref from args passed to sync.sh
+SYNC_FILTERED=()
+_i=0
+while [[ $_i -lt ${#SYNC_ARGS[@]} ]]; do
+  if [[ "${SYNC_ARGS[$_i]}" == "--ref" ]]; then
+    _i=$((_i + 2))
+    continue
+  fi
+  SYNC_FILTERED+=("${SYNC_ARGS[$_i]}")
+  _i=$((_i + 1))
+done
+SYNC_ARGS=("${SYNC_FILTERED[@]}")
 
 _me="${BASH_SOURCE[0]:-}"
 SCRIPT_DIR=""
@@ -101,9 +124,23 @@ if [[ $ok -ne 0 ]]; then
 fi
 
 tar -xzf "$ARCHIVE" -C "$TMPROOT"
-TOP="$(find "$TMPROOT" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | head -1)"
-if [[ -z "$TOP" || ! -d "$TOP/agent-skills" ]]; then
-  echo "install.sh: could not find extracted tpm-skills tree (ref=${REF})" >&2
+tops=()
+while IFS= read -r line; do
+  [[ -z "$line" ]] && continue
+  tops+=("$line")
+done < <(find "$TMPROOT" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | LC_ALL=C sort)
+_nt="${#tops[@]}"
+if [[ "$_nt" -eq 0 ]]; then
+  echo "install.sh: archive contained no top-level directory (ref=${REF})" >&2
+  exit 1
+fi
+if [[ "$_nt" -gt 1 ]]; then
+  echo "install.sh: archive contained ${_nt} top-level directories; expected exactly one (ref=${REF})" >&2
+  exit 1
+fi
+TOP="${tops[0]}"
+if [[ ! -d "$TOP/agent-skills" ]]; then
+  echo "install.sh: extracted tree has no agent-skills/ at ${TOP}/ (ref=${REF})" >&2
   exit 1
 fi
 
