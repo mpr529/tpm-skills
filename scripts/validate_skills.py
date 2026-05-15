@@ -3,6 +3,10 @@
 Validate TPM agent skills: frontmatter, portable references, dual-format links,
 and (optional warnings) duplicate quoted trigger phrases across descriptions.
 
+On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
+README.md references every newly added agent-skills/<name>/SKILL.md (same rule
+as the former Readme Reminder workflow).
+
 Pairing rules (no Python edits for new skills):
 - Each `process-reference/*.md` declares its agent skill via the canonical
   `agent-skills/<skill-folder>/SKILL.md` link in the first N lines (N from config).
@@ -19,7 +23,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -343,6 +349,46 @@ def collect_errors_and_warnings(
     return errors, warnings
 
 
+NEW_SKILL_PATH = re.compile(r"^agent-skills/([^/]+)/SKILL\.md$")
+
+
+def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
+    """Fail CI when the PR adds a new SKILL.md but README omits that skill folder."""
+    readme = REPO_ROOT / "README.md"
+    if not readme.is_file():
+        return ["README.md is missing — cannot verify new skills are listed."]
+
+    proc = subprocess.run(
+        ["git", "diff", "--name-only", "--diff-filter=A", base_sha, head_sha],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err = (proc.stderr or proc.stdout or "").strip() or "no output"
+        return [
+            "README new-skill check: `git diff` failed "
+            f"(exit {proc.returncode}, base={base_sha}, head={head_sha}): {err}"
+        ]
+
+    readme_text = readme.read_text(encoding="utf-8")
+    errors: list[str] = []
+    for line in proc.stdout.splitlines():
+        raw = line.strip()
+        m = NEW_SKILL_PATH.match(raw)
+        if not m:
+            continue
+        skill = m.group(1)
+        needle = f"agent-skills/{skill}/SKILL.md"
+        if needle not in readme_text:
+            errors.append(
+                f"README.md: PR adds `agent-skills/{skill}/SKILL.md` but does not reference "
+                f"`{needle}` — add a Skills table row (see CONTRIBUTING.md)."
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -353,6 +399,11 @@ def main() -> int:
     args = parser.parse_args()
 
     errors, warnings = collect_errors_and_warnings(strict_warnings_fail=args.strict_warnings)
+
+    base = os.environ.get("PR_BASE_SHA", "").strip()
+    head = os.environ.get("PR_HEAD_SHA", "").strip()
+    if base and head:
+        errors.extend(readme_errors_for_new_skills(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)
