@@ -369,7 +369,7 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
         err = (proc.stderr or proc.stdout or "").strip() or "no output"
         return [
             "README new-skill check: `git diff` failed "
-            f"(exit {proc.returncode}, base={base_sha!r}, head={head_sha!r}): {err}"
+            f"(exit {proc.returncode}, base={base_sha}, head={head_sha}): {err}"
         ]
 
     readme_text = readme.read_text(encoding="utf-8")
@@ -380,7 +380,7 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
         if not m:
             continue
         skill = m.group(1)
-        needle = f"agent-skills/{skill}/"
+        needle = f"agent-skills/{skill}/SKILL.md"
         if needle not in readme_text:
             errors.append(
                 f"README.md: PR adds `agent-skills/{skill}/SKILL.md` but does not reference "
