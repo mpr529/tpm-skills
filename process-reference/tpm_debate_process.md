@@ -181,7 +181,10 @@ Draft:
 
 Parameters: N = 3 (Edge-case finder, Contrarian, UX-focused), R = 2, interactive = no.
 
-After synthesis, add a seventh section: # Pre-distribution risks — specific language or claims in the draft that the debate surfaced as fragile, unsupported, or likely to draw pushback. Pair each risk with a suggested revision.
+After synthesis, append an **optional** seventh section:
+
+### Pre-distribution risks
+Specific language or claims the debate surfaced as fragile, unsupported, or likely to draw pushback, each paired with a suggested revision.
 ```
 
 ---

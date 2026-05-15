@@ -37,7 +37,7 @@ Persona table, transcript rules, synthesizer sections, and extended failure mode
 
 Human-oriented copy-paste prompts and wiki context:
 
-> `../../process-reference/tpm_debate_process.md`
+> `process-reference/tpm_debate_process.md`
 
 ---
 
