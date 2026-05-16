@@ -10,6 +10,8 @@ as the former Readme Reminder workflow).
 Pairing rules (no Python edits for new skills):
 - Each `process-reference/*.md` declares its agent skill via the canonical
   `agent-skills/<skill-folder>/SKILL.md` link in the first N lines (N from config).
+- Reference-only process docs (no paired agent skill): put the HTML comment
+  `<!-- validate-skills: no-agent-skill-pairing -->` in the first N lines.
 - CI-only / single-format skills: add empty file `agent-skills/<name>/.no-process-reference`.
 
 Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
@@ -42,6 +44,9 @@ AGENT_SKILL_LINK_IN_HEADER = re.compile(
 )
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+
+# process-reference/*.md only: suppress "paired skill" expectation (must appear in first N lines).
+NO_AGENT_SKILL_PAIRING_MARKER = "<!-- validate-skills: no-agent-skill-pairing -->"
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "triggers", "author", "updated", "allowed-tools"},
@@ -187,6 +192,8 @@ def discover_skill_to_process(
     for proc_path in sorted(PROCESS_REF.glob("*.md")):
         lines = proc_path.read_text(encoding="utf-8").splitlines()[:header_lines]
         head = "\n".join(lines)
+        if NO_AGENT_SKILL_PAIRING_MARKER in head:
+            continue
         found = set(AGENT_SKILL_LINK_IN_HEADER.findall(head))
         if not found:
             warnings.append(
