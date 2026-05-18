@@ -201,7 +201,7 @@ A program plan meets the bar when:
 - **Critical path is identified** — at least one milestone chain marked; if none, document why (e.g. fixed-date launch with parallelizable work) in one sentence.
 - **Dependencies have owners on both sides** — program contact + external owner or team.
 - **JIRA Initiative and Monday.com sections are not blank** — either populated or explicitly flagged "TBD" with **target creation date** and **owner**.
-- **JIRA hierarchy proposed or audited** — when a JIRA Initiative key exists, the three-level structure (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `is made up of`) must be proposed or audited via `tpm-jira-program-hierarchy` before baseline sign-off.
+- **JIRA hierarchy proposed or audited** — when a JIRA Initiative key exists, the three-level structure (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `is made up of`) must be proposed or audited — via `tpm-jira-program-hierarchy` *(if available)* or documented manually — before baseline sign-off.
 - **Assumptions and planning risks are copied or linked into the RAID log** within one business day of baseline approval.
 - **Milestone M-IDs are unique and valid** — every `Depends on` reference resolves to an M-ID in §6; the **Monday.com** CSV row count matches the milestone table.
 
@@ -253,8 +253,8 @@ Existing JIRA Initiative key (if any): [key or none]
 - **L1** — one Initiative in `TPMO`
 - **L2** — one Capability Epic per major workstream, linked via `is made up of`
 - **L3** — Feature Epics under each Capability, linked via `is made up of`
-- No Initiative key → offer to run `tpm-jira-program-hierarchy` **Task 3** (dry-run create/link; no writes without approval).
-- Initiative key exists → offer `tpm-jira-program-hierarchy` **Task 2** (gap audit) before baselining.
+- No Initiative key → offer to run `tpm-jira-program-hierarchy` **Task 3** *(if available; otherwise document the proposed structure manually)* (dry-run create/link; no writes without approval).
+- Initiative key exists → offer `tpm-jira-program-hierarchy` **Task 2** *(if available; otherwise document the proposed structure manually)* (gap audit) before baselining.
 
 ### 2. Generate milestone set and dependency graph narrative
 
@@ -305,7 +305,7 @@ Key roles: TPM, Product, Engineering, Design, Legal, Security, Support — adjus
 You are a technical program manager aligning a program plan to JIRA and Monday.com.
 
 Given the approved plan excerpt below, produce:
-1. **JIRA**: Proposed Initiative summary (one paragraph). Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; all linked via `is made up of`. Produce a table of Epics: Epic title, PMO level (L2/L3), Epic description (one sentence), workstream link, proposed Epic owner, parent key. After presenting the table, offer to invoke `tpm-jira-program-hierarchy` **Task 3** (dry-run create/link) for a new hierarchy or **Task 2** (gap audit) for an existing one.
+1. **JIRA**: Proposed Initiative summary (one paragraph). Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; all linked via `is made up of`. Produce a table of Epics: Epic title, PMO level (L2/L3), Epic description (one sentence), workstream link, proposed Epic owner, parent key. After presenting the table, offer to invoke `tpm-jira-program-hierarchy` **Task 3** *(if available; otherwise document the proposed structure manually)* (dry-run create/link) for a new hierarchy or **Task 2** *(if available)* (gap audit) for an existing one.
 2. **Monday.com**: Proposed board group names (workstreams or phases), 3–5 example tasks per group with owners, and which items are **mirrored** from JIRA vs. Monday-only (e.g. GTM, legal)
 3. **Milestones**: If milestone data is present, add **M-IDs**, a **Program milestones** group recommendation, and a **CSV** (headers: Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status) with Status=`Not started` for each row
 
