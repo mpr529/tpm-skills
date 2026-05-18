@@ -170,5 +170,6 @@ Apply these rules to every output you produce:
 - **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans
 - **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log
 - **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- **`tpm-debate`** — run a pre-distribution adversarial debate to surface fragile claims in the exec narrative before sending; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders
 - **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across four expert perspectives

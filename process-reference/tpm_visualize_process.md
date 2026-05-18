@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the agent skill version, see `agent-skills/tpm-visualize/SKILL.md`
 
-**Version:** 1.0
+**Version:** 1.0.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced

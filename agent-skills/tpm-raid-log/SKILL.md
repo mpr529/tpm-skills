@@ -156,4 +156,5 @@ Flag P1 items with no mitigation plan for escalation automatically.
 - **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning
 - **`tpm-status-report`** — RAID items feed into status report risk summaries
 - **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- **`tpm-debate`** — promote debate open questions to Issues/Assumptions and disagreements to pending Decisions; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`tpm-visualize`** — presents RAID items in an interactive visual page for non-technical stakeholders
