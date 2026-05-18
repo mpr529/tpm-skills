@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-raid-log/SKILL.md`
 
-**Version:** 1.2
+**Version:** 1.2.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -240,6 +240,6 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0 | 2026-04-20 | — | Initial version |
-| 1.1 | 2026-04-22 | — | Related skills: link to Build a Program Plan; fix agent skill path in banner |
-| 1.2 | 2026-05-05 | — | Related skills: Stochastic Multi-Agent Consensus (TPM) |
+| 1.0.0 | 2026-04-20 | — | Initial version |
+| 1.1.0 | 2026-04-22 | — | Related skills: link to Build a Program Plan; fix agent skill path in banner |
+| 1.2.0 | 2026-05-05 | — | Related skills: Stochastic Multi-Agent Consensus (TPM) |

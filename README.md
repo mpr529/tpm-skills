@@ -1,8 +1,14 @@
 <div align="center">
 
 [![TPM Skills](https://img.shields.io/badge/TPM%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](agent-skills/)
-[![Claude](https://img.shields.io/badge/Claude-D99757?style=for-the-badge&logo=claude&logoColor=white)](#quick-install)
-[![Cursor](https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)](#quick-install)
+
+<picture>
+  <img alt="Claude" src="https://img.shields.io/badge/Claude-D99757?style=for-the-badge&logo=claude&logoColor=white">
+</picture>
+
+<picture>
+  <img alt="Cursor" src="https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white">
+</picture>
 
 </div>
 
@@ -20,6 +26,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 |-------|-------------|-------------|
 | [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Revise AI-assisted TPM comms for a natural voice; cut filler, banned terms, and LLM-default phrasing without inventing facts | *"Tighten this draft for exec review."* |
 | [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Stochastic multi-agent consensus: parallel analyses (N≤5, default 3), aggregate mode, splits, and outliers for decisions and strategic questions | *"Run consensus on this decision."* |
+| [tpm-debate](agent-skills/tpm-debate/SKILL.md) | Multi-round adversarial debate: N personas discuss a topic for R rounds with full transcript visibility, optional user steering, and a neutral synthesizer pass | *"Run a debate on this decision."* |
 | [tpm-critique](agent-skills/tpm-critique/SKILL.md) | Review any TPM artifact through five expert personas (EM, PM, UX, VP/Sponsor, TPM); cross-persona synthesis and a prioritized action list | *"Critique this before I send."* |
 | [tpm-jira-orphan-epics](agent-skills/tpm-jira-orphan-epics/SKILL.md) | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project | *"List orphan epics across the preset projects."* |
 | [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation | *"Show the hierarchy for TPMO-123."* |

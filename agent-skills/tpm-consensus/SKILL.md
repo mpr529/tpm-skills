@@ -93,3 +93,4 @@ Load it before spawning runs if you need field-level structure or aggregation ed
 - **`tpm-status-report`** — use consensus to stress-test RAG narrative or exec summary claims before distribution; see [`agent-skills/tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-raid-log`** — promote splits to Decisions or Issues, outliers to Risks; see [`agent-skills/tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - **`tpm-program-plan`** — apply consensus to milestone ordering, dependency calls, or scope trade-offs; see [`agent-skills/tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-debate`** — when consensus returns a split, escalate to multi-round adversarial debate to deliberate on the contested dimension; see [`agent-skills/tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)

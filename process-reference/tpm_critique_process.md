@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the agent skill version, see `agent-skills/tpm-critique/SKILL.md`
 
-**Version:** 1.0
+**Version:** 1.0.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -155,4 +155,4 @@ A panel review meets the bar when:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0 | 2026-05-02 | TPM Skills Repository | Initial version — persona prompts, rating scale, and failure modes live in canonical source `references/tpm_critique_references.md` |
+| 1.0.0 | 2026-05-02 | TPM Skills Repository | Initial version — persona prompts, rating scale, and failure modes live in canonical source `references/tpm_critique_references.md` |

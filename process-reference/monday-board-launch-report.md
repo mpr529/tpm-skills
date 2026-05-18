@@ -3,7 +3,7 @@
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-monday-board-launch-report/SKILL.md`  
 > *(Some teammates mirror this skill under `~/.cursor/skills/tpm-monday-board-launch-report/SKILL.md`; keep wording aligned when updating either copy.)*
 
-**Version:** 1.0  
+**Version:** 1.0.0  
 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
@@ -292,4 +292,4 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0 | 2026-04-28 | — | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
+| 1.0.0 | 2026-04-28 | — | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
