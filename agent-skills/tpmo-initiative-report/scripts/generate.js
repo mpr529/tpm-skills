@@ -1,6 +1,19 @@
 const pptxgen = require("pptxgenjs");
 const fs = require("fs");
 
+// ── PATH CONFIGURATION ──
+// ASSETS_DIR: directory where Workiva brand assets live (logos, backgrounds, section slides).
+//   Populated by running stage1_extract.py from the slide-deck-generator-beta skill.
+//   Override via TPMO_ASSETS_DIR environment variable.
+// OUTPUT_DIR: where the finished PPTX and PDF are written.
+//   Override via TPMO_OUTPUT_DIR environment variable.
+const path = require("path");
+const ASSETS_DIR = process.env.TPMO_ASSETS_DIR || path.join(require("os").homedir(), "assets");
+const OUTPUT_DIR = process.env.TPMO_OUTPUT_DIR || (
+  (() => { try { require("fs").accessSync("/mnt/user-data/outputs"); return "/mnt/user-data/outputs"; } catch(e) { return "."; } })()
+);
+
+
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
 pres.author = "Workiva TPMO";
@@ -42,7 +55,7 @@ function pillColor(status) {
 
 function assetIsReal(f, min) {
   const t = min || 10000;
-  const p = `/home/claude/assets/${f}`;
+  const p = `${ASSETS_DIR}/${f}`;
   return fs.existsSync(p) && fs.statSync(p).size >= t;
 }
 function calcTextHeight(text, fontSize, boxWidthIn) {
@@ -101,22 +114,22 @@ function addChrome(slide) {
     fill: { color: C.blue }, line: { color: C.blue },
   });
   if (assetIsReal("workiva-logo-steel.png", 10000))
-    slide.addImage({ path: `/home/claude/assets/workiva-logo-steel.png`, ...LOGO_STD });
+    slide.addImage({ path: `${ASSETS_DIR}/workiva-logo-steel.png`, ...LOGO_STD });
 }
 function addChromeWhite(slide) {
   if (assetIsReal("workiva-logo-white.png", 10000))
-    slide.addImage({ path: `/home/claude/assets/workiva-logo-white.png`, ...LOGO_STD });
+    slide.addImage({ path: `${ASSETS_DIR}/workiva-logo-white.png`, ...LOGO_STD });
 }
 
 // ── COVER ──
 function buildCover(pres) {
   const slide = pres.addSlide();
   slide.background = { color: C.warmLight };
-  slide.addImage({ path: `/home/claude/assets/cover_light_1.png`, x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
-  slide.addImage({ path: "/home/claude/assets/triangle-steel.png", x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
+  slide.addImage({ path: `${ASSETS_DIR}/cover_light_1.png`, x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
+  slide.addImage({ path: `${ASSETS_DIR}/triangle-steel.png`, x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
   const CX = 0.82, CLH = 1.0, CLW = +(CLH * (1697/743)).toFixed(3);
   if (assetIsReal("workiva-logo-steel.png"))
-    slide.addImage({ path: `/home/claude/assets/workiva-logo-steel.png`, x: CX, y: 0.72, w: CLW, h: CLH });
+    slide.addImage({ path: `${ASSETS_DIR}/workiva-logo-steel.png`, x: CX, y: 0.72, w: CLW, h: CLH });
   slide.addText("TPMO Initiative Report", {
     x: CX, y: 2.1, w: 7.5, h: 0.72,
     fontFace: "Adelle Sans", fontSize: 38, bold: true, color: C.steel, align: "left", valign: "middle",
@@ -136,15 +149,15 @@ function buildSection(pres, { title, subtitle, accentColor }) {
   const slide = pres.addSlide();
   slide.background = { color: accentColor };
   const isDark = ["0074E8","8C4CBD","333333","232323"].includes(accentColor);
-  const flagF = isDark ? "/home/claude/assets/triangle-white.png" : "/home/claude/assets/triangle-steel.png";
+  const flagF = isDark ? `${ASSETS_DIR}/triangle-white.png` : `${ASSETS_DIR}/triangle-steel.png`;
   slide.addImage({ path: flagF, x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
   const sectionFiles = {
-    "0074E8": "/home/claude/assets/section_blue.png",
-    "FBAD17": "/home/claude/assets/section_orange.png",
-    "8C4CBD": "/home/claude/assets/section_purple.png",
-    "66CC66": "/home/claude/assets/section_green.png",
+    "0074E8": `${ASSETS_DIR}/section_blue.png`,
+    "FBAD17": `${ASSETS_DIR}/section_orange.png`,
+    "8C4CBD": `${ASSETS_DIR}/section_purple.png`,
+    "66CC66": `${ASSETS_DIR}/section_green.png`,
   };
-  slide.addImage({ path: sectionFiles[accentColor] || "/home/claude/assets/section_blue.png", x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
+  slide.addImage({ path: sectionFiles[accentColor] || `${ASSETS_DIR}/section_blue.png`, x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
   const txt = textOn(accentColor);
   slide.addText(title, {
     x: MX, y: 2.0, w: SW - MX*2, h: 2.0,
@@ -157,7 +170,7 @@ function buildSection(pres, { title, subtitle, accentColor }) {
   });
   if (isDark) addChromeWhite(slide);
   else if (assetIsReal("workiva-logo-steel.png", 10000))
-    slide.addImage({ path: `/home/claude/assets/workiva-logo-steel.png`, ...LOGO_STD });
+    slide.addImage({ path: `${ASSETS_DIR}/workiva-logo-steel.png`, ...LOGO_STD });
 }
 
 // ── GROUPED SUMMARY TABLE ──
@@ -680,6 +693,6 @@ groups.forEach(g => {
   }));
 });
 
-pres.writeFile({ fileName: "/mnt/user-data/outputs/TPMO_Initiative_Report.pptx" })
+pres.writeFile({ fileName: `${OUTPUT_DIR}/TPMO_Initiative_Report.pptx` })
   .then(() => console.log("✅ Done"))
   .catch(err => console.error(err));

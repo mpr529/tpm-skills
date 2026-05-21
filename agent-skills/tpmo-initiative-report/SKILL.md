@@ -11,6 +11,8 @@ tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross
 Generates a live, Workiva-branded initiative report deck from Jira data. When triggered,
 fetch fresh data from Jira, update the generator script, run it, and deliver PPTX + PDF.
 
+For the human-readable process reference (wiki / claude.ai), see [`process-reference/tpmo_initiative_report_process.md`](../../process-reference/tpmo_initiative_report_process.md) in the **tpm-skills** repository.
+
 ---
 
 ## What it produces
