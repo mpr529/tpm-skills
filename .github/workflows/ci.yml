@@ -33,7 +33,7 @@ jobs:
         run: python3 scripts/validate_skills.py
 
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.44
+        uses: Workiva/gha-store-artifacts@v2.0.45
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.39
