@@ -32,6 +32,12 @@ jobs:
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py
 
+      - name: Smoke test tpmo-initiative-report generator
+        run: |
+          npm install --prefix /tmp/tpmo-smoke pptxgenjs --no-fund --no-audit --silent
+          export NODE_PATH=/tmp/tpmo-smoke/node_modules
+          bash agent-skills/tpmo-initiative-report/scripts/smoke_generate.sh
+
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.46
 

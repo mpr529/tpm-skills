@@ -37,6 +37,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install | *"Are my TPM skills up to date?"* |
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health | *"Draft this week's status report."* |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences | *"Visualize this for a non-technical audience."* |
+| [tpmo-initiative-report](agent-skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
 
 > 💡 Each skill also has a human-readable reference under [`process-reference/`](./process-reference/) for wikis, training, or prompts outside the IDE.
 
