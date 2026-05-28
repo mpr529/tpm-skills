@@ -58,6 +58,13 @@ function assetIsReal(f, min) {
   const p = `${ASSETS_DIR}/${f}`;
   return fs.existsSync(p) && fs.statSync(p).size >= t;
 }
+function addAssetImage(slide, file, opts, minSize) {
+  if (!assetIsReal(file, minSize)) return;
+  slide.addImage({ path: `${ASSETS_DIR}/${file}`, ...opts });
+}
+function coverMonthYear() {
+  return new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
+}
 function calcTextHeight(text, fontSize, boxWidthIn) {
   const cpl = Math.floor(boxWidthIn * (72 / fontSize) * 1.55);
   const words = (text || "").split(" ");
@@ -125,8 +132,8 @@ function addChromeWhite(slide) {
 function buildCover(pres) {
   const slide = pres.addSlide();
   slide.background = { color: C.warmLight };
-  slide.addImage({ path: `${ASSETS_DIR}/cover_light_1.png`, x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
-  slide.addImage({ path: `${ASSETS_DIR}/triangle-steel.png`, x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
+  addAssetImage(slide, "cover_light_1.png", { x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
+  addAssetImage(slide, "triangle-steel.png", { x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
   const CX = 0.82, CLH = 1.0, CLW = +(CLH * (1697/743)).toFixed(3);
   if (assetIsReal("workiva-logo-steel.png"))
     slide.addImage({ path: `${ASSETS_DIR}/workiva-logo-steel.png`, x: CX, y: 0.72, w: CLW, h: CLH });
@@ -138,7 +145,7 @@ function buildCover(pres) {
     x: CX, y: 3.1, w: 8.5, h: 0.45,
     fontFace: "Adelle Sans", fontSize: 16, color: C.steel, align: "left",
   });
-  slide.addText("May 2026", {
+  slide.addText(coverMonthYear(), {
     x: CX, y: 4.0, w: 5.0, h: 0.35,
     fontFace: "Adelle Sans", fontSize: 12, color: C.steel, align: "left",
   });
@@ -149,15 +156,15 @@ function buildSection(pres, { title, subtitle, accentColor }) {
   const slide = pres.addSlide();
   slide.background = { color: accentColor };
   const isDark = ["0074E8","8C4CBD","333333","232323"].includes(accentColor);
-  const flagF = isDark ? `${ASSETS_DIR}/triangle-white.png` : `${ASSETS_DIR}/triangle-steel.png`;
-  slide.addImage({ path: flagF, x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
+  const flagFile = isDark ? "triangle-white.png" : "triangle-steel.png";
+  addAssetImage(slide, flagFile, { x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
   const sectionFiles = {
-    "0074E8": `${ASSETS_DIR}/section_blue.png`,
-    "FBAD17": `${ASSETS_DIR}/section_orange.png`,
-    "8C4CBD": `${ASSETS_DIR}/section_purple.png`,
-    "66CC66": `${ASSETS_DIR}/section_green.png`,
+    "0074E8": "section_blue.png",
+    "FBAD17": "section_orange.png",
+    "8C4CBD": "section_purple.png",
+    "66CC66": "section_green.png",
   };
-  slide.addImage({ path: sectionFiles[accentColor] || `${ASSETS_DIR}/section_blue.png`, x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
+  addAssetImage(slide, sectionFiles[accentColor] || "section_blue.png", { x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
   const txt = textOn(accentColor);
   slide.addText(title, {
     x: MX, y: 2.0, w: SW - MX*2, h: 2.0,
@@ -287,7 +294,7 @@ function buildInitiativeDetail(pres, { name, key, status, owner, overview, statu
 
   // Measure overview + status text to distribute space proportionally
   const overviewText = clean(overview) || "No overview available.";
-  const statusText = clean(statusUpdate) || "No status update recorded.";
+  const statusText = clean(statusUpdate) || "Pending Jira refresh — update statusUpdate from customfield_24320.";
   const oH_raw = calcTextHeight(overviewText, 12, leftW - 0.36);
   const sH_raw = calcTextHeight(statusText, 12, leftW - 0.36);
   const totalLeft = bodyH - gap;
@@ -382,7 +389,8 @@ function buildInitiativeDetail(pres, { name, key, status, owner, overview, statu
 }
 
 // ══════════════════════════════════════════════════════════════
-// DATA
+// DATA — committed snapshot; refresh statusUpdate + epics from Jira before publishing.
+// `statusUpdate: null` renders "Pending Jira refresh" until Step 3 in SKILL.md is applied.
 // Each initiative has:
 //   summary      — used on DETAIL slide overview (concise paragraph)
 //   tableSummary — used on GROUP SUMMARY table (single informative sentence)
@@ -652,12 +660,19 @@ const groups = [
 ];
 
 // ── PRE-COMPUTE consistent font sizes ──
-// Global: overview = 9pt, status = 10pt (constrained by most content-heavy slides)
+// Global: overview = 10pt, status = 10pt (constrained by most content-heavy slides)
 const GLOBAL_OVERVIEW_FONT = 10;
 const GLOBAL_STATUS_FONT = 10;
 
+function longestEpicName(epics) {
+  if (!epics || !epics.length) return "Epic";
+  return epics.reduce((longest, e) => {
+    const name = (e && e.name) || "";
+    return name.length > longest.length ? name : longest;
+  }, "");
+}
+
 // Epic font: per-section minimum so slides within a section are consistent
-// Compute by finding the minimum fitFontSize across all initiatives in each section
 function computeSectionEpicFont(group) {
   const SW2=13.33, SAFE_BOTTOM2=6.71, MX2=0.54;
   const headerY2=0.26, headerH2=0.88;
@@ -671,7 +686,8 @@ function computeSectionEpicFont(group) {
     const availEpicH2 = bodyH2 - epicHeaderH2 - epicGap2 * (count + 1);
     const epicRowH2 = Math.min(0.58, Math.max(0.24, availEpicH2 / count));
     const epicNameColW2 = rightW2 - 1.30 - 0.28;
-    const eFont = fitFontSize("Epic Name Placeholder Long Text Here", epicNameColW2, epicRowH2 - 0.06, 7, 15);
+    const sampleName = longestEpicName(init.epics);
+    const eFont = fitFontSize(sampleName, epicNameColW2, epicRowH2 - 0.06, 7, 15);
     if (eFont < minFont) minFont = eFont;
   });
   return minFont;
@@ -687,7 +703,7 @@ groups.forEach(g => {
     ...init,
     summary: init.tableSummary,
     accentColor: g.accentColor,
-    epicFontSize: 7,
+    epicFontSize: sectionEpicFont,
     overviewFontSize: GLOBAL_OVERVIEW_FONT,
     statusFontSize: GLOBAL_STATUS_FONT,
   }));

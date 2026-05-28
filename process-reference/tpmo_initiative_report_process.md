@@ -1,7 +1,7 @@
 # SKILL: TPMO Initiative Report Generator
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Desktop agent skill version, see [`../agent-skills/tpmo-initiative-report/SKILL.md`](../agent-skills/tpmo-initiative-report/SKILL.md)
+> For the Claude Code / Cursor / Desktop agent skill version, see `agent-skills/tpmo-initiative-report/SKILL.md`
 
 **Version:** 1.0.0
 **Category:** Cross-cutting
@@ -122,3 +122,16 @@ To update hand-curated fields, edit `agent-skills/tpmo-initiative-report/referen
 **To change layout or design**: edit `scripts/generate.js` and `SKILL.md`, open a PR. Update this process-reference doc to reflect any design decision changes.
 
 **To add or remove initiatives**: edit the `groups` array in `scripts/generate.js`, update `references/initiative-data.md`, and update the README table row count.
+
+**Curated fields (`overview`, `tableSummary`)**: document in `references/initiative-data.md` and mirror edits into `scripts/generate.js` before merge.
+
+**Initiative membership**: defined by the `groups` array (manual curation), not a runtime Jira status filter.
+
+---
+
+## Verification checklist
+
+1. Brand assets at `TPMO_ASSETS_DIR` (optional for smoke; required for full branding).
+2. Jira refresh applied — no `statusUpdate: null` for initiatives in the published deck.
+3. `bash agent-skills/tpmo-initiative-report/scripts/smoke_generate.sh` exits 0 (CI runs this with `pptxgenjs` on `NODE_PATH`).
+4. Spot-check cover month/year, one summary table, and one detail slide in the output PPTX.

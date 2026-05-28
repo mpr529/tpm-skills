@@ -1,17 +1,23 @@
 ---
 name: tpmo-initiative-report
-description: Generate, refresh, or rebuild the TPMO initiative report deck. Use when asked to create or update a PowerPoint or PDF report of active TPMO initiatives pulled live from Jira. Triggers on "generate the TPMO initiative report", "refresh the initiative deck", "run the initiative report", "update the program status deck", "pull the latest initiative data", or any request to produce a slide deck summarizing TPMO program initiatives. Fetches live status updates and epics from the TPMO Jira project and PRG project, builds a 32-slide grouped Workiva-branded presentation, and delivers both PPTX and PDF.
+description: >-
+  Generate or refresh the TPMO initiative report deck (PPTX + PDF) from live Jira:
+  status updates, epics, and grouped summaries for active TPMO initiatives.
+  Triggers: generate TPMO initiative report, refresh initiative deck, run initiative
+  report, update program status deck, pull latest initiative data.
 version: 1.0.0
+updated: 2026-05-21
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---
+
+> **TPM process reference (full context, prompts, quality bar):**  
+> [`process-reference/tpmo_initiative_report_process.md`](../../process-reference/tpmo_initiative_report_process.md) in the **tpm-skills** repository.
 
 # TPMO Initiative Report Generator
 
 Generates a live, Workiva-branded initiative report deck from Jira data. When triggered,
 fetch fresh data from Jira, update the generator script, run it, and deliver PPTX + PDF.
-
-For the human-readable process reference (wiki / claude.ai), see [`process-reference/tpmo_initiative_report_process.md`](../../process-reference/tpmo_initiative_report_process.md) in the **tpm-skills** repository.
 
 ---
 
@@ -39,13 +45,13 @@ A 32-slide deck (Light Workiva theme) structured as:
 
 ### Step 1 — Extract Workiva slide assets
 
-Required before generating the deck. Run once per session:
+Required before generating the deck. Run once per session (path varies by host; Claude Code example below):
 
 ```bash
 python3 /mnt/skills/organization/slide-deck-generator-beta/assets/stage1_extract.py
 ```
 
-Verify output shows `✅ All assets ready`.
+Verify output shows `✅ All assets ready`. Set **`TPMO_ASSETS_DIR`** to the directory that contains the extracted assets (defaults to `~/assets` when unset).
 
 ### Step 2 — Fetch live Jira data
 
@@ -65,27 +71,36 @@ Epics come from `issuelinks` where `issuetype.name === "Epic"` — check both `i
 
 ### Step 3 — Update scripts/generate.js
 
-Copy `scripts/generate.js` from this skill to `/home/claude/generate.js`. Then update only these two fields per initiative:
-- `statusUpdate` — from `customfield_24320` (clean wiki markup)
+Edit **`scripts/generate.js`** in this skill folder (do not copy elsewhere). Update only these two fields per initiative:
+- `statusUpdate` — from `customfield_24320` (clean wiki markup). Replace any `null` values — the committed snapshot may ship with `statusUpdate: null` until refreshed.
 - `epics` array — rebuilt from live issuelinks
 
-**Do not overwrite** `overview`, `tableSummary`, or any other field — those are hand-curated. See `references/initiative-data.md` for the source of truth.
+**Do not overwrite** `overview`, `tableSummary`, or any other field — those are hand-curated.
+
+**Curated field source of truth:** `references/initiative-data.md` documents `overview` and `tableSummary`. When you change those fields, update **both** the reference file and the matching initiative objects in `generate.js` so the deck and docs stay aligned.
 
 ### Step 4 — Run the generator
 
+From this skill directory (`agent-skills/tpmo-initiative-report/`), with **pptxgenjs** available on `NODE_PATH`:
+
 ```bash
-NODE_PATH=/home/claude/.npm-global/lib/node_modules node /home/claude/generate.js
+export TPMO_ASSETS_DIR="${TPMO_ASSETS_DIR:-$HOME/assets}"
+export TPMO_OUTPUT_DIR="${TPMO_OUTPUT_DIR:-.}"   # or /mnt/user-data/outputs on Claude Code
+node scripts/generate.js
 ```
+
+Outputs: `${TPMO_OUTPUT_DIR}/TPMO_Initiative_Report.pptx`.
 
 ### Step 5 — Convert to PDF and deliver
 
+Convert the PPTX under **`TPMO_OUTPUT_DIR`** (host-specific soffice path; Claude Code example):
+
 ```bash
 python3 /mnt/skills/public/pptx/scripts/office/soffice.py --headless --convert-to pdf \
-  /mnt/user-data/outputs/TPMO_Initiative_Report.pptx
-cp /home/claude/TPMO_Initiative_Report.pdf /mnt/user-data/outputs/TPMO_Initiative_Report.pdf
+  "${TPMO_OUTPUT_DIR}/TPMO_Initiative_Report.pptx"
 ```
 
-Use `present_files` to deliver both outputs.
+Use `present_files` (or equivalent) to deliver both PPTX and PDF from **`TPMO_OUTPUT_DIR`**.
 
 ---
 
@@ -95,7 +110,7 @@ Use `present_files` to deliver both outputs.
 - **Font sizes**: Overview 10pt · Status Update 10pt · Epic names 7pt (global/consistent)
 - **Status pill colors**: 🟠 Orange = In Progress · 🟢 Green = Done/Closed · ⚫ Grey = Open/Not Yet Started
 - **Epic sort order**: Done/Closed → In Progress → Open/Not Yet Started
-- **Filter**: Only "In Progress" status initiatives included (Closed, Opportunity, Backlog, Scoping, Discovery excluded)
+- **Initiative set**: The `groups` array is **manually curated** (which initiatives appear in the deck). The `status` field on each initiative is informational for pills/tables — there is **no runtime filter** on Jira status today. Remove or add initiatives by editing `groups` when portfolio membership changes.
 - **BYOF source**: PRG-165 for description and status update; TPMO-47 for epics
 
 ## Data refresh vs. full rebuild
@@ -107,4 +122,12 @@ Use `present_files` to deliver both outputs.
 
 - `SKILL.md` — this file
 - `scripts/generate.js` — complete pptxgenjs deck generator with all initiative data
+- `scripts/smoke_generate.sh` — minimal smoke test (no brand assets required)
 - `references/initiative-data.md` — hand-curated overviews and table summaries (source of truth for non-Jira fields)
+
+## Verification (before publishing)
+
+1. Brand assets extracted → `TPMO_ASSETS_DIR` points at the asset folder (optional for smoke; required for full branding).
+2. Jira refresh applied → no `statusUpdate: null` left for initiatives in the deck.
+3. `bash scripts/smoke_generate.sh` from this skill folder → exits 0 and writes `TPMO_Initiative_Report.pptx` under a temp `TPMO_OUTPUT_DIR`.
+4. Open the PPTX and spot-check cover date (current month/year), one group table, and one detail slide.

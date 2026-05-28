@@ -31,13 +31,13 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [tpm-jira-orphan-epics](agent-skills/tpm-jira-orphan-epics/SKILL.md) | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project | *"List orphan epics across the preset projects."* |
 | [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | PMO Jira hierarchy: `TPMO` Initiative → Capability → Feature via **is made up of** links (MCP); HTML tree, gap audit, create/link after confirmation | *"Show the hierarchy for TPMO-123."* |
 | [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Read monday launch board and produce per-person reminder outputs for sending | *"Pull the launch board status."* |
-| [tpmo-initiative-report](agent-skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
 | [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Build or refine a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, JIRA Initiative/Epic mapping | *"Build a program plan from this brief."* |
 | [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Create, triage, or summarize a RAID log (risks, assumptions, issues, decisions) including mitigation plans and status-report summaries | *"Triage the RAID log."* |
 | [tpm-skill-dashboard](agent-skills/tpm-skill-dashboard/SKILL.md) | Generate an interactive HTML dashboard of installed TPM skills with search, version checks against the repo, and quick-start guidance | *"Show me the TPM skill dashboard."* |
 | [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Checks whether installed TPM skills are up to date and offers to re-run the install | *"Are my TPM skills up to date?"* |
 | [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Draft and analyze program status reports, RAG health, executive summaries, JIRA Epic progress, Monday.com workstream health | *"Draft this week's status report."* |
 | [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Transform complex ideas, GitHub repos, or TPM artifacts into interactive HTML pages with diagrams and plain-language explanations for non-technical audiences | *"Visualize this for a non-technical audience."* |
+| [tpmo-initiative-report](agent-skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
 
 > 💡 Each skill also has a human-readable reference under [`process-reference/`](./process-reference/) for wikis, training, or prompts outside the IDE.
 
