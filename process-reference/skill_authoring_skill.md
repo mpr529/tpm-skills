@@ -1,3 +1,4 @@
+<!-- validate-skills: no-agent-skill-pairing -->
 # SKILL: TPM Skill Authoring
 **Version:** 1.4.0
 **Category:** Leadership & Standardization
