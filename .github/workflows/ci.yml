@@ -42,4 +42,4 @@ jobs:
         uses: Workiva/gha-store-artifacts@v2.0.46
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.40
+        uses: Workiva/gha-upload-test-reports@v2.0.41
