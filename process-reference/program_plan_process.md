@@ -2,7 +2,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `agent-skills/tpm-program-plan/SKILL.md`
 
-**Version:** 1.2.3
+**Version:** 1.3.0
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -201,6 +201,7 @@ A program plan meets the bar when:
 - **Critical path is identified** — at least one milestone chain marked; if none, document why (e.g. fixed-date launch with parallelizable work) in one sentence.
 - **Dependencies have owners on both sides** — program contact + external owner or team.
 - **JIRA Initiative and Monday.com sections are not blank** — either populated or explicitly flagged "TBD" with **target creation date** and **owner**.
+- **JIRA hierarchy proposed or audited** — when a JIRA Initiative key exists, the three-level structure (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `is made up of`) must be proposed or audited — via `tpm-jira-program-hierarchy` *(if available)* or documented manually — before baseline sign-off.
 - **Assumptions and planning risks are copied or linked into the RAID log** within one business day of baseline approval.
 - **Milestone M-IDs are unique and valid** — every `Depends on` reference resolves to an M-ID in §6; the **Monday.com** CSV row count matches the milestone table.
 
@@ -247,6 +248,13 @@ Known teams involved: [list]
 Known constraints (compliance, fixed date, tech stack): [list]
 Existing JIRA Initiative key (if any): [key or none]
 ```
+
+**After the plan is drafted**, recommend the Workiva PMO three-level JIRA structure and offer to set it up:
+- **L1** — one Initiative in `TPMO`
+- **L2** — one Capability Epic per major workstream, linked via `is made up of`
+- **L3** — Feature Epics under each Capability, linked via `is made up of`
+- No Initiative key → offer to run `tpm-jira-program-hierarchy` **Task 3** *(if available; otherwise document the proposed structure manually)* (dry-run create/link; no writes without approval).
+- Initiative key exists → offer `tpm-jira-program-hierarchy` **Task 2** *(if available; otherwise document the proposed structure manually)* (gap audit) before baselining.
 
 ### 2. Generate milestone set and dependency graph narrative
 
@@ -297,7 +305,7 @@ Key roles: TPM, Product, Engineering, Design, Legal, Security, Support — adjus
 You are a technical program manager aligning a program plan to JIRA and Monday.com.
 
 Given the approved plan excerpt below, produce:
-1. **JIRA**: Proposed Initiative summary (one paragraph), and a table of Epics to create: Epic title, Epic description (one sentence), workstream link, proposed Epic owner, link to parent Initiative
+1. **JIRA**: Proposed Initiative summary (one paragraph). Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; all linked via `is made up of`. Produce a table of Epics: Epic title, PMO level (L2/L3), Epic description (one sentence), workstream link, proposed Epic owner, parent key. After presenting the table, offer to invoke `tpm-jira-program-hierarchy` **Task 3** *(if available; otherwise document the proposed structure manually)* (dry-run create/link) for a new hierarchy or **Task 2** *(if available)* (gap audit) for an existing one.
 2. **Monday.com**: Proposed board group names (workstreams or phases), 3–5 example tasks per group with owners, and which items are **mirrored** from JIRA vs. Monday-only (e.g. GTM, legal)
 3. **Milestones**: If milestone data is present, add **M-IDs**, a **Program milestones** group recommendation, and a **CSV** (headers: Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status) with Status=`Not started` for each row
 
@@ -440,6 +448,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-05-15 | — | Jira hierarchy integration: Task 1 step 8 (propose L1→L2→L3 after workstreams table), Task 4 §1 (three-level model + hierarchy skill offer), Quality standard (hierarchy must be proposed/audited when key exists), process-reference parity |
 | 1.2.3 | 2026-05-05 | — | Related skills: Stochastic Multi-Agent Consensus (TPM) |
 | 1.2.2 | 2026-05-04 | — | Related skills: added JIRA Program Hierarchy (PMO standard) |
 | 1.2.1 | 2026-04-28 | — | AI guide: prompt templates 6 (RAID) and 7 (Product Brief) reordered for sequential numbering; added "Finding the skill if the link moves" under Upstream artifact |
