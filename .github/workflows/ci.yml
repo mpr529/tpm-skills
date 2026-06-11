@@ -39,7 +39,7 @@ jobs:
           bash agent-skills/tpmo-initiative-report/scripts/smoke_generate.sh
 
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.46
+        uses: Workiva/gha-store-artifacts@v2.0.47
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.41
+        uses: Workiva/gha-upload-test-reports@v2.0.42
