@@ -21,7 +21,7 @@ jobs:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
-      - uses: Workiva/gha-setup-credentials@v2.1.13
+      - uses: Workiva/gha-setup-credentials@v2.1.14
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
@@ -39,7 +39,7 @@ jobs:
           bash agent-skills/tpmo-initiative-report/scripts/smoke_generate.sh
 
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.48
+        uses: Workiva/gha-store-artifacts@v2.0.52
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.44
+        uses: Workiva/gha-upload-test-reports@v2.0.45

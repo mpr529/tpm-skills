@@ -19,7 +19,7 @@ jobs:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
-      - uses: Workiva/gha-setup-credentials@v2.1.13
+      - uses: Workiva/gha-setup-credentials@v2.1.14
       - uses: actions/checkout@v6
 
       - name: Bash syntax check
