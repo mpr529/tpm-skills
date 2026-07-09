@@ -47,17 +47,54 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
+This repository is **private** to the Workiva organization. Unauthenticated requests to `raw.githubusercontent.com` return **404**, so the historical one-line `curl … | bash` flow does not work unless you use a tokenized URL or the repo is readable anonymously. **Use Git plus `install.sh` instead** (same script; it uses your normal GitHub SSH or HTTPS credentials).
+
 **Claude Code**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
+git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-install \
+  && bash /tmp/tpm-skills-install/scripts/install.sh --claude \
+  && rm -rf /tmp/tpm-skills-install
+```
+
+If HTTPS clone fails, use SSH:
+
+```bash
+git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
+  && bash /tmp/tpm-skills-install/scripts/install.sh --claude \
+  && rm -rf /tmp/tpm-skills-install
 ```
 
 **Cursor**
 
 ```bash
+git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-install \
+  && bash /tmp/tpm-skills-install/scripts/install.sh --cursor \
+  && rm -rf /tmp/tpm-skills-install
+```
+
+SSH:
+
+```bash
+git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
+  && bash /tmp/tpm-skills-install/scripts/install.sh --cursor \
+  && rm -rf /tmp/tpm-skills-install
+```
+
+<details>
+<summary><strong>One-line <code>curl | bash</code> (public repo or authenticated raw URL only)</strong></summary>
+
+If you have a **public** checkout or a raw URL that includes credentials, you can still pipe the script:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
+```
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
 ```
+
+</details>
 
 <details id="alternative-ai-assisted-install">
 <summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>

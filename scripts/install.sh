@@ -119,6 +119,7 @@ if [[ $ok -ne 0 ]]; then
   set -e
   if [[ $ok2 -ne 0 ]]; then
     echo "install.sh: failed to download (tried branch and tag URLs for ref=${REF})" >&2
+    echo "install.sh: hint: for a private GitHub repo, clone with git and run this script from the checkout (see README Quick Install)." >&2
     exit 1
   fi
 fi
