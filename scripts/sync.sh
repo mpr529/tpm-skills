@@ -236,6 +236,25 @@ EOF
   mv -f "$tmp" "$manifest"
 }
 
+print_tpm_install_celebration() {
+  if [[ $DRY_RUN -eq 1 ]]; then
+    return 0
+  fi
+  cat <<'EOF'
+
+    ┌──────────────┐     ┌───────────────────┐
+ ──>│ tpm-skills   │────>│ agents upgraded   │──> <3
+    └──────────────┘     └───────────────────┘
+
+#####  #####  #   #  ##  ####    #####  ###   #### #   #
+  #    #   #  ## ##   # #        #   # #   # #     #  # 
+  #    #####  # # #      ###     ##### #   # #     ###  
+  #    #      #   #         #    #  #  #   # #     #  # 
+  #    #      #   #     ####     #   #  ###   #### #   #
+
+EOF
+}
+
 # Collect skill names (sorted, portable; skips non-directories)
 SKILL_NAMES=()
 while IFS= read -r base; do
@@ -274,3 +293,4 @@ for target_root in "${do_targets[@]}"; do
 done
 
 echo "sync.sh: installed ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
+print_tpm_install_celebration
