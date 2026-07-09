@@ -47,7 +47,9 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
-Shallow-clone this repository and run `scripts/install.sh` using your normal GitHub **HTTPS** or **SSH** credentials.
+Copy and paste **one** of the commands below into your terminal to install the skills for your editor. You only need to do this once—afterward, they work in **every** project you open in Cursor or Claude Code.
+
+Pick the section for the tool you use. Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
 **Claude Code - HTTPS**
 
@@ -115,8 +117,6 @@ Steps:
 ```
 
 </details>
-
-After install, skills are available in **every project** — no re-install needed per project. To update, paste the same prompt again.
 
 ---
 
