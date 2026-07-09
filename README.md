@@ -70,6 +70,8 @@ git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-instal
 
 </details>
 
+<hr>
+
 **Cursor - HTTPS**
 
 ```bash
