@@ -54,18 +54,20 @@ Pick the section for the tool you use. Use **HTTPS** unless you already use **SS
 **Claude Code - HTTPS**
 
 ```bash
-git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-install \
-  && bash /tmp/tpm-skills-install/scripts/install.sh --claude \
-  && rm -rf /tmp/tpm-skills-install
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --claude \
+  ; rm -rf "$INSTALL_TMP"
 ```
 
 <details>
 <summary><strong>Claude Code - SSH</strong></summary>
 
 ```bash
-git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
-  && bash /tmp/tpm-skills-install/scripts/install.sh --claude \
-  && rm -rf /tmp/tpm-skills-install
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --claude \
+  ; rm -rf "$INSTALL_TMP"
 ```
 
 </details>
@@ -75,18 +77,20 @@ git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-instal
 **Cursor - HTTPS**
 
 ```bash
-git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-install \
-  && bash /tmp/tpm-skills-install/scripts/install.sh --cursor \
-  && rm -rf /tmp/tpm-skills-install
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
+  ; rm -rf "$INSTALL_TMP"
 ```
 
 <details>
 <summary><strong>Cursor - SSH</strong></summary>
 
 ```bash
-git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
-  && bash /tmp/tpm-skills-install/scripts/install.sh --cursor \
-  && rm -rf /tmp/tpm-skills-install
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
+  ; rm -rf "$INSTALL_TMP"
 ```
 
 </details>
@@ -103,7 +107,9 @@ Ask me if I want to install for Cursor (~/.cursor/skills/),
 Claude Code (~/.claude/skills/), or both.
 
 Steps:
-1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install.
+1. Create a fresh directory with mktemp -d (avoid a fixed /tmp path so reruns and
+   concurrent installs do not collide). Shallow-clone (--depth 1)
+   git@github.com:Workiva/tpm-skills.git into that directory.
    If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git.
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
    to the chosen target directory, keeping the folder name intact
@@ -112,7 +118,8 @@ Steps:
    repository and must not be installed to Cursor or Claude Code.
 3. Write a .tpm-skills-manifest.json in each target directory with
    the install date and list of installed skills.
-4. Remove the temp clone.
+4. Remove the temp directory even if clone or copy steps fail (so the next run
+   does not fail with "already exists").
 5. List the installed skills to verify.
 6. Show me what skills are available with a brief description
    and an example prompt I can try for each.
