@@ -57,13 +57,16 @@ git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-in
   && rm -rf /tmp/tpm-skills-install
 ```
 
-**Claude Code - SSH**
+<details>
+<summary><strong>Claude Code - SSH</strong></summary>
 
 ```bash
 git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
   && bash /tmp/tpm-skills-install/scripts/install.sh --claude \
   && rm -rf /tmp/tpm-skills-install
 ```
+
+</details>
 
 **Cursor - HTTPS**
 
@@ -73,13 +76,16 @@ git clone --depth 1 https://github.com/Workiva/tpm-skills.git /tmp/tpm-skills-in
   && rm -rf /tmp/tpm-skills-install
 ```
 
-**Cursor - SSH**
+<details>
+<summary><strong>Cursor - SSH</strong></summary>
 
 ```bash
 git clone --depth 1 git@github.com:Workiva/tpm-skills.git /tmp/tpm-skills-install \
   && bash /tmp/tpm-skills-install/scripts/install.sh --cursor \
   && rm -rf /tmp/tpm-skills-install
 ```
+
+</details>
 
 <details id="alternative-ai-assisted-install">
 <summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
