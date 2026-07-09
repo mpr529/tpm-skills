@@ -57,7 +57,7 @@ Pick the section for the tool you use. Use **HTTPS** unless you already use **SS
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
   && bash "$INSTALL_TMP/scripts/install.sh" --claude \
-  ; rm -rf "$INSTALL_TMP"
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 <details>
@@ -67,7 +67,7 @@ INSTALL_TMP=$(mktemp -d) \
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
   && bash "$INSTALL_TMP/scripts/install.sh" --claude \
-  ; rm -rf "$INSTALL_TMP"
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 </details>
@@ -80,7 +80,7 @@ INSTALL_TMP=$(mktemp -d) \
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
   && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
-  ; rm -rf "$INSTALL_TMP"
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 <details>
@@ -90,7 +90,7 @@ INSTALL_TMP=$(mktemp -d) \
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
   && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
-  ; rm -rf "$INSTALL_TMP"
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 </details>
