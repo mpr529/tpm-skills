@@ -1,5 +1,17 @@
 name: AI Code Review
 
+# IMPORTANT: This workflow runs automatically on every PR (pull_request trigger)
+# AND on-demand via /ai-review-requested or /pr-orientation-requested comments.
+#
+# We strongly recommend keeping automatic reviews enabled:
+# - Establishes a consistent, known baseline for all PRs
+# - Improves auditability
+# - Gives human reviewers confidence that basics are covered
+# - Cost per review is <$1, and we're monitoring overall spend
+#
+# The on-demand trigger exists for re-reviews after changes or testing, NOT as a replacement
+# for automatic reviews.
+
 on:
   pull_request:
     types: [opened, ready_for_review]
@@ -13,14 +25,23 @@ permissions:
 
 jobs:
   ai-review:
+    # Run on non-draft PRs opened/marked ready, or when a collaborator posts a trigger command.
+    # Supported commands: /ai-review-requested, /pr-orientation-requested
     if: >
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
       (github.event_name == 'issue_comment' &&
        github.event.issue.pull_request != null &&
-       contains(github.event.comment.body, '/ai-review-requested') &&
+       (contains(github.event.comment.body, '/ai-review-requested') ||
+        contains(github.event.comment.body, '/pr-orientation-requested')) &&
        contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association))
     uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review.yml@0.1.69
-    secrets: inherit
+    secrets:
+      AI_CODE_REVIEW_AWS_ACCESS_KEY: ${{ secrets.AI_CODE_REVIEW_AWS_ACCESS_KEY }}
+      AI_CODE_REVIEW_AWS_SECRET_KEY: ${{ secrets.AI_CODE_REVIEW_AWS_SECRET_KEY }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_OPUS: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_OPUS }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_SONNET: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_SONNET }}
+      ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}
     with:
       skill-path: agent-skills/ci-review/SKILL.md
       file-patterns: |
