@@ -47,7 +47,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install the skills for your editor. You only need to do this once—afterward, they work in **every** project you open in Cursor or Claude Code.
+Copy and paste **one** of the commands below into your terminal to install the skills for your editor. You only need to do this once—afterward, they work in **every** project you open in the agent you selected.
 
 Pick the section for the tool you use. Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
