@@ -44,6 +44,7 @@ jobs:
       ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}
     with:
       skill-path: agent-skills/ci-review/SKILL.md
+      claude-md-path: CLAUDE.md
       file-patterns: |
         **/*.md
         **/*.yml
