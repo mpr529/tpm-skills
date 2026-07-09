@@ -4,7 +4,7 @@ description: >-
   Generate an interactive HTML dashboard of all installed TPM skills with
   search and usage details. Triggers on "skill dashboard",
   "show skills", "what skills", "tpm dashboard", "list tpm skills".
-version: 1.0.1
+version: 1.0.2
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---
