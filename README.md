@@ -47,49 +47,26 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for your editor. Each run uses **`--force`** so your global skill folders match the clone (latest content for that ref). Afterward, skills work in **every** project you open in the agent you selected.
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** so your global skill folders match the clone (latest content for that ref). Afterward, skills work in **every** project you open in either agent.
 
-Pick the section for the tool you use. Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
+Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
-**Claude Code - HTTPS**
-
-```bash
-INSTALL_TMP=$(mktemp -d) \
-  && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --claude --force \
-  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
-```
-
-<details>
-<summary><strong>Claude Code - SSH</strong></summary>
-
-```bash
-INSTALL_TMP=$(mktemp -d) \
-  && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --claude --force \
-  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
-```
-
-</details>
-
-<hr>
-
-**Cursor - HTTPS**
+**HTTPS**
 
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --cursor --force \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 <details>
-<summary><strong>Cursor - SSH</strong></summary>
+<summary><strong>SSH</strong></summary>
 
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --cursor --force \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -98,13 +75,12 @@ INSTALL_TMP=$(mktemp -d) \
 <details id="alternative-ai-assisted-install">
 <summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
 
-Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
+Copy the block below and paste it into **Claude Code** or **Cursor**. The AI installs to **both** products by default (same as Quick Install) unless you say you only use one.
 
 ```
-Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
-
-Ask me if I want to install for Cursor (~/.cursor/skills/),
-Claude Code (~/.claude/skills/), or both.
+Install the Workiva TPM skills from github.com/Workiva/tpm-skills into **both**
+Cursor (~/.cursor/skills/) and Claude Code (~/.claude/skills/) unless I say I only
+use one (then use --cursor or --claude only).
 
 For git clone, prefer https://github.com/Workiva/tpm-skills.git (HTTPS) unless I
 already use SSH with GitHub on this machine—same guidance as the README Quick Install.
@@ -115,10 +91,9 @@ Steps:
    concurrent installs do not collide). Shallow-clone (--depth 1) into that directory
    using the HTTPS URL above unless I asked for SSH; if the clone fails, try the other
    URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
-2. From the clone root, run `bash scripts/install.sh` with `--claude`, `--cursor`,
-   and/or `--all` to match my choice. Always pass `--force` so existing skill folders
-   are overwritten and I get the latest files from that clone (same behavior as README
-   Quick Install).
+2. From the clone root, run `bash scripts/install.sh --all --force` unless I only want
+   one product (--claude or --cursor). `--all --force` matches README Quick Install
+   and refreshes both global skill folders from that clone.
 3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
 4. List the installed skills to verify.
