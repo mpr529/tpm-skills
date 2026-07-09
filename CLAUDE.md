@@ -4,43 +4,80 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A shared library of AI skill files for Workiva TPMs. Skills are structured markdown documents that give an AI agent the context, frameworks, and decision logic to perform TPM work (status reports, RAID logs, program plans, etc.). Skills work in both Claude Code and Cursor.
+A shared library of AI skill files for Workiva TPMs — structured markdown that gives an AI agent the context and decision logic to perform TPM work. Skills work in both Claude Code and Cursor.
 
-`agent-skills/ci-review/SKILL.md` is CI-only — it drives automated PR review in GitHub Actions and must **not** be installed to `~/.claude/skills/` or `~/.cursor/skills/`.
+Every user-facing skill ships in two paired formats: `process-reference/<name>.md` (human doc) + `agent-skills/<skill-name>/SKILL.md` (agent instructions). Heavy content goes in `agent-skills/<skill-name>/references/` so shallow installs work. See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
+
+`agent-skills/ci-review/` is CI-only — do **not** install it to `~/.claude/skills/` or `~/.cursor/skills/`.
 
 ## Validation
 
-Before opening a PR, run the validator from the repo root:
-
 ```bash
-python3 scripts/validate_skills.py
+python3 scripts/validate_skills.py   # run before every PR
 ```
 
-CI runs the same check. It validates frontmatter, portable `references/` links, dual-format cross-links, and warns on duplicate quoted trigger phrases.
+Checks frontmatter, portable `references/` links, dual-format cross-links, and duplicate trigger phrases.
 
-## Repository structure
+Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), and keep `skill-path` set to `agent-skills/ci-review/SKILL.md`. See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 
-Every user-facing skill ships in **two** formats — both are required:
+## Coding guidelines
 
-1. `process-reference/<name>.md` — human-readable reference (snake_case filename)
-2. `agent-skills/<skill-name>/SKILL.md` — imperative instructions for the AI agent (kebab-case folder)
+These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
-Optional: `agent-skills/<skill-name>/references/` — supplementary tables, definitions, and long content loaded on demand. Reference material needed at runtime must live here (not only in `process-reference/`) so shallow installs work.
+### 1. Think before coding
 
-**Exception:** CI-only skills (like `ci-review`) ship without a `process-reference/` companion. Mark them with an empty `agent-skills/<name>/.no-process-reference` file so the validator knows to skip the pairing check.
+Don't assume. Don't hide confusion. Surface tradeoffs.
 
-## Skill authoring rules
+Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them — don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
 
-- `SKILL.md` frontmatter must include `name` (matching the folder), a `description` with concrete trigger phrases specific enough for auto-invocation, and optionally `version`, `author`, `tags`.
-- Keep `SKILL.md` lean (~500 lines max). Heavy tables and schemas belong in `references/`.
-- `SKILL.md` should link to `process-reference/<name>.md` for the canonical human doc and to `references/` files for on-demand detail.
-- `process-reference/<name>.md` must include the canonical `agent-skills/<skill-name>/SKILL.md` link in the first 40 lines so the validator can infer the pairing.
-- New skills must appear in the `README.md` skill table with an accurate one-line description.
-- Content must reflect Workiva TPM practice — not generic program management advice.
+### 2. Simplicity first
 
-## GitHub Actions / AI code review
+Minimum change that solves the problem. Nothing speculative.
 
-Workflows calling `Workiva/gha-ai-code-review` follow these conventions:
-- Pin reusable workflows to a semver tag **without** a `v` prefix (e.g. `@0.1.24`, not `@v0.1.24`).
-- Use recursive `file-patterns` (e.g. `**/*.md`) — bare `*.md` only matches the repo root.
-- Keep `skill-path` set to `agent-skills/ci-review/SKILL.md`.
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+### 3. Surgical changes
+
+Touch only what you must. Clean up only your own mess.
+
+When editing existing skills or scripts:
+- Don't "improve" adjacent content, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code or stale content, mention it — don't delete it.
+
+When your changes create orphans:
+- Remove links/references/imports that YOUR changes made unused.
+- Don't remove pre-existing stale content unless asked.
+
+The test: every changed line should trace directly to the user's request.
+
+### 4. Goal-driven execution
+
+Define success criteria. Loop until verified.
+
+Transform tasks into verifiable goals:
+- "Add a skill" → "validator passes, README table updated, both formats present"
+- "Fix a validation error" → "reproduce the failure, then make `validate_skills.py` pass"
+- "Refactor a skill" → "validator passes before and after"
+
+For multi-step tasks, state a brief plan:
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+These guidelines are working if: fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
