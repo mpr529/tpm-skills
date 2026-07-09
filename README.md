@@ -121,7 +121,8 @@ Steps:
    Skip agent-skills/ci-review — it is only for CI AI code review on this
    repository and must not be installed to Cursor or Claude Code.
 3. Write a .tpm-skills-manifest.json in each target directory with
-   the install date and list of installed skills.
+   the install date, the GitHub `source_commit` SHA when resolvable, repo ref,
+   and list of installed skills.
 4. Remove the temp directory even if clone or copy steps fail (so the next run
    does not fail with "already exists").
 5. List the installed skills to verify.

@@ -9,7 +9,7 @@
 #      extract to a temp directory, and run sync.sh from that extracted tree.
 #   3. Arguments meant for sync.sh (--claude, --cursor, --force, …) are forwarded. This script owns
 #      --ref for the GitHub ref; any duplicate --ref in forwarded args is stripped so the manifest
-#      matches the ref you passed to install.sh.
+#      ref label matches install.sh. sync.sh records source_commit when it can resolve a SHA.
 #
 # Examples:
 #   bash scripts/install.sh --claude
