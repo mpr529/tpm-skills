@@ -18,6 +18,8 @@ python3 scripts/validate_skills.py   # run before every PR
 
 Checks frontmatter, portable `references/` links, dual-format cross-links, and duplicate trigger phrases.
 
+Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), and keep `skill-path` set to `agent-skills/ci-review/SKILL.md`. See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
+
 ## Coding guidelines
 
 These guidelines bias toward caution over speed. For trivial tasks, use judgment.
