@@ -19,7 +19,7 @@ jobs:
        github.event.issue.pull_request != null &&
        contains(github.event.comment.body, '/ai-review-requested') &&
        contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association))
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review.yml@0.1.68
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review.yml@0.1.69
     secrets: inherit
     with:
       skill-path: agent-skills/ci-review/SKILL.md
