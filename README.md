@@ -106,11 +106,15 @@ Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
 Ask me if I want to install for Cursor (~/.cursor/skills/),
 Claude Code (~/.claude/skills/), or both.
 
+For git clone, prefer https://github.com/Workiva/tpm-skills.git (HTTPS) unless I
+already use SSH with GitHub on this machine—same guidance as the README Quick Install.
+If I use SSH by default, clone git@github.com:Workiva/tpm-skills.git instead.
+
 Steps:
 1. Create a fresh directory with mktemp -d (avoid a fixed /tmp path so reruns and
-   concurrent installs do not collide). Shallow-clone (--depth 1)
-   git@github.com:Workiva/tpm-skills.git into that directory.
-   If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git.
+   concurrent installs do not collide). Shallow-clone (--depth 1) into that directory
+   using the HTTPS URL above unless I asked for SSH; if the clone fails, try the other
+   URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
 2. Copy each skill folder from agent-skills/ that contains a SKILL.md
    to the chosen target directory, keeping the folder name intact
    (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
