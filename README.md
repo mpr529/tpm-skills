@@ -47,7 +47,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install the skills for your editor. You only need to do this once—afterward, they work in **every** project you open in the agent you selected.
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for your editor. Each run uses **`--force`** so your global skill folders match the clone (latest content for that ref). Afterward, skills work in **every** project you open in the agent you selected.
 
 Pick the section for the tool you use. Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
@@ -56,7 +56,7 @@ Pick the section for the tool you use. Use **HTTPS** unless you already use **SS
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --claude \
+  && bash "$INSTALL_TMP/scripts/install.sh" --claude --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -66,7 +66,7 @@ INSTALL_TMP=$(mktemp -d) \
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --claude \
+  && bash "$INSTALL_TMP/scripts/install.sh" --claude --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -79,7 +79,7 @@ INSTALL_TMP=$(mktemp -d) \
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
+  && bash "$INSTALL_TMP/scripts/install.sh" --cursor --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -89,7 +89,7 @@ INSTALL_TMP=$(mktemp -d) \
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --cursor \
+  && bash "$INSTALL_TMP/scripts/install.sh" --cursor --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -115,18 +115,14 @@ Steps:
    concurrent installs do not collide). Shallow-clone (--depth 1) into that directory
    using the HTTPS URL above unless I asked for SSH; if the clone fails, try the other
    URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
-2. Copy each skill folder from agent-skills/ that contains a SKILL.md
-   to the chosen target directory, keeping the folder name intact
-   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
-   Skip agent-skills/ci-review — it is only for CI AI code review on this
-   repository and must not be installed to Cursor or Claude Code.
-3. Write a .tpm-skills-manifest.json in each target directory with
-   the install date, the GitHub `source_commit` SHA when resolvable, repo ref,
-   and list of installed skills.
-4. Remove the temp directory even if clone or copy steps fail (so the next run
+2. From the clone root, run `bash scripts/install.sh` with `--claude`, `--cursor`,
+   and/or `--all` to match my choice. Always pass `--force` so existing skill folders
+   are overwritten and I get the latest files from that clone (same behavior as README
+   Quick Install).
+3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
-5. List the installed skills to verify.
-6. Show me what skills are available with a brief description
+4. List the installed skills to verify.
+5. Show me what skills are available with a brief description
    and an example prompt I can try for each.
 ```
 
