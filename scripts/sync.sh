@@ -10,7 +10,8 @@
 #      copy or symlink each skill folder into that directory. Without --force, existing folders
 #      are left alone so personal edits are not overwritten by mistake.
 #   4. Optionally copy process-reference/ into the target as .../process-reference/ (--with-process-reference).
-#   5. Write .tpm-skills-manifest.json (repo name, ref label, timestamp, list of skill ids).
+#   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
+#      timestamp, list of skill ids).
 #
 # Portable: bash 3.2+. See README or run: ./scripts/sync.sh --help
 #
@@ -31,7 +32,8 @@ Usage: sync.sh [--claude|--cursor|--all] [--dry-run] [--force] [--method copy|sy
   --claude-dir / --cursor-dir  Override default ~/.claude/skills and ~/.cursor/skills.
 
 Environment:
-  TPM_SKILLS_ROOT   Repo root containing agent-skills/ (default: parent of scripts/).
+  TPM_SKILLS_ROOT           Repo root containing agent-skills/ (default: parent of scripts/).
+  TPM_SKILLS_SOURCE_COMMIT  Optional; if set, written as manifest source_commit as-is (advanced).
 
 Skips agent-skills/ci-review (CI-only; see README / CONTRIBUTING).
 Only installs agent skill folders whose name matches tpm-* or workiva-* and contains SKILL.md.
@@ -119,6 +121,56 @@ should_install_skill() {
   return 1
 }
 
+# Resolve the commit SHA for manifest.source_commit: clone/checkouts use rev-parse;
+# tarball extracts (no .git) fall back to git ls-remote for the install ref.
+resolve_source_commit() {
+  local root="$1"
+  local ref_label="$2"
+
+  if [[ -n "${TPM_SKILLS_SOURCE_COMMIT:-}" ]]; then
+    printf '%s' "${TPM_SKILLS_SOURCE_COMMIT}"
+    return 0
+  fi
+
+  if [[ -d "${root}/.git" ]] && command -v git >/dev/null 2>&1; then
+    local sha
+    sha="$(git -C "$root" rev-parse HEAD 2>/dev/null || true)"
+    if [[ -n "$sha" ]]; then
+      printf '%s' "$sha"
+      return 0
+    fi
+  fi
+
+  if ! command -v git >/dev/null 2>&1; then
+    return 0
+  fi
+
+  local r="${ref_label:-master}"
+  local remote_https="https://github.com/Workiva/tpm-skills.git"
+  local sha=""
+
+  sha="$(git ls-remote "$remote_https" "refs/heads/${r}" 2>/dev/null | awk 'NR==1{print $1}')"
+  if [[ -z "$sha" ]]; then
+    sha="$(git ls-remote "$remote_https" "refs/tags/${r}" 2>/dev/null | awk 'NR==1{print $1}')"
+  fi
+  if [[ -z "$sha" ]] && command -v ssh >/dev/null 2>&1; then
+    sha="$(
+      GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=8" \
+        git ls-remote "git@github.com:Workiva/tpm-skills.git" "refs/heads/${r}" 2>/dev/null \
+        | awk 'NR==1{print $1}'
+    )"
+  fi
+  if [[ -z "$sha" ]] && command -v ssh >/dev/null 2>&1; then
+    sha="$(
+      GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=8" \
+        git ls-remote "git@github.com:Workiva/tpm-skills.git" "refs/tags/${r}" 2>/dev/null \
+        | awk 'NR==1{print $1}'
+    )"
+  fi
+
+  printf '%s' "$sha"
+}
+
 run_rsync_copy() {
   local src="$1"
   local dst="$2"
@@ -200,6 +252,7 @@ sync_process_reference_to_target() {
 
 write_manifest() {
   local target_root="$1"
+  local commit_sha="${2:-}"
   local manifest="$target_root/.tpm-skills-manifest.json"
   local skills_json="["
   local first=1
@@ -224,16 +277,46 @@ write_manifest() {
     echo "[dry-run] write $manifest"
     return 0
   fi
-  cat >"$tmp" <<EOF
-{
-  "schema": 1,
-  "repo": "Workiva/tpm-skills",
-  "ref": ${ref_json},
-  "installed_at": "${installed_at}",
-  "skills": ${skills_json}
-}
-EOF
+  {
+    echo "{"
+    echo '  "schema": 1,'
+    echo '  "repo": "Workiva/tpm-skills",'
+    echo "  \"ref\": ${ref_json},"
+    if [[ -n "$commit_sha" ]]; then
+      echo "  \"source_commit\": \"${commit_sha}\","
+    fi
+    echo "  \"installed_at\": \"${installed_at}\","
+    echo "  \"skills\": ${skills_json}"
+    echo "}"
+  } >"$tmp"
   mv -f "$tmp" "$manifest"
+}
+
+print_tpm_install_celebration() {
+  if [[ $DRY_RUN -eq 1 ]]; then
+    return 0
+  fi
+  cat <<'EOF'
+
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│ tpm-skills installed · agents upgraded · your TPM toolkit is ready — great work!         │
+│ Every project in this agent can use these skills. Ship the plan. You've got this.        │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+
+ ________  _______   __       __  __  ______         _______    ______    ______   __    __ 
+/        |/       \ /  \     /  |/  |/      \       /       \  /      \  /      \ /  |  /  |
+$$$$$$$$/ $$$$$$$  |$$  \   /$$ |$$//$$$$$$  |      $$$$$$$  |/$$$$$$  |/$$$$$$  |$$ | /$$/ 
+   $$ |   $$ |__$$ |$$$  \ /$$$ |$/ $$ \__$$/       $$ |__$$ |$$ |  $$ |$$ |  $$/ $$ |/$$/  
+   $$ |   $$    $$/ $$$$  /$$$$ |   $$      \       $$    $$< $$ |  $$ |$$ |      $$  $$<   
+   $$ |   $$$$$$$/  $$ $$ $$/$$ |    $$$$$$  |      $$$$$$$  |$$ |  $$ |$$ |   __ $$$$$  \  
+   $$ |   $$ |      $$ |$$$/ $$ |   /  \__$$ |      $$ |  $$ |$$ \__$$ |$$ \__/  |$$ |$$  \ 
+   $$ |   $$ |      $$ | $/  $$ |   $$    $$/       $$ |  $$ |$$    $$/ $$    $$/ $$ | $$  |
+   $$/    $$/       $$/      $$/     $$$$$$/        $$/   $$/  $$$$$$/   $$$$$$/  $$/   $$/ 
+                                                                                            
+                                                                                            
+                                                                                            
+
+EOF
 }
 
 # Collect skill names (sorted, portable; skips non-directories)
@@ -258,6 +341,11 @@ if [[ $SYNC_CURSOR -eq 1 ]]; then
   do_targets+=("$CURSOR_DIR")
 fi
 
+SOURCE_COMMIT_RESOLVED=""
+if [[ $DRY_RUN -eq 0 ]]; then
+  SOURCE_COMMIT_RESOLVED="$(resolve_source_commit "$ROOT" "$REF_LABEL")" || true
+fi
+
 for target_root in "${do_targets[@]}"; do
   if [[ $DRY_RUN -eq 0 ]]; then
     mkdir -p "$target_root"
@@ -270,7 +358,8 @@ for target_root in "${do_targets[@]}"; do
   if [[ $WITH_PROCESS -eq 1 ]]; then
     sync_process_reference_to_target "$target_root"
   fi
-  write_manifest "$target_root"
+  write_manifest "$target_root" "$SOURCE_COMMIT_RESOLVED"
 done
 
 echo "sync.sh: installed ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
+print_tpm_install_celebration

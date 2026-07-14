@@ -45,48 +45,63 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ## 🚀 Quick Install
 
-**Claude Code**
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** so your global skill folders match the clone (latest content for that ref). **`--with-process-reference`** mirrors the human-readable **`process-reference/`** tree next to your skills (e.g. `~/.cursor/skills/process-reference/`) so links like `../../process-reference/...` from a skill resolve locally. Afterward, skills work in **every** project you open in either agent.
+
+Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
+
+**HTTPS**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --claude
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force --with-process-reference \
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
-**Cursor**
+<details>
+<summary><strong>SSH</strong></summary>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Workiva/tpm-skills/master/scripts/install.sh | bash -s -- --cursor
-```
-
-<details id="alternative-ai-assisted-install">
-<summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
-
-Copy the block below and paste it into **Claude Code** or **Cursor**. The AI will ask which tool to install for and handle the rest.
-
-```
-Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
-
-Ask me if I want to install for Cursor (~/.cursor/skills/),
-Claude Code (~/.claude/skills/), or both.
-
-Steps:
-1. Shallow-clone (--depth 1) git@github.com:Workiva/tpm-skills.git to /tmp/tpm-skills-install.
-   If SSH fails, fall back to https://github.com/Workiva/tpm-skills.git.
-2. Copy each skill folder from agent-skills/ that contains a SKILL.md
-   to the chosen target directory, keeping the folder name intact
-   (e.g. agent-skills/tpm-ai-writing → $TARGET/tpm-ai-writing).
-   Skip agent-skills/ci-review — it is only for CI AI code review on this
-   repository and must not be installed to Cursor or Claude Code.
-3. Write a .tpm-skills-manifest.json in each target directory with
-   the install date and list of installed skills.
-4. Remove the temp clone.
-5. List the installed skills to verify.
-6. Show me what skills are available with a brief description
-   and an example prompt I can try for each.
+INSTALL_TMP=$(mktemp -d) \
+  && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force --with-process-reference \
+  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
 </details>
 
-After install, skills are available in **every project** — no re-install needed per project. To update, paste the same prompt again.
+<details id="alternative-ai-assisted-install">
+<summary><strong>AI-assisted install</strong> — click to expand and copy the prompt for Claude Code or Cursor</summary>
+
+Copy the block below and paste it into **Claude Code** or **Cursor**. The AI installs to **both** products by default (same as Quick Install) unless you say you only use one.
+
+```
+Install the Workiva TPM skills from github.com/Workiva/tpm-skills into **both**
+Cursor (~/.cursor/skills/) and Claude Code (~/.claude/skills/) unless I say I only
+use one (then use --cursor or --claude only).
+
+For git clone, prefer https://github.com/Workiva/tpm-skills.git (HTTPS) unless I
+already use SSH with GitHub on this machine—same guidance as the README Quick Install.
+If I use SSH by default, clone git@github.com:Workiva/tpm-skills.git instead.
+
+Steps:
+1. Create a fresh directory with mktemp -d (avoid a fixed /tmp path so reruns and
+   concurrent installs do not collide). Shallow-clone (--depth 1) into that directory
+   using the HTTPS URL above unless I asked for SSH; if the clone fails, try the other
+   URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
+2. From the clone root, run `bash scripts/install.sh --all --force --with-process-reference`
+   unless I only want one product (--claude or --cursor). Add `--with-process-reference`
+   so human-readable `process-reference/` is mirrored next to skills (e.g.
+   `~/.cursor/skills/process-reference/`). `--all --force` matches README Quick Install
+   and refreshes both global skill folders from that clone.
+3. Remove the temp directory even if clone or install steps fail (so the next run
+   does not fail with "already exists").
+4. List the installed skills to verify.
+5. Show me what skills are available with a brief description
+   and an example prompt I can try for each.
+```
+
+</details>
 
 ---
 
