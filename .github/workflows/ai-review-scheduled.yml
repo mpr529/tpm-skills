@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   scheduled-review:
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.70
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.74
     # gha-ai-code-review reads org secrets directly; callee has no workflow_call.secrets map.
     secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     with:
