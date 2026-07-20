@@ -1,6 +1,6 @@
 <div align="center">
 
-[![TPM Skills](https://img.shields.io/badge/TPM%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](agent-skills/)
+[![TPM Skills](https://img.shields.io/badge/TPM%20SKILLS-0052CC?style=for-the-badge&logo=bookstack&logoColor=white)](skills/)
 
 <picture>
   <img alt="Claude" src="https://img.shields.io/badge/Claude-D99757?style=for-the-badge&logo=claude&logoColor=white">
@@ -20,32 +20,60 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ---
 
-## ✨ Skills
+## Repository Structure
 
-| Skill | What it does | Try saying… |
-|-------|-------------|-------------|
-| [tpm-ai-writing](agent-skills/tpm-ai-writing/SKILL.md) | Tightens TPM drafts so they sound human: trims filler and default "AI voice," drops banned terms, and does not invent facts | *"Tighten this draft for exec review."* |
-| [tpm-consensus](agent-skills/tpm-consensus/SKILL.md) | Runs several independent passes over the same strategic or decision question in parallel, then summarizes where the answers agree, where they disagree, and anything that stands out as unusual | *"Run consensus on this decision."* |
-| [tpm-debate](agent-skills/tpm-debate/SKILL.md) | Runs a structured, multi-round discussion between different stakeholder viewpoints, shows you the full thread, lets you steer if you want, and ends with a neutral summary | *"Run a debate on this decision."* |
-| [tpm-critique](agent-skills/tpm-critique/SKILL.md) | Reviews a TPM artifact as if five specialists weighed in (engineering manager, product, UX, executive sponsor, TPM), then blends their input into one prioritized action list | *"Critique this before I send."* |
-| [tpm-jira-orphan-epics](agent-skills/tpm-jira-orphan-epics/SKILL.md) | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project | *"List orphan epics across the preset projects."* |
-| [tpm-jira-program-hierarchy](agent-skills/tpm-jira-program-hierarchy/SKILL.md) | Maps PMO Jira structure: `TPMO` Initiative → Capability → Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | *"Show the hierarchy for TPMO-123."* |
-| [tpm-monday-board-launch-report](agent-skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send | *"Pull the launch board status."* |
-| [tpm-program-plan](agent-skills/tpm-program-plan/SKILL.md) | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping | *"Build a program plan from this brief."* |
-| [tpm-raid-log](agent-skills/tpm-raid-log/SKILL.md) | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report | *"Triage the RAID log."* |
-| [tpm-skill-dashboard](agent-skills/tpm-skill-dashboard/SKILL.md) | Builds a searchable HTML page of the TPM skills on your machine, checks them against the GitHub repo, and surfaces quick-start tips | *"Show me the TPM skill dashboard."* |
-| [tpm-skills-update-check](agent-skills/tpm-skills-update-check/SKILL.md) | Tells you whether your installed TPM skills match the latest from the repo and can walk you through reinstalling | *"Are my TPM skills up to date?"* |
-| [tpm-status-report](agent-skills/tpm-status-report/SKILL.md) | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health | *"Draft this week's status report."* |
-| [tpm-visualize](agent-skills/tpm-visualize/SKILL.md) | Turns dense ideas, GitHub repos, or TPM artifacts into interactive HTML with diagrams and plain-language explanations for non-technical readers | *"Visualize this for a non-technical audience."* |
-| [tpmo-initiative-report](agent-skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
+```
+tpm-skills/
+├── skills/                  # Agent skill packages (installed to ~/.claude/skills/ or ~/.cursor/skills/)
+│   └── <skill-name>/
+│       ├── SKILL.md              # Agent-executable instructions
+│       ├── process-reference.md  # Human-readable companion doc
+│       └── references/           # Supplementary material loaded on demand
+├── agents/                  # Reusable agent personas shared across skills
+│   ├── consensus-agents.md       # 5 framing variants for multi-perspective analysis
+│   ├── critique-agents.md        # 5 expert reviewer personas + calibrations
+│   └── debate-agents.md          # 5 debate personas + synthesizer
+├── scripts/                 # Install, sync, and validation tooling
+│   ├── install.sh                # Entrypoint for one-line installs
+│   ├── sync.sh                   # Core installer (copy/symlink skills to IDE dirs)
+│   ├── validate_skills.py        # Pre-PR validation
+│   ├── validate_skills.config.json
+│   └── terminal_helper/          # Shell configuration helpers
+└── .github/                 # CI workflows
+```
 
-> 💡 Each skill also has a human-readable reference under [`process-reference/`](./process-reference/) for wikis, training, or prompts outside the IDE.
+### Skills vs Agents
+
+- **Skills** (`skills/`) are self-contained packages that teach an AI agent how to perform a specific TPM task. Each skill folder contains the executable instructions (`SKILL.md`), a human-readable process reference (`process-reference.md`), and any supplementary reference material (`references/`).
+
+- **Agents** (`agents/`) define reusable personas and roles that multiple skills can share. Instead of each skill duplicating persona definitions, they reference the centralized agent files. This keeps personas consistent and maintainable.
 
 ---
 
-## 🚀 Quick Install
+## Skills
 
-Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** so your global skill folders match the clone (latest content for that ref). **`--with-process-reference`** mirrors the human-readable **`process-reference/`** tree next to your skills (e.g. `~/.cursor/skills/process-reference/`) so links like `../../process-reference/...` from a skill resolve locally. Afterward, skills work in **every** project you open in either agent.
+| Skill | What it does | Try saying... |
+|-------|-------------|---------------|
+| [tpm-ai-writing](skills/tpm-ai-writing/SKILL.md) | Tightens TPM drafts so they sound human: trims filler and default "AI voice," drops banned terms, and does not invent facts | *"Tighten this draft for exec review."* |
+| [tpm-consensus](skills/tpm-consensus/SKILL.md) | Runs several independent passes over the same strategic or decision question in parallel, then summarizes where the answers agree, where they disagree, and anything that stands out as unusual | *"Run consensus on this decision."* |
+| [tpm-debate](skills/tpm-debate/SKILL.md) | Runs a structured, multi-round discussion between different stakeholder viewpoints, shows you the full thread, lets you steer if you want, and ends with a neutral summary | *"Run a debate on this decision."* |
+| [tpm-critique](skills/tpm-critique/SKILL.md) | Reviews a TPM artifact as if five specialists weighed in (engineering manager, product, UX, executive sponsor, TPM), then blends their input into one prioritized action list | *"Critique this before I send."* |
+| [tpm-jira-orphan-epics](skills/tpm-jira-orphan-epics/SKILL.md) | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project | *"List orphan epics across the preset projects."* |
+| [tpm-jira-program-hierarchy](skills/tpm-jira-program-hierarchy/SKILL.md) | Maps PMO Jira structure: `TPMO` Initiative -> Capability -> Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | *"Show the hierarchy for TPMO-123."* |
+| [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send | *"Pull the launch board status."* |
+| [tpm-program-plan](skills/tpm-program-plan/SKILL.md) | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping | *"Build a program plan from this brief."* |
+| [tpm-raid-log](skills/tpm-raid-log/SKILL.md) | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report | *"Triage the RAID log."* |
+| [tpm-skill-dashboard](skills/tpm-skill-dashboard/SKILL.md) | Builds a searchable HTML page of the TPM skills on your machine, checks them against the GitHub repo, and surfaces quick-start tips | *"Show me the TPM skill dashboard."* |
+| [tpm-skills-update-check](skills/tpm-skills-update-check/SKILL.md) | Tells you whether your installed TPM skills match the latest from the repo and can walk you through reinstalling | *"Are my TPM skills up to date?"* |
+| [tpm-status-report](skills/tpm-status-report/SKILL.md) | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health | *"Draft this week's status report."* |
+| [tpm-visualize](skills/tpm-visualize/SKILL.md) | Turns dense ideas, GitHub repos, or TPM artifacts into interactive HTML with diagrams and plain-language explanations for non-technical readers | *"Visualize this for a non-technical audience."* |
+| [tpmo-initiative-report](skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
+
+---
+
+## Quick Install
+
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** so your global skill folders match the latest content. Skills work in **every** project you open in either agent after install.
 
 Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
@@ -54,7 +82,7 @@ Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --all --force --with-process-reference \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -64,7 +92,7 @@ INSTALL_TMP=$(mktemp -d) \
 ```bash
 INSTALL_TMP=$(mktemp -d) \
   && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --all --force --with-process-reference \
+  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
   ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
 ```
 
@@ -89,11 +117,9 @@ Steps:
    concurrent installs do not collide). Shallow-clone (--depth 1) into that directory
    using the HTTPS URL above unless I asked for SSH; if the clone fails, try the other
    URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
-2. From the clone root, run `bash scripts/install.sh --all --force --with-process-reference`
-   unless I only want one product (--claude or --cursor). Add `--with-process-reference`
-   so human-readable `process-reference/` is mirrored next to skills (e.g.
-   `~/.cursor/skills/process-reference/`). `--all --force` matches README Quick Install
-   and refreshes both global skill folders from that clone.
+2. From the clone root, run `bash scripts/install.sh --all --force`
+   unless I only want one product (--claude or --cursor). `--all --force` matches
+   README Quick Install and refreshes both global skill folders from that clone.
 3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
 4. List the installed skills to verify.
@@ -105,13 +131,55 @@ Steps:
 
 ---
 
-## 💬 Using Skills
+## Using Skills
 
 Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
 
 ---
 
-## 🤝 Contributing
+## Code Standards
+
+### Skill structure
+
+Every user-facing skill ships as a self-contained folder under `skills/`:
+
+```
+skills/<skill-name>/
+├── SKILL.md              # Agent-executable instructions (imperative, under 500 lines)
+├── process-reference.md  # Human-readable companion (full context, templates, failure modes)
+└── references/           # Heavy content loaded on demand (schemas, criteria tables, etc.)
+```
+
+### Naming conventions
+
+| Item | Convention | Example |
+|------|-----------|---------|
+| Skill folder | `lowercase-kebab-case/` | `tpm-raid-log/` |
+| Skill file | Always `SKILL.md` | `SKILL.md` |
+| Process reference | Always `process-reference.md` | `process-reference.md` |
+| Reference files | `lowercase_snake_case.md` | `raid_references.md` |
+| Agent persona files | `lowercase-kebab-case.md` | `critique-agents.md` |
+
+### SKILL.md requirements
+
+- YAML frontmatter with `name` (matching folder), `description` (specific enough for auto-invocation), and `version`
+- `name` in frontmatter must match the directory name exactly
+- Keep under 500 lines; move heavy content to `references/`
+- Instructions are imperative (written for the AI to execute, not for a human to read)
+
+### Validation
+
+Run before every PR:
+
+```bash
+python3 scripts/validate_skills.py
+```
+
+Checks frontmatter completeness, `references/` link resolution, process-reference pairing, and duplicate trigger phrases.
+
+---
+
+## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
 

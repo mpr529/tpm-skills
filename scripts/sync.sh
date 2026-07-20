@@ -3,13 +3,14 @@
 # sync.sh — copy TPM agent skills from this repo into global IDE skill folders.
 #
 # Flow:
-#   1. Find repo root (TPM_SKILLS_ROOT or parent of this script). Require agent-skills/ there.
-#   2. List subdirs of agent-skills/; keep only folders that match tpm-* or workiva-* and contain
+#   1. Find repo root (TPM_SKILLS_ROOT or parent of this script). Require skills/ there.
+#   2. List subdirs of skills/; keep only folders that match tpm-* or workiva-* and contain
 #      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
 #      copy or symlink each skill folder into that directory. Without --force, existing folders
 #      are left alone so personal edits are not overwritten by mistake.
-#   4. Optionally copy process-reference/ into the target as .../process-reference/ (--with-process-reference).
+#   4. Process-reference files are co-located inside each skill folder (process-reference.md)
+#      and are copied automatically with the skill.
 #   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
 #      timestamp, list of skill ids).
 #
@@ -28,15 +29,16 @@ Usage: sync.sh [--claude|--cursor|--all] [--dry-run] [--force] [--method copy|sy
   --dry-run             Print actions without writing files.
   --force               Overwrite existing skill folders that match the managed namespace.
   --method              copy (default) or symlink from source into targets.
-  --with-process-reference  Also mirror process-reference/*.md into each target under process-reference/.
+  --with-process-reference  No-op (kept for backwards compatibility). Process references are
+                            now co-located inside each skill folder and copied automatically.
   --claude-dir / --cursor-dir  Override default ~/.claude/skills and ~/.cursor/skills.
 
 Environment:
-  TPM_SKILLS_ROOT           Repo root containing agent-skills/ (default: parent of scripts/).
+  TPM_SKILLS_ROOT           Repo root containing skills/ (default: parent of scripts/).
   TPM_SKILLS_SOURCE_COMMIT  Optional; if set, written as manifest source_commit as-is (advanced).
 
-Skips agent-skills/ci-review (CI-only; see README / CONTRIBUTING).
-Only installs agent skill folders whose name matches tpm-* or workiva-* and contains SKILL.md.
+Skips skills/ci-review (CI-only; see README / CONTRIBUTING).
+Only installs skill folders whose name matches tpm-* or workiva-* and contains SKILL.md.
 EOF
 }
 
@@ -99,11 +101,10 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${TPM_SKILLS_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
-AGENT_SKILLS="$ROOT/agent-skills"
-PROC_REF="$ROOT/process-reference"
+SKILLS_DIR="$ROOT/skills"
 
-if [[ ! -d "$AGENT_SKILLS" ]]; then
-  echo "sync.sh: missing agent-skills at $AGENT_SKILLS (set TPM_SKILLS_ROOT?)" >&2
+if [[ ! -d "$SKILLS_DIR" ]]; then
+  echo "sync.sh: missing skills directory at $SKILLS_DIR (set TPM_SKILLS_ROOT?)" >&2
   exit 1
 fi
 
@@ -112,7 +113,7 @@ should_install_skill() {
   if [[ "$name" == "ci-review" ]]; then
     return 1
   fi
-  if [[ ! -f "$AGENT_SKILLS/$name/SKILL.md" ]]; then
+  if [[ ! -f "$SKILLS_DIR/$name/SKILL.md" ]]; then
     return 1
   fi
   if [[ "$name" == tpm-* ]] || [[ "$name" == workiva-* ]]; then
@@ -203,7 +204,7 @@ sync_agent_skill_to_target() {
   local skill="$1"
   local target_root="$2"
   local dest="$target_root/$skill"
-  local src="$AGENT_SKILLS/$skill"
+  local src="$SKILLS_DIR/$skill"
 
   if [[ -e "$dest" || -L "$dest" ]]; then
     if [[ $FORCE -eq 0 ]]; then
@@ -227,27 +228,10 @@ sync_agent_skill_to_target() {
 }
 
 sync_process_reference_to_target() {
-  local target_root="$1"
-  local dest_root="$target_root/process-reference"
-  if [[ ! -d "$PROC_REF" ]]; then
-    echo "sync.sh: no process-reference at $PROC_REF; skipping" >&2
-    return 0
-  fi
-  if [[ $DRY_RUN -eq 1 ]]; then
-    echo "[dry-run] mirror $PROC_REF -> $dest_root"
-    return 0
-  fi
-  mkdir -p "$dest_root"
-  if [[ $FORCE -eq 1 ]]; then
-    run_rsync_copy "$PROC_REF" "$dest_root"
-  else
-    # merge without --delete so we do not wipe unknown files in dest
-    if command -v rsync >/dev/null 2>&1; then
-      rsync -a "${PROC_REF}/" "${dest_root}/"
-    else
-      cp -R "$PROC_REF/." "$dest_root/"
-    fi
-  fi
+  # No-op: process-reference.md files are now co-located inside each skill folder
+  # and are copied automatically when the skill is synced. This function is kept
+  # for backwards compatibility with callers that still pass --with-process-reference.
+  return 0
 }
 
 write_manifest() {
@@ -326,10 +310,10 @@ while IFS= read -r base; do
   if should_install_skill "$base"; then
     SKILL_NAMES+=("$base")
   fi
-done < <(find "$AGENT_SKILLS" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's|.*/||' | LC_ALL=C sort)
+done < <(find "$SKILLS_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed 's|.*/||' | LC_ALL=C sort)
 
 if [[ ${#SKILL_NAMES[@]} -eq 0 ]]; then
-  echo "sync.sh: no installable skills found under $AGENT_SKILLS" >&2
+  echo "sync.sh: no installable skills found under $SKILLS_DIR" >&2
   exit 1
 fi
 

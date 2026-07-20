@@ -3,7 +3,7 @@
 # install.sh — entrypoint for "curl …/install.sh | bash" one-line installs.
 #
 # Flow:
-#   1. If this file lives inside a checkout that already has agent-skills/ next to scripts/,
+#   1. If this file lives inside a checkout that already has skills/ next to scripts/,
 #      run sync.sh from that tree (no download). Use --download to force a fresh GitHub fetch anyway.
 #   2. Otherwise download a tarball for --ref (tries …/refs/heads/<ref> then …/refs/tags/<ref>),
 #      extract to a temp directory, and run sync.sh from that extracted tree.
@@ -27,7 +27,7 @@ Usage: install.sh [--ref REF] [--download] [--help] [-- ...sync.sh flags ]
 
 Any other arguments are forwarded to scripts/sync.sh (e.g. --claude, --cursor, --all, --dry-run, --force).
 
-When executed from a checked-out repo (this script lives next to sync.sh and agent-skills/ exists),
+When executed from a checked-out repo (this script lives next to sync.sh and skills/ exists),
 install defaults to using that tree. Piping from curl has no local tree and always downloads.
 EOF
 }
@@ -78,7 +78,7 @@ fi
 
 if [[ $FORCE_DOWNLOAD -eq 0 && -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/sync.sh" ]]; then
   _root="$(cd "$SCRIPT_DIR/.." && pwd)"
-  if [[ -d "$_root/agent-skills" ]]; then
+  if [[ -d "$_root/skills" ]]; then
     export TPM_SKILLS_ROOT="$_root"
     exec bash "$SCRIPT_DIR/sync.sh" "${SYNC_ARGS[@]}" --ref "$REF"
   fi
@@ -140,8 +140,8 @@ if [[ "$_nt" -gt 1 ]]; then
   exit 1
 fi
 TOP="${tops[0]}"
-if [[ ! -d "$TOP/agent-skills" ]]; then
-  echo "install.sh: extracted tree has no agent-skills/ at ${TOP}/ (ref=${REF})" >&2
+if [[ ! -d "$TOP/skills" ]]; then
+  echo "install.sh: extracted tree has no skills/ at ${TOP}/ (ref=${REF})" >&2
   exit 1
 fi
 
