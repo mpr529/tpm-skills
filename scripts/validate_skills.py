@@ -156,14 +156,16 @@ def skill_body_links_process(body: str) -> bool:
     return any(n in body for n in needles)
 
 
+_SELF_SKILL_LINK = re.compile(
+    r"(?<![a-z0-9_/-])"   # not preceded by a path segment
+    r"(?:\./)?"            # optional leading ./
+    r"SKILL\.md",
+)
+
+
 def process_links_skill(process_text: str) -> bool:
-    """Check that process-reference.md links back to SKILL.md."""
-    needles = (
-        "SKILL.md",
-        "./SKILL.md",
-        "../SKILL.md",
-    )
-    return any(n in process_text for n in needles)
+    """Check that process-reference.md links to its own SKILL.md (not a cross-skill reference)."""
+    return bool(_SELF_SKILL_LINK.search(process_text))
 
 
 def discover_skills_with_process(

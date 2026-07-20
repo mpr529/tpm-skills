@@ -38,7 +38,7 @@ Environment:
   TPM_SKILLS_SOURCE_COMMIT  Optional; if set, written as manifest source_commit as-is (advanced).
 
 Skips skills/ci-review (CI-only; see README / CONTRIBUTING).
-Only installs skill folders whose name matches tpm-* or workiva-* and contains SKILL.md.
+Only installs skill folders whose name matches tpm-*, tpmo-*, or workiva-* and contains SKILL.md.
 EOF
 }
 
@@ -116,7 +116,7 @@ should_install_skill() {
   if [[ ! -f "$SKILLS_DIR/$name/SKILL.md" ]]; then
     return 1
   fi
-  if [[ "$name" == tpm-* ]] || [[ "$name" == workiva-* ]]; then
+  if [[ "$name" == tpm-* ]] || [[ "$name" == tpmo-* ]] || [[ "$name" == workiva-* ]]; then
     return 0
   fi
   return 1
