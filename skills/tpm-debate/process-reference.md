@@ -109,7 +109,7 @@ Parameters:
 
 Instructions:
 1. Use the tpm-debate skill at SKILL.md (or the installed copy at ~/.claude/skills/tpm-debate/SKILL.md).
-2. Load personas from references/debate_references.md — use the first N rows in table order.
+2. Load personas from `../../agents/debate-agents.md` — use the first N rows in table order.
 3. For each round 1…R, spawn N parallel sub-agents. Each receives the full current transcript and one persona line.
 4. Append all N responses to the transcript before the next round.
 5. [If interactive] After each round except the last, ask for optional steering (blank to skip).

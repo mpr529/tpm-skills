@@ -7,8 +7,9 @@
 #   2. List subdirs of skills/; keep only folders that match tpm-* or workiva-* and contain
 #      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
-#      copy or symlink each skill folder into that directory. Without --force, existing folders
-#      are left alone so personal edits are not overwritten by mistake.
+#      copy or symlink each skill folder into that directory. Also sync agents/ to the sibling
+#      ../agents path so skills that reference ../../../agents/*.md resolve after install.
+#      Without --force, existing folders are left alone so personal edits are not overwritten.
 #   4. Process-reference files are co-located inside each skill folder (process-reference.md)
 #      and are copied automatically with the skill.
 #   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
@@ -102,6 +103,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${TPM_SKILLS_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 SKILLS_DIR="$ROOT/skills"
+AGENTS_DIR="$ROOT/agents"
 
 if [[ ! -d "$SKILLS_DIR" ]]; then
   echo "sync.sh: missing skills directory at $SKILLS_DIR (set TPM_SKILLS_ROOT?)" >&2
@@ -198,6 +200,36 @@ run_ln_sf() {
   fi
   mkdir -p "$(dirname "$dst")"
   ln -sfn "$src" "$dst"
+}
+
+sync_shared_agents_to_target() {
+  local target_root="$1"
+  local agents_dest
+  agents_dest="$(dirname "$target_root")/agents"
+
+  if [[ ! -d "$AGENTS_DIR" ]]; then
+    echo "sync.sh: missing agents directory at $AGENTS_DIR" >&2
+    exit 1
+  fi
+
+  if [[ -e "$agents_dest" || -L "$agents_dest" ]]; then
+    if [[ $FORCE -eq 0 ]]; then
+      echo "sync.sh: skip existing $agents_dest (use --force to replace)" >&2
+      return 0
+    fi
+  fi
+
+  if [[ "$METHOD" == "copy" ]]; then
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "[dry-run] copy tree $AGENTS_DIR -> $agents_dest"
+      return 0
+    fi
+    rm -rf "$agents_dest"
+    mkdir -p "$agents_dest"
+    cp -R "$AGENTS_DIR/." "$agents_dest/"
+  else
+    run_ln_sf "$AGENTS_DIR" "$agents_dest"
+  fi
 }
 
 sync_agent_skill_to_target() {
@@ -336,6 +368,7 @@ for target_root in "${do_targets[@]}"; do
   else
     echo "[dry-run] mkdir -p $target_root"
   fi
+  sync_shared_agents_to_target "$target_root"
   for skill in "${SKILL_NAMES[@]}"; do
     sync_agent_skill_to_target "$skill" "$target_root"
   done
