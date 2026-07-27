@@ -94,7 +94,7 @@ Use this layering pattern for each customer stage:
 
 **Import workflow (recommended)**
 1. Create board (or group) **Program milestones**.
-2. Add columns **before** import so types match the table in `program_plan_process.md` §6a.
+2. Add columns **before** import so types match the table in `../process-reference.md` §6a.
 3. Import CSV → map each file column to the correct Monday column.
 4. Validate: row count = milestone count; dates not blank for committed baselines; People column populated or manually fixed.
 5. Paste board URL into program plan §9.

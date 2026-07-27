@@ -68,7 +68,7 @@ while [[ $_i -lt ${#SYNC_ARGS[@]} ]]; do
   SYNC_FILTERED+=("${SYNC_ARGS[$_i]}")
   _i=$((_i + 1))
 done
-SYNC_ARGS=("${SYNC_FILTERED[@]}")
+SYNC_ARGS=("${SYNC_FILTERED[@]+"${SYNC_FILTERED[@]}"}")
 
 _me="${BASH_SOURCE[0]:-}"
 SCRIPT_DIR=""
@@ -80,7 +80,7 @@ if [[ $FORCE_DOWNLOAD -eq 0 && -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/sync.sh" ]]; 
   _root="$(cd "$SCRIPT_DIR/.." && pwd)"
   if [[ -d "$_root/skills" ]]; then
     export TPM_SKILLS_ROOT="$_root"
-    exec bash "$SCRIPT_DIR/sync.sh" "${SYNC_ARGS[@]}" --ref "$REF"
+    exec bash "$SCRIPT_DIR/sync.sh" "${SYNC_ARGS[@]+"${SYNC_ARGS[@]}"}" --ref "$REF"
   fi
 fi
 
@@ -146,4 +146,4 @@ if [[ ! -d "$TOP/skills" ]]; then
 fi
 
 export TPM_SKILLS_ROOT="$TOP"
-exec bash "$TOP/scripts/sync.sh" "${SYNC_ARGS[@]}" --ref "$REF"
+exec bash "$TOP/scripts/sync.sh" "${SYNC_ARGS[@]+"${SYNC_ARGS[@]}"}" --ref "$REF"

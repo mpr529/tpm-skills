@@ -11,7 +11,7 @@ tags: [tpm, update, maintenance]
 
 ## Process reference (human / wiki)
 
-For full human-oriented context and training copy, see [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 ---
 

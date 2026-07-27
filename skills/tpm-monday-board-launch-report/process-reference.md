@@ -3,7 +3,7 @@
 > For the Claude Code / Cursor agent skill version, see `SKILL.md`.
 > This repository package is the source of truth; global installed copies are refreshed by `scripts/install.sh`.
 
-**Version:** 1.0.0  
+**Version:** 1.0.1
 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
@@ -283,7 +283,6 @@ footer so recipients understand the delta.
 
 - `SKILL: Status Reporting & Program Health` — consumes similar Monday state for **program-level** narrative; use this launch report as **input** to status sections or RAID follow-ups  
 - `SKILL: RAID Log Management` — past-due or stuck items may become **risks** or **actions**; link bidirectionally when triaging  
-- **Contributing** — [`CONTRIBUTING.md`](../../CONTRIBUTING.md) for authoring guidance and dual-format standards
 
 ---
 

@@ -13,7 +13,7 @@ tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**  
-> [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+> Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 # Orphan epics (no TPMO hierarchy)
 

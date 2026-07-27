@@ -12,7 +12,7 @@ tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**  
-> [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+> Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 # TPMO Initiative Report Generator
 

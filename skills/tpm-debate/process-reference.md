@@ -227,7 +227,6 @@ Output as four markdown tables matching the tpm-raid-log schema.
 - `SKILL: RAID Log Management` — promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `../tpm-raid-log/process-reference.md` / `../tpm-raid-log/SKILL.md`
 - `SKILL: Status Reporting & Program Health` — stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `../tpm-status-report/process-reference.md` / `../tpm-status-report/SKILL.md`
 - `SKILL: Build a Program Plan` — use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `../tpm-program-plan/process-reference.md` / `../tpm-program-plan/SKILL.md`
-- **Contributing** — [`CONTRIBUTING.md`](../../CONTRIBUTING.md) for authoring guidance and dual-format standards
 
 ---
 

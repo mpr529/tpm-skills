@@ -5,13 +5,13 @@ description: >-
   gap audit, create/link after confirm. If no Initiative key given, prompt for keys or all TPMO
   Initiatives (JQL via MCP). Multi-initiative: one collapsible HTML page. Triggers: jira hierarchy,
   TPMO tree, initiative links.
-version: 1.0.5
+version: 1.0.6
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**  
-> [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+> Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 # JIRA program hierarchy (PMO standard)
 

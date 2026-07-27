@@ -1,7 +1,7 @@
 ---
 name: tpm-raid-log
 description: Create, populate, triage, or summarize a RAID log for a technical program. Use when starting a new program, running a weekly program sync, preparing a status report, or closing out a program. Triggers on "create a RAID log", "update RAID log", "triage risks", "review our RAID", "what risks should I log", "summarize RAID for status report", or any request to manage program risks, assumptions, issues, or decisions.
-version: 1.1.0
+version: 1.2.0
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -35,7 +35,7 @@ Detailed definitions, full entry schemas, the priority matrix, escalation criter
 
 Load that file when you need field-level schema detail, acceptable values, or the full priority derivation matrix.
 
-For the human-readable process reference (wiki / claude.ai), see [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 ---
 

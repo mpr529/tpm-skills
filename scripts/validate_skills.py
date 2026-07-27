@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: frontmatter, portable references, dual-format links,
+Validate TPM agent skills: frontmatter, portable references, package pairing,
 and (optional warnings) duplicate quoted trigger phrases across descriptions.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
@@ -38,6 +38,7 @@ CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
 MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
+PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
 SHARED_FILE_PAIRS = (
     (
@@ -337,6 +338,18 @@ def collect_errors_and_warnings(
 
         proc_path = SKILLS / skill_dir / "process-reference.md"
         proc_text = proc_path.read_text(encoding="utf-8")
+        process_version_match = PROCESS_VERSION_RE.search(proc_text)
+        if not process_version_match:
+            errors.append(f"{prefix} process-reference.md must declare **Version:** X.Y.Z")
+        elif "version" in fm and fm["version"] is not None:
+            process_version = process_version_match.group(1)
+            skill_version = str(fm["version"]).strip()
+            if process_version != skill_version:
+                errors.append(
+                    f"{prefix} Version mismatch: SKILL.md={skill_version}, "
+                    f"process-reference.md={process_version}"
+                )
+
         if not process_links_skill(proc_text):
             errors.append(
                 f"{prefix} process-reference.md must link to "

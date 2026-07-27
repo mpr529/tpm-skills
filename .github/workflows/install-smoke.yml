@@ -39,6 +39,16 @@ jobs:
           export HOME="$(mktemp -d)"
           ./scripts/install.sh --all --dry-run
 
+      - name: Zero-argument install supports Bash 3.2 semantics
+        run: |
+          export HOME="$(mktemp -d)"
+          trap 'rm -rf "$HOME"' EXIT
+
+          BASH_COMPAT=3.2 bash scripts/install.sh
+
+          test -f "$HOME/.claude/skills/tpm-status-report/SKILL.md"
+          test -f "$HOME/.cursor/skills/tpmo-initiative-report/SKILL.md"
+
       - name: Force install preserves native agents and switches methods
         run: |
           export HOME="$(mktemp -d)"
@@ -53,6 +63,10 @@ jobs:
           test "$(cat "$HOME/.cursor/agents/custom.md")" = "custom cursor agent"
           test -f "$HOME/.claude/skills/tpm-critique/references/tpm_critique_references.md"
           test -f "$HOME/.cursor/skills/tpm-debate/references/debate_references.md"
+
+          ./scripts/sync.sh --claude --ref ci-smoke 2>"$HOME/no-force.log"
+          test ! -e "$HOME/.claude/skills/.tpm-skills-manifest.json"
+          grep -q "existing skills were skipped" "$HOME/no-force.log"
 
           ./scripts/sync.sh --claude --force --method symlink --ref ci-smoke
           test -L "$HOME/.claude/skills/tpm-critique"

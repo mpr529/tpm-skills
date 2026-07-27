@@ -4,7 +4,7 @@ description: >-
   Parallel TPM analyses (N≤5), framing variants, aggregate consensus/splits/outliers.
   Triggers: consensus, poll agents, stochastic consensus, multi-agent vote,
   multiple opinions, poll on topic.
-version: 1.1.2
+version: 1.2.0
 updated: 2026-05-06
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]

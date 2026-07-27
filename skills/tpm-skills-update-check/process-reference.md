@@ -3,7 +3,7 @@
 > **Format:** TPM process reference (wiki / claude.ai / training)
 > For the Claude Code / Cursor agent skill, see `SKILL.md`
 
-**Version:** 1.0  
+**Version:** 1.0.0
 **Category:** Cross-cutting  
 **Skill tier:** Foundational  
 

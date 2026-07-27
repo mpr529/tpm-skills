@@ -40,7 +40,7 @@ Full milestone granularity rules, JIRA and Monday.com field mappings, RACI templ
 
 Load that file when you need Epic quality bar detail, critical path rules, Monday.com **import workflow**, or tooling mapping depth.
 
-For the human-readable process reference (wiki / claude.ai), see [`process-reference.md`](process-reference.md) in the **tpm-skills** repository.
+Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 ---
 
@@ -63,7 +63,7 @@ For the human-readable process reference (wiki / claude.ai), see [`process-refer
 5. **Two-sided dependencies** — program contact and external owner or team on every dependency row.
 6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `is made up of`) must be proposed or audited — via **`tpm-jira-program-hierarchy`** *(if available)* or documented manually.
 7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
-8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes a **CSV** block per `program_plan_process.md` §6a when the user needs Monday.com import (Tasks 1, 4, 7).
+8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes a **CSV** block per `process-reference.md` §6a when the user needs Monday.com import (Tasks 1, 4, 7).
 
 ---
 

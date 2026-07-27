@@ -6,9 +6,9 @@ allowed-tools: Bash(git:*), Read, Grep, Glob
 
 **A. Repository baseline (`CONTRIBUTING.md`)**
 
-Apply all standards in `CONTRIBUTING.md` as the review baseline — it is already in context from Step 1. Use it to evaluate every changed file against dual-format requirements, naming, frontmatter, and authoring split rules.
+Apply all standards in `CONTRIBUTING.md` as the review baseline — it is already in context from Step 1. Use it to evaluate every changed file against package-pairing requirements, naming, frontmatter, and authoring split rules.
 
-**B. Dual-format requirement**
+**B. Paired skill package**
 
 - Net-new or materially expanded capabilities must ship as **both** `process-reference.md` and `SKILL.md` within each skill folder under `skills/` (plus `references/` when needed). Flag PRs that add or change only one side without justification. **Exception:** `ci-review` is documented in `CONTRIBUTING.md` as CI-only and single-format — do not flag that folder for missing `process-reference.md`.
 - `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for portable install detail; paths must resolve to real files.

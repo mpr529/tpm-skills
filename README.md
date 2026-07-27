@@ -178,6 +178,6 @@ Checks frontmatter completeness, process-reference pairing, relative links withi
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) to propose, structure, validate, and review a new skill package. It is the canonical replacement for the retired standalone skill-authoring guide.
 
 This is a shared asset. The goal is a library that reflects how Workiva's TPMs run programs — not generic program-management advice.

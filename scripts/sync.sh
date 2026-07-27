@@ -4,7 +4,7 @@
 #
 # Flow:
 #   1. Find repo root (TPM_SKILLS_ROOT or parent of this script). Require skills/ there.
-#   2. List subdirs of skills/; keep only folders that match tpm-* or workiva-* and contain
+#   2. List subdirs of skills/; keep only folders that match tpm-*, tpmo-*, or workiva-* and contain
 #      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
 #      copy or symlink each skill folder into that directory. Persona references are co-located
@@ -193,7 +193,7 @@ sync_skill_to_target() {
   if [[ -e "$dest" || -L "$dest" ]]; then
     if [[ $FORCE -eq 0 ]]; then
       echo "sync.sh: skip existing $dest (use --force to replace)" >&2
-      return 0
+      return 2
     fi
     if [[ $DRY_RUN -eq 1 ]]; then
       echo "[dry-run] remove existing $dest"
@@ -308,20 +308,44 @@ if [[ $DRY_RUN -eq 0 ]]; then
   SOURCE_COMMIT_RESOLVED="$(resolve_source_commit "$ROOT" "$REF_LABEL")" || true
 fi
 
+HAD_SKIPS=0
 for target_root in "${do_targets[@]}"; do
+  target_complete=1
   if [[ $DRY_RUN -eq 0 ]]; then
     mkdir -p "$target_root"
   else
     echo "[dry-run] mkdir -p $target_root"
   fi
   for skill in "${SKILL_NAMES[@]}"; do
-    sync_skill_to_target "$skill" "$target_root"
+    if sync_skill_to_target "$skill" "$target_root"; then
+      :
+    else
+      rc=$?
+      if [[ $rc -eq 2 ]]; then
+        target_complete=0
+        HAD_SKIPS=1
+      else
+        exit "$rc"
+      fi
+    fi
   done
-  write_manifest "$target_root" "$SOURCE_COMMIT_RESOLVED"
+  if [[ $target_complete -eq 1 ]]; then
+    write_manifest "$target_root" "$SOURCE_COMMIT_RESOLVED"
+  else
+    manifest="$target_root/.tpm-skills-manifest.json"
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "[dry-run] remove stale $manifest"
+    else
+      rm -f "$manifest"
+    fi
+    echo "sync.sh: manifest omitted for $target_root because existing skills were skipped" >&2
+  fi
 done
 
 if [[ $DRY_RUN -eq 1 ]]; then
-  echo "sync.sh: would install ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
+  echo "sync.sh: would process ${#SKILL_NAMES[@]} managed skill(s) for: ${do_targets[*]}"
+elif [[ $HAD_SKIPS -eq 1 ]]; then
+  echo "sync.sh: processed ${#SKILL_NAMES[@]} managed skill(s); some existing folders were skipped"
 else
   echo "sync.sh: installed ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
   print_tpm_install_celebration
