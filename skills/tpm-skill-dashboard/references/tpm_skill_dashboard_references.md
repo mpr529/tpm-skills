@@ -13,8 +13,8 @@ Include this text in the update modal (opened when the user clicks the "Update a
 ```text
 Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
 
-Ask me if I want to install for Cursor (~/.cursor/skills/),
-Claude Code (~/.claude/skills/), or both.
+Install into both Cursor (~/.cursor/skills/) and Claude Code (~/.claude/skills/)
+unless I say I only use one.
 
 Steps:
 1. Create a unique temp directory with `INSTALL_TMP="$(mktemp -d "${TMPDIR:-/tmp}/tpm-skills-install.XXXXXX")"`,

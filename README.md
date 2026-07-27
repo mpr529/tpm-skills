@@ -78,20 +78,24 @@ Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 **HTTPS**
 
 ```bash
-INSTALL_TMP=$(mktemp -d) \
-  && git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
-  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
+(
+  INSTALL_TMP=$(mktemp -d) || exit
+  trap 'rm -rf "$INSTALL_TMP"' EXIT
+  git clone --depth 1 https://github.com/Workiva/tpm-skills.git "$INSTALL_TMP" \
+    && bash "$INSTALL_TMP/scripts/install.sh" --all --force
+)
 ```
 
 <details>
 <summary><strong>SSH</strong></summary>
 
 ```bash
-INSTALL_TMP=$(mktemp -d) \
-  && git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
-  && bash "$INSTALL_TMP/scripts/install.sh" --all --force \
-  ; rm -rf "$INSTALL_TMP"  # always clean up, even on failure
+(
+  INSTALL_TMP=$(mktemp -d) || exit
+  trap 'rm -rf "$INSTALL_TMP"' EXIT
+  git clone --depth 1 git@github.com:Workiva/tpm-skills.git "$INSTALL_TMP" \
+    && bash "$INSTALL_TMP/scripts/install.sh" --all --force
+)
 ```
 
 </details>
