@@ -41,7 +41,7 @@ jobs:
         run: |
           npm install --prefix /tmp/tpmo-smoke pptxgenjs --no-fund --no-audit --silent
           export NODE_PATH=/tmp/tpmo-smoke/node_modules
-          bash agent-skills/tpmo-initiative-report/scripts/smoke_generate.sh
+          bash skills/tpmo-initiative-report/scripts/smoke_generate.sh
 
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.56

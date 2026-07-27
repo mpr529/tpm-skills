@@ -13,4 +13,4 @@ Replace this section with links to your org’s disclosure policy and SLAs when 
 
 - Never commit API keys, tokens, passwords, or private data files.
 - Use `.env.example` to document required variables; store real values in a secrets manager or local `.env` (gitignored).
-- The `_core` libraries document **auth contracts** (environment variable names, header shapes); they must not embed credentials.
+- Skill references may document **auth contracts** (environment variable names and header shapes), but they must never embed credentials.

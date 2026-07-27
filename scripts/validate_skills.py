@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: frontmatter, portable references, dual-format links,
+Validate TPM agent skills: frontmatter, portable references, package pairing,
 and (optional warnings) duplicate quoted trigger phrases across descriptions.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
-README.md references every newly added agent-skills/<name>/SKILL.md (same rule
+README.md references every newly added skills/<name>/SKILL.md (same rule
 as the former Readme Reminder workflow).
 
 Pairing rules (no Python edits for new skills):
-- Each `process-reference/*.md` declares its agent skill via the canonical
-  `agent-skills/<skill-folder>/SKILL.md` link in the first N lines (N from config).
-- Reference-only process docs (no paired agent skill): put the HTML comment
-  `<!-- validate-skills: no-agent-skill-pairing -->` in the first N lines.
-- CI-only / single-format skills: add empty file `agent-skills/<name>/.no-process-reference`.
+- Each skill folder should contain a `process-reference.md` co-located with
+  `SKILL.md` inside `skills/<skill-folder>/`.
+- CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
 
 Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
 
@@ -33,20 +31,21 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-AGENT_SKILLS = REPO_ROOT / "agent-skills"
-PROCESS_REF = REPO_ROOT / "process-reference"
+SKILLS = REPO_ROOT / "skills"
 CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
 
 # Structural patterns (repo layout contract — change only if layout changes).
-AGENT_SKILL_LINK_IN_HEADER = re.compile(
-    r"(?:\.\./)*agent-skills/([a-z0-9-]+)/SKILL\.md",
-    re.IGNORECASE,
-)
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
+MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
+PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
-
-# process-reference/*.md only: suppress "paired skill" expectation (must appear in first N lines).
-NO_AGENT_SKILL_PAIRING_MARKER = "<!-- validate-skills: no-agent-skill-pairing -->"
+SHARED_FILE_PAIRS = (
+    (
+        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
+        Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
+    ),
+)
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "triggers", "author", "updated", "allowed-tools"},
@@ -55,11 +54,9 @@ _DEFAULT_SKIP = frozenset(
 
 def load_validate_config() -> dict:
     defaults = {
-        "process_header_lines": 40,
         "cursor_description_max": 1024,
         "duplicate_quote_min_length": 8,
         "extra_frontmatter_skip_keys": [],
-        "process_pair_overrides": {},
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -71,19 +68,15 @@ def load_validate_config() -> dict:
                 continue
             if k == "extra_frontmatter_skip_keys" and not isinstance(v, list):
                 continue
-            if k == "process_pair_overrides" and not isinstance(v, dict):
-                continue
             cfg[k] = v
     extra = cfg.get("extra_frontmatter_skip_keys") or []
     cfg["_frontmatter_skip"] = _DEFAULT_SKIP | frozenset(str(x) for x in extra)
-    overrides = cfg.get("process_pair_overrides") or {}
-    cfg["_process_pair_overrides"] = {str(a): str(b) for a, b in overrides.items()}
     return cfg
 
 
 def dual_format_exempt(skill_dir: str) -> bool:
-    """Single-format skills ship `agent-skills/<name>/.no-process-reference` (empty marker)."""
-    return (AGENT_SKILLS / skill_dir / ".no-process-reference").is_file()
+    """Single-format skills ship `skills/<name>/.no-process-reference` (empty marker)."""
+    return (SKILLS / skill_dir / ".no-process-reference").is_file()
 
 
 def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
@@ -163,62 +156,74 @@ def split_frontmatter(text: str, skip_keys: frozenset[str]) -> tuple[dict | None
     return fm, body
 
 
-def agent_skill_link_pattern(skill_dir: str) -> re.Pattern[str]:
-    escaped = re.escape(skill_dir)
-    return re.compile(
-        rf"(?:\.\./)*agent-skills/{escaped}/SKILL\.md",
-        re.MULTILINE,
-    )
-
-
-def skill_body_links_process(_skill_dir: str, process_file: str, body: str) -> bool:
+def skill_body_links_process(body: str) -> bool:
+    """Check that SKILL.md links to the co-located process-reference.md."""
     needles = (
-        f"process-reference/{process_file}",
-        f"../../process-reference/{process_file}",
-        f"../process-reference/{process_file}",
+        "process-reference.md",
+        "./process-reference.md",
     )
     return any(n in body for n in needles)
 
 
-def process_links_agent(process_text: str, skill_dir: str) -> bool:
-    return bool(agent_skill_link_pattern(skill_dir).search(process_text))
+_SELF_SKILL_LINK = re.compile(
+    r"(?<![a-z0-9_/-])"   # not preceded by a path segment
+    r"(?:\./)?"            # optional leading ./
+    r"SKILL\.md",
+)
 
 
-def discover_skill_to_process(
-    cfg: dict, errors: list[str], warnings: list[str]
-) -> dict[str, str]:
-    header_lines = int(cfg["process_header_lines"])
-    skill_to_file: dict[str, str] = {}
-    for proc_path in sorted(PROCESS_REF.glob("*.md")):
-        lines = proc_path.read_text(encoding="utf-8").splitlines()[:header_lines]
-        head = "\n".join(lines)
-        if NO_AGENT_SKILL_PAIRING_MARKER in head:
-            continue
-        found = set(AGENT_SKILL_LINK_IN_HEADER.findall(head))
-        if not found:
-            warnings.append(
-                f"process-reference/{proc_path.name}: no `agent-skills/<skill>/SKILL.md` link in "
-                f"first {header_lines} lines — not paired to any skill (add Format banner per "
-                "skill_authoring_skill.md, or remove if obsolete)."
-            )
-            continue
-        if len(found) > 1:
+def process_links_skill(process_text: str) -> bool:
+    """Check that process-reference.md links to its own SKILL.md (not a cross-skill reference)."""
+    return bool(_SELF_SKILL_LINK.search(process_text))
+
+
+def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
+    """Require relative Markdown links in a skill package to resolve in the repository."""
+    package = SKILLS / skill_dir
+    for source in sorted(package.rglob("*.md")):
+        text = source.read_text(encoding="utf-8")
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            raw_target = match.group(1)
+            if raw_target.startswith(("#", "http://", "https://", "mailto:", "data:", "/")):
+                continue
+            target_path = raw_target.split("#", 1)[0]
+            target = (source.parent / target_path).resolve()
+            try:
+                target.relative_to(REPO_ROOT)
+            except ValueError:
+                source_rel = source.relative_to(REPO_ROOT)
+                errors.append(
+                    f"[{skill_dir}] Markdown link escapes the repository in {source_rel}: "
+                    f"{raw_target}"
+                )
+                continue
+            if not target.is_file():
+                source_rel = source.relative_to(REPO_ROOT)
+                errors.append(
+                    f"[{skill_dir}] Broken Markdown link in {source_rel}: "
+                    f"{raw_target} (expected file {target})"
+                )
+
+
+def discover_skills_with_process(
+    errors: list[str],
+) -> set[str]:
+    """Return the set of skill dirs that have a co-located process-reference.md."""
+    has_process: set[str] = set()
+    for skill_dir in sorted(
+        p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
+    ):
+        proc_path = SKILLS / skill_dir / "process-reference.md"
+        if proc_path.is_file():
+            has_process.add(skill_dir)
+        elif not dual_format_exempt(skill_dir):
             errors.append(
-                f"process-reference/{proc_path.name}: ambiguous header — multiple agent skill links "
-                f"{sorted(found)!r}. Keep a single canonical link in the header."
+                f"[{skill_dir}] Missing `skills/{skill_dir}/process-reference.md`. "
+                "Add a process reference doc (see CONTRIBUTING.md), or add "
+                f"`skills/{skill_dir}/.no-process-reference` if this skill is intentionally "
+                "single-format (CI-only)."
             )
-            continue
-        skill = next(iter(found))
-        if skill in skill_to_file:
-            errors.append(
-                f"Skill {skill!r} is linked from both process-reference/{skill_to_file[skill]} "
-                f"and process-reference/{proc_path.name}. One process doc per skill."
-            )
-            continue
-        skill_to_file[skill] = proc_path.name
-
-    skill_to_file.update(cfg["_process_pair_overrides"])
-    return skill_to_file
+    return has_process
 
 
 def collect_errors_and_warnings(
@@ -228,42 +233,41 @@ def collect_errors_and_warnings(
     warnings: list[str] = []
     cfg = load_validate_config()
     skip_keys: frozenset[str] = cfg["_frontmatter_skip"]
-    header_lines = int(cfg["process_header_lines"])
     desc_max = int(cfg["cursor_description_max"])
     dup_min = int(cfg["duplicate_quote_min_length"])
     quoted_re = re.compile(rf'"([^"]{{{dup_min},}})"')
 
-    if not AGENT_SKILLS.is_dir():
-        errors.append(f"Missing agent-skills directory: {AGENT_SKILLS}")
+    if not SKILLS.is_dir():
+        errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
+
+    for canonical_rel, duplicate_rel in SHARED_FILE_PAIRS:
+        canonical = REPO_ROOT / canonical_rel
+        duplicate = REPO_ROOT / duplicate_rel
+        if not canonical.is_file() or not duplicate.is_file():
+            errors.append(
+                f"Shared-file pair is incomplete: {canonical_rel} and {duplicate_rel}"
+            )
+        elif canonical.read_bytes() != duplicate.read_bytes():
+            errors.append(
+                f"Shared-file copies differ: {canonical_rel} and {duplicate_rel}"
+            )
 
     skill_dirs = sorted(
         p.name
-        for p in AGENT_SKILLS.iterdir()
+        for p in SKILLS.iterdir()
         if p.is_dir() and (p / "SKILL.md").is_file()
     )
 
-    skill_to_process = discover_skill_to_process(cfg, errors, warnings)
-
-    for name in skill_dirs:
-        if dual_format_exempt(name):
-            continue
-        if name not in skill_to_process:
-            errors.append(
-                f"[{name}] No process-reference/*.md links to "
-                f"`agent-skills/{name}/SKILL.md` in the first {header_lines} lines of that file. "
-                "Add the standard Format banner (see skill_authoring_skill.md), add "
-                "`process_pair_overrides` in scripts/validate_skills.config.json for rare cases, "
-                "or add `agent-skills/<name>/.no-process-reference` if this skill is intentionally "
-                "single-format (CI-only)."
-            )
+    skills_with_process = discover_skills_with_process(errors)
 
     quoted_phrase_to_skills: dict[str, list[str]] = defaultdict(list)
 
     for skill_dir in skill_dirs:
-        skill_path = AGENT_SKILLS / skill_dir / "SKILL.md"
+        skill_path = SKILLS / skill_dir / "SKILL.md"
         text = skill_path.read_text(encoding="utf-8")
         prefix = f"[{skill_dir}]"
+        validate_relative_markdown_links(skill_dir, errors)
 
         try:
             fm, body = split_frontmatter(text, skip_keys)
@@ -306,9 +310,21 @@ def collect_errors_and_warnings(
                     f"{prefix} version {ver!r} does not match semver X.Y.Z (optional convention)"
                 )
 
-        full_scan = text
-        refs_dir = AGENT_SKILLS / skill_dir / "references"
-        for rel in set(REF_LINK_RE.findall(full_scan)):
+        refs_dir = SKILLS / skill_dir / "references"
+        reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
+        for reference_doc in reference_docs:
+            if not REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name):
+                errors.append(
+                    f"{prefix} Reference Markdown filename must use lowercase_snake_case: "
+                    f"{reference_doc.relative_to(REPO_ROOT)}"
+                )
+        if reference_docs and "references/" not in body:
+            errors.append(
+                f"{prefix} SKILL.md must point to its references/ material "
+                "(see CONTRIBUTING.md portable package rules)."
+            )
+
+        for rel in set(REF_LINK_RE.findall(text)):
             tail = rel[len("references/") :] if rel.startswith("references/") else rel
             target = refs_dir / tail
             if not target.is_file():
@@ -317,27 +333,32 @@ def collect_errors_and_warnings(
         if dual_format_exempt(skill_dir):
             continue
 
-        if skill_dir not in skill_to_process:
+        if skill_dir not in skills_with_process:
             continue
 
-        process_file = skill_to_process[skill_dir]
-        proc_path = PROCESS_REF / process_file
-        if not proc_path.is_file():
-            errors.append(
-                f"{prefix} Missing process-reference file: process-reference/{process_file}"
-            )
-            continue
-
+        proc_path = SKILLS / skill_dir / "process-reference.md"
         proc_text = proc_path.read_text(encoding="utf-8")
-        if not process_links_agent(proc_text, skill_dir):
+        process_version_match = PROCESS_VERSION_RE.search(proc_text)
+        if not process_version_match:
+            errors.append(f"{prefix} process-reference.md must declare **Version:** X.Y.Z")
+        elif "version" in fm and fm["version"] is not None:
+            process_version = process_version_match.group(1)
+            skill_version = str(fm["version"]).strip()
+            if process_version != skill_version:
+                errors.append(
+                    f"{prefix} Version mismatch: SKILL.md={skill_version}, "
+                    f"process-reference.md={process_version}"
+                )
+
+        if not process_links_skill(proc_text):
             errors.append(
-                f"{prefix} process-reference/{process_file} must link to "
-                f"agent-skills/{skill_dir}/SKILL.md (or ../agent-skills/... variant)."
+                f"{prefix} process-reference.md must link to "
+                f"SKILL.md (or ./SKILL.md variant)."
             )
 
-        if not skill_body_links_process(skill_dir, process_file, body):
+        if not skill_body_links_process(body):
             errors.append(
-                f"{prefix} SKILL.md must point to process-reference/{process_file} "
+                f"{prefix} SKILL.md must point to process-reference.md "
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
 
@@ -356,7 +377,7 @@ def collect_errors_and_warnings(
     return errors, warnings
 
 
-NEW_SKILL_PATH = re.compile(r"^agent-skills/([^/]+)/SKILL\.md$")
+NEW_SKILL_PATH = re.compile(r"^skills/([^/]+)/SKILL\.md$")
 
 
 def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
@@ -387,10 +408,10 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
         if not m:
             continue
         skill = m.group(1)
-        needle = f"agent-skills/{skill}/SKILL.md"
+        needle = f"skills/{skill}/SKILL.md"
         if needle not in readme_text:
             errors.append(
-                f"README.md: PR adds `agent-skills/{skill}/SKILL.md` but does not reference "
+                f"README.md: PR adds `skills/{skill}/SKILL.md` but does not reference "
                 f"`{needle}` — add a Skills table row (see CONTRIBUTING.md)."
             )
     return errors
