@@ -26,11 +26,7 @@ If unclear, ask: **"Please share the artifact to review. You can also optionally
 
 ## Reference Material
 
-Persona prompt templates, rating scale, artifact type calibrations, synthesis format, and action list format:
-
-> `references/critique_agents.md`
-
-Failure mode guidance for self-correction during review runs:
+Persona prompt templates, rating scale, artifact type calibrations, synthesis and action-list formats, and failure-mode guidance:
 
 > `references/tpm_critique_references.md`
 
@@ -38,7 +34,7 @@ Human-oriented process reference with copy-pasteable prompt templates for manual
 
 > `process-reference.md`
 
-Load `references/critique_agents.md` when spawning persona sub-agents or generating synthesis output.
+Load `references/tpm_critique_references.md` when spawning persona sub-agents or generating synthesis output.
 
 ---
 
@@ -102,7 +98,7 @@ Load `references/critique_agents.md` when spawning persona sub-agents or generat
    ```
    If the user confirms (or simply continues without objecting), proceed. If the user specifies a different type, use their override.
 
-4. Load `references/critique_agents.md`. Extract all five persona prompt templates and the matching artifact type calibration block from the "Artifact Type Calibrations" section.
+4. Load `references/tpm_critique_references.md`. Extract all five persona prompt templates and the matching artifact type calibration block from the "Artifact Type Calibrations" section.
 
 5. Substitute the following values into each persona prompt template:
    - `[ARTIFACT]` → the artifact content
@@ -145,7 +141,7 @@ Load `references/critique_agents.md` when spawning persona sub-agents or generat
    - If the user wants full reviews: output each persona's complete review in order (EM → PM → UX → VP → TPM) before proceeding to step 10.
    - If the user chooses summary only or indicates they want to skip: proceed directly to step 10.
 
-10. Generate the cross-persona synthesis table using the format in `references/critique_agents.md`:
+10. Generate the cross-persona synthesis table using the format in `references/tpm_critique_references.md`:
    - Use the full review content from all five agents to identify 4–8 recurring themes
    - Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged)
    - Derive priority per theme using the rules in the reference file
@@ -156,7 +152,7 @@ Load `references/critique_agents.md` when spawning persona sub-agents or generat
     - Within the same tier, order by number of personas that flagged the issue
     - Each item: bold numbered action, then Why it matters / Flagged by (bold persona names) / Suggested rewrite on consecutive lines
     - Separate every item with a `---` horizontal rule
-    - Follow the exact format defined in `references/critique_agents.md`
+    - Follow the exact format defined in `references/tpm_critique_references.md`
 
 12. After the prioritized action list, ask: **"Would you like to save this review to a file? If yes, provide a path or I'll save it as `tpm-critique-[YYYY-MM-DD].md` in the current directory."** Write the file only if the user confirms.
 
@@ -176,7 +172,7 @@ Load `references/critique_agents.md` when spawning persona sub-agents or generat
 
 3. Classify the artifact type using the same rules as Task 1 step 3. Output the detected type and wait for confirmation before proceeding (same confirmation prompt as Task 1).
 
-4. Load `references/critique_agents.md`. Extract the requested persona's prompt template and the matching artifact type calibration block.
+4. Load `references/tpm_critique_references.md`. Extract the requested persona's prompt template and the matching artifact type calibration block.
 
 5. Substitute `[ARTIFACT]`, `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT_TYPE_CALIBRATION]` values into the template.
 

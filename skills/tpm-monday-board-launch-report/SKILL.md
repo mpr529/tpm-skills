@@ -13,10 +13,12 @@ author: TPM Skills Repository
 tags: [tpm, program-management, monday, launch, reporting]
 ---
 
-> **TPM process reference (full context, prompts, quality bar):**  
-> `process-reference.md` in the **tpm-skills** repository.
-
 # Monday board launch report (MCP)
+
+## Reference material
+
+- Human context, prompts, and quality bar: `process-reference.md`
+- Detailed definitions, output schema, and failure modes: `references/monday_board_launch_report.md`
 
 ## Prerequisites
 

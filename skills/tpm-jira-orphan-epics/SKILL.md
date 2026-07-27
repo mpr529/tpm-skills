@@ -136,7 +136,6 @@ Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}
 
 - `<header>` with `div.logo` text `WORKIVA`, `h1` `Orphan epics audit — {PROJECT}`, `div.meta` listing: generation time (UTC), scanned project, status filter, total epics scanned, total orphans, link type used.
 - `<main class="page-main">` wraps body content.
-**Styling:** Inline the full contents of [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy; mirrors `tpm-jira-program-hierarchy`'s theme) inside a single `<style>` tag. No external CSS or JS CDNs.
 
 **Body sections** (in order):
 

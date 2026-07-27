@@ -173,23 +173,6 @@ resolve_source_commit() {
   printf '%s' "$sha"
 }
 
-run_rsync_copy() {
-  local src="$1"
-  local dst="$2"
-  if [[ $DRY_RUN -eq 1 ]]; then
-    echo "[dry-run] mirror-with-delete ${src}/ -> ${dst}/"
-    return 0
-  fi
-  mkdir -p "$dst"
-  if command -v rsync >/dev/null 2>&1; then
-    rsync -a --delete "${src}/" "${dst}/"
-  else
-    rm -rf "${dst:?}"
-    mkdir -p "$dst"
-    cp -R "${src}/." "${dst}/"
-  fi
-}
-
 run_ln_sf() {
   local src="$1"
   local dst="$2"
@@ -201,7 +184,7 @@ run_ln_sf() {
   ln -sfn "$src" "$dst"
 }
 
-sync_agent_skill_to_target() {
+sync_skill_to_target() {
   local skill="$1"
   local target_root="$2"
   local dest="$target_root/$skill"
@@ -212,6 +195,11 @@ sync_agent_skill_to_target() {
       echo "sync.sh: skip existing $dest (use --force to replace)" >&2
       return 0
     fi
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "[dry-run] remove existing $dest"
+    else
+      rm -rf "$dest"
+    fi
   fi
 
   if [[ "$METHOD" == "copy" ]]; then
@@ -219,7 +207,6 @@ sync_agent_skill_to_target() {
       echo "[dry-run] copy tree $src -> $dest"
       return 0
     fi
-    rm -rf "$dest"
     mkdir -p "$dest"
     # POSIX cp -R; macOS cp supports -R
     cp -R "$src/." "$dest/"
@@ -271,14 +258,11 @@ write_manifest() {
 }
 
 print_tpm_install_celebration() {
-  if [[ $DRY_RUN -eq 1 ]]; then
-    return 0
-  fi
   cat <<'EOF'
 
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│ tpm-skills installed · agents upgraded · your TPM toolkit is ready — great work!         │
-│ Every project in this agent can use these skills. Ship the plan. You've got this.        │
+│ tpm-skills installed · your TPM toolkit is ready                                         │
+│ Every project in Claude Code or Cursor can use these skills.                             │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
 
  ________  _______   __       __  __  ______         _______    ______    ______   __    __ 
@@ -331,10 +315,14 @@ for target_root in "${do_targets[@]}"; do
     echo "[dry-run] mkdir -p $target_root"
   fi
   for skill in "${SKILL_NAMES[@]}"; do
-    sync_agent_skill_to_target "$skill" "$target_root"
+    sync_skill_to_target "$skill" "$target_root"
   done
   write_manifest "$target_root" "$SOURCE_COMMIT_RESOLVED"
 done
 
-echo "sync.sh: installed ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
-print_tpm_install_celebration
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo "sync.sh: would install ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
+else
+  echo "sync.sh: installed ${#SKILL_NAMES[@]} skill(s) to: ${do_targets[*]}"
+  print_tpm_install_celebration
+fi

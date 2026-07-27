@@ -28,7 +28,7 @@ tpm-skills/
 │   └── <skill-name>/
 │       ├── SKILL.md              # Agent-executable instructions
 │       ├── process-reference.md  # Human-readable companion doc
-│       └── references/           # Supplementary material and persona definitions
+│       └── references/           # Optional: detailed material and persona prompts
 ├── scripts/                 # Install, sync, and validation tooling
 │   ├── install.sh                # Entrypoint for one-line installs
 │   ├── sync.sh                   # Core installer (copy/symlink skills to IDE dirs)
@@ -40,7 +40,11 @@ tpm-skills/
 
 ### Self-contained skill packages
 
-Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`), a human-readable process reference (`process-reference.md`), and supplementary material under `references/`. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them and install with that skill.
+Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`) and a human-readable process reference (`process-reference.md`), plus `references/` when detailed supporting material is needed. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them and install with that skill.
+
+`skills/ci-review/` is the one repository-only exception: GitHub Actions uses it for automated PR review, and the installer deliberately skips it.
+
+`scripts/terminal_helper/` is optional shell-setup documentation. The skill installer does not read or modify a user's shell configuration.
 
 ---
 
@@ -67,7 +71,7 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 
 ## Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install or **refresh** the skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** so your global skill folders match the latest content. Skills work in **every** project you open in either agent after install.
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the TPM-managed skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** to replace only the managed `tpm-*`, `tpmo-*`, and `workiva-*` skill folders; unrelated skills and native agent definitions are left untouched. Skills work in **every** project you open in either agent after install.
 
 Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
@@ -113,7 +117,7 @@ Steps:
    URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
 2. From the clone root, run `bash scripts/install.sh --all --force`
    unless I only want one product (--claude or --cursor). `--all --force` matches
-   README Quick Install and refreshes both global skill folders from that clone.
+   README Quick Install and refreshes only TPM-managed skill folders in both products.
 3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
 4. List the installed skills to verify.
@@ -141,7 +145,7 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 skills/<skill-name>/
 ├── SKILL.md              # Agent-executable instructions (imperative, under 500 lines)
 ├── process-reference.md  # Human-readable companion (full context, templates, failure modes)
-└── references/           # Heavy content loaded on demand (schemas, criteria tables, etc.)
+└── references/           # Optional: heavy content loaded on demand
 ```
 
 ### Naming conventions
@@ -152,11 +156,10 @@ skills/<skill-name>/
 | Skill file | Always `SKILL.md` | `SKILL.md` |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
 | Reference files | `lowercase_snake_case.md` | `raid_references.md` |
-| Persona reference files | `lowercase_snake_case.md` | `critique_agents.md` |
 
 ### SKILL.md requirements
 
-- YAML frontmatter with `name` (matching folder), `description` (specific enough for auto-invocation), and `version`
+- YAML frontmatter with `name` (matching folder), a concise `description` specific enough for auto-invocation (maximum 1024 characters), and `version`
 - `name` in frontmatter must match the directory name exactly
 - Keep under 500 lines; move heavy content to `references/`
 - Instructions are imperative (written for the AI to execute, not for a human to read)
@@ -169,7 +172,7 @@ Run before every PR:
 python3 scripts/validate_skills.py
 ```
 
-Checks frontmatter completeness, relative Markdown link resolution, process-reference pairing, and duplicate trigger phrases.
+Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
 
 ---
 

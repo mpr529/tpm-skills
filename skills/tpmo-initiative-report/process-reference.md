@@ -59,7 +59,7 @@ This skill automates the full pipeline: fetch live status updates and epic data 
 | Status Update | `customfield_24320` on each Jira ticket |
 | Epics | `issuelinks` on each Jira ticket (Epic issuetype only) |
 | BYOF description + status | PRG-165 (not TPMO-47) |
-| Overview / table summary | Hand-curated in `references/initiative-data.md` — stable, not overwritten from Jira |
+| Overview / table summary | Hand-curated in `references/initiative_data.md` — stable, not overwritten from Jira |
 
 ---
 
@@ -101,7 +101,7 @@ Say any of the following to invoke this skill:
 | `tableSummary` | | ✅ |
 | Groupings, colors, layout | | ✅ |
 
-To update hand-curated fields, edit `references/initiative-data.md` and open a PR.
+To update hand-curated fields, edit `references/initiative_data.md` and open a PR.
 
 ---
 
@@ -117,13 +117,13 @@ To update hand-curated fields, edit `references/initiative-data.md` and open a P
 
 **To refresh data only** (status updates + epics): trigger the skill — no code changes needed.
 
-**To update hand-curated content** (overviews, table summaries): edit `references/initiative-data.md`, update `scripts/generate.js` to match, open a PR.
+**To update hand-curated content** (overviews, table summaries): edit `references/initiative_data.md`, update `scripts/generate.js` to match, open a PR.
 
 **To change layout or design**: edit `scripts/generate.js` and `SKILL.md`, open a PR. Update this process-reference doc to reflect any design decision changes.
 
-**To add or remove initiatives**: edit the `groups` array in `scripts/generate.js`, update `references/initiative-data.md`, and update the README table row count.
+**To add or remove initiatives**: edit the `groups` array in `scripts/generate.js`, update `references/initiative_data.md`, and update the README table row count.
 
-**Curated fields (`overview`, `tableSummary`)**: document in `references/initiative-data.md` and mirror edits into `scripts/generate.js` before merge.
+**Curated fields (`overview`, `tableSummary`)**: document in `references/initiative_data.md` and mirror edits into `scripts/generate.js` before merge.
 
 **Initiative membership**: defined by the `groups` array (manual curation), not a runtime Jira status filter.
 

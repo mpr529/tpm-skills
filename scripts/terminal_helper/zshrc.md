@@ -50,12 +50,13 @@ Adds aliases for common navigation: `ll` for a detailed file list, `devgo` to ju
    cp ~/.zshrc ~/.zshrc.bak
    ```
 
-2. **Open your `.zshrc`:**
+2. **Review the repository template and your current configuration:**
    ```bash
+   open scripts/terminal_helper/.zshrc
    open ~/.zshrc
    ```
 
-3. **Replace the contents** with the `.zshrc` from this repo.
+3. **Merge only the sections you need** from `scripts/terminal_helper/.zshrc`. Do not replace unrelated aliases, PATH entries, or credentials in your existing file.
 
 4. **Reload your shell:**
    ```bash

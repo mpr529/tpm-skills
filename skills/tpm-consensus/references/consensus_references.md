@@ -1,8 +1,7 @@
 # Consensus reference
 
 > Supporting reference for `tpm-consensus` agent skill.  
-> Load when you need aggregation rules, tool hints, or extended failure modes.  
-> For per-agent output schemas and framing presets, see [`consensus_agents.md`](consensus_agents.md).
+> Load when you need per-agent output schemas, framing presets, aggregation rules, tool hints, or extended failure modes.
 
 ---
 
@@ -34,13 +33,32 @@ If a tool is unavailable, fall back to **sequential** simulated passes (see proc
 
 ## Framing variants (fixed set)
 
-Extracted to [`consensus_agents.md`](consensus_agents.md) -- see the **Framing variants** section there.
+Assign exactly one line per agent run, appended **after** the shared context block:
+
+| Agent index | Framing line |
+|-------------|----------------|
+| 1 | You are the **skeptical** reviewer: prioritize risks, failure modes, and hidden assumptions. |
+| 2 | You are the **constructive** reviewer: prioritize viable paths, mitigations, and stakeholder alignment. |
+| 3 | You are the **neutral** reviewer: make trade-offs explicit; do not optimize for optimism or pessimism. |
+| 4 | You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment. |
+| 5 | You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment. |
+
+Use indices **1…N** in order. For **N=2**, use indices 1 and 2 only; for **N=3**, use 1–3; for **N=4**, use 1–4.
 
 ---
 
 ## Required structured output (each agent)
 
-Extracted to [`consensus_agents.md`](consensus_agents.md) -- see the **Required structured output** section there.
+Each parallel (or sequential) run must return **only** these sections, in order:
+
+1. **`## Structured findings`**
+   - **Top conclusion** — one sentence
+   - **Ranked or ordered list** — as required by the user’s output format (minimum 3 bullets if open-ended analysis)
+   - **Key risks or unknowns** — 2–5 bullets
+2. **`## Confidence`** — High / Medium / Low with one sentence why
+3. **`## If wrong`** — One bullet: what evidence would change the answer
+
+This schema makes cross-run diffing mechanical.
 
 ---
 

@@ -8,7 +8,7 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 skills/<skill-name>/
 ├── SKILL.md              # Agent-executable instructions (imperative, under 500 lines)
 ├── process-reference.md  # Human-readable companion doc
-└── references/           # Supplementary material loaded on demand
+└── references/           # Optional: supplementary material loaded on demand
 ```
 
 Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`.
@@ -25,7 +25,6 @@ Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`
 | Skill file | Always `SKILL.md` | `SKILL.md` |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
 | Reference files | `lowercase_snake_case.md` | `raid_references.md` |
-| Persona reference files | `lowercase_snake_case.md` | `critique_agents.md` |
 
 ## Authoring sequence
 
@@ -33,8 +32,8 @@ Always author in this order:
 
 1. **Process reference first** — write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content.
 2. **Agent skill second** — write `SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder) and `description` aligned with triggers; task detection that is specific enough to auto-invoke. Keep under 500 lines.
-3. **Reference files third** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
-4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference both `process-reference.md` and `references/`.
+3. **Reference files third (when needed)** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
+4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference `process-reference.md` and every supporting file it depends on under `references/`.
 5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
 
 ### Content split between SKILL.md and references/
@@ -62,7 +61,7 @@ Before authoring, validate that the skill meets the following criteria:
 
 ## SKILL.md requirements
 
-- YAML frontmatter with `name` (matching folder), `description` (specific enough for auto-invocation, max 200 chars), and `version` (semver X.Y.Z)
+- YAML frontmatter with `name` (matching folder), a concise `description` specific enough for auto-invocation (validator hard limit: 1024 characters for Cursor compatibility), and `version` (semver X.Y.Z)
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
 - Under 500 lines; move everything else to `references/`
 - Every prompt template in the process reference has been tested with realistic input
@@ -70,26 +69,40 @@ Before authoring, validate that the skill meets the following criteria:
 - Failure modes are skill-specific, not generic
 - Related skills are linked bidirectionally
 
+## process-reference.md requirements
+
+- Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
+- Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog.
+- Link to the co-located `SKILL.md`.
+- Treat it as the human-oriented source of truth; avoid duplicating detailed tables across both files.
+
+## references/ requirements
+
+- Create `references/` only when the skill needs detailed material that would make `SKILL.md` hard to scan.
+- Use `lowercase_snake_case.md` for Markdown filenames.
+- Keep persona prompt sets here; they are supporting content, not native IDE subagent definitions.
+- Link every reference the skill depends on from `SKILL.md`; do not leave orphan files.
+
 ## Proposing a change
 
 1. Open an issue or discuss with PMO owners for net-new skills or large rewrites.
-2. Branch from the default branch, implement the full skill package (SKILL.md + process-reference.md + references/), and cross-link paths.
+2. Branch from the default branch, implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
 3. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 ## Review expectations
 
 Reviewers should confirm task detection is clear, triggers are specific enough for auto-invocation, quality rules are enforceable, and `references/` paths match actual files.
 
-Before opening a PR, run **`python3 scripts/validate_skills.py`** from the repository root. CI runs the same check; it validates frontmatter, portable relative Markdown links, process-reference pairing, and warns on duplicate quoted trigger phrases across skill descriptions.
+Before opening a PR, run **`python3 scripts/validate_skills.py`** from the repository root. CI runs the same check; it validates frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and warns on duplicate quoted trigger phrases across skill descriptions.
 
 ## Quality standards
 
 A skill package meets the bar when:
 
-- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and `references/`. `process-reference.md` references `SKILL.md`.
+- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md is under 500 lines.** If it exceeds this, move content to references/.
-- **YAML frontmatter is complete.** All fields filled in. Description is specific enough to trigger contextual invocation (max 200 characters).
+- **YAML frontmatter is complete.** All fields are filled in. The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
 - **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.

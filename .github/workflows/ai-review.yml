@@ -46,6 +46,10 @@ jobs:
         **/*.yaml
         **/*.html
         **/*.py
+        **/*.sh
+        **/*.js
+        **/*.json
+        **/*.css
       excluded-patterns: |
         **/__pycache__/**
         **/generated/**

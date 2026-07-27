@@ -53,14 +53,14 @@ Each review contains:
 
 | Section | Description |
 |---------|-------------|
-| **Overall Rating** | Score out of 100 with letter grade (see rating scale in canonical reference) |
+| **Overall Rating** | Score out of 100 with letter grade (see `references/tpm_critique_references.md`) |
 | **What's Working** | Bulleted list of specific strengths — references actual content, not generalities |
 | **What Needs Improvement** | Bulleted list of gaps, risks, or weaknesses — direct and specific |
 | **Specific Suggested Edits** | Numbered list of concrete, actionable changes — quotes or references exact sections |
 
 ### Part 2: Cross-persona synthesis table
 
-A table mapping issue themes to the personas that flagged them. See the canonical reference for the full format, signal legend, and priority derivation rules.
+A table mapping issue themes to the personas that flagged them. See `references/tpm_critique_references.md` for the full format, signal legend, and priority derivation rules.
 
 ### Part 3: Prioritized action list
 
@@ -68,13 +68,13 @@ A numbered list, highest priority first. Each item states the specific action, w
 
 ---
 
-## Canonical Reference
+## Canonical reference
 
-All persona prompt templates, the rating scale, synthesis table format, action list format, and failure mode guidance are maintained in a single canonical source:
+Persona prompt templates, the rating scale, artifact calibrations, synthesis format, action list format, and failure modes are maintained in one source:
 
 > **`references/tpm_critique_references.md`**
 
-When using prompts manually (copy-paste into ChatGPT, Claude, or another tool), copy them from the canonical reference to ensure you are using the latest version. Do not maintain separate copies.
+When using prompts manually, copy them from the canonical reference to ensure you are using the latest version. Do not maintain separate copies.
 
 ---
 
@@ -98,7 +98,7 @@ A panel review meets the bar when:
 
 **When:** Before sending any artifact where technical credibility or engineering scope is visible.
 
-**Prompt:** Copy the Engineering Manager prompt template from the canonical reference. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Engineering Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -106,7 +106,7 @@ A panel review meets the bar when:
 
 **When:** Before sending any artifact where business value, customer impact, or product strategy is relevant.
 
-**Prompt:** Copy the Product Manager prompt template from the canonical reference. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Product Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -114,7 +114,7 @@ A panel review meets the bar when:
 
 **When:** Before sending any artifact that will be read by non-technical stakeholders, or where user impact needs to be visible.
 
-**Prompt:** Copy the UX Designer prompt template from the canonical reference. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the UX Designer prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -122,7 +122,7 @@ A panel review meets the bar when:
 
 **When:** Before sending any artifact to leadership, seeking approval, or communicating program status upward.
 
-**Prompt:** Copy the VP / Project Sponsor prompt template from the canonical reference. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the VP / Project Sponsor prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -130,7 +130,7 @@ A panel review meets the bar when:
 
 **When:** Before sending any program artifact where operational rigor, ownership clarity, or execution readiness needs a second set of TPM eyes — especially status reports, program plans, and RAID logs.
 
-**Prompt:** Copy the Technical Program Manager prompt template from the canonical reference. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
+**Prompt:** Copy the Technical Program Manager prompt template from `references/tpm_critique_references.md`. Substitute `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT]` before sending. Set `[ARTIFACT_TYPE_CALIBRATION]` to the "General" calibration block — artifact-type-specific calibration is handled automatically in the agent skill version (`/tpm-critique`).
 
 ---
 
@@ -138,9 +138,7 @@ A panel review meets the bar when:
 
 **When:** After running all five persona prompts, to consolidate findings and identify the highest-leverage improvements.
 
-**Prompt:** Copy the synthesis format and priority derivation rules from the canonical reference (`references/tpm_critique_references.md` — sections "Cross-Persona Synthesis Format" and "Prioritized Action List Format"). Paste all five persona reviews into the prompt and ask the model to produce both outputs.
-
----
+**Prompt:** Copy the synthesis format and priority derivation rules from `references/tpm_critique_references.md` (sections "Cross-Persona Synthesis Format" and "Prioritized Action List Format"). Paste all five persona reviews into the prompt and ask the model to produce both outputs.
 
 ---
 
@@ -155,4 +153,4 @@ A panel review meets the bar when:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0.0 | 2026-05-02 | TPM Skills Repository | Initial version — persona prompts, rating scale, and failure modes live in canonical source `references/tpm_critique_references.md` |
+| 1.0.0 | 2026-05-02 | TPM Skills Repository | Initial version |

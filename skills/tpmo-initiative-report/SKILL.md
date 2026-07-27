@@ -77,7 +77,7 @@ Edit **`scripts/generate.js`** in this skill folder (do not copy elsewhere). Upd
 
 **Do not overwrite** `overview`, `tableSummary`, or any other field — those are hand-curated.
 
-**Curated field source of truth:** `references/initiative-data.md` documents `overview` and `tableSummary`. When you change those fields, update **both** the reference file and the matching initiative objects in `generate.js` so the deck and docs stay aligned.
+**Curated field source of truth:** `references/initiative_data.md` documents `overview` and `tableSummary`. When you change those fields, update **both** the reference file and the matching initiative objects in `generate.js` so the deck and docs stay aligned.
 
 ### Step 4 — Run the generator
 
@@ -116,14 +116,14 @@ Use `present_files` (or equivalent) to deliver both PPTX and PDF from **`TPMO_OU
 ## Data refresh vs. full rebuild
 
 - **Quick refresh** (status updates + epics only): fetch `customfield_24320` and `issuelinks`, update those fields in `generate.js`, re-run. ~2 minutes.
-- **Full rebuild** (add/remove initiatives, change groups): edit the `groups` array in `generate.js` and update `references/initiative-data.md`.
+- **Full rebuild** (add/remove initiatives, change groups): edit the `groups` array in `generate.js` and update `references/initiative_data.md`.
 
 ## Bundled files
 
 - `SKILL.md` — this file
 - `scripts/generate.js` — complete pptxgenjs deck generator with all initiative data
 - `scripts/smoke_generate.sh` — minimal smoke test (no brand assets required)
-- `references/initiative-data.md` — hand-curated overviews and table summaries (source of truth for non-Jira fields)
+- `references/initiative_data.md` — hand-curated overviews and table summaries (source of truth for non-Jira fields)
 
 ## Verification (before publishing)
 

@@ -36,8 +36,15 @@ CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
 
 # Structural patterns (repo layout contract — change only if layout changes).
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
-MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+\.md(?:#[^)]*)?)\)")
+MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+SHARED_FILE_PAIRS = (
+    (
+        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
+        Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
+    ),
+)
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "triggers", "author", "updated", "allowed-tools"},
@@ -176,9 +183,9 @@ def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
         text = source.read_text(encoding="utf-8")
         for match in MARKDOWN_LINK_RE.finditer(text):
             raw_target = match.group(1)
-            target_path = raw_target.split("#", 1)[0]
-            if target_path.startswith(("http://", "https://", "mailto:", "/")):
+            if raw_target.startswith(("#", "http://", "https://", "mailto:", "data:", "/")):
                 continue
+            target_path = raw_target.split("#", 1)[0]
             target = (source.parent / target_path).resolve()
             try:
                 target.relative_to(REPO_ROOT)
@@ -232,6 +239,18 @@ def collect_errors_and_warnings(
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
+
+    for canonical_rel, duplicate_rel in SHARED_FILE_PAIRS:
+        canonical = REPO_ROOT / canonical_rel
+        duplicate = REPO_ROOT / duplicate_rel
+        if not canonical.is_file() or not duplicate.is_file():
+            errors.append(
+                f"Shared-file pair is incomplete: {canonical_rel} and {duplicate_rel}"
+            )
+        elif canonical.read_bytes() != duplicate.read_bytes():
+            errors.append(
+                f"Shared-file copies differ: {canonical_rel} and {duplicate_rel}"
+            )
 
     skill_dirs = sorted(
         p.name
@@ -290,9 +309,21 @@ def collect_errors_and_warnings(
                     f"{prefix} version {ver!r} does not match semver X.Y.Z (optional convention)"
                 )
 
-        full_scan = text
         refs_dir = SKILLS / skill_dir / "references"
-        for rel in set(REF_LINK_RE.findall(full_scan)):
+        reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
+        for reference_doc in reference_docs:
+            if not REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name):
+                errors.append(
+                    f"{prefix} Reference Markdown filename must use lowercase_snake_case: "
+                    f"{reference_doc.relative_to(REPO_ROOT)}"
+                )
+        if reference_docs and "references/" not in body:
+            errors.append(
+                f"{prefix} SKILL.md must point to its references/ material "
+                "(see CONTRIBUTING.md portable package rules)."
+            )
+
+        for rel in set(REF_LINK_RE.findall(text)):
             tail = rel[len("references/") :] if rel.startswith("references/") else rel
             target = refs_dir / tail
             if not target.is_file():

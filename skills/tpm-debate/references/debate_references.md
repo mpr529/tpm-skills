@@ -1,14 +1,23 @@
 # TPM Debate reference
 
 > Supporting reference for `tpm-debate` agent skill.  
-> Load when you need transcript rules, synthesizer sections, or failure-mode detail.  
-> Persona definitions and synthesizer role live in [`debate_agents.md`](debate_agents.md).
+> Load when you need persona text, transcript rules, synthesizer sections, or failure-mode detail.
 
 ---
 
-## Personas and Synthesizer
+## Personas (default set)
 
-See [`debate_agents.md`](debate_agents.md) for the default persona table and synthesizer role definition.
+Use **up to five** distinct personas in order for the canonical five-agent room. If **N > 5**, personas repeat with disambiguated labels. If **N < 5**, use the first **N** rows only.
+
+| Order | `agent_id` | Label | Directive |
+|------:|------------|-------|-----------|
+| 1 | `systems_thinker` | Systems thinker | Map feedback loops, dependencies, and second-order effects; call out structural risks. |
+| 2 | `pragmatist` | Pragmatist | Optimize for what can ship and be governed next; favor reversible decisions. |
+| 3 | `edge_case_finder` | Edge-case finder | Stress-test assumptions with corner cases, failure modes, and boundary conditions. |
+| 4 | `ux_focused` | UX-focused | Center operator and customer experience; surface communication and adoption risks. |
+| 5 | `contrarian` | Contrarian | Steel-man the opposing view; force explicit trade-offs; avoid false consensus. |
+
+**Synthesizer** (final pass only): neutral integrator — no persona bias; must not invent facts absent from the transcript.
 
 ---
 
