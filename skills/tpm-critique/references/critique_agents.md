@@ -2,7 +2,7 @@
 
 Five expert reviewer personas for multi-perspective artifact review. Each persona scores independently through their professional lens, producing divergent ratings that surface blind spots a single reviewer would miss.
 
-Used by: [`tpm-critique`](../skills/tpm-critique/SKILL.md)
+Used by: [`tpm-critique`](../SKILL.md)
 
 ---
 

@@ -28,11 +28,7 @@ tpm-skills/
 │   └── <skill-name>/
 │       ├── SKILL.md              # Agent-executable instructions
 │       ├── process-reference.md  # Human-readable companion doc
-│       └── references/           # Supplementary material loaded on demand
-├── agents/                  # Reusable agent personas shared across skills
-│   ├── consensus-agents.md       # 5 framing variants for multi-perspective analysis
-│   ├── critique-agents.md        # 5 expert reviewer personas + calibrations
-│   └── debate-agents.md          # 5 debate personas + synthesizer
+│       └── references/           # Supplementary material and persona definitions
 ├── scripts/                 # Install, sync, and validation tooling
 │   ├── install.sh                # Entrypoint for one-line installs
 │   ├── sync.sh                   # Core installer (copy/symlink skills to IDE dirs)
@@ -42,11 +38,9 @@ tpm-skills/
 └── .github/                 # CI workflows
 ```
 
-### Skills vs Agents
+### Self-contained skill packages
 
-- **Skills** (`skills/`) are self-contained packages that teach an AI agent how to perform a specific TPM task. Each skill folder contains the executable instructions (`SKILL.md`), a human-readable process reference (`process-reference.md`), and any supplementary reference material (`references/`).
-
-- **Agents** (`agents/`) define reusable personas and roles that multiple skills can share. Instead of each skill duplicating persona definitions, they reference the centralized agent files. This keeps personas consistent and maintainable.
+Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`), a human-readable process reference (`process-reference.md`), and supplementary material under `references/`. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them and install with that skill.
 
 ---
 
@@ -158,7 +152,7 @@ skills/<skill-name>/
 | Skill file | Always `SKILL.md` | `SKILL.md` |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
 | Reference files | `lowercase_snake_case.md` | `raid_references.md` |
-| Agent persona files | `lowercase-kebab-case.md` | `critique-agents.md` |
+| Persona reference files | `lowercase_snake_case.md` | `critique_agents.md` |
 
 ### SKILL.md requirements
 
@@ -175,7 +169,7 @@ Run before every PR:
 python3 scripts/validate_skills.py
 ```
 
-Checks frontmatter completeness, `references/` link resolution, process-reference pairing, and duplicate trigger phrases.
+Checks frontmatter completeness, relative Markdown link resolution, process-reference pairing, and duplicate trigger phrases.
 
 ---
 

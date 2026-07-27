@@ -2,13 +2,13 @@
 
 > Supporting reference for `tpm-debate` agent skill.  
 > Load when you need transcript rules, synthesizer sections, or failure-mode detail.  
-> Persona definitions and synthesizer role live in [`../../../agents/debate-agents.md`](../../../agents/debate-agents.md).
+> Persona definitions and synthesizer role live in [`debate_agents.md`](debate_agents.md).
 
 ---
 
 ## Personas and Synthesizer
 
-See [`../../../agents/debate-agents.md`](../../../agents/debate-agents.md) for the default persona table and synthesizer role definition.
+See [`debate_agents.md`](debate_agents.md) for the default persona table and synthesizer role definition.
 
 ---
 

@@ -38,3 +38,18 @@ jobs:
         run: |
           export HOME="$(mktemp -d)"
           ./scripts/install.sh --all --dry-run
+
+      - name: Force install preserves native agent directories
+        run: |
+          export HOME="$(mktemp -d)"
+          trap 'rm -rf "$HOME"' EXIT
+          mkdir -p "$HOME/.claude/agents" "$HOME/.cursor/agents"
+          printf 'custom claude agent\n' > "$HOME/.claude/agents/custom.md"
+          printf 'custom cursor agent\n' > "$HOME/.cursor/agents/custom.md"
+
+          ./scripts/sync.sh --all --force --ref ci-smoke
+
+          test "$(cat "$HOME/.claude/agents/custom.md")" = "custom claude agent"
+          test "$(cat "$HOME/.cursor/agents/custom.md")" = "custom cursor agent"
+          test -f "$HOME/.claude/skills/tpm-critique/references/critique_agents.md"
+          test -f "$HOME/.cursor/skills/tpm-debate/references/debate_agents.md"

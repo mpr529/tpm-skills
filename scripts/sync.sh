@@ -7,9 +7,9 @@
 #   2. List subdirs of skills/; keep only folders that match tpm-* or workiva-* and contain
 #      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
-#      copy or symlink each skill folder into that directory. Also sync agents/ to the sibling
-#      ../agents path so skills that reference ../../../agents/*.md resolve after install.
-#      Without --force, existing folders are left alone so personal edits are not overwritten.
+#      copy or symlink each skill folder into that directory. Persona references are co-located
+#      inside their owning skill package, so the installer never writes to a product's native
+#      agents directory. Without --force, existing folders are left alone.
 #   4. Process-reference files are co-located inside each skill folder (process-reference.md)
 #      and are copied automatically with the skill.
 #   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
@@ -23,15 +23,13 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: sync.sh [--claude|--cursor|--all] [--dry-run] [--force] [--method copy|symlink]
-       [--with-process-reference] [--claude-dir DIR] [--cursor-dir DIR] [--ref REF]
+       [--claude-dir DIR] [--cursor-dir DIR] [--ref REF]
 
   --claude / --cursor   Sync only that product's global skills directory.
   --all                 Sync both (default if neither --claude nor --cursor is given).
   --dry-run             Print actions without writing files.
   --force               Overwrite existing skill folders that match the managed namespace.
   --method              copy (default) or symlink from source into targets.
-  --with-process-reference  No-op (kept for backwards compatibility). Process references are
-                            now co-located inside each skill folder and copied automatically.
   --claude-dir / --cursor-dir  Override default ~/.claude/skills and ~/.cursor/skills.
 
 Environment:
@@ -48,7 +46,6 @@ FORCE=0
 METHOD="copy"
 SYNC_CLAUDE=0
 SYNC_CURSOR=0
-WITH_PROCESS=0
 REF_LABEL=""
 CLAUDE_DIR="${CLAUDE_DIR:-$HOME/.claude/skills}"
 CURSOR_DIR="${CURSOR_DIR:-$HOME/.cursor/skills}"
@@ -65,7 +62,10 @@ while [[ $# -gt 0 ]]; do
       METHOD="$2"
       shift 2
       ;;
-    --with-process-reference) WITH_PROCESS=1; shift ;;
+    --with-process-reference)
+      echo "sync.sh: warning: --with-process-reference is deprecated; references are always installed" >&2
+      shift
+      ;;
     --claude-dir)
       [[ $# -ge 2 ]] || { echo "sync.sh: --claude-dir requires a path" >&2; exit 1; }
       CLAUDE_DIR="$2"
@@ -103,7 +103,6 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="${TPM_SKILLS_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 SKILLS_DIR="$ROOT/skills"
-AGENTS_DIR="$ROOT/agents"
 
 if [[ ! -d "$SKILLS_DIR" ]]; then
   echo "sync.sh: missing skills directory at $SKILLS_DIR (set TPM_SKILLS_ROOT?)" >&2
@@ -202,36 +201,6 @@ run_ln_sf() {
   ln -sfn "$src" "$dst"
 }
 
-sync_shared_agents_to_target() {
-  local target_root="$1"
-  local agents_dest
-  agents_dest="$(dirname "$target_root")/agents"
-
-  if [[ ! -d "$AGENTS_DIR" ]]; then
-    echo "sync.sh: missing agents directory at $AGENTS_DIR" >&2
-    exit 1
-  fi
-
-  if [[ -e "$agents_dest" || -L "$agents_dest" ]]; then
-    if [[ $FORCE -eq 0 ]]; then
-      echo "sync.sh: skip existing $agents_dest (use --force to replace)" >&2
-      return 0
-    fi
-  fi
-
-  if [[ "$METHOD" == "copy" ]]; then
-    if [[ $DRY_RUN -eq 1 ]]; then
-      echo "[dry-run] copy tree $AGENTS_DIR -> $agents_dest"
-      return 0
-    fi
-    rm -rf "$agents_dest"
-    mkdir -p "$agents_dest"
-    cp -R "$AGENTS_DIR/." "$agents_dest/"
-  else
-    run_ln_sf "$AGENTS_DIR" "$agents_dest"
-  fi
-}
-
 sync_agent_skill_to_target() {
   local skill="$1"
   local target_root="$2"
@@ -257,13 +226,6 @@ sync_agent_skill_to_target() {
   else
     run_ln_sf "$src" "$dest"
   fi
-}
-
-sync_process_reference_to_target() {
-  # No-op: process-reference.md files are now co-located inside each skill folder
-  # and are copied automatically when the skill is synced. This function is kept
-  # for backwards compatibility with callers that still pass --with-process-reference.
-  return 0
 }
 
 write_manifest() {
@@ -368,13 +330,9 @@ for target_root in "${do_targets[@]}"; do
   else
     echo "[dry-run] mkdir -p $target_root"
   fi
-  sync_shared_agents_to_target "$target_root"
   for skill in "${SKILL_NAMES[@]}"; do
     sync_agent_skill_to_target "$skill" "$target_root"
   done
-  if [[ $WITH_PROCESS -eq 1 ]]; then
-    sync_process_reference_to_target "$target_root"
-  fi
   write_manifest "$target_root" "$SOURCE_COMMIT_RESOLVED"
 done
 

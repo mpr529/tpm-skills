@@ -2,7 +2,7 @@
 
 Reusable personas for structured multi-round adversarial deliberation. Each persona brings a distinct analytical perspective to force explicit trade-offs and surface blind spots.
 
-Used by: [`tpm-debate`](../skills/tpm-debate/SKILL.md)
+Used by: [`tpm-debate`](../SKILL.md)
 
 ---
 

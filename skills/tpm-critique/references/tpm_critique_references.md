@@ -2,7 +2,7 @@
 
 Companion to [`SKILL.md`](../SKILL.md) and [`process-reference.md`](../process-reference.md).
 
-Persona prompt templates, rating scale, artifact type calibrations, cross-persona synthesis format, and prioritized action list format have been extracted to [`critique-agents.md`](../../../agents/critique-agents.md). Load that file when spawning persona sub-agents or generating synthesis output.
+Persona prompt templates, rating scale, artifact type calibrations, cross-persona synthesis format, and prioritized action list format live in [`critique_agents.md`](critique_agents.md). Load that file when spawning persona sub-agents or generating synthesis output.
 
 This file retains only failure mode guidance for self-correction during review runs.
 

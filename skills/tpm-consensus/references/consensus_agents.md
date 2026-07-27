@@ -2,7 +2,7 @@
 
 Reusable framing variants for multi-perspective analysis. Each agent receives the same shared context but applies a distinct analytical lens.
 
-Used by: [`tpm-consensus`](../skills/tpm-consensus/SKILL.md)
+Used by: [`tpm-consensus`](../SKILL.md)
 
 ---
 

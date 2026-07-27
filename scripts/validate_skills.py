@@ -36,6 +36,7 @@ CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
 
 # Structural patterns (repo layout contract — change only if layout changes).
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
+MARKDOWN_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+\.md(?:#[^)]*)?)\)")
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
 
 _DEFAULT_SKIP = frozenset(
@@ -168,6 +169,34 @@ def process_links_skill(process_text: str) -> bool:
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
+def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
+    """Require relative Markdown links in a skill package to resolve in the repository."""
+    package = SKILLS / skill_dir
+    for source in sorted(package.rglob("*.md")):
+        text = source.read_text(encoding="utf-8")
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            raw_target = match.group(1)
+            target_path = raw_target.split("#", 1)[0]
+            if target_path.startswith(("http://", "https://", "mailto:", "/")):
+                continue
+            target = (source.parent / target_path).resolve()
+            try:
+                target.relative_to(REPO_ROOT)
+            except ValueError:
+                source_rel = source.relative_to(REPO_ROOT)
+                errors.append(
+                    f"[{skill_dir}] Markdown link escapes the repository in {source_rel}: "
+                    f"{raw_target}"
+                )
+                continue
+            if not target.is_file():
+                source_rel = source.relative_to(REPO_ROOT)
+                errors.append(
+                    f"[{skill_dir}] Broken Markdown link in {source_rel}: "
+                    f"{raw_target} (expected file {target})"
+                )
+
+
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
@@ -218,6 +247,7 @@ def collect_errors_and_warnings(
         skill_path = SKILLS / skill_dir / "SKILL.md"
         text = skill_path.read_text(encoding="utf-8")
         prefix = f"[{skill_dir}]"
+        validate_relative_markdown_links(skill_dir, errors)
 
         try:
             fm, body = split_frontmatter(text, skip_keys)

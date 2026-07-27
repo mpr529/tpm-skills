@@ -2,7 +2,7 @@
 
 > Supporting reference for `tpm-consensus` agent skill.  
 > Load when you need aggregation rules, tool hints, or extended failure modes.  
-> For per-agent output schemas and framing presets, see [`consensus-agents.md`](../../../agents/consensus-agents.md).
+> For per-agent output schemas and framing presets, see [`consensus_agents.md`](consensus_agents.md).
 
 ---
 
@@ -34,13 +34,13 @@ If a tool is unavailable, fall back to **sequential** simulated passes (see proc
 
 ## Framing variants (fixed set)
 
-Extracted to [`consensus-agents.md`](../../../agents/consensus-agents.md) -- see the **Framing variants** section there.
+Extracted to [`consensus_agents.md`](consensus_agents.md) -- see the **Framing variants** section there.
 
 ---
 
 ## Required structured output (each agent)
 
-Extracted to [`consensus-agents.md`](../../../agents/consensus-agents.md) -- see the **Required structured output** section there.
+Extracted to [`consensus_agents.md`](consensus_agents.md) -- see the **Required structured output** section there.
 
 ---
 

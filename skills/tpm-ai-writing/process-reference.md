@@ -274,9 +274,9 @@ Remove banned words and hedges. Do not change numeric dates or names already pre
 
 ## Related skills
 
-- [`SKILL: Status Reporting & Program Health`](status_reporting_process.md) — structured health and RAG; use tpm-ai-writing to tighten prose inside those sections  
-- [`SKILL: RAID Log Management`](raid_log_process.md) — RAID schema and triage; use tpm-ai-writing for summaries and escalation wording  
-- [`SKILL: Build a Program Plan`](program_plan_process.md) — planning narrative; apply the same voice rules to plan intros and stakeholder sections
+- [`SKILL: Status Reporting & Program Health`](../tpm-status-report/process-reference.md) — structured health and RAG; use tpm-ai-writing to tighten prose inside those sections
+- [`SKILL: RAID Log Management`](../tpm-raid-log/process-reference.md) — RAID schema and triage; use tpm-ai-writing for summaries and escalation wording
+- [`SKILL: Build a Program Plan`](../tpm-program-plan/process-reference.md) — planning narrative; apply the same voice rules to plan intros and stakeholder sections
 
 ---
 

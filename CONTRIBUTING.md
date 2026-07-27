@@ -25,7 +25,7 @@ Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`
 | Skill file | Always `SKILL.md` | `SKILL.md` |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
 | Reference files | `lowercase_snake_case.md` | `raid_references.md` |
-| Agent persona files | `lowercase-kebab-case.md` | `critique-agents.md` |
+| Persona reference files | `lowercase_snake_case.md` | `critique_agents.md` |
 
 ## Authoring sequence
 
@@ -35,7 +35,7 @@ Always author in this order:
 2. **Agent skill second** — write `SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder) and `description` aligned with triggers; task detection that is specific enough to auto-invoke. Keep under 500 lines.
 3. **Reference files third** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
 4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference both `process-reference.md` and `references/`.
-5. **Agent personas** — if the skill needs multi-agent personas, check `agents/` first. If an existing persona set fits, reference it. If you need new personas, add them to `agents/` so other skills can reuse them.
+5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
 
 ### Content split between SKILL.md and references/
 
@@ -80,7 +80,7 @@ Before authoring, validate that the skill meets the following criteria:
 
 Reviewers should confirm task detection is clear, triggers are specific enough for auto-invocation, quality rules are enforceable, and `references/` paths match actual files.
 
-Before opening a PR, run **`python3 scripts/validate_skills.py`** from the repository root. CI runs the same check; it validates frontmatter, portable `references/` links, process-reference pairing, and warns on duplicate quoted trigger phrases across skill descriptions.
+Before opening a PR, run **`python3 scripts/validate_skills.py`** from the repository root. CI runs the same check; it validates frontmatter, portable relative Markdown links, process-reference pairing, and warns on duplicate quoted trigger phrases across skill descriptions.
 
 ## Quality standards
 

@@ -11,7 +11,7 @@ Every user-facing skill ships as a self-contained folder under `skills/<skill-na
 - `process-reference.md` — human-readable companion doc (full context, templates, failure modes)
 - `references/` — heavy content loaded on demand (schemas, criteria tables, etc.)
 
-Reusable agent personas live in `agents/` and are referenced by skills that need multi-agent capabilities (consensus, critique, debate).
+Persona prompt sets live under the owning skill's `references/` directory. They are skill reference material, not native Claude Code or Cursor subagent definitions.
 
 `skills/ci-review/` is CI-only — do **not** install it to `~/.claude/skills/` or `~/.cursor/skills/`.
 
@@ -23,7 +23,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
 python3 scripts/validate_skills.py   # run before every PR
 ```
 
-Checks frontmatter, portable `references/` links, process-reference pairing, and duplicate trigger phrases.
+Checks frontmatter, portable relative Markdown links, process-reference pairing, and duplicate trigger phrases.
 
 Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, use `secrets: inherit` with a Semgrep `nosemgrep` suppression on AI review callers until `gha-ai-code-review` declares `workflow_call.secrets`, and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 
