@@ -16,7 +16,13 @@ jobs:
   scheduled-review:
     uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.81
     # gha-ai-code-review reads org secrets directly; callee has no workflow_call.secrets map.
-    secrets: inherit # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
+    secrets:
+      ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}
+      AI_CODE_REVIEW_AWS_ACCESS_KEY: ${{ secrets.AI_CODE_REVIEW_AWS_ACCESS_KEY }}
+      AI_CODE_REVIEW_AWS_SECRET_KEY: ${{ secrets.AI_CODE_REVIEW_AWS_SECRET_KEY }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_SONNET: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_SONNET }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_OPUS: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_OPUS }}
     with:
       skill-path: skills/ci-review/SKILL.md
       claude-md-path: CLAUDE.md
