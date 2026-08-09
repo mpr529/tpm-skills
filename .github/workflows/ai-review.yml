@@ -34,7 +34,7 @@ jobs:
        (contains(github.event.comment.body, '/ai-review-requested') ||
         contains(github.event.comment.body, '/pr-orientation-requested')) &&
        contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association))
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review.yml@0.1.83
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review.yml@0.1.86
     # gha-ai-code-review declares workflow_call.secrets for the keys listed below.
     secrets:
       ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}
