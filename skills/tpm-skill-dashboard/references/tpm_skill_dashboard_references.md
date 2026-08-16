@@ -2,13 +2,13 @@
 
 Companion to [`SKILL.md`](../SKILL.md) and [`../process-reference.md`](../process-reference.md).
 
-Supplementary reference for the dashboard skill. The Python script `generate_dashboard.py` handles all rendering — this file documents the install prompt and brand color palette.
+The Python script `generate_dashboard.py` handles discovery and HTML. This file holds the install prompt and notes on styling files.
 
 ---
 
 ## Install / Update Prompt
 
-Include this text in the update modal (opened when the user clicks the "Update available" header badge). This is the install prompt from the tpm-skills repository README.
+Include this text in the update modal (opened from the amber header badge).
 
 ```text
 Install the Workiva TPM skills from github.com/Workiva/tpm-skills.
@@ -34,44 +34,21 @@ Steps:
 
 ---
 
-## Workiva Brand Color Palette
+## Styling files
 
-Official colors sourced from Workiva Figma design tokens.
+| File | Role |
+|------|------|
+| `dashboard_shell.css` | Dark catalog UI inlined into the generated dashboard |
+| `tpm_html_theme.css` | Canonical **light** Workiva export theme. Keep byte-identical with `skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css`. Not loaded by the dashboard page. |
 
-### Primary Colors
-
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Warm Light | `#FCF4E8` | `--wk-warm` | Callout backgrounds, warm accents |
-| Paper | `#FFFFFF` | `--wk-bg` | Primary background |
-| Steel | `#333333` | `--wk-text` | Body text, header background |
-| Zesty Neue | `#66CC66` | `--wk-green` | Primary green accent, logo highlight |
-| Link Blue | `#0074E8` | `--wk-link` | Links, interactive elements |
-| Presentation Yellow | `#FBAD17` | `--wk-yellow` | Warning banners, attention |
-| Purple Mountain | `#8C4CBD` | `--wk-purple` | Category accent |
-
-### Secondary Colors
-
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Morning Dew | `#C0F3A7` | `--wk-green-light` | Light green backgrounds |
-| Ectoplasm | `#85DD85` | `--wk-green-mid` | Medium green |
-| Foggy | `#C5E2FF` | `--wk-blue-light` | Light blue backgrounds |
-| Robin's Egg | `#7CBEFF` | `--wk-blue-mid` | Medium blue |
-| Plastic Cheese | `#F9CB76` | `--wk-yellow-light` | Light yellow |
-| Lavendery | `#D5B1EB` | `--wk-purple-light` | Light purple |
-| Witch Cape | `#9966CC` | — | Medium purple |
-
-### Tertiary Colors
-
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Brick | `#FF6633` | `--wk-red` | Error, critical |
-| Salmon | `#FF9966` | — | Other category accent |
-| Just Peachy | `#FFCC99` | `--wk-peach` | Other category background |
+Workiva tokens used as accents in the catalog: Zesty Neue `#66CC66`, Presentation Yellow `#FBAD17`, Link Blue / Foggy for icon chips.
 
 ---
 
-## Note on HTML Template
+## Discovery rules
 
-The HTML template and all rendering logic live in `generate_dashboard.py`. This references file is kept as supplementary documentation for the install prompt and brand colors only.
+- Scan `~/.cursor/skills` and `~/.claude/skills` (overridable with `--cursor` / `--claude`)
+- Require `SKILL.md` with YAML frontmatter
+- Include `tpm-*`, `tpmo-*`, `workiva-*`, or names listed in `.tpm-skills-manifest.json`
+- Skip `ci-review` and hidden directories
+- Merge the same folder name across hosts into one card (`scope`: cursor, claude, or both)
