@@ -51,4 +51,4 @@ Workiva tokens used as accents in the catalog: Zesty Neue `#66CC66`, Presentatio
 - Require `SKILL.md` with YAML frontmatter
 - Include `tpm-*`, `tpmo-*`, `workiva-*`, or names listed in `.tpm-skills-manifest.json`
 - Skip `ci-review` and hidden directories
-- Merge the same folder name across hosts into one card (`scope`: cursor, claude, or both)
+- Merge the same folder name across hosts into one card; note on the card when both installs exist

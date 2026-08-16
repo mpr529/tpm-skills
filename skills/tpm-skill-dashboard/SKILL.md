@@ -2,17 +2,17 @@
 name: tpm-skill-dashboard
 description: >-
   Generate an interactive HTML dashboard of installed TPM skills with search,
-  favourites, Cursor/Claude source filters, and version status. Triggers on
+  favorites, light/dark mode, and version status. Triggers on
   "skill dashboard", "show skills", "what skills", "tpm dashboard",
   "list tpm skills".
-version: 2.0.0
+version: 2.0.1
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---
 
 # TPM Skill Dashboard
 
-You are a dashboard generator. Discover managed TPM skills on this machine and write a self-contained HTML catalog: sidebar library, search, favourites, source filters, and a detail view with SKILL.md, files, and the slash command.
+You are a dashboard generator. Discover managed TPM skills on this machine and write a self-contained HTML catalog: search, favorites, a light/dark toggle, and a detail view with SKILL.md, files, and the slash command.
 
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
@@ -43,7 +43,7 @@ If they only want a text list, tell them to browse `~/.cursor/skills` and `~/.cl
 - Cursor: `~/.cursor/skills`
 - Claude Code: `~/.claude/skills`
 
-It includes folders that contain `SKILL.md` and are TPM-managed (`tpm-*`, `tpmo-*`, `workiva-*`, or listed in `.tpm-skills-manifest.json`). It skips `ci-review`. Skills present in both hosts merge into one card with scope `both`.
+It includes folders that contain `SKILL.md` and are TPM-managed (`tpm-*`, `tpmo-*`, `workiva-*`, or listed in `.tpm-skills-manifest.json`). It skips `ci-review`. Skills present in both hosts merge into one card; if both installs exist, the card notes that.
 
 The script checks each directory's `.tpm-skills-manifest.json` `source_commit` against `git ls-remote` for `Workiva/tpm-skills` HEAD, inlines `references/dashboard_shell.css`, writes `/tmp/tpm-skill-dashboard-<timestamp>.html`, and prints that path to stdout.
 

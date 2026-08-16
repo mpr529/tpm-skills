@@ -282,14 +282,11 @@ def merge_skills(host_dirs: list[tuple[str, Path]]) -> list[dict]:
     for i, skill in enumerate(sorted(merged.values(), key=lambda s: s["displayName"].lower())):
         bg, fg = ICON_PALETTE[i % len(ICON_PALETTE)]
         hosts = sorted({src["host"] for src in skill["sources"]})
-        if set(hosts) >= {"cursor", "claude"}:
-            scope = "both"
-        else:
-            scope = hosts[0] if hosts else "local"
+        both = set(hosts) >= {"cursor", "claude"}
         skill["mono"] = mono_glyph(skill["name"])
         skill["iconBg"] = bg
         skill["iconFg"] = fg
-        skill["scope"] = scope
+        skill["installNote"] = "Installed for Cursor and Claude Code" if both else ""
         skills.append(skill)
     return skills
 
@@ -310,44 +307,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">W</div>
-        <div class="brand-name">TPM Skills</div>
-      </div>
-      <label class="search-wrap">
-        <input id="searchInput" type="search" placeholder="Search skills…" autocomplete="off">
-        <span class="hint">⌘K</span>
-      </label>
-      <div class="nav-lab">Library</div>
-      <nav id="libraryNav"></nav>
-      <div class="nav-lab">Tags</div>
-      <nav id="tagNav"></nav>
-      <div class="side-foot">
-        <div>
-          <div style="color:#e4e4e7;font-weight:600">Local machine</div>
-          <div id="hostHint" style="font-size:11px;color:#52525b"></div>
-        </div>
-      </div>
-    </aside>
-    <main class="main">
-      <div id="catalogView">
-        <div class="main-pad">
-          <div class="heading">
-            <div style="flex:1;min-width:0">
-              <h1 id="pageTitle">All Skills <span class="pill" id="pagePill">Managed install</span></h1>
-              <p id="pageSub">Every TPM-managed skill found on this machine. Click a card for instructions, files, and the slash command.</p>
-            </div>
-            <button type="button" class="badge unknown" id="versionBadge"></button>
+    <div id="catalogView" class="view is-on">
+      <div class="main-pad">
+        <div class="heading">
+          <div style="flex:1;min-width:0">
+            <h1>TPM Skills</h1>
+            <p>Every TPM-managed skill found on this machine. Click a card for instructions, files, and the slash command.</p>
           </div>
+          <button type="button" class="theme-btn" id="themeBtn">Light</button>
+          <button type="button" class="badge unknown" id="versionBadge"></button>
+        </div>
+        <div class="toolbar">
+          <label class="search-wrap">
+            <input id="searchInput" type="search" placeholder="Search skills..." autocomplete="off">
+          </label>
           <div class="tabs" id="tabs"></div>
         </div>
-        <div class="scroll">
-          <div class="cards" id="cards"></div>
-        </div>
       </div>
-      <div id="detailView" class="detail" hidden></div>
-    </main>
+      <div class="scroll">
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+    <div id="detailView" class="view detail"></div>
   </div>
   <div class="modal" id="updateModal">
     <div class="modal-box">
@@ -363,18 +344,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     var skillsData = {{SKILLS_DATA}};
     var versionStatus = "{{VERSION_STATUS}}";
     var installPrompt = {{INSTALL_PROMPT}};
-    var hostHint = {{HOST_HINT}};
-    var FAV_KEY = "tpm-skill-dashboard-favourites";
-    var FILTERS = [
-      { key: "all", label: "All Skills", sub: "Every TPM-managed skill on this machine." },
-      { key: "favourites", label: "Favourites", sub: "Skills you have starred in this dashboard file." },
-      { key: "cursor", label: "Cursor", sub: "Installed under ~/.cursor/skills." },
-      { key: "claude", label: "Claude", sub: "Installed under ~/.claude/skills." },
-      { key: "updates", label: "Updates", sub: "Shown when the local install is behind GitHub." }
-    ];
+    var FAV_KEY = "tpm-skill-dashboard-favorites";
+    var THEME_KEY = "tpm-skill-dashboard-theme";
     var filter = "all";
     var query = "";
-    var tagFilter = "";
     var selected = null;
     var escMap = {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
     function esc(s) { return s ? String(s).replace(/[&<>"']/g, function(c){ return escMap[c]; }) : ""; }
@@ -384,126 +357,68 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setFavs(list) { localStorage.setItem(FAV_KEY, JSON.stringify(list)); }
     function isFav(name) { return favs().indexOf(name) !== -1; }
     function toggleFav(name, ev) {
-      if (ev) ev.stopPropagation();
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
       var list = favs();
       var i = list.indexOf(name);
       if (i === -1) list.push(name); else list.splice(i, 1);
       setFavs(list);
       render();
     }
-    function inHost(skill, host) {
-      return skill.sources.some(function(s){ return s.host === host; });
+    function theme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+    function applyTheme(mode) {
+      document.documentElement.setAttribute("data-theme", mode);
+      localStorage.setItem(THEME_KEY, mode);
+      var btn = document.getElementById("themeBtn");
+      btn.textContent = mode === "light" ? "Dark" : "Light";
+      btn.setAttribute("aria-label", mode === "light" ? "Switch to dark mode" : "Switch to light mode");
     }
     function counts() {
       var f = favs();
       return {
         all: skillsData.length,
-        favourites: skillsData.filter(function(s){ return f.indexOf(s.name) !== -1; }).length,
-        cursor: skillsData.filter(function(s){ return inHost(s, "cursor"); }).length,
-        claude: skillsData.filter(function(s){ return inHost(s, "claude"); }).length,
-        updates: versionStatus === "update-available" ? skillsData.length : 0
+        favorites: skillsData.filter(function(s){ return f.indexOf(s.name) !== -1; }).length
       };
     }
     function visible() {
       var list = skillsData.slice();
-      if (filter === "favourites") list = list.filter(function(s){ return isFav(s.name); });
-      else if (filter === "cursor") list = list.filter(function(s){ return inHost(s, "cursor"); });
-      else if (filter === "claude") list = list.filter(function(s){ return inHost(s, "claude"); });
-      else if (filter === "updates") list = versionStatus === "update-available" ? list : [];
-      if (tagFilter) list = list.filter(function(s){ return (s.tags || []).indexOf(tagFilter) !== -1; });
+      if (filter === "favorites") list = list.filter(function(s){ return isFav(s.name); });
       var q = query.trim().toLowerCase();
       if (q) {
         list = list.filter(function(s){
-          return [s.name, s.displayName, s.summary, s.command].join(" ").toLowerCase().indexOf(q) !== -1;
+          return [s.name, s.displayName, s.summary, s.command, s.installNote].join(" ").toLowerCase().indexOf(q) !== -1;
         });
       }
       return list;
     }
-    function allTags() {
-      var map = {};
-      skillsData.forEach(function(s){
-        (s.tags || []).forEach(function(t){ map[t] = (map[t] || 0) + 1; });
-      });
-      return Object.keys(map).sort().map(function(t){ return { tag: t, n: map[t] }; });
-    }
-    function renderNav() {
-      var c = counts();
-      document.getElementById("libraryNav").innerHTML = FILTERS.map(function(item){
-        var on = filter === item.key ? " active" : "";
-        return '<button type="button" class="nav-btn' + on + '" data-filter="' + item.key + '">' +
-          esc(item.label) + '<span class="count">' + c[item.key] + "</span></button>";
-      }).join("");
-      document.getElementById("tagNav").innerHTML = allTags().map(function(t){
-        var on = tagFilter === t.tag ? " active" : "";
-        return '<button type="button" class="nav-btn' + on + '" data-tag="' + esc(t.tag) + '">' +
-          esc(t.tag) + '<span class="count">' + t.n + "</span></button>";
-      }).join("") || '<div style="padding:8px;color:#52525b;font-size:12px">No tags in frontmatter.</div>';
-      document.getElementById("libraryNav").onclick = function(e){
-        var btn = e.target.closest("[data-filter]");
-        if (!btn) return;
-        filter = btn.getAttribute("data-filter");
-        selected = null;
-        render();
-      };
-      document.getElementById("tagNav").onclick = function(e){
-        var btn = e.target.closest("[data-tag]");
-        if (!btn) return;
-        var t = btn.getAttribute("data-tag");
-        tagFilter = tagFilter === t ? "" : t;
-        selected = null;
-        render();
-      };
-    }
     function cardHtml(skill) {
-      var chips = (skill.tags || []).slice(0, 3).map(function(t){
-        return '<span class="chip">' + esc(t) + "</span>";
-      }).join("");
-      return '<button type="button" class="scard" data-name="' + esc(skill.name) + '">' +
+      var note = skill.installNote ? '<div class="note">' + esc(skill.installNote) + "</div>" : "";
+      return '<div class="scard" role="button" tabindex="0" data-name="' + esc(skill.name) + '">' +
         '<div class="shead">' +
           '<div class="mono" style="background:' + skill.iconBg + ';color:' + skill.iconFg + '">' + esc(skill.mono) + "</div>" +
           '<div style="min-width:0;flex:1">' +
-            '<div class="sname">' + esc(skill.displayName) + ' <span class="scope">' + esc(skill.scope) + "</span></div>" +
-            '<div class="src">' + esc(skill.sources.map(function(s){ return s.path; }).join(" · ")) + "</div>" +
+            '<div class="sname">' + esc(skill.displayName) + "</div>" +
+            note +
           "</div>" +
-          '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" data-fav="' + esc(skill.name) + '" aria-label="Favourite">♥</button>' +
+          '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" data-fav="' + esc(skill.name) + '" aria-label="Favorite">♥</button>' +
         "</div>" +
         '<p class="sum">' + esc(skill.summary) + "</p>" +
-        '<div class="foot">' + chips + '<span class="files">' + skill.fileCount + " files</span></div>" +
-      "</button>";
+        '<div class="foot"><span class="files">' + skill.fileCount + " files</span></div>" +
+      "</div>";
     }
     function renderCatalog() {
-      var heading = FILTERS.filter(function(f){ return f.key === filter; })[0];
-      document.getElementById("pageTitle").innerHTML = esc(heading.label) + ' <span class="pill" id="pagePill">' + (tagFilter ? esc(tagFilter) : "Managed install") + "</span>";
-      document.getElementById("pageSub").textContent = heading.sub;
       var c = counts();
-      document.getElementById("tabs").innerHTML = FILTERS.map(function(item){
-        return '<button type="button" class="tab' + (filter === item.key ? " on" : "") + '" data-filter="' + item.key + '">' +
-          esc(item.label) + ' <span class="n">' + c[item.key] + "</span></button>";
-      }).join("");
-      document.getElementById("tabs").onclick = function(e){
-        var btn = e.target.closest("[data-filter]");
-        if (!btn) return;
-        filter = btn.getAttribute("data-filter");
-        selected = null;
-        render();
-      };
+      document.getElementById("tabs").innerHTML =
+        '<button type="button" class="tab' + (filter === "all" ? " on" : "") + '" data-filter="all">All <span class="n">' + c.all + "</span></button>" +
+        '<button type="button" class="tab' + (filter === "favorites" ? " on" : "") + '" data-filter="favorites">Favorites <span class="n">' + c.favorites + "</span></button>";
       var list = visible();
       var root = document.getElementById("cards");
       if (!list.length) {
         root.className = "";
-        root.innerHTML = '<div class="empty">' + (query ? "No skills match “" + esc(query) + "”." : "No skills in this view.") + "</div>";
+        root.innerHTML = '<div class="empty">' + (query ? "No skills match \"" + esc(query) + "\"." : "No skills in this view.") + "</div>";
         return;
       }
       root.className = "cards";
       root.innerHTML = list.map(cardHtml).join("");
-      root.onclick = function(e){
-        var favBtn = e.target.closest("[data-fav]");
-        if (favBtn) { toggleFav(favBtn.getAttribute("data-fav"), e); return; }
-        var card = e.target.closest("[data-name]");
-        if (!card) return;
-        selected = card.getAttribute("data-name");
-        render();
-      };
     }
     function formatSize(n) {
       if (n < 1024) return n + " B";
@@ -515,20 +430,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done);
       else done();
     }
+    function showCatalog() {
+      selected = null;
+      document.getElementById("catalogView").classList.add("is-on");
+      document.getElementById("detailView").classList.remove("is-on");
+      document.getElementById("detailView").innerHTML = "";
+      renderCatalog();
+    }
     function renderDetail(skill) {
       var files = (skill.files || []).map(function(f){
         return '<div class="file-row"><span>' + esc(f.relativePath) + "</span><span>" + formatSize(f.sizeBytes) + "</span></div>";
       }).join("");
       var triggers = (skill.triggerPhrases || []).map(function(t){ return '<span class="chip">"' + esc(t) + '"</span>'; }).join(" ");
-      var paths = skill.sources.map(function(s){ return s.host + ": " + s.path; }).join("\n");
+      var note = skill.installNote ? '<p class="note">' + esc(skill.installNote) + "</p>" : "";
       document.getElementById("detailView").innerHTML =
         '<div class="detail-main">' +
           '<button type="button" class="back" id="backBtn">← All skills</button>' +
           '<div class="detail-h">' +
             '<div class="mono" style="width:56px;height:56px;border-radius:15px;font-size:21px;background:' + skill.iconBg + ";color:" + skill.iconFg + '">' + esc(skill.mono) + "</div>" +
-            "<div style='min-width:0;flex:1'><h2>" + esc(skill.displayName) + ' <span class="scope">' + esc(skill.scope) + "</span></h2>" +
+            "<div style='min-width:0;flex:1'><h2>" + esc(skill.displayName) + "</h2>" +
+            note +
             "<p>" + esc(skill.summary) + "</p></div>" +
-            '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" id="detailFav" style="font-size:22px">♥</button>' +
+            '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" id="detailFav" style="font-size:22px" aria-label="Favorite">♥</button>' +
           "</div>" +
           (triggers ? '<div style="margin-top:16px">' + triggers + "</div>" : "") +
           '<div class="prewrap"><div class="bar"><span>SKILL.md</span><span>markdown</span></div><pre>' + esc(skill.body || "No SKILL.md body.") + "</pre></div>" +
@@ -537,29 +460,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '<aside class="detail-aside">' +
           '<div class="kv"><span>Command</span><b>' + esc(skill.command) + "</b></div>" +
           '<div class="kv"><span>Version</span><b>' + esc(skill.version || "—") + "</b></div>" +
-          '<div class="kv"><span>Scope</span><b>' + esc(skill.scope) + "</b></div>" +
           '<div class="kv"><span>Files</span><b>' + skill.fileCount + "</b></div>" +
-          '<div class="nav-lab">Installed at</div><div class="pathbox">' + esc(paths) + "</div>" +
-          '<div class="nav-lab">Repo path</div><div class="pathbox">' + esc(skill.githubPath) + "</div>" +
+          '<div class="aside-lab">Repo path</div><div class="pathbox">' + esc(skill.githubPath) + "</div>" +
           '<button type="button" class="btn" id="copyCmd">Copy ' + esc(skill.command) + "</button>" +
         "</aside>";
-      document.getElementById("backBtn").onclick = function(){ selected = null; render(); };
-      document.getElementById("detailFav").onclick = function(e){ toggleFav(skill.name, e); };
-      document.getElementById("copyCmd").onclick = function(){ copyText(this, skill.command); };
+      document.getElementById("backBtn").addEventListener("click", function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        showCatalog();
+      });
+      document.getElementById("detailFav").addEventListener("click", function(e){ toggleFav(skill.name, e); });
+      document.getElementById("copyCmd").addEventListener("click", function(){ copyText(this, skill.command); });
+    }
+    function openSkill(name) {
+      var skill = skillsData.filter(function(s){ return s.name === name; })[0];
+      if (!skill) return;
+      selected = name;
+      document.getElementById("catalogView").classList.remove("is-on");
+      document.getElementById("detailView").classList.add("is-on");
+      renderDetail(skill);
     }
     function render() {
-      renderNav();
-      var catalog = document.getElementById("catalogView");
-      var detail = document.getElementById("detailView");
-      var skill = selected ? skillsData.filter(function(s){ return s.name === selected; })[0] : null;
-      if (skill) {
-        catalog.hidden = true;
-        detail.hidden = false;
-        renderDetail(skill);
+      if (selected) {
+        openSkill(selected);
       } else {
-        catalog.hidden = false;
-        detail.hidden = true;
-        renderCatalog();
+        showCatalog();
       }
     }
     function initBadge() {
@@ -570,23 +495,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         badge.onclick = function(){ document.getElementById("updateModal").classList.add("open"); };
       } else { badge.className = "badge unknown"; badge.textContent = "Unknown"; }
     }
-    document.getElementById("hostHint").textContent = hostHint;
+    document.getElementById("tabs").addEventListener("click", function(e){
+      var btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      filter = btn.getAttribute("data-filter");
+      showCatalog();
+    });
+    document.getElementById("cards").addEventListener("click", function(e){
+      var favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { toggleFav(favBtn.getAttribute("data-fav"), e); return; }
+      var card = e.target.closest("[data-name]");
+      if (!card) return;
+      openSkill(card.getAttribute("data-name"));
+    });
+    document.getElementById("cards").addEventListener("keydown", function(e){
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var card = e.target.closest("[data-name]");
+      if (!card) return;
+      e.preventDefault();
+      openSkill(card.getAttribute("data-name"));
+    });
+    document.getElementById("themeBtn").addEventListener("click", function(){
+      applyTheme(theme() === "light" ? "dark" : "light");
+    });
     document.getElementById("installPromptText").textContent = installPrompt;
     document.getElementById("copyInstall").onclick = function(){ copyText(this, installPrompt); };
     document.getElementById("closeUpdate").onclick = function(){ document.getElementById("updateModal").classList.remove("open"); };
     document.getElementById("updateModal").onclick = function(e){ if (e.target === this) this.classList.remove("open"); };
-    document.getElementById("searchInput").addEventListener("input", function(e){ query = e.target.value; selected = null; render(); });
+    document.getElementById("searchInput").addEventListener("input", function(e){ query = e.target.value; showCatalog(); });
     document.addEventListener("keydown", function(e){
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault(); document.getElementById("searchInput").focus();
       }
       if (e.key === "Escape") {
         document.getElementById("updateModal").classList.remove("open");
-        if (selected) { selected = null; render(); }
+        if (selected) showCatalog();
       }
     });
+    try { applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"); }
+    catch (e) { applyTheme("dark"); }
     initBadge();
-    render();
+    showCatalog();
   </script>
 </body>
 </html>
@@ -612,15 +561,12 @@ def main(argv: list[str] | None = None) -> int:
     ]
     skills = merge_skills(host_dirs)
     version_status, _message = check_version(host_dirs)
-    present = [h for h, p in host_dirs if p.is_dir()]
-    host_hint = " + ".join(present) if present else "no skill dirs found"
 
     html = (
         HTML_TEMPLATE.replace("{{CSS}}", load_shell_css())
         .replace("{{SKILLS_DATA}}", json_for_html(skills))
         .replace("{{INSTALL_PROMPT}}", json_for_html(INSTALL_PROMPT))
         .replace("{{VERSION_STATUS}}", version_status)
-        .replace("{{HOST_HINT}}", json_for_html(host_hint))
     )
 
     ts = datetime.now().strftime("%Y-%m-%d-%H%M%S")

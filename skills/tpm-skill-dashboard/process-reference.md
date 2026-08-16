@@ -3,11 +3,11 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Cursor / Claude Code agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 2.0.0
+**Version:** 2.0.1
 
 ## Overview
 
-The TPM Skill Dashboard writes a self-contained HTML catalog of the TPM-managed skills installed on your machine. It is meant for discovery: what is installed, which host it lives on (Cursor, Claude Code, or both), whether the install is behind GitHub, and how to invoke each skill.
+The TPM Skill Dashboard writes a self-contained HTML catalog of the TPM-managed skills installed on your machine. It is meant for discovery: what is installed, whether it is on both products, whether the install is behind GitHub, and how to invoke each skill.
 
 The agent does **not** ask you to pick an environment. The installer already targets both products, so the generator scans `~/.cursor/skills` and `~/.claude/skills` together and merges duplicate package names.
 
@@ -22,12 +22,12 @@ The agent does **not** ask you to pick an environment. The installer already tar
 
 ## What You'll See
 
-Dark catalog layout with a Workiva green accent:
+Dark catalog layout with a Workiva green accent (switch to light mode from the header):
 
-- **Sidebar:** search, library filters (All, Favourites, Cursor, Claude, Updates), and tags from SKILL.md frontmatter
-- **Cards:** display name, host scope (`cursor` / `claude` / `both`), summary, tags, file count
-- **Favourites:** heart control; stored in the browser under `localStorage` key `tpm-skill-dashboard-favourites` (survives regenerating the file on the same origin/`file://` host)
-- **Detail view:** SKILL.md body, package files, slash command with copy, install paths, repo path `skills/<name>/`
+- **Header:** search, All / Favorites, Light/Dark toggle, version badge
+- **Cards:** display name, summary, file count; a note when the skill is installed for both Cursor and Claude Code
+- **Favorites:** heart control; stored under `localStorage` key `tpm-skill-dashboard-favorites`
+- **Detail view:** SKILL.md body, package files, slash command with copy, repo path `skills/<name>/`. **All skills** returns to the catalog.
 - **Version badge:** green = install SHA matches GitHub HEAD; amber = update available (opens the install prompt); gray = unknown
 
 `ci-review` is never listed. Unrelated skills that happen to sit in the same directory are ignored unless they are `tpm-*`, `tpmo-*`, `workiva-*`, or named in `.tpm-skills-manifest.json`.
