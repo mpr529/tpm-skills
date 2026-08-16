@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Cursor / Claude Code agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 2.0.2
+**Version:** 2.0.3
 
 ## Overview
 
@@ -47,6 +47,7 @@ Same mechanism as `tpm-skills-update-check`:
 - **Shell CSS:** `references/dashboard_shell.css` is inlined at generate time
 - **Shared light theme:** `references/tpm_html_theme.css` remains the canonical copy shared with **tpm-jira-program-hierarchy**. Edit tokens there first, then copy to the Jira skill. The dashboard HTML does not load that file.
 - **Repo layout:** source of truth is `skills/<name>/` in [Workiva/tpm-skills](https://github.com/Workiva/tpm-skills). The installer copies those folders into the IDE skill directories.
+- **Markdown links:** `http`/`https`/`mailto` stay as-is. Relative paths in SKILL.md become GitHub blob URLs. `javascript:` / `data:` / parent-directory links are dropped.
 
 ## Copy-Pasteable Prompt
 

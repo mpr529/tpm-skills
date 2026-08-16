@@ -37,6 +37,9 @@ jobs:
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py
 
+      - name: Test tpm-skill-dashboard generator
+        run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
+
       - name: Smoke test tpmo-initiative-report generator
         run: |
           npm install --prefix /tmp/tpmo-smoke pptxgenjs --no-fund --no-audit --silent

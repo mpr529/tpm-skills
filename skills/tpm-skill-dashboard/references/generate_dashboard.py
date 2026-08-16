@@ -55,6 +55,11 @@ ICON_PALETTE = (
 )
 
 HERE = Path(__file__).resolve().parent
+GITHUB_BLOB_BASE = "https://github.com/Workiva/tpm-skills/blob/master/skills"
+FENCE_PREFIX = "\ufffcTPMFENCE:"
+TEMPLATE_TOKEN_RE = re.compile(
+    r"\{\{(CSS|SKILLS_DATA|INSTALL_PROMPT|VERSION_STATUS)\}\}"
+)
 
 
 def to_display_name(dirname: str) -> str:
@@ -146,14 +151,60 @@ def html_escape(text: str) -> str:
     )
 
 
-def inline_md(text: str) -> str:
+def html_unescape_min(text: str) -> str:
+    return (
+        text.replace("&quot;", '"')
+        .replace("&gt;", ">")
+        .replace("&lt;", "<")
+        .replace("&amp;", "&")
+    )
+
+
+def safe_href(url: str, skill_name: str) -> str | None:
+    """Allow http(s)/mailto, in-page fragments, and repo-relative paths. Drop other schemes."""
+    url = url.strip()
+    if not url:
+        return None
+    lowered = url.lower()
+    if lowered.startswith(("javascript:", "data:", "vbscript:", "file:")):
+        return None
+    if url.startswith("//"):
+        return None
+    if lowered.startswith(("http://", "https://", "mailto:")):
+        return url
+    if url.startswith("#"):
+        return url
+    scheme = url.split("/", 1)[0]
+    if ":" in scheme:
+        return None
+    path = url.split("#", 1)[0]
+    if "\\" in path:
+        return None
+    parts: list[str] = []
+    for part in path.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            return None
+        parts.append(part)
+    rel = "/".join(parts)
+    if not rel or not skill_name:
+        return None
+    return f"{GITHUB_BLOB_BASE}/{skill_name}/{rel}"
+
+
+def inline_md(text: str, skill_name: str = "") -> str:
     text = html_escape(text)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
-    text = re.sub(
-        r"\[([^\]]+)\]\((https?:[^)\s]+|[^)\s]+)\)",
-        r'<a href="\2">\1</a>',
-        text,
-    )
+
+    def link_sub(match: re.Match) -> str:
+        label, href_esc = match.group(1), match.group(2)
+        href = safe_href(html_unescape_min(href_esc), skill_name)
+        if not href:
+            return label
+        return f'<a href="{html_escape(href)}" rel="noopener noreferrer">{label}</a>'
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link_sub, text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<!\*)\*(.+?)\*(?!\*)", r"<em>\1</em>", text)
     return text
@@ -169,7 +220,7 @@ def _is_table_sep(line: str) -> bool:
     return bool(s) and set(s) <= {"-", ":"}
 
 
-def markdown_to_html(md: str) -> str:
+def markdown_to_html(md: str, skill_name: str = "") -> str:
     """Render common SKILL.md constructs to HTML (stdlib only)."""
     md = md.replace("\r\n", "\n").strip()
     fences: list[str] = []
@@ -180,9 +231,12 @@ def markdown_to_html(md: str) -> str:
         fences.append(
             f'<pre class="md-code"><code data-lang="{lang}">{code}</code></pre>'
         )
-        return f"\n%%FENCE{len(fences) - 1}%%\n"
+        return f"\n{FENCE_PREFIX}{len(fences) - 1}\ufffc\n"
 
     md = re.sub(r"```(\w*)\n(.*?)```", stash_fence, md, flags=re.DOTALL)
+
+    def md_inline(value: str) -> str:
+        return inline_md(value, skill_name)
 
     lines = md.split("\n")
     out: list[str] = []
@@ -193,8 +247,8 @@ def markdown_to_html(md: str) -> str:
         if not line.strip():
             i += 1
             continue
-        if line.startswith("%%FENCE"):
-            idx = int(re.search(r"\d+", line).group())
+        if line.startswith(FENCE_PREFIX):
+            idx = int(line.strip()[len(FENCE_PREFIX) :].rstrip("\ufffc"))
             out.append(fences[idx])
             i += 1
             continue
@@ -210,7 +264,7 @@ def markdown_to_html(md: str) -> str:
                 continue
             level = min(max(len(heading.group(1)), 2), 4)
             tag = f"h{level}"
-            out.append(f"<{tag}>{inline_md(heading.group(2).strip())}</{tag}>")
+            out.append(f"<{tag}>{md_inline(heading.group(2).strip())}</{tag}>")
             i += 1
             continue
         if line.lstrip().startswith(">"):
@@ -218,7 +272,7 @@ def markdown_to_html(md: str) -> str:
             while i < len(lines) and lines[i].lstrip().startswith(">"):
                 quotes.append(re.sub(r"^>\s?", "", lines[i]))
                 i += 1
-            out.append(f"<blockquote>{inline_md(' '.join(quotes))}</blockquote>")
+            out.append(f"<blockquote>{md_inline(' '.join(quotes))}</blockquote>")
             continue
         if _is_table_row(line):
             rows = []
@@ -229,9 +283,9 @@ def markdown_to_html(md: str) -> str:
                 i += 1
             if rows:
                 head, *body = rows
-                thead = "<tr>" + "".join(f"<th>{inline_md(c)}</th>" for c in head) + "</tr>"
+                thead = "<tr>" + "".join(f"<th>{md_inline(c)}</th>" for c in head) + "</tr>"
                 tbody = "".join(
-                    "<tr>" + "".join(f"<td>{inline_md(c)}</td>" for c in row) + "</tr>"
+                    "<tr>" + "".join(f"<td>{md_inline(c)}</td>" for c in row) + "</tr>"
                     for row in body
                 )
                 out.append(
@@ -246,7 +300,7 @@ def markdown_to_html(md: str) -> str:
                 m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.+)$", lines[i])
                 if not m:
                     break
-                items.append(f"<li>{inline_md(m.group(3))}</li>")
+                items.append(f"<li>{md_inline(m.group(3))}</li>")
                 i += 1
             out.append(f"<{tag}>{''.join(items)}</{tag}>")
             continue
@@ -256,11 +310,11 @@ def markdown_to_html(md: str) -> str:
             i < len(lines)
             and lines[i].strip()
             and not re.match(r"^(#{1,4}\s|---|\s*[-*]\s|\s*\d+\.|\s*>|\|)", lines[i])
-            and not lines[i].startswith("%%FENCE")
+            and not lines[i].startswith(FENCE_PREFIX)
         ):
             para.append(lines[i])
             i += 1
-        out.append(f"<p>{inline_md(' '.join(para))}</p>")
+        out.append(f"<p>{md_inline(' '.join(para))}</p>")
     return "\n".join(out)
 
 
@@ -394,7 +448,7 @@ def discover_in_dir(host: str, skills_dir: Path, manifest_names: set[str]) -> di
             "version": fm.get("version", ""),
             "tags": fm.get("tags") or [],
             "triggerPhrases": triggers,
-            "bodyHtml": markdown_to_html(body.strip()),
+            "bodyHtml": markdown_to_html(body.strip(), entry.name),
             "files": files,
             "fileCount": len(files),
             "sources": [{"host": host, "path": str(entry)}],
@@ -494,7 +548,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function favs() {
       try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; }
     }
-    function setFavs(list) { localStorage.setItem(FAV_KEY, JSON.stringify(list)); }
+    function setFavs(list) {
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) {}
+    }
     function isFav(name) { return favs().indexOf(name) !== -1; }
     function toggleFav(name, ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -507,7 +563,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function theme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
     function applyTheme(mode) {
       document.documentElement.setAttribute("data-theme", mode);
-      localStorage.setItem(THEME_KEY, mode);
+      try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
       var btn = document.getElementById("themeBtn");
       btn.textContent = mode === "light" ? "Dark" : "Light";
       btn.setAttribute("aria-label", mode === "light" ? "Switch to dark mode" : "Switch to light mode");
@@ -566,9 +622,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return (n / (1024 * 1024)).toFixed(1) + " MB";
     }
     function copyText(btn, text) {
-      var done = function(){ var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = o; }, 1400); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done);
-      else done();
+      var original = btn.textContent;
+      var ok = function(){ btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = original; }, 1400); };
+      var fail = function(){ btn.textContent = "Copy failed"; setTimeout(function(){ btn.textContent = original; }, 1800); };
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        var succeeded = false;
+        try { succeeded = document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(ta);
+        if (succeeded) ok(); else fail();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok).catch(fallback);
+        return;
+      }
+      fallback();
     }
     function showCatalog() {
       selected = null;
@@ -685,6 +759,15 @@ def json_for_html(value) -> str:
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
 
 
+def fill_template(template: str, values: dict[str, str]) -> str:
+    """Substitute {{TOKENS}} in one pass so skill HTML cannot rewrite later tokens."""
+
+    def repl(match: re.Match) -> str:
+        return values[match.group(1)]
+
+    return TEMPLATE_TOKEN_RE.sub(repl, template)
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate the TPM skill dashboard HTML.")
     parser.add_argument("--cursor", default=str(Path.home() / ".cursor" / "skills"))
@@ -701,11 +784,14 @@ def main(argv: list[str] | None = None) -> int:
     skills = merge_skills(host_dirs)
     version_status, _message = check_version(host_dirs)
 
-    html = (
-        HTML_TEMPLATE.replace("{{CSS}}", load_shell_css())
-        .replace("{{SKILLS_DATA}}", json_for_html(skills))
-        .replace("{{INSTALL_PROMPT}}", json_for_html(INSTALL_PROMPT))
-        .replace("{{VERSION_STATUS}}", version_status)
+    html = fill_template(
+        HTML_TEMPLATE,
+        {
+            "CSS": load_shell_css(),
+            "SKILLS_DATA": json_for_html(skills),
+            "INSTALL_PROMPT": json_for_html(INSTALL_PROMPT),
+            "VERSION_STATUS": version_status,
+        },
     )
 
     ts = datetime.now().strftime("%Y-%m-%d-%H%M%S")
