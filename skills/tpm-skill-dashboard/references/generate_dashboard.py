@@ -137,6 +137,146 @@ def generate_summary(raw_desc: str) -> str:
     return re.sub(r"\*\*(.+?)\*\*", r"\1", s)
 
 
+def html_escape(text: str) -> str:
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def inline_md(text: str) -> str:
+    text = html_escape(text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(
+        r"\[([^\]]+)\]\((https?:[^)\s]+|[^)\s]+)\)",
+        r'<a href="\2">\1</a>',
+        text,
+    )
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<!\*)\*(.+?)\*(?!\*)", r"<em>\1</em>", text)
+    return text
+
+
+def _is_table_row(line: str) -> bool:
+    s = line.strip()
+    return s.startswith("|") and s.count("|") >= 2
+
+
+def _is_table_sep(line: str) -> bool:
+    s = line.strip().replace(" ", "").replace("|", "")
+    return bool(s) and set(s) <= {"-", ":"}
+
+
+def markdown_to_html(md: str) -> str:
+    """Render common SKILL.md constructs to HTML (stdlib only)."""
+    md = md.replace("\r\n", "\n").strip()
+    fences: list[str] = []
+
+    def stash_fence(match: re.Match) -> str:
+        lang = html_escape(match.group(1) or "")
+        code = html_escape(match.group(2).rstrip("\n"))
+        fences.append(
+            f'<pre class="md-code"><code data-lang="{lang}">{code}</code></pre>'
+        )
+        return f"\n%%FENCE{len(fences) - 1}%%\n"
+
+    md = re.sub(r"```(\w*)\n(.*?)```", stash_fence, md, flags=re.DOTALL)
+
+    lines = md.split("\n")
+    out: list[str] = []
+    i = 0
+    skipped_title = False
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if line.startswith("%%FENCE"):
+            idx = int(re.search(r"\d+", line).group())
+            out.append(fences[idx])
+            i += 1
+            continue
+        if line.strip() in ("---", "***"):
+            out.append("<hr>")
+            i += 1
+            continue
+        heading = re.match(r"^(#{1,4})\s+(.+)$", line)
+        if heading:
+            if not skipped_title and heading.group(1) == "#":
+                skipped_title = True
+                i += 1
+                continue
+            level = min(max(len(heading.group(1)), 2), 4)
+            tag = f"h{level}"
+            out.append(f"<{tag}>{inline_md(heading.group(2).strip())}</{tag}>")
+            i += 1
+            continue
+        if line.lstrip().startswith(">"):
+            quotes = []
+            while i < len(lines) and lines[i].lstrip().startswith(">"):
+                quotes.append(re.sub(r"^>\s?", "", lines[i]))
+                i += 1
+            out.append(f"<blockquote>{inline_md(' '.join(quotes))}</blockquote>")
+            continue
+        if _is_table_row(line):
+            rows = []
+            while i < len(lines) and _is_table_row(lines[i]):
+                if not _is_table_sep(lines[i]):
+                    cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                    rows.append(cells)
+                i += 1
+            if rows:
+                head, *body = rows
+                thead = "<tr>" + "".join(f"<th>{inline_md(c)}</th>" for c in head) + "</tr>"
+                tbody = "".join(
+                    "<tr>" + "".join(f"<td>{inline_md(c)}</td>" for c in row) + "</tr>"
+                    for row in body
+                )
+                out.append(
+                    f'<div class="md-table"><table><thead>{thead}</thead><tbody>{tbody}</tbody></table></div>'
+                )
+            continue
+        if re.match(r"^(\s*)([-*]|\d+\.)\s+(.+)$", line):
+            ordered = bool(re.match(r"^\s*\d+\.", line))
+            tag = "ol" if ordered else "ul"
+            items = []
+            while i < len(lines):
+                m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.+)$", lines[i])
+                if not m:
+                    break
+                items.append(f"<li>{inline_md(m.group(3))}</li>")
+                i += 1
+            out.append(f"<{tag}>{''.join(items)}</{tag}>")
+            continue
+        para = [line]
+        i += 1
+        while (
+            i < len(lines)
+            and lines[i].strip()
+            and not re.match(r"^(#{1,4}\s|---|\s*[-*]\s|\s*\d+\.|\s*>|\|)", lines[i])
+            and not lines[i].startswith("%%FENCE")
+        ):
+            para.append(lines[i])
+            i += 1
+        out.append(f"<p>{inline_md(' '.join(para))}</p>")
+    return "\n".join(out)
+
+
+def file_kind(relative_path: str) -> str:
+    name = relative_path.replace("\\", "/")
+    if name == "SKILL.md":
+        return "Instructions"
+    if name == "process-reference.md":
+        return "Process guide"
+    if name.startswith("references/"):
+        return "Reference"
+    if name.startswith("scripts/"):
+        return "Script"
+    return "File"
+
+
 def list_package_files(skill_dir: Path) -> list[dict]:
     files = []
     for path in sorted(skill_dir.rglob("*")):
@@ -149,7 +289,7 @@ def list_package_files(skill_dir: Path) -> list[dict]:
             size = path.stat().st_size
         except OSError:
             size = 0
-        files.append({"relativePath": rel, "sizeBytes": size})
+        files.append({"relativePath": rel, "sizeBytes": size, "kind": file_kind(rel)})
     return files
 
 
@@ -254,7 +394,7 @@ def discover_in_dir(host: str, skills_dir: Path, manifest_names: set[str]) -> di
             "version": fm.get("version", ""),
             "tags": fm.get("tags") or [],
             "triggerPhrases": triggers,
-            "body": body.strip()[:12000],
+            "bodyHtml": markdown_to_html(body.strip()),
             "files": files,
             "fileCount": len(files),
             "sources": [{"host": host, "path": str(entry)}],
@@ -277,7 +417,7 @@ def merge_skills(host_dirs: list[tuple[str, Path]]) -> list[dict]:
             if skill["fileCount"] > existing["fileCount"]:
                 existing["files"] = skill["files"]
                 existing["fileCount"] = skill["fileCount"]
-                existing["body"] = skill["body"]
+                existing["bodyHtml"] = skill["bodyHtml"]
     skills = []
     for i, skill in enumerate(sorted(merged.values(), key=lambda s: s["displayName"].lower())):
         bg, fg = ICON_PALETTE[i % len(ICON_PALETTE)]
@@ -439,31 +579,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     function renderDetail(skill) {
       var files = (skill.files || []).map(function(f){
-        return '<div class="file-row"><span>' + esc(f.relativePath) + "</span><span>" + formatSize(f.sizeBytes) + "</span></div>";
+        return '<div class="file-card"><div class="file-kind">' + esc(f.kind || "File") + '</div><div class="file-name">' +
+          esc(f.relativePath) + '</div><div class="file-size">' + formatSize(f.sizeBytes) + "</div></div>";
       }).join("");
-      var triggers = (skill.triggerPhrases || []).map(function(t){ return '<span class="chip">"' + esc(t) + '"</span>'; }).join(" ");
-      var note = skill.installNote ? '<p class="note">' + esc(skill.installNote) + "</p>" : "";
+      var triggers = (skill.triggerPhrases || []).map(function(t){ return '<span class="chip">“' + esc(t) + "”</span>"; }).join("");
+      var note = skill.installNote ? '<span class="meta-chip">' + esc(skill.installNote) + "</span>" : "";
       document.getElementById("detailView").innerHTML =
-        '<div class="detail-main">' +
+        '<div class="detail-page">' +
           '<button type="button" class="back" id="backBtn">← All skills</button>' +
           '<div class="detail-h">' +
             '<div class="mono" style="width:56px;height:56px;border-radius:15px;font-size:21px;background:' + skill.iconBg + ";color:" + skill.iconFg + '">' + esc(skill.mono) + "</div>" +
             "<div style='min-width:0;flex:1'><h2>" + esc(skill.displayName) + "</h2>" +
-            note +
-            "<p>" + esc(skill.summary) + "</p></div>" +
+            '<p class="lede">' + esc(skill.summary) + "</p></div>" +
             '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" id="detailFav" style="font-size:22px" aria-label="Favorite">♥</button>' +
           "</div>" +
-          (triggers ? '<div style="margin-top:16px">' + triggers + "</div>" : "") +
-          '<div class="prewrap"><div class="bar"><span>SKILL.md</span><span>markdown</span></div><pre>' + esc(skill.body || "No SKILL.md body.") + "</pre></div>" +
-          '<div class="prewrap" style="margin-top:12px"><div class="bar"><span>Files</span><span>' + skill.fileCount + "</span></div>" + files + "</div>" +
-        "</div>" +
-        '<aside class="detail-aside">' +
-          '<div class="kv"><span>Command</span><b>' + esc(skill.command) + "</b></div>" +
-          '<div class="kv"><span>Version</span><b>' + esc(skill.version || "—") + "</b></div>" +
-          '<div class="kv"><span>Files</span><b>' + skill.fileCount + "</b></div>" +
-          '<div class="aside-lab">Repo path</div><div class="pathbox">' + esc(skill.githubPath) + "</div>" +
-          '<button type="button" class="btn" id="copyCmd">Copy ' + esc(skill.command) + "</button>" +
-        "</aside>";
+          '<div class="meta-row">' +
+            '<button type="button" class="cmd-btn" id="copyCmd"><code>' + esc(skill.command) + "</code> Copy</button>" +
+            (skill.version ? '<span class="meta-chip">v' + esc(skill.version) + "</span>" : "") +
+            '<span class="meta-chip">' + skill.fileCount + " files</span>" +
+            note +
+          "</div>" +
+          (triggers ? '<div class="try-block"><div class="try-label">Try saying</div><div class="chip-row">' + triggers + "</div></div>" : "") +
+          '<article class="prose">' + (skill.bodyHtml || "<p>No instructions found.</p>") + "</article>" +
+          '<section class="pack"><h3>In this package</h3><div class="file-grid">' + files + "</div></section>" +
+        "</div>";
       document.getElementById("backBtn").addEventListener("click", function(e){
         e.preventDefault();
         e.stopPropagation();

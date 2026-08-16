@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Cursor / Claude Code agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 2.0.1
+**Version:** 2.0.2
 
 ## Overview
 
@@ -27,7 +27,7 @@ Dark catalog layout with a Workiva green accent (switch to light mode from the h
 - **Header:** search, All / Favorites, Light/Dark toggle, version badge
 - **Cards:** display name, summary, file count; a note when the skill is installed for both Cursor and Claude Code
 - **Favorites:** heart control; stored under `localStorage` key `tpm-skill-dashboard-favorites`
-- **Detail view:** SKILL.md body, package files, slash command with copy, repo path `skills/<name>/`. **All skills** returns to the catalog.
+- **Detail view:** formatted instructions (not raw markdown), try-saying chips, copyable slash command, and package files as cards. **All skills** returns to the catalog.
 - **Version badge:** green = install SHA matches GitHub HEAD; amber = update available (opens the install prompt); gray = unknown
 
 `ci-review` is never listed. Unrelated skills that happen to sit in the same directory are ignored unless they are `tpm-*`, `tpmo-*`, `workiva-*`, or named in `.tpm-skills-manifest.json`.
