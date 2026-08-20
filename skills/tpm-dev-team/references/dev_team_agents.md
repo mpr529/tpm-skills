@@ -89,7 +89,7 @@ Follow `references/code_assist.md` in `mode: "auto"` with **these overrides** (t
 
 ```bash
 git push -u origin {BRANCH_NAME}
-gh pr create --title "{title}" --body "$(cat .agents/planning/{PROJECT_NAME}/pr-description.md)"
+gh pr create --title "{title}" --body "$(cat .agents/planning/{project_name}/pr-description.md)"
 ```
 
 ### Return to lead
@@ -223,16 +223,14 @@ Third-party license: `references/third_party_notices.md`
 
 ## Failure modes
 
-| Failure mode | Signs | Corrective action |
-|--------------|-------|-------------------|
-| **Peer messaging assumed** | Architect waits for implementor that was never spawned | Lead session spawns the next role |
-| **Self-approval** | GitHub GraphQL error on approve | Use `gh pr comment`; human approves |
-| **SOP no-push** | No PR appears | Implementor override: push |
-| **PDD blocks on clarification** | Architect waits for human input | Autonomous PDD |
-| **Infinite review loop** | Cycles continue after a clean review | Stop when BLOCKING = 0 |
-| **Dirty tree / wrong repo** | Unexpected files or clone | Stop; ask the user |
-| **Security false positives** | Non-issues flagged as HIGH | Implementor pushes back via lead |
-| **Branch conflicts** | Push fails | Fetch and rebase; escalate to user if complex |
+See the full failure modes table in `process-reference.md` (single source of truth). Key ones for agents:
+
+- **Peer messaging assumed** → Lead session spawns the next role; agents do not message each other
+- **Self-approval** → Use `gh pr comment`; human approves on GitHub
+- **SOP no-push** → Implementor override: push and open PR
+- **PDD blocks on clarification** → Run PDD autonomously
+- **Infinite review loop** → Stop when BLOCKING = 0
+- **Dirty tree / wrong repo** → Stop; ask the user
 
 ---
 
