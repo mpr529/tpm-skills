@@ -76,6 +76,7 @@ Message the **implementor** with:
 - `PROJECT_NAME`: `{project_name}`
 - `REVIEW_CYCLES`: `{review_cycles}`
 - `BRANCH_NAME`: `feat/{project_name}`
+- `DEFAULT_BRANCH`: `{default_branch}` (from project context)
 
 ### Design consultation
 
@@ -110,7 +111,7 @@ Read the implementation plan, design doc, and PR description from the architect.
 
 ```bash
 git fetch origin
-git checkout -b {BRANCH_NAME} origin/main
+git checkout -b {BRANCH_NAME} origin/{DEFAULT_BRANCH}
 ```
 
 ### Generate code tasks
@@ -153,10 +154,10 @@ Message the **reviewer** with PR number, URL, branch, cycles remaining, and summ
 
 ```bash
 git fetch origin
-git diff origin/main...origin/{BRANCH} --stat
+git diff origin/{DEFAULT_BRANCH}...origin/{BRANCH} --stat
 ```
 
-Run `/code-review` with `--effort high`.
+Run `/code-review` (or the equivalent review skill in your environment) with `--effort high`. If the skill is not available, perform a manual review using `git diff` output.
 
 ### Categorize findings
 
@@ -201,10 +202,10 @@ When the implementor pushes fixes, fetch latest and return to categorization.
 
 ```bash
 git fetch origin
-git diff origin/main...origin/{BRANCH}
+git diff origin/{DEFAULT_BRANCH}...origin/{BRANCH}
 ```
 
-Run `/security-review` on the branch, then manually check:
+Run `/security-review` (Claude Code) or `/review-security` (Cursor) on the branch. If neither is available, perform a manual security review. Then manually check:
 
 - **Injection**: SQL, NoSQL, command, LDAP, template
 - **Auth**: Broken auth, broken access control, session management
@@ -227,7 +228,7 @@ If MEDIUM or below only: post to PR, message architect with completion status.
 
 ### Re-review
 
-When fixes are pushed, re-run `/security-review`, verify each original finding, check for regressions.
+When fixes are pushed, re-run the security review skill (or manual review), verify each original finding, check for regressions.
 
 ---
 

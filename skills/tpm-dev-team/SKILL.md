@@ -175,12 +175,16 @@ Wait for the architect to report completion. Relay the summary to the user:
 | **GitHub** | PR creation, review comments, repo operations | Always — core to the review workflow |
 | **Atlassian (Jira)** | Fetch ticket details for task context | When input includes a JIRA ticket key |
 
-### Built-in skills used
+### Code review skills
 
-| Skill | Purpose | Ships with |
-|-------|---------|------------|
-| `/code-review` | Automated code review | Claude Code |
-| `/security-review` | Security-focused review | Claude Code |
+The reviewer and security-reviewer agents use code review skills. These are **not** built-in — they must be installed in the user's environment. The skill name may vary by agent:
+
+| Capability | Claude Code | Cursor | Fallback |
+|------------|-------------|--------|----------|
+| Code review | `/code-review` | `/code-review` | Manual review via `git diff` |
+| Security review | `/security-review` | `/review-security` | Manual review via `git diff` |
+
+If the review skill is not found, the agent should fall back to performing a manual review using `git diff` output and its own analysis.
 
 ### Bundled methodologies (no install needed)
 

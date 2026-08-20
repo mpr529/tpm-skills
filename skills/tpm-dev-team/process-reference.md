@@ -114,12 +114,16 @@ These are embedded in `references/` and installed automatically with this skill 
 | Code Assist (TDD workflow) | `references/code_assist.md` | Implementor |
 | Code Task Generator | `references/code_task_generator.md` | Implementor |
 
-### Built-in skills
+### Code review skills (must be installed separately)
 
-| Skill | Used by | Ships with |
-|-------|---------|------------|
-| `/code-review` | Reviewer | Claude Code |
-| `/security-review` | Security Reviewer | Claude Code |
+The reviewer and security-reviewer agents depend on code review skills. These are **not** built-in and must be installed in the user's environment. The skill name varies by agent:
+
+| Capability | Claude Code | Cursor | Fallback |
+|------------|-------------|--------|----------|
+| Code review | `/code-review` | `/code-review` | Manual review via `git diff` |
+| Security review | `/security-review` | `/review-security` | Manual review via `git diff` |
+
+If the expected skill is not available, agents will fall back to manual review using `git diff` output.
 
 ---
 
