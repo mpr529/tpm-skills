@@ -2,7 +2,7 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.4
+**Version:** 1.0.5
 
 ---
 
@@ -46,7 +46,7 @@ Lead session ──spawn──► Reviewer (comment on PR; stop if no BLOCKING)
 Lead session ──spawn──► Accessibility Auditor (only if UI in the diff)
     │
     ▼
-Lead session ──spawn──► Security Reviewer (only if security-relevant)
+Lead session ──spawn──► Security Reviewer (path heuristic or reviewer flag)
     │
     ▼
 PR ready for human GitHub approval
@@ -64,6 +64,12 @@ Each cycle:
 If cycles exhaust with blocking issues remaining, the team reports the outstanding items and recommends manual resolution.
 
 The PR author **cannot** approve their own PR on GitHub. The reviewer must not use `gh pr review --approve`.
+
+### Runtime and cost
+
+Each role is a **sonnet** sub-agent. Typical happy path (no BLOCKING, no UI, no security-relevant paths): **3** spawns (architect, implementor, reviewer).
+
+Upper bound with defaults (`--cycles 3`) if every optional gate runs and every cycle has BLOCKING findings: architect + implementor + up to 3× (reviewer + implementor) + accessibility auditor (+ implementor + auditor once) + security reviewer (+ implementor). That is on the order of **~12–14** sonnet runs, plus the lead session. Use `--cycles 1` or `--cycles 2` for small tasks.
 
 ---
 
@@ -151,7 +157,7 @@ Full directives: [`references/dev_team_agents.md`](references/dev_team_agents.md
 | Implementor | Code — TDD when tests exist, branching, **push**, PR creation | `references/code_assist.md`, `references/code_task_generator.md`, git, gh |
 | Reviewer | Quality gate — findings, cycle management | `/code-review` if installed, else `git diff`; `gh pr comment` |
 | Accessibility Auditor | WCAG 2.1 AA when the diff includes UI; Unify docs when MCP is up | `user-unify` `getComponentDocs` when available; else WCAG fallback + note; `references/accessibility_auditor.md`; `gh pr comment` |
-| Security Reviewer | Security gate when the diff is relevant | `/security-review` or `/review-security` if installed, else `git diff`; `gh pr comment` |
+| Security Reviewer | Security gate when the lead path heuristic matches or the reviewer flags it | `/security-review` or `/review-security` if installed, else `git diff`; `gh pr comment` |
 
 Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 
@@ -201,6 +207,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.5 | 2026-08-20 | `--body-file` for PR create; lead security path heuristic; runtime/cost note |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |
 | 1.0.3 | 2026-08-19 | Document Unify MCP as required for the accessibility auditor (same pattern as Jira MCP) |
 | 1.0.2 | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); skip when the diff has no UI |

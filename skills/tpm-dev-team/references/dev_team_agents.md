@@ -90,7 +90,7 @@ Follow `references/code_assist.md` in `mode: "auto"` with **these overrides** (t
 
 ```bash
 git push -u origin {BRANCH_NAME}
-gh pr create --title "{title}" --body "$(cat .agents/planning/{project_name}/pr-description.md)"
+gh pr create --title "{title}" --body-file .agents/planning/{project_name}/pr-description.md
 ```
 
 ### Return to lead
@@ -141,9 +141,7 @@ If no BLOCKING issues: return `BLOCKING=0` and `STOP_CYCLES=true`. Do not start 
 
 ### Security review decision
 
-If the diff touches auth/authz, session, input validation, database queries, API endpoints, crypto, file uploads, dependency changes, security headers, or environment config: tell the lead to spawn security-reviewer.
-
-Otherwise tell the lead to complete without security-reviewer.
+Tell the lead whether you think the diff is security-relevant. The **lead session** still runs the path heuristic in SKILL.md Step 5 as a backstop — do not skip security solely because this agent omitted the flag.
 
 ### Exhausted cycles
 
@@ -231,7 +229,7 @@ Lead Session (this chat)
 2. Lead spawns implementor with artifact paths, waits
 3. Lead spawns reviewer; if BLOCKING, spawn implementor again; **stop the loop when BLOCKING is 0** (even if cycles remain)
 4. Lead spawns accessibility-auditor only when the diff includes UI; Critical/Major → implementor, then auditor once
-5. Lead spawns security-reviewer only when needed
+5. Lead spawns security-reviewer when the Step 5 path heuristic matches **or** the reviewer flagged security-relevant files
 6. Lead reports completion to the user
 
 ---
@@ -281,6 +279,7 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.5 | 2026-08-20 | PR create uses `--body-file`; lead-session security path heuristic |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |
 | 1.0.3 | 2026-08-19 | Unify MCP required for accessibility auditor (documented like Jira MCP) |
 | 1.0.2 | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); conditional on UI diffs |

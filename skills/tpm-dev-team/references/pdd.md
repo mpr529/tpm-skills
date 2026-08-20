@@ -40,7 +40,7 @@ Create the project directory with:
 
 ### 2. Initial Process Planning
 
-Ask the user (or decide autonomously in auto mode) whether to:
+Decide autonomously (do not ask the user) whether to:
 - Start with requirements clarification (default)
 - Start with preliminary research
 - Provide additional context first
@@ -50,11 +50,10 @@ Ask the user (or decide autonomously in auto mode) whether to:
 Guide through questions to refine the idea into a thorough specification.
 
 **Constraints:**
-- Ask ONE question at a time; wait for response before asking the next
-- For each question: formulate → append to idea-honing.md → present → wait → record answer
+- **tpm-dev-team:** do **not** wait for the user. Write each PDD question and your own answer into `idea-honing.md` in one pass.
 - Continue until sufficient detail is gathered
 - Cover edge cases, UX, technical constraints, success criteria
-- Explicitly confirm requirements are complete before moving on
+- Record that requirements are complete in `idea-honing.md` (do not pause for a human confirmation)
 
 ### 4. Research Relevant Information
 
@@ -66,14 +65,14 @@ Research technologies, libraries, or existing code that informs the design.
 - Include mermaid diagrams for architectures, data flows, component relationships
 - Include links to references and sources
 - Use any available tools to gather information (code search, web/documentation readers, file readers)
-- Periodically check in with the user (or document decisions in auto mode)
+- Document decisions in research notes; do not pause for a user check-in
 
 ### 5. Iteration Checkpoint
 
 Determine if further clarification or research is needed before design.
 
-- Summarize current state of requirements and research
-- Confirm readiness to proceed to design
+- Summarize current state of requirements and research in the planning files
+- Proceed to design unless genuinely blocked (contradictory requirements) — then return that to the lead session
 
 ### 6. Create Detailed Design
 

@@ -8,8 +8,8 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.4
-updated: 2026-08-19
+version: 1.0.5
+updated: 2026-08-20
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -145,7 +145,16 @@ Load `references/dev_team_agents.md`. For each role, spawn **one** sub-agent wit
 2. **Implementor** — implement, push, `gh pr create`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
 3. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`.
 4. **Accessibility auditor** — only if the diff includes UI. Prefer Unify MCP (`user-unify`) for component docs. If Unify is missing, **still run** the WCAG 2.1 AA audit and say Unify was not verified. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
-5. **Security reviewer** — only if the reviewer (or you) flags security-relevant files. Same comment-only rule.
+5. **Security reviewer** — spawn if **either** the reviewer flagged security-relevant files **or** the lead-session path heuristic below matches. Same comment-only rule. Do not skip this pass only because the reviewer did not mention security.
+
+**Lead-session security path heuristic (backstop):** after the review loop, run:
+
+```bash
+git fetch origin
+git diff --name-only origin/{DEFAULT_BRANCH}...origin/{BRANCH}
+```
+
+Treat the diff as security-relevant if any changed path matches (case-insensitive) any of: `auth`, `authz`, `session`, `oauth`, `oidc`, `jwt`, `crypto`, `password`, `secret`, `credential`, `cookie`, `csrf`, `cors`, `rbac`, `iam`, `permission`, `upload`, `.env`, `helmet`, `csp`, or lockfiles / manifests that pin dependencies (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `go.sum`, `Cargo.lock`, `poetry.lock`, `Pipfile.lock`, `requirements.txt`, `pubspec.lock`). Also match path segments `middleware` when combined with `auth`/`session`/`jwt`. If none match and the reviewer did not request security-reviewer, skip that role.
 
 If a sub-agent fails, retry once, then report to the user.
 
