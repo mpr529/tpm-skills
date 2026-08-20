@@ -2,13 +2,13 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 
 ---
 
 ## Purpose
 
-The tpm-dev-team skill runs a single-task development pipeline: design, implementation, code review, and (when needed) security review. The **lead chat** coordinates four role prompts and produces a PR that still needs a **human GitHub approval**.
+The tpm-dev-team skill runs a single-task development pipeline: design, implementation, code review, and (when the diff warrants it) accessibility and security review. The **lead chat** coordinates the role prompts and produces a PR that still needs a **human GitHub approval**.
 
 Sub-agents cannot talk to each other. The lead session spawns one role at a time with the **Task** tool (Claude Code: Agent tool).
 
@@ -41,6 +41,9 @@ Lead session ──spawn──► Implementor (returns PR URL)
     │
     ▼
 Lead session ──spawn──► Reviewer (comment on PR; stop if no BLOCKING)
+    │
+    ▼
+Lead session ──spawn──► Accessibility Auditor (only if UI in the diff)
     │
     ▼
 Lead session ──spawn──► Security Reviewer (only if security-relevant)
@@ -102,6 +105,7 @@ Do not treat casual mentions of "the dev team" as an invocation.
 |------------|---------|-------------|
 | **GitHub** | Optional if `gh` works | If `gh` is unavailable |
 | **Atlassian (Jira)** | Fetch ticket details | When input includes a JIRA ticket key |
+| **Unify** (`user-unify`) | Component accessibility docs | When the accessibility auditor runs on Unify UI |
 
 ### Bundled methodologies (no install needed)
 
@@ -112,6 +116,7 @@ These are embedded in `references/` (Apache 2.0; see [`references/third_party_no
 | PDD (Prompt-Driven Development) | `references/pdd.md` | Architect |
 | Code Assist (TDD workflow) | `references/code_assist.md` | Implementor (overrides: must push; skip TDD if no harness) |
 | Code Task Generator | `references/code_task_generator.md` | Implementor |
+| Accessibility auditor (WCAG 2.1 AA + Unify) | `references/accessibility_auditor.md` | Accessibility auditor |
 
 ### Code review skills (optional; not built-in)
 
@@ -141,6 +146,7 @@ Full directives: [`references/dev_team_agents.md`](references/dev_team_agents.md
 | Architect | Design authority — PDD, implementation planning, PR description | `references/pdd.md`, file write |
 | Implementor | Code — TDD when tests exist, branching, **push**, PR creation | `references/code_assist.md`, `references/code_task_generator.md`, git, gh |
 | Reviewer | Quality gate — findings, cycle management | `/code-review` if installed, else `git diff`; `gh pr comment` |
+| Accessibility Auditor | WCAG 2.1 AA + Unify when the diff includes UI | `references/accessibility_auditor.md`; Unify MCP if available; `gh pr comment` |
 | Security Reviewer | Security gate when the diff is relevant | `/security-review` or `/review-security` if installed, else `git diff`; `gh pr comment` |
 
 Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
@@ -156,6 +162,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 | Findings categorized | Reviewer labels every finding as BLOCKING, SUGGESTION, or NIT |
 | No self-approval | No `gh pr review --approve` by the PR author |
 | Early stop | Review loop stops after a cycle with zero BLOCKING findings |
+| Accessibility coverage | UI diffs get a WCAG 2.1 AA audit; Critical/Major posted with criterion, location, and fix |
 | Human review required | Completion report says a human must approve on GitHub |
 
 ---
@@ -173,6 +180,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 | SOP forbids push | Implementor follows code-assist "Do NOT push" | tpm-dev-team override: push and open PR |
 | Security false positives | Non-issues flagged as HIGH | Implementor pushes back with reasoning |
 | Branch conflicts | Push fails | Fetch and rebase; escalate to the user if complex |
+| Unify MCP unavailable | Auditor cannot fetch component a11y docs | Fall back to WCAG; note MCP was not verified |
 | Missing Jira MCP | Ticket key given but Jira unavailable | Continue with the key as context |
 
 ---
@@ -189,5 +197,6 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.2 | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); skip when the diff has no UI |
 | 1.0.1 | 2026-08-19 | Lead-session orchestration; no self-approve; dirty-tree stop; SOP push/TDD overrides; Apache notices; sonnet; Task tool |
 | 1.0.0 | 2026-08-19 | Initial release — ported from standalone dev-team skill for tpm-skills distribution |

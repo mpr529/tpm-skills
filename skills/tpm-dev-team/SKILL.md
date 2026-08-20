@@ -1,12 +1,14 @@
 ---
 name: tpm-dev-team
 description: >-
-  Spawns a virtual dev team (architect, implementor, reviewer, security-reviewer)
+  Spawns a virtual dev team (architect, implementor, reviewer,
+  accessibility-auditor, security-reviewer)
   to design, implement, and review a task end-to-end. Input is a JIRA ticket key,
   task description, or both, plus an optional review cycle count. Uses PDD for
-  design and code-assist for TDD. Review skills are optional with git-diff fallback.
+  design and code-assist for TDD. Optional security and accessibility auditors.
+  Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.1
+version: 1.0.2
 updated: 2026-08-19
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
@@ -14,7 +16,7 @@ tags: [tpm, program-management, development, multi-agent, code-review, security,
 
 # Dev Team
 
-You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, run architect → implementor → reviewer → (optional) security-reviewer **from this lead session**. Sub-agents **cannot message each other** — you are the coordination bus.
+You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, run architect → implementor → reviewer → (optional) accessibility-auditor → (optional) security-reviewer **from this lead session**. Sub-agents **cannot message each other** — you are the coordination bus.
 
 ---
 
@@ -44,12 +46,13 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 > `references/pdd.md`
 > `references/code_assist.md`
 > `references/code_task_generator.md`
+> `references/accessibility_auditor.md`
 
 ---
 
 ## Key definitions
 
-- **Dev team** — Four role prompts: architect, implementor, reviewer, security-reviewer.
+- **Dev team** — Role prompts: architect, implementor, reviewer, accessibility-auditor, security-reviewer.
 - **Lead session** — This chat. Spawns **one** role at a time via the **Task** tool (Claude Code: Agent tool). Collects the return value, then spawns the next role.
 - **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings.
 - **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
@@ -62,8 +65,9 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 1. **Test when a harness exists** — run the repo's tests after each code task. Docs-only or no test command: skip RED-GREEN; do not invent a framework.
 2. **Preserve review integrity** — do not skip BLOCKING findings to save cycles.
 3. **Security review is conditional** — spawn security-reviewer only when the diff is security-relevant.
-4. **Human GitHub approval is required** — never `gh pr review --approve` (or `--request-changes`) as the PR author. GitHub blocks self-approval.
-5. **Do not stash the user's work** unless they explicitly confirm in this conversation.
+4. **Accessibility review is conditional** — spawn accessibility-auditor only when the diff includes UI (React/TSX/JSX/HTML/CSS, Flutter/Dart, or Unify). Follow `references/accessibility_auditor.md`.
+5. **Human GitHub approval is required** — never `gh pr review --approve` (or `--request-changes`) as the PR author. GitHub blocks self-approval.
+6. **Do not stash the user's work** unless they explicitly confirm in this conversation.
 
 ---
 
@@ -121,6 +125,7 @@ Roles (spawned one at a time, model: sonnet):
   - Architect: design via PDD
   - Implementor: TDD (when tests exist), branch, push, open PR
   - Reviewer: comment findings on the PR ({review_cycles} max cycles; stop if no BLOCKING)
+  - Accessibility Auditor: WCAG 2.1 AA + Unify, only if the diff includes UI
   - Security Reviewer: only if the diff is security-relevant
 
 A human must approve the GitHub PR. This team will not self-approve.
@@ -139,7 +144,8 @@ Load `references/dev_team_agents.md`. For each role, spawn **one** sub-agent wit
 1. **Architect** — design artifacts under `.agents/planning/{project_name}/` (do not commit `.agents/`).
 2. **Implementor** — implement, push, `gh pr create`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
 3. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`.
-4. **Security reviewer** — only if the reviewer (or you) flags security-relevant files. Same comment-only rule.
+4. **Accessibility auditor** — only if the diff includes UI. Pass `references/accessibility_auditor.md` as the audit guide. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
+5. **Security reviewer** — only if the reviewer (or you) flags security-relevant files. Same comment-only rule.
 
 If a sub-agent fails, retry once, then report to the user.
 
@@ -189,6 +195,7 @@ GitHub **MCP is optional** when `gh` works. Prefer `gh` for PRs and comments.
 |------------|---------|-------------|
 | **GitHub** | Alternate to `gh` for PR operations | If `gh` is unavailable |
 | **Atlassian (Jira)** | Fetch ticket details | When input includes a JIRA ticket key |
+| **Unify** (`user-unify`) | Component accessibility docs | When accessibility-auditor runs on Unify UI |
 
 ### Code review skills (optional)
 
@@ -204,6 +211,7 @@ These are **not** built-in. If missing, review via `git diff`:
 - **PDD** (`references/pdd.md`)
 - **Code Assist** (`references/code_assist.md`) — with tpm-dev-team push/TDD overrides
 - **Code Task Generator** (`references/code_task_generator.md`)
+- **Accessibility auditor guide** (`references/accessibility_auditor.md`) — WCAG 2.1 AA + Unify
 
 License: `references/third_party_notices.md`
 
