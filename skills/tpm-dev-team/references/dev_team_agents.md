@@ -9,15 +9,15 @@
 
 The **lead session** spawns **one** role at a time (Task tool / Claude Code Agent tool). Sub-agents return to the lead; they must **not** spawn or "message" sibling agents.
 
-Use `model: "sonnet"` unless the user names another model that exists in this environment.
+**Sub-agent model:** Claude Code → `sonnet`. Cursor → omit `model` (inherit the user's selected agent). If the user names a model that exists on this host, use that instead.
 
 | Order | `agent_id` | Label | Model | Directive |
 |------:|------------|-------|-------|-----------|
-| 1 | `architect` | Architect | sonnet | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents. |
-| 2 | `implementor` | Implementor | sonnet | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. |
-| 3 | `reviewer` | Reviewer | sonnet | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. |
-| 4 | `accessibility_auditor` | Accessibility Auditor | sonnet | Accessibility specialist. Audit the PR diff against WCAG 2.1 AA using `references/accessibility_auditor.md`. Prefer Unify MCP (`user-unify`) / `getComponentDocs`; if Unify is missing, still complete the WCAG audit and note that in the PR comment. Detect React vs Flutter. Critical/Major = BLOCKING. Never self-approve. Do not spawn other agents. |
-| 5 | `security_reviewer` | Security Reviewer | sonnet | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents. |
+| 1 | `architect` | Architect | host default | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents. |
+| 2 | `implementor` | Implementor | host default | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. |
+| 3 | `reviewer` | Reviewer | host default | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. |
+| 4 | `accessibility_auditor` | Accessibility Auditor | host default | Accessibility specialist. Audit the PR diff against WCAG 2.1 AA using `references/accessibility_auditor.md`. Prefer Unify MCP (`user-unify`) / `getComponentDocs`; if Unify is missing, still complete the WCAG audit and note that in the PR comment. Detect React vs Flutter. Critical/Major = BLOCKING. Never self-approve. Do not spawn other agents. |
+| 5 | `security_reviewer` | Security Reviewer | host default | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents. |
 
 ---
 
@@ -279,6 +279,7 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
 | 1.0.5 | 2026-08-20 | PR create uses `--body-file`; lead-session security path heuristic |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |
 | 1.0.3 | 2026-08-19 | Unify MCP required for accessibility auditor (documented like Jira MCP) |

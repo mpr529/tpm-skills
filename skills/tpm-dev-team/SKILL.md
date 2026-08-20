@@ -8,7 +8,7 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.5
+version: 1.0.6
 updated: 2026-08-20
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
@@ -121,7 +121,7 @@ Starting tpm-dev-team for: {task summary}
 
 This chat is the coordinator (sub-agents cannot message each other).
 
-Roles (spawned one at a time, model: sonnet):
+Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's agent):
   - Architect: design via PDD
   - Implementor: TDD (when tests exist), branch, push, open PR
   - Reviewer: comment findings on the PR ({review_cycles} max cycles; stop if no BLOCKING)
@@ -136,7 +136,10 @@ A human must approve the GitHub PR. This team will not self-approve.
 Load `references/dev_team_agents.md`. For each role, spawn **one** sub-agent with the **Task** tool (or Claude Code Agent tool):
 
 - Pass that role's **directive** and **full instructions**
-- Use `model: "sonnet"` (works in Claude Code and Cursor; do not require opus)
+- **Sub-agent model** — detect the host from the harness (Cursor Task tool vs Claude Code Agent tool), not from the task text:
+  - **Claude Code:** pass `model: "sonnet"`. Do not require opus.
+  - **Cursor:** omit `model` so the Task tool **inherits** the user's currently selected agent. Do **not** pass `sonnet` — Cursor slugs differ from Claude's, and a hardcoded value overrides the picker.
+  - If the user names a model that exists on this host, use that instead of the host default.
 - Wait until it returns. Then spawn the next role with the returned paths/PR number
 
 **Order:**

@@ -2,7 +2,7 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.5
+**Version:** 1.0.6
 
 ---
 
@@ -67,9 +67,9 @@ The PR author **cannot** approve their own PR on GitHub. The reviewer must not u
 
 ### Runtime and cost
 
-Each role is a **sonnet** sub-agent. Typical happy path (no BLOCKING, no UI, no security-relevant paths): **3** spawns (architect, implementor, reviewer).
+Each role is a sub-agent: **sonnet** on Claude Code, **inherit the user's selected agent** on Cursor. Typical happy path (no BLOCKING, no UI, no security-relevant paths): **3** spawns (architect, implementor, reviewer).
 
-Upper bound with defaults (`--cycles 3`) if every optional gate runs and every cycle has BLOCKING findings: architect + implementor + up to 3× (reviewer + implementor) + accessibility auditor (+ implementor + auditor once) + security reviewer (+ implementor). That is on the order of **~12–14** sonnet runs, plus the lead session. Use `--cycles 1` or `--cycles 2` for small tasks.
+Upper bound with defaults (`--cycles 3`) if every optional gate runs and every cycle has BLOCKING findings: architect + implementor + up to 3× (reviewer + implementor) + accessibility auditor (+ implementor + auditor once) + security reviewer (+ implementor). That is on the order of **~12–14** sub-agent runs, plus the lead session. Use `--cycles 1` or `--cycles 2` for small tasks.
 
 ---
 
@@ -159,7 +159,7 @@ Full directives: [`references/dev_team_agents.md`](references/dev_team_agents.md
 | Accessibility Auditor | WCAG 2.1 AA when the diff includes UI; Unify docs when MCP is up | `user-unify` `getComponentDocs` when available; else WCAG fallback + note; `references/accessibility_auditor.md`; `gh pr comment` |
 | Security Reviewer | Security gate when the lead path heuristic matches or the reviewer flags it | `/security-review` or `/review-security` if installed, else `git diff`; `gh pr comment` |
 
-Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
+Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's selected agent** on Cursor.
 
 ---
 
@@ -207,6 +207,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
 | 1.0.5 | 2026-08-20 | `--body-file` for PR create; lead security path heuristic; runtime/cost note |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |
 | 1.0.3 | 2026-08-19 | Document Unify MCP as required for the accessibility auditor (same pattern as Jira MCP) |
