@@ -43,7 +43,9 @@ jobs:
       AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU }}
       AI_CODE_REVIEW_BEDROCK_MODEL_SONNET: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_SONNET }}
       AI_CODE_REVIEW_BEDROCK_MODEL_OPUS: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_OPUS }}
+      AI_CODE_REVIEW_BEDROCK_MODEL_KIMI: ${{ secrets.AI_CODE_REVIEW_BEDROCK_MODEL_KIMI }}
     with:
+      use-multi-model: 'true'
       skill-path: skills/ci-review/SKILL.md
       claude-md-path: CLAUDE.md
       file-patterns: |
