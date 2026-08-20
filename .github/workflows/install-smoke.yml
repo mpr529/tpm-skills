@@ -23,7 +23,8 @@ jobs:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
-      - uses: Workiva/gha-setup-credentials@v2.1.19
+      # No gha-setup-credentials: bash install/sync smoke only
+      # (no npm, Docker, SSH, or Vault API keys).
       - uses: actions/checkout@v7
 
       - name: Bash syntax check
