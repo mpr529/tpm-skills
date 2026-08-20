@@ -4,9 +4,9 @@ description: >-
   Spawns a virtual dev team (architect, implementor, reviewer, security-reviewer)
   to design, implement, and review a task end-to-end. Input is a JIRA ticket key,
   task description, or both, plus an optional review cycle count. Uses PDD for
-  design, code-assist for TDD implementation, and built-in review skills.
-  Triggers: dev-team, dev team, spawn dev team, /tpm-dev-team.
-version: 1.0.0
+  design and code-assist for TDD. Review skills are optional with git-diff fallback.
+  Triggers: /tpm-dev-team, spawn tpm-dev-team.
+version: 1.0.1
 updated: 2026-08-19
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
@@ -14,7 +14,7 @@ tags: [tpm, program-management, development, multi-agent, code-review, security,
 
 # Dev Team
 
-You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, spawn **four agents** (architect, implementor, reviewer, security-reviewer) that coordinate autonomously to design, implement, and review a task end-to-end.
+You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, run architect → implementor → reviewer → (optional) security-reviewer **from this lead session**. Sub-agents **cannot message each other** — you are the coordination bus.
 
 ---
 
@@ -23,7 +23,7 @@ You are an experienced technical program manager orchestrating a virtual develop
 | If the user wants to… | Execute |
 |------------------------|---------|
 | Design, implement, and review a task with a full dev team | → **Task 1: Full pipeline** |
-| Run a dev-team on a JIRA ticket | → **Task 1** (extract JIRA key) |
+| Run tpm-dev-team on a JIRA ticket | → **Task 1** (extract JIRA key) |
 
 If the **task/description** is missing, ask **one** clarifying question. All other parameters have defaults.
 
@@ -39,30 +39,37 @@ Human-oriented copy-paste guidance and wiki context:
 
 > `process-reference.md`
 
+Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
+
+> `references/pdd.md`
+> `references/code_assist.md`
+> `references/code_task_generator.md`
+
 ---
 
 ## Key definitions
 
-- **Dev team** — Four coordinated agents: architect, implementor, reviewer, security-reviewer.
-- **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes.
-- **PDD** — Prompt-Driven Development; the architect's design methodology (bundled in `references/pdd.md`).
-- **TDD** — Test-Driven Development; the implementor's coding methodology (bundled in `references/code_assist.md`).
-- **Code Task Generator** — Breaks PDD plans into executable code tasks (bundled in `references/code_task_generator.md`).
+- **Dev team** — Four role prompts: architect, implementor, reviewer, security-reviewer.
+- **Lead session** — This chat. Spawns **one** role at a time via the **Task** tool (Claude Code: Agent tool). Collects the return value, then spawns the next role.
+- **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings.
+- **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
+- **TDD** — Test-Driven Development; implementor methodology (`references/code_assist.md`) with **tpm-dev-team overrides**.
 
 ---
 
 ## Quality rules
 
-1. **Never deploy untested code** — the implementor must run tests after every code task.
-2. **Preserve review integrity** — the reviewer must not skip blocking findings to save cycles.
-3. **Security review is conditional** — only triggered when the diff touches security-relevant code.
-4. **Human review is always recommended** — the team is autonomous but not infallible.
+1. **Test when a harness exists** — run the repo's tests after each code task. Docs-only or no test command: skip RED-GREEN; do not invent a framework.
+2. **Preserve review integrity** — do not skip BLOCKING findings to save cycles.
+3. **Security review is conditional** — spawn security-reviewer only when the diff is security-relevant.
+4. **Human GitHub approval is required** — never `gh pr review --approve` (or `--request-changes`) as the PR author. GitHub blocks self-approval.
+5. **Do not stash the user's work** unless they explicitly confirm in this conversation.
 
 ---
 
 ## Task 1: Full pipeline
 
-**Trigger:** User asks for dev-team, dev team, spawn dev team, `/tpm-dev-team`, or similar.
+**Trigger:** User invokes `/tpm-dev-team`, "spawn tpm-dev-team", or equivalent (not generic "the dev team").
 
 **Required inputs:**
 
@@ -80,7 +87,7 @@ Examples:
 ### Step 1: Parse input
 
 Extract:
-- `jira_key`: JIRA ticket key if present, or null
+- `jira_key`: The JIRA ticket key if present, or null
 - `task_description`: Everything that isn't a JIRA key or flag
 - `review_cycles`: Integer from --cycles/--iterations, or 3
 
@@ -88,10 +95,10 @@ If both JIRA key and description provided, combine: "JIRA {key}: {description}"
 
 ### Step 2: Validate prerequisites
 
-Run these checks:
-1. **Git repository**: `git rev-parse --git-dir` must succeed
-2. **GitHub CLI**: `gh auth status` must show authenticated
-3. **Clean working tree**: `git status --porcelain` should be empty (warn if not, stash if needed)
+1. **Confirm target repo.** Print `basename $(git rev-parse --show-toplevel)` and the remote. If the user named a different repo (or this clone is clearly wrong), **stop** and ask them to open that workspace. Do not run the pipeline in the wrong git root.
+2. **Git repository**: `git rev-parse --git-dir` must succeed.
+3. **GitHub CLI**: `gh auth status` must show authenticated.
+4. **Clean working tree**: `git status --porcelain` must be empty. If dirty, **stop**, show the dirty files, and wait. Do **not** stash unless the user explicitly confirms.
 
 If any check fails, inform the user and stop.
 
@@ -106,27 +113,37 @@ Detect:
 ### Step 4: Announce
 
 ```
-Starting dev-team for: {task summary}
+Starting tpm-dev-team for: {task summary}
 
-Team:
-  - Architect: Will design the solution using PDD
-  - Implementor: Will build it with TDD via code-assist
-  - Reviewer: Will review code quality ({review_cycles} cycles)
-  - Security Reviewer: Will check for vulnerabilities (if needed)
+This chat is the coordinator (sub-agents cannot message each other).
 
-The team will work autonomously. You'll be notified when they complete
-or if they need your input.
+Roles (spawned one at a time, model: sonnet):
+  - Architect: design via PDD
+  - Implementor: TDD (when tests exist), branch, push, open PR
+  - Reviewer: comment findings on the PR ({review_cycles} max cycles; stop if no BLOCKING)
+  - Security Reviewer: only if the diff is security-relevant
+
+A human must approve the GitHub PR. This team will not self-approve.
 ```
 
-### Step 5: Spawn agents
+### Step 5: Run the pipeline from this session
 
-Load directives from `references/dev_team_agents.md`. For each agent in the roster table, spawn a sub-agent using the **Agent** tool (or environment equivalent):
+Load `references/dev_team_agents.md`. For each role, spawn **one** sub-agent with the **Task** tool (or Claude Code Agent tool):
 
-- Pass the agent's **directive** from the reference table as the persona/system prompt
-- Pass the agent's **full instructions** section from the reference file as additional context
-- Use the recommended **model** from the reference table
+- Pass that role's **directive** and **full instructions**
+- Use `model: "sonnet"` (works in Claude Code and Cursor; do not require opus)
+- Wait until it returns. Then spawn the next role with the returned paths/PR number
 
-Then send the task to the **architect** agent:
+**Order:**
+
+1. **Architect** — design artifacts under `.agents/planning/{project_name}/` (do not commit `.agents/`).
+2. **Implementor** — implement, push, `gh pr create`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
+3. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`.
+4. **Security reviewer** — only if the reviewer (or you) flags security-relevant files. Same comment-only rule.
+
+If a sub-agent fails, retry once, then report to the user.
+
+Architect prompt skeleton:
 
 ```
 TASK: {jira_key + task_description, combined}
@@ -137,25 +154,21 @@ PROJECT_CONTEXT:
   - Language/Framework: {detected hints}
 REVIEW_CYCLES: {review_cycles}
 
-Analyze this task, design a solution using PDD (autonomous mode — make all decisions yourself),
-produce an implementation plan, and hand off to the implementor. Document all design decisions
-for the PR description.
+Design using PDD in autonomous mode (answer your own clarifying questions).
+Write design, plan, and PR description under .agents/planning/. Return those paths.
+Do not spawn other agents. The lead session will run the implementor next.
 ```
 
-### Step 6: Monitor
+### Step 6: Complete
 
-Inform the user:
-- The dev-team is working autonomously
-- The architect is analyzing requirements and designing the solution
-- They can check progress with `claude agents` in another terminal
-- They will be notified when the team completes or needs input
+Tell the user progress in this chat as each role returns (there is no `claude agents` dashboard in Cursor).
 
-Wait for the architect to report completion. Relay the summary to the user:
+Relay:
 - PR URL
-- Status (approved / approved with reservations / cycles exhausted)
+- Status: **ready for human review** / **cycles exhausted with BLOCKING remaining**
 - Key design decisions
 - Remaining issues
-- Recommended next steps
+- Recommended next steps (including that a human must approve on GitHub)
 
 ---
 
@@ -166,47 +179,47 @@ Wait for the architect to report completion. Relay the summary to the user:
 | Tool | Purpose | How to get it |
 |------|---------|---------------|
 | `git` | Branch management, commits, diffs | Pre-installed on most systems |
-| `gh` (GitHub CLI) | PR creation, reviews, comments | `brew install gh` then `gh auth login` |
+| `gh` (GitHub CLI) | PR creation and comments | `brew install gh` then `gh auth login` |
 
-### Required MCP servers
+GitHub **MCP is optional** when `gh` works. Prefer `gh` for PRs and comments.
+
+### Optional MCP servers
 
 | MCP Server | Purpose | When needed |
 |------------|---------|-------------|
-| **GitHub** | PR creation, review comments, repo operations | Always — core to the review workflow |
-| **Atlassian (Jira)** | Fetch ticket details for task context | When input includes a JIRA ticket key |
+| **GitHub** | Alternate to `gh` for PR operations | If `gh` is unavailable |
+| **Atlassian (Jira)** | Fetch ticket details | When input includes a JIRA ticket key |
 
-### Code review skills
+### Code review skills (optional)
 
-The reviewer and security-reviewer agents use code review skills. These are **not** built-in — they must be installed in the user's environment. The skill name may vary by agent:
+These are **not** built-in. If missing, review via `git diff`:
 
 | Capability | Claude Code | Cursor | Fallback |
 |------------|-------------|--------|----------|
 | Code review | `/code-review` | `/code-review` | Manual review via `git diff` |
 | Security review | `/security-review` | `/review-security` | Manual review via `git diff` |
 
-If the review skill is not found, the agent should fall back to performing a manual review using `git diff` output and its own analysis.
-
 ### Bundled methodologies (no install needed)
 
-The following are embedded in `references/` and installed automatically with this skill:
+- **PDD** (`references/pdd.md`)
+- **Code Assist** (`references/code_assist.md`) — with tpm-dev-team push/TDD overrides
+- **Code Task Generator** (`references/code_task_generator.md`)
 
-- **PDD** (`references/pdd.md`) — Prompt-Driven Development for the design phase
-- **Code Assist** (`references/code_assist.md`) — TDD implementation workflow
-- **Code Task Generator** (`references/code_task_generator.md`) — Breaks plans into code tasks
+License: `references/third_party_notices.md`
 
 ---
 
 ## Error handling
 
-- If any agent encounters an unrecoverable error, it messages the architect and the lead session
-- If the implementor cannot create a PR, it messages the architect
-- If review cycles are exhausted with blocking issues, the reviewer notifies the architect who notifies the lead
-- This is autonomous but not infallible — human review of the final PR is always recommended
+- Sub-agent failure: retry once, then stop and tell the user
+- Cannot create a PR: stop; do not pretend review happened
+- Cycles exhausted with BLOCKING remaining: comment on the PR and report to the user
+- Human review of the final PR is always required
 
 ---
 
 ## Related skills
 
-- **`tpm-critique`** — Review dev-team output through expert personas; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
+- **`tpm-critique`** — Review tpm-dev-team output through expert personas; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
 - **`tpm-debate`** — Multi-round deliberation on design decisions before spawning the team; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-status-report`** — Include dev-team PR status in program updates; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-status-report`** — Include tpm-dev-team PR status in program updates; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)

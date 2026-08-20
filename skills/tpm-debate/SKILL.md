@@ -4,7 +4,7 @@ description: >-
   Multi-round TPM persona debate, parallel per round, then synthesis.
   Triggers: tpm debate, agent debate, multi-modal debate, spawn a chat room,
   /tpm-debate. Sequential fallback included for non-parallel environments.
-version: 1.0.0
+version: 1.0.1
 updated: 2026-05-11
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
@@ -91,3 +91,4 @@ Human-oriented copy-paste prompts and wiki context:
 - **`tpm-raid-log`** — promote splits to Decisions or Risks; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - **`tpm-status-report`** — stress-test exec narrative after debate; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-program-plan`** — apply debate output to milestones, dependencies, or scope trades; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-dev-team`** — after debate, hand a decided design to the virtual implementation pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)

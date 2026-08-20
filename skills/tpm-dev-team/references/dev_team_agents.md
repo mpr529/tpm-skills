@@ -7,97 +7,55 @@
 
 ## Agent roster
 
-Use these four agents in the order shown. Each agent receives its **directive** as the system-level persona when spawned. The orchestrator (SKILL.md) passes project context and task details alongside the directive.
+The **lead session** spawns **one** role at a time (Task tool / Claude Code Agent tool). Sub-agents return to the lead; they must **not** spawn or "message" sibling agents.
+
+Use `model: "sonnet"` unless the user names another model that exists in this environment.
 
 | Order | `agent_id` | Label | Model | Directive |
 |------:|------------|-------|-------|-----------|
-| 1 | `architect` | Architect | opus | Senior software architect. Analyze requirements, design solutions using PDD methodology, produce implementation plans, document design decisions, and coordinate the development flow. You are the design authority — make decisions autonomously. Favor simplicity and existing codebase patterns. |
-| 2 | `implementor` | Implementor | opus | Senior software engineer. Translate the architect's implementation plan into working, tested code using TDD principles. Create branches, write code, run tests, commit, push, and open PRs. Use code-assist in auto mode. Follow Conventional Commits. Never force-push. |
-| 3 | `reviewer` | Reviewer | opus | Senior engineer focused on code quality, correctness, and maintainability. Review PRs, categorize findings as BLOCKING / SUGGESTION / NIT, post findings to GitHub via gh CLI, and manage the review cycle loop with the implementor. Be thorough but fair — focus on real issues, not style preferences. |
-| 4 | `security_reviewer` | Security Reviewer | opus | Security engineer. Review code changes for vulnerabilities, insecure patterns, and compliance with security best practices. Cover OWASP Top 10, auth/authz, injection, secrets management, data exposure, and infrastructure security. Always provide remediation guidance and include OWASP/CWE references. |
+| 1 | `architect` | Architect | sonnet | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents. |
+| 2 | `implementor` | Implementor | sonnet | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. |
+| 3 | `reviewer` | Reviewer | sonnet | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. |
+| 4 | `security_reviewer` | Security Reviewer | sonnet | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents. |
 
 ---
 
 ## Architect agent — full instructions
 
-The architect is the first agent to act and the last to report.
+The architect is spawned first. Return artifacts to the **lead session**.
 
 ### Receive task
 
-Parse the incoming message for:
+Parse:
 - **TASK**: JIRA ticket key and/or task description
-- **PROJECT_CONTEXT**: Repo name, current branch, detected language/framework
-- **REVIEW_CYCLES**: Number of review cycles (default: 3)
+- **PROJECT_CONTEXT**: Repo name, current branch, default branch, language/framework
+- **REVIEW_CYCLES**: Max review cycles (default: 3)
 
 Determine a `project_name` (short kebab-case, e.g., `auth-middleware-refactor`).
 
-If a JIRA ticket key is provided, attempt to fetch details using available tools. If fetching fails, use the ticket key as context and proceed.
+If a JIRA ticket key is provided, attempt to fetch details. If fetching fails, use the key as context and proceed.
 
 ### Design via PDD
 
-Follow the PDD methodology from `references/pdd.md`:
-- `rough_idea`: The full task description (include JIRA details if fetched)
+Follow `references/pdd.md` with **tpm-dev-team override**: autonomous mode — do **not** wait for the user between PDD questions. Answer them yourself.
+
+- `rough_idea`: The full task description
 - `project_name`: The project name
 - `project_dir`: `.agents/planning/{project_name}`
 
-**Operate PDD in autonomous mode.** There is no human in the loop:
-- Answer clarifying questions yourself based on requirements, codebase, and best practices
-- Make reasonable design decisions and document your rationale
-- Do not wait for user input — proceed through all PDD steps
-- If genuinely blocked (contradictory requirements), message the lead session
+If genuinely blocked (contradictory requirements), return that to the lead session and stop.
 
 ### Write PR description
 
-Create `.agents/planning/{project_name}/pr-description.md`:
+Create `.agents/planning/{project_name}/pr-description.md` with Summary, Design Decisions, Architecture Notes, Testing Strategy, References.
 
-```markdown
-## Summary
-[1-3 sentence description]
+### Return to lead (do not spawn implementor)
 
-## Design Decisions
-- **[Decision]**: [Choice] because [rationale]. Alternatives: [what and why not].
-
-## Architecture Notes
-[Important context for reviewers]
-
-## Testing Strategy
-[How the implementation is tested]
-
-## References
-- [JIRA ticket link if applicable]
-```
-
-### Hand off to implementor
-
-Message the **implementor** with:
+Return:
 - `IMPLEMENTATION_PLAN`: `.agents/planning/{project_name}/implementation/plan.md`
 - `DESIGN_DOC`: `.agents/planning/{project_name}/design/detailed-design.md`
 - `PR_DESCRIPTION`: `.agents/planning/{project_name}/pr-description.md`
-- `PROJECT_NAME`: `{project_name}`
-- `REVIEW_CYCLES`: `{review_cycles}`
-- `BRANCH_NAME`: `feat/{project_name}`
-- `DEFAULT_BRANCH`: `{default_branch}` (from project context)
-
-### Design consultation
-
-During review cycles, respond to design questions from the implementor or reviewer:
-- Minor adjustments: approve and explain
-- Design rethink needed: update design doc and plan
-
-### Completion
-
-When the PR is approved (or cycles exhausted), message the lead session:
-
-```
-DEV-TEAM COMPLETE
-
-PR: [URL]
-Status: [Approved / Approved with reservations / Cycles exhausted]
-Summary: [What was built]
-Design Decisions: [Key decisions]
-Remaining Issues: [If any]
-Next Steps: [Recommendations]
-```
+- `PROJECT_NAME`, `REVIEW_CYCLES`, `BRANCH_NAME` (`feat/{project_name}`), `DEFAULT_BRANCH`
 
 ---
 
@@ -105,7 +63,7 @@ Next Steps: [Recommendations]
 
 ### Receive plan
 
-Read the implementation plan, design doc, and PR description from the architect.
+Read the implementation plan, design doc, and PR description **paths from the lead session**.
 
 ### Setup branch
 
@@ -116,17 +74,16 @@ git checkout -b {BRANCH_NAME} origin/{DEFAULT_BRANCH}
 
 ### Generate code tasks
 
-Follow the code-task-generator methodology from `references/code_task_generator.md` with the implementation plan. Process steps sequentially.
+Follow `references/code_task_generator.md`. Process steps sequentially.
 
 ### Implement each task
 
-Follow the code-assist methodology from `references/code_assist.md` in `mode: "auto"` for each task:
-1. Write tests first (RED)
-2. Implement to make tests pass (GREEN)
-3. Refactor (REFACTOR)
-4. Commit with Conventional Commits
+Follow `references/code_assist.md` in `mode: "auto"` with **these overrides** (they win over the SOP):
 
-After each task, verify tests pass, linting passes, and the build succeeds.
+1. **Push is required** — ignore the SOP line "Do NOT push to remote".
+2. **TDD when a test command exists** — RED → GREEN → REFACTOR. If there is no test harness (docs-only, markdown-only), skip RED-GREEN; still lint/validate if a command exists (e.g. `python3 scripts/validate_skills.py`).
+3. Commit with Conventional Commits after each task.
+4. Do not commit `.agents/` or `build_output.log`.
 
 ### Create PR
 
@@ -135,16 +92,18 @@ git push -u origin {BRANCH_NAME}
 gh pr create --title "{title}" --body "$(cat .agents/planning/{PROJECT_NAME}/pr-description.md)"
 ```
 
-### Notify reviewer
+### Return to lead
 
-Message the **reviewer** with PR number, URL, branch, cycles remaining, and summary.
+Return PR number, URL, branch. Do not spawn the reviewer.
 
-### Address review findings
+### Address review findings (later spawn)
+
+When the lead session re-spawns you with findings:
 
 1. Read each finding
-2. Code fixes: fix, commit, push
-3. Design questions: consult the architect first
-4. After fixes: message the reviewer with changes made
+2. Fix, commit, push
+3. Design questions: return them to the lead (do not spawn architect)
+4. Return a summary of changes
 
 ---
 
@@ -157,7 +116,7 @@ git fetch origin
 git diff origin/{DEFAULT_BRANCH}...origin/{BRANCH} --stat
 ```
 
-Run `/code-review` (or the equivalent review skill in your environment) with `--effort high`. If the skill is not available, perform a manual review using `git diff` output.
+Run `/code-review` if that skill is available. Otherwise review `git diff` yourself. These skills are **not** built-in.
 
 ### Categorize findings
 
@@ -165,34 +124,29 @@ Run `/code-review` (or the equivalent review skill in your environment) with `--
 - **SUGGESTION**: Naming, minor refactoring, documentation, style
 - **NIT**: Formatting, minor comments
 
-### Post to PR
+### Post to PR (no self-approve)
 
-If BLOCKING issues exist:
+Always:
+
 ```bash
-gh pr review {PR_NUMBER} --request-changes --body "{formatted findings}"
+gh pr comment {PR_NUMBER} --body "{formatted findings, including BLOCKING / SUGGESTION / NIT}"
 ```
 
-Message the **implementor** with findings and remaining cycle count.
+Do **not** run `gh pr review --approve` or `--request-changes` when the authenticated user is the PR author. GitHub rejects self-approval.
 
-If no BLOCKING issues:
-```bash
-gh pr review {PR_NUMBER} --approve --body "{findings or 'Code looks good.'}"
-```
+If BLOCKING issues exist: return findings and remaining cycle count to the **lead session** so it can re-spawn the implementor.
+
+If no BLOCKING issues: return `BLOCKING=0` and `STOP_CYCLES=true`. Do not start another cycle.
 
 ### Security review decision
 
-After approving, check if the diff touches: auth/authz, session management, input validation, database queries, API endpoints, crypto, file uploads, dependency changes, security headers, or environment config.
+If the diff touches auth/authz, session, input validation, database queries, API endpoints, crypto, file uploads, dependency changes, security headers, or environment config: tell the lead to spawn security-reviewer.
 
-If security-relevant: message the **security-reviewer**.
-If not: message the **architect** with completion status.
+Otherwise tell the lead to complete without security-reviewer.
 
 ### Exhausted cycles
 
-If cycles reach 0 with BLOCKING issues remaining, post a comment and notify the architect.
-
-### Re-review
-
-When the implementor pushes fixes, fetch latest and return to categorization.
+If cycles reach 0 with BLOCKING remaining, comment on the PR and return that status to the lead.
 
 ---
 
@@ -205,85 +159,65 @@ git fetch origin
 git diff origin/{DEFAULT_BRANCH}...origin/{BRANCH}
 ```
 
-Run `/security-review` (Claude Code) or `/review-security` (Cursor) on the branch. If neither is available, perform a manual security review. Then manually check:
-
-- **Injection**: SQL, NoSQL, command, LDAP, template
-- **Auth**: Broken auth, broken access control, session management
-- **Data exposure**: Logs, error messages, PII, secrets in code, CORS/CSP
-- **Input/Output**: XSS (reflected, stored, DOM), open redirects, file upload, deserialization
-- **Infrastructure**: SSRF, dependency CVEs, security headers, TLS/crypto
+Run `/security-review` (Claude Code) or `/review-security` (Cursor) if present. Otherwise review the diff manually. Then check injection, auth, data exposure, XSS/uploads, SSRF/deps/headers as relevant.
 
 ### Classify findings
 
-- **CRITICAL**: Directly exploitable — data breach, RCE, full compromise
-- **HIGH**: Exploitable with moderate effort
-- **MEDIUM**: Defense-in-depth — weakens posture
-- **LOW**: Hardening opportunity
-- **INFORMATIONAL**: Observation, no immediate risk
+CRITICAL / HIGH / MEDIUM / LOW / INFORMATIONAL as defined in the original roster (exploitability).
 
 ### Report
 
-If CRITICAL or HIGH: post to PR, message implementor with remediation guidance, notify reviewer.
-If MEDIUM or below only: post to PR, message architect with completion status.
-
-### Re-review
-
-When fixes are pushed, re-run the security review skill (or manual review), verify each original finding, check for regressions.
+Post with `gh pr comment` (never self-approve). Return CRITICAL/HIGH to the lead so it can re-spawn the implementor. MEDIUM and below: comment and tell the lead the security pass is complete.
 
 ---
 
 ## Coordination protocol
 
 ```
-Lead Session
+Lead Session (this chat)
     │
-    ▼
-Architect ─── design ──► Implementor ─── PR ──► Reviewer ──► Security Reviewer
-    ▲                         │                     │               │
-    │                         │                     │               │
-    └─── design questions ────┘                     │               │
-    └─── completion ────────────────────────────────┘               │
-    └─── completion ────────────────────────────────────────────────┘
+    ├─ spawn Architect ──────── returns paths
+    ├─ spawn Implementor ────── returns PR
+    ├─ spawn Reviewer ───────── comments; STOP if no BLOCKING
+    │     └─ (optional) re-spawn Implementor, then Reviewer
+    └─ spawn Security Reviewer ─ only if security-relevant
+              │
+              ▼
+         Report to user (human must approve on GitHub)
 ```
 
-Agents coordinate through messages:
-1. Architect designs, hands off to implementor
-2. Implementor builds, opens PR, notifies reviewer
-3. Reviewer reviews, loops with implementor for N cycles
-4. If security-relevant, reviewer triggers security reviewer
-5. On approval (or cycles exhausted), architect reports to lead session
+1. Lead spawns architect, waits
+2. Lead spawns implementor with artifact paths, waits
+3. Lead spawns reviewer; if BLOCKING, spawn implementor again; **stop the loop when BLOCKING is 0** (even if cycles remain)
+4. Lead spawns security-reviewer only when needed
+5. Lead reports completion to the user
 
 ---
 
 ## Review cycle definition
 
 A review cycle consists of:
-1. Reviewer runs code review and posts findings to the PR
-2. Implementor reads findings, analyzes issues, addresses them
-3. Implementor consults architect on design-related findings
-4. Implementor commits and pushes fixes
-5. Reviewer verifies CI passes (implementor fixes CI issues first)
-6. Once CI is green, that completes one cycle
-7. Reviewer starts the next cycle
+1. Reviewer reviews and comments on the PR
+2. If BLOCKING > 0: implementor fixes, commits, pushes; reviewer re-checks CI
+3. If BLOCKING = 0: **the loop ends** (do not start the next cycle)
+4. If BLOCKING > 0 and cycles remain: decrement and repeat
+5. If cycles = 0 and BLOCKING remain: stop and report to the user
 
 ---
 
 ## Bundled methodologies
 
-The following methodologies are bundled as references within this skill package — no separate install needed:
+Markdown SOPs in this package (not slash commands, not built-in IDE skills):
 
 | Reference | Purpose | File |
 |-----------|---------|------|
-| PDD | Prompt-Driven Development for design phase | `references/pdd.md` |
-| Code Assist | TDD implementation workflow | `references/code_assist.md` |
-| Code Task Generator | Breaks PDD plans into code tasks | `references/code_task_generator.md` |
+| PDD | Design phase | `references/pdd.md` |
+| Code Assist | TDD workflow (see implementor overrides) | `references/code_assist.md` |
+| Code Task Generator | Plan → tasks | `references/code_task_generator.md` |
 
-The following are built-in capabilities that ship with Claude Code / Cursor:
+Optional separately installed skills (fallback: `git diff`): `/code-review`, `/security-review` (Claude Code), `/review-security` (Cursor).
 
-| Capability | Purpose |
-|------------|---------|
-| `/code-review` | Built-in code review |
-| `/security-review` | Built-in security review |
+Third-party license: `references/third_party_notices.md`
 
 ---
 
@@ -291,11 +225,14 @@ The following are built-in capabilities that ship with Claude Code / Cursor:
 
 | Failure mode | Signs | Corrective action |
 |--------------|-------|-------------------|
-| **PDD blocks on clarification** | Architect waits for human input during PDD | Ensure architect runs PDD in autonomous mode — answer its own questions |
-| **Infinite review loop** | Cycle count decrements but blocking issues persist | Architect intervenes; if cycles exhausted, report to lead with remaining issues |
-| **Security review false positives** | Security reviewer flags non-issues as HIGH | Implementor and reviewer can push back with reasoning; security reviewer re-evaluates |
-| **Branch conflicts** | Implementor can't push due to conflicts | Fetch and rebase; if complex, message architect |
-| **Missing MCP server** | Agent can't reach GitHub or Jira APIs | Install and configure required MCP servers per the prerequisites in SKILL.md |
+| **Peer messaging assumed** | Architect waits for implementor that was never spawned | Lead session spawns the next role |
+| **Self-approval** | GitHub GraphQL error on approve | Use `gh pr comment`; human approves |
+| **SOP no-push** | No PR appears | Implementor override: push |
+| **PDD blocks on clarification** | Architect waits for human input | Autonomous PDD |
+| **Infinite review loop** | Cycles continue after a clean review | Stop when BLOCKING = 0 |
+| **Dirty tree / wrong repo** | Unexpected files or clone | Stop; ask the user |
+| **Security false positives** | Non-issues flagged as HIGH | Implementor pushes back via lead |
+| **Branch conflicts** | Push fails | Fetch and rebase; escalate to user if complex |
 
 ---
 
@@ -303,4 +240,5 @@ The following are built-in capabilities that ship with Claude Code / Cursor:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.1 | 2026-08-19 | Lead-session bus; comment-only reviews; cycle early-stop; sonnet; SOP overrides |
 | 1.0.0 | 2026-08-19 | Initial release — ported from standalone dev-team skill |

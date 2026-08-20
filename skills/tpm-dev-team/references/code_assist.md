@@ -3,6 +3,12 @@
 > Bundled dependency for `tpm-dev-team`. This is the complete code-assist methodology
 > used by the implementor agent during the coding phase.
 > Source: [strands-agents/agent-sop](https://github.com/strands-agents/agent-sop) (code-assist.sop.md)
+> License: Apache 2.0 — see `references/third_party_notices.md`.
+>
+> **tpm-dev-team modifications (these override the SOP below):**
+> 1. **Do push** to origin and open a PR (`git push -u`, `gh pr create`).
+> 2. Skip RED-GREEN-REFACTOR when the repo has no test command (docs-only is OK).
+> 3. Do not commit `.agents/` scratch files.
 
 ---
 
@@ -85,7 +91,7 @@ Guides the implementation of code tasks using test-driven development principles
 - Follow Conventional Commits specification
 - Use `git status`, `git add`, `git commit`
 - Document commit hash in progress.md
-- Do NOT push to remote
+- Do NOT push to remote *(tpm-dev-team override: the implementor **must** push and open a PR)*
 
 ## Build Output Management
 

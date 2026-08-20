@@ -3,6 +3,11 @@
 > Bundled dependency for `tpm-dev-team`. This is the complete PDD methodology
 > used by the architect agent during the design phase.
 > Source: [strands-agents/agent-sop](https://github.com/strands-agents/agent-sop) (pdd.sop.md)
+> License: Apache 2.0 — see `references/third_party_notices.md`.
+>
+> **tpm-dev-team modification:** run in **autonomous mode**. Do not wait for
+> the user between clarifying questions. Answer them yourself from the task,
+> codebase, and documented rationale. The lead session is the only human loop.
 
 ---
 

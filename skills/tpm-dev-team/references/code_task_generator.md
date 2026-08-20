@@ -3,6 +3,7 @@
 > Bundled dependency for `tpm-dev-team`. This is the complete code-task-generator methodology
 > used by the implementor agent to break PDD plans into executable code tasks.
 > Source: [strands-agents/agent-sop](https://github.com/strands-agents/agent-sop) (code-task-generator.sop.md)
+> License: Apache 2.0 — see `references/third_party_notices.md`.
 
 ---
 
