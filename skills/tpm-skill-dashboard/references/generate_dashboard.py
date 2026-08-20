@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""
-Generate the TPM Skill Dashboard HTML page.
+"""Generate the TPM Skill Dashboard HTML page.
 
-Usage: python3 generate_dashboard.py <skills_dir> <env_name>
+Usage:
+  python3 generate_dashboard.py
+  python3 generate_dashboard.py --cursor ~/.cursor/skills --claude ~/.claude/skills
 
-  skills_dir  Path to the skills directory (e.g. ~/.claude/skills or ~/.cursor/skills)
-  env_name    Environment label shown in the header ("Claude Code" or "Cursor")
-
-Outputs the path to the generated HTML file on stdout.
-
-Shared Workiva TPM HTML styling lives in tpm_html_theme.css (same directory).
-Dashboard-specific CSS (cards, modals, search) is appended by load_tpm_html_styles().
-The Jira program hierarchy skill ships a copy of tpm_html_theme.css for consistent exports.
+Discovers managed TPM skill packages (tpm-*, tpmo-*, workiva-*, plus anything
+listed in .tpm-skills-manifest.json) from both host directories, checks the
+install manifest against GitHub, and writes a self-contained HTML file to /tmp/.
+Prints the output path to stdout.
 """
 
+from __future__ import annotations
+
+import argparse
 import json
 import os
 import re
@@ -43,16 +43,39 @@ Steps:
 5. Show me what skills are available with a brief description
    and an example prompt I can try for each"""
 
+SKIP_DIRS = {"ci-review"}
+MANAGED_PREFIXES = ("tpm-", "tpmo-", "workiva-")
+ICON_PALETTE = (
+    ("#0c1a12", "#66cc66"),
+    ("#0b1220", "#7cbeff"),
+    ("#1a1208", "#fbad17"),
+    ("#1a1020", "#d5b1eb"),
+    ("#1a0f0c", "#ff9966"),
+    ("#0c1919", "#5eead4"),
+)
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
+HERE = Path(__file__).resolve().parent
+GITHUB_BLOB_BASE = "https://github.com/Workiva/tpm-skills/blob/master/skills"
+FENCE_PREFIX = "\ufffcTPMFENCE:"
+TEMPLATE_TOKEN_RE = re.compile(
+    r"\{\{(CSS|SKILLS_DATA|INSTALL_PROMPT|VERSION_STATUS)\}\}"
+)
+
+
 def to_display_name(dirname: str) -> str:
-    uppers = {"tpm", "raid", "ai", "mcp", "csv", "rag"}
+    uppers = {"tpm", "tpmo", "raid", "ai", "mcp", "csv", "rag", "jql"}
     return " ".join(
         p.upper() if p.lower() in uppers else p.capitalize()
         for p in dirname.split("-")
     )
+
+
+def mono_glyph(dirname: str) -> str:
+    parts = [p for p in dirname.split("-") if p.lower() not in {"tpm", "tpmo", "workiva"}]
+    if not parts:
+        parts = dirname.split("-")
+    letters = "".join(p[0] for p in parts if p).upper()
+    return (letters[:2] if letters else dirname[:2].upper()) or "SK"
 
 
 def parse_frontmatter(text: str) -> dict:
@@ -60,36 +83,26 @@ def parse_frontmatter(text: str) -> dict:
     if not m:
         return {}
     fm = m.group(1)
-    result = {}
+    result: dict = {"_body": text[m.end() :]}
     for key in ("name", "description", "version"):
-        multi = re.search(
-            rf"^{key}:\s*>-\s*\n((?:\s+.+\n?)+)", fm, re.MULTILINE
-        )
+        multi = re.search(rf"^{key}:\s*>-\s*\n((?:\s+.+\n?)+)", fm, re.MULTILINE)
         if multi:
             result[key] = re.sub(r"\s+", " ", multi.group(1)).strip()
             continue
         single = re.search(rf"^{key}:\s*(.+)", fm, re.MULTILINE)
         if single:
             result[key] = single.group(1).strip().strip("\"'")
-    result["_body"] = text[m.end() :]
+    tags = []
+    bracket = re.search(r"^tags:\s*\[([^\]]*)\]", fm, re.MULTILINE)
+    if bracket:
+        tags = [t.strip().strip("\"'") for t in bracket.group(1).split(",") if t.strip()]
+    else:
+        block = re.search(r"^tags:\s*\n((?:\s+-\s+.+\n?)+)", fm, re.MULTILINE)
+        if block:
+            tags = re.findall(r"-\s+(.+)", block.group(1))
+            tags = [t.strip().strip("\"'") for t in tags]
+    result["tags"] = tags
     return result
-
-
-def extract_role_statement(body: str) -> str:
-    lines = body.split("\n")
-    found_h1 = False
-    para_lines = []
-    for line in lines:
-        if not found_h1:
-            if re.match(r"^#\s+", line):
-                found_h1 = True
-            continue
-        if not para_lines and line.strip() == "":
-            continue
-        if line.strip() == "" or line.startswith("---"):
-            break
-        para_lines.append(line)
-    return " ".join(para_lines).strip()
 
 
 def extract_triggers(desc: str) -> list:
@@ -98,558 +111,695 @@ def extract_triggers(desc: str) -> list:
         return triggers
     m = re.search(r"Triggers?(?:\s+on|:)\s+(.+?)(?:\.|$)", desc)
     if m:
-        raw = m.group(1)
-        return [t.strip() for t in raw.split(",") if t.strip()]
-    m = re.search(r"Use when (?:the user asks (?:for |about |to )?)?(.+?)(?:\.|$)", desc, re.IGNORECASE)
-    if m:
-        raw = m.group(1)
-        parts = re.split(r",\s*(?:or\s+)?", raw)
-        cleaned = []
-        for p in parts:
-            p = p.strip().rstrip(".")
-            p = re.sub(r"^(?:a |an |to )", "", p, flags=re.IGNORECASE)
-            if p:
-                cleaned.append(p)
-        return cleaned
+        return [t.strip() for t in m.group(1).split(",") if t.strip()]
     return []
 
 
 def extract_triggers_from_body(body: str) -> list:
-    """Fall back to scanning the SKILL.md body for **Trigger:** lines."""
     triggers = []
     for line in body.splitlines():
         m = re.match(r"\*\*Trigger:\*\*\s*(.+)", line)
         if m:
-            phrase = m.group(1).strip().rstrip(".")
-            phrase = re.sub(r"^User provides?\s+", "", phrase, flags=re.IGNORECASE)
+            phrase = re.sub(r"^User provides?\s+", "", m.group(1).strip().rstrip("."), flags=re.IGNORECASE)
             if phrase:
                 triggers.append(phrase)
     return triggers
 
 
 def generate_summary(raw_desc: str) -> str:
-    """Build a clean summary from the frontmatter description."""
     s = raw_desc
-    # Cut at trigger/usage markers
     for marker in ("Triggers on ", "Triggers:", "Trigger:", "Use when ", "Run this once "):
         idx = s.find(marker)
         if idx > 10:
             s = s[:idx].rstrip(" .,;-").rstrip() + "."
             break
-    # Cut at first quoted trigger phrase
     m = re.search(r'[.,]\s*"', s)
     if m and m.start() > 20:
         s = s[: m.start()].rstrip(" .,;-").rstrip() + "."
-    # Take first sentence
     m2 = re.match(r"(.+?\.)\s", s)
     if m2 and len(m2.group(1)) >= 15:
         s = m2.group(1)
-    # Strip markdown bold
-    s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
-    return s
+    return re.sub(r"\*\*(.+?)\*\*", r"\1", s)
 
 
-# ---------------------------------------------------------------------------
-# Version check
-# ---------------------------------------------------------------------------
-def check_version(skills_dir: str) -> tuple:
-    manifest_path = os.path.join(skills_dir, ".tpm-skills-manifest.json")
+def html_escape(text: str) -> str:
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def html_unescape_min(text: str) -> str:
+    return (
+        text.replace("&quot;", '"')
+        .replace("&gt;", ">")
+        .replace("&lt;", "<")
+        .replace("&amp;", "&")
+    )
+
+
+def safe_href(url: str, skill_name: str) -> str | None:
+    """Allow http(s)/mailto, in-page fragments, and repo-relative paths. Drop other schemes."""
+    url = url.strip()
+    if not url:
+        return None
+    lowered = url.lower()
+    if lowered.startswith(("javascript:", "data:", "vbscript:", "file:")):
+        return None
+    if url.startswith("//"):
+        return None
+    if lowered.startswith(("http://", "https://", "mailto:")):
+        return url
+    if url.startswith("#"):
+        return url
+    scheme = url.split("/", 1)[0]
+    if ":" in scheme:
+        return None
+    path = url.split("#", 1)[0]
+    if "\\" in path:
+        return None
+    parts: list[str] = []
+    for part in path.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            return None
+        parts.append(part)
+    rel = "/".join(parts)
+    if not rel or not skill_name:
+        return None
+    return f"{GITHUB_BLOB_BASE}/{skill_name}/{rel}"
+
+
+def inline_md(text: str, skill_name: str = "") -> str:
+    text = html_escape(text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+
+    def link_sub(match: re.Match) -> str:
+        label, href_esc = match.group(1), match.group(2)
+        href = safe_href(html_unescape_min(href_esc), skill_name)
+        if not href:
+            return label
+        return f'<a href="{html_escape(href)}" rel="noopener noreferrer">{label}</a>'
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link_sub, text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<!\*)\*(.+?)\*(?!\*)", r"<em>\1</em>", text)
+    return text
+
+
+def _is_table_row(line: str) -> bool:
+    s = line.strip()
+    return s.startswith("|") and s.count("|") >= 2
+
+
+def _is_table_sep(line: str) -> bool:
+    s = line.strip().replace(" ", "").replace("|", "")
+    return bool(s) and set(s) <= {"-", ":"}
+
+
+def markdown_to_html(md: str, skill_name: str = "") -> str:
+    """Render common SKILL.md constructs to HTML (stdlib only)."""
+    md = md.replace("\r\n", "\n").strip()
+    fences: list[str] = []
+
+    def stash_fence(match: re.Match) -> str:
+        lang = html_escape(match.group(1) or "")
+        code = html_escape(match.group(2).rstrip("\n"))
+        fences.append(
+            f'<pre class="md-code"><code data-lang="{lang}">{code}</code></pre>'
+        )
+        return f"\n{FENCE_PREFIX}{len(fences) - 1}\ufffc\n"
+
+    md = re.sub(r"```(\w*)\n(.*?)```", stash_fence, md, flags=re.DOTALL)
+
+    def md_inline(value: str) -> str:
+        return inline_md(value, skill_name)
+
+    lines = md.split("\n")
+    out: list[str] = []
+    i = 0
+    skipped_title = False
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if line.startswith(FENCE_PREFIX):
+            idx = int(line.strip()[len(FENCE_PREFIX) :].rstrip("\ufffc"))
+            out.append(fences[idx])
+            i += 1
+            continue
+        if line.strip() in ("---", "***"):
+            out.append("<hr>")
+            i += 1
+            continue
+        heading = re.match(r"^(#{1,4})\s+(.+)$", line)
+        if heading:
+            if not skipped_title and heading.group(1) == "#":
+                skipped_title = True
+                i += 1
+                continue
+            level = min(max(len(heading.group(1)), 2), 4)
+            tag = f"h{level}"
+            out.append(f"<{tag}>{md_inline(heading.group(2).strip())}</{tag}>")
+            i += 1
+            continue
+        if line.lstrip().startswith(">"):
+            quotes = []
+            while i < len(lines) and lines[i].lstrip().startswith(">"):
+                quotes.append(re.sub(r"^>\s?", "", lines[i]))
+                i += 1
+            out.append(f"<blockquote>{md_inline(' '.join(quotes))}</blockquote>")
+            continue
+        if _is_table_row(line):
+            rows = []
+            while i < len(lines) and _is_table_row(lines[i]):
+                if not _is_table_sep(lines[i]):
+                    cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                    rows.append(cells)
+                i += 1
+            if rows:
+                head, *body = rows
+                thead = "<tr>" + "".join(f"<th>{md_inline(c)}</th>" for c in head) + "</tr>"
+                tbody = "".join(
+                    "<tr>" + "".join(f"<td>{md_inline(c)}</td>" for c in row) + "</tr>"
+                    for row in body
+                )
+                out.append(
+                    f'<div class="md-table"><table><thead>{thead}</thead><tbody>{tbody}</tbody></table></div>'
+                )
+            continue
+        if re.match(r"^(\s*)([-*]|\d+\.)\s+(.+)$", line):
+            ordered = bool(re.match(r"^\s*\d+\.", line))
+            tag = "ol" if ordered else "ul"
+            items = []
+            while i < len(lines):
+                m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.+)$", lines[i])
+                if not m:
+                    break
+                items.append(f"<li>{md_inline(m.group(3))}</li>")
+                i += 1
+            out.append(f"<{tag}>{''.join(items)}</{tag}>")
+            continue
+        para = [line]
+        i += 1
+        while (
+            i < len(lines)
+            and lines[i].strip()
+            and not re.match(r"^(#{1,4}\s|---|\s*[-*]\s|\s*\d+\.|\s*>|\|)", lines[i])
+            and not lines[i].startswith(FENCE_PREFIX)
+        ):
+            para.append(lines[i])
+            i += 1
+        out.append(f"<p>{md_inline(' '.join(para))}</p>")
+    return "\n".join(out)
+
+
+def file_kind(relative_path: str) -> str:
+    name = relative_path.replace("\\", "/")
+    if name == "SKILL.md":
+        return "Instructions"
+    if name == "process-reference.md":
+        return "Process guide"
+    if name.startswith("references/"):
+        return "Reference"
+    if name.startswith("scripts/"):
+        return "Script"
+    return "File"
+
+
+def list_package_files(skill_dir: Path) -> list[dict]:
+    files = []
+    for path in sorted(skill_dir.rglob("*")):
+        if not path.is_file():
+            continue
+        if any(part.startswith(".") for part in path.relative_to(skill_dir).parts):
+            continue
+        rel = str(path.relative_to(skill_dir)).replace("\\", "/")
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = 0
+        files.append({"relativePath": rel, "sizeBytes": size, "kind": file_kind(rel)})
+    return files
+
+
+def read_manifest(skills_dir: Path) -> dict:
+    path = skills_dir / ".tpm-skills-manifest.json"
     try:
-        with open(manifest_path) as f:
-            manifest = json.load(f)
-        local_sha = manifest.get("source_commit", "")
-    except (FileNotFoundError, json.JSONDecodeError, KeyError):
-        return (
-            "unknown",
-            "Could not determine version status. Re-run the install prompt to write a manifest.",
-        )
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
 
-    if not local_sha:
-        return (
-            "unknown",
-            "Could not determine version status. Re-run the install prompt to write a manifest.",
-        )
 
-    remote_sha = ""
+def is_managed(dirname: str, manifest_names: set[str]) -> bool:
+    if dirname in SKIP_DIRS:
+        return False
+    if dirname in manifest_names:
+        return True
+    return dirname.startswith(MANAGED_PREFIXES)
+
+
+def remote_head_sha() -> str:
     try:
         out = subprocess.run(
-            ["timeout", "5", "git", "ls-remote", "https://github.com/Workiva/tpm-skills.git", "HEAD"],
-            capture_output=True, text=True, timeout=10,
+            ["git", "ls-remote", "https://github.com/Workiva/tpm-skills.git", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         if out.returncode == 0 and out.stdout.strip():
-            remote_sha = out.stdout.strip().split()[0]
+            return out.stdout.strip().split()[0]
     except Exception:
         pass
-
-    if not remote_sha:
-        try:
-            env = os.environ.copy()
-            env["GIT_SSH_COMMAND"] = "ssh -o ConnectTimeout=5"
-            out = subprocess.run(
-                ["git", "ls-remote", "git@github.com:Workiva/tpm-skills.git", "HEAD"],
-                capture_output=True, text=True, timeout=10, env=env,
-            )
-            if out.returncode == 0 and out.stdout.strip():
-                remote_sha = out.stdout.strip().split()[0]
-        except Exception:
-            pass
-
-    if not remote_sha:
-        return ("unknown", "Could not determine version status.")
-
-    if local_sha == remote_sha:
-        return ("up-to-date", "All skills are up to date.")
-    return ("update-available", "Updates available -- click to see how to update.")
-
-
-# ---------------------------------------------------------------------------
-# Skill discovery
-# ---------------------------------------------------------------------------
-def discover_skills(skills_dir: str) -> list:
-    skills = []
     try:
-        entries = sorted(os.listdir(skills_dir))
-    except FileNotFoundError:
-        return skills
+        env = os.environ.copy()
+        env["GIT_SSH_COMMAND"] = "ssh -o ConnectTimeout=5"
+        out = subprocess.run(
+            ["git", "ls-remote", "git@github.com:Workiva/tpm-skills.git", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+        )
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip().split()[0]
+    except Exception:
+        pass
+    return ""
 
-    for entry in entries:
-        if not entry.startswith("tpm-"):
+
+def check_version(host_dirs: list[tuple[str, Path]]) -> tuple[str, str]:
+    shas = []
+    for _host, path in host_dirs:
+        if not path.is_dir():
             continue
-        skill_md = os.path.join(skills_dir, entry, "SKILL.md")
-        if not os.path.isfile(skill_md):
+        sha = read_manifest(path).get("source_commit") or ""
+        if sha:
+            shas.append(sha)
+    if not shas:
+        return (
+            "unknown",
+            "Could not determine version status. Re-run the install prompt to write a manifest.",
+        )
+    remote = remote_head_sha()
+    if not remote:
+        return ("unknown", "Could not determine version status.")
+    if all(sha == remote for sha in shas):
+        return ("up-to-date", "All skills are up to date.")
+    return ("update-available", "Updates available — click to see how to update.")
+
+
+def discover_in_dir(host: str, skills_dir: Path, manifest_names: set[str]) -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    if not skills_dir.is_dir():
+        return found
+    try:
+        entries = sorted(skills_dir.iterdir())
+    except OSError:
+        return found
+    for entry in entries:
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        if not is_managed(entry.name, manifest_names):
+            continue
+        skill_md = entry / "SKILL.md"
+        if not skill_md.is_file():
             continue
         try:
-            with open(skill_md) as f:
-                content = f.read()
+            content = skill_md.read_text(encoding="utf-8")
         except OSError:
             continue
-
         fm = parse_frontmatter(content)
         if not fm:
             continue
-
         raw_desc = fm.get("description", "")
-        body = content.split("---", 2)[-1] if content.count("---") >= 2 else ""
+        body = fm.get("_body", "")
+        triggers = extract_triggers(raw_desc) or extract_triggers_from_body(body)
+        files = list_package_files(entry)
+        found[entry.name] = {
+            "name": entry.name,
+            "displayName": to_display_name(entry.name),
+            "command": f"/{entry.name}",
+            "summary": generate_summary(raw_desc) or raw_desc,
+            "version": fm.get("version", ""),
+            "tags": fm.get("tags") or [],
+            "triggerPhrases": triggers,
+            "bodyHtml": markdown_to_html(body.strip(), entry.name),
+            "files": files,
+            "fileCount": len(files),
+            "sources": [{"host": host, "path": str(entry)}],
+            "githubPath": f"skills/{entry.name}/",
+        }
+    return found
 
-        triggers = extract_triggers(raw_desc)
-        if not triggers:
-            triggers = extract_triggers_from_body(body)
 
-        skills.append(
-            {
-                "name": entry,
-                "displayName": to_display_name(entry),
-                "command": f"/{entry}",
-                "summary": generate_summary(raw_desc),
-                "version": fm.get("version", ""),
-                "triggerPhrases": triggers,
-            }
-        )
+def merge_skills(host_dirs: list[tuple[str, Path]]) -> list[dict]:
+    merged: dict[str, dict] = {}
+    for host, path in host_dirs:
+        manifest = read_manifest(path)
+        names = set(manifest.get("skills") or [])
+        for name, skill in discover_in_dir(host, path, names).items():
+            if name not in merged:
+                merged[name] = skill
+                continue
+            existing = merged[name]
+            existing["sources"].extend(skill["sources"])
+            if skill["fileCount"] > existing["fileCount"]:
+                existing["files"] = skill["files"]
+                existing["fileCount"] = skill["fileCount"]
+                existing["bodyHtml"] = skill["bodyHtml"]
+    skills = []
+    for i, skill in enumerate(sorted(merged.values(), key=lambda s: s["displayName"].lower())):
+        bg, fg = ICON_PALETTE[i % len(ICON_PALETTE)]
+        hosts = sorted({src["host"] for src in skill["sources"]})
+        both = set(hosts) >= {"cursor", "claude"}
+        skill["mono"] = mono_glyph(skill["name"])
+        skill["iconBg"] = bg
+        skill["iconFg"] = fg
+        skill["installNote"] = "Installed for Cursor and Claude Code" if both else ""
+        skills.append(skill)
     return skills
 
 
-# ---------------------------------------------------------------------------
-# HTML template (self-contained)
-# ---------------------------------------------------------------------------
+def load_shell_css() -> str:
+    return (HERE / "dashboard_shell.css").read_text(encoding="utf-8")
+
+
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TPM Skills Dashboard -- {{ENV_NAME}}</title>
+  <title>TPM Skills Dashboard</title>
   <style>
-{{TPM_HTML_STYLES}}
+{{CSS}}
   </style>
 </head>
 <body>
-
-  <main id="mainContent">
-  <header>
-    <div class="logo">WORKIVA</div>
-    <h1>TPM Skills Dashboard <span style="font-size:0.55em;font-weight:400;opacity:0.7;">&mdash; {{ENV_NAME}}</span></h1>
-    <div class="meta">
-      <span id="versionBadge" class="version-badge" role="status" aria-live="polite"></span>
-      <span>Generated {{TIMESTAMP}}</span>
-      <span id="skillCountHeader"></span>
-    </div>
-  </header>
-
-  <div class="quick-start">
-    <details id="quickStartDetails">
-      <summary>Quick Start &mdash; What are TPM Skills?</summary>
-      <div class="qs-content">
-        <p>TPM Skills are specialized slash commands that automate common Technical Program Management workflows. Each skill provides structured guidance for tasks like writing status reports, managing RAID logs, creating program plans, and more.</p>
-        <p>To use a skill, type its <code>/command</code> or use one of its trigger phrases in your conversation. Skills are installed and loaded automatically by your editor.</p>
-      </div>
-    </details>
-  </div>
-
-  <div class="controls">
-    <input type="text" class="search-bar" id="searchInput" placeholder="Search skills...">
-    <span class="skill-count" id="skillCount"></span>
-  </div>
-
-  <div class="dashboard" id="dashboard"></div>
-
-  <footer>
-    Generated by tpm-skill-dashboard
-  </footer>
-  </main>
-
-  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal(event)">
-    <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
-      <div class="modal-header">
-        <h2 id="modalTitle"></h2>
-        <button class="modal-close" aria-label="Close" onclick="closeModal()">&times;</button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="updateModalBackdrop" onclick="closeUpdateModal(event)">
-    <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
-      <div class="modal-header">
-        <h2>Update Available</h2>
-        <button class="modal-close" aria-label="Close" onclick="closeUpdateModal()">&times;</button>
-      </div>
-      <div class="update-modal-body">
-        <p>Your installed TPM skills are behind the latest version. Copy the prompt below and paste it into {{ENV_NAME}} to update all skills.</p>
-        <div class="install-block">
-          <button class="copy-btn" onclick="copyText(this, installPrompt)">Copy</button>
-          <pre id="updatePromptText"></pre>
+  <div class="app">
+    <div id="catalogView" class="view is-on">
+      <div class="main-pad">
+        <div class="heading">
+          <div style="flex:1;min-width:0">
+            <h1>TPM Skills</h1>
+            <p>Every TPM-managed skill found on this machine. Click a card for instructions, files, and the slash command.</p>
+          </div>
+          <button type="button" class="theme-btn" id="themeBtn">Light</button>
+          <button type="button" class="badge unknown" id="versionBadge"></button>
+        </div>
+        <div class="toolbar">
+          <label class="search-wrap">
+            <input id="searchInput" type="search" placeholder="Search skills..." autocomplete="off">
+          </label>
+          <div class="tabs" id="tabs"></div>
         </div>
       </div>
+      <div class="scroll">
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+    <div id="detailView" class="view detail"></div>
+  </div>
+  <div class="modal" id="updateModal">
+    <div class="modal-box">
+      <h3>Update available</h3>
+      <p>Your installed TPM skills are behind the latest repo. Copy the prompt and paste it into Cursor or Claude Code.</p>
+      <div class="prewrap"><div class="bar"><span>install prompt</span><button type="button" class="btn" style="width:auto;height:28px;margin:0;padding:0 10px" id="copyInstall">Copy</button></div>
+        <pre id="installPromptText"></pre>
+      </div>
+      <button type="button" class="btn" id="closeUpdate">Close</button>
     </div>
   </div>
-
   <script>
     var skillsData = {{SKILLS_DATA}};
     var versionStatus = "{{VERSION_STATUS}}";
-    var versionMessage = "{{VERSION_MESSAGE}}";
     var installPrompt = {{INSTALL_PROMPT}};
-
-    var escMap = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
-    var escRe = /[&<>"']/g;
-    function esc(s) { return s ? String(s).replace(escRe, function(c) { return escMap[c]; }) : ''; }
-
-    document.getElementById('updatePromptText').textContent = installPrompt;
-    initVersionBanner();
-    renderDashboard();
-    updateCount();
-
-    document.getElementById('searchInput').addEventListener('input', applyFilters);
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') { closeModal(); closeUpdateModal(); }
-    });
-
-    function initVersionBanner() {
-      var badge = document.getElementById('versionBadge');
-      if (versionStatus === 'up-to-date') {
-        badge.className = 'version-badge up-to-date';
-        badge.innerHTML = '&#10003; Up to date';
-        badge.setAttribute('aria-label', 'Skills are up to date');
-      } else if (versionStatus === 'update-available') {
-        badge.className = 'version-badge update-available';
-        badge.innerHTML = '&#9888; Update available';
-        badge.setAttribute('aria-label', 'Skill updates are available -- click to view update instructions');
-        badge.setAttribute('role', 'button');
-        badge.setAttribute('tabindex', '0');
-        badge.onclick = openUpdateModal;
-        badge.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openUpdateModal(); } };
-      } else {
-        badge.className = 'version-badge unknown';
-        badge.innerHTML = '? Unknown';
-        badge.setAttribute('aria-label', 'Could not determine version status');
+    var FAV_KEY = "tpm-skill-dashboard-favorites";
+    var THEME_KEY = "tpm-skill-dashboard-theme";
+    var filter = "all";
+    var query = "";
+    var selected = null;
+    var escMap = {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
+    function esc(s) { return s ? String(s).replace(/[&<>"']/g, function(c){ return escMap[c]; }) : ""; }
+    function favs() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function setFavs(list) {
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function isFav(name) { return favs().indexOf(name) !== -1; }
+    function toggleFav(name, ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      var list = favs();
+      var i = list.indexOf(name);
+      if (i === -1) list.push(name); else list.splice(i, 1);
+      setFavs(list);
+      render();
+    }
+    function theme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+    function applyTheme(mode) {
+      document.documentElement.setAttribute("data-theme", mode);
+      try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+      var btn = document.getElementById("themeBtn");
+      btn.textContent = mode === "light" ? "Dark" : "Light";
+      btn.setAttribute("aria-label", mode === "light" ? "Switch to dark mode" : "Switch to light mode");
+    }
+    function counts() {
+      var f = favs();
+      return {
+        all: skillsData.length,
+        favorites: skillsData.filter(function(s){ return f.indexOf(s.name) !== -1; }).length
+      };
+    }
+    function visible() {
+      var list = skillsData.slice();
+      if (filter === "favorites") list = list.filter(function(s){ return isFav(s.name); });
+      var q = query.trim().toLowerCase();
+      if (q) {
+        list = list.filter(function(s){
+          return [s.name, s.displayName, s.summary, s.command, s.installNote].join(" ").toLowerCase().indexOf(q) !== -1;
+        });
       }
-      document.getElementById('skillCountHeader').textContent = skillsData.length + ' skill' + (skillsData.length !== 1 ? 's' : '') + ' installed';
+      return list;
     }
-
-    function openUpdateModal() {
-      document.getElementById('updateModalBackdrop').classList.add('open');
-      document.getElementById('mainContent').inert = true;
-      document.body.style.overflow = 'hidden';
+    function cardHtml(skill) {
+      var note = skill.installNote ? '<div class="note">' + esc(skill.installNote) + "</div>" : "";
+      return '<div class="scard" role="button" tabindex="0" data-name="' + esc(skill.name) + '">' +
+        '<div class="shead">' +
+          '<div class="mono" style="background:' + skill.iconBg + ';color:' + skill.iconFg + '">' + esc(skill.mono) + "</div>" +
+          '<div style="min-width:0;flex:1">' +
+            '<div class="sname">' + esc(skill.displayName) + "</div>" +
+            note +
+          "</div>" +
+          '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" data-fav="' + esc(skill.name) + '" aria-label="Favorite">♥</button>' +
+        "</div>" +
+        '<p class="sum">' + esc(skill.summary) + "</p>" +
+        '<div class="foot"><span class="files">' + skill.fileCount + " files</span></div>" +
+      "</div>";
     }
-
-    function closeUpdateModal(event) {
-      var backdrop = document.getElementById('updateModalBackdrop');
-      if (event && event.currentTarget === backdrop && event.target !== backdrop) return;
-      backdrop.classList.remove('open');
-      document.getElementById('mainContent').inert = false;
-      document.body.style.overflow = '';
-    }
-
-    function renderDashboard() {
-      var dashboard = document.getElementById('dashboard');
-      if (skillsData.length === 0) {
-        dashboard.innerHTML = '<div class="empty-state"><h2>No TPM Skills Installed</h2><p>Use the install prompt to get started.</p></div>';
+    function renderCatalog() {
+      var c = counts();
+      document.getElementById("tabs").innerHTML =
+        '<button type="button" class="tab' + (filter === "all" ? " on" : "") + '" data-filter="all">All <span class="n">' + c.all + "</span></button>" +
+        '<button type="button" class="tab' + (filter === "favorites" ? " on" : "") + '" data-filter="favorites">Favorites <span class="n">' + c.favorites + "</span></button>";
+      var list = visible();
+      var root = document.getElementById("cards");
+      if (!list.length) {
+        root.className = "";
+        root.innerHTML = '<div class="empty">' + (query ? "No skills match \"" + esc(query) + "\"." : "No skills in this view.") + "</div>";
         return;
       }
-      var sorted = skillsData.slice().sort(function(a, b) {
-        return (a.displayName || '').localeCompare(b.displayName || '');
-      });
-      var grid = document.createElement('div');
-      grid.className = 'card-grid';
-      grid.setAttribute('role', 'list');
-      sorted.forEach(function(skill) { grid.appendChild(createCard(skill)); });
-      dashboard.appendChild(grid);
+      root.className = "cards";
+      root.innerHTML = list.map(cardHtml).join("");
     }
-
-    function createCard(skill) {
-      var card = document.createElement('div');
-      card.className = 'skill-card';
-      card.setAttribute('role', 'listitem');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('aria-label', (skill.displayName || '') + ' -- ' + (skill.description || ''));
-      card.dataset.name = (skill.displayName || '').toLowerCase();
-      card.dataset.desc = (skill.summary || '').toLowerCase();
-      card.onclick = function() { openModal(skill); };
-      card.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(skill); } };
-      card.innerHTML =
-        '<div class="card-name">' + esc(skill.displayName) + '</div>' +
-        '<div class="card-footer">' +
-          '<span class="card-version">v' + esc(skill.version) + '</span>' +
-        '</div>';
-      return card;
+    function formatSize(n) {
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(1) + " MB";
     }
-
-    function applyFilters() {
-      var query = document.getElementById('searchInput').value.toLowerCase().trim();
-      document.querySelectorAll('.skill-card').forEach(function(card) {
-        var matches = !query || card.dataset.name.includes(query) || card.dataset.desc.includes(query);
-        card.style.display = matches ? '' : 'none';
-      });
-      updateCount();
-    }
-
-    function updateCount() {
-      var visible = Array.from(document.querySelectorAll('.skill-card')).filter(function(c) { return c.style.display !== 'none'; }).length;
-      var total = skillsData.length;
-      document.getElementById('skillCount').textContent = 'Showing ' + visible + ' of ' + total + ' skill' + (total !== 1 ? 's' : '');
-    }
-
-    function openModal(skill) {
-      document.getElementById('modalTitle').textContent = skill.displayName;
-      var body = document.getElementById('modalBody');
-      body.innerHTML = '';
-
-      var cmdRow = document.createElement('div');
-      cmdRow.className = 'modal-command';
-      var cmdCode = document.createElement('code');
-      cmdCode.textContent = skill.command;
-      var cmdCopyBtn = document.createElement('button');
-      cmdCopyBtn.className = 'copy-btn';
-      cmdCopyBtn.textContent = 'Copy';
-      cmdCopyBtn.onclick = function() { copyText(cmdCopyBtn, skill.command); };
-      cmdRow.appendChild(cmdCode);
-      cmdRow.appendChild(cmdCopyBtn);
-      body.appendChild(cmdRow);
-
-      if (skill.summary) {
-        var summarySection = document.createElement('div');
-        summarySection.className = 'modal-section';
-        var summaryH3 = document.createElement('h3');
-        summaryH3.textContent = 'Summary';
-        var summaryP = document.createElement('p');
-        summaryP.textContent = skill.summary;
-        summarySection.appendChild(summaryH3);
-        summarySection.appendChild(summaryP);
-        body.appendChild(summarySection);
-      }
-
-      if (skill.triggerPhrases && skill.triggerPhrases.length > 0) {
-        var trigSection = document.createElement('div');
-        trigSection.className = 'modal-section';
-        var trigH3 = document.createElement('h3');
-        trigH3.textContent = 'Trigger Phrases';
-        var trigDiv = document.createElement('div');
-        trigDiv.className = 'modal-triggers';
-        skill.triggerPhrases.forEach(function(t) {
-          var span = document.createElement('span');
-          span.className = 'trigger-phrase';
-          span.textContent = '"' + t + '"';
-          trigDiv.appendChild(span);
-        });
-        trigSection.appendChild(trigH3);
-        trigSection.appendChild(trigDiv);
-        body.appendChild(trigSection);
-      }
-
-      if (skill.version) {
-        var verRow = document.createElement('div');
-        verRow.style.cssText = 'display:flex;justify-content:flex-end;margin-top:0.75rem;';
-        var verSpan = document.createElement('span');
-        verSpan.className = 'modal-version';
-        verSpan.textContent = 'v' + skill.version;
-        verRow.appendChild(verSpan);
-        body.appendChild(verRow);
-      }
-
-      document.getElementById('modalBackdrop').classList.add('open');
-      document.getElementById('mainContent').inert = true;
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeModal(event) {
-      var backdrop = document.getElementById('modalBackdrop');
-      if (event && event.currentTarget === backdrop && event.target !== backdrop) return;
-      backdrop.classList.remove('open');
-      document.getElementById('mainContent').inert = false;
-      document.body.style.overflow = '';
-    }
-
     function copyText(btn, text) {
-      var onSuccess = function() {
-        var orig = btn.textContent;
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(function() { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
-      };
+      var original = btn.textContent;
+      var ok = function(){ btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = original; }, 1400); };
+      var fail = function(){ btn.textContent = "Copy failed"; setTimeout(function(){ btn.textContent = original; }, 1800); };
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        var succeeded = false;
+        try { succeeded = document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(ta);
+        if (succeeded) ok(); else fail();
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(onSuccess).catch(function() { fallbackCopy(text, onSuccess, btn); });
+        navigator.clipboard.writeText(text).then(ok).catch(fallback);
+        return;
+      }
+      fallback();
+    }
+    function showCatalog() {
+      selected = null;
+      document.getElementById("catalogView").classList.add("is-on");
+      document.getElementById("detailView").classList.remove("is-on");
+      document.getElementById("detailView").innerHTML = "";
+      renderCatalog();
+    }
+    function renderDetail(skill) {
+      var files = (skill.files || []).map(function(f){
+        return '<div class="file-card"><div class="file-kind">' + esc(f.kind || "File") + '</div><div class="file-name">' +
+          esc(f.relativePath) + '</div><div class="file-size">' + formatSize(f.sizeBytes) + "</div></div>";
+      }).join("");
+      var triggers = (skill.triggerPhrases || []).map(function(t){ return '<span class="chip">“' + esc(t) + "”</span>"; }).join("");
+      var note = skill.installNote ? '<span class="meta-chip">' + esc(skill.installNote) + "</span>" : "";
+      document.getElementById("detailView").innerHTML =
+        '<div class="detail-page">' +
+          '<button type="button" class="back" id="backBtn">← All skills</button>' +
+          '<div class="detail-h">' +
+            '<div class="mono" style="width:56px;height:56px;border-radius:15px;font-size:21px;background:' + skill.iconBg + ";color:" + skill.iconFg + '">' + esc(skill.mono) + "</div>" +
+            "<div style='min-width:0;flex:1'><h2>" + esc(skill.displayName) + "</h2>" +
+            '<p class="lede">' + esc(skill.summary) + "</p></div>" +
+            '<button type="button" class="fav' + (isFav(skill.name) ? " on" : "") + '" id="detailFav" style="font-size:22px" aria-label="Favorite">♥</button>' +
+          "</div>" +
+          '<div class="meta-row">' +
+            '<button type="button" class="cmd-btn" id="copyCmd"><code>' + esc(skill.command) + "</code> Copy</button>" +
+            (skill.version ? '<span class="meta-chip">v' + esc(skill.version) + "</span>" : "") +
+            '<span class="meta-chip">' + skill.fileCount + " files</span>" +
+            note +
+          "</div>" +
+          (triggers ? '<div class="try-block"><div class="try-label">Try saying</div><div class="chip-row">' + triggers + "</div></div>" : "") +
+          '<article class="prose">' + (skill.bodyHtml || "<p>No instructions found.</p>") + "</article>" +
+          '<section class="pack"><h3>In this package</h3><div class="file-grid">' + files + "</div></section>" +
+        "</div>";
+      document.getElementById("backBtn").addEventListener("click", function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        showCatalog();
+      });
+      document.getElementById("detailFav").addEventListener("click", function(e){ toggleFav(skill.name, e); });
+      document.getElementById("copyCmd").addEventListener("click", function(){ copyText(this, skill.command); });
+    }
+    function openSkill(name) {
+      var skill = skillsData.filter(function(s){ return s.name === name; })[0];
+      if (!skill) return;
+      selected = name;
+      document.getElementById("catalogView").classList.remove("is-on");
+      document.getElementById("detailView").classList.add("is-on");
+      renderDetail(skill);
+    }
+    function render() {
+      if (selected) {
+        openSkill(selected);
       } else {
-        fallbackCopy(text, onSuccess, btn);
+        showCatalog();
       }
     }
-
-    function fallbackCopy(text, onSuccess, btn) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); onSuccess(); } catch(e) { btn.textContent = 'Failed'; }
-      document.body.removeChild(ta);
+    function initBadge() {
+      var badge = document.getElementById("versionBadge");
+      if (versionStatus === "up-to-date") { badge.className = "badge ok"; badge.textContent = "Up to date"; }
+      else if (versionStatus === "update-available") {
+        badge.className = "badge warn"; badge.textContent = "Update available";
+        badge.onclick = function(){ document.getElementById("updateModal").classList.add("open"); };
+      } else { badge.className = "badge unknown"; badge.textContent = "Unknown"; }
     }
+    document.getElementById("tabs").addEventListener("click", function(e){
+      var btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      filter = btn.getAttribute("data-filter");
+      showCatalog();
+    });
+    document.getElementById("cards").addEventListener("click", function(e){
+      var favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { toggleFav(favBtn.getAttribute("data-fav"), e); return; }
+      var card = e.target.closest("[data-name]");
+      if (!card) return;
+      openSkill(card.getAttribute("data-name"));
+    });
+    document.getElementById("cards").addEventListener("keydown", function(e){
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var card = e.target.closest("[data-name]");
+      if (!card) return;
+      e.preventDefault();
+      openSkill(card.getAttribute("data-name"));
+    });
+    document.getElementById("themeBtn").addEventListener("click", function(){
+      applyTheme(theme() === "light" ? "dark" : "light");
+    });
+    document.getElementById("installPromptText").textContent = installPrompt;
+    document.getElementById("copyInstall").onclick = function(){ copyText(this, installPrompt); };
+    document.getElementById("closeUpdate").onclick = function(){ document.getElementById("updateModal").classList.remove("open"); };
+    document.getElementById("updateModal").onclick = function(e){ if (e.target === this) this.classList.remove("open"); };
+    document.getElementById("searchInput").addEventListener("input", function(e){ query = e.target.value; showCatalog(); });
+    document.addEventListener("keydown", function(e){
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault(); document.getElementById("searchInput").focus();
+      }
+      if (e.key === "Escape") {
+        document.getElementById("updateModal").classList.remove("open");
+        if (selected) showCatalog();
+      }
+    });
+    try { applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"); }
+    catch (e) { applyTheme("dark"); }
+    initBadge();
+    showCatalog();
   </script>
-
 </body>
-</html>"""
-def _dashboard_only_css() -> str:
-    """Dashboard-specific rules (cards, modals, search). Appended after tpm_html_theme.css."""
-    return """
-.version-badge { padding: 0.2rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; }
-.version-badge.up-to-date { background: var(--wk-green); color: var(--wk-text); }
-.version-badge.update-available { background: var(--wk-yellow); color: var(--wk-text); cursor: pointer; }
-.version-badge.update-available:hover { filter: brightness(1.1); }
-.version-badge.unknown { background: #999; color: white; }
-
-.quick-start { max-width: var(--max-width); margin: 0.75rem auto 0; padding: 0 1.5rem; }
-.quick-start details { border: 1px solid var(--wk-border); border-radius: 8px; overflow: hidden; }
-.quick-start summary { cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; font-size: 0.92rem; background: var(--wk-bg); border-bottom: 1px solid transparent; display: flex; align-items: center; gap: 0.5rem; list-style: none; }
-.quick-start summary::-webkit-details-marker { display: none; }
-.quick-start summary::before { content: '\25B6'; font-size: 0.7rem; transition: transform 0.2s; color: var(--wk-green); }
-.quick-start details[open] > summary::before { transform: rotate(90deg); }
-.quick-start details[open] > summary { border-bottom-color: var(--wk-border); }
-.quick-start .qs-content { padding: 1rem; background: var(--wk-bg); }
-.quick-start .qs-content p { margin-bottom: 1rem; font-size: 0.95rem; }
-.quick-start .qs-content p:last-child { margin-bottom: 0; }
-
-.controls { max-width: var(--max-width); margin: 0.75rem auto; padding: 0 1.5rem; }
-
-.search-bar { width: 100%; padding: 0.55rem 1rem 0.55rem 2.5rem; border: 1px solid var(--wk-border); border-radius: 8px; font-size: 0.9rem; font-family: var(--font-main); color: var(--wk-text); background: var(--wk-bg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 0.75rem center; transition: border-color 0.15s; }
-.search-bar:focus { outline: none; border-color: var(--wk-green); box-shadow: 0 0 0 3px rgba(102, 204, 102, 0.15); }
-
-.skill-count { display: block; margin-top: 0.4rem; font-size: 0.78rem; color: #999; }
-
-.dashboard { max-width: var(--max-width); margin: 0 auto; padding: 0 1.5rem 2rem; }
-
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.75rem; }
-
-.skill-card { background: var(--wk-blue-light); border: 1px solid #A8D1F5; border-radius: 8px; padding: 1rem; cursor: pointer; transition: all 0.2s; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.skill-card:hover, .skill-card:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-.skill-card:focus-visible { outline: 2px solid var(--wk-link); outline-offset: 2px; }
-.skill-card .card-name { font-size: 1rem; font-weight: 600; color: var(--wk-text); flex-grow: 1; display: flex; align-items: center; justify-content: center; }
-.skill-card .card-footer { display: flex; align-items: center; justify-content: flex-end; width: 100%; margin-top: 0.5rem; }
-.skill-card .card-version { font-size: 0.7rem; color: #555; background: rgba(255,255,255,0.5); padding: 0.1rem 0.45rem; border-radius: 4px; }
-
-.modal-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 2rem; animation: fadeIn 0.15s ease; }
-.modal-backdrop.open { display: flex; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.modal { background: var(--wk-bg); border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; }
-.modal-header { padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--wk-border); display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; background: var(--wk-bg); border-radius: 12px 12px 0 0; z-index: 1; }
-.modal-header h2 { font-size: 1.35rem; font-weight: 600; color: var(--wk-text); }
-.modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #767676; padding: 0.25rem; line-height: 1; border-radius: 4px; transition: all 0.15s; }
-.modal-close:hover { background: var(--wk-bg-alt); color: var(--wk-text); }
-.modal-body { padding: 1.25rem 1.5rem 1.5rem; }
-.modal-command { display: flex; align-items: center; gap: 0.75rem; background: var(--wk-bg-alt); padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; border: 1px solid var(--wk-border); }
-.modal-command code { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 1rem; font-weight: 600; color: var(--wk-link); flex-grow: 1; }
-.modal-section { margin-bottom: 1.25rem; }
-.modal-section h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: #767676; margin-bottom: 0.5rem; }
-.modal-section p { font-size: 0.92rem; line-height: 1.55; }
-.modal-triggers { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.trigger-phrase { font-size: 0.82rem; padding: 0.25rem 0.6rem; border-radius: 4px; background: var(--wk-warm); color: var(--wk-text); font-style: italic; }
-.modal-version { font-size: 0.78rem; color: #767676; margin-left: auto; }
-
-.update-modal-body { padding: 1.25rem 1.5rem 1.5rem; }
-.update-modal-body p { font-size: 0.92rem; line-height: 1.55; margin-bottom: 1rem; }
-.install-block { position: relative; background: var(--wk-warm); border: 1px solid var(--wk-border); border-radius: 6px; padding: 1rem; padding-top: 2.2rem; }
-.install-block pre { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; color: var(--wk-text); }
-.install-block .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; }
-
-.empty-state { text-align: center; padding: 3rem 1.5rem; color: #767676; }
-.empty-state h2 { font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--wk-text); }
-.empty-state p { font-size: 0.95rem; margin-bottom: 1.5rem; }
-
-@media print {
-  .controls, .quick-start, .modal-backdrop { display: none !important; }
-  .skill-card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
-  .skill-card:hover { transform: none; }
-}
-
-@media (max-width: 768px) {
-  .card-grid { grid-template-columns: 1fr; }
-  .modal { max-height: 90vh; margin: 1rem; }
-}
-
-@media (max-width: 480px) {
-  .controls, .dashboard, .quick-start { padding-left: 1rem; padding-right: 1rem; }
-}
-""".strip()
+</html>
+"""
 
 
-def load_tpm_html_styles() -> str:
-    """Shared TPM theme (tpm_html_theme.css) + dashboard-only rules."""
-    theme_path = Path(__file__).resolve().parent / "tpm_html_theme.css"
-    theme = theme_path.read_text(encoding="utf-8")
-    return theme.strip() + "\n\n" + _dashboard_only_css()
+def json_for_html(value) -> str:
+    return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
-def main():
-    if len(sys.argv) < 3:
-        print(f"Usage: {sys.argv[0]} <skills_dir> <env_name>", file=sys.stderr)
-        sys.exit(1)
+def fill_template(template: str, values: dict[str, str]) -> str:
+    """Substitute {{TOKENS}} in one pass so skill HTML cannot rewrite later tokens."""
 
-    skills_dir = os.path.expanduser(sys.argv[1])
-    env_name = sys.argv[2]
+    def repl(match: re.Match) -> str:
+        return values[match.group(1)]
 
-    skills = discover_skills(skills_dir)
-    version_status, version_message = check_version(skills_dir)
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return TEMPLATE_TOKEN_RE.sub(repl, template)
 
-    skills_json = json.dumps(skills, ensure_ascii=False).replace("</", "<\\/")
-    install_json = json.dumps(INSTALL_PROMPT, ensure_ascii=False).replace("</", "<\\/")
 
-    html = HTML_TEMPLATE
-    html = html.replace("{{TPM_HTML_STYLES}}", load_tpm_html_styles())
-    html = html.replace("{{SKILLS_DATA}}", skills_json)
-    html = html.replace("{{INSTALL_PROMPT}}", install_json)
-    html = html.replace("{{VERSION_STATUS}}", version_status)
-    html = html.replace("{{VERSION_MESSAGE}}", version_message)
-    html = html.replace("{{TIMESTAMP}}", timestamp)
-    html = html.replace("{{ENV_NAME}}", env_name)
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate the TPM skill dashboard HTML.")
+    parser.add_argument("--cursor", default=str(Path.home() / ".cursor" / "skills"))
+    parser.add_argument("--claude", default=str(Path.home() / ".claude" / "skills"))
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    host_dirs = [
+        ("cursor", Path(os.path.expanduser(args.cursor))),
+        ("claude", Path(os.path.expanduser(args.claude))),
+    ]
+    skills = merge_skills(host_dirs)
+    version_status, _message = check_version(host_dirs)
+
+    html = fill_template(
+        HTML_TEMPLATE,
+        {
+            "CSS": load_shell_css(),
+            "SKILLS_DATA": json_for_html(skills),
+            "INSTALL_PROMPT": json_for_html(INSTALL_PROMPT),
+            "VERSION_STATUS": version_status,
+        },
+    )
 
     ts = datetime.now().strftime("%Y-%m-%d-%H%M%S")
     out_path = f"/tmp/tpm-skill-dashboard-{ts}.html"
-    with open(out_path, "w") as f:
-        f.write(html)
-
+    Path(out_path).write_text(html, encoding="utf-8")
     print(out_path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

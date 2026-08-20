@@ -1,79 +1,53 @@
 # TPM Skill Dashboard — Process Reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the Cursor / Claude Code agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.2
+**Version:** 2.0.3
 
 ## Overview
 
-The TPM Skill Dashboard generates an interactive HTML page that displays all installed TPM skills as a visual, searchable card grid. It helps users discover what skills are available, understand what each skill does, and check whether their skills are up to date. The dashboard works in both Claude Code and Cursor — it asks the user which environment they're in, then scans the appropriate skills directory.
+The TPM Skill Dashboard writes a self-contained HTML catalog of the TPM-managed skills installed on your machine. It is meant for discovery: what is installed, whether it is on both products, whether the install is behind GitHub, and how to invoke each skill.
+
+The agent does **not** ask you to pick an environment. The installer already targets both products, so the generator scans `~/.cursor/skills` and `~/.claude/skills` together and merges duplicate package names.
 
 ## How to Use
 
-Invoke the dashboard using any of these approaches:
+**In Cursor or Claude Code:**
 
-**In Claude Code:**
-- Type `/tpm-skill-dashboard` as a slash command
-- Say: "Show me my installed TPM skills as an interactive dashboard"
-- Say: "What TPM skills do I have?"
-- Say: "Open the skill dashboard"
-
-**In Cursor:**
-- Type `/tpm-skill-dashboard` as a slash command
-- Say: "Show me my installed TPM skills"
-- Say: "Open the skill dashboard"
-
-The dashboard asks which environment you're using (Claude Code or Cursor), then scans the correct skills directory (`~/.claude/skills/` for Claude Code, `~/.cursor/skills/` for Cursor).
+- `/tpm-skill-dashboard`
+- "Show me my installed TPM skills as an interactive dashboard"
+- "What TPM skills do I have?"
+- "Open the skill dashboard"
 
 ## What You'll See
 
-### Header
-The dashboard opens in your browser with a Workiva-branded header showing:
-- "TPM Skills Dashboard" title with the detected environment name
-- A version status badge (green = up to date, amber = update available, gray = unknown)
-- The number of installed skills
-- Generation timestamp
+Dark catalog layout with a Workiva green accent (switch to light mode from the header):
 
-### Update Badge
-If your skills are out of date compared to the tpm-skills repository, the version badge in the header turns amber. Click it to open a modal with the install/update prompt you can copy-paste.
+- **Header:** search, All / Favorites, Light/Dark toggle, version badge
+- **Cards:** display name, summary, file count; a note when the skill is installed for both Cursor and Claude Code
+- **Favorites:** heart control; stored under `localStorage` key `tpm-skill-dashboard-favorites`
+- **Detail view:** formatted instructions (not raw markdown), try-saying chips, copyable slash command, and package files as cards. **All skills** returns to the catalog.
+- **Version badge:** green = install SHA matches GitHub HEAD; amber = update available (opens the install prompt); gray = unknown
 
-### Quick Start Section
-A collapsible section explaining what TPM skills are and how to use slash commands.
-
-### Search
-- **Search bar**: Type to filter cards in real-time by skill name or description
-- **Count indicator**: Shows how many skills match your current search
-
-### Skill Cards
-Skills are displayed as cards sorted alphabetically. Each card shows the skill's display name and version.
-
-### Modal Details
-Click any card to open a modal overlay with full details:
-- The `/command` with a **Copy** button
-- A detailed description of what the skill does
-- Example trigger phrases you can use
-- Version number
+`ci-review` is never listed. Unrelated skills that happen to sit in the same directory are ignored unless they are `tpm-*`, `tpmo-*`, `workiva-*`, or named in `.tpm-skills-manifest.json`.
 
 ## How Version Checking Works
 
-The dashboard checks your installed version against the tpm-skills repository:
+Same mechanism as `tpm-skills-update-check`:
 
-1. Reads the `.tpm-skills-manifest.json` in your skills directory for the `source_commit` SHA recorded at install time
-2. Queries `git ls-remote` against the tpm-skills repo for the current HEAD SHA
-3. Compares the two — if they differ, updates are available
-
-This is the same mechanism used by the `tpm-skills-update-check` skill.
+1. Read `.tpm-skills-manifest.json` in each scanned skills directory
+2. Compare `source_commit` to `git ls-remote` for `Workiva/tpm-skills` HEAD
+3. If any recorded SHA differs, the badge is amber
 
 ## Technical Details
 
-- **Self-contained**: The HTML file has no external dependencies — all CSS and JavaScript are inline
-- **Temporary**: Written to `/tmp/tpm-skill-dashboard-{timestamp}.html` — does not affect your working directory
-- **Dynamic**: Discovers skills from the detected skills directory at generation time — always reflects your current install
-- **Environment-aware**: Asks the user whether they're in Claude Code or Cursor and scans the correct skills directory
-- **Responsive**: Adapts from 3-column to single-column layout on smaller screens
-- **Print-friendly**: Print media query produces a clean, static layout
-- **Shared HTML theme**: Workiva colors, typography, header/footer, and common components are defined in **`references/tpm_html_theme.css`**. `generate_dashboard.py` reads that file at runtime and appends dashboard-only CSS (skill cards, modals, search). The **tpm-jira-program-hierarchy** skill ships a duplicate of the same file for Jira tree exports—**edit the canonical `tpm_html_theme.css` here first**, then copy to the Jira skill when changing tokens or layout.
+- **Self-contained:** CSS and JavaScript are inlined; no CDN
+- **Temporary:** `/tmp/tpm-skill-dashboard-{timestamp}.html`
+- **Shell CSS:** `references/dashboard_shell.css` is inlined at generate time
+- **Shared light theme:** `references/tpm_html_theme.css` remains the canonical copy shared with **tpm-jira-program-hierarchy**. Edit tokens there first, then copy to the Jira skill. The dashboard HTML does not load that file.
+- **Repo layout:** source of truth is `skills/<name>/` in [Workiva/tpm-skills](https://github.com/Workiva/tpm-skills). The installer copies those folders into the IDE skill directories.
+- **Markdown links:** `http`/`https`/`mailto` stay as-is. Relative paths in SKILL.md become GitHub blob URLs. `javascript:` / `data:` / parent-directory links are dropped.
 
 ## Copy-Pasteable Prompt
 
@@ -83,9 +57,8 @@ Show me my installed TPM skills as an interactive dashboard
 
 ## Related
 
-- Agent skill: `SKILL.md`
-- References: `references/tpm_skill_dashboard_references.md`
-- Shared CSS: `references/tpm_html_theme.css`
-- Jira hierarchy (uses same theme): `../tpm-jira-program-hierarchy/SKILL.md`
+- Agent skill: [`SKILL.md`](SKILL.md)
+- References: [`references/tpm_skill_dashboard_references.md`](references/tpm_skill_dashboard_references.md)
+- Generator: [`references/generate_dashboard.py`](references/generate_dashboard.py)
 - Update check: `../tpm-skills-update-check/SKILL.md`
-- Visualize (similar pattern): `../tpm-visualize/SKILL.md`
+- Visualize: `../tpm-visualize/SKILL.md`

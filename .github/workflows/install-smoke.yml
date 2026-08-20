@@ -23,8 +23,8 @@ jobs:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
-      # No gha-setup-credentials needed: bash install/sync smoke only
-      # (no npm install, Docker, SSH, or Vault API keys).
+      # No gha-setup-credentials: bash install/sync smoke only
+      # (no npm, Docker, SSH, or Vault API keys).
       - uses: actions/checkout@v7
 
       - name: Bash syntax check

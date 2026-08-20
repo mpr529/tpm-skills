@@ -30,9 +30,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # gha-setup-credentials v3 opt-in (pin = migration tip until v3.x.x is tagged).
       - name: Setup npm credentials
-        uses: Workiva/gha-setup-credentials/javascript@910625f4167e1eaee66f58ee67fe2724231c1981
+        uses: Workiva/gha-setup-credentials/javascript@v3.0.0
         with:
           package-manager: npm
 
@@ -41,6 +40,9 @@ jobs:
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py
+
+      - name: Test tpm-skill-dashboard generator
+        run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
 
       - name: Smoke test tpmo-initiative-report generator
         run: |
