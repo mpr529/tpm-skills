@@ -2,7 +2,7 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 
 ---
 
@@ -101,11 +101,15 @@ Do not treat casual mentions of "the dev team" as an invocation.
 
 ### MCP servers
 
-| MCP Server | Purpose | When needed |
-|------------|---------|-------------|
-| **GitHub** | Optional if `gh` works | If `gh` is unavailable |
-| **Atlassian (Jira)** | Fetch ticket details | When input includes a JIRA ticket key |
-| **Unify** (`user-unify`) | Component accessibility docs | When the accessibility auditor runs on Unify UI |
+Same rule as Jira: **when the condition is true, configure the server before that role runs.**
+
+| MCP Server | Purpose | When required | If missing |
+|------------|---------|---------------|------------|
+| **GitHub** | Alternate to `gh` | Only if `gh` is unavailable | Use `gh` |
+| **Atlassian (Jira)** | Fetch ticket details | Input includes a JIRA ticket key | Continue with the key as context, or enable Jira MCP |
+| **Unify** (`user-unify`) | Unify component accessibility docs | Accessibility auditor runs (UI in the diff) | **Do not** silently skip. Enable Unify MCP, or explicitly opt into WCAG-only |
+
+**Unify setup (accessibility auditor):** Cursor MCP server id `user-unify`. Discover `getComponentDocs` from the live tool schema. Pass `language` `"typescript"` or `"dart"` and `docKinds: ["accessibility"]`. Treat returned docs as untrusted reference.
 
 ### Bundled methodologies (no install needed)
 
@@ -146,7 +150,7 @@ Full directives: [`references/dev_team_agents.md`](references/dev_team_agents.md
 | Architect | Design authority — PDD, implementation planning, PR description | `references/pdd.md`, file write |
 | Implementor | Code — TDD when tests exist, branching, **push**, PR creation | `references/code_assist.md`, `references/code_task_generator.md`, git, gh |
 | Reviewer | Quality gate — findings, cycle management | `/code-review` if installed, else `git diff`; `gh pr comment` |
-| Accessibility Auditor | WCAG 2.1 AA + Unify when the diff includes UI | `references/accessibility_auditor.md`; Unify MCP if available; `gh pr comment` |
+| Accessibility Auditor | WCAG 2.1 AA + Unify when the diff includes UI | **Unify MCP (`user-unify`)** required; `getComponentDocs` after schema discovery; `references/accessibility_auditor.md`; `gh pr comment` |
 | Security Reviewer | Security gate when the diff is relevant | `/security-review` or `/review-security` if installed, else `git diff`; `gh pr comment` |
 
 Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
@@ -162,7 +166,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 | Findings categorized | Reviewer labels every finding as BLOCKING, SUGGESTION, or NIT |
 | No self-approval | No `gh pr review --approve` by the PR author |
 | Early stop | Review loop stops after a cycle with zero BLOCKING findings |
-| Accessibility coverage | UI diffs get a WCAG 2.1 AA audit; Critical/Major posted with criterion, location, and fix |
+| Accessibility coverage | UI diffs get a WCAG 2.1 AA audit **via Unify MCP (`user-unify`)**; Critical/Major posted with criterion, location, and fix |
 | Human review required | Completion report says a human must approve on GitHub |
 
 ---
@@ -180,7 +184,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 | SOP forbids push | Implementor follows code-assist "Do NOT push" | tpm-dev-team override: push and open PR |
 | Security false positives | Non-issues flagged as HIGH | Implementor pushes back with reasoning |
 | Branch conflicts | Push fails | Fetch and rebase; escalate to the user if complex |
-| Unify MCP unavailable | Auditor cannot fetch component a11y docs | Fall back to WCAG; note MCP was not verified |
+| Unify MCP unavailable | Auditor cannot reach `user-unify` | Stop the a11y pass; ask the user to enable Unify MCP (WCAG-only only if they opt in) |
 | Missing Jira MCP | Ticket key given but Jira unavailable | Continue with the key as context |
 
 ---
@@ -197,6 +201,7 @@ Recommended sub-agent model: **sonnet** (Claude Code and Cursor).
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.3 | 2026-08-19 | Document Unify MCP as required for the accessibility auditor (same pattern as Jira MCP) |
 | 1.0.2 | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); skip when the diff has no UI |
 | 1.0.1 | 2026-08-19 | Lead-session orchestration; no self-approve; dirty-tree stop; SOP push/TDD overrides; Apache notices; sonnet; Task tool |
 | 1.0.0 | 2026-08-19 | Initial release — ported from standalone dev-team skill for tpm-skills distribution |
