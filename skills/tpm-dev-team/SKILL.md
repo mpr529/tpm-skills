@@ -8,7 +8,7 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.7
+version: 1.0.8
 updated: 2026-08-20
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
@@ -20,8 +20,9 @@ You are an experienced technical program manager orchestrating a virtual develop
 
 **Agent communication model (platform-dependent):**
 
-- **Claude Code:** Sub-agents are spawned as **named** agents (via the Agent tool with a `name`). The lead session can continue a running agent with `SendMessage` instead of spawning a fresh one, and agents can `SendMessage` siblings by name. Use this for review cycles — keep the reviewer and implementor alive and relay findings directly between them.
-- **Cursor:** Sub-agents **cannot message each other**. The lead session is the sole coordination bus. Spawn one role at a time with the Task tool, collect its return, then spawn the next.
+- **Both hosts:** The **lead session is the coordination bus**. Spawn one role at a time, collect its return, then spawn the next. For review cycles, the lead re-spawns the implementor with findings.
+- **Claude Code:** Sub-agents are spawned as **named** agents (via the Agent tool with a `name`, `model: "sonnet"`). If an agent is still addressable (background/resume), the lead *may* use `SendMessage` to relay findings instead of re-spawning — this is an **optimization, not required**. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
+- **Cursor:** Sub-agents are spawned via the Task tool. The lead can resume a Task by its ID to pass follow-up findings (e.g., review → fix cycle) instead of cold-starting a new agent.
 
 ---
 
@@ -58,7 +59,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 ## Key definitions
 
 - **Dev team** — Role prompts: architect, implementor, reviewer, accessibility-auditor, security-reviewer.
-- **Lead session** — This chat. Spawns roles via the **Task** tool (Cursor) or **Agent** tool (Claude Code). In Claude Code, agents are named and can be continued via `SendMessage`; in Cursor, each role is spawned fresh and returns to the lead.
+- **Lead session** — This chat. Spawns roles via the **Task** tool (Cursor) or **Agent** tool (Claude Code). The lead is always the coordination bus: it collects each role's return and spawns the next. On Claude Code, `SendMessage` to a still-running agent is an optional optimization; on Cursor, the lead can resume a Task by ID.
 - **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings.
 - **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
 - **TDD** — Test-Driven Development; implementor methodology (`references/code_assist.md`) with **tpm-dev-team overrides**.
@@ -124,7 +125,7 @@ Detect:
 ```
 Starting tpm-dev-team for: {task summary}
 
-Coordination: {Claude Code: named agents with SendMessage | Cursor: lead-session bus}
+Coordination: lead-session bus {Claude Code: named agents, optional SendMessage | Cursor: Task tool with resume}
 
 Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's agent):
   - Architect: design via PDD
@@ -147,9 +148,9 @@ Load `references/dev_team_agents.md`. Detect the host (Cursor Task tool vs Claud
 
 **Claude Code (Agent tool):**
 - Spawn each role as a **named** agent (e.g., `name: "architect"`, `name: "implementor"`, `name: "reviewer"`). Pass `model: "sonnet"`.
-- For the initial pipeline (architect → implementor), spawn sequentially and wait for each to return.
-- For **review cycles**: keep the reviewer and implementor agents alive. When the reviewer finds BLOCKING issues, use `SendMessage` to the implementor with the findings instead of spawning a fresh agent. The implementor fixes and pushes, then `SendMessage` back to the reviewer (or the lead sends the reviewer a message to re-review). This preserves context across cycles.
-- Agents can `SendMessage` siblings by name, but the **lead session still controls pipeline order** — agents must not skip ahead or spawn roles the lead hasn't authorized.
+- Spawn sequentially and wait for each to return. The lead is the coordination bus.
+- For **review cycles**: when the reviewer returns BLOCKING findings, the lead re-spawns the implementor with the findings. If the implementor agent is still addressable (background/resume), the lead *may* use `SendMessage` instead of re-spawning — but this is optional. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
+- The **lead session controls pipeline order** — agents must not skip ahead or spawn roles the lead hasn't authorized.
 
 Common to both:
 - Pass that role's **directive** and **full instructions**
@@ -160,7 +161,7 @@ Common to both:
 1. **Architect** — design artifacts under `.agents/planning/{project_name}/` (do not commit `.agents/`).
 2. **Implementor** — implement, push, `gh pr create`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
 3. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`.
-4. **Accessibility auditor** — only if the diff includes UI. Prefer Unify MCP (`user-unify`) for component docs. If Unify is missing, **still run** the WCAG 2.1 AA audit and say Unify was not verified. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
+4. **Accessibility auditor** — only if the diff includes component UI files (`.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter components). Plain `.css` or `.html` without component code do not trigger the auditor. Prefer Unify MCP (`user-unify`) for component docs. If Unify is missing, **still run** the WCAG 2.1 AA audit and say Unify was not verified. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
 5. **Security reviewer** — spawn if **either** the reviewer flagged security-relevant files **or** the lead-session path heuristic below matches. Same comment-only rule. Do not skip this pass only because the reviewer did not mention security.
 
 **Lead-session security path heuristic (backstop):** after the review loop, run:
@@ -170,7 +171,7 @@ git fetch origin
 git diff --name-only origin/{DEFAULT_BRANCH}...origin/{BRANCH}
 ```
 
-Treat the diff as security-relevant if any changed path matches (case-insensitive) any of: `auth`, `authz`, `session`, `oauth`, `oidc`, `jwt`, `crypto`, `password`, `secret`, `credential`, `cookie`, `csrf`, `cors`, `rbac`, `iam`, `permission`, `upload`, `.env`, `helmet`, `csp`, or lockfiles / manifests that pin dependencies (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `go.sum`, `Cargo.lock`, `poetry.lock`, `Pipfile.lock`, `requirements.txt`, `pubspec.lock`). Also match path segments `middleware` when combined with `auth`/`session`/`jwt`. If none match and the reviewer did not request security-reviewer, skip that role.
+Treat the diff as security-relevant if any changed path matches (case-insensitive) any of these **path segments** (match on `/segment/` boundaries or filename, not substrings): `auth`, `authz`, `session`, `oauth`, `oidc`, `jwt`, `crypto`, `password`, `secret`, `credential`, `cookie`, `csrf`, `cors`, `rbac`, `iam`, `permission`, `upload`, `.env`, `helmet`, `csp`. Use word-boundary or path-segment matching to avoid false positives (e.g., `auth` should match `/auth/` or `auth.ts` but not `author` or `authoring`). Also match `middleware` segments when combined with `auth`/`session`/`jwt`. Lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `go.sum`, `Cargo.lock`, `poetry.lock`, `Pipfile.lock`, `pubspec.lock`) are security-relevant only when the reviewer flagged dependency concerns; `requirements.txt` is security-relevant only when a known-vulnerable or security-sensitive package changed. If none match and the reviewer did not request security-reviewer, skip that role.
 
 If a sub-agent fails, retry once, then report to the user.
 
