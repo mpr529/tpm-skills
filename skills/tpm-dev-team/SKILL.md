@@ -71,7 +71,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 1. **Test when a harness exists** — run the repo's tests after each code task. Docs-only or no test command: skip RED-GREEN; do not invent a framework.
 2. **Preserve review integrity** — do not skip BLOCKING findings to save cycles.
 3. **Security review is conditional** — spawn security-reviewer only when the diff is security-relevant.
-4. **Accessibility review is conditional** — spawn accessibility-auditor only when the diff includes UI (React/TSX/JSX/HTML/CSS, Flutter/Dart, or Unify). Follow `references/accessibility_auditor.md`.
+4. **Accessibility review is conditional** — spawn accessibility-auditor only when the diff includes component UI files (`.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter components). Plain `.css`/`.html` without component code do not trigger the auditor. Follow `references/accessibility_auditor.md`.
 5. **Human GitHub approval is required** — never `gh pr review --approve` (or `--request-changes`) as the PR author. GitHub blocks self-approval.
 6. **Do not stash the user's work** unless they explicitly confirm in this conversation.
 
