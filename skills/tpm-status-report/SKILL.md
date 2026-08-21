@@ -1,7 +1,7 @@
 ---
 name: tpm-status-report
 description: Draft, update, or analyze a program status report for a SaaS technical program. Use when preparing a weekly status report, assigning RAG health scores, summarizing JIRA Epic progress, synthesizing Monday.com board data, writing an executive summary, or analyzing health trends across reporting periods. Triggers on "write status report", "update program health", "what's our RAG status", "draft the weekly update", "summarize program status", "executive summary", or any request to communicate program health to stakeholders.
-version: 1.2.0
+version: 1.2.1
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -173,3 +173,4 @@ Apply these rules to every output you produce:
 - **`tpm-debate`** — run a pre-distribution adversarial debate to surface fragile claims in the exec narrative before sending; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders
 - **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across four expert perspectives
+- **`tpm-dev-team`** — include PRs from the virtual implementation pipeline in engineering/status updates; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)

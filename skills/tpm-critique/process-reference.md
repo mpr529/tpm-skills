@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the agent skill version, see `SKILL.md`
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -146,6 +146,7 @@ A panel review meets the bar when:
 
 - `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX Designer and VP personas
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
+- `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see `../tpm-dev-team/SKILL.md`
 
 ---
 
@@ -153,4 +154,5 @@ A panel review meets the bar when:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team |
 | 1.0.0 | 2026-05-02 | TPM Skills Repository | Initial version |
