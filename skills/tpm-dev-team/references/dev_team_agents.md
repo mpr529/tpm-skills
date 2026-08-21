@@ -7,15 +7,18 @@
 
 ## Agent roster
 
-The **lead session** spawns **one** role at a time (Task tool / Claude Code Agent tool). Sub-agents return to the lead; they must **not** spawn or "message" sibling agents.
+**Agent communication model (platform-dependent):**
 
-**Sub-agent model:** Claude Code → `sonnet`. Cursor → omit `model` (inherit the user's selected agent). If the user names a model that exists on this host, use that instead.
+- **Claude Code (Agent tool):** Sub-agents are spawned as **named** agents. The lead session can continue a running agent via `SendMessage` instead of spawning a fresh one, and agents can `SendMessage` siblings by name. Agents must not spawn new roles or skip ahead in the pipeline — the lead session controls ordering.
+- **Cursor (Task tool):** Sub-agents **cannot message each other**. The lead session spawns one role at a time, collects its return, then spawns the next.
+
+**Sub-agent model:** Claude Code → `model: "sonnet"`. Cursor → omit `model` (inherit the user's selected agent). If the user names a model that exists on this host, use that instead.
 
 | Order | `agent_id` | Label | Model | Directive |
 |------:|------------|-------|-------|-----------|
 | 1 | `architect` | Architect | host default | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents. |
-| 2 | `implementor` | Implementor | host default | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. |
-| 3 | `reviewer` | Reviewer | host default | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. |
+| 2 | `implementor` | Implementor | host default | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. In Claude Code: accept `SendMessage` from the reviewer with findings and fix them in-place (no re-spawn needed). |
+| 3 | `reviewer` | Reviewer | host default | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. In Claude Code: `SendMessage` BLOCKING findings to the implementor by name instead of returning to the lead for re-spawn. |
 | 4 | `accessibility_auditor` | Accessibility Auditor | host default | Accessibility specialist. Audit the PR diff against WCAG 2.1 AA using `references/accessibility_auditor.md`. Prefer Unify MCP (`user-unify`) / `getComponentDocs`; if Unify is missing, still complete the WCAG audit and note that in the PR comment. Detect React vs Flutter. Critical/Major = BLOCKING. Never self-approve. Do not spawn other agents. |
 | 5 | `security_reviewer` | Security Reviewer | host default | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents. |
 
@@ -210,6 +213,8 @@ Do not spawn other agents.
 
 ## Coordination protocol
 
+### Cursor (Task tool) — lead-session bus
+
 ```
 Lead Session (this chat)
     │
@@ -231,6 +236,34 @@ Lead Session (this chat)
 4. Lead spawns accessibility-auditor only when the diff includes UI; Critical/Major → implementor, then auditor once
 5. Lead spawns security-reviewer when the Step 5 path heuristic matches **or** the reviewer flagged security-relevant files
 6. Lead reports completion to the user
+
+### Claude Code (Agent tool) — named agents with SendMessage
+
+```
+Lead Session (this chat)
+    │
+    ├─ spawn Architect (name: "architect") ──── returns paths
+    ├─ spawn Implementor (name: "implementor") ── returns PR
+    ├─ spawn Reviewer (name: "reviewer") ──────── comments on PR
+    │     └─ if BLOCKING: reviewer SendMessage → implementor (findings)
+    │        implementor fixes, pushes, SendMessage → reviewer or lead
+    │        (repeat up to review_cycles; stop when BLOCKING = 0)
+    ├─ spawn Accessibility Auditor (name: "a11y_auditor") ─ only if UI
+    │     └─ if BLOCKING: lead SendMessage → implementor, then auditor once
+    └─ spawn Security Reviewer (name: "security_reviewer") ─ if relevant
+              │
+              ▼
+         Report to user (human must approve on GitHub)
+```
+
+1. Lead spawns architect (named), waits for return
+2. Lead spawns implementor (named) with artifact paths, waits for return
+3. Lead spawns reviewer (named); reviewer posts findings on PR. If BLOCKING, reviewer uses `SendMessage` to the implementor with the findings. Implementor fixes, commits, pushes, and signals back. **Stop the loop when BLOCKING is 0.**
+4. Lead spawns accessibility-auditor (named) only when the diff includes UI; Critical/Major → lead sends implementor the findings via `SendMessage`, then re-spawns auditor once
+5. Lead spawns security-reviewer when the path heuristic matches or the reviewer flagged it
+6. Lead reports completion to the user
+
+**Key constraint:** Agents can `SendMessage` siblings, but must not spawn new roles or skip pipeline steps. The lead session owns ordering.
 
 ---
 
@@ -266,7 +299,7 @@ Third-party license: `references/third_party_notices.md`
 
 See the full failure modes table in `process-reference.md` (single source of truth). Key ones for agents:
 
-- **Peer messaging assumed** → Lead session spawns the next role; agents do not message each other
+- **Peer messaging assumed (Cursor)** → Lead session spawns the next role; agents cannot message each other. **Claude Code:** agents CAN `SendMessage` siblings by name — this is expected and efficient for review cycles
 - **Self-approval** → Use `gh pr comment`; human approves on GitHub
 - **SOP no-push** → Implementor override: push and open PR
 - **PDD blocks on clarification** → Run PDD autonomously
@@ -279,6 +312,7 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |
 | 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
 | 1.0.5 | 2026-08-20 | PR create uses `--body-file`; lead-session security path heuristic |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |

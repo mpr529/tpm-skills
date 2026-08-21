@@ -2,7 +2,7 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 
 ---
 
@@ -10,7 +10,9 @@
 
 The tpm-dev-team skill runs a single-task development pipeline: design, implementation, code review, and (when the diff warrants it) accessibility and security review. The **lead chat** coordinates the role prompts and produces a PR that still needs a **human GitHub approval**.
 
-Sub-agents cannot talk to each other. The lead session spawns one role at a time with the **Task** tool (Claude Code: Agent tool).
+**Claude Code:** Sub-agents are spawned as named agents and can communicate via `SendMessage` — the reviewer can send findings directly to the implementor during review cycles, preserving context across rounds.
+
+**Cursor:** Sub-agents cannot talk to each other. The lead session spawns one role at a time with the Task tool and relays context between them.
 
 ---
 
@@ -28,7 +30,9 @@ Sub-agents cannot talk to each other. The lead session spawns one role at a time
 
 ## How it works
 
-### Pipeline (lead session is the bus)
+### Pipeline
+
+**Cursor** — lead session is the sole bus (spawn → collect → spawn next):
 
 ```
 User input
@@ -52,6 +56,30 @@ Lead session ──spawn──► Security Reviewer (path heuristic or reviewer 
 PR ready for human GitHub approval
 ```
 
+**Claude Code** — named agents with `SendMessage` for review cycles:
+
+```
+User input
+    │
+    ▼
+Lead ──spawn──► Architect (name: "architect"; returns file paths)
+    │
+    ▼
+Lead ──spawn──► Implementor (name: "implementor"; returns PR URL)
+    │
+    ▼
+Lead ──spawn──► Reviewer (name: "reviewer"; comments on PR)
+    │               │
+    │               └─ BLOCKING? ──SendMessage──► Implementor (fix & push)
+    │                                              └──SendMessage──► Reviewer (re-review)
+    │                                              (repeat up to review_cycles; stop when clean)
+    ▼
+Lead ──spawn──► Accessibility Auditor / Security Reviewer (as needed)
+    │
+    ▼
+PR ready for human GitHub approval
+```
+
 ### Review cycles
 
 Each cycle:
@@ -67,9 +95,9 @@ The PR author **cannot** approve their own PR on GitHub. The reviewer must not u
 
 ### Runtime and cost
 
-Each role is a sub-agent: **sonnet** on Claude Code, **inherit the user's selected agent** on Cursor. Typical happy path (no BLOCKING, no UI, no security-relevant paths): **3** spawns (architect, implementor, reviewer).
+Each role is a sub-agent (**sonnet** on Claude Code, **user's selected agent** on Cursor). Typical happy path (no BLOCKING, no UI, no security-relevant paths): **3** spawns (architect, implementor, reviewer).
 
-Upper bound with defaults (`--cycles 3`) if every optional gate runs and every cycle has BLOCKING findings: architect + implementor + up to 3× (reviewer + implementor) + accessibility auditor (+ implementor + auditor once) + security reviewer (+ implementor). That is on the order of **~12–14** sub-agent runs, plus the lead session. Use `--cycles 1` or `--cycles 2` for small tasks.
+Upper bound with defaults (`--cycles 3`) if every optional gate runs and every cycle has BLOCKING findings: architect + implementor + up to 3× (reviewer + implementor) + accessibility auditor (+ implementor + auditor once) + security reviewer (+ implementor). That is on the order of **~12–14** sub-agent runs, plus the lead session. In Claude Code, review cycles reuse existing agents via `SendMessage` (fewer cold spawns). Use `--cycles 1` or `--cycles 2` for small tasks.
 
 ---
 
@@ -183,7 +211,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 |--------------|-------|-------------------|
 | Wrong repo | Pipeline started in a different clone than the user named | Stop; ask user to open the correct workspace |
 | Dirty tree | `git status --porcelain` not empty | Stop; do not stash unless user confirms |
-| Sub-agents cannot peer-message | Architect "hands off" and nothing happens | Lead session must spawn the next role |
+| Sub-agents cannot peer-message (Cursor) | Architect "hands off" and nothing happens | Lead session must spawn the next role (Cursor). Claude Code: agents use `SendMessage` — this failure mode does not apply |
 | Self-approval rejected | `Review Can not approve your own pull request` | Use `gh pr comment`; ask a human to approve |
 | PDD blocks on clarification | Architect waits for human input during design | Run PDD autonomously |
 | Infinite review loop | Cycles continue after a clean review | Stop when BLOCKING count is 0 |
@@ -207,6 +235,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |
 | 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
 | 1.0.5 | 2026-08-20 | `--body-file` for PR create; lead security path heuristic; runtime/cost note |
 | 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |

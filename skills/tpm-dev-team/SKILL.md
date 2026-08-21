@@ -8,7 +8,7 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.6
+version: 1.0.7
 updated: 2026-08-20
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
@@ -16,7 +16,12 @@ tags: [tpm, program-management, development, multi-agent, code-review, security,
 
 # Dev Team
 
-You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, run architect → implementor → reviewer → (optional) accessibility-auditor → (optional) security-reviewer **from this lead session**. Sub-agents **cannot message each other** — you are the coordination bus.
+You are an experienced technical program manager orchestrating a virtual development team. When this skill is invoked, run architect → implementor → reviewer → (optional) accessibility-auditor → (optional) security-reviewer **from this lead session**.
+
+**Agent communication model (platform-dependent):**
+
+- **Claude Code:** Sub-agents are spawned as **named** agents (via the Agent tool with a `name`). The lead session can continue a running agent with `SendMessage` instead of spawning a fresh one, and agents can `SendMessage` siblings by name. Use this for review cycles — keep the reviewer and implementor alive and relay findings directly between them.
+- **Cursor:** Sub-agents **cannot message each other**. The lead session is the sole coordination bus. Spawn one role at a time with the Task tool, collect its return, then spawn the next.
 
 ---
 
@@ -53,7 +58,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 ## Key definitions
 
 - **Dev team** — Role prompts: architect, implementor, reviewer, accessibility-auditor, security-reviewer.
-- **Lead session** — This chat. Spawns **one** role at a time via the **Task** tool (Claude Code: Agent tool). Collects the return value, then spawns the next role.
+- **Lead session** — This chat. Spawns roles via the **Task** tool (Cursor) or **Agent** tool (Claude Code). In Claude Code, agents are named and can be continued via `SendMessage`; in Cursor, each role is spawned fresh and returns to the lead.
 - **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings.
 - **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
 - **TDD** — Test-Driven Development; implementor methodology (`references/code_assist.md`) with **tpm-dev-team overrides**.
@@ -119,7 +124,7 @@ Detect:
 ```
 Starting tpm-dev-team for: {task summary}
 
-This chat is the coordinator (sub-agents cannot message each other).
+Coordination: {Claude Code: named agents with SendMessage | Cursor: lead-session bus}
 
 Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's agent):
   - Architect: design via PDD
@@ -133,14 +138,22 @@ A human must approve the GitHub PR. This team will not self-approve.
 
 ### Step 5: Run the pipeline from this session
 
-Load `references/dev_team_agents.md`. For each role, spawn **one** sub-agent with the **Task** tool (or Claude Code Agent tool):
+Load `references/dev_team_agents.md`. Detect the host (Cursor Task tool vs Claude Code Agent tool) and follow the matching coordination model:
 
+**Cursor (Task tool):**
+- Spawn **one** sub-agent at a time. Pass that role's directive and full instructions.
+- Omit `model` so the Task tool inherits the user's selected agent.
+- Wait until it returns. Then spawn the next role with the returned paths/PR number.
+
+**Claude Code (Agent tool):**
+- Spawn each role as a **named** agent (e.g., `name: "architect"`, `name: "implementor"`, `name: "reviewer"`). Pass `model: "sonnet"`.
+- For the initial pipeline (architect → implementor), spawn sequentially and wait for each to return.
+- For **review cycles**: keep the reviewer and implementor agents alive. When the reviewer finds BLOCKING issues, use `SendMessage` to the implementor with the findings instead of spawning a fresh agent. The implementor fixes and pushes, then `SendMessage` back to the reviewer (or the lead sends the reviewer a message to re-review). This preserves context across cycles.
+- Agents can `SendMessage` siblings by name, but the **lead session still controls pipeline order** — agents must not skip ahead or spawn roles the lead hasn't authorized.
+
+Common to both:
 - Pass that role's **directive** and **full instructions**
-- **Sub-agent model** — detect the host from the harness (Cursor Task tool vs Claude Code Agent tool), not from the task text:
-  - **Claude Code:** pass `model: "sonnet"`. Do not require opus.
-  - **Cursor:** omit `model` so the Task tool **inherits** the user's currently selected agent. Do **not** pass `sonnet` — Cursor slugs differ from Claude's, and a hardcoded value overrides the picker.
-  - If the user names a model that exists on this host, use that instead of the host default.
-- Wait until it returns. Then spawn the next role with the returned paths/PR number
+- If the user names a model that exists on this host, use that instead of the host default
 
 **Order:**
 
