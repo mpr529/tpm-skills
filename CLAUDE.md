@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Cursor and other agents that load `AGENTS.md` should follow [AGENTS.md](AGENTS.md) (same contributor rules). Keep that file aligned with this one.
+
 ## What this repo is
 
 A shared library of AI skill files for Workiva TPMs — structured markdown that gives an AI agent the context and decision logic to perform TPM work. Skills work in both Claude Code and Cursor.
