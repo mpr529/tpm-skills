@@ -2,7 +2,7 @@
 
 > Human-readable companion to [`SKILL.md`](SKILL.md).
 
-**Version:** 1.0.7
+**Version:** 1.0.8
 
 ---
 
@@ -235,6 +235,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.8 | 2026-08-20 | Lead bus default on both hosts; SendMessage optional; path-segment security heuristic; .agents/ gitignore in target repo; branch-exists guard; tighten perf BLOCKING bar; align a11y spawn with component files |
 | 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |
 | 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
 | 1.0.5 | 2026-08-20 | `--body-file` for PR create; lead security path heuristic; runtime/cost note |
