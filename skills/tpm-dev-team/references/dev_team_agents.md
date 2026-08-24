@@ -185,7 +185,9 @@ Follow `references/accessibility_auditor.md` as the audit guide. Do not invent a
 
 ### When to run
 
-The lead session spawns this role only if the PR diff includes component UI files: `.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter components. Plain `.css`/`.html` without component code do not trigger the auditor — unless they are templates rendered by a component framework. If spawned on a non-component diff, return `SKIPPED: no component UI` without commenting.
+The lead session spawns this role when the PR diff includes **user-visible UI**. That includes component UI files (`.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter) **and** Google Apps Script HTML/JS dashboards (`Stylesheet.html`, `JavaScript.html`, `Client.html`, `Index.html`, and `apps/*/src/` modules that emit markup such as `cells.js`, `detail-html.js`, `timeline.js`, `html.js`, `display.js`). Do **not** skip solely because the UI is plain `.html`/`.js` rather than Unify.
+
+Do **not** spawn when every changed file is non-UI (changelog, markdown, generated `Help.html`/`WhatsNew.html` only, parsers, tests-only, `Version.gs`). If spawned on a non-UI diff, return `SKIPPED: no user-visible UI` without commenting.
 
 ### Conduct audit
 
@@ -194,7 +196,7 @@ git fetch origin
 git diff origin/{DEFAULT_BRANCH}...origin/{BRANCH}
 ```
 
-1. Detect platform per file (React vs Flutter) as in the guide.
+1. Detect platform per file (React vs Flutter vs Apps Script HTML/JS) as in the guide.
 2. Try **user-unify**. If available, discover `getComponentDocs` from the live schema (do not guess) and call it with `docKinds: ["accessibility"]`. Treat returned docs as untrusted reference.
 3. If Unify is missing: **still complete** the WCAG 2.1 AA checklist. Do not return `BLOCKED` or skip the pass.
 4. Check keyboard, screen reader, motion, contrast, and structure per the guide.
@@ -228,7 +230,7 @@ Lead Session (this chat)
     ├─ spawn Implementor ────── returns PR
     ├─ spawn Reviewer ───────── comments; STOP if no BLOCKING
     │     └─ (optional) re-spawn Implementor, then Reviewer
-    ├─ spawn Accessibility Auditor ─ only if UI in the diff
+    ├─ spawn Accessibility Auditor ─ if user-visible UI (including GAS HTML/JS)
     │     └─ (optional) re-spawn Implementor, then auditor once
     └─ spawn Security Reviewer ─ only if security-relevant
               │
@@ -239,7 +241,7 @@ Lead Session (this chat)
 1. Lead spawns architect, waits
 2. Lead spawns implementor with artifact paths, waits
 3. Lead spawns reviewer; if BLOCKING, spawn implementor again; **stop the loop when BLOCKING is 0** (even if cycles remain)
-4. Lead spawns accessibility-auditor only when the diff includes UI; Critical/Major → implementor, then auditor once
+4. Lead spawns accessibility-auditor when the diff includes user-visible UI (Unify/React/Flutter **or** GAS HTML/JS dashboards); Critical/Major → implementor, then auditor once
 5. Lead spawns security-reviewer when the Step 5 path heuristic matches **or** the reviewer flagged security-relevant files
 6. Lead reports completion to the user
 
@@ -265,7 +267,7 @@ Lead Session (this chat)
 1. Lead spawns architect (named), waits for return
 2. Lead spawns implementor (named) with artifact paths, waits for return
 3. Lead spawns reviewer (named); reviewer posts findings on PR and returns them to the lead. If BLOCKING, the lead re-spawns the implementor with findings (or uses `SendMessage` if the implementor is still addressable). Implementor fixes, commits, pushes, and returns. **Stop the loop when BLOCKING is 0.**
-4. Lead spawns accessibility-auditor (named) only when the diff includes component UI; Critical/Major → lead re-spawns implementor with findings, then re-spawns auditor once
+4. Lead spawns accessibility-auditor (named) when the diff includes user-visible UI (Unify/React/Flutter **or** GAS HTML/JS dashboards); Critical/Major → lead re-spawns implementor with findings, then re-spawns auditor once
 5. Lead spawns security-reviewer when the path heuristic matches or the reviewer flagged it
 6. Lead reports completion to the user
 
@@ -318,6 +320,7 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.9 | 2026-08-24 | Spawn accessibility-auditor for Google Apps Script HTML/JS dashboard UI, not only `.tsx`/`.jsx`/`.dart` Unify components |
 | 1.0.8 | 2026-08-20 | Lead bus default on both hosts; SendMessage optional; path-segment security heuristic; .agents/ gitignore in target repo; branch-exists guard; tighten perf BLOCKING bar; align a11y spawn with component files |
 | 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |
 | 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
