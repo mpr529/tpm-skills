@@ -8,8 +8,8 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.8
-updated: 2026-08-20
+version: 1.0.9
+updated: 2026-08-24
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -71,9 +71,32 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 1. **Test when a harness exists** — run the repo's tests after each code task. Docs-only or no test command: skip RED-GREEN; do not invent a framework.
 2. **Preserve review integrity** — do not skip BLOCKING findings to save cycles.
 3. **Security review is conditional** — spawn security-reviewer only when the diff is security-relevant.
-4. **Accessibility review is conditional** — spawn accessibility-auditor only when the diff includes component UI files (`.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter components). Plain `.css`/`.html` without component code do not trigger the auditor. Follow `references/accessibility_auditor.md`.
+4. **Accessibility review is conditional** — spawn accessibility-auditor when the diff changes **user-visible UI**, including Google Apps Script HTML/JS dashboards, not only Unify/React/Flutter components. Follow `references/accessibility_auditor.md`. See **When to spawn the accessibility auditor** below.
 5. **Human GitHub approval is required** — never `gh pr review --approve` (or `--request-changes`) as the PR author. GitHub blocks self-approval.
 6. **Do not stash the user's work** unless they explicitly confirm in this conversation.
+
+---
+
+## When to spawn the accessibility auditor
+
+After the review loop, run:
+
+```bash
+git fetch origin
+git diff --name-only origin/{DEFAULT_BRANCH}...origin/{BRANCH}
+```
+
+**Spawn** if any changed path is user-visible UI, including:
+
+1. **Component UI** — `.tsx`, `.jsx`, `.dart`, or files that import Unify, React, or Flutter.
+2. **Google Apps Script / HTML dashboards** — any of:
+   - basename `Stylesheet.html`, `JavaScript.html`, `Client.html`, or `Index.html`
+   - `apps/*/src/` modules that emit markup or styles (`cells.js`, `detail-html.js`, `timeline.js`, `html.js`, `display.js`, and equivalents)
+   - other `apps/**/*.html` that render the live app chrome (not generated docs)
+
+**Do not spawn** when *every* changed file is non-UI: changelog, markdown docs, generated `Help.html` / `WhatsNew.html` only, parsers, tests-only, `Version.gs`, or lockfiles. If UI files and docs both changed, still spawn.
+
+Unify MCP is preferred for Unify components. For Apps Script HTML/JS, skip Unify, audit WCAG 2.1 AA against the generated HTML/ARIA, and say Unify does not apply.
 
 ---
 
@@ -161,7 +184,7 @@ Common to both:
 1. **Architect** — design artifacts under `.agents/planning/{project_name}/` (do not commit `.agents/`).
 2. **Implementor** — implement, push, `gh pr create`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
 3. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`.
-4. **Accessibility auditor** — only if the diff includes component UI files (`.tsx`, `.jsx`, `.dart`, or files importing Unify/React/Flutter components). Plain `.css` or `.html` without component code do not trigger the auditor. Prefer Unify MCP (`user-unify`) for component docs. If Unify is missing, **still run** the WCAG 2.1 AA audit and say Unify was not verified. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
+4. **Accessibility auditor** — only if **When to spawn the accessibility auditor** matches. Prefer Unify MCP (`user-unify`) for Unify/React/Flutter components. If Unify is missing, or the UI is Apps Script HTML/JS, **still run** the WCAG 2.1 AA audit and say Unify was not verified when it does not apply. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
 5. **Security reviewer** — spawn if **either** the reviewer flagged security-relevant files **or** the lead-session path heuristic below matches. Same comment-only rule. Do not skip this pass only because the reviewer did not mention security.
 
 **Lead-session security path heuristic (backstop):** after the review loop, run:
@@ -223,7 +246,7 @@ Document MCP the same way: discover schemas before calling (do not guess tool na
 |------------|---------|-----------|------------|
 | **GitHub** | Alternate to `gh` for PR operations | Only if `gh` is unavailable | Use `gh` |
 | **Atlassian (Jira)** | Fetch ticket details | Input includes a JIRA ticket key | Stop ticket fetch; continue with the key as context, or ask the user to enable Jira MCP |
-| **Unify** (`user-unify`) | Unify component accessibility docs for the auditor | Diff includes UI (accessibility-auditor will run) | **Still run a11y** using WCAG 2.1 AA. Note in the PR comment that Unify MCP was unavailable and component-specific behavior was not verified |
+| **Unify** (`user-unify`) | Unify component accessibility docs for the auditor | Accessibility auditor runs on Unify/React/Flutter UI | **Still run a11y** using WCAG 2.1 AA. Note Unify was not verified. Skip Unify for Apps Script HTML/JS |
 
 **Unify MCP (preferred for accessibility-auditor):**
 
@@ -257,7 +280,7 @@ License: `references/third_party_notices.md`
 
 - Sub-agent failure: retry once, then stop and tell the user
 - Cannot create a PR: stop; do not pretend review happened
-- Unify MCP missing when UI is in the diff: still run the a11y pass (WCAG 2.1 AA); note Unify was not verified
+- Unify MCP missing when Unify UI is in the diff: still run the a11y pass (WCAG 2.1 AA); note Unify was not verified. Apps Script HTML/JS: skip Unify and still run WCAG.
 - Cycles exhausted with BLOCKING remaining: comment on the PR and report to the user
 - Human review of the final PR is always required
 
