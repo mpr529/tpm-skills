@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup npm credentials
-        uses: Workiva/gha-setup-credentials/javascript@v3.0.0
+        uses: Workiva/gha-setup-credentials/javascript@v3.0.1
         with:
           package-manager: npm
 
@@ -51,7 +51,7 @@ jobs:
           bash skills/tpmo-initiative-report/scripts/smoke_generate.sh
 
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.60
+        uses: Workiva/gha-store-artifacts@v2.0.61
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.48
+        uses: Workiva/gha-upload-test-reports@v2.0.49
