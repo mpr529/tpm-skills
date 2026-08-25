@@ -22,5 +22,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          SLACK_PR_REVIEW_DIGEST_WEBHOOK: ${{ secrets.SLACK_PR_REVIEW_DIGEST_WEBHOOK }}
+          SLACK_PR_REVIEW_DIGEST_BOT_TOKEN: ${{ secrets.SLACK_PR_REVIEW_DIGEST_BOT_TOKEN }}
+          SLACK_PR_REVIEW_DIGEST_CHANNEL: pmo-tools-working-group
         run: python3 .github/scripts/pr_review_digest.py

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Post a Slack digest of open PRs that still need human review.
 
-Exits 0 without posting when the webhook secret is unset or the queue is empty.
-Never prints the webhook URL.
+Exits 0 without posting when the bot token is unset or the queue is empty.
+Never prints the Slack bot token.
 """
 
 from __future__ import annotations
@@ -123,29 +123,46 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _post_slack(webhook: str, text: str) -> None:
-    payload = json.dumps({"text": text}).encode("utf-8")
+def _post_slack(bot_token: str, channel: str, text: str) -> None:
+    payload = json.dumps(
+        {
+            "channel": channel.lstrip("#"),
+            "text": text,
+            "unfurl_links": False,
+            "unfurl_media": False,
+        }
+    ).encode("utf-8")
     req = urllib.request.Request(
-        webhook,
+        "https://slack.com/api/chat.postMessage",
         data=payload,
         method="POST",
-        headers={"Content-Type": "application/json", "User-Agent": "tpm-pr-review-digest"},
+        headers={
+            "Authorization": f"Bearer {bot_token}",
+            "Content-Type": "application/json; charset=utf-8",
+            "User-Agent": "tpm-pr-review-digest",
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            resp.read()
+            body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as err:
-        _die(f"Slack webhook HTTP {err.code}", 1)
+        _die(f"Slack chat.postMessage HTTP {err.code}", 1)
+    if not body.get("ok"):
+        _die(f"Slack chat.postMessage failed: {body.get('error', 'unknown')}", 1)
 
 
 def main() -> None:
-    webhook = (os.environ.get("SLACK_PR_REVIEW_DIGEST_WEBHOOK") or "").strip()
-    if not webhook:
-        print("SLACK_PR_REVIEW_DIGEST_WEBHOOK unset; skipping digest")
+    bot_token = (os.environ.get("SLACK_PR_REVIEW_DIGEST_BOT_TOKEN") or "").strip()
+    if not bot_token:
+        print("SLACK_PR_REVIEW_DIGEST_BOT_TOKEN unset; skipping digest")
         return
 
-    token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
-    if not token:
+    channel = (os.environ.get("SLACK_PR_REVIEW_DIGEST_CHANNEL") or "").strip()
+    if not channel:
+        _die("SLACK_PR_REVIEW_DIGEST_CHANNEL is required when the bot token is set")
+
+    gh_token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
+    if not gh_token:
         _die("GITHUB_TOKEN is required")
 
     repo = os.environ.get("GITHUB_REPOSITORY") or ""
@@ -153,7 +170,7 @@ def main() -> None:
         _die("GITHUB_REPOSITORY must be owner/name")
     owner, name = repo.split("/", 1)
 
-    waiting = [pr for pr in _graphql(token, owner, name) if _needs_review(pr)]
+    waiting = [pr for pr in _graphql(gh_token, owner, name) if _needs_review(pr)]
     if not waiting:
         print("No PRs need review; skipping Slack post")
         return
@@ -162,7 +179,7 @@ def main() -> None:
     if os.environ.get("PR_DIGEST_DRY_RUN") == "1":
         print(text)
         return
-    _post_slack(webhook, text)
+    _post_slack(bot_token, channel, text)
     print(f"Posted digest for {len(waiting)} PR(s)")
 
 
