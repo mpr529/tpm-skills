@@ -7,12 +7,13 @@ Never prints the Slack bot token.
 
 from __future__ import annotations
 
-import http.client
 import json
 import os
 import sys
 from datetime import datetime, timezone
 from typing import Any
+
+import requests
 
 BOT_LOGINS = frozenset(
     {
@@ -80,28 +81,21 @@ def _graphql(token: str, owner: str, name: str) -> list[dict[str, Any]]:
                 "query": GQL,
                 "variables": {"owner": owner, "name": name, "cursor": cursor},
             }
-        ).encode("utf-8")
-        conn = http.client.HTTPSConnection("api.github.com", timeout=30)
-        try:
-            conn.request(
-                "POST",
-                "/graphql",
-                body=payload,
-                headers={
-                    "Authorization": f"Bearer {token}",
-                    "Accept": "application/json",
-                    "Content-Type": "application/json",
-                    "User-Agent": "tpm-pr-review-digest",
-                },
-            )
-            resp = conn.getresponse()
-            raw = resp.read().decode("utf-8")
-            status = resp.status
-        finally:
-            conn.close()
-        if status >= 400:
-            _die(f"GitHub GraphQL HTTP {status}", 1)
-        body = json.loads(raw)
+        )
+        response = requests.post(
+            "https://api.github.com/graphql",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "User-Agent": "tpm-pr-review-digest",
+            },
+            timeout=30,
+        )
+        if response.status_code >= 400:
+            _die(f"GitHub GraphQL HTTP {response.status_code}", 1)
+        body = response.json()
         if body.get("errors"):
             _die(f"GitHub GraphQL errors: {body['errors']}", 1)
         page = body["data"]["repository"]["pullRequests"]
@@ -127,34 +121,24 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
 
 
 def _post_slack(bot_token: str, channel: str, text: str) -> None:
-    payload = json.dumps(
-        {
-            "channel": channel.lstrip("#"),
-            "text": text,
-            "unfurl_links": False,
-            "unfurl_media": False,
-        }
-    ).encode("utf-8")
-    conn = http.client.HTTPSConnection("slack.com", timeout=30)
-    try:
-        conn.request(
-            "POST",
-            "/api/chat.postMessage",
-            body=payload,
-            headers={
-                "Authorization": f"Bearer {bot_token}",
-                "Content-Type": "application/json; charset=utf-8",
-                "User-Agent": "tpm-pr-review-digest",
-            },
-        )
-        resp = conn.getresponse()
-        raw = resp.read().decode("utf-8")
-        status = resp.status
-    finally:
-        conn.close()
-    if status >= 400:
-        _die(f"Slack chat.postMessage HTTP {status}", 1)
-    body = json.loads(raw)
+    payload = {
+        "channel": channel.lstrip("#"),
+        "text": text,
+        "unfurl_links": False,
+        "unfurl_media": False,
+    }
+    response = requests.post(
+        "https://slack.com/api/chat.postMessage",
+        json=payload,
+        headers={
+            "Authorization": f"Bearer {bot_token}",
+            "User-Agent": "tpm-pr-review-digest",
+        },
+        timeout=30,
+    )
+    if response.status_code >= 400:
+        _die(f"Slack chat.postMessage HTTP {response.status_code}", 1)
+    body = response.json()
     if not body.get("ok"):
         _die(f"Slack chat.postMessage failed: {body.get('error', 'unknown')}", 1)
 

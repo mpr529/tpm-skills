@@ -24,4 +24,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           SLACK_PR_REVIEW_DIGEST_BOT_TOKEN: ${{ secrets.SLACK_PR_REVIEW_DIGEST_BOT_TOKEN }}
           SLACK_PR_REVIEW_DIGEST_CHANNEL: pmo-tools-working-group
-        run: python3 .github/scripts/pr_review_digest.py
+        run: |
+          python3 -m venv /tmp/pr-digest-venv
+          /tmp/pr-digest-venv/bin/pip install --quiet 'requests>=2.32.0'
+          /tmp/pr-digest-venv/bin/python .github/scripts/pr_review_digest.py
