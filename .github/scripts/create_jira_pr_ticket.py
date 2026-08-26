@@ -5,8 +5,8 @@ RMConsole / Rosie reads Jira keys from the pull request title for merge
 requirements. When a PR is opened without a ticket in the title, this script
 creates a TPMO Task and prepends the new key via the GitHub API.
 
-Exits 0 when no change is needed. Uses JIRA_API_TOKEN or ENG_OPS_JIRA_TOKEN (Bearer)
-against Jira Data Center REST v2.
+Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
+Jira Data Center REST v2.
 """
 
 from __future__ import annotations
@@ -215,7 +215,7 @@ def main() -> int:
     github_token = os.environ.get("GITHUB_TOKEN")
     repository = os.environ.get("GITHUB_REPOSITORY")
     pr_number = os.environ.get("PR_NUMBER")
-    jira_token = os.environ.get("JIRA_API_TOKEN") or os.environ.get("ENG_OPS_JIRA_TOKEN")
+    jira_token = os.environ.get("JIRA_API_TOKEN")
 
     missing = [
         name
@@ -223,7 +223,7 @@ def main() -> int:
             ("GITHUB_TOKEN", github_token),
             ("GITHUB_REPOSITORY", repository),
             ("PR_NUMBER", pr_number),
-            ("JIRA_API_TOKEN or ENG_OPS_JIRA_TOKEN", jira_token),
+            ("JIRA_API_TOKEN", jira_token),
         )
         if not value
     ]

@@ -29,7 +29,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
-          ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}
         run: |
           python3 -m venv /tmp/jira-pr-ticket-venv
           /tmp/jira-pr-ticket-venv/bin/pip install --quiet 'requests>=2.32.0'
