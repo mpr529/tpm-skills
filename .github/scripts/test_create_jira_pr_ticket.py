@@ -14,6 +14,7 @@ from create_jira_pr_ticket import (
     repo_slug,
     resolve_jira_base_url,
     title_has_jira_key,
+    title_update_for_ticket,
 )
 
 
@@ -40,6 +41,23 @@ class BuildPrependedTitleTests(unittest.TestCase):
 
     def test_empty_title_becomes_ticket_only(self) -> None:
         self.assertEqual(build_prepended_title("   ", "TPMO-940"), "TPMO-940")
+
+
+class TitleUpdateForTicketTests(unittest.TestCase):
+    def test_returns_prepended_title(self) -> None:
+        self.assertEqual(
+            title_update_for_ticket("Add skill validator", "TPMO-940"),
+            "TPMO-940 Add skill validator",
+        )
+
+    def test_skips_when_key_already_present(self) -> None:
+        self.assertIsNone(title_update_for_ticket("TPMO-940 Add skill validator", "TPMO-941"))
+
+    def test_uses_current_title_after_user_edit(self) -> None:
+        self.assertEqual(
+            title_update_for_ticket("Renamed by author", "TPMO-940"),
+            "TPMO-940 Renamed by author",
+        )
 
 
 class PrTrackingLabelTests(unittest.TestCase):

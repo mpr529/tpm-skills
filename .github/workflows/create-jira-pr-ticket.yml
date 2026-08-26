@@ -5,10 +5,15 @@ on:
     types:
       - opened
       - reopened
+      - ready_for_review
 
 permissions:
   contents: read
   pull-requests: write
+
+concurrency:
+  group: jira-pr-ticket-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
 
 jobs:
   create-jira-ticket:

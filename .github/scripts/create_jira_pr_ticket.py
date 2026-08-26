@@ -132,6 +132,30 @@ def fetch_github_user_profile(token: str, login: str) -> dict[str, Any]:
     return _github_request("GET", f"/users/{login}", token)
 
 
+def resolve_github_display_name(token: str, login: str) -> str | None:
+    """Best-effort GitHub display name for Jira assignee lookup."""
+    try:
+        profile = fetch_github_user_profile(token, login)
+    except requests.HTTPError as exc:
+        print(
+            f"Could not load GitHub profile for {login} ({exc}); "
+            "continuing without display name.",
+            file=sys.stderr,
+        )
+        return None
+    return str(profile.get("name") or "").strip() or None
+
+
+def title_update_for_ticket(current_title: str, ticket: str) -> str | None:
+    """Return a prepended PR title when needed, else None."""
+    if title_has_jira_key(current_title):
+        return None
+    new_title = build_prepended_title(current_title, ticket)
+    if new_title == current_title.strip():
+        return None
+    return new_title
+
+
 def pick_jira_username(
     users: list[dict[str, Any]],
     *,
@@ -376,12 +400,7 @@ def main() -> int:
     title = str(pr.get("title", ""))
     pr_url = str(pr.get("html_url", ""))
     author = str(pr.get("user", {}).get("login", "unknown"))
-    try:
-        github_profile = fetch_github_user_profile(github_token, author)
-    except requests.HTTPError as exc:
-        print(f"Failed to load GitHub profile for {author}: {exc}", file=sys.stderr)
-        return 1
-    author_display_name = str(github_profile.get("name") or "").strip() or None
+    author_display_name = resolve_github_display_name(github_token, author)
     existing_assignees = [
         str(assignee.get("login", ""))
         for assignee in pr.get("assignees", [])
@@ -398,8 +417,10 @@ def main() -> int:
             existing_assignees,
         )
     except requests.HTTPError as exc:
-        print(f"Failed to assign PR #{pr_number} to {author}: {exc}", file=sys.stderr)
-        return 1
+        print(
+            f"Failed to assign PR #{pr_number} to {author}: {exc}",
+            file=sys.stderr,
+        )
 
     if title_has_jira_key(title):
         print("PR title already includes a Jira key; leaving title unchanged.")
@@ -461,9 +482,19 @@ def main() -> int:
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
 
-    new_title = build_prepended_title(title, ticket)
-    if new_title == title.strip():
-        print(f"Title already includes {ticket}; leaving unchanged.")
+    try:
+        pr_latest = _github_request("GET", pr_path, github_token)
+    except requests.HTTPError as exc:
+        print(
+            f"Created {ticket} but failed to reload PR #{pr_number} title: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+
+    current_title = str(pr_latest.get("title", ""))
+    new_title = title_update_for_ticket(current_title, ticket)
+    if not new_title:
+        print("PR title already includes a Jira key or ticket prefix; leaving unchanged.")
         return 0
 
     try:
