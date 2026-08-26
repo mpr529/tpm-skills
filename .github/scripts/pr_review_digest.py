@@ -97,7 +97,7 @@ def _age_label(created_at: str) -> str:
 def _needs_review(pr: dict[str, Any]) -> bool:
     if pr.get("isDraft"):
         return False
-    login = ((pr.get("author") or {}) or {}).get("login") or ""
+    login = (pr.get("author") or {}).get("login") or ""
     if login in BOT_LOGINS or login.endswith("[bot]"):
         return False
     decision = pr.get("reviewDecision")
@@ -144,7 +144,7 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
     extra = len(prs) - len(shown)
     lines = [f"*{repo} — PRs needing review* ({len(prs)})"]
     for pr in shown:
-        author = ((pr.get("author") or {}) or {}).get("login") or "unknown"
+        author = (pr.get("author") or {}).get("login") or "unknown"
         title = _linkify_jira_tickets(_escape_slack_mrkdwn(str(pr.get("title") or "")))
         author = _escape_slack_mrkdwn(author)
         lines.append(
