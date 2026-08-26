@@ -3,7 +3,9 @@
 
 RMConsole / Rosie reads Jira keys from the pull request title for merge
 requirements. When a PR is opened without a ticket in the title, this script
-creates a TPMO Task and prepends the new key via the GitHub API.
+creates a TPMO Task and prepends the new key via the GitHub API. It also
+assigns the GitHub pull request to its author and assigns the Jira task when
+the author can be resolved in TPMO.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
 Jira Data Center REST v2.
@@ -125,6 +127,130 @@ def _jira_request(
     return response.json()
 
 
+def fetch_github_user_profile(token: str, login: str) -> dict[str, Any]:
+    """Load a GitHub user profile for display-name based Jira lookup."""
+    return _github_request("GET", f"/users/{login}", token)
+
+
+def pick_jira_username(
+    users: list[dict[str, Any]],
+    *,
+    display_name: str | None,
+) -> str | None:
+    """Pick a Jira username when search results uniquely match the PR author."""
+    if not users:
+        return None
+    if display_name:
+        normalized = display_name.strip().casefold()
+        exact = [
+            user
+            for user in users
+            if str(user.get("displayName", "")).casefold() == normalized
+        ]
+        if len(exact) == 1:
+            name = str(exact[0].get("name", "")).strip()
+            return name or None
+    if len(users) == 1:
+        name = str(users[0].get("name", "")).strip()
+        return name or None
+    return None
+
+
+def jira_assignee_search_queries(
+    github_login: str, github_display_name: str | None
+) -> list[str]:
+    """Ordered Jira user-search queries for a GitHub PR author."""
+    queries: list[str] = []
+    if github_display_name and github_display_name.strip():
+        queries.append(github_display_name.strip())
+    login = github_login.strip()
+    if login and login not in queries:
+        queries.append(login)
+    return queries
+
+
+def find_jira_assignee(
+    jira_base_url: str,
+    jira_token: str,
+    *,
+    github_login: str,
+    github_display_name: str | None,
+) -> str | None:
+    """Resolve a TPMO-assignable Jira username for the GitHub PR author."""
+    for query in jira_assignee_search_queries(github_login, github_display_name):
+        try:
+            users = _jira_request(
+                "GET",
+                "/rest/api/2/user/assignable/search",
+                jira_token,
+                jira_base_url,
+                params={
+                    "project": TPMO_PROJECT_KEY,
+                    "username": query,
+                    "maxResults": "10",
+                },
+            )
+        except requests.HTTPError:
+            continue
+        if not isinstance(users, list):
+            continue
+        username = pick_jira_username(
+            users,
+            display_name=github_display_name,
+        )
+        if username:
+            return username
+    return None
+
+
+def assign_jira_issue(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    jira_username: str,
+) -> None:
+    """Assign a Jira issue when it has no assignee yet."""
+    issue = _jira_request(
+        "GET",
+        f"/rest/api/2/issue/{issue_key}",
+        jira_token,
+        jira_base_url,
+        params={"fields": "assignee"},
+    )
+    if issue.get("fields", {}).get("assignee"):
+        print(f"Jira issue {issue_key} already has an assignee; leaving unchanged.")
+        return
+    _jira_request(
+        "PUT",
+        f"/rest/api/2/issue/{issue_key}/assignee",
+        jira_token,
+        jira_base_url,
+        payload={"name": jira_username},
+    )
+    print(f"Assigned Jira issue {issue_key} to {jira_username}.")
+
+
+def assign_github_pull_request(
+    token: str,
+    owner: str,
+    repo: str,
+    pr_number: str,
+    author_login: str,
+    existing_assignees: list[str],
+) -> None:
+    """Assign the pull request to its author when not already assigned."""
+    if author_login in existing_assignees:
+        print(f"PR #{pr_number} already assigned to {author_login}.")
+        return
+    _github_request(
+        "POST",
+        f"/repos/{owner}/{repo}/issues/{pr_number}/assignees",
+        token,
+        {"assignees": [author_login]},
+    )
+    print(f"Assigned PR #{pr_number} to {author_login}.")
+
+
 def find_existing_ticket(
     jira_base_url: str, jira_token: str, label: str
 ) -> str | None:
@@ -156,17 +282,19 @@ def create_tpmo_task(
     description: str,
     label: str,
     repository: str,
+    assignee_name: str | None = None,
 ) -> str:
     """Create a TPMO Task and return its issue key."""
-    payload = {
-        "fields": {
-            "project": {"key": TPMO_PROJECT_KEY},
-            "issuetype": {"name": TPMO_ISSUE_TYPE},
-            "summary": summary[:255],
-            "description": description,
-            "labels": [label, "github-pr", repo_slug(repository)],
-        }
+    fields: dict[str, Any] = {
+        "project": {"key": TPMO_PROJECT_KEY},
+        "issuetype": {"name": TPMO_ISSUE_TYPE},
+        "summary": summary[:255],
+        "description": description,
+        "labels": [label, "github-pr", repo_slug(repository)],
     }
+    if assignee_name:
+        fields["assignee"] = {"name": assignee_name}
+    payload = {"fields": fields}
     result = _jira_request(
         "POST",
         "/rest/api/2/issue",
@@ -246,17 +374,65 @@ def main() -> int:
         return 1
 
     title = str(pr.get("title", ""))
-    if title_has_jira_key(title):
-        print("PR title already includes a Jira key; leaving unchanged.")
-        return 0
-
     pr_url = str(pr.get("html_url", ""))
     author = str(pr.get("user", {}).get("login", "unknown"))
+    try:
+        github_profile = fetch_github_user_profile(github_token, author)
+    except requests.HTTPError as exc:
+        print(f"Failed to load GitHub profile for {author}: {exc}", file=sys.stderr)
+        return 1
+    author_display_name = str(github_profile.get("name") or "").strip() or None
+    existing_assignees = [
+        str(assignee.get("login", ""))
+        for assignee in pr.get("assignees", [])
+        if assignee.get("login")
+    ]
+
+    try:
+        assign_github_pull_request(
+            github_token,
+            owner,
+            repo,
+            pr_number,
+            author,
+            existing_assignees,
+        )
+    except requests.HTTPError as exc:
+        print(f"Failed to assign PR #{pr_number} to {author}: {exc}", file=sys.stderr)
+        return 1
+
+    if title_has_jira_key(title):
+        print("PR title already includes a Jira key; leaving title unchanged.")
+        return 0
+
     label = pr_tracking_label(repository, pr_number)
+    jira_assignee = find_jira_assignee(
+        jira_base_url,
+        jira_token,
+        github_login=author,
+        github_display_name=author_display_name,
+    )
+    if jira_assignee:
+        print(f"Resolved Jira assignee {jira_assignee!r} for GitHub user {author!r}.")
+    else:
+        print(
+            f"Could not resolve a unique Jira assignee for GitHub user {author!r}; "
+            "creating ticket unassigned.",
+        )
 
     ticket = find_existing_ticket(jira_base_url, jira_token, label)
     if ticket:
         print(f"Reusing existing Jira issue {ticket} for label {label!r}.")
+        if jira_assignee:
+            try:
+                assign_jira_issue(
+                    jira_base_url, jira_token, ticket, jira_assignee
+                )
+            except requests.HTTPError as exc:
+                print(
+                    f"Failed to assign Jira issue {ticket}: {exc}",
+                    file=sys.stderr,
+                )
     else:
         try:
             ticket = create_tpmo_task(
@@ -272,6 +448,7 @@ def main() -> int:
                 ),
                 label=label,
                 repository=repository,
+                assignee_name=jira_assignee,
             )
         except requests.HTTPError as exc:
             print(f"Failed to create Jira issue: {exc}", file=sys.stderr)
@@ -279,7 +456,10 @@ def main() -> int:
         except RuntimeError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        print(f"Created Jira issue {ticket}.")
+        assignee_note = (
+            f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
+        )
+        print(f"Created Jira issue {ticket}{assignee_note}.")
 
     new_title = build_prepended_title(title, ticket)
     if new_title == title.strip():

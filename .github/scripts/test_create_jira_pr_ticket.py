@@ -8,6 +8,8 @@ import unittest
 from create_jira_pr_ticket import (
     build_issue_summary,
     build_prepended_title,
+    jira_assignee_search_queries,
+    pick_jira_username,
     pr_tracking_label,
     repo_slug,
     resolve_jira_base_url,
@@ -77,6 +79,40 @@ class BuildIssueSummaryTests(unittest.TestCase):
     def test_truncates_long_titles(self) -> None:
         summary = build_issue_summary("x" * 300, "1", "Workiva/tpm-skills")
         self.assertLessEqual(len(summary), 255)
+
+
+class JiraAssigneeSearchQueriesTests(unittest.TestCase):
+    def test_prefers_display_name_before_login(self) -> None:
+        self.assertEqual(
+            jira_assignee_search_queries("bradknox-wk", "Brad Knox"),
+            ["Brad Knox", "bradknox-wk"],
+        )
+
+    def test_login_only_when_no_display_name(self) -> None:
+        self.assertEqual(jira_assignee_search_queries("bradknox-wk", None), ["bradknox-wk"])
+
+
+class PickJiraUsernameTests(unittest.TestCase):
+    def test_exact_display_name_match(self) -> None:
+        users = [
+            {"name": "brad.knox", "displayName": "Brad Knox"},
+            {"name": "other.user", "displayName": "Other User"},
+        ]
+        self.assertEqual(
+            pick_jira_username(users, display_name="Brad Knox"),
+            "brad.knox",
+        )
+
+    def test_single_result_without_display_name(self) -> None:
+        users = [{"name": "brad.knox", "displayName": "Brad Knox"}]
+        self.assertEqual(pick_jira_username(users, display_name=None), "brad.knox")
+
+    def test_ambiguous_results_return_none(self) -> None:
+        users = [
+            {"name": "brad.knox", "displayName": "Brad Knox"},
+            {"name": "brad.knox2", "displayName": "Brad Knox Jr."},
+        ]
+        self.assertIsNone(pick_jira_username(users, display_name=None))
 
 
 if __name__ == "__main__":
