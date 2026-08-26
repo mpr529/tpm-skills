@@ -10,6 +10,7 @@ from create_jira_pr_ticket import (
     build_prepended_title,
     pr_tracking_label,
     repo_slug,
+    resolve_jira_base_url,
     title_has_jira_key,
 )
 
@@ -50,6 +51,21 @@ class PrTrackingLabelTests(unittest.TestCase):
 class RepoSlugTests(unittest.TestCase):
     def test_uses_repo_name(self) -> None:
         self.assertEqual(repo_slug("Workiva/tpm-skills"), "tpm-skills")
+
+
+class ResolveJiraBaseUrlTests(unittest.TestCase):
+    def test_defaults_when_empty(self) -> None:
+        self.assertEqual(resolve_jira_base_url(""), "https://jira.atl.workiva.net")
+
+    def test_strips_trailing_slash_path(self) -> None:
+        self.assertEqual(
+            resolve_jira_base_url("https://jira.atl.workiva.net/"),
+            "https://jira.atl.workiva.net",
+        )
+
+    def test_rejects_non_https(self) -> None:
+        with self.assertRaises(ValueError):
+            resolve_jira_base_url("http://jira.atl.workiva.net")
 
 
 class BuildIssueSummaryTests(unittest.TestCase):
