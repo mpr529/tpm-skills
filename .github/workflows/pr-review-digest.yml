@@ -1,0 +1,30 @@
+name: PR review digest (Slack)
+
+on:
+  schedule:
+    # 12:00 PM Central Standard Time (CST, UTC-6). Cron is always UTC.
+    # During Central Daylight Time (CDT, UTC-5), this run is 1:00 PM local.
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  digest:
+    runs-on: small-al2023
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Post Slack digest of PRs needing review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SLACK_PR_REVIEW_DIGEST_BOT_TOKEN: ${{ secrets.SLACK_PR_REVIEW_DIGEST_BOT_TOKEN }}
+          SLACK_PR_REVIEW_DIGEST_CHANNEL: pmo-tools-working-group
+        run: |
+          python3 -m venv /tmp/pr-digest-venv
+          /tmp/pr-digest-venv/bin/pip install --quiet 'requests>=2.32.0'
+          /tmp/pr-digest-venv/bin/python .github/scripts/pr_review_digest.py
