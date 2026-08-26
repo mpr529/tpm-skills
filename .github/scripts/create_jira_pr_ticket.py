@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 import requests
 
-JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b", re.IGNORECASE)
+JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b")
 DEFAULT_JIRA_BASE_URL = "https://jira.atl.workiva.net"
 GITHUB_API_BASE_URL = "https://api.github.com"
 TPMO_PROJECT_KEY = "TPMO"
@@ -282,16 +282,13 @@ def find_existing_ticket(
     jql = (
         f'project = {TPMO_PROJECT_KEY} AND labels = "{label}" ORDER BY created DESC'
     )
-    try:
-        result = _jira_request(
-            "GET",
-            "/rest/api/2/search",
-            jira_token,
-            jira_base_url,
-            params={"jql": jql, "maxResults": "1", "fields": "key"},
-        )
-    except requests.HTTPError:
-        return None
+    result = _jira_request(
+        "GET",
+        "/rest/api/2/search",
+        jira_token,
+        jira_base_url,
+        params={"jql": jql, "maxResults": "1", "fields": "key"},
+    )
     issues = result.get("issues", [])
     if not issues:
         return None
@@ -363,6 +360,23 @@ def build_issue_description(
     return "\n".join(lines)
 
 
+def env_flag(name: str) -> bool:
+    """True when an environment variable is a common truthy string."""
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes")
+
+
+def fetch_pull_request_title(
+    token: str,
+    owner: str,
+    repo: str,
+    pr_number: str,
+) -> str:
+    """Load the current pull request title from GitHub."""
+    pr_path = f"/repos/{owner}/{repo}/pulls/{pr_number}"
+    pr = _github_request("GET", pr_path, token)
+    return str(pr.get("title", ""))
+
+
 def main() -> int:
     github_token = os.environ.get("GITHUB_TOKEN")
     repository = os.environ.get("GITHUB_REPOSITORY")
@@ -422,6 +436,11 @@ def main() -> int:
             file=sys.stderr,
         )
 
+    is_draft = env_flag("PR_IS_DRAFT")
+    if is_draft:
+        print("Draft pull request; assigned on GitHub and skipping Jira ticket creation.")
+        return 0
+
     if title_has_jira_key(title):
         print("PR title already includes a Jira key; leaving title unchanged.")
         return 0
@@ -456,6 +475,19 @@ def main() -> int:
                 )
     else:
         try:
+            title = fetch_pull_request_title(github_token, owner, repo, pr_number)
+        except requests.HTTPError as exc:
+            print(
+                f"Failed to reload PR #{pr_number} title before Jira create: {exc}",
+                file=sys.stderr,
+            )
+            return 1
+        if title_has_jira_key(title):
+            print(
+                "PR title now includes a Jira key; skipping ticket creation.",
+            )
+            return 0
+        try:
             ticket = create_tpmo_task(
                 jira_base_url,
                 jira_token,
@@ -483,7 +515,7 @@ def main() -> int:
         print(f"Created Jira issue {ticket}{assignee_note}.")
 
     try:
-        pr_latest = _github_request("GET", pr_path, github_token)
+        current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)
     except requests.HTTPError as exc:
         print(
             f"Created {ticket} but failed to reload PR #{pr_number} title: {exc}",
@@ -491,7 +523,6 @@ def main() -> int:
         )
         return 1
 
-    current_title = str(pr_latest.get("title", ""))
     new_title = title_update_for_ticket(current_title, ticket)
     if not new_title:
         print("PR title already includes a Jira key or ticket prefix; leaving unchanged.")

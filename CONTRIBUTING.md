@@ -89,7 +89,7 @@ Before authoring, validate that the skill meets the following criteria:
 2. Branch from the default branch, implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
 3. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
-When a pull request is opened without a Jira key in the title, the **Create Jira ticket for PR** workflow creates a TPMO Task and prepends its key to the title. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
+When a pull request is opened without a Jira key in the title, the **Create Jira ticket for PR** workflow creates a TPMO Task and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
 ## Review expectations
 

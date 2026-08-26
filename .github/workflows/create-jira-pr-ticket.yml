@@ -26,11 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Assign PR, create TPMO ticket, and prepend key to title
+      - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
         run: |

@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import os
 import unittest
+from unittest import mock
 
 from create_jira_pr_ticket import (
     build_issue_summary,
     build_prepended_title,
+    env_flag,
     jira_assignee_search_queries,
     pick_jira_username,
     pr_tracking_label,
@@ -27,6 +30,9 @@ class TitleHasJiraKeyTests(unittest.TestCase):
 
     def test_no_key_returns_false(self) -> None:
         self.assertFalse(title_has_jira_key("Fix dashboard list whitespace"))
+
+    def test_lowercase_word_does_not_match(self) -> None:
+        self.assertFalse(title_has_jira_key("some random title with word-123"))
 
     def test_rm_style_keys_match(self) -> None:
         self.assertTrue(title_has_jira_key("RM-382694 Release foo"))
@@ -108,6 +114,20 @@ class JiraAssigneeSearchQueriesTests(unittest.TestCase):
 
     def test_login_only_when_no_display_name(self) -> None:
         self.assertEqual(jira_assignee_search_queries("bradknox-wk", None), ["bradknox-wk"])
+
+
+class EnvFlagTests(unittest.TestCase):
+    def test_truthy_values(self) -> None:
+        for value in ("true", "True", "1", "yes"):
+            with self.subTest(value=value):
+                with mock.patch.dict(os.environ, {"PR_IS_DRAFT": value}):
+                    self.assertTrue(env_flag("PR_IS_DRAFT"))
+
+    def test_falsey_values(self) -> None:
+        for value in ("", "false", "0", "no"):
+            with self.subTest(value=value):
+                with mock.patch.dict(os.environ, {"PR_IS_DRAFT": value}, clear=False):
+                    self.assertFalse(env_flag("PR_IS_DRAFT"))
 
 
 class PickJiraUsernameTests(unittest.TestCase):
