@@ -5,7 +5,13 @@ from __future__ import annotations
 
 import unittest
 
-from pr_review_digest import _build_text, _escape_slack_mrkdwn, _linkify_jira_tickets
+from pr_review_digest import (
+    _build_text,
+    _escape_slack_mrkdwn,
+    _escape_slack_plain_text,
+    _linkify_jira_tickets,
+    _needs_review,
+)
 
 
 class EscapeSlackMrkdwnTests(unittest.TestCase):
@@ -22,6 +28,12 @@ class EscapeSlackMrkdwnTests(unittest.TestCase):
 
     def test_escapes_mrkdwn_formatting(self) -> None:
         self.assertEqual(_escape_slack_mrkdwn("*bold* _x_"), "\\*bold\\* \\_x\\_")
+
+    def test_plain_text_preserves_underscores(self) -> None:
+        self.assertEqual(
+            _escape_slack_plain_text("cover _needs_review and simplify"),
+            "cover _needs_review and simplify",
+        )
 
 
 class LinkifyJiraTicketsTests(unittest.TestCase):
@@ -44,6 +56,62 @@ class LinkifyJiraTicketsTests(unittest.TestCase):
         self.assertEqual(_linkify_jira_tickets("no tickets here"), "no tickets here")
 
 
+class NeedsReviewTests(unittest.TestCase):
+    def test_excludes_draft_prs(self) -> None:
+        self.assertFalse(_needs_review({"isDraft": True, "reviewDecision": None}))
+
+    def test_excludes_bot_authors(self) -> None:
+        self.assertFalse(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "dependabot[bot]"},
+                    "reviewDecision": "REVIEW_REQUIRED",
+                }
+            )
+        )
+        self.assertFalse(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "custom-bot[bot]"},
+                    "reviewDecision": None,
+                }
+            )
+        )
+
+    def test_excludes_changes_requested(self) -> None:
+        self.assertFalse(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "human"},
+                    "reviewDecision": "CHANGES_REQUESTED",
+                }
+            )
+        )
+
+    def test_includes_review_required_and_undecided(self) -> None:
+        self.assertTrue(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "human"},
+                    "reviewDecision": "REVIEW_REQUIRED",
+                }
+            )
+        )
+        self.assertTrue(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "human"},
+                    "reviewDecision": None,
+                }
+            )
+        )
+
+
 class BuildTextTests(unittest.TestCase):
     def test_links_jira_tickets_in_title(self) -> None:
         prs = [
@@ -59,6 +127,20 @@ class BuildTextTests(unittest.TestCase):
         self.assertIn(
             "<https://jira.atl.workiva.net/browse/TPMO-928|TPMO-928>", text
         )
+
+    def test_preserves_underscores_in_pr_title(self) -> None:
+        prs = [
+            {
+                "number": 106,
+                "title": "TPMO-932 test(ci): cover _needs_review and simplify author lookup",
+                "url": "https://github.com/Workiva/tpm-skills/pull/106",
+                "createdAt": "2026-08-26T12:00:00Z",
+                "author": {"login": "bradknox-wk"},
+            }
+        ]
+        text = _build_text("Workiva/tpm-skills", prs)
+        self.assertIn("_needs_review", text)
+        self.assertNotIn("\\_needs\\_review", text)
 
     def test_sanitizes_title_and_author_in_output(self) -> None:
         prs = [

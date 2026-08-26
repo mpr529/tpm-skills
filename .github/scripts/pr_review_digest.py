@@ -30,6 +30,16 @@ MAX_PRS = 20
 _ZWSP = "\u200b"
 
 
+def _neutralize_slack_broadcasts(value: str) -> str:
+    # Bare @here / @channel / @everyone still notify without angle-bracket syntax.
+    return re.sub(
+        r"@(?=here|channel|everyone)\b",
+        f"@{_ZWSP}",
+        value,
+        flags=re.IGNORECASE,
+    )
+
+
 def _escape_slack_mrkdwn(value: str) -> str:
     """Sanitize user-controlled strings before embedding in Slack mrkdwn text."""
     if not value:
@@ -39,16 +49,29 @@ def _escape_slack_mrkdwn(value: str) -> str:
         .replace("<", "&lt;")
         .replace(">", "&gt;")
     )
-    # Bare @here / @channel / @everyone still notify without angle-bracket syntax.
-    escaped = re.sub(
-        r"@(?=here|channel|everyone)\b",
-        f"@{_ZWSP}",
-        escaped,
-        flags=re.IGNORECASE,
-    )
+    escaped = _neutralize_slack_broadcasts(escaped)
     for ch in ("\\", "*", "_", "`", "~"):
         escaped = escaped.replace(ch, "\\" + ch)
     return escaped
+
+
+def _escape_slack_plain_text(value: str) -> str:
+    """Escape PR titles for mrkdwn without visible backslashes on underscores."""
+    if not value:
+        return value
+    escaped = (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+    return _neutralize_slack_broadcasts(escaped)
+
+
+def _escape_slack_backtick_value(value: str) -> str:
+    """Sanitize text embedded inside Slack mrkdwn backticks."""
+    if not value:
+        return value
+    return _neutralize_slack_broadcasts(value.replace("`", "'"))
 
 
 def _linkify_jira_tickets(text: str) -> str:
@@ -97,7 +120,7 @@ def _age_label(created_at: str) -> str:
 def _needs_review(pr: dict[str, Any]) -> bool:
     if pr.get("isDraft"):
         return False
-    login = ((pr.get("author") or {}) or {}).get("login") or ""
+    login = (pr.get("author") or {}).get("login") or ""
     if login in BOT_LOGINS or login.endswith("[bot]"):
         return False
     decision = pr.get("reviewDecision")
@@ -144,9 +167,9 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
     extra = len(prs) - len(shown)
     lines = [f"*{repo} — PRs needing review* ({len(prs)})"]
     for pr in shown:
-        author = ((pr.get("author") or {}) or {}).get("login") or "unknown"
-        title = _linkify_jira_tickets(_escape_slack_mrkdwn(str(pr.get("title") or "")))
-        author = _escape_slack_mrkdwn(author)
+        author = (pr.get("author") or {}).get("login") or "unknown"
+        title = _linkify_jira_tickets(_escape_slack_plain_text(str(pr.get("title") or "")))
+        author = _escape_slack_backtick_value(author)
         lines.append(
             f"• <{pr['url']}|#{pr['number']}> {title} — `{author}` — {_age_label(pr['createdAt'])}"
         )
