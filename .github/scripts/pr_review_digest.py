@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from typing import Any
@@ -24,6 +25,29 @@ BOT_LOGINS = frozenset(
     }
 )
 MAX_PRS = 20
+_ZWSP = "\u200b"
+
+
+def _escape_slack_mrkdwn(value: str) -> str:
+    """Sanitize user-controlled strings before embedding in Slack mrkdwn text."""
+    if not value:
+        return value
+    escaped = (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+    # Bare @here / @channel / @everyone still notify without angle-bracket syntax.
+    escaped = re.sub(
+        r"@(?=here|channel|everyone)\b",
+        f"@{_ZWSP}",
+        escaped,
+        flags=re.IGNORECASE,
+    )
+    for ch in ("\\", "*", "_", "`", "~"):
+        escaped = escaped.replace(ch, "\\" + ch)
+    return escaped
+
 
 GQL = """
 query ($owner: String!, $name: String!, $cursor: String) {
@@ -112,8 +136,10 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
     lines = [f"*{repo} — PRs needing review* ({len(prs)})"]
     for pr in shown:
         author = ((pr.get("author") or {}) or {}).get("login") or "unknown"
+        title = _escape_slack_mrkdwn(str(pr.get("title") or ""))
+        author = _escape_slack_mrkdwn(author)
         lines.append(
-            f"• <{pr['url']}|#{pr['number']}> {pr['title']} — `{author}` — {_age_label(pr['createdAt'])}"
+            f"• <{pr['url']}|#{pr['number']}> {title} — `{author}` — {_age_label(pr['createdAt'])}"
         )
     if extra > 0:
         lines.append(f"_…and {extra} more_")
