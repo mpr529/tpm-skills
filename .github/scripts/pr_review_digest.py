@@ -26,6 +26,8 @@ BOT_LOGINS = frozenset(
 )
 JIRA_BASE_URL = "https://jira.atl.workiva.net/browse"
 JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b")
+# Slack autolinks "word.gs" because .gs is the Georgia country TLD.
+_GS_FILENAME_RE = re.compile(r"\b([\w][\w.-]*)\.gs\b", re.IGNORECASE)
 MAX_PRS = 20
 _ZWSP = "\u200b"
 
@@ -79,6 +81,17 @@ def _linkify_jira_tickets(text: str) -> str:
     return JIRA_TICKET_RE.sub(
         lambda m: f"<{JIRA_BASE_URL}/{m.group(1)}|{m.group(1)}>", text
     )
+
+
+def _neutralize_slack_gs_autolinks(text: str) -> str:
+    """Keep Apps Script filenames like Test.gs as plain text in Slack mrkdwn."""
+    return _GS_FILENAME_RE.sub(lambda m: f"{m.group(1)}.{_ZWSP}gs", text)
+
+
+def _format_pr_title(title: str) -> str:
+    """Escape, link Jira keys, and suppress Slack filename autolinks."""
+    formatted = _linkify_jira_tickets(_escape_slack_plain_text(title))
+    return _neutralize_slack_gs_autolinks(formatted)
 
 
 GQL = """
@@ -168,7 +181,7 @@ def _build_text(repo: str, prs: list[dict[str, Any]]) -> str:
     lines = [f"*{repo} — PRs needing review* ({len(prs)})"]
     for pr in shown:
         author = (pr.get("author") or {}).get("login") or "unknown"
-        title = _linkify_jira_tickets(_escape_slack_plain_text(str(pr.get("title") or "")))
+        title = _format_pr_title(str(pr.get("title") or ""))
         author = _escape_slack_backtick_value(author)
         lines.append(
             f"• <{pr['url']}|#{pr['number']}> {title} — `{author}` — {_age_label(pr['createdAt'])}"
