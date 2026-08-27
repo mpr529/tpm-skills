@@ -12,12 +12,14 @@ from create_jira_pr_ticket import (
     build_prepended_title,
     env_flag,
     jira_assignee_search_queries,
+    pick_in_progress_transition_id,
     pick_jira_username,
     pr_tracking_label,
     repo_slug,
     resolve_jira_base_url,
     title_has_jira_key,
     title_update_for_ticket,
+    transition_jira_issue_to_in_progress,
 )
 
 
@@ -151,6 +153,100 @@ class PickJiraUsernameTests(unittest.TestCase):
             {"name": "brad.knox2", "displayName": "Brad Knox Jr."},
         ]
         self.assertIsNone(pick_jira_username(users, display_name=None))
+
+
+class PickInProgressTransitionIdTests(unittest.TestCase):
+    def test_picks_transition_whose_to_status_is_in_progress(self) -> None:
+        transitions = [
+            {"id": "11", "name": "To Do", "to": {"name": "Not Yet Started"}},
+            {"id": "21", "name": "Start work", "to": {"name": "In Progress"}},
+        ]
+        self.assertEqual(pick_in_progress_transition_id(transitions), "21")
+
+    def test_picks_transition_named_in_progress(self) -> None:
+        transitions = [
+            {"id": "21", "name": "In Progress", "to": {"name": "Working on it"}},
+        ]
+        self.assertEqual(pick_in_progress_transition_id(transitions), "21")
+
+    def test_returns_none_when_no_in_progress_transition(self) -> None:
+        transitions = [
+            {"id": "31", "name": "Done", "to": {"name": "Done"}},
+        ]
+        self.assertIsNone(pick_in_progress_transition_id(transitions))
+
+
+class TransitionJiraIssueToInProgressTests(unittest.TestCase):
+    def test_skips_when_already_in_progress(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"fields": {"status": {"name": "In Progress"}}},
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        request.assert_called_once()
+        self.assertEqual(request.call_args.args[0], "GET")
+        self.assertIn("/issue/TPMO-939", request.call_args.args[1])
+
+    def test_posts_matching_transition_id(self) -> None:
+        responses = [
+            {"fields": {"status": {"name": "Not Yet Started"}}},
+            {
+                "transitions": [
+                    {
+                        "id": "21",
+                        "name": "In Progress",
+                        "to": {"name": "In Progress"},
+                    }
+                ]
+            },
+            None,
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            return responses.pop(0)
+
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            side_effect=fake_jira,
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        self.assertEqual(request.call_count, 3)
+        method, path = request.call_args.args[0], request.call_args.args[1]
+        self.assertEqual(method, "POST")
+        self.assertEqual(path, "/rest/api/2/issue/TPMO-939/transitions")
+        self.assertEqual(
+            request.call_args.kwargs["payload"],
+            {"transition": {"id": "21"}},
+        )
+
+    def test_skips_post_when_no_in_progress_transition(self) -> None:
+        responses = [
+            {"fields": {"status": {"name": "Not Yet Started"}}},
+            {"transitions": [{"id": "31", "name": "Done", "to": {"name": "Done"}}]},
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            return responses.pop(0)
+
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            side_effect=fake_jira,
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args.args[0], "GET")
 
 
 if __name__ == "__main__":
