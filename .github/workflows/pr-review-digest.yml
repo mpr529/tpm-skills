@@ -2,9 +2,10 @@ name: PR review digest (Slack)
 
 on:
   schedule:
-    # 12:00 PM Central Standard Time (CST, UTC-6). Cron is always UTC.
-    # During Central Daylight Time (CDT, UTC-5), this run is 1:00 PM local.
-    - cron: "0 18 * * *"
+    # 11:45 AM Central Standard Time (CST, UTC-6). Cron is always UTC.
+    # During Central Daylight Time (CDT, UTC-5), this run is 12:45 PM local.
+    # :45 avoids the top-of-hour schedule backlog that delays :00 runs.
+    - cron: "45 17 * * *"
   workflow_dispatch:
 
 permissions:
