@@ -1,4 +1,4 @@
-name: Create Jira ticket for PR
+name: Jira
 
 on:
   pull_request:
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   create-jira-ticket:
+    name: '🔷 Create Ticket'
     runs-on: small-al2023
     timeout-minutes: 10
     # Fork PRs and Dependabot cannot read repository secrets.

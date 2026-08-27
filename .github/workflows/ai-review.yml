@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   ai-review:
+    name: '🤖'
     # Run on non-draft PRs opened/marked ready, or when a collaborator posts a trigger command.
     # Supported commands: /ai-review-requested, /pr-orientation-requested
     if: >

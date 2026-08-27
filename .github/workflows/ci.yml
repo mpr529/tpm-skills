@@ -23,6 +23,7 @@ permissions:
 
 jobs:
   build-and-test:
+    name: '⚡'
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
