@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup npm credentials
-        uses: Workiva/gha-setup-credentials/javascript@v3.0.1
+        uses: Workiva/gha-setup-credentials/javascript@v3.0.2
         with:
           package-manager: npm
 
