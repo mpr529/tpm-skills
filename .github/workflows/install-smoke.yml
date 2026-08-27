@@ -1,4 +1,4 @@
-name: Install Smoke
+name: Install
 
 on:
   push:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   install-smoke:
-    name: '🔷 Smoke'
+    name: '⚡'
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
