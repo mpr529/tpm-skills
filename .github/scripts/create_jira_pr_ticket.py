@@ -8,8 +8,9 @@ assigns the GitHub pull request to its author and assigns the Jira task when
 the author can be resolved in TPMO.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
-Jira Data Center REST v2. Newly created or reused TPMO tickets are
-transitioned to In Progress when that workflow transition exists.
+Jira Data Center REST v2. Newly created TPMO tickets are transitioned to
+In Progress when that workflow transition exists. Reused tickets are left
+in their current status.
 """
 
 from __future__ import annotations
@@ -291,6 +292,15 @@ def transition_jira_issue_to_in_progress(
         payload={"transition": {"id": transition_id}},
     )
     print(f"Transitioned Jira issue {issue_key} to {IN_PROGRESS_STATUS}.")
+
+
+def report_transition_failure(issue_key: str, exc: BaseException) -> None:
+    """Log a transition failure and emit a GitHub Actions warning annotation."""
+    message = (
+        f"Failed to transition Jira issue {issue_key} to {IN_PROGRESS_STATUS}: {exc}"
+    )
+    print(f"::warning::{message}", file=sys.stderr)
+    print(message, file=sys.stderr)
 
 
 def assign_jira_issue(
@@ -579,14 +589,10 @@ def main() -> int:
             f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
-
-    try:
-        transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
-    except requests.HTTPError as exc:
-        print(
-            f"Failed to transition Jira issue {ticket} to {IN_PROGRESS_STATUS}: {exc}",
-            file=sys.stderr,
-        )
+        try:
+            transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
+        except requests.HTTPError as exc:
+            report_transition_failure(ticket, exc)
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)
