@@ -1,4 +1,4 @@
-name: PR review digest (Slack)
+name: PR Digest (Slack)
 
 on:
   schedule:
