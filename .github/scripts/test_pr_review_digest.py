@@ -9,7 +9,9 @@ from pr_review_digest import (
     _build_text,
     _escape_slack_mrkdwn,
     _escape_slack_plain_text,
+    _format_pr_title,
     _linkify_jira_tickets,
+    _neutralize_slack_gs_autolinks,
     _needs_review,
 )
 
@@ -54,6 +56,24 @@ class LinkifyJiraTicketsTests(unittest.TestCase):
 
     def test_no_ticket_unchanged(self) -> None:
         self.assertEqual(_linkify_jira_tickets("no tickets here"), "no tickets here")
+
+
+class NeutralizeSlackGsAutolinksTests(unittest.TestCase):
+    def test_breaks_gs_filename_autolink(self) -> None:
+        result = _neutralize_slack_gs_autolinks("trimmed Test.gs, deploy:prod")
+        self.assertIn(f"Test.{chr(0x200B)}gs", result)
+        self.assertNotIn("Test.gs", result)
+
+    def test_format_pr_title_links_jira_and_neutralizes_gs(self) -> None:
+        title = (
+            "TPMO-926 refactor(ijh): tech debt cleanup — trimmed Test.gs, "
+            "deploy:prod"
+        )
+        result = _format_pr_title(title)
+        self.assertIn(
+            "<https://jira.atl.workiva.net/browse/TPMO-926|TPMO-926>", result
+        )
+        self.assertIn(f"Test.{chr(0x200B)}gs", result)
 
 
 class NeedsReviewTests(unittest.TestCase):
@@ -118,12 +138,12 @@ class BuildTextTests(unittest.TestCase):
             {
                 "number": 105,
                 "title": "TPMO-928 ci: Slack digest of PRs waiting on review",
-                "url": "https://github.com/Workiva/tpm-skills/pull/105",
+                "url": "https://github.com/Workiva/tpm-utility-apps/pull/105",
                 "createdAt": "2026-08-25T12:00:00Z",
                 "author": {"login": "bradknox-wk"},
             }
         ]
-        text = _build_text("Workiva/tpm-skills", prs)
+        text = _build_text("Workiva/tpm-utility-apps", prs)
         self.assertIn(
             "<https://jira.atl.workiva.net/browse/TPMO-928|TPMO-928>", text
         )
@@ -138,7 +158,7 @@ class BuildTextTests(unittest.TestCase):
                 "author": {"login": "bradknox-wk"},
             }
         ]
-        text = _build_text("Workiva/tpm-skills", prs)
+        text = _build_text("Workiva/tpm-utility-apps", prs)
         self.assertIn("_needs_review", text)
         self.assertNotIn("\\_needs\\_review", text)
 
@@ -147,15 +167,34 @@ class BuildTextTests(unittest.TestCase):
             {
                 "number": 42,
                 "title": "@here <https://evil.example|click me>",
-                "url": "https://github.com/Workiva/tpm-skills/pull/42",
+                "url": "https://github.com/Workiva/tpm-utility-apps/pull/42",
                 "createdAt": "2026-08-25T12:00:00Z",
                 "author": {"login": "@channel"},
             }
         ]
-        text = _build_text("Workiva/tpm-skills", prs)
+        text = _build_text("Workiva/tpm-utility-apps", prs)
         self.assertIn("@\u200bhere", text)
         self.assertIn("&lt;https://evil.example|click me&gt;", text)
         self.assertIn("`@\u200bchannel`", text)
+
+    def test_neutralizes_gs_filename_in_pr_title(self) -> None:
+        prs = [
+            {
+                "number": 309,
+                "title": (
+                    "TPMO-926 refactor(ijh): tech debt cleanup — trimmed "
+                    "Test.gs, deploy:prod"
+                ),
+                "url": "https://github.com/Workiva/tpm-utility-apps/pull/309",
+                "createdAt": "2026-08-25T12:00:00Z",
+                "author": {"login": "bradknox-wk"},
+            }
+        ]
+        text = _build_text("Workiva/tpm-utility-apps", prs)
+        self.assertIn(f"Test.{chr(0x200B)}gs", text)
+        self.assertIn(
+            "<https://jira.atl.workiva.net/browse/TPMO-926|TPMO-926>", text
+        )
 
 
 if __name__ == "__main__":
