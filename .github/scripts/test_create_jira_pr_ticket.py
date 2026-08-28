@@ -3,21 +3,28 @@
 
 from __future__ import annotations
 
+import io
 import os
 import unittest
 from unittest import mock
+
+import requests
 
 from create_jira_pr_ticket import (
     build_issue_summary,
     build_prepended_title,
     env_flag,
     jira_assignee_search_queries,
+    main,
+    pick_in_progress_transition_id,
     pick_jira_username,
     pr_tracking_label,
     repo_slug,
+    report_transition_failure,
     resolve_jira_base_url,
     title_has_jira_key,
     title_update_for_ticket,
+    transition_jira_issue_to_in_progress,
 )
 
 
@@ -151,6 +158,310 @@ class PickJiraUsernameTests(unittest.TestCase):
             {"name": "brad.knox2", "displayName": "Brad Knox Jr."},
         ]
         self.assertIsNone(pick_jira_username(users, display_name=None))
+
+
+class PickInProgressTransitionIdTests(unittest.TestCase):
+    def test_picks_transition_whose_to_status_is_in_progress(self) -> None:
+        transitions = [
+            {"id": "11", "name": "To Do", "to": {"name": "Not Yet Started"}},
+            {"id": "21", "name": "Start work", "to": {"name": "In Progress"}},
+        ]
+        self.assertEqual(pick_in_progress_transition_id(transitions), "21")
+
+    def test_picks_transition_named_in_progress(self) -> None:
+        transitions = [
+            {"id": "21", "name": "In Progress", "to": {"name": "Working on it"}},
+        ]
+        self.assertEqual(pick_in_progress_transition_id(transitions), "21")
+
+    def test_returns_none_when_no_in_progress_transition(self) -> None:
+        transitions = [
+            {"id": "31", "name": "Done", "to": {"name": "Done"}},
+        ]
+        self.assertIsNone(pick_in_progress_transition_id(transitions))
+
+
+class TransitionJiraIssueToInProgressTests(unittest.TestCase):
+    def test_skips_when_already_in_progress(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"fields": {"status": {"name": "In Progress"}}},
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        request.assert_called_once()
+        self.assertEqual(request.call_args.args[0], "GET")
+        self.assertIn("/issue/TPMO-939", request.call_args.args[1])
+
+    def test_posts_matching_transition_id(self) -> None:
+        responses = [
+            {"fields": {"status": {"name": "Not Yet Started"}}},
+            {
+                "transitions": [
+                    {
+                        "id": "21",
+                        "name": "In Progress",
+                        "to": {"name": "In Progress"},
+                    }
+                ]
+            },
+            None,
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            return responses.pop(0)
+
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            side_effect=fake_jira,
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        self.assertEqual(request.call_count, 3)
+        method, path = request.call_args.args[0], request.call_args.args[1]
+        self.assertEqual(method, "POST")
+        self.assertEqual(path, "/rest/api/2/issue/TPMO-939/transitions")
+        self.assertEqual(
+            request.call_args.kwargs["payload"],
+            {"transition": {"id": "21"}},
+        )
+
+    def test_skips_post_when_no_in_progress_transition(self) -> None:
+        responses = [
+            {"fields": {"status": {"name": "Not Yet Started"}}},
+            {"transitions": [{"id": "31", "name": "Done", "to": {"name": "Done"}}]},
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            return responses.pop(0)
+
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            side_effect=fake_jira,
+        ) as request:
+            transition_jira_issue_to_in_progress(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-939",
+            )
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args.args[0], "GET")
+
+
+def _main_env() -> mock._patch:
+    return mock.patch.dict(
+        os.environ,
+        {
+            "GITHUB_TOKEN": "g",
+            "GITHUB_REPOSITORY": "Workiva/tpm-skills",
+            "PR_NUMBER": "112",
+            "JIRA_API_TOKEN": "j",
+            "JIRA_BASE_URL": "https://jira.atl.workiva.net",
+            "PR_IS_DRAFT": "false",
+        },
+    )
+
+
+class ReportTransitionFailureTests(unittest.TestCase):
+    def test_emits_github_actions_warning(self) -> None:
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            report_transition_failure("TPMO-947", requests.HTTPError("403"))
+        text = stderr.getvalue()
+        self.assertIn("::warning::", text)
+        self.assertIn("TPMO-947", text)
+        self.assertIn("In Progress", text)
+
+
+class MainTransitionTests(unittest.TestCase):
+    def test_transitions_after_creating_ticket(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        with _main_env():
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                return_value=pr,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.find_existing_ticket",
+                                return_value=None,
+                            ):
+                                with mock.patch(
+                                    "create_jira_pr_ticket.create_tpmo_task",
+                                    return_value="TPMO-947",
+                                ):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.transition_jira_issue_to_in_progress"
+                                    ) as transition:
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.fetch_pull_request_title",
+                                            return_value="chore: foo",
+                                        ):
+                                            self.assertEqual(main(), 0)
+        transition.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+        )
+
+    def test_transitions_when_reusing_ticket(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        with _main_env():
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                return_value=pr,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.find_existing_ticket",
+                                return_value="TPMO-947",
+                            ):
+                                with mock.patch("create_jira_pr_ticket.assign_jira_issue"):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.transition_jira_issue_to_in_progress"
+                                    ) as transition:
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.fetch_pull_request_title",
+                                            return_value="chore: foo",
+                                        ):
+                                            self.assertEqual(main(), 0)
+        transition.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+        )
+
+    def test_title_still_updates_when_transition_fails(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        github = mock.Mock(return_value=pr)
+        with _main_env():
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                github,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.find_existing_ticket",
+                                return_value=None,
+                            ):
+                                with mock.patch(
+                                    "create_jira_pr_ticket.create_tpmo_task",
+                                    return_value="TPMO-947",
+                                ):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.transition_jira_issue_to_in_progress",
+                                        side_effect=requests.HTTPError("403"),
+                                    ):
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.fetch_pull_request_title",
+                                            return_value="chore: foo",
+                                        ):
+                                            self.assertEqual(main(), 0)
+        patch_calls = [
+            call
+            for call in github.call_args_list
+            if call.args and call.args[0] == "PATCH"
+        ]
+        self.assertEqual(len(patch_calls), 1)
+        self.assertEqual(
+            patch_calls[0].args[3],
+            {"title": "TPMO-947 chore: foo"},
+        )
+
+    def test_title_still_updates_when_transition_times_out(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        github = mock.Mock(return_value=pr)
+        with _main_env():
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                github,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.find_existing_ticket",
+                                return_value=None,
+                            ):
+                                with mock.patch(
+                                    "create_jira_pr_ticket.create_tpmo_task",
+                                    return_value="TPMO-947",
+                                ):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.transition_jira_issue_to_in_progress",
+                                        side_effect=requests.Timeout("timed out"),
+                                    ):
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.fetch_pull_request_title",
+                                            return_value="chore: foo",
+                                        ):
+                                            self.assertEqual(main(), 0)
+        patch_calls = [
+            call
+            for call in github.call_args_list
+            if call.args and call.args[0] == "PATCH"
+        ]
+        self.assertEqual(len(patch_calls), 1)
+        self.assertEqual(
+            patch_calls[0].args[3],
+            {"title": "TPMO-947 chore: foo"},
+        )
 
 
 if __name__ == "__main__":

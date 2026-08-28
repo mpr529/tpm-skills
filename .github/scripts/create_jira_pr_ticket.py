@@ -8,7 +8,10 @@ assigns the GitHub pull request to its author and assigns the Jira task when
 the author can be resolved in TPMO.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
-Jira Data Center REST v2.
+Jira Data Center REST v2. Newly created and reused TPMO tickets are
+transitioned to In Progress when that workflow transition exists.
+Network or HTTP failures during transition are logged and do not block
+the PR title update.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ GITHUB_API_BASE_URL = "https://api.github.com"
 TPMO_PROJECT_KEY = "TPMO"
 TPMO_ISSUE_TYPE = "Task"
 GITHUB_PR_LABEL_PREFIX = "gh-pr-"
+IN_PROGRESS_STATUS = "In Progress"
 REQUEST_TIMEOUT_SECONDS = 30
 
 
@@ -225,6 +229,91 @@ def find_jira_assignee(
         if username:
             return username
     return None
+
+
+def pick_in_progress_transition_id(transitions: list[dict[str, Any]]) -> str | None:
+    """Return the Jira transition id that moves an issue to In Progress."""
+    named: str | None = None
+    for transition in transitions:
+        to_name = str((transition.get("to") or {}).get("name") or "").strip()
+        name = str(transition.get("name") or "").strip()
+        transition_id = str(transition.get("id") or "").strip()
+        if not transition_id:
+            continue
+        if to_name.casefold() == IN_PROGRESS_STATUS.casefold():
+            return transition_id
+        if named is None and name.casefold() == IN_PROGRESS_STATUS.casefold():
+            named = transition_id
+    return named
+
+
+def transition_jira_issue_to_in_progress(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> None:
+    """Move a TPMO issue to In Progress when it is not already there."""
+    issue = _jira_request(
+        "GET",
+        f"/rest/api/2/issue/{issue_key}",
+        jira_token,
+        jira_base_url,
+        params={"fields": "status"},
+    )
+    status_name = str(
+        (((issue or {}).get("fields") or {}).get("status") or {}).get("name")
+        or ""
+    ).strip()
+    if status_name.casefold() == IN_PROGRESS_STATUS.casefold():
+        print(f"Jira issue {issue_key} is already {IN_PROGRESS_STATUS}; leaving status unchanged.")
+        return
+
+    payload = _jira_request(
+        "GET",
+        f"/rest/api/2/issue/{issue_key}/transitions",
+        jira_token,
+        jira_base_url,
+    )
+    transitions = (payload or {}).get("transitions") or []
+    if not isinstance(transitions, list):
+        transitions = []
+    transition_id = pick_in_progress_transition_id(transitions)
+    if not transition_id:
+        print(
+            f"No {IN_PROGRESS_STATUS} transition for {issue_key}; leaving status unchanged.",
+            file=sys.stderr,
+        )
+        return
+
+    _jira_request(
+        "POST",
+        f"/rest/api/2/issue/{issue_key}/transitions",
+        jira_token,
+        jira_base_url,
+        payload={"transition": {"id": transition_id}},
+    )
+    print(f"Transitioned Jira issue {issue_key} to {IN_PROGRESS_STATUS}.")
+
+
+def report_transition_failure(issue_key: str, exc: BaseException) -> None:
+    """Log a transition failure and emit a GitHub Actions warning annotation."""
+    message = (
+        f"Failed to transition Jira issue {issue_key} to {IN_PROGRESS_STATUS}: {exc}"
+    )
+    print(f"::warning::{message}", file=sys.stderr)
+    print(message, file=sys.stderr)
+
+
+def try_transition_jira_issue_to_in_progress(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> None:
+    """Best-effort In Progress transition; Jira HTTP/network errors are non-fatal."""
+    try:
+        transition_jira_issue_to_in_progress(jira_base_url, jira_token, issue_key)
+    except requests.RequestException as exc:
+        report_transition_failure(issue_key, exc)
 
 
 def assign_jira_issue(
@@ -473,6 +562,7 @@ def main() -> int:
                     f"Failed to assign Jira issue {ticket}: {exc}",
                     file=sys.stderr,
                 )
+        try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
     else:
         try:
             title = fetch_pull_request_title(github_token, owner, repo, pr_number)
@@ -513,6 +603,7 @@ def main() -> int:
             f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
+        try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)
