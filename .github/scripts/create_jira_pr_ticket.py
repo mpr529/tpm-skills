@@ -8,9 +8,10 @@ assigns the GitHub pull request to its author and assigns the Jira task when
 the author can be resolved in TPMO.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
-Jira Data Center REST v2. Newly created TPMO tickets are transitioned to
-In Progress when that workflow transition exists. Reused tickets are left
-in their current status.
+Jira Data Center REST v2. Newly created and reused TPMO tickets are
+transitioned to In Progress when that workflow transition exists.
+Network or HTTP failures during transition are logged and do not block
+the PR title update.
 """
 
 from __future__ import annotations
@@ -303,6 +304,18 @@ def report_transition_failure(issue_key: str, exc: BaseException) -> None:
     print(message, file=sys.stderr)
 
 
+def try_transition_jira_issue_to_in_progress(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> None:
+    """Best-effort In Progress transition; Jira HTTP/network errors are non-fatal."""
+    try:
+        transition_jira_issue_to_in_progress(jira_base_url, jira_token, issue_key)
+    except requests.RequestException as exc:
+        report_transition_failure(issue_key, exc)
+
+
 def assign_jira_issue(
     jira_base_url: str,
     jira_token: str,
@@ -549,6 +562,7 @@ def main() -> int:
                     f"Failed to assign Jira issue {ticket}: {exc}",
                     file=sys.stderr,
                 )
+        try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
     else:
         try:
             title = fetch_pull_request_title(github_token, owner, repo, pr_number)
@@ -589,10 +603,7 @@ def main() -> int:
             f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
-        try:
-            transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
-        except requests.HTTPError as exc:
-            report_transition_failure(ticket, exc)
+        try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)

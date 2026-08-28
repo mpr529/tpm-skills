@@ -323,7 +323,7 @@ class MainTransitionTests(unittest.TestCase):
             "TPMO-947",
         )
 
-    def test_does_not_transition_when_reusing_ticket(self) -> None:
+    def test_transitions_when_reusing_ticket(self) -> None:
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
@@ -357,7 +357,11 @@ class MainTransitionTests(unittest.TestCase):
                                             return_value="chore: foo",
                                         ):
                                             self.assertEqual(main(), 0)
-        transition.assert_not_called()
+        transition.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+        )
 
     def test_title_still_updates_when_transition_fails(self) -> None:
         pr = {
@@ -392,6 +396,56 @@ class MainTransitionTests(unittest.TestCase):
                                     with mock.patch(
                                         "create_jira_pr_ticket.transition_jira_issue_to_in_progress",
                                         side_effect=requests.HTTPError("403"),
+                                    ):
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.fetch_pull_request_title",
+                                            return_value="chore: foo",
+                                        ):
+                                            self.assertEqual(main(), 0)
+        patch_calls = [
+            call
+            for call in github.call_args_list
+            if call.args and call.args[0] == "PATCH"
+        ]
+        self.assertEqual(len(patch_calls), 1)
+        self.assertEqual(
+            patch_calls[0].args[3],
+            {"title": "TPMO-947 chore: foo"},
+        )
+
+    def test_title_still_updates_when_transition_times_out(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        github = mock.Mock(return_value=pr)
+        with _main_env():
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                github,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.find_existing_ticket",
+                                return_value=None,
+                            ):
+                                with mock.patch(
+                                    "create_jira_pr_ticket.create_tpmo_task",
+                                    return_value="TPMO-947",
+                                ):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.transition_jira_issue_to_in_progress",
+                                        side_effect=requests.Timeout("timed out"),
                                     ):
                                         with mock.patch(
                                             "create_jira_pr_ticket.fetch_pull_request_title",
