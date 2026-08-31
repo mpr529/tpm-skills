@@ -40,13 +40,14 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
-SHARED_FILE_GROUPS = (
+SHARED_FILE_PAIRS = (
     (
         Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
-        (
-            Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
-            Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
-        ),
+        Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
+    ),
+    (
+        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
+        Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
     ),
 )
 
@@ -244,18 +245,17 @@ def collect_errors_and_warnings(
         errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
 
-    for canonical_rel, duplicate_rels in SHARED_FILE_GROUPS:
+    for canonical_rel, duplicate_rel in SHARED_FILE_PAIRS:
         canonical = REPO_ROOT / canonical_rel
-        for duplicate_rel in duplicate_rels:
-            duplicate = REPO_ROOT / duplicate_rel
-            if not canonical.is_file() or not duplicate.is_file():
-                errors.append(
-                    f"Shared-file pair is incomplete: {canonical_rel} and {duplicate_rel}"
-                )
-            elif canonical.read_bytes() != duplicate.read_bytes():
-                errors.append(
-                    f"Shared-file copies differ: {canonical_rel} and {duplicate_rel}"
-                )
+        duplicate = REPO_ROOT / duplicate_rel
+        if not canonical.is_file() or not duplicate.is_file():
+            errors.append(
+                f"Shared-file pair is incomplete: {canonical_rel} and {duplicate_rel}"
+            )
+        elif canonical.read_bytes() != duplicate.read_bytes():
+            errors.append(
+                f"Shared-file copies differ: {canonical_rel} and {duplicate_rel}"
+            )
 
     skill_dirs = sorted(
         p.name

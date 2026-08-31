@@ -178,4 +178,4 @@ When **two or more** validated Initiative keys share one export:
 - **`tpm-raid-log`** — log structural risks as program issues
 - **`tpm-consensus`** — poll multiple analyses before structural commits; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`monday-board-launch-report`** — MCP discovery pattern reference
-- **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (canonical copy under tpm-skill-dashboard); keep duplicates in sync
+- **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (canonical copy under tpm-skill-dashboard). Keep this skill's copy byte-identical with the canonical file and with `skills/tpm-jira-orphan-epics/references/tpm_html_theme.css`.

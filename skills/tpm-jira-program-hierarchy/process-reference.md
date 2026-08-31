@@ -207,7 +207,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 - `SKILL: RAID Log Management` — hierarchy gaps often surface as risks or issues
 - `SKILL: Stochastic Multi-Agent Consensus (TPM)` — poll multiple analyses before structural or hierarchy commits on judgment-heavy topics — see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
 - `SKILL: Monday board launch report` — sibling MCP-heavy pattern for tool discovery
-- `SKILL: TPM Skill Dashboard` — canonical **`tpm_html_theme.css`** for shared HTML export styling
+- `SKILL: TPM Skill Dashboard` — canonical **`tpm_html_theme.css`** for shared HTML export styling. This package and **tpm-jira-orphan-epics** each carry a byte-identical duplicate; copy from the dashboard skill when tokens change.
 
 ---
 
