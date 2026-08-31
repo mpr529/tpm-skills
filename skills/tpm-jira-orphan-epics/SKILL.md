@@ -130,7 +130,7 @@ State the chosen mode in chat before writing files so the user can override.
 
 Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}.html`.
 
-**Styling:** Inline the full contents of [`../tpm-jira-program-hierarchy/references/tpm_html_theme.css`](../tpm-jira-program-hierarchy/references/tpm_html_theme.css) inside a single `<style>` tag. No external CSS or JS CDNs.
+**Styling:** Inline the full contents of this skill's `references/tpm_html_theme.css` inside a single `<style>` tag. No external CSS or JS CDNs.
 
 **Document shell** (mirror `tpm-jira-program-hierarchy` chrome):
 
