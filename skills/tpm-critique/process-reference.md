@@ -1,7 +1,7 @@
 # SKILL: TPM Review Panel
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the agent skill version, see `SKILL.md`
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 1.0.1
 **Category:** Cross-cutting

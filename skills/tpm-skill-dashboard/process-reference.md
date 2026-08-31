@@ -1,7 +1,7 @@
-# TPM Skill Dashboard — Process Reference
+# SKILL: TPM Skill Dashboard
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Cursor / Claude Code agent skill version, see [`SKILL.md`](SKILL.md)
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 2.0.3
 

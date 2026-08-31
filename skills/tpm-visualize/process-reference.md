@@ -1,7 +1,7 @@
 # SKILL: Technical Visualization for Non-Technical Audiences
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the agent skill version, see `SKILL.md`
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 1.0.0
 **Category:** Cross-cutting
