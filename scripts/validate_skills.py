@@ -51,7 +51,7 @@ SHARED_FILE_GROUPS = (
 )
 
 _DEFAULT_SKIP = frozenset(
-    {"tags", "triggers", "author", "updated", "allowed-tools"},
+    {"tags", "author", "updated", "allowed-tools"},
 )
 
 
