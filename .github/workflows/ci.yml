@@ -42,6 +42,9 @@ jobs:
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py
 
+      - name: Test validate_skills.py
+        run: python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
+
       - name: Test tpm-skill-dashboard generator
         run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
 
