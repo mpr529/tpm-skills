@@ -375,7 +375,7 @@ class SharedFileGroupsTests(unittest.TestCase):
             pairs = ((Path("canonical.txt"), Path("dup.txt")),)
             with _patched_repo(repo_root, shared_file_pairs=pairs):
                 errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
-        self.assertFalse(any("Shared-file" in e for e in errors))
+        self.assertEqual(errors, [])
 
     def test_differing_bytes_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -401,8 +401,12 @@ class SharedFileGroupsTests(unittest.TestCase):
         for canonical, duplicate in validate_skills.SHARED_FILE_PAIRS:
             canonical_path = validate_skills.REPO_ROOT / canonical
             duplicate_path = validate_skills.REPO_ROOT / duplicate
-            if not canonical_path.is_file() or not duplicate_path.is_file():
-                self.skipTest(f"Shared file not found: {canonical} or {duplicate}")
+            self.assertTrue(
+                canonical_path.is_file(), f"Shared-file canonical missing: {canonical}"
+            )
+            self.assertTrue(
+                duplicate_path.is_file(), f"Shared-file duplicate missing: {duplicate}"
+            )
             self.assertEqual(
                 canonical_path.read_bytes(),
                 duplicate_path.read_bytes(),
@@ -424,6 +428,19 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
+
+    def test_skill_md_without_frontmatter_is_collected(self) -> None:
+        skill_dir = self.skills_root / "sample-skill"
+        skill_dir.mkdir()
+        (skill_dir / "SKILL.md").write_text("No YAML frontmatter here.\n", encoding="utf-8")
+        (skill_dir / ".no-process-reference").touch()
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("must start with YAML frontmatter" in e for e in errors))
+
+    def test_broken_relative_markdown_link_is_collected(self) -> None:
+        write_skill(self.skills_root, "sample-skill", body_extra="[x](nope.md)")
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("Broken Markdown link" in e for e in errors))
 
     def test_missing_skills_dir_errors_and_returns_early(self) -> None:
         self.skills_root.rmdir()
@@ -521,8 +538,9 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             references={"good_file.md": "content"},
             reference_link_in_body="references/good_file.md",
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
-        self.assertFalse(any("Broken reference link" in e for e in errors))
+        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
 
     def test_dangling_reference_link_in_body_errors(self) -> None:
         write_skill(
@@ -535,7 +553,6 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
 
     def test_nested_path_references_not_matched_by_ref_link_re(self) -> None:
         """REF_LINK_RE negative lookbehind excludes foo/references/bar.md."""
-        import re
         from validate_skills import REF_LINK_RE
 
         self.assertTrue(REF_LINK_RE.search("See references/real_file.md for details"))
@@ -567,6 +584,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertTrue(any("Version mismatch" in e for e in errors))
 
+    def test_matching_skill_and_process_reference_versions_no_error(self) -> None:
+        write_skill(self.skills_root, "sample-skill", version="1.0.0")
+        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
     def test_process_reference_not_linking_back_to_skill_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", process_links_back=False)
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
@@ -591,6 +614,7 @@ class ReadmeNewSkillCheckTests(unittest.TestCase):
         self._run_git("init", "-q")
         self._run_git("config", "user.email", "test@example.com")
         self._run_git("config", "user.name", "Test User")
+        self._run_git("config", "commit.gpgsign", "false")
 
         (self.repo / "README.md").write_text("# Repo\n\nSome intro.\n", encoding="utf-8")
         self._run_git("add", "README.md")
@@ -712,6 +736,7 @@ class MainCliTests(unittest.TestCase):
             run_git("init", "-q")
             run_git("config", "user.email", "test@example.com")
             run_git("config", "user.name", "Test User")
+            run_git("config", "commit.gpgsign", "false")
             (repo / "README.md").write_text("# Repo\n", encoding="utf-8")
             run_git("add", "README.md")
             run_git("commit", "-q", "-m", "base")
