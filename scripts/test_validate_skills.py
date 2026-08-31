@@ -396,6 +396,19 @@ class SharedFileGroupsTests(unittest.TestCase):
                 errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertTrue(any("Shared-file pair is incomplete" in e for e in errors))
 
+    def test_real_shared_file_pairs_are_identical(self) -> None:
+        """Smoke test: the actual SHARED_FILE_PAIRS in the repo are byte-identical."""
+        for canonical, duplicate in validate_skills.SHARED_FILE_PAIRS:
+            canonical_path = validate_skills.REPO_ROOT / canonical
+            duplicate_path = validate_skills.REPO_ROOT / duplicate
+            if not canonical_path.is_file() or not duplicate_path.is_file():
+                self.skipTest(f"Shared file not found: {canonical} or {duplicate}")
+            self.assertEqual(
+                canonical_path.read_bytes(),
+                duplicate_path.read_bytes(),
+                f"Shared files differ: {canonical} vs {duplicate}",
+            )
+
 
 class CollectErrorsAndWarningsTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -501,6 +514,16 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertTrue(any("must point to its references/ material" in e for e in errors))
 
+    def test_valid_reference_link_in_body_no_error(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            references={"good_file.md": "content"},
+            reference_link_in_body="references/good_file.md",
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertFalse(any("Broken reference link" in e for e in errors))
+
     def test_dangling_reference_link_in_body_errors(self) -> None:
         write_skill(
             self.skills_root,
@@ -509,6 +532,14 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         )
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertTrue(any("Broken reference link" in e for e in errors))
+
+    def test_nested_path_references_not_matched_by_ref_link_re(self) -> None:
+        """REF_LINK_RE negative lookbehind excludes foo/references/bar.md."""
+        import re
+        from validate_skills import REF_LINK_RE
+
+        self.assertTrue(REF_LINK_RE.search("See references/real_file.md for details"))
+        self.assertIsNone(REF_LINK_RE.search("See foo/references/nested.md for details"))
 
     def test_no_process_reference_marker_skips_all_process_checks(self) -> None:
         write_skill(
