@@ -1,7 +1,7 @@
-# TPM skills update check — process reference
+# SKILL: TPM Skills Update Check
 
-> **Format:** TPM process reference (wiki / claude.ai / training)
-> For the Claude Code / Cursor agent skill, see `SKILL.md`
+> **Format:** TPM Process Reference (prompt-template / wiki variant)
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 1.0.0
 **Category:** Cross-cutting  

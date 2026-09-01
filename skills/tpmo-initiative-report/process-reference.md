@@ -1,7 +1,7 @@
 # SKILL: TPMO Initiative Report Generator
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Desktop agent skill version, see `SKILL.md`
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 1.0.0
 **Category:** Cross-cutting

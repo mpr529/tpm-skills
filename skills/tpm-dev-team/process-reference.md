@@ -1,6 +1,7 @@
-# Dev Team — Process Reference
+# SKILL: Dev Team
 
-> Human-readable companion to [`SKILL.md`](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant)
+> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
 **Version:** 1.0.9
 

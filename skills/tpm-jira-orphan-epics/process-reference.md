@@ -250,11 +250,11 @@ Switch to the `tpm-jira-program-hierarchy` skill, Task 3 (Build or extend hierar
 
 ## Related skills
 
-- `SKILL: JIRA Program Hierarchy (PMO standard)` — top-down counterpart; source of the link-type defaults, the HTML theme, and the Task 3 build/extend workflow this skill hands orphan-linking work off to. See `../tpm-jira-program-hierarchy/process-reference.md` / `../tpm-jira-program-hierarchy/SKILL.md`.
+- `SKILL: JIRA Program Hierarchy (PMO standard)` — top-down counterpart; source of the link-type defaults and the Task 3 build/extend workflow this skill hands orphan-linking work off to. See `../tpm-jira-program-hierarchy/process-reference.md` / `../tpm-jira-program-hierarchy/SKILL.md`.
 - `SKILL: Status Reporting & Program Health` — orphan rate is a useful PMO hygiene metric; pipe the count into weekly executive summaries.
 - `SKILL: RAID Log Management` — if the orphan backlog crosses a PMO-defined threshold, log it as a program-level risk (R), not a per-epic issue.
 - `SKILL: Build a Program Plan` — upstream cause of orphan rate; weak Initiative → Epic mapping at program-plan time produces orphans downstream.
-- `SKILL: TPM Skill Dashboard` — canonical `tpm_html_theme.css` for shared HTML export styling.
+- `SKILL: TPM Skill Dashboard` — canonical `tpm_html_theme.css` for shared HTML export styling. This package carries its own byte-identical copy at `references/tpm_html_theme.css`; keep all three copies in sync (dashboard canonical, program-hierarchy, this skill).
 
 ---
 

@@ -1,7 +1,9 @@
 /*
- * TPM HTML export theme — shared by tpm-skill-dashboard and tpm-jira-program-hierarchy.
+ * TPM HTML export theme — shared by tpm-skill-dashboard, tpm-jira-program-hierarchy,
+ * and tpm-jira-orphan-epics.
  * Canonical: skills/tpm-skill-dashboard/references/tpm_html_theme.css
  * Duplicate: skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css (keep in sync)
+ * Duplicate: skills/tpm-jira-orphan-epics/references/tpm_html_theme.css (keep in sync)
  */
 
 :root {

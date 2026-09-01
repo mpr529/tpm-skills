@@ -45,10 +45,14 @@ SHARED_FILE_PAIRS = (
         Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
         Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
     ),
+    (
+        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
+        Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
+    ),
 )
 
 _DEFAULT_SKIP = frozenset(
-    {"tags", "triggers", "author", "updated", "allowed-tools"},
+    {"tags", "author", "updated", "allowed-tools"},
 )
 
 

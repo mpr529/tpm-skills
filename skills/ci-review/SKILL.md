@@ -1,6 +1,7 @@
 ---
 name: ci-review
 description: Non-interactive CI code review for pull requests. Runs automatically in CI against tpm-skills repository standards and outputs a markdown report. No user interaction.
+version: 1.0.0
 allowed-tools: Bash(git:*), Read, Grep, Glob
 ---
 

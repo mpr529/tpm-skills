@@ -1,7 +1,11 @@
 ---
 name: tpm-critique
-description: Review any TPM artifact through 5 expert personas (EM, PM, UX, VP/Sponsor, TPM). Cross-persona synthesis and prioritized action list.
-triggers: ["/tpm-critique", "review this before I send it", "gut check this update", "critique my status report", "get feedback on this draft", "stress test this document", "what would stakeholders think of this", "peer review", "is this ready to send", "multi-perspective feedback"]
+description: >-
+  Review any TPM artifact through 5 expert personas (EM, PM, UX, VP/Sponsor, TPM).
+  Cross-persona synthesis and prioritized action list. Triggers: /tpm-critique,
+  review this before I send it, gut check this update, critique my status report,
+  get feedback on this draft, stress test this document, what would stakeholders
+  think of this, peer review, is this ready to send, multi-perspective feedback.
 version: 1.0.1
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]

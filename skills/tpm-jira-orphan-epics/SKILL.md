@@ -15,6 +15,9 @@ tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 > **TPM process reference (full context, prompts, quality bar):**  
 > Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
+Styling lives under `references/`:
+> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of the shared light-export theme — keep byte-identical with tpm-skill-dashboard and tpm-jira-program-hierarchy)
+
 # Orphan epics (no TPMO hierarchy)
 
 You find **Epic-type** Jira issues that are **not** in any TPMO hierarchy, i.e. there is **no upward path** via the `is made up of` link type (child side: `partly makes up` / `is part of`) that eventually reaches an **Initiative**-type issue in the **`TPMO`** project — at any number of intermediate hops.
@@ -130,7 +133,7 @@ State the chosen mode in chat before writing files so the user can override.
 
 Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}.html`.
 
-**Styling:** Inline the full contents of [`../tpm-jira-program-hierarchy/references/tpm_html_theme.css`](../tpm-jira-program-hierarchy/references/tpm_html_theme.css) inside a single `<style>` tag. No external CSS or JS CDNs.
+**Styling:** Inline the full contents of [`references/tpm_html_theme.css`](references/tpm_html_theme.css) inside a single `<style>` tag. No external CSS or JS CDNs.
 
 **Document shell** (mirror `tpm-jira-program-hierarchy` chrome):
 
@@ -213,6 +216,6 @@ Write a single CSV to `/tmp/tpm-jira-orphan-epics-{LABEL}-{timestamp}.csv` where
 
 ## Related skills
 
-- **`tpm-jira-program-hierarchy`** — inverse direction (top-down from Initiative). Source of shared defaults, link-type config, and HTML theme.
+- **`tpm-jira-program-hierarchy`** — inverse direction (top-down from Initiative). Source of shared defaults and link-type config.
 - **`tpm-raid-log`** — log "orphan epic backlog" as a program risk once orphans are quantified.
 - **`tpm-status-report`** — surface orphan count as a hygiene metric in weekly reporting.
