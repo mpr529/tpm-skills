@@ -1,14 +1,17 @@
 # Aviary (Semgrep/Raven) per-repo config for Workiva/gha-security-scanner.
 # See https://github.com/Workiva/gha-security-scanner#excluding-paths
 #
-# tpm-skills stores skills as flat folders under skills/<kebab-case-name>/
-# (e.g. skills/tpm-skill-dashboard/, skills/ci-review/). Each contains
-# SKILL.md, process-reference.md, and optionally references/.
+# Each exclude entry is a JavaScript regex tested with RegExp.test() against
+# repo-relative paths (not gitignore globs). The (^|/)evals/ pattern matches
+# an evals/ directory segment at any nesting level (e.g.
+# product-discovery-workiva/evals/ once skill-creator fixtures land here).
+# See Workiva/gha-security-scanner src/main.ts walk() for semantics.
 #
-# There are no evals/ directories or other paths that need to be omitted from
-# Semgrep scanning in this repo today. Add exclude entries here only when a
-# specific path must be skipped. Each entry is a JavaScript regex tested with
-# RegExp.test() against repo-relative paths.
+# Pre-emptive config: wk-product-skills is flat (<skill-name>/SKILL.md) and
+# has no evals/ directories yet; this exclude will apply when they are added. 
+# evals/ directories hold skill-creator test fixtures (evals.json, sample
+# projects) and are not production skill content - exclude them from scanning.
 version: 1
 
-exclude: []
+exclude:
+  - '(^|/)evals/'
