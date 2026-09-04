@@ -8,8 +8,7 @@
 # There are no evals/ directories or other paths that need to be omitted from
 # Semgrep scanning in this repo today. Add exclude entries here only when a
 # specific path must be skipped. Each entry is a JavaScript regex tested with
-# RegExp.test() against repo-relative paths (see gha-security-scanner
-# src/main.ts walk() for semantics).
+# RegExp.test() against repo-relative paths.
 version: 1
 
 exclude: []
