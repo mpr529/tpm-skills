@@ -35,7 +35,7 @@ JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b")
 _GS_FILENAME_RE = re.compile(r"\b([\w][\w.-]*)\.gs\b", re.IGNORECASE)
 MAX_PRS = 20
 MAX_APPROVERS_SHOWN = 2
-_ZWSP = "​"
+_ZWSP = "\u200b"
 
 
 def _neutralize_slack_broadcasts(value: str) -> str:
