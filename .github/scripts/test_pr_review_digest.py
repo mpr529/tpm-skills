@@ -22,7 +22,7 @@ from pr_review_digest import (
     _human_approvers,
     _is_bot_actor,
     _is_merge_ready,
-    _linkify_jira_tickets,
+    _strip_jira_prefix,
     _is_approved_not_mergeable,
     _neutralize_slack_gs_autolinks,
     _needs_review,
@@ -178,24 +178,21 @@ class EscapeSlackMrkdwnTests(unittest.TestCase):
         )
 
 
-class LinkifyJiraTicketsTests(unittest.TestCase):
-    def test_links_single_ticket(self) -> None:
+class StripJiraPrefixTests(unittest.TestCase):
+    def test_strips_leading_ticket(self) -> None:
         self.assertEqual(
-            _linkify_jira_tickets("TPMO-928 add feature"),
-            "<https://jira.atl.workiva.net/browse/TPMO-928|TPMO-928> add feature",
+            _strip_jira_prefix("TPMO-928 add feature"),
+            "add feature",
         )
 
-    def test_links_multiple_tickets(self) -> None:
-        result = _linkify_jira_tickets("TPMO-928 and FEAT-42 done")
-        self.assertIn(
-            "<https://jira.atl.workiva.net/browse/TPMO-928|TPMO-928>", result
-        )
-        self.assertIn(
-            "<https://jira.atl.workiva.net/browse/FEAT-42|FEAT-42>", result
+    def test_strips_only_first_ticket(self) -> None:
+        self.assertEqual(
+            _strip_jira_prefix("TPMO-928 fix FEAT-42 regression"),
+            "fix FEAT-42 regression",
         )
 
     def test_no_ticket_unchanged(self) -> None:
-        self.assertEqual(_linkify_jira_tickets("no tickets here"), "no tickets here")
+        self.assertEqual(_strip_jira_prefix("no tickets here"), "no tickets here")
 
 
 class NeutralizeSlackGsAutolinksTests(unittest.TestCase):
@@ -204,15 +201,14 @@ class NeutralizeSlackGsAutolinksTests(unittest.TestCase):
         self.assertIn(f"Test.{chr(0x200B)}gs", result)
         self.assertNotIn("Test.gs", result)
 
-    def test_format_pr_title_links_jira_and_neutralizes_gs(self) -> None:
+    def test_format_pr_title_strips_jira_and_neutralizes_gs(self) -> None:
         title = (
             "TPMO-926 refactor(ijh): tech debt cleanup — trimmed Test.gs, "
             "deploy:prod"
         )
         result = _format_pr_title(title)
-        self.assertIn(
-            "<https://jira.atl.workiva.net/browse/TPMO-926|TPMO-926>", result
-        )
+        self.assertNotIn("TPMO-926", result)
+        self.assertIn("refactor(ijh)", result)
         self.assertIn(f"Test.{chr(0x200B)}gs", result)
 
 
@@ -635,9 +631,8 @@ class BuildTextTests(unittest.TestCase):
         )
         text = _build_text("tpm-skills", needs_review=[pr])
         self.assertIn(f"Test.{chr(0x200B)}gs", text)
-        self.assertIn(
-            "<https://jira.atl.workiva.net/browse/TPMO-926|TPMO-926>", text
-        )
+        self.assertNotIn("TPMO-926", text)
+        self.assertIn("refactor:", text)
 
     @patch("pr_review_digest.datetime")
     def test_header_splits_owner_name(self, mock_dt: Any) -> None:

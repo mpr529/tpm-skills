@@ -31,8 +31,7 @@ BOT_LOGINS = frozenset(
 BOT_LOGIN_BASES = frozenset(login.removesuffix("[bot]") for login in BOT_LOGINS)
 MACHINE_USER_LOGINS = frozenset({"cursoragent"})
 MERGE_READY_LABEL = "Merge Requirements Met"
-JIRA_BASE_URL = "https://jira.atl.workiva.net/browse"
-JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b")
+JIRA_TICKET_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
 _GS_FILENAME_RE = re.compile(r"\b([\w][\w.-]*)\.gs\b", re.IGNORECASE)
 MAX_PRS = 20
 MAX_APPROVERS_SHOWN = 2
@@ -89,11 +88,9 @@ def _escape_slack_backtick_value(value: str) -> str:
     return _neutralize_slack_broadcasts(escaped)
 
 
-def _linkify_jira_tickets(text: str) -> str:
-    """Replace PROJ-123 tokens with Slack links to Jira."""
-    return JIRA_TICKET_RE.sub(
-        lambda m: f"<{JIRA_BASE_URL}/{m.group(1)}|{m.group(1)}>", text
-    )
+def _strip_jira_prefix(text: str) -> str:
+    """Remove leading PROJ-123 token and whitespace from a PR title."""
+    return JIRA_TICKET_RE.sub("", text, count=1).lstrip()
 
 
 def _neutralize_slack_gs_autolinks(text: str) -> str:
@@ -102,8 +99,9 @@ def _neutralize_slack_gs_autolinks(text: str) -> str:
 
 
 def _format_pr_title(title: str) -> str:
-    """Escape, link Jira keys, and suppress Slack filename autolinks."""
-    formatted = _linkify_jira_tickets(_escape_slack_plain_text(title))
+    """Strip Jira prefix, escape, and suppress Slack filename autolinks."""
+    stripped = _strip_jira_prefix(title)
+    formatted = _escape_slack_plain_text(stripped)
     return _neutralize_slack_gs_autolinks(formatted)
 
 
