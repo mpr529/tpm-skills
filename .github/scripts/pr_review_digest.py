@@ -319,8 +319,8 @@ def _approver_line(pr: dict[str, Any]) -> str:
     extra = len(approvers) - len(shown)
     suffix = f" +{extra}" if extra > 0 else ""
     if len(approvers) == 1:
-        return f"        {line}{suffix} — needs 1 more approval"
-    return f"        {line}{suffix}"
+        return f"    {line}{suffix} — needs 1 more approval"
+    return f"    {line}{suffix}"
 
 
 def _format_pr_line(pr: dict[str, Any]) -> str:
@@ -328,7 +328,7 @@ def _format_pr_line(pr: dict[str, Any]) -> str:
     title = _format_pr_title(str(pr.get("title") or ""))
     author = _escape_slack_backtick_value(author)
     return (
-        f"    ◦ <{pr['url']}|#{pr['number']}> — {title}"
+        f"• <{pr['url']}|#{pr['number']}> — {title}"
         f" — `{author}` — {_age_label(pr['createdAt'])}"
     )
 
@@ -342,7 +342,7 @@ def _build_section(
 ) -> str:
     shown = prs[:MAX_PRS]
     extra = len(prs) - len(shown)
-    lines = [f"• {emoji} *{heading}* ({len(prs)})"]
+    lines = [f"{emoji} *{heading}* ({len(prs)})"]
     for pr in shown:
         lines.append(_format_pr_line(pr))
         if with_approvers:
@@ -350,7 +350,7 @@ def _build_section(
             if extra_line:
                 lines.append(extra_line)
     if extra > 0:
-        lines.append(f"    _…and {extra} more_")
+        lines.append(f"_…and {extra} more_")
     return "\n".join(lines)
 
 

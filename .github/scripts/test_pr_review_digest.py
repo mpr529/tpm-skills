@@ -511,7 +511,7 @@ class BuildTextTests(unittest.TestCase):
             needs_review=[_pr_360_commented()],
         )
         self.assertIn("\U0001f50d *Could Use a Review* (1)", text)
-        self.assertIn("    ◦ <", text)
+        self.assertIn("• <", text)
 
     @patch("pr_review_digest.datetime")
     def test_empty_sections_are_hidden(self, mock_dt: Any) -> None:
