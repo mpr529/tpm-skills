@@ -370,7 +370,7 @@ def _build_text(
 ) -> str:
     name = repo.split("/", 1)[-1] if "/" in repo else repo
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    header = f"\U0001f4cb *PR Review Digest — {today}* — `{name}`"
+    header = f"*PR Review Digest — {today}* — `{name}`"
     sections: list[str] = [header]
     if conflicts:
         sections.append(
