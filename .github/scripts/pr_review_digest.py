@@ -207,6 +207,8 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
         return False
     if _is_bot_actor(pr.get("author")):
         return False
+    if _has_merge_conflicts(pr):
+        return False
     if pr.get("reviewDecision") == "CHANGES_REQUESTED":
         return False
     if _is_merge_ready(pr):
