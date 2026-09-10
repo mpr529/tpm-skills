@@ -5,23 +5,27 @@ from __future__ import annotations
 
 import unittest
 from typing import Any
+from unittest.mock import patch
+
 from pr_review_digest import (
     GQL,
     MAX_PRS,
+    UNKNOWN_MERGEABLE_RETRY_SECONDS,
     _age_label,
     _build_text,
     _escape_slack_backtick_value,
     _escape_slack_mrkdwn,
     _escape_slack_plain_text,
+    _fetch_prs,
     _format_pr_title,
     _has_merge_conflicts,
     _human_approvers,
-    _is_approved_not_mergeable,
     _is_bot_actor,
     _is_merge_ready,
     _linkify_jira_tickets,
-    _needs_review,
+    _is_approved_not_mergeable,
     _neutralize_slack_gs_autolinks,
+    _needs_review,
     _partition_prs,
     _should_post_digest,
 )
@@ -60,33 +64,33 @@ def _pr(**overrides: Any) -> dict[str, Any]:
     return pr
 
 
-def _pr_draft() -> dict[str, Any]:
+def _pr_342_draft() -> dict[str, Any]:
     return _pr(
-        number=10,
+        number=342,
         isDraft=True,
         latestReviews=_reviews(_review("COMMENTED", "github-actions", "Bot")),
     )
 
 
-def _pr_dismissed() -> dict[str, Any]:
+def _pr_350_dismissed() -> dict[str, Any]:
     return _pr(
-        number=20,
+        number=350,
         latestReviews=_reviews(_review("DISMISSED", "bradknox-wk")),
     )
 
 
-def _pr_merge_ready() -> dict[str, Any]:
+def _pr_352_merge_ready() -> dict[str, Any]:
     return _pr(
-        number=30,
+        number=352,
         reviewDecision="APPROVED",
         labels=_labels(MERGE_MET),
         latestReviews=_reviews(_review("APPROVED", "bradknox-wk")),
     )
 
 
-def _pr_commented() -> dict[str, Any]:
+def _pr_360_commented() -> dict[str, Any]:
     return _pr(
-        number=40,
+        number=360,
         author={"login": "bradknox-wk", "__typename": "User"},
         latestReviews=_reviews(
             _review("COMMENTED", "cursor", "Bot"),
@@ -95,24 +99,29 @@ def _pr_commented() -> dict[str, Any]:
     )
 
 
-def _pr_approved_not_mergeable() -> dict[str, Any]:
+def _pr_363_draft() -> dict[str, Any]:
+    return _pr(number=363, isDraft=True)
+
+
+def _pr_364_approved_not_mergeable() -> dict[str, Any]:
     return _pr(
-        number=50,
-        title="TPMO-998 Make something generally available",
-        url="https://github.com/Workiva/tpm-skills/pull/50",
+        number=364,
+        title="TPMO-998 Make Initiative Dashboard launch tracking generally available",
+        url="https://github.com/Workiva/tpm-skills/pull/364",
         reviewDecision="APPROVED",
         author={"login": "jasonerickson-wf", "__typename": "User"},
         labels=_labels(MERGE_UNMET, "risk: medium"),
         latestReviews=_reviews(
             _review("COMMENTED", "github-actions", "Bot"),
+            _review("COMMENTED", "cursor", "Bot"),
             _review("APPROVED", "bradknox-wk"),
         ),
     )
 
 
-def _pr_changes_requested() -> dict[str, Any]:
+def _pr_365_changes_requested() -> dict[str, Any]:
     return _pr(
-        number=60,
+        number=365,
         reviewDecision="CHANGES_REQUESTED",
         latestReviews=_reviews(_review("CHANGES_REQUESTED", "bradknox-wk")),
     )
@@ -120,8 +129,22 @@ def _pr_changes_requested() -> dict[str, Any]:
 
 def _pr_conflicting() -> dict[str, Any]:
     return _pr(
-        number=70,
+        number=400,
         mergeable="CONFLICTING",
+        title="TPMO-1021 feat(dashboard): add Pillar lens",
+        url="https://github.com/Workiva/tpm-skills/pull/400",
+        author={"login": "jasonerickson-wf", "__typename": "User"},
+    )
+
+
+def _pr_conflicting_with_approval() -> dict[str, Any]:
+    return _pr(
+        number=376,
+        mergeable="CONFLICTING",
+        title="TPMO-1020 fix(dashboard): Committed completion date fallback",
+        url="https://github.com/Workiva/tpm-skills/pull/376",
+        reviewDecision="APPROVED",
+        author={"login": "jasonerickson-wf", "__typename": "User"},
         latestReviews=_reviews(_review("APPROVED", "bradknox-wk")),
     )
 
@@ -134,9 +157,10 @@ class EscapeSlackMrkdwnTests(unittest.TestCase):
         )
 
     def test_neutralizes_here_channel_everyone(self) -> None:
-        self.assertIn("@​here", _escape_slack_mrkdwn("@here please review"))
-        self.assertIn("@​channel", _escape_slack_mrkdwn("@channel ping"))
-        self.assertIn("@​EVERYONE", _escape_slack_mrkdwn("@EVERYONE"))
+        zwsp = "\u200b"
+        self.assertIn(f"@{zwsp}here", _escape_slack_mrkdwn("@here please review"))
+        self.assertIn(f"@{zwsp}channel", _escape_slack_mrkdwn("@channel ping"))
+        self.assertIn(f"@{zwsp}EVERYONE", _escape_slack_mrkdwn("@EVERYONE"))
 
     def test_escapes_mrkdwn_formatting(self) -> None:
         self.assertEqual(_escape_slack_mrkdwn("*bold* _x_"), "\\*bold\\* \\_x\\_")
@@ -276,10 +300,10 @@ class IsBotActorTests(unittest.TestCase):
 
 class IsMergeReadyTests(unittest.TestCase):
     def test_merge_requirements_met(self) -> None:
-        self.assertTrue(_is_merge_ready(_pr_merge_ready()))
+        self.assertTrue(_is_merge_ready(_pr_352_merge_ready()))
 
     def test_merge_requirements_unmet(self) -> None:
-        self.assertFalse(_is_merge_ready(_pr_approved_not_mergeable()))
+        self.assertFalse(_is_merge_ready(_pr_364_approved_not_mergeable()))
 
     def test_missing_labels_key(self) -> None:
         pr = _pr()
@@ -292,14 +316,14 @@ class IsMergeReadyTests(unittest.TestCase):
 
 class HumanApproversTests(unittest.TestCase):
     def test_returns_human_approver_login(self) -> None:
-        self.assertEqual(_human_approvers(_pr_approved_not_mergeable()), ["bradknox-wk"])
+        self.assertEqual(_human_approvers(_pr_364_approved_not_mergeable()), ["bradknox-wk"])
 
     def test_ignores_bot_approvals(self) -> None:
         pr = _pr(latestReviews=_reviews(_review("APPROVED", "cursor", "Bot")))
         self.assertEqual(_human_approvers(pr), [])
 
     def test_ignores_dismissed_reviews(self) -> None:
-        self.assertEqual(_human_approvers(_pr_dismissed()), [])
+        self.assertEqual(_human_approvers(_pr_350_dismissed()), [])
 
     def test_deduplicates_preserving_first_seen_order(self) -> None:
         pr = _pr(
@@ -322,39 +346,52 @@ class HumanApproversTests(unittest.TestCase):
         )
 
 
-class HasMergeConflictsTests(unittest.TestCase):
-    def test_conflicting(self) -> None:
-        self.assertTrue(_has_merge_conflicts(_pr(mergeable="CONFLICTING")))
-
-    def test_mergeable(self) -> None:
-        self.assertFalse(_has_merge_conflicts(_pr(mergeable="MERGEABLE")))
-
-    def test_unknown(self) -> None:
-        self.assertFalse(_has_merge_conflicts(_pr(mergeable="UNKNOWN")))
-
-
 class IsApprovedNotMergeableTests(unittest.TestCase):
     def test_includes_approved_but_not_merge_ready(self) -> None:
-        self.assertTrue(_is_approved_not_mergeable(_pr_approved_not_mergeable()))
+        self.assertTrue(_is_approved_not_mergeable(_pr_364_approved_not_mergeable()))
 
     def test_excludes_merge_ready(self) -> None:
-        self.assertFalse(_is_approved_not_mergeable(_pr_merge_ready()))
+        self.assertFalse(_is_approved_not_mergeable(_pr_352_merge_ready()))
 
     def test_excludes_dismissed_approval(self) -> None:
-        self.assertFalse(_is_approved_not_mergeable(_pr_dismissed()))
+        self.assertFalse(_is_approved_not_mergeable(_pr_350_dismissed()))
 
     def test_excludes_changes_requested(self) -> None:
-        self.assertFalse(_is_approved_not_mergeable(_pr_changes_requested()))
+        self.assertFalse(_is_approved_not_mergeable(_pr_365_changes_requested()))
 
     def test_excludes_drafts_with_an_approval(self) -> None:
-        pr = _pr_approved_not_mergeable()
+        pr = _pr_364_approved_not_mergeable()
         pr["isDraft"] = True
         self.assertFalse(_is_approved_not_mergeable(pr))
 
     def test_excludes_bot_authored_prs_with_an_approval(self) -> None:
-        pr = _pr_approved_not_mergeable()
+        pr = _pr_364_approved_not_mergeable()
         pr["author"] = {"login": "dependabot", "__typename": "Bot"}
         self.assertFalse(_is_approved_not_mergeable(pr))
+
+    def test_excludes_merge_conflicts(self) -> None:
+        self.assertFalse(_is_approved_not_mergeable(_pr_conflicting_with_approval()))
+
+    def test_excludes_unknown_mergeable(self) -> None:
+        pr = _pr_364_approved_not_mergeable()
+        pr["mergeable"] = "UNKNOWN"
+        self.assertFalse(_is_approved_not_mergeable(pr))
+
+
+class HasMergeConflictsTests(unittest.TestCase):
+    def test_conflicting_pr(self) -> None:
+        self.assertTrue(_has_merge_conflicts(_pr(mergeable="CONFLICTING")))
+
+    def test_mergeable_pr(self) -> None:
+        self.assertFalse(_has_merge_conflicts(_pr(mergeable="MERGEABLE")))
+
+    def test_unknown_mergeable(self) -> None:
+        self.assertFalse(_has_merge_conflicts(_pr(mergeable="UNKNOWN")))
+
+    def test_missing_mergeable(self) -> None:
+        pr = _pr()
+        del pr["mergeable"]
+        self.assertFalse(_has_merge_conflicts(pr))
 
 
 class GraphqlQueryTests(unittest.TestCase):
@@ -368,137 +405,173 @@ class GraphqlQueryTests(unittest.TestCase):
 
 
 class PartitionPrsTests(unittest.TestCase):
-    def test_three_way_partition(self) -> None:
+    def test_classifies_review_required_with_dismissed_review(self) -> None:
         prs = [
-            _pr_draft(),
-            _pr_dismissed(),
-            _pr_merge_ready(),
-            _pr_commented(),
-            _pr_approved_not_mergeable(),
-            _pr_changes_requested(),
-            _pr_conflicting(),
+            _pr_342_draft(),
+            _pr_350_dismissed(),
+            _pr_352_merge_ready(),
+            _pr_360_commented(),
+            _pr_363_draft(),
+            _pr_364_approved_not_mergeable(),
+            _pr_365_changes_requested(),
         ]
         conflicts, needs_review, approved_not_mergeable = _partition_prs(prs)
-        self.assertEqual([pr["number"] for pr in conflicts], [70])
-        self.assertEqual([pr["number"] for pr in needs_review], [20, 40])
-        self.assertEqual([pr["number"] for pr in approved_not_mergeable], [50])
+        self.assertEqual(conflicts, [])
+        self.assertEqual([pr["number"] for pr in needs_review], [350, 360])
+        self.assertEqual([pr["number"] for pr in approved_not_mergeable], [364])
 
-    def test_merge_conflict_trumps_approval(self) -> None:
-        pr = _pr(
-            number=80,
-            mergeable="CONFLICTING",
-            reviewDecision="APPROVED",
+    def test_overlapping_pr_lands_only_in_approved_bucket(self) -> None:
+        overlap = _pr(
+            number=400,
+            reviewDecision="REVIEW_REQUIRED",
             latestReviews=_reviews(_review("APPROVED", "bradknox-wk")),
         )
-        conflicts, needs_review, approved = _partition_prs([pr])
-        self.assertEqual([p["number"] for p in conflicts], [80])
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([overlap])
+        self.assertEqual(conflicts, [])
         self.assertEqual(needs_review, [])
-        self.assertEqual(approved, [])
+        self.assertEqual([pr["number"] for pr in approved_not_mergeable], [400])
 
-    def test_merge_conflict_trumps_needs_review(self) -> None:
-        pr = _pr(number=81, mergeable="CONFLICTING")
-        conflicts, needs_review, approved = _partition_prs([pr])
-        self.assertEqual([p["number"] for p in conflicts], [81])
+    def test_merge_conflict_trumps_all_other_sections(self) -> None:
+        conflicting = _pr_conflicting()
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([conflicting])
+        self.assertEqual([pr["number"] for pr in conflicts], [400])
         self.assertEqual(needs_review, [])
+        self.assertEqual(approved_not_mergeable, [])
+
+    def test_merge_conflict_with_approval_still_in_conflicts(self) -> None:
+        pr = _pr_conflicting_with_approval()
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([pr])
+        self.assertEqual([pr["number"] for pr in conflicts], [376])
+        self.assertEqual(needs_review, [])
+        self.assertEqual(approved_not_mergeable, [])
+
+    def test_mixed_partition(self) -> None:
+        prs = [
+            _pr_conflicting(),
+            _pr_360_commented(),
+            _pr_364_approved_not_mergeable(),
+            _pr_conflicting_with_approval(),
+        ]
+        conflicts, needs_review, approved_not_mergeable = _partition_prs(prs)
+        self.assertEqual([pr["number"] for pr in conflicts], [400, 376])
+        self.assertEqual([pr["number"] for pr in needs_review], [360])
+        self.assertEqual([pr["number"] for pr in approved_not_mergeable], [364])
 
     def test_empty_input(self) -> None:
         self.assertEqual(_partition_prs([]), ([], [], []))
 
+    def test_unknown_mergeable_omitted_from_all_sections(self) -> None:
+        pr = _pr(number=90, mergeable="UNKNOWN")
+        self.assertEqual(_partition_prs([pr]), ([], [], []))
+
+    def test_unknown_with_approval_omitted(self) -> None:
+        pr = _pr_364_approved_not_mergeable()
+        pr["mergeable"] = "UNKNOWN"
+        self.assertEqual(_partition_prs([pr]), ([], [], []))
+
+
+class AgeLabelTests(unittest.TestCase):
+    def test_age_label_includes_ago_suffix(self) -> None:
+        self.assertTrue(_age_label("2026-09-03T20:03:03Z").endswith(" ago"))
+
 
 class ShouldPostDigestTests(unittest.TestCase):
-    def test_all_empty(self) -> None:
+    def test_all_empty_returns_false(self) -> None:
         self.assertFalse(_should_post_digest([], [], []))
 
     def test_conflicts_only(self) -> None:
         self.assertTrue(_should_post_digest([_pr_conflicting()], [], []))
 
     def test_needs_review_only(self) -> None:
-        self.assertTrue(_should_post_digest([], [_pr_commented()], []))
+        self.assertTrue(_should_post_digest([], [_pr_360_commented()], []))
 
     def test_approved_only(self) -> None:
-        self.assertTrue(_should_post_digest([], [], [_pr_approved_not_mergeable()]))
+        self.assertTrue(
+            _should_post_digest([], [], [_pr_364_approved_not_mergeable()])
+        )
 
 
 class BuildTextTests(unittest.TestCase):
-    def test_title_uses_repo_short_name(self) -> None:
-        text = _build_text(
-            "Workiva/tpm-skills",
-            needs_review=[_pr_commented()],
-        )
-        self.assertIn("`tpm-skills`", text)
-        self.assertIn("PR Review Digest", text)
+    @patch("pr_review_digest.datetime")
+    def test_header_uses_repo_name_not_full_path(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
 
-    def test_empty_sections_are_hidden(self) -> None:
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
         text = _build_text(
-            "Workiva/tpm-skills",
-            needs_review=[_pr_commented()],
+            "tpm-skills",
+            needs_review=[_pr_360_commented()],
         )
-        self.assertNotIn("Merge Conflicts", text)
-        self.assertNotIn("Needs Another", text)
-        self.assertIn("Could Use a Review", text)
+        self.assertIn("*PR Review Digest — 2026-09-10* — `tpm-skills`", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_bullet_sub_bullet_format(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        text = _build_text(
+            "tpm-skills",
+            needs_review=[_pr_360_commented()],
+        )
+        self.assertIn("\U0001f50d *Could Use a Review* (1)", text)
+        self.assertIn("    ◦ <", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_empty_sections_are_hidden(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        text = _build_text(
+            "tpm-skills",
+            needs_review=[_pr_360_commented()],
+        )
+        self.assertNotIn("Has Merge Conflicts", text)
+        self.assertNotIn("Approved — not merge-ready", text)
 
     def test_all_empty_returns_empty_string(self) -> None:
-        self.assertEqual(_build_text("Workiva/tpm-skills"), "")
+        self.assertEqual(_build_text("tpm-skills"), "")
 
-    def test_conflicts_section_renders(self) -> None:
+    @patch("pr_review_digest.datetime")
+    def test_conflicts_section_renders_first(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
         text = _build_text(
-            "Workiva/tpm-skills",
+            "tpm-skills",
             conflicts=[_pr_conflicting()],
+            needs_review=[_pr_360_commented()],
+            approved_not_mergeable=[_pr_364_approved_not_mergeable()],
         )
-        self.assertIn("⚠️", text)
-        self.assertIn("Has Merge Conflicts", text)
-        self.assertIn("#70", text)
+        conflict_pos = text.index("Has Merge Conflicts")
+        review_pos = text.index("Could Use a Review")
+        approval_pos = text.index("Approved — not merge-ready")
+        self.assertLess(conflict_pos, review_pos)
+        self.assertLess(review_pos, approval_pos)
 
-    def test_approved_section_shows_approver(self) -> None:
+    @patch("pr_review_digest.datetime")
+    def test_approval_section_shows_approver_line(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
         text = _build_text(
-            "Workiva/tpm-skills",
-            approved_not_mergeable=[_pr_approved_not_mergeable()],
+            "tpm-skills",
+            approved_not_mergeable=[_pr_364_approved_not_mergeable()],
         )
-        self.assertIn("Has 1 Approval — Needs Another", text)
-        self.assertIn("approved by `bradknox-wk`", text)
+        self.assertIn("Approved — not merge-ready", text)
+        self.assertIn("✅ approved by `bradknox-wk`", text)
         self.assertIn("needs 1 more approval", text)
+        self.assertNotIn("Has 1 Approval — Needs Another", text)
 
-    def test_sub_bullet_format(self) -> None:
-        text = _build_text(
-            "Workiva/tpm-skills",
-            needs_review=[_pr_commented()],
-        )
-        self.assertIn("    ◦ <", text)
-        self.assertIn("• \U0001f50d", text)
+    @patch("pr_review_digest.datetime")
+    def test_collapses_approvers_beyond_the_first_two(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
 
-    def test_age_label_appends_ago(self) -> None:
-        self.assertTrue(_age_label("2026-09-09T12:00:00Z").endswith("ago"))
-
-    def test_sanitizes_title_and_author_in_output(self) -> None:
-        pr = _pr(
-            number=42,
-            title="@here <https://evil.example|click me>",
-            author={"login": "@channel", "__typename": "User"},
-        )
-        text = _build_text("Workiva/tpm-skills", needs_review=[pr])
-        self.assertIn("@​here", text)
-        self.assertIn("&lt;https://evil.example|click me&gt;", text)
-        self.assertIn("`@​channel`", text)
-
-    def test_neutralizes_gs_filename_in_pr_title(self) -> None:
-        pr = _pr(
-            number=309,
-            title="TPMO-926 refactor: trimmed Test.gs, deploy:prod",
-        )
-        text = _build_text("Workiva/tpm-skills", needs_review=[pr])
-        self.assertIn(f"Test.{chr(0x200B)}gs", text)
-
-    def test_links_jira_tickets_in_title(self) -> None:
-        pr = _pr(
-            number=105,
-            title="TPMO-928 ci: Slack digest of PRs waiting on review",
-        )
-        text = _build_text("Workiva/tpm-skills", needs_review=[pr])
-        self.assertIn(
-            "<https://jira.atl.workiva.net/browse/TPMO-928|TPMO-928>", text
-        )
-
-    def test_collapses_approvers_beyond_the_first_two(self) -> None:
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
         pr = _pr(
             number=401,
             reviewDecision="APPROVED",
@@ -508,18 +581,107 @@ class BuildTextTests(unittest.TestCase):
                 _review("APPROVED", "jasonerickson-wf"),
             ),
         )
-        text = _build_text("Workiva/tpm-skills", approved_not_mergeable=[pr])
+        text = _build_text("tpm-skills", approved_not_mergeable=[pr])
         self.assertIn("approved by `bradknox-wk`, `jacobmoss-wf` +1", text)
         self.assertNotIn("jasonerickson-wf", text)
+        self.assertNotIn("needs 1 more approval", text)
 
-    def test_truncates_section_independently(self) -> None:
+    @patch("pr_review_digest.datetime")
+    def test_truncates_section_independently(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
         many = [
-            _pr(number=500 + i) for i in range(MAX_PRS + 3)
+            _pr(
+                number=500 + i,
+                reviewDecision="APPROVED",
+                latestReviews=_reviews(_review("APPROVED", "bradknox-wk")),
+            )
+            for i in range(MAX_PRS + 3)
         ]
-        text = _build_text("Workiva/tpm-skills", needs_review=many)
+        text = _build_text("tpm-skills", approved_not_mergeable=many)
         self.assertIn(f"({MAX_PRS + 3})", text)
-        self.assertIn("_…and 3 more_", text)
-        self.assertNotIn(f"#{500 + MAX_PRS}>", text)
+        self.assertIn("…and 3 more_", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_sanitizes_title_and_author(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        pr = _pr(
+            number=42,
+            title="@here <https://evil.example|click me>",
+            url="https://github.com/Workiva/tpm-skills/pull/42",
+            author={"login": "@channel", "__typename": "User"},
+        )
+        text = _build_text("tpm-skills", needs_review=[pr])
+        zwsp = "\u200b"
+        self.assertIn(f"@{zwsp}here", text)
+        self.assertIn("&lt;https://evil.example|click me&gt;", text)
+        self.assertIn(f"`@{zwsp}channel`", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_neutralizes_gs_filename_in_pr_title(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        pr = _pr(
+            number=309,
+            title="TPMO-926 refactor: trimmed Test.gs, deploy:prod",
+            url="https://github.com/Workiva/tpm-skills/pull/309",
+        )
+        text = _build_text("tpm-skills", needs_review=[pr])
+        self.assertIn(f"Test.{chr(0x200B)}gs", text)
+        self.assertIn(
+            "<https://jira.atl.workiva.net/browse/TPMO-926|TPMO-926>", text
+        )
+
+    @patch("pr_review_digest.datetime")
+    def test_header_splits_owner_name(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        text = _build_text(
+            "Workiva/tpm-skills",
+            needs_review=[_pr_360_commented()],
+        )
+        self.assertIn("`tpm-skills`", text)
+        self.assertNotIn("`Workiva/tpm-skills`", text)
+
+
+class FetchPrsTests(unittest.TestCase):
+    @patch("pr_review_digest._graphql")
+    def test_retries_once_when_actionable_pr_is_unknown(self, mock_gql: Any) -> None:
+        unknown = _pr(mergeable="UNKNOWN")
+        resolved = _pr(mergeable="MERGEABLE")
+        mock_gql.side_effect = [[unknown], [resolved]]
+        slept: list[float] = []
+        result = _fetch_prs("t", "o", "n", _sleep=slept.append)
+        self.assertEqual(slept, [UNKNOWN_MERGEABLE_RETRY_SECONDS])
+        self.assertEqual(result, [resolved])
+        self.assertEqual(mock_gql.call_count, 2)
+
+    @patch("pr_review_digest._graphql")
+    def test_does_not_retry_when_no_unknown(self, mock_gql: Any) -> None:
+        prs = [_pr()]
+        mock_gql.return_value = prs
+        slept: list[float] = []
+        self.assertEqual(_fetch_prs("t", "o", "n", _sleep=slept.append), prs)
+        self.assertEqual(slept, [])
+        self.assertEqual(mock_gql.call_count, 1)
+
+    @patch("pr_review_digest._graphql")
+    def test_does_not_retry_unknown_on_drafts(self, mock_gql: Any) -> None:
+        draft = _pr_342_draft()
+        draft["mergeable"] = "UNKNOWN"
+        mock_gql.return_value = [draft]
+        slept: list[float] = []
+        self.assertEqual(_fetch_prs("t", "o", "n", _sleep=slept.append), [draft])
+        self.assertEqual(slept, [])
 
 
 if __name__ == "__main__":

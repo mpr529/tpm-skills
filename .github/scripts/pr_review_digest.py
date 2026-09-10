@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Post a Slack digest of open PRs needing attention.
+"""Post a Slack digest of open PRs grouped by urgency.
 
 Three sections in priority order: merge conflicts, PRs needing first review,
-and PRs with one approval that need another. Exits 0 without posting when the
+and approved PRs that are not yet merge-ready. Exits 0 without posting when the
 bot token is unset or all queues are empty. Never prints the Slack bot token.
 """
 
@@ -12,7 +12,8 @@ import json
 import os
 import re
 import sys
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -35,6 +36,7 @@ JIRA_TICKET_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b")
 _GS_FILENAME_RE = re.compile(r"\b([\w][\w.-]*)\.gs\b", re.IGNORECASE)
 MAX_PRS = 20
 MAX_APPROVERS_SHOWN = 2
+UNKNOWN_MERGEABLE_RETRY_SECONDS = 2
 _ZWSP = "\u200b"
 
 
@@ -163,6 +165,14 @@ def _is_bot_actor(actor: dict[str, Any] | None) -> bool:
     return False
 
 
+def _has_merge_conflicts(pr: dict[str, Any]) -> bool:
+    return pr.get("mergeable") == "CONFLICTING"
+
+
+def _is_mergeable_unknown(pr: dict[str, Any]) -> bool:
+    return pr.get("mergeable") == "UNKNOWN"
+
+
 def _pr_labels(pr: dict[str, Any]) -> list[str]:
     nodes = (pr.get("labels") or {}).get("nodes") or []
     return [(node or {}).get("name") or "" for node in nodes]
@@ -188,10 +198,6 @@ def _human_approvers(pr: dict[str, Any]) -> list[str]:
     return approvers
 
 
-def _has_merge_conflicts(pr: dict[str, Any]) -> bool:
-    return pr.get("mergeable") == "CONFLICTING"
-
-
 def _needs_review(pr: dict[str, Any]) -> bool:
     if pr.get("isDraft"):
         return False
@@ -209,6 +215,8 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
         return False
     if _has_merge_conflicts(pr):
         return False
+    if _is_mergeable_unknown(pr):
+        return False
     if pr.get("reviewDecision") == "CHANGES_REQUESTED":
         return False
     if _is_merge_ready(pr):
@@ -216,21 +224,30 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
     return bool(_human_approvers(pr))
 
 
+def _is_actionable(pr: dict[str, Any]) -> bool:
+    """Whether a PR should appear in the digest at all (not draft, not bot)."""
+    if pr.get("isDraft"):
+        return False
+    return not _is_bot_actor(pr.get("author"))
+
+
 def _partition_prs(
     prs: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Split open PRs into three digest sections.
 
-    Priority: merge conflicts first (trumps all), then approved-not-mergeable,
-    then needs-review. A PR appears in at most one section.
+    Priority: merge conflicts first, then approved-but-blocked, then needs-review.
+    A PR with merge conflicts always lands in the conflicts bucket regardless
+    of its review state. ``UNKNOWN`` mergeability is omitted until GitHub
+    computes it (see ``_fetch_prs``).
     """
     conflicts: list[dict[str, Any]] = []
     needs_review: list[dict[str, Any]] = []
     approved_not_mergeable: list[dict[str, Any]] = []
     for pr in prs:
-        if pr.get("isDraft"):
+        if not _is_actionable(pr):
             continue
-        if _is_bot_actor(pr.get("author")):
+        if _is_mergeable_unknown(pr):
             continue
         if _has_merge_conflicts(pr):
             conflicts.append(pr)
@@ -275,7 +292,27 @@ def _graphql(token: str, owner: str, name: str) -> list[dict[str, Any]]:
     return nodes
 
 
+def _has_actionable_unknown(prs: Sequence[dict[str, Any]]) -> bool:
+    return any(_is_actionable(pr) and _is_mergeable_unknown(pr) for pr in prs)
+
+
+def _fetch_prs(
+    token: str,
+    owner: str,
+    name: str,
+    *,
+    _sleep: Callable[[float], None] = time.sleep,
+) -> list[dict[str, Any]]:
+    """Load open PRs, retrying once if GitHub has not computed mergeability."""
+    prs = _graphql(token, owner, name)
+    if _has_actionable_unknown(prs):
+        _sleep(UNKNOWN_MERGEABLE_RETRY_SECONDS)
+        prs = _graphql(token, owner, name)
+    return prs
+
+
 def _approver_line(pr: dict[str, Any]) -> str:
+    """Third-level indent with approval attribution."""
     approvers = _human_approvers(pr)
     if not approvers:
         return ""
@@ -283,7 +320,19 @@ def _approver_line(pr: dict[str, Any]) -> str:
     line = "✅ approved by " + ", ".join(f"`{a}`" for a in shown)
     extra = len(approvers) - len(shown)
     suffix = f" +{extra}" if extra > 0 else ""
-    return f"        {line}{suffix} — needs 1 more approval"
+    if len(approvers) == 1:
+        return f"        {line}{suffix} — needs 1 more approval"
+    return f"        {line}{suffix}"
+
+
+def _format_pr_line(pr: dict[str, Any]) -> str:
+    author = (pr.get("author") or {}).get("login") or "unknown"
+    title = _format_pr_title(str(pr.get("title") or ""))
+    author = _escape_slack_backtick_value(author)
+    return (
+        f"    ◦ <{pr['url']}|#{pr['number']}> — {title}"
+        f" — `{author}` — {_age_label(pr['createdAt'])}"
+    )
 
 
 def _build_section(
@@ -297,12 +346,7 @@ def _build_section(
     extra = len(prs) - len(shown)
     lines = [f"• {emoji} *{heading}* ({len(prs)})"]
     for pr in shown:
-        author = (pr.get("author") or {}).get("login") or "unknown"
-        title = _format_pr_title(str(pr.get("title") or ""))
-        author = _escape_slack_backtick_value(author)
-        lines.append(
-            f"    ◦ <{pr['url']}|#{pr['number']}> — {title} — `{author}` — {_age_label(pr['createdAt'])}"
-        )
+        lines.append(_format_pr_line(pr))
         if with_approvers:
             extra_line = _approver_line(pr)
             if extra_line:
@@ -328,7 +372,8 @@ def _build_text(
 ) -> str:
     name = repo.split("/", 1)[-1] if "/" in repo else repo
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    sections: list[str] = [f"\U0001f4cb *PR Review Digest — {today}* — `{name}`"]
+    header = f"\U0001f4cb *PR Review Digest — {today}* — `{name}`"
+    sections: list[str] = [header]
     if conflicts:
         sections.append(
             _build_section("⚠️", "Has Merge Conflicts", list(conflicts))
@@ -341,7 +386,7 @@ def _build_text(
         sections.append(
             _build_section(
                 "⏳",
-                "Has 1 Approval — Needs Another",
+                "Approved — not merge-ready",
                 list(approved_not_mergeable),
                 with_approvers=True,
             )
@@ -394,7 +439,7 @@ def main() -> None:
     owner, name = repo.split("/", 1)
 
     conflicts, needs_review, approved_not_mergeable = _partition_prs(
-        _graphql(gh_token, owner, name)
+        _fetch_prs(gh_token, owner, name)
     )
     if not _should_post_digest(conflicts, needs_review, approved_not_mergeable):
         print("No PRs need attention; skipping Slack post")
@@ -408,7 +453,7 @@ def main() -> None:
     print(
         f"Posted digest: {len(conflicts)} conflict(s), "
         f"{len(needs_review)} needing review, "
-        f"{len(approved_not_mergeable)} needing another approval"
+        f"{len(approved_not_mergeable)} approved but not merge-ready"
     )
 
 
