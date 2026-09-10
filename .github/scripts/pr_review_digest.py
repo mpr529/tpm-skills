@@ -36,6 +36,7 @@ _GS_FILENAME_RE = re.compile(r"\b([\w][\w.-]*)\.gs\b", re.IGNORECASE)
 MAX_PRS = 20
 MAX_APPROVERS_SHOWN = 2
 UNKNOWN_MERGEABLE_RETRY_SECONDS = 2
+UNKNOWN_MERGEABLE_MAX_ATTEMPTS = 4
 _ZWSP = "\u200b"
 
 
@@ -89,8 +90,12 @@ def _escape_slack_backtick_value(value: str) -> str:
 
 
 def _strip_jira_prefix(text: str) -> str:
-    """Remove leading PROJ-123 token and whitespace from a PR title."""
-    return JIRA_TICKET_RE.sub("", text, count=1).lstrip()
+    """Remove a leading PROJ-123 token and following whitespace from a PR title."""
+    stripped = text.lstrip()
+    match = JIRA_TICKET_RE.match(stripped)
+    if not match:
+        return stripped
+    return stripped[match.end() :].lstrip()
 
 
 def _neutralize_slack_gs_autolinks(text: str) -> str:
@@ -213,8 +218,6 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
         return False
     if _has_merge_conflicts(pr):
         return False
-    if _is_mergeable_unknown(pr):
-        return False
     if pr.get("reviewDecision") == "CHANGES_REQUESTED":
         return False
     if _is_merge_ready(pr):
@@ -236,16 +239,14 @@ def _partition_prs(
 
     Priority: merge conflicts first, then approved-but-blocked, then needs-review.
     A PR with merge conflicts always lands in the conflicts bucket regardless
-    of its review state. ``UNKNOWN`` mergeability is omitted until GitHub
-    computes it (see ``_fetch_prs``).
+    of its review state. ``UNKNOWN`` mergeability is treated as not conflicting
+    (see ``_fetch_prs``) so a PR still appears in a review section.
     """
     conflicts: list[dict[str, Any]] = []
     needs_review: list[dict[str, Any]] = []
     approved_not_mergeable: list[dict[str, Any]] = []
     for pr in prs:
         if not _is_actionable(pr):
-            continue
-        if _is_mergeable_unknown(pr):
             continue
         if _has_merge_conflicts(pr):
             conflicts.append(pr)
@@ -294,6 +295,20 @@ def _has_actionable_unknown(prs: Sequence[dict[str, Any]]) -> bool:
     return any(_is_actionable(pr) and _is_mergeable_unknown(pr) for pr in prs)
 
 
+def _warn_unknown_mergeable(prs: Sequence[dict[str, Any]], attempts: int) -> None:
+    remaining = [
+        pr for pr in prs if _is_actionable(pr) and _is_mergeable_unknown(pr)
+    ]
+    if not remaining:
+        return
+    nums = ", ".join(f"#{pr.get('number')}" for pr in remaining)
+    print(
+        f"warning: mergeability still UNKNOWN after {attempts} fetch(es) "
+        f"for {nums}; including in digest without conflict classification",
+        file=sys.stderr,
+    )
+
+
 def _fetch_prs(
     token: str,
     owner: str,
@@ -301,11 +316,16 @@ def _fetch_prs(
     *,
     _sleep: Callable[[float], None] = time.sleep,
 ) -> list[dict[str, Any]]:
-    """Load open PRs, retrying once if GitHub has not computed mergeability."""
+    """Load open PRs, retrying while GitHub has not computed mergeability."""
     prs = _graphql(token, owner, name)
-    if _has_actionable_unknown(prs):
+    attempts = 1
+    while (
+        _has_actionable_unknown(prs) and attempts < UNKNOWN_MERGEABLE_MAX_ATTEMPTS
+    ):
         _sleep(UNKNOWN_MERGEABLE_RETRY_SECONDS)
         prs = _graphql(token, owner, name)
+        attempts += 1
+    _warn_unknown_mergeable(prs, attempts)
     return prs
 
 

@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import unittest
+from io import StringIO
 from typing import Any
 from unittest.mock import patch
 
 from pr_review_digest import (
     GQL,
     MAX_PRS,
+    UNKNOWN_MERGEABLE_MAX_ATTEMPTS,
     UNKNOWN_MERGEABLE_RETRY_SECONDS,
     _age_label,
     _build_text,
@@ -194,6 +196,12 @@ class StripJiraPrefixTests(unittest.TestCase):
     def test_no_ticket_unchanged(self) -> None:
         self.assertEqual(_strip_jira_prefix("no tickets here"), "no tickets here")
 
+    def test_leaves_non_leading_ticket(self) -> None:
+        self.assertEqual(
+            _strip_jira_prefix("fix(x): TPMO-926 cleanup"),
+            "fix(x): TPMO-926 cleanup",
+        )
+
 
 class NeutralizeSlackGsAutolinksTests(unittest.TestCase):
     def test_breaks_gs_filename_autolink(self) -> None:
@@ -368,10 +376,10 @@ class IsApprovedNotMergeableTests(unittest.TestCase):
     def test_excludes_merge_conflicts(self) -> None:
         self.assertFalse(_is_approved_not_mergeable(_pr_conflicting_with_approval()))
 
-    def test_excludes_unknown_mergeable(self) -> None:
+    def test_includes_unknown_mergeable(self) -> None:
         pr = _pr_364_approved_not_mergeable()
         pr["mergeable"] = "UNKNOWN"
-        self.assertFalse(_is_approved_not_mergeable(pr))
+        self.assertTrue(_is_approved_not_mergeable(pr))
 
 
 class HasMergeConflictsTests(unittest.TestCase):
@@ -456,14 +464,20 @@ class PartitionPrsTests(unittest.TestCase):
     def test_empty_input(self) -> None:
         self.assertEqual(_partition_prs([]), ([], [], []))
 
-    def test_unknown_mergeable_omitted_from_all_sections(self) -> None:
+    def test_unknown_mergeable_lands_in_needs_review(self) -> None:
         pr = _pr(number=90, mergeable="UNKNOWN")
-        self.assertEqual(_partition_prs([pr]), ([], [], []))
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([pr])
+        self.assertEqual(conflicts, [])
+        self.assertEqual([item["number"] for item in needs_review], [90])
+        self.assertEqual(approved_not_mergeable, [])
 
-    def test_unknown_with_approval_omitted(self) -> None:
+    def test_unknown_with_approval_lands_in_approved(self) -> None:
         pr = _pr_364_approved_not_mergeable()
         pr["mergeable"] = "UNKNOWN"
-        self.assertEqual(_partition_prs([pr]), ([], [], []))
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([pr])
+        self.assertEqual(conflicts, [])
+        self.assertEqual(needs_review, [])
+        self.assertEqual([item["number"] for item in approved_not_mergeable], [364])
 
 
 class AgeLabelTests(unittest.TestCase):
@@ -677,6 +691,30 @@ class FetchPrsTests(unittest.TestCase):
         slept: list[float] = []
         self.assertEqual(_fetch_prs("t", "o", "n", _sleep=slept.append), [draft])
         self.assertEqual(slept, [])
+
+    @patch("pr_review_digest._graphql")
+    def test_retries_until_max_attempts_when_still_unknown(
+        self, mock_gql: Any
+    ) -> None:
+        unknown = _pr(number=90, mergeable="UNKNOWN")
+        mock_gql.return_value = [unknown]
+        slept: list[float] = []
+        with patch("sys.stderr", new_callable=StringIO):
+            result = _fetch_prs("t", "o", "n", _sleep=slept.append)
+        extra = UNKNOWN_MERGEABLE_MAX_ATTEMPTS - 1
+        self.assertEqual(slept, [UNKNOWN_MERGEABLE_RETRY_SECONDS] * extra)
+        self.assertEqual(result, [unknown])
+        self.assertEqual(mock_gql.call_count, UNKNOWN_MERGEABLE_MAX_ATTEMPTS)
+
+    @patch("pr_review_digest._graphql")
+    def test_warns_when_unknown_persists(self, mock_gql: Any) -> None:
+        unknown = _pr(number=90, mergeable="UNKNOWN")
+        mock_gql.return_value = [unknown]
+        with patch("sys.stderr", new_callable=StringIO) as err:
+            _fetch_prs("t", "o", "n", _sleep=lambda _: None)
+        logged = err.getvalue()
+        self.assertIn("#90", logged)
+        self.assertIn("UNKNOWN", logged)
 
 
 if __name__ == "__main__":

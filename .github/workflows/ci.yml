@@ -53,7 +53,7 @@ jobs:
           python3 -m venv /tmp/jira-pr-ticket-test-venv
           /tmp/jira-pr-ticket-test-venv/bin/pip install --quiet 'requests>=2.32.0'
           cd .github/scripts
-          /tmp/jira-pr-ticket-test-venv/bin/python -m unittest discover -p 'test_create_*.py' -v
+          /tmp/jira-pr-ticket-test-venv/bin/python -m unittest discover -p 'test_*.py' -v
 
       - name: Smoke test tpmo-initiative-report generator
         run: |
