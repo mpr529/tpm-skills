@@ -1,6 +1,49 @@
 # Posting format
 
-Read at the end of discovery, **before** Gate 2 opens. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item.
+Read in Phase 1 after `$GH_REPO` and `$REVIEWED` are pinned. Conversation listing, the bind-to-PR invariant, and the posting sequence all live here. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item.
+
+---
+
+## Bind every GitHub call to the PR, not the working copy
+
+Phase 1 parsed `owner`, `repo`, and `n` from the PR URL and set:
+
+```bash
+export GH_REPO=<owner>/<repo>
+```
+
+`$REVIEWED` is `.headRefOid` from `gh pr view <n> -R "$GH_REPO" --json url,headRefOid,baseRefName`. Never `git rev-parse HEAD`.
+
+Rules for the rest of the run:
+
+- Every `gh pr` call takes `-R "$GH_REPO"` (or `--repo "$GH_REPO"`).
+- Every REST path is `repos/<owner>/<repo>/…` with those values already substituted. **Never** `repos/{owner}/{repo}/` — `gh api` fills those braces from **cwd**, which is the wrong repository whenever the invoker is not sitting in that clone.
+- GraphQL uses `-f owner=<owner> -f repo=<repo>` from the same pair.
+- Re-read the head SHA with `gh pr view <n> -R "$GH_REPO" --json headRefOid`.
+
+---
+
+## Conversation listing (Phase 1)
+
+Run all three. `gh pr view --comments` does not return inline review threads — do not use it for this. Paginate GraphQL while `pageInfo.hasNextPage` is true; pass `pageInfo.endCursor` as `$after` on the next page. Hand the combined list to every aspect brief.
+
+```bash
+gh api "repos/${GH_REPO}/issues/${N}/comments"
+gh api "repos/${GH_REPO}/pulls/${N}/reviews"
+
+gh api graphql -f query='
+  query($owner:String!,$repo:String!,$n:Int!,$after:String){
+    repository(owner:$owner,name:$repo){
+      pullRequest(number:$n){
+        reviewThreads(first:100, after:$after){
+          pageInfo{ hasNextPage endCursor }
+          nodes{ id isResolved comments(first:20){
+            nodes{ databaseId author{login} path body }
+          }}
+        }}}}' -f owner=<owner> -f repo=<repo> -F n=<n>
+```
+
+Omit `-f after=` on the first page. Loop until `hasNextPage` is false.
 
 ---
 
@@ -46,7 +89,7 @@ QA and security conclusions are **verdict lines in the body**, explicitly adviso
 
 Repo merge requirements are **named, not granted**:
 
-> Rosie requires all commits reviewed in this repo, so any push after this approval leaves the new commits unreviewed and `merge-requirements` goes unmet again.
+> Rosie requires all commits reviewed in this repo (`merge-requirements`), so any push after this approval leaves the new commits unreviewed and that check goes unmet again.
 
 > This repo's Jira workflow expects a key in the title; it is missing.
 
@@ -54,17 +97,17 @@ Repo merge requirements are **named, not granted**:
 
 ## Identifiers
 
-Invoker initials plus a zero-padded number: `BK-001`, `BK-002`. Never `F1`, never `#3`.
+The **orchestrator** assigns identifiers after discovery, before Gate 2, using the invoker's initials plus a zero-padded number: `BK-001`, `BK-002`. Never `F1`, never `#3`. Aspects draft with the placeholder `<ID>` and must not invent initials.
 
 Number in posting order, so the count line and the inline comments agree.
 
-**Every cross-reference to an identifier is a markdown link**, never backticks:
+**During the walk and in the payload, cross-references are in-review identifiers**, not GitHub `discussion_r` URLs — those IDs do not exist until after the POST:
 
 ```markdown
-Same root cause as [BK-002](https://github.com/<owner>/<repo>/pull/<n>#discussion_r123456789).
+Same root cause as BK-002.
 ```
 
-Backticking an identifier silently drops the link and leaves the author searching the thread for it.
+After POST, a later re-review may link a posted thread. Do not invent a `discussion_r` URL at walk time. Backticking an identifier is fine **before** a URL exists; after a URL exists, the cross-reference is a markdown link, never backticks.
 
 ---
 
@@ -90,7 +133,7 @@ Build the whole review as one JSON payload, verify its anchors, then POST once.
 **2. Verify every anchor. This is a required step, not advice.**
 
 ```bash
-gh pr diff <n> --patch > /tmp/pr.patch          # anchor source of truth
+gh pr diff <n> -R "$GH_REPO" --patch > /tmp/pr.patch          # anchor source of truth
 ```
 
 For each entry in `comments`, confirm its `path` appears in the patch and its `line` falls inside an added or context hunk for that path on the `RIGHT` side. An inline comment anchored outside the diff **fails the entire POST** with a 422 — one bad anchor loses the whole review, not one comment.
@@ -100,10 +143,10 @@ For each entry in `comments`, confirm its `path` appears in the patch and its `l
 **3. POST once.**
 
 ```bash
-gh api repos/{owner}/{repo}/pulls/<n>/reviews --input /tmp/review.json
+gh api "repos/${GH_REPO}/pulls/${N}/reviews" --input /tmp/review.json
 ```
 
-**4. Confirm the PR did not move.** Re-read the head SHA. If it no longer matches `$REVIEWED`, say so in the closing message — the review posted against the SHA that was walked, and the author has pushed since.
+**4. Confirm the PR did not move.** `gh pr view <n> -R "$GH_REPO" --json headRefOid`. If it no longer matches `$REVIEWED`, say so in the closing message — the review posted against the SHA that was walked, and the author has pushed since.
 
 **Report outcomes, not checks.** The anchor verification and the did-not-move check are silent when they pass. When one fails, say what it caught and what you did.
 
@@ -111,37 +154,41 @@ gh api repos/{owner}/{repo}/pulls/<n>/reviews --input /tmp/review.json
 
 ## One review per pass
 
-Exactly one review per pass. Never a second review to add a finding that arrived late, and never a bare issue comment carrying findings — an issue comment is not attached to the review and does not carry the verdict, so the author gets the criticism without the context.
+Exactly one GitHub review per pass. Never a second review to add a finding that arrived late, and never a bare issue comment carrying findings — an issue comment is not attached to the review and does not carry the verdict, so the author gets the criticism without the context.
 
 A finding that arrives after the POST waits for the re-review pass and is subject to its ratchet.
 
-**Exception — Task 3 cheap artifact.** When the delta touches nothing you reviewed, post **one issue comment**, not a review: no verdict, no inline comments, no payload. It carries no findings, so the rule above does not apply. Gate 2 still confirms before it posts.
+### Task 3 cheap artifact
+
+When the delta touches nothing you reviewed, Gate 2 still happens. Show the one line, then ask **refresh** or **withhold**:
+
+| Invoker choice | What to POST | What not to POST |
+|---|---|---|
+| **Refresh** the prior approval | One review: `event` is `APPROVE`, body is that line, `comments` is `[]` | No issue comment |
+| **Withhold** | One issue comment with that line, no verdict | No review |
+
+Never both. An issue comment does not satisfy Rosie's all-commits-reviewed; that is why refresh is a review.
 
 ```bash
-gh api repos/{owner}/{repo}/issues/<n>/comments -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings.'
+# withhold only
+gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings. Approval not refreshed.'
 ```
 
 ---
 
 ## Thread actions
 
+Reply and position drafts are walked at Gate 2 **exactly as they would post**. Publication confirmation is not a substitute. A reply the invoker did not keep is not posted.
+
 | Action | How |
 |---|---|
-| Reply on an existing thread | `gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment_id>/replies -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
+| Reply on an existing thread | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
 | Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree |
 | Close your own thread | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below |
 
-Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. List the threads, find yours, then resolve it:
+Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. Use the thread list from Phase 1; if you must refresh it, rerun the paginated query in Conversation listing. Then:
 
 ```bash
-gh api graphql -f query='
-  query($owner:String!,$repo:String!,$n:Int!){
-    repository(owner:$owner,name:$repo){
-      pullRequest(number:$n){
-        reviewThreads(first:100){
-          nodes{ id isResolved comments(first:1){ nodes{ author{login} path } } }
-        }}}}' -f owner=<owner> -f repo=<repo> -F n=<n>
-
 gh api graphql -f query='
   mutation($t:ID!){ resolveReviewThread(input:{threadId:$t}){ thread{ isResolved } } }' -F t=<thread_node_id>
 ```
@@ -169,14 +216,14 @@ When `posted / found` exceeds 0.5, add exactly one line:
 Curation may have stopped happening — more than half of what this pass found reached the author.
 ```
 
-Then the PR URL and the review URL.
+Then the PR URL and the review URL (or the issue-comment URL on a Task 3 withhold).
 
 ---
 
-## Task 2 never reaches this section
+## Task 2 never reaches this section's posting commands
 
-Pre-flight does not post. It has no payload, no `gh api` call, no verdict, and no thread actions.
+Pre-flight does not post. It has no payload, no `gh api` write, no verdict, and no thread actions.
 
-Task 2 borrows the **comment shape** from this file — the icon, the label, the impact line, the permalinks, the folds — and prints to the terminal grouped by severity. Everything from the posting sequence onward does not apply to it. If a Task 2 run finds itself building a payload, that is a bug; stop and say so.
+Task 2 still runs the Phase 1 listing commands so the author can see what reviewers will walk into. It borrows the **comment shape** from this file — the icon, the label, the impact line, the permalinks, the folds — and prints to the terminal grouped by severity. Everything from the posting sequence onward does not apply to it. If a Task 2 run finds itself building a payload, that is a bug; stop and say so.
 
-Task 3 **does** reach this file, including for the one-line artifact. Use the cheap-artifact exception above, not the review payload.
+Task 3 **does** reach this file. Use the cheap-artifact table above when the delta is empty; otherwise the full review payload.

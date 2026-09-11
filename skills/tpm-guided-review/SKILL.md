@@ -44,7 +44,7 @@ On-demand detail lives under `references/`. Each read trigger below is evaluated
 | [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps` |
 | [`references/repo_generic.md`](references/repo_generic.md) | the PR's repository is anything else |
 | [`references/finding_contract.md`](references/finding_contract.md) | before drafting the first finding, and handed verbatim to every aspect subagent |
-| [`references/posting_format.md`](references/posting_format.md) | at the end of discovery, **before** Gate 2 opens — the walk shows each comment as it will post, so the format must already be decided. In Task 3, before anything posts, including a one-line artifact |
+| [`references/posting_format.md`](references/posting_format.md) | in Phase 1, immediately after `$GH_REPO` and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
 
 Read exactly one `repo_*.md` per run. Hand only `finding_contract.md` to a subagent; everything an aspect must obey is inlined there.
 
@@ -71,8 +71,9 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 - **Blocker / suggestion / nit / info** — the explicit label on every posted comment. Mapped from the severity icon in [`references/finding_contract.md`](references/finding_contract.md). Never omitted, never implied. `Info` requests no action
 - **Hypothesis** — a question the invoker added at Gate 1; must reach a terminal state
 - **Cleared** — investigated, nothing wrong, evidence recorded. A result, not a silence
-- **Walk** — Gate 2: every surviving finding shown one at a time, exactly as it would post
-- **`$REVIEWED`** — the head SHA pinned at setup. Every permalink and every verification uses it
+- **Walk** — Gate 2: every surviving finding **and** every reply/position draft, shown one at a time, exactly as it would post
+- **`$GH_REPO`** — `owner/repo` parsed from the PR URL. Every GitHub call for this PR uses it; cwd does not
+- **`$REVIEWED`** — the head SHA pinned at setup from `headRefOid`. Every permalink and every verification uses it
 
 ---
 
@@ -82,7 +83,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 2. Every file or line reference in a posted body or comment is a permalink at `$REVIEWED`.
 3. Keep surface text at or under ~600 characters per comment; put longer detail in one `<details>` fold whose summary states its cost.
 4. Never emit a `suggestion` block, in any task. Use a plain fenced block with its language tag inside a fold.
-5. Submit exactly one review per pass. Task 2 submits none.
+5. Submit exactly one GitHub review per pass, or on a Task 3 withhold, exactly one issue comment and no review. Task 2 submits none.
 6. Post at most 12 findings; cut from the bottom severity tier up.
 7. Never open a new thread on a point another reviewer or a bot already made.
 8. Resolve every Gate 1 hypothesis to `finding`, `cleared`, or `not settled`, and name any `not settled` at Gate 2.
@@ -96,12 +97,29 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 
 Gather all of this before selecting aspects:
 
-1. **The change.** PR number or URL, base branch, and the head SHA. Pin it as `$REVIEWED`. If the PR moves mid-pass, say so rather than silently reviewing two things.
-2. **The repo profile.** Resolve owner and repo from the PR URL (`https://github.com/<owner>/<repo>/pull/<n>`). That is the repository the PR was opened against, and the one whose conventions apply. If you only have a number, run `gh pr view <n> --json url` (from a clone of that repo, or with `-R owner/repo`) and parse `.url`. Do not use `headRepository`, `headRepositoryOwner`, or `baseRepository` — the first two are the fork on a cross-repo PR, and `baseRepository` is not a `gh pr view --json` field. Fall back to `git remote get-url origin` only when the PR was identified from the current clone; the working directory is not evidence about which repo the PR is in. Map the result to exactly one `references/repo_*.md` and read it now.
+1. **The change.** Resolve owner, repo, and n from the PR URL (`https://github.com/<owner>/<repo>/pull/<n>`). That is the repository the PR was opened against. If you only have a number, run `gh pr view <n> --json url` from a clone of that repo (or with `-R owner/repo`) and parse `.url`. Do not use `headRepository`, `headRepositoryOwner`, or `baseRepository` — the first two are the fork on a cross-repo PR, and `baseRepository` is not a `gh pr view --json` field. Fall back to `git remote get-url origin` only when the PR was identified from the current clone.
+
+   Pin from that pair, not from cwd:
+
+   ```bash
+   export GH_REPO=<owner>/<repo>
+   gh pr view <n> -R "$GH_REPO" --json url,headRefOid,baseRefName
+   ```
+
+   `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
+
+   **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
+
+2. **The repo profile.** Map `$GH_REPO` to exactly one `references/repo_*.md` and read it now. The working directory is not evidence about which repo the PR is in.
+
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
-4. **CI state.** `gh pr checks <n>`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
-5. **The existing conversation.** Timeline comments, inline threads with their resolved state, prior review verdicts, **and bot reviews**. Both target repos commonly have an AI reviewer already on the PR.
+
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
+
+5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+
 6. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
+
 7. **Aspect selection**, with the cost quoted.
 
 Aspects: `code-review` is **on** by default and always available. Offer `qa` when the diff changes behavior and the repo has a verification gate to point at. Evaluate the security trigger mechanically — any yes offers the aspect and names which question fired; all no states that security review does not apply and **does not offer it**:
@@ -141,17 +159,17 @@ Reconcile **only when two or more aspects ran**: merge duplicates, keep the high
 Then prune, in this order:
 
 1. Drop anything the PR description or ticket already answers.
-2. Drop anything an existing thread already covers — reply, drop, or position against it; never a new thread.
+2. Drop anything an existing thread already covers — reply, drop, or position against it; never a new thread. A reply or position is a draft that still has to be walked; it is not posted yet.
 3. Drop anything that cannot survive its own `wrong if:` clause.
 4. Cut from the **bottom tier up** until at most **12** findings remain.
 
-Retain the pre-prune count; it is half of the closing counter.
+Retain the pre-prune count; it is half of the closing counter. Assign identifiers now (`<initials>-NNN` from the invoker); replace every `<ID>` in drafts before Gate 2.
 
-Read [`references/posting_format.md`](references/posting_format.md) now, before Gate 2 opens.
+[`references/posting_format.md`](references/posting_format.md) was read in Phase 1. If this run skipped that (a bug), read it now, before Gate 2 opens.
 
 ### Phase 6 — Gate 2: the walk (interactive)
 
-Show every surviving finding one at a time, **exactly as it would post**. Offer: `keep` · `edit` · `drop` · `re-rank` · `investigate` (spawn a followup, then return to the same item).
+Show every surviving finding **and** every reply or position draft one at a time, **exactly as it would post**. Publication confirmation is not a substitute for walking reply bodies. Offer: `keep` · `edit` · `drop` · `re-rank` · `investigate` (spawn a followup, then return to the same item).
 
 Name every `not settled` hypothesis before the sign-off decision.
 
@@ -164,7 +182,7 @@ Gate mechanics:
 
 ### Phase 7 — post
 
-Submit exactly one review, following the body order and command sequence in [`references/posting_format.md`](references/posting_format.md). Never a second review, and never a bare issue comment carrying findings.
+Submit exactly one review, following the body order and command sequence in [`references/posting_format.md`](references/posting_format.md). Replies and positions the invoker kept go in that same pass. Never a second review, and never a bare issue comment carrying findings.
 
 ### Phase 8 — close
 
@@ -200,12 +218,12 @@ End with a readiness line covering the author-side half of the job:
 
 ## Task 3: Re-review
 
-**Runs Task 1's Phases 1–8 with the modifications below** — same provenance check, same setup, same discovery, same gates, and the same publication confirmation. Compute the new delta against the SHA you last reviewed, and read [`references/posting_format.md`](references/posting_format.md) before anything posts, including a one-line artifact.
+**Runs Task 1's Phases 1–8 with the modifications below** — same provenance check, same setup, same discovery, same gates, and the same publication confirmation. Compute the new delta against the SHA you last reviewed. `posting_format.md` was read in Phase 1; if this cheap-artifact path skipped Phase 1, read it before anything posts.
 
-1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — the entire output is **one line** rather than a review. Skip Phases 2 through 5, not Gate 2; it posts only on the invoker's explicit yes.
+1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — skip Phases 2 through 5, not Gate 2. Show the one line, then ask whether to **refresh** the prior `APPROVE` or **withhold**. Refresh posts that line as an `APPROVE` review with no inline comments. Withhold posts it as one issue comment and no review. Never both. It posts only on the invoker's explicit yes.
 2. **Ratchet.** Report a finding only if it is 🔴, or it sits inside the new delta. Anything sub-blocking in code you already reviewed and did not flag stays unflagged.
 3. **Thread bookkeeping is yours.** Close your own settled threads — resolving one is the `resolveReviewThread` GraphQL mutation, not a REST call; the invocation is in [`references/posting_format.md`](references/posting_format.md). Do not resolve anyone else's.
-4. **Refresh every sign-off you granted**, not the convenient one. Both target repos enforce Rosie's all-commits-reviewed, so a push after your approval leaves the new commits unreviewed; re-approve deliberately or withhold and say which.
+4. **Refresh every sign-off you granted**, not the convenient one. Both target repos enforce Rosie's all-commits-reviewed (`merge-requirements`); a push after your approval leaves the new commits unreviewed. The cheap-artifact choice in bullet 1 is how that refresh happens when the delta is empty.
 5. **Notice an argument.** When a thread has become two people going back and forth, say so and suggest they settle it out loud instead of adding a round.
 
 ---

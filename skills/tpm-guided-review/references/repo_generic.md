@@ -1,6 +1,6 @@
 # Repo profile — generic fallback
 
-Loaded when the origin remote is neither `Workiva/tpm-skills` nor `Workiva/tpm-utility-apps`. The workflow, the gates, and the posting format are unchanged; only the repo-specific checklist is missing.
+Loaded when the PR's repository (`$GH_REPO`) is neither `Workiva/tpm-skills` nor `Workiva/tpm-utility-apps`. The workflow, the gates, and the posting format are unchanged; only the repo-specific checklist is missing. Do not infer the repo from the origin remote of the working copy.
 
 ---
 

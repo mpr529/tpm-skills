@@ -28,7 +28,7 @@ Read this repo's own files at setup. The values below are a snapshot.
 
 - All five template sections present and filled: **Summary**, **Type of change**, **Checklist**, **Testing**, **Impact on consumers**
 - Placeholder text replaced, not left in place
-- Checklist boxes consistent with the paths the diff actually touches. A box ticked for an app the diff does not touch, or an untouched box for an app it does, is a **mechanically checkable finding** — compare `gh pr diff --name-only` against the ticked lines
+- Checklist boxes consistent with the paths the diff actually touches. A box ticked for an app the diff does not touch, or an untouched box for an app it does, is a **mechanically checkable finding** — compare `gh pr diff <n> -R "$GH_REPO" --name-only` against the ticked lines
 - `Testing` names commands actually run, or states what is still pending. *Tested locally* with no command is not testing
 - Jira key in the PR title. Rosie / RMConsole reads it from there. Name a missing key; do not invent one
 
@@ -52,7 +52,11 @@ Generated files are committed and `npm run check` diffs them against a fresh bui
 | `build:analytics-page` | `AnalyticsLogic.html` | `check:analytics-page` |
 | `build:version` | `Version.gs` | `check:version` |
 
-- Format first, from the root, then codegen — Oxfmt can rewrite `Code.gs` and the Markdown sources that feed `build:help` and `build:whats-new`
+- Format first, from the root, then codegen from `apps/initiative-dashboard` in this order — do not reorder, and do not invent a subset:
+
+  `build:gas` → `build:help` → `build:whats-new` → `build:analytics-page` → **`build:version` last**
+
+  Stated in `apps/initiative-dashboard/AGENTS.md`. Oxfmt can rewrite `Code.gs` and the Markdown sources that feed `build:help` and `build:whats-new`, which is why format runs before this sequence.
 - **`build:version` runs last.** It hashes a fixed server-file list — `appsscript.json`, `Code.gs`, `GeneratedParsers.gs`, `Test.gs` — plus every `*.html` in the app root (`scripts/build-version.mjs`), so any of those rewritten after it, by formatting or by another codegen step, makes `check:version` fail. Running it early is the documented cause of that failure. The same script writes `GitInfo.gs`, which is why the never-commit rule below matters
 - Every regenerated file is staged. A diff that changes `src/` without the matching generated file is a finding
 - `GitInfo.gs` is gitignored and exists for the `/dev` banner. It must never be committed

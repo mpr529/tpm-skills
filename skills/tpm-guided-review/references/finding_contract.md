@@ -8,6 +8,8 @@ Everything you must obey is in this file. You will not be given another one, and
 
 **You return findings. You have read-only access to the pull request.** No review, no comment, no thread reply, no reaction, no approval. You have no posting step and no path to one. The orchestrator posts, once, after a human walks every item.
 
+The orchestrator briefs you with the existing conversation (issue comments, review verdicts, inline threads). Dedup against that list. If the brief has no conversation section, emit `## QUESTION` asking for it rather than drafting as if the PR were silent.
+
 **Draft each comment at full quality.** The orchestrator does not compose prose from your summary — your `draft` is what the author reads, character for character, after the invoker approves or edits it. A draft that says *consider refactoring this* wastes the only chance the finding gets.
 
 ---
@@ -58,7 +60,7 @@ location:     apps/initiative-dashboard/src/display.js:142
 anchor-line:  142
 claim:        formatOwners drops every owner after the first when the field is a
               comma-separated string rather than an array.
-draft:        🟠 **BK-004 · Suggestion:** `formatOwners` keeps only the first
+draft:        🟠 **<ID> · Suggestion:** `formatOwners` keeps only the first
               owner for string input.
 
               **Impact:** Jira returns `customfield_10101` as a comma-joined
@@ -77,6 +79,8 @@ verification:
 ```
 
 Omit `hypothesis` entirely when the finding did not come from one. Do not write a placeholder.
+
+Put `<ID>` in the draft, not invented initials. The orchestrator replaces it with the invoker's initials and a zero-padded number after discovery, before the walk.
 
 ---
 

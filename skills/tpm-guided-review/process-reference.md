@@ -55,7 +55,7 @@ Three properties define it. Losing any one of them makes this a worse version of
 | **2. Pre-flight** | never | Your own PR, before you request review |
 | **3. Re-review** | one review or one line | A PR you already reviewed that has moved |
 
-Tasks 2 and 3 both run Task 1's phases rather than a shortcut through them. Task 2 stops before posting because it cannot post at all; Task 3 still walks what it intends to say and still asks before publishing, even when what it intends to say is a single line. That one-line artifact is an issue comment — no verdict, no inline comments — not a review.
+Tasks 2 and 3 both start from Task 1 rather than a shortcut. Task 2 runs **setup and discovery only** — it does not open Gate 1 or Gate 2, and it never posts. Task 3 runs Task 1's phases including both gates. When Task 3's delta touches nothing reviewed, Gate 2 still asks whether to **refresh** the prior `APPROVE` (one-line review, no inline comments) or **withhold** (one issue comment, no review). An issue comment does not satisfy Rosie; that is why refresh is a review.
 
 ---
 
@@ -73,7 +73,7 @@ The rule also runs outbound: once a session has reviewed a diff, it does not edi
 
 ### Phase 1 — setup (stops for you)
 
-Gathered once, for every aspect: the change and its pinned head SHA, the repo profile, the ticket and PR description, CI state, the existing conversation including bot reviews, and scope sanity. Then aspect selection with the cost quoted.
+Gathered once, for every aspect: the change, `$GH_REPO` from the PR URL, `$REVIEWED` from `headRefOid`, the repo profile, the ticket and PR description, CI state (`gh pr checks -R`), the existing conversation including bot reviews (paginated `reviewThreads`, not `gh pr view --comments`), and scope sanity. Then aspect selection with the cost quoted.
 
 **What you contribute:** confirmation that the setup is right, and a correction when it is not — most often on CI state (that red check is a known flake) or on scope (only the parser changes matter, ignore the generated files).
 
@@ -101,11 +101,11 @@ Aspects execute. Every candidate finding is verified before it becomes a draft, 
 
 Reconciliation runs only when two or more aspects ran: duplicates merge, taking the highest severity of the merged inputs, and contradictions surface. Two aspects disagreeing is information neither produces alone, and resolving it before posting is the point.
 
-Then pruning, in order: drop what the description or ticket already answers, drop what an existing thread already covers, drop what cannot survive its own `wrong if:`, then cut from the bottom tier up until at most **twelve** findings remain. The pre-prune count is kept — it is half of the closing counter.
+Then pruning, in order: drop what the description or ticket already answers, drop what an existing thread already covers (those become reply or position **drafts**, still walked), drop what cannot survive its own `wrong if:`, then cut from the bottom tier up until at most **twelve** findings remain. The pre-prune count is kept — it is half of the closing counter.
 
 ### Phase 6 — Gate 2: the walk (stops for you)
 
-Every surviving finding, one at a time, shown **exactly as it would post**. Your options per item: `keep`, `edit`, `drop`, `re-rank`, or `investigate` — which spawns a followup and comes back to the same item.
+Every surviving finding **and** every reply or position draft, one at a time, shown **exactly as it would post**. Publication confirmation is not a substitute for walking reply bodies. Your options per item: `keep`, `edit`, `drop`, `re-rank`, or `investigate` — which spawns a followup and comes back to the same item.
 
 Then the sign-off decision, then the publication confirmation.
 
@@ -116,7 +116,7 @@ Two mechanics matter here:
 
 ### Phase 7 — post
 
-Exactly one review, through `gh`, under your account.
+Exactly one GitHub review, through `gh -R "$GH_REPO"`, under your account. Replies the walk kept go in that same pass. On a Task 3 withhold, one issue comment instead, and no review.
 
 ### Phase 8 — close
 
@@ -227,7 +227,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 2. Every file or line reference in the posted body is a permalink at the reviewed SHA.
 3. No posted comment exceeds ~600 characters of surface text; longer detail is in a `<details>` fold.
 4. No `suggestion` block is emitted, in any task.
-5. Exactly one review is submitted per pass; Task 2 submits none.
+5. Exactly one GitHub review is submitted per pass, or on a Task 3 withhold, exactly one issue comment and no review. Task 2 submits none.
 6. The closing message prints found / shown / posted plus per-aspect cost.
 7. No finding is posted as a new thread when an existing thread covers the same point.
 8. Every hypothesis added at Gate 1 reaches one of exactly three terminal states, and any `not settled` is named at Gate 2.
@@ -242,7 +242,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 | Posting everything found | `posted / found` near 1.0 | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5 |
 | Sign-off by silence | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled` |
 | Duplicate threads | The same point made in two threads | Conversation read at setup; three dedup outcomes only, none of which is a new thread |
-| Anchor failure | The whole review POST returns 422 | Every inline path and line verified against `gh pr diff` before posting |
+| Anchor failure | The whole review POST returns 422 | Every inline path and line verified against `gh pr diff <n> -R "$GH_REPO"` before posting |
 | Stale repo knowledge | Flagging Prettier in a repo that moved to Oxfmt | Profiles point at the repo's own docs; concrete values are marked as a snapshot |
 | An aspect posts something | A comment appears mid-pass | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
 | Silent aspect failure | An announced aspect produces nothing | A selected aspect that did not complete is named in the output and the footer |

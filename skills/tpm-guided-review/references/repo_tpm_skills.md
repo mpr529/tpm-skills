@@ -110,7 +110,7 @@ Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces
 
 ## Merge requirements — named, not granted
 
-- **Rosie enforces all commits reviewed.** The `merge-requirements` status check stays unmet until every commit has been reviewed, so a push after your approval leaves the new commits unreviewed and a re-review has to refresh the approval deliberately. Say so in the review body when approving
+- **Rosie enforces all commits reviewed.** Cite the live `merge-requirements` status check (Rosie / RMConsole). On PRs in this repo that check stays unmet with *All commits reviewed* until every commit has a review — this repo's `CONTRIBUTING.md` states that RMConsole / Rosie reads the title for merge requirements, and the check itself is what enforces the review. A push after approval leaves the new commits unreviewed. Say so in the review body when approving
 - `validate_skills.py` must exit 0 in CI, and the other required checks must pass on the head SHA, not on an earlier one
 
 This is the same requirement as `tpm-utility-apps`; it is not specific to that repo.
