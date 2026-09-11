@@ -1797,7 +1797,11 @@ def run(args, *, env, emit) -> int:
         emit(dry_run_report(tc, manifest, plan, build_dir, output))
         return EXIT_OK
 
-    return render(tc, manifest, plan, output_dir, args=args, emit=emit, output_name=output_name)
+    return render(
+        tc, manifest, plan, output_dir,
+        args=args, emit=emit, output_name=output_name,
+        manifest_path=manifest_path,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2112,6 +2116,13 @@ def reclaim_build_dir(build_dir: Path, *, created: bool, keep: bool, log: "Build
     log.record("left pre-existing build/ in place")
 
 
+def _cleanup_artifacts(log_path: Path, manifest_path: Path | None) -> None:
+    """Remove build-log.txt and manifest.json after a successful render."""
+    log_path.unlink(missing_ok=True)
+    if manifest_path is not None:
+        manifest_path.unlink(missing_ok=True)
+
+
 def render(
     tc: Toolchain,
     manifest: Manifest,
@@ -2121,6 +2132,7 @@ def render(
     args,
     emit,
     output_name: str = DEFAULT_OUTPUT_NAME,
+    manifest_path: Path | None = None,
 ) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     output = output_dir / output_name
@@ -2130,9 +2142,11 @@ def render(
         output_name=output_name,
     )
     build_dir, created_build_dir = prepare_build_dir(output_dir / "build", tc)
-    log = BuildLog(output_dir / "build-log.txt")
+    log_path = output_dir / "build-log.txt"
+    log = BuildLog(log_path)
+    succeeded = False
     try:
-        return _render_body(
+        result = _render_body(
             tc,
             manifest,
             plan,
@@ -2144,8 +2158,13 @@ def render(
             args=args,
             emit=emit,
         )
+        succeeded = result == EXIT_OK
+        return result
     finally:
-        log.save()
+        if succeeded:
+            _cleanup_artifacts(log_path, manifest_path)
+        else:
+            log.save()
 
 
 def _render_body(
