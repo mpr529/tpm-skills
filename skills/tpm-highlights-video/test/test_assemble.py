@@ -540,6 +540,54 @@ class OutputPathTests(unittest.TestCase):
     def test_empty_output_dir_passes_the_guard(self):
         ASM.guard_existing_output(self.root, force=False)
 
+    def test_a_foreign_manifest_in_the_output_dir_does_not_block(self):
+        (self.root / "manifest.json").write_text('{"title": "other project"}', encoding="utf-8")
+        ASM.guard_existing_output(self.root, force=False)
+
+
+class CleanupAndLogTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_successful_cleanup_leaves_the_input_manifest_in_place(self):
+        log_path = self.root / "build-log.txt"
+        manifest_path = self.root / "manifest.json"
+        log_path.write_text("log\n", encoding="utf-8")
+        manifest_path.write_text("{}\n", encoding="utf-8")
+        ASM._cleanup_artifacts(log_path, keep_log=False)
+        self.assertTrue(manifest_path.is_file())
+        self.assertFalse(log_path.exists())
+
+    def test_successful_cleanup_keeps_the_log_when_intermediates_are_kept(self):
+        log_path = self.root / "build-log.txt"
+        log_path.write_text("log\n", encoding="utf-8")
+        ASM._cleanup_artifacts(log_path, keep_log=True)
+        self.assertTrue(log_path.is_file())
+
+    def test_build_log_warnings_are_queryable_and_emitted(self):
+        log = ASM.BuildLog(self.root / "build-log.txt")
+        log.warn("clip 1 has no audio stream — inserting silence")
+        log.record("not a warning")
+        log.warn("clip 2: loudness measurement failed — falling back")
+        self.assertEqual(
+            log.warnings(),
+            [
+                "clip 1 has no audio stream — inserting silence",
+                "clip 2: loudness measurement failed — falling back",
+            ],
+        )
+        out: list[str] = []
+        ASM.emit_log_warnings(log, out.append)
+        self.assertEqual(
+            out,
+            [
+                "warning: clip 1 has no audio stream — inserting silence",
+                "warning: clip 2: loudness measurement failed — falling back",
+            ],
+        )
+
 
 class ProbeAndPlanTests(unittest.TestCase):
     """Design tests 14 and 16 (plan half), plus ffprobe payload parsing."""
@@ -1401,9 +1449,10 @@ class IntegrationTests(unittest.TestCase):
         output = project / "highlights.mp4"
         self.assertTrue(output.is_file())
         self.assertEqual(out[-1], str(output))
-        # summary.txt and manifest.json are no longer written to the output dir
+        # summary.txt is not written; the source --manifest stays where the agent wrote it
         self.assertFalse((project / "summary.txt").exists())
         self.assertFalse((project / "manifest.json").exists())
+        self.assertTrue(manifest_path.is_file())
         self.assertTrue((project / "build-log.txt").is_file())
         self.assertTrue((project / "build" / "seg_00.mp4").is_file())
 

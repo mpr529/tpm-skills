@@ -113,9 +113,10 @@ After confirming clip order, the agent asks where to save the finished video
 
 ## Manifest Schema
 
-`manifest.json` is written into the project folder and is the input to every
-rebuild. `timing` and `audio` are optional; omitted keys take the documented
-defaults and are written back on save, so a rebuild reproduces the same edit.
+`manifest.json` is written next to the clips (or wherever the agent is told to put
+it) and is the input to every rebuild. The assembler never copies or deletes it.
+`timing` and `audio` are optional; omitted keys take the documented defaults in
+memory, so a rebuild of the same file reproduces the same edit.
 
 ```json
 {
@@ -172,16 +173,15 @@ re-interview once instead of discovering defects one render at a time.
 ## Project Folder
 
 ```
-~/Desktop/Highlights-<slug>-<date>/
-├── highlights.mp4     # the deliverable (only output file)
-├── build-log.txt      # every FFmpeg command, timings, warnings (internal)
+<output-dir>/
+├── highlights.mp4     # the deliverable (only file kept on a successful run)
 └── build/             # intermediates; removed at the end unless it already existed or --keep-intermediates
 ```
 
-The only user-facing output is the video file. `build-log.txt` records the exact
-argument list of every FFmpeg invocation for debugging; it is not reported to the
-user unless something fails. `manifest.json` and `summary.txt` are internal to
-the build directory.
+The only user-facing output is the video file. `manifest.json` stays where the agent
+wrote it (next to the clips) so Task 2 can rebuild from it. `build-log.txt` is written
+on a failed render, and on a successful render only when `--keep-intermediates` is
+set. Warnings (silent clip, loudness fallback) print to stdout as `warning:` lines.
 
 ## Quality Standards
 
@@ -189,12 +189,12 @@ Each of these is pass/fail on the rendered file:
 
 - `highlights.mp4` is 1920×1080, 30 fps, `yuv420p`, H.264, with an AAC stereo track at 48 kHz
 - Duration equals `sum(segment durations) − 0.4 × (segment count − 1)` within ±0.3 s
-- Every clip is preceded by a section card naming its creator. If lower-thirds are
+- When `section_cards` is on (the default), every clip is preceded by a section card naming its creator. If lower-thirds are
   on, the same attribution is burned in as a callout that does not extend past
-  that clip
+  that clip. `section_cards: false` skips the interstitial cards; that is not a defect
 - Speech sits at −16 LUFS integrated with true peak at or below −1.5 dBTP
 - Only Steel `#333333`, Zesty Neue `#66CC66`, and Paper `#FFFFFF` appear in the synthetic frames
-- `build-log.txt` exists and contains one command line per rendered segment plus each pairwise stitch
+- A successful run without `--keep-intermediates` leaves only the video file in the output folder; the source `manifest.json` is untouched
 
 ## Exit Codes
 
@@ -226,23 +226,24 @@ the section card and the callout have nothing to say without it. Re-interview.
 A sub-second clip cannot carry a 0.4 s transition on both sides and a 3.5 s callout.
 
 **A clip with no audio track.** Allowed. The assembler inserts silence for that
-segment, skips loudness measurement, and notes it in the build log — it does not
+segment, skips loudness measurement, and prints a `warning:` line — it does not
 fail the reel.
 
 **Loudness measurement fails on one clip.** The two-pass `loudnorm` degrades to a
-single dynamic pass with a warning in the build log. A slightly less precise reel
+single dynamic pass with a `warning:` line on stdout. A slightly less precise reel
 beats no reel.
 
-**Another project in the output folder.** A finished `highlights.mp4`, or a
-`manifest.json` describing a different project, stops the run at exit 3 with a list of
-what is in the way. Re-run with `--force`, or point `--output-dir` somewhere else.
+**An existing reel in the output folder.** A finished output file (default
+`highlights.mp4`) stops the run at exit 3. Re-run with `--force`, or point
+`--output-dir` / `--output-name` somewhere else. A leftover `build/` or a
+`manifest.json` sitting in that folder does not block.
 
-Leftovers from *this* project never block anything: `build/` is scratch space, and a
-`manifest.json` for the same slug is one this tool wrote (a date edit between a failed
-render and the retry still counts as this project). Re-running after a failed render —
-which leaves both behind and no reel — just works. Rebuilding in place needs `--force`
-only once the reel exists. A `build/` directory that already existed before this run
-is left in place; only a `build/` this run created is removed at the end.
+Leftovers from a failed render never block a retry: `build/` is scratch space, and
+the source `manifest.json` is not in the output folder. Re-running after a failed
+render — which leaves `build/` and `build-log.txt` and no reel — just works.
+Rebuilding in place needs `--force` only once the reel exists. A `build/` directory
+that already existed before this run is left in place; only a `build/` this run
+created is removed at the end.
 
 **Text with punctuation.** Titles like `Q3: 100% done, Sam's take` are safe. All
 text reaches FFmpeg through files with expansion disabled, never inline in a filter
@@ -252,9 +253,9 @@ corrupt a render.
 ## AI Usage Guidance
 
 The agent must run the assembler rather than composing FFmpeg commands in chat.
-Ad-hoc commands skip validation, skip the capability gate, and leave nothing in the
-build log, which makes a failed reel impossible to diagnose. If the assembler
-cannot do something, that is a change to `assemble.py` and its tests.
+Ad-hoc commands skip validation, skip the capability gate, and skip the commands
+recorded in `build-log.txt` on a failed (or `--keep-intermediates`) run. If the
+assembler cannot do something, that is a change to `assemble.py` and its tests.
 
 ## Testing
 
@@ -273,6 +274,6 @@ end and skips automatically when no `drawtext`-capable binary is present.
 
 | Version | Change |
 |---|---|
-| 1.1.0 | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only |
+| 1.1.0 | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only; source `manifest.json` is kept; warnings print to stdout |
 | 1.0.1 | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither |
 | 1.0.0 | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching |

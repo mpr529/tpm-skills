@@ -210,8 +210,8 @@ The unit tests assert that no generated graph contains a filesystem path.
 | `audio.target_lra` | float | `11.0` | loudness range |
 | `audio.fade_seconds` | float | `0.2` | speech fade in and out |
 
-Omitted `timing` and `audio` keys are filled in and written back on save, so a
-rebuild reproduces the same edit.
+Omitted `timing` and `audio` keys take the documented defaults in memory. The
+assembler does not rewrite `manifest.json`.
 
 ---
 
@@ -250,10 +250,10 @@ Selecting by capability rather than by `PATH` order is what makes
 | Exit 2, "no usable font" | no candidate face on this machine | `--font-bold` / `--font-regular`, or `TPM_HIGHLIGHTS_FONT_BOLD` / `TPM_HIGHLIGHTS_FONT_REGULAR` |
 | Exit 3, `created_by is required` | the interview skipped attribution | ask; do not invent a name |
 | Exit 3, `duration 0.4s is too short` | clip under 1.0 s | drop it or re-record |
-| Exit 3, `already holds a project` | a finished reel, or another project's `manifest.json`, is in the output folder | `--force`, or a different `--output-dir` |
-| Exit 4 on `seg_NN.mp4` | one segment failed to encode | `build-log.txt` holds the exact command; re-run it from `build/` |
+| Exit 3, `already exists` | a finished reel is in the output folder | `--force`, or a different `--output-dir` / `--output-name` |
+| Exit 4 on `seg_NN.mp4` | one segment failed to encode | `build-log.txt` holds the exact command (written on failure); re-run it from `build/` |
 | Callout text truncated with `…` | `about` longer than two wrapped lines | shorten it to eight to twelve words |
-| Audio jumps between clips | pass 1 fell back to single-pass | check the build log; usually a very short or near-silent track |
+| Audio jumps between clips | pass 1 fell back to single-pass | check the `warning:` line on stdout; usually a very short or near-silent track |
 | Black picture, audio keeps going after the first long clip | chained `xfade` in one graph (FFmpeg 9) | pairwise stitch; rebuild with `--force` |
 | Black bars on a clip | source is not 16:9 | expected; the reel pillarboxes in Steel rather than cropping |
 

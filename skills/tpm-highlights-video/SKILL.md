@@ -129,8 +129,8 @@ Default to `highlights.mp4` if they skip. Record this as `--output-name` when re
 ### Step 3 — Write the manifest
 
 Write `manifest.json` next to the clips (or in a folder the user names). Only these
-fields are required — `timing` and `audio` are filled in with defaults by the
-assembler and written back on save.
+fields are required — `timing` and `audio` default inside the assembler if omitted.
+The assembler does not rewrite this file.
 
 ```json
 {
@@ -190,7 +190,7 @@ Tell the user:
 
 - the path to the output video and the total duration
 - the timestamped rundown (clip order, attribution, chapter times)
-- any warning the build log recorded (a silent clip, a loudness fallback)
+- any `warning:` line the assembler printed (a silent clip, a loudness fallback)
 
 Offer to open the file. Do not open it without asking.
 
@@ -200,7 +200,8 @@ Offer to open the file. Do not open it without asking.
 
 No interview. The manifest already carries every answer.
 
-1. Locate `manifest.json` in the project folder (or wherever the user points).
+1. Locate `manifest.json` next to the clips (or wherever the user points). The
+   assembler does not copy it into the output folder.
 2. If the user described a change — a corrected name, a new date, a reordered clip,
    a different `about` line — edit that field in place. Leave `timing` and `audio`
    alone unless they asked for a timing change.
@@ -289,7 +290,7 @@ Geometry, timing, and the full brand table live in
 - Never build an FFmpeg command by hand, even to "just check something".
 - Never pass `--force` unless the user asked to replace an existing reel.
 - Always read the output path from the last line of stdout.
-- Always report warnings from `build-log.txt`; a silent clip or a loudness fallback
+- Always report `warning:` lines from stdout; a silent clip or a loudness fallback
   is something the user should know before they share the reel.
 
 ---

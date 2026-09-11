@@ -702,31 +702,11 @@ def resolve_output_dir(output_dir: str | None) -> Path:
     return Path(_absolute(Path.home() / "Desktop"))
 
 
-def describes_same_project(existing: Path, manifest: Manifest) -> bool:
-    """True when `existing` is a leftover manifest for this project.
-
-    Identity is the slug, not the date. That only matters with an explicit
-    `--output-dir`: the default folder name embeds the date, so a date edit
-    relocates the project and this check is never consulted.
-    """
-    try:
-        raw = json.loads(existing.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    if not isinstance(raw, dict):
-        return False
-    title = _clean(raw.get("title"))
-    slug = slugify(_clean(raw.get("slug")) or title)
-    return slug == manifest.slug
-
-
 def guard_existing_output(
     output_dir: Path,
     *,
     force: bool,
     output_name: str = DEFAULT_OUTPUT_NAME,
-    manifest: Manifest | None = None,
-    manifest_path: Path | None = None,
 ) -> None:
     """Refuse to clobber an existing output file without `--force`."""
     if force:
@@ -1676,10 +1656,6 @@ def run_install(
     which=None,
 ) -> int:
     argv = install_command(platform=platform, which=which)
-    if (platform or sys.platform) == "darwin" and argv[-1] != "ffmpeg-full":
-        raise ToolchainError(
-            "tpm-highlights-video: internal error — macOS install must be ffmpeg-full"
-        )
     emit("tpm-highlights-video: installing a drawtext-capable FFmpeg (one-time)")
     emit("  " + " ".join(argv))
     runner = subprocess.run if runner is None else runner
@@ -1800,7 +1776,6 @@ def run(args, *, env, emit) -> int:
     return render(
         tc, manifest, plan, output_dir,
         args=args, emit=emit, output_name=output_name,
-        manifest_path=manifest_path,
     )
 
 
@@ -2074,8 +2049,16 @@ class BuildLog:
     def warn(self, text: str) -> None:
         self.lines.append(f"WARNING: {text}")
 
+    def warnings(self) -> list[str]:
+        return [line[9:] for line in self.lines if line.startswith("WARNING: ")]
+
     def save(self) -> None:
         self.path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")
+
+
+def emit_log_warnings(log: "BuildLog", emit) -> None:
+    for text in log.warnings():
+        emit(f"warning: {text}")
 
 
 def _execute(command: Command, cwd: Path, log: BuildLog, *, verbose: bool) -> None:
@@ -2116,11 +2099,13 @@ def reclaim_build_dir(build_dir: Path, *, created: bool, keep: bool, log: "Build
     log.record("left pre-existing build/ in place")
 
 
-def _cleanup_artifacts(log_path: Path, manifest_path: Path | None) -> None:
-    """Remove build-log.txt and manifest.json after a successful render."""
-    log_path.unlink(missing_ok=True)
-    if manifest_path is not None:
-        manifest_path.unlink(missing_ok=True)
+def _cleanup_artifacts(log_path: Path, *, keep_log: bool) -> None:
+    """Remove build-log.txt after a successful render unless intermediates are kept.
+
+    Never touches the input `--manifest`. Task 2 rebuilds from that file.
+    """
+    if not keep_log:
+        log_path.unlink(missing_ok=True)
 
 
 def render(
@@ -2132,7 +2117,6 @@ def render(
     args,
     emit,
     output_name: str = DEFAULT_OUTPUT_NAME,
-    manifest_path: Path | None = None,
 ) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     output = output_dir / output_name
@@ -2145,6 +2129,7 @@ def render(
     log_path = output_dir / "build-log.txt"
     log = BuildLog(log_path)
     succeeded = False
+    keep = bool(getattr(args, "keep_intermediates", False))
     try:
         result = _render_body(
             tc,
@@ -2162,7 +2147,9 @@ def render(
         return result
     finally:
         if succeeded:
-            _cleanup_artifacts(log_path, manifest_path)
+            if keep:
+                log.save()
+            _cleanup_artifacts(log_path, keep_log=keep)
         else:
             log.save()
 
@@ -2232,6 +2219,7 @@ def _render_body(
     )
 
     emit(f"tpm-highlights-video: reel complete ({total_duration(actual, transition):.1f}s)")
+    emit_log_warnings(log, emit)
     for line in rundown.rstrip("\n").splitlines():
         emit(line)
     emit(str(output))
