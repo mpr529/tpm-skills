@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced

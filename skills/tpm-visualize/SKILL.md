@@ -8,7 +8,7 @@ description: >-
   "generate a diagram page", "visualize this repo", "make this visual",
   or any request to turn technical content into a stakeholder-friendly
   HTML page.
-version: 1.0.0
+version: 1.0.1
 updated: 2026-05-06
 author: TPM Skills Repository
 tags: [tpm, visualization, html, architecture, explainer, non-technical, stakeholder-communication]
@@ -235,3 +235,4 @@ After assembling page content for any task, generate the final HTML:
 - **`tpm-status-report`** — tpm-visualize can render status reports as visual dashboards
 - **`tpm-raid-log`** — tpm-visualize can present RAID items in an interactive view
 - **`tpm-critique`** — tpm-critique can review tpm-visualize output for clarity and audience-appropriateness
+- **`tpm-highlights-video`** — reuses these Workiva brand tokens for video; use it when the deliverable is a highlights reel rather than an HTML page
