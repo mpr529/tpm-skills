@@ -53,7 +53,7 @@ Generated files are committed and `npm run check` diffs them against a fresh bui
 | `build:version` | `Version.gs` | `check:version` |
 
 - Format first, from the root, then codegen — Oxfmt can rewrite `Code.gs` and the Markdown sources that feed `build:help` and `build:whats-new`
-- **`build:version` runs last.** It hashes every deployed `*.html`, `*.gs`, and `appsscript.json`, so any file rewritten after it — by formatting or by another codegen step — makes `check:version` fail. Running it early is the documented cause of that failure
+- **`build:version` runs last.** It hashes a fixed server-file list — `appsscript.json`, `Code.gs`, `GeneratedParsers.gs`, `Test.gs` — plus every `*.html` in the app root (`scripts/build-version.mjs`), so any of those rewritten after it, by formatting or by another codegen step, makes `check:version` fail. Running it early is the documented cause of that failure. The same script writes `GitInfo.gs`, which is why the never-commit rule below matters
 - Every regenerated file is staged. A diff that changes `src/` without the matching generated file is a finding
 - `GitInfo.gs` is gitignored and exists for the `/dev` banner. It must never be committed
 - Other apps commit `GeneratedLogic.gs` / `ClientLogic.html` from their own `build:gas`
@@ -74,7 +74,7 @@ Generated files are committed and `npm run check` diffs them against a fresh bui
 
 ### Merge requirements — named, not granted
 
-- **Rosie enforces all commits reviewed.** A push after approval dismisses the approval, so a re-review must refresh it deliberately. Say this in the review body when approving
+- **Rosie enforces all commits reviewed.** A push after approval leaves the new commits unreviewed, so `merge-requirements` goes unmet and a re-review must refresh the approval deliberately. Say this in the review body when approving
 - CI green on the head SHA, not on an earlier one
 
 ---

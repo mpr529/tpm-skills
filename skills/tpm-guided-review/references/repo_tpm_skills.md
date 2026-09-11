@@ -96,7 +96,7 @@ Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces
 
 ## Bots already on the PR
 
-`.github/workflows/ai-review.yml` and `ai-review-scheduled.yml` run `Workiva/gha-ai-code-review` against `skills/ci-review/SKILL.md`. `pr-review-digest.yml` also posts.
+`.github/workflows/ai-review.yml` and `ai-review-scheduled.yml` run `Workiva/gha-ai-code-review` against `skills/ci-review/SKILL.md`. `pr-review-digest.yml` also posts, and a Cursor Automation (*Skill Verify*) review runs on PRs here as well.
 
 **A PR in this repo usually already has an AI reviewer's comments on it.** Read them at setup and dedup against them — reply, drop, or position against, never a new thread on a point already made. Their quality is uneven; verify before agreeing with one.
 
@@ -105,6 +105,15 @@ Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces
 ## Ticketing
 
 `create-jira-pr-ticket.yml` creates a TPMO Task and prepends its key to the title when the PR has none, once the PR is marked ready. Rosie / RMConsole reads the key from the title. A missing key on a ready PR is worth naming; do not invent a key.
+
+---
+
+## Merge requirements — named, not granted
+
+- **Rosie enforces all commits reviewed.** The `merge-requirements` status check stays unmet until every commit has been reviewed, so a push after your approval leaves the new commits unreviewed and a re-review has to refresh the approval deliberately. Say so in the review body when approving
+- `validate_skills.py` must exit 0 in CI, and the other required checks must pass on the head SHA, not on an earlier one
+
+This is the same requirement as `tpm-utility-apps`; it is not specific to that repo.
 
 ---
 

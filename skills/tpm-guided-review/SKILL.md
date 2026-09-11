@@ -40,11 +40,11 @@ On-demand detail lives under `references/`. Each read trigger below is evaluated
 
 | File | Read when |
 |---|---|
-| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md) | the origin remote resolves to `Workiva/tpm-skills` |
-| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the origin remote resolves to `Workiva/tpm-utility-apps` |
-| [`references/repo_generic.md`](references/repo_generic.md) | the origin remote resolves to anything else |
+| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md) | the PR's repository is `Workiva/tpm-skills` |
+| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps` |
+| [`references/repo_generic.md`](references/repo_generic.md) | the PR's repository is anything else |
 | [`references/finding_contract.md`](references/finding_contract.md) | before drafting the first finding, and handed verbatim to every aspect subagent |
-| [`references/posting_format.md`](references/posting_format.md) | at the end of discovery, **before** Gate 2 opens — the walk shows each comment as it will post, so the format must already be decided |
+| [`references/posting_format.md`](references/posting_format.md) | at the end of discovery, **before** Gate 2 opens — the walk shows each comment as it will post, so the format must already be decided. In Task 3, before anything posts, including a one-line artifact |
 
 Read exactly one `repo_*.md` per run. Hand only `finding_contract.md` to a subagent; everything an aspect must obey is inlined there.
 
@@ -78,7 +78,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 
 ## Quality rules
 
-1. Every posted comment carries exactly one severity icon and an explicit blocker / suggestion / nit label.
+1. Every posted comment carries exactly one severity icon and the label that icon maps to in [`references/finding_contract.md`](references/finding_contract.md) — `Blocker`, `Suggestion`, `Nit`, or `Info`.
 2. Every file or line reference in a posted body or comment is a permalink at `$REVIEWED`.
 3. Keep surface text at or under ~600 characters per comment; put longer detail in one `<details>` fold whose summary states its cost.
 4. Never emit a `suggestion` block, in any task. Use a plain fenced block with its language tag inside a fold.
@@ -97,7 +97,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 Gather all of this before selecting aspects:
 
 1. **The change.** PR number or URL, base branch, and the head SHA. Pin it as `$REVIEWED`. If the PR moves mid-pass, say so rather than silently reviewing two things.
-2. **The repo profile.** Run `git remote get-url origin`, or `gh repo view --json nameWithOwner` when there is no local clone. Map the result to exactly one `references/repo_*.md` and read it now.
+2. **The repo profile.** Resolve owner and repo from **the PR itself** — `gh pr view <n|url> --json headRepositoryOwner,baseRepository`, or the owner and repo in the PR URL. Fall back to `git remote get-url origin` only when the PR was identified from the current clone; the working directory is not evidence about which repo the PR is in. Map the result to exactly one `references/repo_*.md` and read it now.
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 4. **CI state.** `gh pr checks <n>`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
 5. **The existing conversation.** Timeline comments, inline threads with their resolved state, prior review verdicts, **and bot reviews**. Both target repos commonly have an AI reviewer already on the PR.
@@ -200,19 +200,19 @@ End with a readiness line covering the author-side half of the job:
 
 ## Task 3: Re-review
 
-For a PR you already reviewed that has moved. Compute the new delta against the SHA you last reviewed.
+**Runs Task 1's Phases 1–8 with the modifications below** — same provenance check, same setup, same discovery, same gates, and the same publication confirmation. Compute the new delta against the SHA you last reviewed, and read [`references/posting_format.md`](references/posting_format.md) before anything posts, including a one-line artifact.
 
-1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — post **one line**, not a review, and stop.
+1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — the entire output is **one line** rather than a review. Skip Phases 2 through 5, not Gate 2; it posts only on the invoker's explicit yes.
 2. **Ratchet.** Report a finding only if it is 🔴, or it sits inside the new delta. Anything sub-blocking in code you already reviewed and did not flag stays unflagged.
-3. **Thread bookkeeping is yours.** Close your own settled threads. Do not resolve anyone else's.
-4. **Refresh every sign-off you granted**, not the convenient one. In `tpm-utility-apps` the push already dismissed the approval; re-approve deliberately or withhold and say which.
+3. **Thread bookkeeping is yours.** Close your own settled threads — resolving one is the `resolveReviewThread` GraphQL mutation, not a REST call; the invocation is in [`references/posting_format.md`](references/posting_format.md). Do not resolve anyone else's.
+4. **Refresh every sign-off you granted**, not the convenient one. Both target repos enforce Rosie's all-commits-reviewed, so a push after your approval leaves the new commits unreviewed; re-approve deliberately or withhold and say which.
 5. **Notice an argument.** When a thread has become two people going back and forth, say so and suggest they settle it out loud instead of adding a round.
 
 ---
 
 ## Guardrails
 
-- **Nothing posts without an explicit yes** at the publication confirmation in Phase 6. Not a review, not a comment, not a thread reply.
+- **Nothing posts without an explicit yes** at the publication confirmation, in every task that posts at all. Not a review, not a comment, not a thread reply, not a one-line re-review artifact. Task 3 reaches that confirmation through Gate 2 exactly as Task 1 does.
 - **An aspect returns findings and has no posting step.** An aspect has read-only access to the PR. A post that originates from an aspect is a bug — report it as one.
 - **Name a selected aspect that did not complete**, in the terminal output and in the posted footer. Never claim an aspect ran when it did not, and never imply coverage you do not have.
 - **Task 2 never posts anything.** Stated here and in the task.

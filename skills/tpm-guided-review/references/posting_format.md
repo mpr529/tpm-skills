@@ -46,7 +46,7 @@ QA and security conclusions are **verdict lines in the body**, explicitly adviso
 
 Repo merge requirements are **named, not granted**:
 
-> Rosie requires all commits reviewed in this repo, so any push after this approval dismisses it.
+> Rosie requires all commits reviewed in this repo, so any push after this approval leaves the new commits unreviewed and `merge-requirements` goes unmet again.
 
 > This repo's Jira workflow expects a key in the title; it is missing.
 
@@ -85,6 +85,8 @@ Build the whole review as one JSON payload, verify its anchors, then POST once.
 }
 ```
 
+`event` is whichever verdict the invoker named at Gate 2 — `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. The value above is an example, not a default.
+
 **2. Verify every anchor. This is a required step, not advice.**
 
 ```bash
@@ -121,7 +123,22 @@ A finding that arrives after the POST waits for the re-review pass and is subjec
 |---|---|
 | Reply on an existing thread | `gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment_id>/replies -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
 | Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree |
-| Close your own thread | Resolve it when the author addressed it, and say so in the thread actions line |
+| Close your own thread | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below |
+
+Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. List the threads, find yours, then resolve it:
+
+```bash
+gh api graphql -f query='
+  query($owner:String!,$repo:String!,$n:Int!){
+    repository(owner:$owner,name:$repo){
+      pullRequest(number:$n){
+        reviewThreads(first:100){
+          nodes{ id isResolved comments(first:1){ nodes{ author{login} path } } }
+        }}}}' -f owner=<owner> -f repo=<repo> -F n=<n>
+
+gh api graphql -f query='
+  mutation($t:ID!){ resolveReviewThread(input:{threadId:$t}){ thread{ isResolved } } }' -F t=<thread_node_id>
+```
 
 **Do not resolve other people's threads.** Resolving a thread asserts that the person who opened it is satisfied, and you do not know that. This includes bot threads — if a bot's point is now moot, reply saying why and leave it open.
 

@@ -16,13 +16,15 @@ Everything you must obey is in this file. You will not be given another one, and
 
 Highest first:
 
-| Icon | Tier | Means |
-|---|---|---|
-| 🔴 | blocker | Must change before merge. **Only this tier blocks** |
-| 🟠 | major | You want the change, and you can live without it |
-| 🟡 | minor | Worth fixing; the author decides |
-| 🟢 | nit | Preference. Say so plainly |
-| 🔵 | info | Context the author should have. No action requested |
+| Icon | Tier | Label in the comment | Means |
+|---|---|---|---|
+| 🔴 | blocker | `Blocker` | Must change before merge. **Only this tier blocks** |
+| 🟠 | major | `Suggestion` | You want the change, and you can live without it |
+| 🟡 | minor | `Suggestion` | Worth fixing; the author decides |
+| 🟢 | nit | `Nit` | Preference. Say so plainly |
+| 🔵 | info | `Info` | Context the author should have. No action requested |
+
+The label column is the whole mapping — every posted comment carries exactly one icon and that icon's label, and no other label is legal. 🟠 and 🟡 share `Suggestion` because the author's decision is the same either way; the icon carries the strength.
 
 **A 🔴 must name what it blocks** in a `blocks:` field: the specific broken behavior, failing gate, or violated repo rule. If you cannot name it, it is 🟠.
 
@@ -69,11 +71,12 @@ verification:
   command:    npx vitest run test/display.test.js -t formatOwners
   output:     3 passed — no case covers string input with two owners.
   on base:    Same behavior; the diff changed the array branch only.
-  wrong if:   Jira never returns a string for this field. Checked: the parser at
+  wrong if:   Jira never returns a string for this field. Checked:               the parser at
               parsers.js:88 has a string branch with a comment citing a live
               payload, so it does.
-hypothesis:   (none)
 ```
+
+Omit `hypothesis` entirely when the finding did not come from one. Do not write a placeholder.
 
 ---
 
@@ -97,7 +100,7 @@ Four sub-fields. All four, every finding.
 Three parts, in order, and nothing else above the fold:
 
 ```
-<icon> **<ID> · <Blocker|Suggestion|Nit>:** <claim, one line>
+<icon> **<ID> · <Blocker|Suggestion|Nit|Info>:** <claim, one line>
 
 **Impact:** <what goes wrong, and for whom> <permalink>
 ```

@@ -55,6 +55,8 @@ Three properties define it. Losing any one of them makes this a worse version of
 | **2. Pre-flight** | never | Your own PR, before you request review |
 | **3. Re-review** | one review or one line | A PR you already reviewed that has moved |
 
+Tasks 2 and 3 both run Task 1's phases rather than a shortcut through them. Task 2 stops before posting because it cannot post at all; Task 3 still walks what it intends to say and still asks before publishing, even when what it intends to say is a single line.
+
 ---
 
 ## Workflow walkthrough
@@ -175,8 +177,9 @@ QA and security conclusions are **verdict lines in the body**, explicitly marked
 
 Repo merge requirements are **named, not granted**:
 
-- `tpm-utility-apps` — Rosie requires all commits reviewed, so a push after approval costs the approval. On a re-review the skill refreshes deliberately, or withholds and says which.
-- `tpm-skills` — the Jira workflow expects a key in the title, and CI runs `validate_skills.py`.
+- **Both target repos** — Rosie requires all commits reviewed, so a push after approval leaves the new commits unreviewed and `merge-requirements` goes unmet. On a re-review the skill refreshes deliberately, or withholds and says which.
+- `tpm-utility-apps` — a Jira key is expected in the PR title.
+- `tpm-skills` — the Jira workflow adds the key itself once the PR is ready, and CI runs `validate_skills.py`.
 
 ---
 
@@ -220,7 +223,7 @@ What you will not see: a `suggestion` block you can click to commit. Clicking on
 
 Binary pass/fail. A pass that fails any of these did not meet the bar.
 
-1. Every posted comment carries exactly one severity icon and an explicit blocker / suggestion / nit label.
+1. Every posted comment carries exactly one severity icon and the label that icon maps to — `Blocker`, `Suggestion`, `Nit`, or `Info`, per the ladder in the finding contract. No other label is legal.
 2. Every file or line reference in the posted body is a permalink at the reviewed SHA.
 3. No posted comment exceeds ~600 characters of surface text; longer detail is in a `<details>` fold.
 4. No `suggestion` block is emitted, in any task.
