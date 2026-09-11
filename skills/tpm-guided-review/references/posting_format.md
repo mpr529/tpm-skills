@@ -1,6 +1,6 @@
 # Posting format
 
-Read in Phase 1 after `$GH_REPO` and `$REVIEWED` are pinned. Conversation listing, the bind-to-PR invariant, and the posting sequence all live here. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item.
+Read in Phase 1 after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned. Conversation listing, the bind-to-PR invariant, and the posting sequence all live here. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item.
 
 ---
 
@@ -10,16 +10,17 @@ Phase 1 parsed `owner`, `repo`, and `n` from the PR URL and set:
 
 ```bash
 export GH_REPO=<owner>/<repo>
+export N=<n>
 ```
 
-`$REVIEWED` is `.headRefOid` from `gh pr view <n> -R "$GH_REPO" --json url,headRefOid,baseRefName`. Never `git rev-parse HEAD`.
+`$REVIEWED` is `.headRefOid` from `gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName`. Never `git rev-parse HEAD`. Conversation-listing and posting REST paths interpolate `${GH_REPO}` and `${N}`; both must be exported. An unset `N` yields `issues//comments`.
 
 Rules for the rest of the run:
 
 - Every `gh pr` call takes `-R "$GH_REPO"` (or `--repo "$GH_REPO"`).
 - Every REST path is `repos/<owner>/<repo>/…` with those values already substituted. **Never** `repos/{owner}/{repo}/` — `gh api` fills those braces from **cwd**, which is the wrong repository whenever the invoker is not sitting in that clone.
 - GraphQL uses `-f owner=<owner> -f repo=<repo>` from the same pair.
-- Re-read the head SHA with `gh pr view <n> -R "$GH_REPO" --json headRefOid`.
+- Re-read the head SHA with `gh pr view "$N" -R "$GH_REPO" --json headRefOid`.
 
 ---
 

@@ -143,7 +143,7 @@ Code review alone, first round, is the documented default. QA and security are o
 
 **`qa` here is not manual test execution.** It asks whether the repo's own gate passes, whether the tests the repo requires exist for the paths touched, and whether committed generated output matches its source. That is concrete in both target repos, and especially valuable in `tpm-utility-apps`, where stale codegen is the most common CI failure.
 
-Code review runs inline in the main session — the default pass should not pay for orchestration it does not use. When two or more aspects are selected, each non-default aspect gets one subagent briefed with the finding contract.
+Code review runs inline in the main session — the default pass should not pay for orchestration it does not use. When two or more aspects are selected, each non-default aspect gets one subagent briefed with the finding contract. QA and security briefs also include the loaded repo profile's checklist and gate — those checks live in the profile, not the contract, and a green QA result that never saw them is a miss.
 
 ### Security trigger
 

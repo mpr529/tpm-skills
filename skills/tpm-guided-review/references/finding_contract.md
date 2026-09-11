@@ -1,6 +1,6 @@
 # Finding contract
 
-Everything you must obey is in this file. You will not be given another one, and nothing in it links out — if a rule matters to you, it is written here.
+Everything you must obey is in this file, plus any repo-checklist excerpt the orchestrator pasted into your brief. You will not be told to open another file, and nothing in this file links out — if a rule matters to you, it is written here or in that pasted excerpt.
 
 ---
 
@@ -8,7 +8,7 @@ Everything you must obey is in this file. You will not be given another one, and
 
 **You return findings. You have read-only access to the pull request.** No review, no comment, no thread reply, no reaction, no approval. You have no posting step and no path to one. The orchestrator posts, once, after a human walks every item.
 
-The orchestrator briefs you with the existing conversation (issue comments, review verdicts, inline threads). Dedup against that list. If the brief has no conversation section, emit `## QUESTION` asking for it rather than drafting as if the PR were silent.
+The orchestrator briefs you with the existing conversation (issue comments, review verdicts, inline threads). Dedup against that list. If the brief has no conversation section, emit `## QUESTION` asking for it rather than drafting as if the PR were silent. For `qa` and `security`, the brief also pastes the loaded repo's checklist and gate. If your aspect is `qa` or `security` and the brief has no checklist section, emit `## QUESTION` asking for it rather than returning green against a contract that does not name the repo's gate.
 
 **Draft each comment at full quality.** The orchestrator does not compose prose from your summary — your `draft` is what the author reads, character for character, after the invoker approves or edits it. A draft that says *consider refactoring this* wastes the only chance the finding gets.
 

@@ -44,9 +44,9 @@ On-demand detail lives under `references/`. Each read trigger below is evaluated
 | [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps` |
 | [`references/repo_generic.md`](references/repo_generic.md) | the PR's repository is anything else |
 | [`references/finding_contract.md`](references/finding_contract.md) | before drafting the first finding, and handed verbatim to every aspect subagent |
-| [`references/posting_format.md`](references/posting_format.md) | in Phase 1, immediately after `$GH_REPO` and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
+| [`references/posting_format.md`](references/posting_format.md) | in Phase 1, immediately after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
 
-Read exactly one `repo_*.md` per run. Hand only `finding_contract.md` to a subagent; everything an aspect must obey is inlined there.
+Read exactly one `repo_*.md` per run. Hand `finding_contract.md` to every aspect subagent. For `qa` and `security`, also paste the loaded profile's checklist and gate into the brief — those requirements live in `repo_*.md`, not in the contract. Do not tell the subagent to open another file.
 
 ---
 
@@ -73,6 +73,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 - **Cleared** — investigated, nothing wrong, evidence recorded. A result, not a silence
 - **Walk** — Gate 2: every surviving finding **and** every reply/position draft, shown one at a time, exactly as it would post
 - **`$GH_REPO`** — `owner/repo` parsed from the PR URL. Every GitHub call for this PR uses it; cwd does not
+- **`$N`** — the PR number parsed from the same URL. Exported next to `$GH_REPO`; REST paths interpolate it
 - **`$REVIEWED`** — the head SHA pinned at setup from `headRefOid`. Every permalink and every verification uses it
 
 ---
@@ -103,7 +104,8 @@ Gather all of this before selecting aspects:
 
    ```bash
    export GH_REPO=<owner>/<repo>
-   gh pr view <n> -R "$GH_REPO" --json url,headRefOid,baseRefName
+   export N=<n>
+   gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName
    ```
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
@@ -138,7 +140,7 @@ Quote the estimated cost of each non-default aspect before the invoker agrees to
 
 Run cheap analysis only. Each selected aspect produces an agenda of what it intends to investigate. **No findings yet.**
 
-Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief.
+Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief. For `qa` and `security`, the brief also includes the checklist and gate from the loaded `repo_*.md` (paste them; the subagent does not read that file). A QA or security aspect that returns green without those gates has not run.
 
 ### Phase 3 — Gate 1: approve the plan (interactive)
 
@@ -201,9 +203,9 @@ When `posted / found` exceeds 0.5, add one line: **Curation may have stopped hap
 
 ## Task 2: Pre-flight
 
-Same setup and same discovery as Task 1, run against the invoker's own PR or working tree.
+Same Phase 1 setup and Phase 4 discovery as Task 1, run against the invoker's own PR or working tree. **Skip Phases 6–7** — Gate 2, sign-off, publication confirmation, and posting do not run. Skip Gate 1 (Phase 3) as well. Print findings to the terminal and stop.
 
-**This task cannot post.** No review, no comment, no thread, no approval, no reaction. There is no flag that enables posting here; if the invoker asks for one, tell them to re-run as Task 1 from a session that did not write the code.
+**This task cannot post.** No review, no comment, no thread, no approval, no reaction. There is no flag that enables posting here, and no path from this task to Phase 6 or 7; if the invoker asks for one, tell them to re-run as Task 1 from a session that did not write the code.
 
 Output to the terminal, grouped by severity, with the same permalinks at `$REVIEWED` and the same folds.
 
