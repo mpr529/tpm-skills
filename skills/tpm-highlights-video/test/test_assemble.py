@@ -1037,6 +1037,44 @@ class StitchGraphTests(unittest.TestCase):
         self.assertIn("seg_00.mp4", commands[0].argv)
 
 
+class ChapterSummaryTests(unittest.TestCase):
+    def test_format_timestamp_uses_nearest_second_and_hours_when_needed(self):
+        self.assertEqual(ASM.format_timestamp(0), "0:00")
+        self.assertEqual(ASM.format_timestamp(3.6), "0:04")
+        self.assertEqual(ASM.format_timestamp(94.2), "1:34")
+        self.assertEqual(ASM.format_timestamp(3600), "1:00:00")
+        self.assertEqual(ASM.format_timestamp(float("nan")), "0:00")
+
+    def test_segment_start_times_subtract_each_overlap(self):
+        self.assertEqual(ASM.segment_start_times([], 0.4), [])
+        self.assertEqual(ASM.segment_start_times([4.0], 0.4), [0.0])
+        starts = ASM.segment_start_times([4.0, 2.2, 6.0], 0.4)
+        self.assertEqual(starts, [0.0, 3.6, 5.4])
+
+    def test_chapter_summary_lists_title_each_clip_and_end(self):
+        clip_a = ASM.Clip(Path("/a.mp4"), "Kailtyn C", "Link overlays on shared documents")
+        clip_b = ASM.Clip(Path("/b.mov"), "Brittney Marimow", "Custom footer rows")
+        plan = [
+            ASM.Segment(kind="title", name="seg_00.mp4", duration=4.0),
+            ASM.Segment(kind="section", name="seg_01.mp4", duration=2.2, clip_index=0, clip=clip_a),
+            ASM.Segment(kind="clip", name="seg_02.mp4", duration=87.4, clip_index=0, clip=clip_a),
+            ASM.Segment(kind="section", name="seg_03.mp4", duration=2.2, clip_index=1, clip=clip_b),
+            ASM.Segment(kind="clip", name="seg_04.mp4", duration=118.8, clip_index=1, clip=clip_b),
+            ASM.Segment(kind="end", name="seg_05.mp4", duration=2.0),
+        ]
+        durations = [s.duration for s in plan]
+        manifest = ASM.Manifest(title="Brad Highlights", date="2026-09-11", clips=[clip_a, clip_b])
+        text = ASM.chapter_summary(manifest, plan, durations)
+        self.assertEqual(
+            text,
+            "Brad Highlights — 3:35\n"
+            "0:00  Title\n"
+            "0:04  Link overlays on shared documents — Kailtyn C\n"
+            "1:32  Custom footer rows — Brittney Marimow\n"
+            "3:33  End\n",
+        )
+
+
 def capable_ffmpeg() -> str | None:
     """The first `drawtext`-capable FFmpeg on this machine, or None."""
     for candidate in (*ASM.KEG_FFMPEG_PATHS, shutil.which("ffmpeg")):
@@ -1112,6 +1150,8 @@ class DryRunTests(unittest.TestCase):
         for name in (f"seg_{i:02d}.mp4" for i in range(6)):
             self.assertIn(name, report)
         self.assertIn("xfade=transition=fadeblack", report)
+        self.assertIn("Chapters", report)
+        self.assertIn("0:00  Title", report)
         self.assertIn("highlights.mp4", report)
         # 6 segment renders plus 5 pairwise stitches.
         self.assertEqual(report.count("-filter_complex"), 11)
@@ -1325,6 +1365,13 @@ class IntegrationTests(unittest.TestCase):
         output = project / "highlights.mp4"
         self.assertTrue(output.is_file())
         self.assertEqual(out[-1], str(output))
+        summary = project / "summary.txt"
+        self.assertTrue(summary.is_file())
+        rundown = summary.read_text(encoding="utf-8")
+        self.assertIn("Title", rundown)
+        self.assertIn("Dana Reyes", rundown)
+        self.assertIn("End", rundown)
+        self.assertIn(rundown.strip().splitlines()[0], "\n".join(out))
         self.assertTrue((project / "build-log.txt").is_file())
         self.assertTrue((project / "manifest.json").is_file())
         self.assertTrue((project / "build" / "seg_00.mp4").is_file())

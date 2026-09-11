@@ -161,6 +161,7 @@ re-interview once instead of discovering defects one render at a time.
 ~/Desktop/Highlights-<slug>-<date>/
 ├── manifest.json      # the contract; edit and re-run to rebuild
 ├── highlights.mp4     # the deliverable
+├── summary.txt        # timestamped rundown (title, each clip, end)
 ├── build-log.txt      # every FFmpeg command, timings, warnings
 └── build/             # intermediates; removed at the end unless it already existed or --keep-intermediates
 ```

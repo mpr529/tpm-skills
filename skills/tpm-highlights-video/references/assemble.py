@@ -852,6 +852,49 @@ def total_duration(durations: list[float], transition: float) -> float:
     return sum(durations) - transition * (len(durations) - 1)
 
 
+def segment_start_times(durations: list[float], transition: float) -> list[float]:
+    """When each segment begins in the finished reel (after dip-to-black overlaps)."""
+    starts: list[float] = []
+    running = 0.0
+    for index, duration in enumerate(durations):
+        starts.append(running)
+        running += duration
+        if index < len(durations) - 1:
+            running -= transition
+    return starts
+
+
+def format_timestamp(seconds: float) -> str:
+    """Nearest-second timestamp: `m:ss`, or `h:mm:ss` past one hour."""
+    if not math.isfinite(seconds) or seconds < 0:
+        seconds = 0.0
+    whole = int(seconds + 0.5)
+    hours, rem = divmod(whole, 3600)
+    minutes, secs = divmod(rem, 60)
+    if hours:
+        return f"{hours}:{minutes:02d}:{secs:02d}"
+    return f"{minutes}:{secs:02d}"
+
+
+def chapter_summary(manifest: Manifest, plan: list[Segment], durations: list[float]) -> str:
+    """Plain-text rundown a TPM can paste into Slack. One chapter per clip."""
+    transition = manifest.timing.transition_seconds
+    starts = segment_start_times(durations, transition)
+    total = total_duration(durations, transition)
+    lines = [f"{manifest.title} — {format_timestamp(total)}"]
+    for segment, start in zip(plan, starts):
+        stamp = format_timestamp(start)
+        if segment.kind == "title":
+            lines.append(f"{stamp}  Title")
+        elif segment.kind == "section" and segment.clip is not None:
+            lines.append(
+                f"{stamp}  {segment.clip.about} — {segment.clip.created_by}"
+            )
+        elif segment.kind == "end":
+            lines.append(f"{stamp}  End")
+    return "\n".join(lines) + "\n"
+
+
 # ---------------------------------------------------------------------------
 # 4. Text layout
 # ---------------------------------------------------------------------------
@@ -1636,12 +1679,19 @@ def dry_run_report(
             f"    {position:<2} {segment.kind:<8} {segment.duration:>8.2f}  {segment.name}"
         )
     offsets = stitch_offsets(durations, transition)
+    rundown = chapter_summary(manifest, plan, durations).rstrip()
     lines += [
         "",
         "  Timeline",
         f"    total {total_duration(durations, transition):.2f}s "
         f"({len(plan)} segments, {len(offsets)} × {transition:g}s transitions)",
         f"    transition offsets: {', '.join(f'{o:.2f}' for o in offsets) or 'none'}",
+        "",
+        "  Chapters",
+    ]
+    for line in rundown.splitlines():
+        lines.append(f"    {line}")
+    lines += [
         "",
         f"  Commands (cwd = {build_dir})",
     ]
@@ -1813,6 +1863,10 @@ def _render_body(
         _execute(command, build_dir, log, verbose=args.verbose)
 
     log.record(f"total duration: {total_duration(actual, transition):.3f}s")
+    rundown = chapter_summary(manifest, plan, actual)
+    summary_path = output_dir / "summary.txt"
+    summary_path.write_text(rundown, encoding="utf-8")
+    log.record(f"wrote {summary_path.name}")
     reclaim_build_dir(
         build_dir,
         created=created_build_dir,
@@ -1822,6 +1876,9 @@ def _render_body(
 
     emit(f"tpm-highlights-video: reel complete ({total_duration(actual, transition):.1f}s)")
     emit(f"  build log: {log.path}")
+    emit(f"  summary: {summary_path}")
+    for line in rundown.rstrip("\n").splitlines():
+        emit(line)
     emit(str(output))
     return EXIT_OK
 

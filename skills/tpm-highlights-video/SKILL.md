@@ -142,6 +142,7 @@ directory does not need clearing and does not require `--force`.
 Tell the user:
 
 - the path to `highlights.mp4` and the total duration
+- the timestamped rundown (also written to `summary.txt` beside the reel)
 - the clip order and the attribution on each section card
 - any warning the build log recorded (a silent clip, a loudness fallback)
 - that `manifest.json` sits beside the reel and re-running rebuilds it
@@ -168,7 +169,7 @@ No interview. The manifest already carries every answer.
    ```
    `--force` is required — the assembler never silently overwrites an existing
    `highlights.mp4`. Without it you get exit `3`.
-5. Report the new path and what changed.
+5. Report the new path, the timestamped rundown, and what changed.
 
 ---
 
