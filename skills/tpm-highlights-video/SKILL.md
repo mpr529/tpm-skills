@@ -195,13 +195,13 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
 
 ## Exit Codes
 
-| Exit | Meaning | Your next move |
-|---|---|---|
-| 0 | success | report the path printed on the last line of stdout |
-| 1 | unexpected internal error | show the traceback; do not retry blindly |
-| 2 | FFmpeg toolchain unusable | relay the install block verbatim; **never** install anything |
-| 3 | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing |
-| 4 | an FFmpeg render step failed | show the failing command and the log tail from `build-log.txt` |
+On a non-zero exit, match the code the script printed:
+
+- **2** — relay the install block verbatim; **never** install anything
+- **3** — fix every listed item; re-interview if attribution is missing
+- **4** — show the failing command and the log tail from `build-log.txt`
+
+The full table lives in [`process-reference.md`](process-reference.md).
 
 ---
 
@@ -234,5 +234,3 @@ Geometry, timing, and the full brand table live in
 ## Related Skills
 
 - **tpm-visualize** — source of the Workiva brand tokens used here; use it for interactive HTML explainers instead of video
-- **tpm-status-report** — pair the reel with the written weekly update
-- **tpm-program-plan** — the milestones worth recording in the first place

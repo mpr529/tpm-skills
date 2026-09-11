@@ -459,6 +459,16 @@ class OutputPathTests(unittest.TestCase):
         )
         self.assertFalse((self.root / "highlights.mp4").exists())
 
+    def test_a_date_edit_on_the_same_slug_is_still_this_project(self):
+        # Task 2 lets the TPM fix a date between a failed render and the retry.
+        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
+        leftover = dict(manifest.to_dict())
+        leftover["date"] = "2020-01-01"
+        (self.root / "manifest.json").write_text(json.dumps(leftover), encoding="utf-8")
+        ASM.guard_existing_output(
+            self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
+        )
+
     def test_a_different_projects_manifest_is_still_protected(self):
         manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
         (self.root / "manifest.json").write_text(
@@ -707,9 +717,37 @@ class CardGraphTests(unittest.TestCase):
         root = Path(tmp.name)
         bold, regular = stub_fonts(root / "fonts")
         build = root / "build"
-        ASM.prepare_build_dir(build, fake_toolchain(font_bold=bold, font_regular=regular))
+        path, created = ASM.prepare_build_dir(
+            build, fake_toolchain(font_bold=bold, font_regular=regular)
+        )
+        self.assertEqual(path, build)
+        self.assertTrue(created)
         self.assertTrue((build / ASM.FONT_BOLD).is_file())
         self.assertTrue((build / ASM.FONT_REGULAR).is_file())
+        _, created_again = ASM.prepare_build_dir(
+            build, fake_toolchain(font_bold=bold, font_regular=regular)
+        )
+        self.assertFalse(created_again)
+
+    def test_reclaim_build_dir_leaves_a_preexisting_directory(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        build = Path(tmp.name) / "build"
+        build.mkdir()
+        (build / "user-artifact.txt").write_text("keep me", encoding="utf-8")
+        log = ASM.BuildLog(Path(tmp.name) / "log.txt")
+        ASM.reclaim_build_dir(build, created=False, keep=False, log=log)
+        self.assertTrue((build / "user-artifact.txt").is_file())
+        self.assertIn("pre-existing", "\n".join(log.lines))
+
+    def test_reclaim_build_dir_removes_a_directory_this_run_created(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        build = Path(tmp.name) / "build"
+        build.mkdir()
+        log = ASM.BuildLog(Path(tmp.name) / "log.txt")
+        ASM.reclaim_build_dir(build, created=True, keep=False, log=log)
+        self.assertFalse(build.exists())
 
 
 class ClipGraphTests(unittest.TestCase):
@@ -1267,7 +1305,9 @@ class IntegrationTests(unittest.TestCase):
         )
         self.assertEqual(code, 0, "\n".join(out))
         self.assertTrue((output_dir / "highlights.mp4").is_file())
-        self.assertFalse((output_dir / "build").exists())
+        # The leftover build/ predated this run, so reclaim leaves it. A build/
+        # this run created would have been removed.
+        self.assertTrue((output_dir / "build").is_dir())
 
     def test_existing_output_is_only_replaced_with_force(self):
         project = self.root / "guard"

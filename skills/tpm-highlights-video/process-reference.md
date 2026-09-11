@@ -162,7 +162,7 @@ re-interview once instead of discovering defects one render at a time.
 ├── manifest.json      # the contract; edit and re-run to rebuild
 ├── highlights.mp4     # the deliverable
 ├── build-log.txt      # every FFmpeg command, timings, warnings
-└── build/             # intermediates; removed unless --keep-intermediates
+└── build/             # intermediates; removed at the end unless it already existed or --keep-intermediates
 ```
 
 `build-log.txt` records the exact argument list of every FFmpeg invocation, so any
@@ -222,9 +222,11 @@ beats no reel.
 what is in the way. Re-run with `--force`, or point `--output-dir` somewhere else.
 
 Leftovers from *this* project never block anything: `build/` is scratch space, and a
-`manifest.json` for the same slug and date is one this tool wrote. So re-running after
-a failed render — which leaves both behind and no reel — just works, and rebuilding in
-place needs `--force` only once the reel exists.
+`manifest.json` for the same slug is one this tool wrote (a date edit between a failed
+render and the retry still counts as this project). Re-running after a failed render —
+which leaves both behind and no reel — just works. Rebuilding in place needs `--force`
+only once the reel exists. A `build/` directory that already existed before this run
+is left in place; only a `build/` this run created is removed at the end.
 
 **Text with punctuation.** Titles like `Q3: 100% done, Sam's take` are safe. All
 text reaches FFmpeg through files with expansion disabled, never inline in a filter
@@ -250,8 +252,6 @@ end and skips automatically when no `drawtext`-capable binary is present.
 ## Related Skills
 
 - **tpm-visualize** — source of the Workiva brand tokens this skill renders with; use it for interactive HTML explainers rather than video
-- **tpm-status-report** — the reel is a companion to a written status report, not a replacement
-- **tpm-program-plan** — program milestones worth recording in the first place
 
 ## Changelog
 

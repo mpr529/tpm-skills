@@ -643,7 +643,12 @@ def resolve_output_dir(output_dir: str | None, *, slug: str, date: str) -> Path:
 
 
 def describes_same_project(existing: Path, manifest: Manifest) -> bool:
-    """True when `existing` is a manifest for the project about to be rendered."""
+    """True when `existing` is a leftover manifest for this project.
+
+    Identity is the slug, not the date. Task 2 lets the TPM fix a date between
+    a failed render and the retry; requiring both fields would refuse that
+    retry without `--force`.
+    """
     try:
         raw = json.loads(existing.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -652,7 +657,7 @@ def describes_same_project(existing: Path, manifest: Manifest) -> bool:
         return False
     title = _clean(raw.get("title"))
     slug = _clean(raw.get("slug")) or slugify(title)
-    return slug == manifest.slug and _clean(raw.get("date")) == manifest.date
+    return slug == manifest.slug
 
 
 def guard_existing_output(
@@ -915,12 +920,18 @@ def write_textfile(build_dir: Path, name: str, content: str) -> str:
     return name
 
 
-def prepare_build_dir(build_dir: Path, tc: Toolchain) -> Path:
+def prepare_build_dir(build_dir: Path, tc: Toolchain) -> tuple[Path, bool]:
+    """Create `build/` if needed and copy fonts in under bare names.
+
+    Returns `(path, created)` so the caller can leave a pre-existing directory
+    alone at the end of the run instead of `rmtree`-ing someone else's files.
+    """
     build_dir = Path(build_dir)
+    created = not build_dir.exists()
     build_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tc.font_bold, build_dir / FONT_BOLD)
     shutil.copyfile(tc.font_regular, build_dir / FONT_REGULAR)
-    return build_dir
+    return build_dir, created
 
 
 # ---------------------------------------------------------------------------
@@ -1603,10 +1614,34 @@ def _execute(command: Command, cwd: Path, log: BuildLog, *, verbose: bool) -> No
         )
 
 
+def reclaim_build_dir(build_dir: Path, *, created: bool, keep: bool, log: "BuildLog") -> None:
+    """Remove `build/` only when this run created it and the caller did not ask to keep it."""
+    if keep:
+        log.record("kept build/ (--keep-intermediates)")
+        return
+    if created:
+        shutil.rmtree(build_dir, ignore_errors=True)
+        log.record("build/ removed (pass --keep-intermediates to keep it)")
+        return
+    log.record("left pre-existing build/ in place")
+
+
 def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: Path, *, args, emit) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     output = output_dir / "highlights.mp4"
-    build_dir = prepare_build_dir(output_dir / "build", tc)
+    # Belt-and-suspenders: run() already guards, but render() is the function
+    # that actually overwrites highlights.mp4 / manifest.json.
+    guard_existing_output(
+        output_dir,
+        force=bool(getattr(args, "force", False)),
+        manifest=manifest,
+        manifest_path=(
+            Path(args.manifest).expanduser().resolve()
+            if getattr(args, "manifest", None)
+            else None
+        ),
+    )
+    build_dir, created_build_dir = prepare_build_dir(output_dir / "build", tc)
     log = BuildLog(output_dir / "build-log.txt")
     log.record(f"ffmpeg: {tc.ffmpeg} ({tc.version})")
     log.record(f"fonts:  {tc.font_bold} / {tc.font_regular}")
@@ -1656,9 +1691,12 @@ def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: P
     )
 
     log.record(f"total duration: {total_duration(actual, transition):.3f}s")
-    if not args.keep_intermediates:
-        shutil.rmtree(build_dir, ignore_errors=True)
-        log.record("build/ removed (pass --keep-intermediates to keep it)")
+    reclaim_build_dir(
+        build_dir,
+        created=created_build_dir,
+        keep=bool(getattr(args, "keep_intermediates", False)),
+        log=log,
+    )
     log.save()
 
     emit(f"tpm-highlights-video: reel complete ({total_duration(actual, transition):.1f}s)")
