@@ -10,22 +10,22 @@ modes live in [`../process-reference.md`](../process-reference.md).
 Every reel is the same shape:
 
 ```
-[title card] → (section card → clip) × n → end slate
+title card → (section card? → clip) × n → end slate
 ```
 
-`title_card: false` drops the opening card. `lower_thirds: false` leaves each clip
-without a burned-in callout. Section cards and the end slate still render. Adjacent
-segments still dip to black. There are no wipes, no kinetic type, no emoji, and no
-music bed. The grammar is deliberately small so that twelve reels made by nine
-people look like one series.
+The title card always renders. `section_cards: false` drops the interstitial cards
+between clips. `lower_thirds: false` leaves each clip without a burned-in callout.
+The end slate always renders. Adjacent segments still dip to black. There are no
+wipes, no kinetic type, no emoji, and no music bed. The grammar is deliberately
+small so that twelve reels made by nine people look like one series.
 
 ### Timing
 
 | Segment | Duration | Content |
 |---|---|---|
-| Title card | 4.0 s | reel title (≤ 3 wrapped lines) + date |
-| Section card | 2.2 s | clip `about` (≤ 3 lines) + `Created by <name>` |
-| Clip | native | the whole clip; callout visible 0.3 s → 3.5 s |
+| Title card | 4.0 s | reel title (≤ 3 wrapped lines) + date + section pills |
+| Section card | 2.2 s | X / Y counter + clip `about` (≤ 3 lines) + `Created by <name>` |
+| Clip | native | the whole clip; callout visible 0.3 s → 3.5 s (with X / Y counter) |
 | End slate | 2.0 s | reel title + date |
 | Transition | 0.4 s | `xfade=transition=fadeblack` + `acrossfade` |
 
@@ -63,14 +63,26 @@ letterboxed in Steel rather than cropped or stretched.
 84 px Paper at `x=210`, vertically centred with `y=(h-text_h)/2-40` and
 `line_spacing=18`. Date in regular 36 px Zesty at `x=210, y=760`.
 
-**Section card.** Steel field. An 8 × 140 Zesty rule at `x=160, y=470`. The `about`
-text in bold 56 px Paper at `x=210`, `y=(h-text_h)/2-30`, `line_spacing=14`.
-`Created by <name>` in regular 32 px Zesty at `x=210, y=780`.
+**Title card pills.** Numbered section pills along the bottom of the title card at
+`y=870`, starting at `x=120`. Each pill is 38 px tall with a Steel-lighter
+background (`0x4A4A4A`) and a 1 px border (`0x666666`), rendered as filled
+`drawbox` rectangles. The number is bold 22 px Zesty (e.g. `01`), the description
+is regular 22 px Paper, both at pill-relative `y` centred vertically. Pill width
+is computed from the text: `padding_left(12) + number_width + gap(8) +
+desc_width + padding_right(12)`. Description text is capped at 25 characters
+and truncated with `…` if longer. Pills wrap to a second row if the total width
+exceeds 1680 px. Row gap is 10 px.
+
+**Section card.** Steel field. An 8 × 140 Zesty rule at `x=160, y=470`. The counter
+is bold 28 px Zesty at `x=210, y=370` in `NN / NN` format (e.g. `01 / 05`).
+The `about` text is bold 56 px Paper at `x=210`, `y=(h-text_h)/2-30`,
+`line_spacing=14`. `Created by <name>` in regular 32 px Zesty at `x=210, y=780`.
 
 **Lower-third callout.** A 1300 px wide Steel band at 86% alpha with a 6 px Zesty
-rule down its left edge, composited at `x=110`. The `about` text is bold 48 px
-Paper at band-relative `x=40, y=34` (≤ 2 lines); `Created by <name>` is regular
-32 px Zesty below it.
+rule down its left edge, composited at `x=110`. The counter is regular 20 px
+Zesty at the top-right of the band (`x=band_width-80, y=LT_PAD_TOP`) in
+`NN / NN` format. The `about` text is bold 48 px Paper at band-relative
+`x=40, y=34` (≤ 2 lines); `Created by <name>` is regular 32 px Zesty below it.
 
 The band is anchored by its **bottom** edge at `y=950` and grows upward with the
 line count, so a two-line callout can never push the attribution out of the box:
@@ -179,7 +191,8 @@ The unit tests assert that no generated graph contains a filesystem path.
 | `schema_version` | int | `1` | reserved for future per-clip trimming |
 | `title` | string | — | required, ≤ 120 characters |
 | `date` | string | — | required, `YYYY-MM-DD` |
-| `title_card` | bool | `true` | opening title slide. `false` skips it; the end slate still renders |
+| `title_card` | bool | `true` | opening title slide. Always `true`; the field is accepted but `false` is ignored |
+| `section_cards` | bool | `true` | interstitial section slides between clips. `false` skips them |
 | `lower_thirds` | bool | `true` | burned-in callout on each clip. `false` leaves the picture clean |
 | `slug` | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
 | `clips[].file` | string | — | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |

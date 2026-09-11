@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 ## Overview
 
@@ -17,9 +17,10 @@ The split matters. Conversation belongs to the agent; determinism belongs to the
 script. `manifest.json` is the contract between them, which is what makes
 "rebuild from an existing manifest" an ordinary task rather than a special case.
 
-The edit grammar (title card → section card → clip → transition) is borrowed from
-Hyperframes as a **design reference only**. Nothing here runs Node, Chromium, or a
-browser. The only tool you install is FFmpeg.
+The edit grammar (title card → section card? → clip → transition) is borrowed from
+Hyperframes as a **design reference only**. The title card always renders; section
+cards between clips are optional. Nothing here runs Node, Chromium, or a browser.
+The only tool you install is FFmpeg.
 
 ## When to Use It
 
@@ -82,9 +83,9 @@ with those commands instead.
 
 ## The Interview
 
-The agent asks for the reel title and the date once, then which chrome you want:
-a title slide, lower-third callouts, both, or neither. Section cards (who made
-the clip and what it shows) still appear between clips either way.
+The agent asks for the reel title and the date once, then which per-clip chrome
+you want: lower-third callouts on the clips, section slides between clips, both,
+or neither. The title card always renders and is not offered as a choice.
 
 Then it collects clips. You can point at a **folder** of recordings — the
 assembler lists video files in that folder (not nested subfolders) — or hand
@@ -106,6 +107,10 @@ Good answers are short and concrete:
 The `about` line is wrapped to at most three lines on the section card and two on
 the lower-third callout, so aim for eight to twelve words.
 
+After confirming clip order, the agent asks where to save the finished video
+(defaults to the clips folder or `~/Desktop`) and what to name the output file
+(defaults to `highlights.mp4`).
+
 ## Manifest Schema
 
 `manifest.json` is written into the project folder and is the input to every
@@ -118,7 +123,7 @@ defaults and are written back on save, so a rebuild reproduces the same edit.
   "title": "Q3 Platform Highlights",
   "date": "2026-09-10",
   "slug": "q3-platform-highlights",
-  "title_card": true,
+  "section_cards": true,
   "lower_thirds": true,
   "clips": [
     {
@@ -168,15 +173,15 @@ re-interview once instead of discovering defects one render at a time.
 
 ```
 ~/Desktop/Highlights-<slug>-<date>/
-├── manifest.json      # the contract; edit and re-run to rebuild
-├── highlights.mp4     # the deliverable
-├── summary.txt        # timestamped rundown (title, each clip, end)
-├── build-log.txt      # every FFmpeg command, timings, warnings
+├── highlights.mp4     # the deliverable (only output file)
+├── build-log.txt      # every FFmpeg command, timings, warnings (internal)
 └── build/             # intermediates; removed at the end unless it already existed or --keep-intermediates
 ```
 
-`build-log.txt` records the exact argument list of every FFmpeg invocation, so any
-failure is reproducible by hand from the build directory.
+The only user-facing output is the video file. `build-log.txt` records the exact
+argument list of every FFmpeg invocation for debugging; it is not reported to the
+user unless something fails. `manifest.json` and `summary.txt` are internal to
+the build directory.
 
 ## Quality Standards
 
@@ -268,5 +273,6 @@ end and skips automatically when no `drawtext`-capable binary is present.
 
 | Version | Change |
 |---|---|
+| 1.1.0 | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only |
 | 1.0.1 | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither |
 | 1.0.0 | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching |

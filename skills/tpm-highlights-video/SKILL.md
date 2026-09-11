@@ -8,7 +8,7 @@ description: >-
   "assemble a reel from clips", "sprint demo video", "rebuild the reel", or any
   request to combine several local video clips into a single branded video with
   titles and credits.
-version: 1.0.1
+version: 1.1.0
 author: TPM Skills Repository
 tags: [tpm, video, ffmpeg, highlights, demo, branding]
 ---
@@ -75,13 +75,13 @@ Ask for the reel title and the date once:
 
 > "What should the reel be called, and what date should it carry?"
 
-Then ask which chrome to burn in — **title card, lower-thirds, both, or neither**:
+Then ask which per-clip chrome to burn in — **lower-thirds, section slides, both, or neither**:
 
-> "Want a title slide, lower-third callouts on the clips, both, or neither?"
+> "Want lower-third callouts on the clips, section slides between clips, both, or neither?"
 
-Map the answer to `title_card` and `lower_thirds` in the manifest (`true`/`false`).
-Default both to `true` only if they skip the question. Section cards (who / what,
-between clips) still render either way.
+Map the answer to `lower_thirds` and `section_cards` in the manifest (`true`/`false`).
+Default both to `true` only if they skip the question. The title card always renders
+and is not offered as a choice.
 
 Then collect clips. Offer a folder **or** one file at a time:
 
@@ -113,6 +113,19 @@ Rules for the interview:
 - Keep `about` to roughly eight to twelve words; it becomes on-screen text.
 - Confirm the clip order before writing the manifest, and state that clips play whole.
 
+After confirming clips, ask where to save the finished video:
+
+> "Where should I save the finished video?"
+
+Default to the **same folder** the clips came from if they pointed at a folder;
+otherwise default to `~/Desktop`. Record this as `--output-dir` when rendering.
+
+Then ask what to name the output file:
+
+> "What should the output file be called? (default: highlights.mp4)"
+
+Default to `highlights.mp4` if they skip. Record this as `--output-name` when rendering.
+
 ### Step 3 — Write the manifest
 
 Write `manifest.json` next to the clips (or in a folder the user names). Only these
@@ -124,7 +137,7 @@ assembler and written back on save.
   "schema_version": 1,
   "title": "Q3 Platform Highlights",
   "date": "2026-09-10",
-  "title_card": true,
+  "section_cards": true,
   "lower_thirds": true,
   "clips": [
     {
@@ -157,14 +170,15 @@ those to surface at render time instead.
 ### Step 5 — Render
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.json
+python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.json [--output-dir DIR] [--output-name NAME]
 ```
 
 Add `--dry-run` first if the user wants to see the plan without rendering. Use
-`--output-dir DIR` when they name a destination; otherwise the project lands in
-`~/Desktop/Highlights-<slug>-<date>/`.
+`--output-dir DIR` when they named a destination and `--output-name NAME` when they
+chose a custom filename; otherwise the video lands at
+`~/Desktop/Highlights-<slug>-<date>/highlights.mp4`.
 
-The run prints the absolute path of `highlights.mp4` as the **last line of stdout**.
+The run prints the absolute path of the output file as the **last line of stdout**.
 Read that line; do not guess the path.
 
 If a render fails, fix the cause and re-run the same command. The leftover `build/`
@@ -174,11 +188,9 @@ directory does not need clearing and does not require `--force`.
 
 Tell the user:
 
-- the path to `highlights.mp4` and the total duration
-- the timestamped rundown (also written to `summary.txt` beside the reel)
-- the clip order and the attribution on each section card
+- the path to the output video and the total duration
+- the timestamped rundown (clip order, attribution, chapter times)
 - any warning the build log recorded (a silent clip, a loudness fallback)
-- that `manifest.json` sits beside the reel and re-running rebuilds it
 
 Offer to open the file. Do not open it without asking.
 
@@ -213,6 +225,7 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
 
   --manifest PATH        required (except with --check, --install, or --list-clips)
   --output-dir DIR       default ~/Desktop/Highlights-<slug>-<date>
+  --output-name NAME     output filename (default highlights.mp4)
   --check                report toolchain status and exit
   --install              install a drawtext-capable FFmpeg (ffmpeg-full on macOS)
   --list-clips DIR       print video files in DIR (non-recursive) and exit
@@ -244,11 +257,20 @@ The full table lives in [`process-reference.md`](process-reference.md).
 
 ## What the Reel Looks Like
 
-Title card (optional) → for each clip (section card → clip, with a burned-in
+Title card (always) → for each clip (section card? → clip, with a burned-in
 callout if lower-thirds are on) → end slate, with a 0.4 s dip-to-black between
 every adjacent pair. Output is 1920×1080, 30 fps, `yuv420p`, H.264, AAC stereo
 at 48 kHz. Colours are Steel `#333333`, Zesty Neue `#66CC66`, and Paper `#FFFFFF`
 only.
+
+The title card shows the reel title, date, and **numbered section pills** at
+the bottom — one pill per clip with its index and short description (e.g.
+`01 Link Overlays`). The end slate shows the title, date, and presenter name pills.
+
+Section cards and lower-thirds both carry an **X / Y counter** (e.g. `01 / 05`)
+so the viewer knows how far along the reel they are. Section cards are optional
+(`section_cards: false` in the manifest); lower-thirds are independently optional
+(`lower_thirds: false`).
 
 Total duration is `sum(segment durations) − 0.4 × (segment count − 1)`.
 
@@ -260,6 +282,7 @@ Geometry, timing, and the full brand table live in
 ## Quality Rules
 
 - Never render a clip whose creator or `about` line is missing or invented.
+- The title card always renders. Do not offer to turn it off.
 - Never run `--install` until the user says yes. On macOS install `ffmpeg-full`,
   never the slim `ffmpeg` formula — `--install` already does that.
 - Never suggest `brew install ffmpeg` on macOS.

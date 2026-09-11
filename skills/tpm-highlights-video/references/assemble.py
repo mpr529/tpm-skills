@@ -2,7 +2,7 @@
 """Assemble a Workiva-branded highlights reel from a manifest of local clips.
 
 Standard library only. The agent writes `manifest.json`; this script validates it,
-probes the clips, and drives FFmpeg to produce `highlights.mp4`.
+probes the clips, and drives FFmpeg to produce the output video.
 
     python3 assemble.py --manifest PATH [--dry-run|--validate-only|--check|--install|--list-clips DIR]
 
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 GENERATED_BY = f"tpm-highlights-video {VERSION}"
 SCHEMA_VERSION = 1
 
@@ -51,6 +51,8 @@ MAX_TITLE_CHARS = 120
 MAX_CREATED_BY_CHARS = 80
 MAX_ABOUT_CHARS = 240
 MAX_SLUG_CHARS = 64
+
+DEFAULT_OUTPUT_NAME = "highlights.mp4"
 
 # `ffmpeg-full` is keg-only, so it never reaches PATH; homebrew-core's `ffmpeg`
 # does but is built without libfreetype. Look in the keg first, then select by
@@ -428,6 +430,7 @@ class Manifest:
     audio: AudioSettings = field(default_factory=AudioSettings)
     title_card: bool = True
     lower_thirds: bool = True
+    section_cards: bool = True
     # Probe results captured during validation, so the render need not re-probe.
     # Empty when the manifest was validated without a probe. Not serialized.
     clip_infos: list[ClipInfo] = field(default_factory=list)
@@ -441,6 +444,7 @@ class Manifest:
             "generated_by": GENERATED_BY,
             "title_card": self.title_card,
             "lower_thirds": self.lower_thirds,
+            "section_cards": self.section_cards,
             "clips": [clip.to_dict() for clip in self.clips],
             "timing": self.timing.to_dict(),
             "audio": self.audio.to_dict(),
@@ -640,17 +644,23 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
 
     timing = _parse_timing(raw.get("timing"), errors)
     audio = _parse_audio(raw.get("audio"), errors)
-    title_card = _as_bool(raw.get("title_card"), default=True, field="title_card", errors=errors)
+    # title_card is always True — the field is accepted for backward compat
+    # but the value is ignored.
+    _as_bool(raw.get("title_card"), default=True, field="title_card", errors=errors)
+    title_card = True
     lower_thirds = _as_bool(
         raw.get("lower_thirds"), default=True, field="lower_thirds", errors=errors
+    )
+    section_cards = _as_bool(
+        raw.get("section_cards"), default=True, field="section_cards", errors=errors
     )
     clips, infos = _validate_clips(raw.get("clips"), errors, base_dir=base_dir, probe=probe)
 
     # A transition has to fade across every segment, clips included, so this can
     # only be checked once the clips have been probed.
-    segment_seconds = [timing.section_seconds, timing.end_slate_seconds]
-    if title_card:
-        segment_seconds.append(timing.title_seconds)
+    segment_seconds = [timing.end_slate_seconds, timing.title_seconds]
+    if section_cards:
+        segment_seconds.append(timing.section_seconds)
     segment_seconds += [info.duration for info in infos]
     shortest = min(segment_seconds)
     if timing.transition_seconds >= shortest:
@@ -680,23 +690,16 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
         audio=audio,
         title_card=title_card,
         lower_thirds=lower_thirds,
+        section_cards=section_cards,
         clip_infos=infos,
     )
     return manifest, errors
 
 
-def resolve_output_dir(output_dir: str | None, *, slug: str, date: str) -> Path:
-    # Absolute, because the final reel is written by an FFmpeg process running
-    # with cwd=build/.
+def resolve_output_dir(output_dir: str | None) -> Path:
     if output_dir:
         return Path(_absolute(output_dir))
-    desktop = Path(_absolute(Path.home() / "Desktop"))
-    target = Path(_absolute(desktop / f"Highlights-{slug}-{date}"))
-    try:
-        target.relative_to(desktop)
-    except ValueError:
-        target = Path(_absolute(desktop / f"Highlights-highlights-{date}"))
-    return target
+    return Path(_absolute(Path.home() / "Desktop"))
 
 
 def describes_same_project(existing: Path, manifest: Manifest) -> bool:
@@ -721,38 +724,19 @@ def guard_existing_output(
     output_dir: Path,
     *,
     force: bool,
+    output_name: str = DEFAULT_OUTPUT_NAME,
     manifest: Manifest | None = None,
     manifest_path: Path | None = None,
 ) -> None:
-    """Refuse to clobber another project's work without `--force`.
-
-    Only a finished reel and a *foreign* manifest count. `build/` and a manifest
-    for this same project are leftovers from a previous run of this project —
-    a failed render leaves both behind, and guarding them would mean the obvious
-    next move, re-running the same command, is refused until the user passes a
-    `--force` that SKILL.md reserves for replacing a finished reel.
-    """
+    """Refuse to clobber an existing output file without `--force`."""
     if force:
         return
 
-    conflicts: list[str] = []
-    if (output_dir / "highlights.mp4").exists():
-        conflicts.append("highlights.mp4 would be overwritten")
-
-    existing_manifest = output_dir / "manifest.json"
-    if existing_manifest.exists():
-        is_the_input = manifest_path is not None and _same_file(existing_manifest, manifest_path)
-        is_ours = manifest is not None and describes_same_project(existing_manifest, manifest)
-        if not (is_the_input or is_ours):
-            conflicts.append("manifest.json would be rewritten")
-
-    if not conflicts:
-        return
-    listed = "\n".join(f"    - {conflict}" for conflict in conflicts)
-    raise ManifestError(
-        f"tpm-highlights-video: {output_dir} already holds a project.\n\n{listed}\n\n"
-        "  Re-run with --force to replace it, or pass a different --output-dir."
-    )
+    if (output_dir / output_name).exists():
+        raise ManifestError(
+            f"tpm-highlights-video: {output_dir / output_name} already exists.\n\n"
+            "  Re-run with --force to replace it, or pass a different --output-dir."
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -832,16 +816,17 @@ def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segmen
     if manifest.title_card:
         segments.append(Segment(kind="title", name="", duration=timing.title_seconds))
     for index, (clip, info) in enumerate(zip(manifest.clips, infos)):
-        segments.append(
-            Segment(
-                kind="section",
-                name="",
-                duration=timing.section_seconds,
-                clip_index=index,
-                clip=clip,
-                info=info,
+        if manifest.section_cards:
+            segments.append(
+                Segment(
+                    kind="section",
+                    name="",
+                    duration=timing.section_seconds,
+                    clip_index=index,
+                    clip=clip,
+                    info=info,
+                )
             )
-        )
         segments.append(
             Segment(
                 kind="clip",
@@ -968,6 +953,24 @@ LT_LINE_SPACING = 8
 LT_GAP = 10
 LT_BYLINE_HEIGHT = 38
 
+# Title-card pills — numbered section summaries at the bottom of the title card.
+PILL_FONT_SIZE = 22
+PILL_HEIGHT = 38
+PILL_PAD_X = 14
+PILL_NUM_DESC_GAP = 8
+PILL_GAP = 12
+PILL_Y = 870
+PILL_START_X = 120
+PILL_MAX_X = 1800
+PILL_BG_COLOR = "0x3D3D3D"
+PILL_BORDER_COLOR = "0x555555"
+PILL_BORDER_T = 2
+PILL_MAX_DESC_CHARS = 25
+
+# Section card / lower-third progress counter.
+COUNTER_FONT_SIZE = 28
+LT_COUNTER_FONT_SIZE = 20
+
 
 def _secs(value: float) -> str:
     return f"{float(value):.3f}"
@@ -1038,6 +1041,57 @@ def prepare_build_dir(build_dir: Path, tc: Toolchain) -> tuple[Path, bool]:
 
 
 # ---------------------------------------------------------------------------
+# 4b. Pill layout
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PillSpec:
+    x: int
+    width: int
+    num_file: str
+    desc_file: str
+
+
+def pill_desc(about: str) -> str:
+    """Truncate the about text for a title-card pill on a word boundary."""
+    about = (about or "").strip()
+    if len(about) <= PILL_MAX_DESC_CHARS:
+        return about
+    truncated = about[:PILL_MAX_DESC_CHARS]
+    last_space = truncated.rfind(" ")
+    if last_space > 0:
+        truncated = truncated[:last_space]
+    return truncated.rstrip() + "…"
+
+
+def _pill_text_width(text: str, font_size: int) -> int:
+    return int(len(text) * AVG_ADVANCE_RATIO * font_size)
+
+
+def layout_pills(clips: list[Clip], font_size: int = PILL_FONT_SIZE) -> list[PillSpec]:
+    """Compute pill positions across the title card. Stops when pills exceed PILL_MAX_X."""
+    pills: list[PillSpec] = []
+    x = PILL_START_X
+    for index, clip in enumerate(clips):
+        num = f"{index + 1:02d}"
+        desc = pill_desc(clip.about)
+        num_w = _pill_text_width(num, font_size)
+        desc_w = _pill_text_width(desc, font_size)
+        width = PILL_PAD_X + num_w + PILL_NUM_DESC_GAP + desc_w + PILL_PAD_X
+        if x + width > PILL_MAX_X and pills:
+            break
+        pills.append(PillSpec(
+            x=x,
+            width=width,
+            num_file=f"t_pill_{index + 1:02d}_num.txt",
+            desc_file=f"t_pill_{index + 1:02d}_desc.txt",
+        ))
+        x += width + PILL_GAP
+    return pills
+
+
+# ---------------------------------------------------------------------------
 # 5. Filter graph builders
 # ---------------------------------------------------------------------------
 
@@ -1080,59 +1134,114 @@ def _card_base(seconds: float) -> str:
     return f"color=c={STEEL}:s={CANVAS_W}x{CANVAS_H}:d={_secs(seconds)}:r={FPS},format=rgb24"
 
 
-def title_card_graph(title_file: str, date_file: str, seconds: float) -> str:
-    video = ",".join(
-        [
-            _card_base(seconds),
-            f"drawbox=x=160:y=380:w=8:h=320:color={ZESTY}:t=fill",
+def title_card_graph(
+    title_file: str,
+    date_file: str,
+    seconds: float,
+    *,
+    pills: list[PillSpec] | None = None,
+) -> str:
+    parts = [
+        _card_base(seconds),
+        f"drawbox=x=160:y=380:w=8:h=320:color={ZESTY}:t=fill",
+        _drawtext(
+            font=FONT_BOLD,
+            textfile=title_file,
+            size=TITLE_FONT_SIZE,
+            color=PAPER,
+            x="210",
+            y="(h-text_h)/2-40",
+            line_spacing=18,
+        ),
+        _drawtext(
+            font=FONT_REGULAR,
+            textfile=date_file,
+            size=DATE_FONT_SIZE,
+            color=ZESTY,
+            x="210",
+            y="760",
+        ),
+    ]
+    for pill in (pills or []):
+        parts.append(
+            f"drawbox=x={pill.x}:y={PILL_Y}:w={pill.width}:h={PILL_HEIGHT}"
+            f":color={PILL_BG_COLOR}:t=fill"
+        )
+        parts.append(
+            f"drawbox=x={pill.x}:y={PILL_Y}:w={pill.width}:h={PILL_HEIGHT}"
+            f":color={PILL_BORDER_COLOR}:t={PILL_BORDER_T}"
+        )
+        num_x = pill.x + PILL_PAD_X
+        num_w = _pill_text_width("01", PILL_FONT_SIZE)
+        desc_x = num_x + num_w + PILL_NUM_DESC_GAP
+        parts.append(
             _drawtext(
                 font=FONT_BOLD,
-                textfile=title_file,
-                size=TITLE_FONT_SIZE,
-                color=PAPER,
-                x="210",
-                y="(h-text_h)/2-40",
-                line_spacing=18,
-            ),
+                textfile=pill.num_file,
+                size=PILL_FONT_SIZE,
+                color=ZESTY,
+                x=str(num_x),
+                y=str(PILL_Y + 8),
+            )
+        )
+        parts.append(
             _drawtext(
                 font=FONT_REGULAR,
-                textfile=date_file,
-                size=DATE_FONT_SIZE,
-                color=ZESTY,
-                x="210",
-                y="760",
-            ),
-            "format=yuv420p[v]",
-        ]
-    )
+                textfile=pill.desc_file,
+                size=PILL_FONT_SIZE,
+                color=PAPER,
+                x=str(desc_x),
+                y=str(PILL_Y + 8),
+            )
+        )
+    parts.append("format=yuv420p[v]")
+    video = ",".join(parts)
     return f"{video};{_silent_audio(seconds)}"
 
 
-def section_card_graph(about_file: str, by_file: str, seconds: float) -> str:
-    video = ",".join(
-        [
-            _card_base(seconds),
-            f"drawbox=x=160:y=470:w=8:h=140:color={ZESTY}:t=fill",
+def section_card_graph(
+    about_file: str,
+    by_file: str,
+    seconds: float,
+    *,
+    counter_file: str | None = None,
+) -> str:
+    parts = [
+        _card_base(seconds),
+        f"drawbox=x=160:y=470:w=8:h=140:color={ZESTY}:t=fill",
+    ]
+    if counter_file:
+        parts.append(
             _drawtext(
                 font=FONT_BOLD,
-                textfile=about_file,
-                size=SECTION_FONT_SIZE,
-                color=PAPER,
-                x="210",
-                y="(h-text_h)/2-30",
-                line_spacing=14,
-            ),
-            _drawtext(
-                font=FONT_REGULAR,
-                textfile=by_file,
-                size=BYLINE_FONT_SIZE,
+                textfile=counter_file,
+                size=COUNTER_FONT_SIZE,
                 color=ZESTY,
                 x="210",
-                y="780",
-            ),
-            "format=yuv420p[v]",
-        ]
-    )
+                y="370",
+            )
+        )
+    parts.extend([
+        _drawtext(
+            font=FONT_BOLD,
+            textfile=about_file,
+            size=SECTION_FONT_SIZE,
+            color=PAPER,
+            x="210",
+            y="(h-text_h)/2-30",
+            line_spacing=14,
+        ),
+        _drawtext(
+            font=FONT_REGULAR,
+            textfile=by_file,
+            size=BYLINE_FONT_SIZE,
+            color=ZESTY,
+            x="210",
+            y="780",
+        ),
+        "format=yuv420p[v]",
+    ])
+    video = ",".join(parts)
     return f"{video};{_silent_audio(seconds)}"
 
 
@@ -1179,41 +1288,60 @@ def lower_third_height(about_lines: int) -> int:
     )
 
 
-def lower_third_graph(about_file: str, by_file: str, timing: Timing, *, about_lines: int = 1) -> str:
+def lower_third_graph(
+    about_file: str,
+    by_file: str,
+    timing: Timing,
+    *,
+    about_lines: int = 1,
+    counter_file: str | None = None,
+) -> str:
     """The translucent callout band, produced as an RGBA overlay labelled `[lt]`."""
     fade_out_start = timing.lower_third_out - timing.lower_third_fade
     height = lower_third_height(about_lines)
     byline_y = LT_PAD_TOP + lower_third_about_height(about_lines) + LT_GAP
-    return ",".join(
-        [
-            f"color=c={STEEL}:s={LOWER_THIRD_W}x{height}"
-            f":d={_secs(timing.lower_third_out)}:r={FPS}",
-            "format=rgba",
-            f"colorchannelmixer=aa={LOWER_THIRD_ALPHA}",
-            f"drawbox=x=0:y=0:w=6:h={height}:color={ZESTY}:t=fill",
-            _drawtext(
-                font=FONT_BOLD,
-                textfile=about_file,
-                size=LT_ABOUT_FONT_SIZE,
-                color=PAPER,
-                x="40",
-                y=str(LT_PAD_TOP),
-                line_spacing=LT_LINE_SPACING,
-            ),
+    parts = [
+        f"color=c={STEEL}:s={LOWER_THIRD_W}x{height}"
+        f":d={_secs(timing.lower_third_out)}:r={FPS}",
+        "format=rgba",
+        f"colorchannelmixer=aa={LOWER_THIRD_ALPHA}",
+        f"drawbox=x=0:y=0:w=6:h={height}:color={ZESTY}:t=fill",
+        _drawtext(
+            font=FONT_BOLD,
+            textfile=about_file,
+            size=LT_ABOUT_FONT_SIZE,
+            color=PAPER,
+            x="40",
+            y=str(LT_PAD_TOP),
+            line_spacing=LT_LINE_SPACING,
+        ),
+        _drawtext(
+            font=FONT_REGULAR,
+            textfile=by_file,
+            size=BYLINE_FONT_SIZE,
+            color=ZESTY,
+            x="40",
+            y=str(byline_y),
+        ),
+    ]
+    if counter_file:
+        parts.append(
             _drawtext(
                 font=FONT_REGULAR,
-                textfile=by_file,
-                size=BYLINE_FONT_SIZE,
+                textfile=counter_file,
+                size=LT_COUNTER_FONT_SIZE,
                 color=ZESTY,
-                x="40",
-                y=str(byline_y),
-            ),
-            f"fade=t=in:st={_secs(timing.lower_third_in)}"
-            f":d={_secs(timing.lower_third_fade)}:alpha=1",
-            f"fade=t=out:st={_secs(fade_out_start)}"
-            f":d={_secs(timing.lower_third_fade)}:alpha=1[lt]",
-        ]
-    )
+                x=str(LOWER_THIRD_W - 100),
+                y=str(LT_PAD_TOP),
+            )
+        )
+    parts.extend([
+        f"fade=t=in:st={_secs(timing.lower_third_in)}"
+        f":d={_secs(timing.lower_third_fade)}:alpha=1",
+        f"fade=t=out:st={_secs(fade_out_start)}"
+        f":d={_secs(timing.lower_third_fade)}:alpha=1[lt]",
+    ])
+    return ",".join(parts)
 
 
 def loudnorm_targets(audio: AudioSettings) -> str:
@@ -1263,6 +1391,7 @@ def clip_graph(
     loudnorm=None,
     about_lines: int = 1,
     lower_thirds: bool = True,
+    counter_file: str | None = None,
 ) -> str:
     """Normalize one clip to the canonical intermediate, optionally with a callout."""
     audio_chain = _clip_audio_chain(info, audio, loudnorm)
@@ -1282,7 +1411,9 @@ def clip_graph(
         return ";".join([",".join(video), audio_chain])
 
     video.append("format=rgb24[base]")
-    band = lower_third_graph(about_file, by_file, timing, about_lines=about_lines)
+    band = lower_third_graph(
+        about_file, by_file, timing, about_lines=about_lines, counter_file=counter_file,
+    )
     band_y = LOWER_THIRD_BOTTOM - lower_third_height(about_lines)
     composite = ",".join(
         [
@@ -1411,7 +1542,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--manifest",
         help="path to manifest.json (required unless --check, --install, or --list-clips)",
     )
-    parser.add_argument("--output-dir", help="project folder (default ~/Desktop/Highlights-…)")
+    parser.add_argument("--output-dir", help="output folder (default ~/Desktop)")
+    parser.add_argument(
+        "--output-name",
+        default=DEFAULT_OUTPUT_NAME,
+        help=f"filename for the output (default {DEFAULT_OUTPUT_NAME})",
+    )
     parser.add_argument("--check", action="store_true", help="report toolchain status and exit")
     parser.add_argument(
         "--install",
@@ -1430,7 +1566,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="print every FFmpeg command, render nothing"
     )
     parser.add_argument(
-        "--force", action="store_true", help="overwrite an existing highlights.mp4"
+        "--force", action="store_true", help="overwrite an existing output file"
     )
     parser.add_argument(
         "--keep-intermediates", action="store_true", help="keep the build/ directory"
@@ -1601,6 +1737,7 @@ def main(argv=None, *, env=None, out=None) -> int:
 def run(args, *, env, emit) -> int:
     manifest_path = Path(args.manifest).expanduser().resolve()
     raw = load_manifest(manifest_path)
+    output_name = getattr(args, "output_name", DEFAULT_OUTPUT_NAME)
 
     if args.validate_only:
         # Probe when a usable FFmpeg is around, so the clip-duration and
@@ -1634,18 +1771,16 @@ def run(args, *, env, emit) -> int:
 
     plan = build_segment_plan(manifest, manifest.clip_infos)
 
-    output_dir = resolve_output_dir(args.output_dir, slug=manifest.slug, date=manifest.date)
-    output = output_dir / "highlights.mp4"
-    guard_existing_output(
-        output_dir, force=args.force, manifest=manifest, manifest_path=manifest_path
-    )
+    output_dir = resolve_output_dir(args.output_dir)
+    output = output_dir / output_name
+    guard_existing_output(output_dir, force=args.force, output_name=output_name)
     build_dir = output_dir / "build"
 
     if args.dry_run:
         emit(dry_run_report(tc, manifest, plan, build_dir, output))
         return EXIT_OK
 
-    return render(tc, manifest, plan, output_dir, args=args, emit=emit)
+    return render(tc, manifest, plan, output_dir, args=args, emit=emit, output_name=output_name)
 
 
 # ---------------------------------------------------------------------------
@@ -1677,6 +1812,7 @@ def _byline(name: str) -> str:
 
 def segment_texts(manifest: Manifest, plan: list[Segment]) -> dict[str, str]:
     """Every string that reaches `drawtext`, keyed by its build-directory filename."""
+    total_clips = len(manifest.clips)
     texts: dict[str, str] = {
         "t_title.txt": wrap_text(
             manifest.title,
@@ -1693,10 +1829,22 @@ def segment_texts(manifest: Manifest, plan: list[Segment]) -> dict[str, str]:
         ),
         "t_end_date.txt": manifest.date,
     }
+    # Pill text files for the title card.
+    pills = layout_pills(manifest.clips)
+    for index, clip in enumerate(manifest.clips):
+        num = f"{index + 1:02d}"
+        pill_key_num = f"t_pill_{index + 1:02d}_num.txt"
+        pill_key_desc = f"t_pill_{index + 1:02d}_desc.txt"
+        if any(p.num_file == pill_key_num for p in pills):
+            texts[pill_key_num] = num
+            texts[pill_key_desc] = pill_desc(clip.about)
+    # Counter and section/clip text files.
     for segment in plan:
         if segment.clip is None or segment.clip_index is None:
             continue
         index = segment.clip_index + 1
+        counter_text = f"{index:02d} / {total_clips:02d}"
+        texts[f"t_counter_{index:02d}.txt"] = counter_text
         if segment.kind == "section":
             texts[f"t_sec_{index:02d}_about.txt"] = wrap_text(
                 segment.clip.about,
@@ -1722,13 +1870,18 @@ def lower_third_text(about: str) -> str:
 
 def segment_graph(segment: Segment, manifest: Manifest, loudnorm=None) -> str:
     index = (segment.clip_index or 0) + 1
+    counter_file = f"t_counter_{index:02d}.txt"
     if segment.kind == "title":
-        return title_card_graph("t_title.txt", "t_date.txt", segment.duration)
+        pills = layout_pills(manifest.clips)
+        return title_card_graph("t_title.txt", "t_date.txt", segment.duration, pills=pills)
     if segment.kind == "end":
         return end_slate_graph("t_end_title.txt", "t_end_date.txt", segment.duration)
     if segment.kind == "section":
         return section_card_graph(
-            f"t_sec_{index:02d}_about.txt", f"t_sec_{index:02d}_by.txt", segment.duration
+            f"t_sec_{index:02d}_about.txt",
+            f"t_sec_{index:02d}_by.txt",
+            segment.duration,
+            counter_file=counter_file,
         )
     about = segment.clip.about if segment.clip else ""
     return clip_graph(
@@ -1740,6 +1893,7 @@ def segment_graph(segment: Segment, manifest: Manifest, loudnorm=None) -> str:
         loudnorm=loudnorm,
         about_lines=len(lower_third_text(about).split("\n")),
         lower_thirds=manifest.lower_thirds,
+        counter_file=counter_file if manifest.lower_thirds else None,
     )
 
 
@@ -1941,20 +2095,22 @@ def reclaim_build_dir(build_dir: Path, *, created: bool, keep: bool, log: "Build
     log.record("left pre-existing build/ in place")
 
 
-def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: Path, *, args, emit) -> int:
+def render(
+    tc: Toolchain,
+    manifest: Manifest,
+    plan: list[Segment],
+    output_dir: Path,
+    *,
+    args,
+    emit,
+    output_name: str = DEFAULT_OUTPUT_NAME,
+) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
-    output = output_dir / "highlights.mp4"
-    # Belt-and-suspenders: run() already guards, but render() is the function
-    # that actually overwrites highlights.mp4 / manifest.json.
+    output = output_dir / output_name
     guard_existing_output(
         output_dir,
         force=bool(getattr(args, "force", False)),
-        manifest=manifest,
-        manifest_path=(
-            Path(args.manifest).expanduser().resolve()
-            if getattr(args, "manifest", None)
-            else None
-        ),
+        output_name=output_name,
     )
     build_dir, created_build_dir = prepare_build_dir(output_dir / "build", tc)
     log = BuildLog(output_dir / "build-log.txt")
@@ -1992,9 +2148,6 @@ def _render_body(
     log.record(f"fonts:  {tc.font_bold} / {tc.font_regular}")
     log.record("")
 
-    (output_dir / "manifest.json").write_text(
-        json.dumps(manifest.to_dict(), indent=2) + "\n", encoding="utf-8"
-    )
     for name, content in segment_texts(manifest, plan).items():
         write_textfile(build_dir, name, content)
 
@@ -2035,9 +2188,6 @@ def _render_body(
 
     log.record(f"total duration: {total_duration(actual, transition):.3f}s")
     rundown = chapter_summary(manifest, plan, actual)
-    summary_path = output_dir / "summary.txt"
-    summary_path.write_text(rundown, encoding="utf-8")
-    log.record(f"wrote {summary_path.name}")
     reclaim_build_dir(
         build_dir,
         created=created_build_dir,
@@ -2046,8 +2196,6 @@ def _render_body(
     )
 
     emit(f"tpm-highlights-video: reel complete ({total_duration(actual, transition):.1f}s)")
-    emit(f"  build log: {log.path}")
-    emit(f"  summary: {summary_path}")
     for line in rundown.rstrip("\n").splitlines():
         emit(line)
     emit(str(output))

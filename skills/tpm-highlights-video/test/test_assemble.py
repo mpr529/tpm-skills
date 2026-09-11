@@ -462,10 +462,6 @@ class ManifestValidationTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertNotIn("..", manifest.slug)
         self.assertNotIn("/", manifest.slug)
-        target = ASM.resolve_output_dir(None, slug=manifest.slug, date=manifest.date)
-        desktop = Path(os.path.abspath(os.path.expanduser("~/Desktop")))
-        self.assertEqual(target.parent, desktop)
-        self.assertTrue(target.name.startswith("Highlights-"))
 
     def test_nan_and_infinity_timing_values_are_rejected(self):
         raw = good_manifest([self.clip])
@@ -498,31 +494,27 @@ class OutputPathTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
 
-    def test_default_output_dir_is_desktop_highlights_slug_date(self):
-        target = ASM.resolve_output_dir(None, slug="q3-platform-highlights", date="2026-09-10")
-        self.assertEqual(target.parent, Path.home() / "Desktop")
-        self.assertEqual(target.name, "Highlights-q3-platform-highlights-2026-09-10")
+    def test_default_output_dir_is_desktop(self):
+        target = ASM.resolve_output_dir(None)
+        self.assertEqual(target, Path(os.path.abspath(os.path.expanduser("~/Desktop"))))
 
     def test_explicit_output_dir_is_used_verbatim(self):
-        target = ASM.resolve_output_dir(str(self.root), slug="s", date="2026-09-10")
+        target = ASM.resolve_output_dir(str(self.root))
         self.assertEqual(target, self.root)
 
     def test_relative_output_dir_is_made_absolute(self):
-        # FFmpeg runs with cwd=build/, so a relative output path would be
-        # re-interpreted against the build directory and the stitch would fail
-        # after every segment had already been encoded.
-        target = ASM.resolve_output_dir("reel-out", slug="s", date="2026-09-10")
+        target = ASM.resolve_output_dir("reel-out")
         self.assertTrue(target.is_absolute())
         self.assertEqual(target, Path(os.path.abspath("reel-out")))
 
     def test_dot_relative_output_dir_is_normalized(self):
-        target = ASM.resolve_output_dir("./nested/../reel-out", slug="s", date="2026-09-10")
+        target = ASM.resolve_output_dir("./nested/../reel-out")
         self.assertTrue(target.is_absolute())
         self.assertEqual(target.name, "reel-out")
         self.assertNotIn("..", target.parts)
 
     def test_default_output_dir_is_absolute(self):
-        target = ASM.resolve_output_dir(None, slug="s", date="2026-09-10")
+        target = ASM.resolve_output_dir(None)
         self.assertTrue(target.is_absolute())
 
     def test_existing_reel_is_refused_without_force(self):
@@ -534,70 +526,16 @@ class OutputPathTests(unittest.TestCase):
         self.assertIn("highlights.mp4", str(ctx.exception))
         ASM.guard_existing_output(self.root, force=True)
 
+    def test_custom_output_name_is_guarded(self):
+        (self.root / "my-reel.mp4").write_bytes(b"old")
+        with self.assertRaises(ASM.ManifestError):
+            ASM.guard_existing_output(self.root, force=False, output_name="my-reel.mp4")
+        ASM.guard_existing_output(self.root, force=True, output_name="my-reel.mp4")
+
     def test_leftover_build_dir_does_not_block_a_retry(self):
-        # A failed render leaves build/ behind. Re-running the same command is the
-        # obvious next move and must not require --force, which SKILL.md reserves
-        # for replacing a finished reel.
         (self.root / "build").mkdir()
         (self.root / "build" / "seg-000.mp4").write_bytes(b"partial")
         ASM.guard_existing_output(self.root, force=False)
-
-    def test_retry_after_a_failed_render_is_allowed(self):
-        # The full leftover state: build/ plus the manifest render() wrote into the
-        # output folder before encoding, but no reel. The user's --manifest lives
-        # elsewhere, so the leftover is recognised by project, not by path.
-        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
-        (self.root / "build").mkdir()
-        (self.root / "manifest.json").write_text(
-            json.dumps(manifest.to_dict()), encoding="utf-8"
-        )
-        ASM.guard_existing_output(
-            self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
-        )
-        self.assertFalse((self.root / "highlights.mp4").exists())
-
-    def test_a_date_edit_on_the_same_slug_is_still_this_project(self):
-        # Task 2 lets the TPM fix a date between a failed render and the retry.
-        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
-        leftover = dict(manifest.to_dict())
-        leftover["date"] = "2020-01-01"
-        (self.root / "manifest.json").write_text(json.dumps(leftover), encoding="utf-8")
-        ASM.guard_existing_output(
-            self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
-        )
-
-    def test_a_different_projects_manifest_is_still_protected(self):
-        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
-        (self.root / "manifest.json").write_text(
-            json.dumps({"title": "Someone Else's Reel", "date": "2020-01-01"}),
-            encoding="utf-8",
-        )
-        with self.assertRaises(ASM.ManifestError) as ctx:
-            ASM.guard_existing_output(
-                self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
-            )
-        self.assertIn("manifest.json would be rewritten", str(ctx.exception))
-
-    def test_an_unreadable_manifest_is_treated_as_foreign(self):
-        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
-        (self.root / "manifest.json").write_text("not json at all", encoding="utf-8")
-        with self.assertRaises(ASM.ManifestError):
-            ASM.guard_existing_output(
-                self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
-            )
-
-    def test_foreign_manifest_in_the_output_dir_is_refused_without_force(self):
-        (self.root / "manifest.json").write_text("{}", encoding="utf-8")
-        elsewhere = self.root / "mine.json"
-        elsewhere.write_text("{}", encoding="utf-8")
-        with self.assertRaises(ASM.ManifestError) as ctx:
-            ASM.guard_existing_output(self.root, force=False, manifest_path=elsewhere)
-        self.assertIn("manifest.json would be rewritten", str(ctx.exception))
-
-    def test_rebuilding_in_place_is_not_blocked_by_its_own_manifest(self):
-        own = self.root / "manifest.json"
-        own.write_text("{}", encoding="utf-8")
-        ASM.guard_existing_output(self.root, force=False, manifest_path=own)
 
     def test_empty_output_dir_passes_the_guard(self):
         ASM.guard_existing_output(self.root, force=False)
@@ -693,17 +631,29 @@ class ProbeAndPlanTests(unittest.TestCase):
             ASM.total_duration([s.duration for s in plan], 0.4), 31.4 - 2.0, places=6
         )
 
-    def test_title_card_off_omits_the_opening_segment(self):
+    def test_title_card_is_always_on_even_when_manifest_says_false(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         clip = Path(tmp.name) / "a.mp4"
         clip.write_bytes(b"fake")
         manifest, errors = ASM.validate_manifest(good_manifest([clip], title_card=False))
         self.assertEqual(errors, [])
-        self.assertFalse(manifest.title_card)
+        self.assertTrue(manifest.title_card)
         infos = [ASM.ClipInfo(duration=12.0, has_audio=True, width=1920, height=1080)]
         plan = ASM.build_segment_plan(manifest, infos)
-        self.assertEqual([s.kind for s in plan], ["section", "clip", "end"])
+        self.assertEqual([s.kind for s in plan][0], "title")
+
+    def test_section_cards_off_omits_section_segments(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        clip = Path(tmp.name) / "a.mp4"
+        clip.write_bytes(b"fake")
+        manifest, errors = ASM.validate_manifest(good_manifest([clip], section_cards=False))
+        self.assertEqual(errors, [])
+        self.assertFalse(manifest.section_cards)
+        infos = [ASM.ClipInfo(duration=12.0, has_audio=True, width=1920, height=1080)]
+        plan = ASM.build_segment_plan(manifest, infos)
+        self.assertEqual([s.kind for s in plan], ["title", "clip", "end"])
 
 
 class WrapTextTests(unittest.TestCase):
@@ -1451,20 +1401,19 @@ class IntegrationTests(unittest.TestCase):
         output = project / "highlights.mp4"
         self.assertTrue(output.is_file())
         self.assertEqual(out[-1], str(output))
-        summary = project / "summary.txt"
-        self.assertTrue(summary.is_file())
-        rundown = summary.read_text(encoding="utf-8")
-        self.assertIn("Title", rundown)
-        self.assertIn("Dana Reyes", rundown)
-        self.assertIn("End", rundown)
-        self.assertIn(rundown.strip().splitlines()[0], "\n".join(out))
+        # summary.txt and manifest.json are no longer written to the output dir
+        self.assertFalse((project / "summary.txt").exists())
+        self.assertFalse((project / "manifest.json").exists())
         self.assertTrue((project / "build-log.txt").is_file())
-        self.assertTrue((project / "manifest.json").is_file())
         self.assertTrue((project / "build" / "seg_00.mp4").is_file())
 
         log = (project / "build-log.txt").read_text(encoding="utf-8")
         self.assertIn("filter_complex", log)
         self.assertIn("seg_05.mp4", log)
+
+        # Chapter summary should appear in stdout
+        all_out = "\n".join(out)
+        self.assertIn("Dana Reyes", all_out)
 
         data = self.probe(output)
         video = next(s for s in data["streams"] if s["codec_type"] == "video")
