@@ -217,8 +217,12 @@ fail the reel.
 single dynamic pass with a warning in the build log. A slightly less precise reel
 beats no reel.
 
-**An existing `highlights.mp4`.** Never silently overwritten. Re-run with `--force`,
-or point `--output-dir` somewhere else.
+**An existing project in the output folder.** A run writes `highlights.mp4`, rewrites
+`manifest.json`, and deletes `build/`. None of that happens silently: if the folder
+already holds a reel, another project's manifest, or a build directory, the run stops
+at exit 3 and lists what is in the way. Re-run with `--force`, or point `--output-dir`
+somewhere else. Rebuilding in place from the folder's own manifest is not blocked by
+that manifest.
 
 **Text with punctuation.** Titles like `Q3: 100% done, Sam's take` are safe. All
 text reaches FFmpeg through files with expansion disabled, never inline in a filter

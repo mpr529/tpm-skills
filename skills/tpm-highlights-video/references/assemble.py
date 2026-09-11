@@ -140,8 +140,9 @@ class Toolchain:
     font_regular: str
 
 
-# FFmpeg 9 prints two flag characters where older builds printed three.
-FILTER_ROW_RE = re.compile(r"^\s*[TSCV.]{1,4}\s+(\S+)\s+\S*->\S*")
+# Flags are T (timeline), S (slice threading), C (command support), or `.`.
+# FFmpeg 9 prints two of them where older builds printed three.
+FILTER_ROW_RE = re.compile(r"^\s*[TSC.]{1,4}\s+(\S+)\s+\S*->\S*")
 VERSION_RE = re.compile(r"ffmpeg version (\S+)")
 
 
@@ -163,8 +164,18 @@ def font_help(reason: str, *, found: str) -> str:
     )
 
 
+def _absolute(path) -> str:
+    """Make a path cwd-independent without canonicalizing symlinks.
+
+    Every FFmpeg process runs with `cwd` set to the build directory, so any path
+    that reaches an argv — a binary, the output file — must be absolute before it
+    gets there or it is silently re-interpreted against `build/`.
+    """
+    return os.path.abspath(os.path.expanduser(str(path)))
+
+
 def candidate_ffmpeg_paths(args, *, env=None, keg_paths=None, which=None) -> list[str]:
-    """Ordered `ffmpeg` candidates: flag, environment, keg, then PATH."""
+    """Ordered, absolute `ffmpeg` candidates: flag, environment, keg, then PATH."""
     env = os.environ if env is None else env
     keg_paths = KEG_FFMPEG_PATHS if keg_paths is None else keg_paths
     which = shutil.which if which is None else which
@@ -179,7 +190,7 @@ def candidate_ffmpeg_paths(args, *, env=None, keg_paths=None, which=None) -> lis
     for entry in ordered:
         if not entry:
             continue
-        path = str(entry)
+        path = _absolute(entry)
         if path not in candidates and Path(path).is_file():
             candidates.append(path)
     return candidates
@@ -228,8 +239,8 @@ def platform_font_candidates() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
 def _first_existing(paths) -> str | None:
     for entry in paths:
-        if entry and Path(entry).is_file():
-            return str(entry)
+        if entry and Path(entry).expanduser().is_file():
+            return _absolute(entry)
     return None
 
 
@@ -404,6 +415,9 @@ class Manifest:
     schema_version: int = SCHEMA_VERSION
     timing: Timing = field(default_factory=Timing)
     audio: AudioSettings = field(default_factory=AudioSettings)
+    # Probe results captured during validation, so the render need not re-probe.
+    # Empty when the manifest was validated without a probe. Not serialized.
+    clip_infos: list[ClipInfo] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -472,12 +486,6 @@ def _parse_timing(raw, errors: list[str]) -> Timing:
                 errors.append(f"timing.{key} must be a positive number")
             else:
                 setattr(timing, key, value)
-    shortest = min(timing.section_seconds, timing.end_slate_seconds, timing.title_seconds)
-    if timing.transition_seconds >= shortest:
-        errors.append(
-            f"timing.transition_seconds must be < {shortest:.1f} "
-            "(the shortest segment it has to fade across)"
-        )
     if timing.lower_third_out <= timing.lower_third_in:
         errors.append("timing.lower_third_out must be greater than timing.lower_third_in")
     return timing
@@ -503,11 +511,13 @@ def _parse_audio(raw, errors: list[str]) -> AudioSettings:
     return audio
 
 
-def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, probe) -> list[Clip]:
+def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, probe):
+    """Return `(clips, infos)`; `infos` is empty unless a `probe` was supplied."""
     clips: list[Clip] = []
+    infos: list[ClipInfo] = []
     if not isinstance(raw_clips, list) or not raw_clips:
         errors.append("at least one clip is required")
-        return clips
+        return clips, infos
 
     for index, entry in enumerate(raw_clips, start=1):
         label = f"clip {index}"
@@ -560,9 +570,10 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
                     f"(minimum {MIN_CLIP_SECONDS:.1f}s)"
                 )
                 continue
+            infos.append(info)
 
         clips.append(Clip(file=path, created_by=created_by, about=about))
-    return clips
+    return clips, infos
 
 
 def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
@@ -586,7 +597,18 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
 
     timing = _parse_timing(raw.get("timing"), errors)
     audio = _parse_audio(raw.get("audio"), errors)
-    clips = _validate_clips(raw.get("clips"), errors, base_dir=base_dir, probe=probe)
+    clips, infos = _validate_clips(raw.get("clips"), errors, base_dir=base_dir, probe=probe)
+
+    # A transition has to fade across every segment, clips included, so this can
+    # only be checked once the clips have been probed.
+    segment_seconds = [timing.title_seconds, timing.section_seconds, timing.end_slate_seconds]
+    segment_seconds += [info.duration for info in infos]
+    shortest = min(segment_seconds)
+    if timing.transition_seconds >= shortest:
+        errors.append(
+            f"timing.transition_seconds must be < {shortest:.1f} "
+            "(the shortest segment it has to fade across)"
+        )
 
     slug = _clean(raw.get("slug")) or slugify(title)
     schema_version = raw.get("schema_version", SCHEMA_VERSION)
@@ -607,22 +629,46 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
         schema_version=schema_version,
         timing=timing,
         audio=audio,
+        clip_infos=infos,
     )
     return manifest, errors
 
 
 def resolve_output_dir(output_dir: str | None, *, slug: str, date: str) -> Path:
+    # Absolute, because the final reel is written by an FFmpeg process running
+    # with cwd=build/.
     if output_dir:
-        return Path(output_dir).expanduser()
-    return Path.home() / "Desktop" / f"Highlights-{slug}-{date}"
+        return Path(_absolute(output_dir))
+    return Path(_absolute(Path.home() / "Desktop" / f"Highlights-{slug}-{date}"))
 
 
-def guard_existing_output(output: Path, *, force: bool) -> None:
-    if output.exists() and not force:
-        raise ManifestError(
-            f"tpm-highlights-video: {output} already exists.\n"
-            "  Re-run with --force to overwrite it, or pass a different --output-dir."
-        )
+def guard_existing_output(
+    output_dir: Path, *, force: bool, manifest_path: Path | None = None
+) -> None:
+    """Refuse to clobber anything in an existing project folder without `--force`."""
+    if force:
+        return
+
+    conflicts: list[str] = []
+    if (output_dir / "highlights.mp4").exists():
+        conflicts.append("highlights.mp4 would be overwritten")
+    # A manifest that is already the input is rewritten in place by design; any
+    # other project's manifest is somebody else's work.
+    existing_manifest = output_dir / "manifest.json"
+    if existing_manifest.exists() and (
+        manifest_path is None or _absolute(existing_manifest) != _absolute(manifest_path)
+    ):
+        conflicts.append("manifest.json would be rewritten")
+    if (output_dir / "build").exists():
+        conflicts.append("build/ would be deleted")
+
+    if not conflicts:
+        return
+    listed = "\n".join(f"    - {conflict}" for conflict in conflicts)
+    raise ManifestError(
+        f"tpm-highlights-video: {output_dir} already holds a project.\n\n{listed}\n\n"
+        "  Re-run with --force to replace it, or pass a different --output-dir."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1032,7 +1078,7 @@ def loudnorm_targets(audio: AudioSettings) -> str:
     )
 
 
-def _clip_audio_chain(info: ClipInfo, timing: Timing, audio: AudioSettings, loudnorm) -> str:
+def _clip_audio_chain(info: ClipInfo, audio: AudioSettings, loudnorm) -> str:
     duration = info.duration
     if not info.has_audio:
         return _silent_audio(duration)
@@ -1094,7 +1140,7 @@ def clip_graph(
             "format=yuv420p[v]",
         ]
     )
-    audio_chain = _clip_audio_chain(info, timing, audio, loudnorm)
+    audio_chain = _clip_audio_chain(info, audio, loudnorm)
     return ";".join([base, band, composite, audio_chain])
 
 
@@ -1265,10 +1311,24 @@ def run(args, *, env, emit) -> int:
     raw = load_manifest(manifest_path)
 
     if args.validate_only:
-        _, errors = validate_manifest(raw, base_dir=manifest_path.parent)
+        # Probe when a usable FFmpeg is around, so the clip-duration and
+        # transition-length rules are checked here rather than at render time.
+        try:
+            tc = resolve_toolchain(args, env=env)
+        except ToolchainError:
+            tc = None
+        _, errors = validate_manifest(
+            raw,
+            base_dir=manifest_path.parent,
+            probe=(lambda path: probe_clip(tc, path)) if tc else None,
+        )
         if errors:
             raise ManifestError(format_manifest_errors(errors))
-        emit("manifest OK")
+        emit(
+            "manifest OK"
+            if tc
+            else "manifest OK (clip durations not checked — no usable FFmpeg found)"
+        )
         return EXIT_OK
 
     tc = resolve_toolchain(args, env=env)
@@ -1280,12 +1340,11 @@ def run(args, *, env, emit) -> int:
     if errors:
         raise ManifestError(format_manifest_errors(errors))
 
-    infos = [probe_clip(tc, clip.file) for clip in manifest.clips]
-    plan = build_segment_plan(manifest, infos)
+    plan = build_segment_plan(manifest, manifest.clip_infos)
 
     output_dir = resolve_output_dir(args.output_dir, slug=manifest.slug, date=manifest.date)
     output = output_dir / "highlights.mp4"
-    guard_existing_output(output, force=args.force)
+    guard_existing_output(output_dir, force=args.force, manifest_path=manifest_path)
     build_dir = output_dir / "build"
 
     if args.dry_run:

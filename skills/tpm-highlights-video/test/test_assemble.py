@@ -181,6 +181,33 @@ class ToolchainTests(unittest.TestCase):
         )
         self.assertEqual(tc.ffmpeg, str(capable))
 
+    def test_a_relative_ffmpeg_flag_is_made_absolute(self):
+        # argv[0] is resolved against cwd=build/, not the caller's cwd.
+        capable = stub_ffmpeg(self.root / "bin", drawtext=True)
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        tc = self.resolve(args=toolchain_args(ffmpeg=os.path.join("bin", "ffmpeg")))
+        self.assertTrue(Path(tc.ffmpeg).is_absolute())
+        self.assertTrue(Path(tc.ffprobe).is_absolute())
+        self.assertEqual(Path(tc.ffmpeg).name, "ffmpeg")
+        self.assertEqual(Path(tc.ffmpeg).read_text(), capable.read_text())
+
+    def test_resolved_font_paths_are_absolute(self):
+        capable = stub_ffmpeg(self.root / "keg", drawtext=True)
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, cwd)
+        tc = self.resolve(
+            keg_paths=(str(capable),),
+            font_candidates=(
+                [os.path.join("fonts", "Bold.ttf")],
+                [os.path.join("fonts", "Regular.ttf")],
+            ),
+        )
+        self.assertTrue(Path(tc.font_bold).is_absolute())
+        self.assertTrue(Path(tc.font_regular).is_absolute())
+
     def test_explicit_flag_outranks_every_other_candidate(self):
         flagged = stub_ffmpeg(self.root / "flagged", drawtext=True)
         keg = stub_ffmpeg(self.root / "keg", drawtext=True)
@@ -294,6 +321,44 @@ class ManifestValidationTests(unittest.TestCase):
         # 2.0 s is the end slate, the shortest segment a transition has to fade across.
         self.assertIn("timing.transition_seconds must be < 2.0", "\n".join(errors))
 
+    def test_transition_is_checked_against_probed_clip_durations(self):
+        # A 1.5 s transition clears every card but would consume a 1.2 s clip whole.
+        raw = good_manifest([self.clip], timing={"transition_seconds": 1.5})
+
+        def probe(path):
+            return ASM.ClipInfo(duration=1.2, has_audio=True, width=1920, height=1080)
+
+        _, errors = ASM.validate_manifest(raw, probe=probe)
+        self.assertIn("timing.transition_seconds must be < 1.2", "\n".join(errors))
+
+    def test_a_transition_shorter_than_every_clip_is_accepted(self):
+        raw = good_manifest([self.clip], timing={"transition_seconds": 0.4})
+
+        def probe(path):
+            return ASM.ClipInfo(duration=1.2, has_audio=True, width=1920, height=1080)
+
+        _, errors = ASM.validate_manifest(raw, probe=probe)
+        self.assertEqual(errors, [])
+
+    def test_probe_results_are_kept_on_the_manifest_so_the_render_need_not_re_probe(self):
+        raw = good_manifest([self.clip])
+        calls: list[Path] = []
+
+        def probe(path):
+            calls.append(path)
+            return ASM.ClipInfo(duration=6.0, has_audio=True, width=1920, height=1080)
+
+        manifest, errors = ASM.validate_manifest(raw, probe=probe)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([info.duration for info in manifest.clip_infos], [6.0])
+        self.assertNotIn("clip_infos", manifest.to_dict())
+
+    def test_manifest_validated_without_a_probe_has_no_clip_infos(self):
+        manifest, errors = ASM.validate_manifest(good_manifest([self.clip]))
+        self.assertEqual(errors, [])
+        self.assertEqual(manifest.clip_infos, [])
+
     def test_happy_path_fills_defaults_and_derives_the_slug(self):
         manifest, errors = ASM.validate_manifest(good_manifest([self.clip]))
         self.assertEqual(errors, [])
@@ -345,14 +410,55 @@ class OutputPathTests(unittest.TestCase):
         target = ASM.resolve_output_dir(str(self.root), slug="s", date="2026-09-10")
         self.assertEqual(target, self.root)
 
-    def test_existing_output_is_refused_without_force(self):
-        existing = self.root / "highlights.mp4"
-        existing.write_bytes(b"old")
+    def test_relative_output_dir_is_made_absolute(self):
+        # FFmpeg runs with cwd=build/, so a relative output path would be
+        # re-interpreted against the build directory and the stitch would fail
+        # after every segment had already been encoded.
+        target = ASM.resolve_output_dir("reel-out", slug="s", date="2026-09-10")
+        self.assertTrue(target.is_absolute())
+        self.assertEqual(target, Path(os.path.abspath("reel-out")))
+
+    def test_dot_relative_output_dir_is_normalized(self):
+        target = ASM.resolve_output_dir("./nested/../reel-out", slug="s", date="2026-09-10")
+        self.assertTrue(target.is_absolute())
+        self.assertEqual(target.name, "reel-out")
+        self.assertNotIn("..", target.parts)
+
+    def test_default_output_dir_is_absolute(self):
+        target = ASM.resolve_output_dir(None, slug="s", date="2026-09-10")
+        self.assertTrue(target.is_absolute())
+
+    def test_existing_reel_is_refused_without_force(self):
+        (self.root / "highlights.mp4").write_bytes(b"old")
         with self.assertRaises(ASM.ManifestError) as ctx:
-            ASM.guard_existing_output(existing, force=False)
+            ASM.guard_existing_output(self.root, force=False)
         self.assertEqual(ctx.exception.exit_code, 3)
         self.assertIn("--force", str(ctx.exception))
-        ASM.guard_existing_output(existing, force=True)
+        self.assertIn("highlights.mp4", str(ctx.exception))
+        ASM.guard_existing_output(self.root, force=True)
+
+    def test_existing_build_dir_is_refused_without_force(self):
+        # render() rmtree's build/, so it must be behind the same guard.
+        (self.root / "build").mkdir()
+        with self.assertRaises(ASM.ManifestError) as ctx:
+            ASM.guard_existing_output(self.root, force=False)
+        self.assertIn("build/ would be deleted", str(ctx.exception))
+
+    def test_foreign_manifest_in_the_output_dir_is_refused_without_force(self):
+        (self.root / "manifest.json").write_text("{}", encoding="utf-8")
+        elsewhere = self.root / "mine.json"
+        elsewhere.write_text("{}", encoding="utf-8")
+        with self.assertRaises(ASM.ManifestError) as ctx:
+            ASM.guard_existing_output(self.root, force=False, manifest_path=elsewhere)
+        self.assertIn("manifest.json would be rewritten", str(ctx.exception))
+
+    def test_rebuilding_in_place_is_not_blocked_by_its_own_manifest(self):
+        own = self.root / "manifest.json"
+        own.write_text("{}", encoding="utf-8")
+        ASM.guard_existing_output(self.root, force=False, manifest_path=own)
+
+    def test_empty_output_dir_passes_the_guard(self):
+        ASM.guard_existing_output(self.root, force=False)
 
 
 class ProbeAndPlanTests(unittest.TestCase):
@@ -893,6 +999,34 @@ class DryRunTests(unittest.TestCase):
         self.assertIn("created_by is required", stderr)
         self.assertIn("about is required", stderr)
 
+    def test_validate_only_enforces_the_clip_duration_rule(self):
+        ASM.probe_clip = lambda tc, clip, **kwargs: ASM.ClipInfo(
+            duration=0.5, has_audio=True, width=1920, height=1080
+        )
+        code, stderr = quiet_main(
+            ["--manifest", str(self.manifest_path), "--validate-only"],
+            env=self.env,
+            out=lambda _line: None,
+        )
+        self.assertEqual(code, ASM.EXIT_MANIFEST)
+        self.assertIn("too short", stderr)
+
+    def test_validate_only_says_so_when_it_could_not_check_durations(self):
+        def no_toolchain(*_args, **_kwargs):
+            raise ASM.ToolchainError("no ffmpeg here")
+
+        original = ASM.resolve_toolchain
+        ASM.resolve_toolchain = no_toolchain
+        self.addCleanup(setattr, ASM, "resolve_toolchain", original)
+        out: list[str] = []
+        code = ASM.main(
+            ["--manifest", str(self.manifest_path), "--validate-only"],
+            env=self.env,
+            out=out.append,
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("clip durations not checked", "\n".join(out))
+
     def test_validate_only_accepts_a_good_manifest(self):
         out: list[str] = []
         code = ASM.main(
@@ -1024,6 +1158,40 @@ class IntegrationTests(unittest.TestCase):
         # 4.0 + 2.2 + 3.0 + 2.2 + 3.0 + 2.0, less five 0.4 s transitions.
         expected = ASM.total_duration([4.0, 2.2, 3.0, 2.2, 3.0, 2.0], 0.4)
         self.assertAlmostEqual(float(data["format"]["duration"]), expected, delta=0.3)
+
+    def test_a_relative_output_dir_renders_to_the_callers_cwd(self):
+        # Regression: FFmpeg runs with cwd=build/, so a relative --output-dir used
+        # to be re-interpreted there. Every segment encoded, then the stitch died
+        # with "No such file or directory" — or worse, wrote the reel inside build/
+        # where the cleanup deleted it.
+        workdir = self.root / "relative-cwd"
+        workdir.mkdir()
+        manifest_path = workdir / "manifest.json"
+        manifest_path.write_text(json.dumps(good_manifest(self.clips[:1])), encoding="utf-8")
+
+        cwd = os.getcwd()
+        os.chdir(workdir)
+        self.addCleanup(os.chdir, cwd)
+
+        out: list[str] = []
+        code = ASM.main(
+            [
+                "--manifest", "manifest.json",
+                "--output-dir", "reel-out",
+                "--ffmpeg", CAPABLE_FFMPEG,
+            ],
+            env=dict(os.environ),
+            out=out.append,
+        )
+        self.assertEqual(code, 0, "\n".join(out))
+
+        printed = Path(out[-1])
+        self.assertTrue(printed.is_absolute())
+        self.assertTrue(printed.is_file(), f"stdout pointed at a missing file: {printed}")
+        # .resolve() on both sides: macOS reports cwd as /private/var/… while the
+        # tempdir handle is /var/….
+        self.assertEqual(printed.resolve(), (workdir / "reel-out" / "highlights.mp4").resolve())
+        self.assertFalse((workdir / "reel-out" / "build").exists())
 
     def test_existing_output_is_only_replaced_with_force(self):
         project = self.root / "guard"

@@ -34,7 +34,9 @@ The k-th transition sits at `sum(d[0..k-1]) − k × 0.4`. For segments of 4.0 /
 
 Timing is overridable per project through the `timing` block in `manifest.json`.
 `transition_seconds` must be shorter than the shortest segment it has to fade
-across, which with the defaults means shorter than the 2.0 s end slate.
+across — the cards *and* the clips. With the default cards that caps it at the 2.0 s
+end slate, but a 1.2 s clip caps it at 1.2 s. The check runs once the clips have been
+probed, so `--validate-only` reports it whenever FFmpeg is available.
 
 ---
 
@@ -229,7 +231,7 @@ Selecting by capability rather than by `PATH` order is what makes
 | Exit 2, "no usable font" | no candidate face on this machine | `--font-bold` / `--font-regular`, or `TPM_HIGHLIGHTS_FONT_BOLD` / `TPM_HIGHLIGHTS_FONT_REGULAR` |
 | Exit 3, `created_by is required` | the interview skipped attribution | ask; do not invent a name |
 | Exit 3, `duration 0.4s is too short` | clip under 1.0 s | drop it or re-record |
-| Exit 3, `already exists` | a previous reel is in the output folder | `--force`, or a different `--output-dir` |
+| Exit 3, `already holds a project` | a reel, a foreign `manifest.json`, or a `build/` is in the output folder | `--force`, or a different `--output-dir` |
 | Exit 4 on `seg_NN.mp4` | one segment failed to encode | `build-log.txt` holds the exact command; re-run it from `build/` |
 | Callout text truncated with `…` | `about` longer than two wrapped lines | shorten it to eight to twelve words |
 | Audio jumps between clips | pass 1 fell back to single-pass | check the build log; usually a very short or near-silent track |
