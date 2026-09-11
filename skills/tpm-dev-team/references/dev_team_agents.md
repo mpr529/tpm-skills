@@ -320,6 +320,7 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.0.10 | 2026-09-11 | Related skill: tpm-guided-review — review another author's PR with human-gated posting |
 | 1.0.9 | 2026-08-24 | Spawn accessibility-auditor for Google Apps Script HTML/JS dashboard UI, not only `.tsx`/`.jsx`/`.dart` Unify components |
 | 1.0.8 | 2026-08-20 | Lead bus default on both hosts; SendMessage optional; path-segment security heuristic; .agents/ gitignore in target repo; branch-exists guard; tighten perf BLOCKING bar; align a11y spawn with component files |
 | 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |

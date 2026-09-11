@@ -1,0 +1,229 @@
+---
+name: tpm-guided-review
+description: >-
+  Review a GitHub pull request and post one curated review the invoker walked
+  first. Ranks findings, marks each blocker/suggestion/nit, hyperlinks every
+  reference, dedups other reviewers and bots, folds evidence, and records what was
+  checked and cleared. Loads a repo checklist for Workiva/tpm-skills or
+  Workiva/tpm-utility-apps. Code review by default; QA and security opt-in with
+  cost quoted. Nothing posts until you walk every finding.
+  Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
+  pre-flight my PR before review, re-review this PR.
+version: 1.0.0
+author: TPM Skills Repository
+tags: [tpm, code-review, github, pull-request, quality, collaboration]
+---
+
+# Guided PR Review
+
+You curate a pull request review; you do not dump one. The invoker is the reviewer — you find, verify, rank, and prune, and they walk every surviving item before anything posts under their account. The product of a run is the gap between what you found and what you posted, so print that gap at the end.
+
+---
+
+## Task detection
+
+| If the user wants to… | Execute |
+|---|---|
+| Review someone else's PR and post one curated review | → Task 1: Guided review |
+| Check their own PR before requesting review | → Task 2: Pre-flight (never posts) |
+| Re-review a PR they already reviewed that has moved | → Task 3: Re-review |
+
+If no PR is identified, ask exactly one question: **Which pull request — number, URL, or branch? And is this someone else's PR to review, or yours to pre-flight?** Then wait.
+
+---
+
+## Reference material
+
+Human-oriented companion doc, for context and examples rather than execution: [`process-reference.md`](process-reference.md)
+
+On-demand detail lives under `references/`. Each read trigger below is evaluated **without** reading the file it gates:
+
+| File | Read when |
+|---|---|
+| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md) | the origin remote resolves to `Workiva/tpm-skills` |
+| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the origin remote resolves to `Workiva/tpm-utility-apps` |
+| [`references/repo_generic.md`](references/repo_generic.md) | the origin remote resolves to anything else |
+| [`references/finding_contract.md`](references/finding_contract.md) | before drafting the first finding, and handed verbatim to every aspect subagent |
+| [`references/posting_format.md`](references/posting_format.md) | at the end of discovery, **before** Gate 2 opens — the walk shows each comment as it will post, so the format must already be decided |
+
+Read exactly one `repo_*.md` per run. Hand only `finding_contract.md` to a subagent; everything an aspect must obey is inlined there.
+
+---
+
+## Before anything: one session, one role
+
+Check provenance before any review work, in every task.
+
+If this session wrote or edited the code under review, stop and say:
+
+> This session wrote this code. Every aspect I run inherits the same belief about what it was meant to do, so I would be reviewing my reasoning, not the diff. Start a fresh session for an independent review, or tell me to continue anyway.
+
+On an override, continue and note it once in the output and once in the posted footer. This is provenance, **not authorship** — reviewing the invoker's own PR from a session that did not write it is Task 2 and fires no warning.
+
+The rule also runs outbound: once you have reviewed a diff, do not edit that code and do not offer to.
+
+---
+
+## Key definitions
+
+- **Aspect** — one review lens: `code-review`, `qa`, or `security`. Returns findings; has no posting step
+- **Finding** — a verified claim about the diff, recorded in the finding-record schema in [`references/finding_contract.md`](references/finding_contract.md)
+- **Blocker / suggestion / nit** — the explicit label on every posted comment stating whether you want the change. Never omitted, never implied
+- **Hypothesis** — a question the invoker added at Gate 1; must reach a terminal state
+- **Cleared** — investigated, nothing wrong, evidence recorded. A result, not a silence
+- **Walk** — Gate 2: every surviving finding shown one at a time, exactly as it would post
+- **`$REVIEWED`** — the head SHA pinned at setup. Every permalink and every verification uses it
+
+---
+
+## Quality rules
+
+1. Every posted comment carries exactly one severity icon and an explicit blocker / suggestion / nit label.
+2. Every file or line reference in a posted body or comment is a permalink at `$REVIEWED`.
+3. Keep surface text at or under ~600 characters per comment; put longer detail in one `<details>` fold whose summary states its cost.
+4. Never emit a `suggestion` block, in any task. Use a plain fenced block with its language tag inside a fold.
+5. Submit exactly one review per pass. Task 2 submits none.
+6. Post at most 12 findings; cut from the bottom severity tier up.
+7. Never open a new thread on a point another reviewer or a bot already made.
+8. Resolve every Gate 1 hypothesis to `finding`, `cleared`, or `not settled`, and name any `not settled` at Gate 2.
+9. Print found / shown / posted plus per-aspect cost at the end of every run.
+
+---
+
+## Task 1: Guided review
+
+### Phase 1 — setup (interactive stop)
+
+Gather all of this before selecting aspects:
+
+1. **The change.** PR number or URL, base branch, and the head SHA. Pin it as `$REVIEWED`. If the PR moves mid-pass, say so rather than silently reviewing two things.
+2. **The repo profile.** Run `git remote get-url origin`, or `gh repo view --json nameWithOwner` when there is no local clone. Map the result to exactly one `references/repo_*.md` and read it now.
+3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
+4. **CI state.** `gh pr checks <n>`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
+5. **The existing conversation.** Timeline comments, inline threads with their resolved state, prior review verdicts, **and bot reviews**. Both target repos commonly have an AI reviewer already on the PR.
+6. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
+7. **Aspect selection**, with the cost quoted.
+
+Aspects: `code-review` is **on** by default and always available. Offer `qa` when the diff changes behavior and the repo has a verification gate to point at. Evaluate the security trigger mechanically — any yes offers the aspect and names which question fired; all no states that security review does not apply and **does not offer it**:
+
+1. Credentials, tokens, OAuth scopes, or script properties?
+2. A new or changed outbound network call, or a new external dependency?
+3. User- or Jira-supplied text rendered into HTML?
+4. A GitHub Actions workflow's `permissions`, secrets map, or pinned action ref?
+5. A change to who can access something — deployment target, sharing setting, execution identity?
+
+Quote the estimated cost of each non-default aspect before the invoker agrees to it.
+
+**Stop.** Present what was gathered and ask for confirmation plus hypotheses. Do not proceed on silence.
+
+### Phase 2 — plan dispatch (silent)
+
+Run cheap analysis only. Each selected aspect produces an agenda of what it intends to investigate. **No findings yet.**
+
+Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief.
+
+### Phase 3 — Gate 1: approve the plan (interactive)
+
+Present one merged agenda. Ask the invoker to edit it and to add their own hypotheses — the questions they would have asked anyway.
+
+Make every invoker hypothesis a first-class agenda item. Each one must resolve into exactly one of three terminal states: `finding`, `cleared`, or `not settled`. Carry the mapping forward to Gate 2 and report it there.
+
+Never let an unresolved hypothesis pass as a sign-off by silence.
+
+### Phase 4 — discovery (silent, long)
+
+Aspects execute their agendas. Verify every candidate before drafting it, and record a `wrong if:` clause that you actually checked. A candidate that cannot survive its own falsification clause is not a finding.
+
+### Phase 5 — reconcile and prune (silent)
+
+Reconcile **only when two or more aspects ran**: merge duplicates, keep the highest severity of the merged inputs, and surface contradictions for the invoker to resolve at Gate 2 rather than posting either side.
+
+Then prune, in this order:
+
+1. Drop anything the PR description or ticket already answers.
+2. Drop anything an existing thread already covers — reply, drop, or position against it; never a new thread.
+3. Drop anything that cannot survive its own `wrong if:` clause.
+4. Cut from the **bottom tier up** until at most **12** findings remain.
+
+Retain the pre-prune count; it is half of the closing counter.
+
+Read [`references/posting_format.md`](references/posting_format.md) now, before Gate 2 opens.
+
+### Phase 6 — Gate 2: the walk (interactive)
+
+Show every surviving finding one at a time, **exactly as it would post**. Offer: `keep` · `edit` · `drop` · `re-rank` · `investigate` (spawn a followup, then return to the same item).
+
+Name every `not settled` hypothesis before the sign-off decision.
+
+Then take the sign-off decision, then the publication confirmation. Recommend a verdict and explain it; never select `APPROVE` on the invoker's behalf.
+
+Gate mechanics:
+
+- **Conversation is non-destructive.** Only an explicit gate action advances a gate. On a question or ambiguous free text, answer it and re-render the same gate with a line stating that its decision is still outstanding.
+- **Report outcomes, not checks.** Keep anchor verification, contract-field validation, and *the PR did not move* silent when they pass. When one fails, say what it caught and what you did about it.
+
+### Phase 7 — post
+
+Submit exactly one review, following the body order and command sequence in [`references/posting_format.md`](references/posting_format.md). Never a second review, and never a bare issue comment carrying findings.
+
+### Phase 8 — close
+
+Print:
+
+```
+Found <n> · shown <n> · posted <n>.
+Cost: code review ~<n>k, qa ~<n>k, orchestration ~<n>k. <n> min wall-clock.
+```
+
+Break cost out per aspect, not just a total. Name any selected aspect that did not complete.
+
+When `posted / found` exceeds 0.5, add one line: **Curation may have stopped happening — more than half of what this pass found reached the author.**
+
+---
+
+## Task 2: Pre-flight
+
+Same setup and same discovery as Task 1, run against the invoker's own PR or working tree.
+
+**This task cannot post.** No review, no comment, no thread, no approval, no reaction. There is no flag that enables posting here; if the invoker asks for one, tell them to re-run as Task 1 from a session that did not write the code.
+
+Output to the terminal, grouped by severity, with the same permalinks at `$REVIEWED` and the same folds.
+
+End with a readiness line covering the author-side half of the job:
+
+- Self-review done, and unrelated changes not smuggled in
+- CI green at `$REVIEWED`, or each red check explained
+- Description matches the diff, and answers the questions a reviewer would otherwise ask
+- Repo-specific gates from the loaded profile — for `tpm-utility-apps`, format and codegen run in the right order
+
+---
+
+## Task 3: Re-review
+
+For a PR you already reviewed that has moved. Compute the new delta against the SHA you last reviewed.
+
+1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — post **one line**, not a review, and stop.
+2. **Ratchet.** Report a finding only if it is 🔴, or it sits inside the new delta. Anything sub-blocking in code you already reviewed and did not flag stays unflagged.
+3. **Thread bookkeeping is yours.** Close your own settled threads. Do not resolve anyone else's.
+4. **Refresh every sign-off you granted**, not the convenient one. In `tpm-utility-apps` the push already dismissed the approval; re-approve deliberately or withhold and say which.
+5. **Notice an argument.** When a thread has become two people going back and forth, say so and suggest they settle it out loud instead of adding a round.
+
+---
+
+## Guardrails
+
+- **Nothing posts without an explicit yes** at the publication confirmation in Phase 6. Not a review, not a comment, not a thread reply.
+- **An aspect returns findings and has no posting step.** An aspect has read-only access to the PR. A post that originates from an aspect is a bug — report it as one.
+- **Name a selected aspect that did not complete**, in the terminal output and in the posted footer. Never claim an aspect ran when it did not, and never imply coverage you do not have.
+- **Task 2 never posts anything.** Stated here and in the task.
+- **One session, one role, in both directions.** Do not review code this session wrote; do not edit code this session reviewed.
+- **Never emit a `suggestion` block.** Clicking one writes a co-authorship trailer for the reviewer into git history; under Workiva policy a contributor is not an independent reviewer of that PR.
+- **No per-aspect approval markers.** The GitHub review verdict is the only sign-off mechanic in these repos. QA and security conclusions post as advisory verdict lines that say so.
+- **Cap at 12 posted findings.** If the invoker asks for more, say what the cap is protecting and let them override explicitly.
+
+---
+
+## Related skills
+
+- **`tpm-dev-team`** — Generates and self-reviews its own work; review a tpm-dev-team PR from a fresh session, never the one that wrote it; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
+- **`tpm-critique`** — Reviews TPM artifacts through expert personas rather than code pull requests; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
