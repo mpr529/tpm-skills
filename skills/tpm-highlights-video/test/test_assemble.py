@@ -268,6 +268,12 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn(str(capable), report)
         self.assertIn("drawtext", report)
 
+    def test_unknown_flag_exits_manifest_not_toolchain(self):
+        code, stderr = quiet_main(["--no-such-flag"])
+        self.assertEqual(code, ASM.EXIT_MANIFEST)
+        self.assertNotIn("brew install", stderr)
+        self.assertIn("--no-such-flag", stderr)
+
 
 class ManifestValidationTests(unittest.TestCase):
     """Design tests 5 and 6."""
@@ -391,6 +397,40 @@ class ManifestValidationTests(unittest.TestCase):
     def test_slugify_collapses_punctuation_and_whitespace(self):
         self.assertEqual(ASM.slugify("Q3 Platform: Highlights!!"), "q3-platform-highlights")
         self.assertEqual(ASM.slugify("   "), "highlights")
+
+    def test_a_manifest_supplied_slug_cannot_escape_the_output_root(self):
+        raw = good_manifest([self.clip])
+        raw["slug"] = "../../../../../../tmp/pwned"
+        manifest, errors = ASM.validate_manifest(raw)
+        self.assertEqual(errors, [])
+        self.assertNotIn("..", manifest.slug)
+        self.assertNotIn("/", manifest.slug)
+        target = ASM.resolve_output_dir(None, slug=manifest.slug, date=manifest.date)
+        desktop = Path(os.path.abspath(os.path.expanduser("~/Desktop")))
+        self.assertEqual(target.parent, desktop)
+        self.assertTrue(target.name.startswith("Highlights-"))
+
+    def test_nan_and_infinity_timing_values_are_rejected(self):
+        raw = good_manifest([self.clip])
+        raw["timing"] = {"title_seconds": float("nan")}
+        _, errors = ASM.validate_manifest(raw)
+        self.assertTrue(any("title_seconds" in item for item in errors))
+
+    def test_infinite_audio_targets_are_rejected(self):
+        raw = good_manifest([self.clip])
+        raw["audio"] = {"target_i": float("inf")}
+        _, errors = ASM.validate_manifest(raw)
+        self.assertTrue(any("target_i" in item and "finite" in item for item in errors))
+
+    def test_an_oversized_lower_third_fade_is_rejected(self):
+        raw = good_manifest([self.clip])
+        raw["timing"] = {
+            "lower_third_in": 0.3,
+            "lower_third_out": 1.0,
+            "lower_third_fade": 5.0,
+        }
+        _, errors = ASM.validate_manifest(raw)
+        self.assertTrue(any("lower_third_fade" in item for item in errors))
 
 
 class OutputPathTests(unittest.TestCase):
@@ -555,6 +595,11 @@ class ProbeAndPlanTests(unittest.TestCase):
             }
         )
         self.assertEqual(ASM.parse_probe_payload(payload).duration, 3.5)
+
+    def test_parse_probe_payload_rejects_a_missing_duration(self):
+        payload = json.dumps({"streams": [{"codec_type": "video"}], "format": {}})
+        with self.assertRaises(ASM.RenderError):
+            ASM.parse_probe_payload(payload)
 
     def test_stitch_offsets_and_total_duration(self):
         durations = [4.0, 2.2, 6.0]
@@ -749,6 +794,24 @@ class CardGraphTests(unittest.TestCase):
         ASM.reclaim_build_dir(build, created=True, keep=False, log=log)
         self.assertFalse(build.exists())
 
+    def test_verbose_failure_still_records_stderr(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cwd = Path(tmp.name)
+        log = ASM.BuildLog(cwd / "log.txt")
+        command = ASM.Command(
+            label="fail.mp4",
+            argv=[
+                sys.executable,
+                "-c",
+                "import sys; sys.stderr.write('boom from ffmpeg\\n'); sys.exit(1)",
+            ],
+        )
+        with self.assertRaises(ASM.RenderError) as ctx:
+            ASM._execute(command, cwd, log, verbose=True)
+        self.assertIn("boom from ffmpeg", str(ctx.exception))
+        self.assertIn("boom from ffmpeg", "\n".join(log.lines))
+
 
 class ClipGraphTests(unittest.TestCase):
     """Design tests 9, 12, and 13."""
@@ -937,7 +1000,7 @@ class StitchGraphTests(unittest.TestCase):
 
     def test_single_segment_needs_no_stitch_graph(self):
         self.assertEqual(ASM.stitch_graph([4.0], 0.4), "")
-        self.assertEqual(ASM.stitch_output_labels(1), ("[0:v]", "[0:a]"))
+        self.assertEqual(ASM.stitch_output_labels(1), ("0:v", "0:a"))
 
 
 def capable_ffmpeg() -> str | None:

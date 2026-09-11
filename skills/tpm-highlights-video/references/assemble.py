@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shlex
@@ -49,6 +50,7 @@ MIN_CLIP_SECONDS = 1.0
 MAX_TITLE_CHARS = 120
 MAX_CREATED_BY_CHARS = 80
 MAX_ABOUT_CHARS = 240
+MAX_SLUG_CHARS = 64
 
 # `ffmpeg-full` is keg-only, so it never reaches PATH; homebrew-core's `ffmpeg`
 # does but is built without libfreetype. Look in the keg first, then select by
@@ -172,6 +174,14 @@ def _absolute(path) -> str:
     gets there or it is silently re-interpreted against `build/`.
     """
     return os.path.abspath(os.path.expanduser(str(path)))
+
+
+def _same_file(left, right) -> bool:
+    """True when two paths name the same file, even across symlink spellings."""
+    try:
+        return Path(left).expanduser().resolve() == Path(right).expanduser().resolve()
+    except OSError:
+        return _absolute(left) == _absolute(right)
 
 
 def candidate_ffmpeg_paths(args, *, env=None, keg_paths=None, which=None) -> list[str]:
@@ -445,6 +455,7 @@ SLUG_STRIP_RE = re.compile(r"[^a-z0-9]+")
 
 def slugify(text: str) -> str:
     slug = SLUG_STRIP_RE.sub("-", (text or "").lower()).strip("-")
+    slug = (slug or "highlights")[:MAX_SLUG_CHARS].rstrip("-")
     return slug or "highlights"
 
 
@@ -463,9 +474,10 @@ def load_manifest(path: Path) -> dict:
 
 def _as_float(value, default: float) -> float:
     try:
-        return float(value)
+        result = float(value)
     except (TypeError, ValueError):
         return default
+    return result if math.isfinite(result) else default
 
 
 def _clean(value) -> str:
@@ -488,6 +500,12 @@ def _parse_timing(raw, errors: list[str]) -> Timing:
                 setattr(timing, key, value)
     if timing.lower_third_out <= timing.lower_third_in:
         errors.append("timing.lower_third_out must be greater than timing.lower_third_in")
+    fade_window = timing.lower_third_out - timing.lower_third_in
+    if timing.lower_third_fade > fade_window / 2:
+        errors.append(
+            "timing.lower_third_fade must fit twice inside "
+            "timing.lower_third_out - timing.lower_third_in"
+        )
     return timing
 
 
@@ -501,9 +519,14 @@ def _parse_audio(raw, errors: list[str]) -> AudioSettings:
     for key in audio.to_dict():
         if key in raw:
             try:
-                setattr(audio, key, float(raw[key]))
+                value = float(raw[key])
             except (TypeError, ValueError):
                 errors.append(f"audio.{key} must be a number")
+                continue
+            if not math.isfinite(value):
+                errors.append(f"audio.{key} must be a finite number")
+                continue
+            setattr(audio, key, value)
     if audio.fade_seconds <= 0:
         errors.append("audio.fade_seconds must be a positive number")
     if audio.target_lra <= 0:
@@ -610,7 +633,7 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
             "(the shortest segment it has to fade across)"
         )
 
-    slug = _clean(raw.get("slug")) or slugify(title)
+    slug = slugify(_clean(raw.get("slug")) or title)
     schema_version = raw.get("schema_version", SCHEMA_VERSION)
     if not isinstance(schema_version, int) or schema_version < 1:
         errors.append("schema_version must be a positive integer")
@@ -639,15 +662,21 @@ def resolve_output_dir(output_dir: str | None, *, slug: str, date: str) -> Path:
     # with cwd=build/.
     if output_dir:
         return Path(_absolute(output_dir))
-    return Path(_absolute(Path.home() / "Desktop" / f"Highlights-{slug}-{date}"))
+    desktop = Path(_absolute(Path.home() / "Desktop"))
+    target = Path(_absolute(desktop / f"Highlights-{slug}-{date}"))
+    try:
+        target.relative_to(desktop)
+    except ValueError:
+        target = Path(_absolute(desktop / f"Highlights-highlights-{date}"))
+    return target
 
 
 def describes_same_project(existing: Path, manifest: Manifest) -> bool:
     """True when `existing` is a leftover manifest for this project.
 
-    Identity is the slug, not the date. Task 2 lets the TPM fix a date between
-    a failed render and the retry; requiring both fields would refuse that
-    retry without `--force`.
+    Identity is the slug, not the date. That only matters with an explicit
+    `--output-dir`: the default folder name embeds the date, so a date edit
+    relocates the project and this check is never consulted.
     """
     try:
         raw = json.loads(existing.read_text(encoding="utf-8"))
@@ -656,7 +685,7 @@ def describes_same_project(existing: Path, manifest: Manifest) -> bool:
     if not isinstance(raw, dict):
         return False
     title = _clean(raw.get("title"))
-    slug = _clean(raw.get("slug")) or slugify(title)
+    slug = slugify(_clean(raw.get("slug")) or title)
     return slug == manifest.slug
 
 
@@ -684,9 +713,7 @@ def guard_existing_output(
 
     existing_manifest = output_dir / "manifest.json"
     if existing_manifest.exists():
-        is_the_input = manifest_path is not None and _absolute(existing_manifest) == _absolute(
-            manifest_path
-        )
+        is_the_input = manifest_path is not None and _same_file(existing_manifest, manifest_path)
         is_ours = manifest is not None and describes_same_project(existing_manifest, manifest)
         if not (is_the_input or is_ours):
             conflicts.append("manifest.json would be rewritten")
@@ -733,6 +760,9 @@ def parse_probe_payload(payload: str) -> ClipInfo:
             duration = _as_float(stream.get("duration"), 0.0)
             if duration > 0:
                 break
+
+    if duration <= 0:
+        raise RenderError("ffprobe reported no duration")
 
     return ClipInfo(
         duration=duration,
@@ -1208,7 +1238,7 @@ def stitch_graph(durations: list[float], transition: float) -> str:
 
 def stitch_output_labels(count: int) -> tuple[str, str]:
     if count < 2:
-        return "[0:v]", "[0:a]"
+        return "0:v", "0:a"
     return f"[vx{count - 1}]", f"[ax{count - 1}]"
 
 
@@ -1288,8 +1318,16 @@ def measure_loudness(tc: Toolchain, clip: Path, audio: AudioSettings, *, runner=
 # ---------------------------------------------------------------------------
 
 
+class _AssemblerParser(argparse.ArgumentParser):
+    """Usage errors exit 3 (invalid inputs), not 2 (toolchain unusable)."""
+
+    def error(self, message: str) -> None:
+        self.print_usage(sys.stderr)
+        raise ManifestError(f"tpm-highlights-video: {message}")
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _AssemblerParser(
         prog="assemble.py",
         description="Assemble a Workiva-branded highlights reel from local clips.",
     )
@@ -1331,11 +1369,11 @@ def toolchain_report(tc: Toolchain) -> str:
 
 def main(argv=None, *, env=None, out=None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
     env = os.environ if env is None else env
     emit = print if out is None else out
 
     try:
+        args = parser.parse_args(argv)
         if args.check:
             emit(toolchain_report(resolve_toolchain(args, env=env)))
             return EXIT_OK
@@ -1596,10 +1634,13 @@ def _execute(command: Command, cwd: Path, log: BuildLog, *, verbose: bool) -> No
     proc = subprocess.run(
         command.argv,
         cwd=str(cwd),
-        capture_output=not verbose,
+        stdout=None if verbose else subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         check=False,
     )
+    if verbose and proc.stderr:
+        sys.stderr.write(proc.stderr)
     log.command(command, cwd, (datetime.now() - started).total_seconds())
     if proc.returncode != 0:
         tail = "\n".join((proc.stderr or "").strip().splitlines()[-12:])
@@ -1643,6 +1684,36 @@ def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: P
     )
     build_dir, created_build_dir = prepare_build_dir(output_dir / "build", tc)
     log = BuildLog(output_dir / "build-log.txt")
+    try:
+        return _render_body(
+            tc,
+            manifest,
+            plan,
+            output_dir,
+            output,
+            build_dir,
+            created_build_dir,
+            log,
+            args=args,
+            emit=emit,
+        )
+    finally:
+        log.save()
+
+
+def _render_body(
+    tc: Toolchain,
+    manifest: Manifest,
+    plan: list[Segment],
+    output_dir: Path,
+    output: Path,
+    build_dir: Path,
+    created_build_dir: bool,
+    log: BuildLog,
+    *,
+    args,
+    emit,
+) -> int:
     log.record(f"ffmpeg: {tc.ffmpeg} ({tc.version})")
     log.record(f"fonts:  {tc.font_bold} / {tc.font_regular}")
     log.record("")
@@ -1697,7 +1768,6 @@ def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: P
         keep=bool(getattr(args, "keep_intermediates", False)),
         log=log,
     )
-    log.save()
 
     emit(f"tpm-highlights-video: reel complete ({total_duration(actual, transition):.1f}s)")
     emit(f"  build log: {log.path}")

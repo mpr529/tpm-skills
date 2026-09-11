@@ -175,7 +175,7 @@ The unit tests assert that no generated graph contains a filesystem path.
 | `schema_version` | int | `1` | reserved for future per-clip trimming |
 | `title` | string | — | required, ≤ 120 characters |
 | `date` | string | — | required, `YYYY-MM-DD` |
-| `slug` | string | derived from `title` | used in the default output folder name |
+| `slug` | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
 | `clips[].file` | string | — | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
 | `clips[].created_by` | string | — | required, ≤ 80 characters |
 | `clips[].about` | string | — | required, ≤ 240 characters |
