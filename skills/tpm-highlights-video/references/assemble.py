@@ -642,25 +642,49 @@ def resolve_output_dir(output_dir: str | None, *, slug: str, date: str) -> Path:
     return Path(_absolute(Path.home() / "Desktop" / f"Highlights-{slug}-{date}"))
 
 
+def describes_same_project(existing: Path, manifest: Manifest) -> bool:
+    """True when `existing` is a manifest for the project about to be rendered."""
+    try:
+        raw = json.loads(existing.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(raw, dict):
+        return False
+    title = _clean(raw.get("title"))
+    slug = _clean(raw.get("slug")) or slugify(title)
+    return slug == manifest.slug and _clean(raw.get("date")) == manifest.date
+
+
 def guard_existing_output(
-    output_dir: Path, *, force: bool, manifest_path: Path | None = None
+    output_dir: Path,
+    *,
+    force: bool,
+    manifest: Manifest | None = None,
+    manifest_path: Path | None = None,
 ) -> None:
-    """Refuse to clobber anything in an existing project folder without `--force`."""
+    """Refuse to clobber another project's work without `--force`.
+
+    Only a finished reel and a *foreign* manifest count. `build/` and a manifest
+    for this same project are leftovers from a previous run of this project —
+    a failed render leaves both behind, and guarding them would mean the obvious
+    next move, re-running the same command, is refused until the user passes a
+    `--force` that SKILL.md reserves for replacing a finished reel.
+    """
     if force:
         return
 
     conflicts: list[str] = []
     if (output_dir / "highlights.mp4").exists():
         conflicts.append("highlights.mp4 would be overwritten")
-    # A manifest that is already the input is rewritten in place by design; any
-    # other project's manifest is somebody else's work.
+
     existing_manifest = output_dir / "manifest.json"
-    if existing_manifest.exists() and (
-        manifest_path is None or _absolute(existing_manifest) != _absolute(manifest_path)
-    ):
-        conflicts.append("manifest.json would be rewritten")
-    if (output_dir / "build").exists():
-        conflicts.append("build/ would be deleted")
+    if existing_manifest.exists():
+        is_the_input = manifest_path is not None and _absolute(existing_manifest) == _absolute(
+            manifest_path
+        )
+        is_ours = manifest is not None and describes_same_project(existing_manifest, manifest)
+        if not (is_the_input or is_ours):
+            conflicts.append("manifest.json would be rewritten")
 
     if not conflicts:
         return
@@ -734,6 +758,12 @@ def probe_clip(tc: Toolchain, clip: Path, *, runner=None) -> ClipInfo:
 
 
 def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segment]:
+    # zip() would silently drop the tail and produce a short reel.
+    if len(infos) != len(manifest.clips):
+        raise AssembleError(
+            f"tpm-highlights-video: internal error — {len(manifest.clips)} clips but "
+            f"{len(infos)} probe results. Please report this."
+        )
     timing = manifest.timing
     segments: list[Segment] = [Segment(kind="title", name="", duration=timing.title_seconds)]
     for index, (clip, info) in enumerate(zip(manifest.clips, infos)):
@@ -1344,7 +1374,9 @@ def run(args, *, env, emit) -> int:
 
     output_dir = resolve_output_dir(args.output_dir, slug=manifest.slug, date=manifest.date)
     output = output_dir / "highlights.mp4"
-    guard_existing_output(output_dir, force=args.force, manifest_path=manifest_path)
+    guard_existing_output(
+        output_dir, force=args.force, manifest=manifest, manifest_path=manifest_path
+    )
     build_dir = output_dir / "build"
 
     if args.dry_run:

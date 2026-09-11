@@ -437,12 +437,47 @@ class OutputPathTests(unittest.TestCase):
         self.assertIn("highlights.mp4", str(ctx.exception))
         ASM.guard_existing_output(self.root, force=True)
 
-    def test_existing_build_dir_is_refused_without_force(self):
-        # render() rmtree's build/, so it must be behind the same guard.
+    def test_leftover_build_dir_does_not_block_a_retry(self):
+        # A failed render leaves build/ behind. Re-running the same command is the
+        # obvious next move and must not require --force, which SKILL.md reserves
+        # for replacing a finished reel.
         (self.root / "build").mkdir()
+        (self.root / "build" / "seg-000.mp4").write_bytes(b"partial")
+        ASM.guard_existing_output(self.root, force=False)
+
+    def test_retry_after_a_failed_render_is_allowed(self):
+        # The full leftover state: build/ plus the manifest render() wrote into the
+        # output folder before encoding, but no reel. The user's --manifest lives
+        # elsewhere, so the leftover is recognised by project, not by path.
+        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
+        (self.root / "build").mkdir()
+        (self.root / "manifest.json").write_text(
+            json.dumps(manifest.to_dict()), encoding="utf-8"
+        )
+        ASM.guard_existing_output(
+            self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
+        )
+        self.assertFalse((self.root / "highlights.mp4").exists())
+
+    def test_a_different_projects_manifest_is_still_protected(self):
+        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
+        (self.root / "manifest.json").write_text(
+            json.dumps({"title": "Someone Else's Reel", "date": "2020-01-01"}),
+            encoding="utf-8",
+        )
         with self.assertRaises(ASM.ManifestError) as ctx:
-            ASM.guard_existing_output(self.root, force=False)
-        self.assertIn("build/ would be deleted", str(ctx.exception))
+            ASM.guard_existing_output(
+                self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
+            )
+        self.assertIn("manifest.json would be rewritten", str(ctx.exception))
+
+    def test_an_unreadable_manifest_is_treated_as_foreign(self):
+        manifest, _ = ASM.validate_manifest(good_manifest([self.root / "a.mp4"]))
+        (self.root / "manifest.json").write_text("not json at all", encoding="utf-8")
+        with self.assertRaises(ASM.ManifestError):
+            ASM.guard_existing_output(
+                self.root, force=False, manifest=manifest, manifest_path=Path("/elsewhere/m.json")
+            )
 
     def test_foreign_manifest_in_the_output_dir_is_refused_without_force(self):
         (self.root / "manifest.json").write_text("{}", encoding="utf-8")
@@ -976,6 +1011,21 @@ class DryRunTests(unittest.TestCase):
         self.assertEqual(code, ASM.EXIT_MANIFEST)
         self.assertIn("--force", stderr)
 
+    def test_dry_run_is_not_refused_by_a_leftover_build_dir(self):
+        (self.output_dir / "build").mkdir(parents=True)
+        out: list[str] = []
+        code = ASM.main(
+            [
+                "--manifest", str(self.manifest_path),
+                "--output-dir", str(self.output_dir),
+                "--dry-run",
+            ],
+            env=self.env,
+            out=out.append,
+        )
+        self.assertEqual(code, 0, "\n".join(out))
+        self.assertIn("dry run", "\n".join(out))
+
     def test_invalid_manifest_exits_three_with_every_problem(self):
         broken = self.root / "broken.json"
         broken.write_text(
@@ -1192,6 +1242,32 @@ class IntegrationTests(unittest.TestCase):
         # tempdir handle is /var/….
         self.assertEqual(printed.resolve(), (workdir / "reel-out" / "highlights.mp4").resolve())
         self.assertFalse((workdir / "reel-out" / "build").exists())
+
+    def test_retrying_after_a_failed_render_needs_no_force(self):
+        # Reproduce the state an exit-4 render leaves behind — build/ with partial
+        # segments and the manifest render() wrote before encoding, but no reel —
+        # then re-run exactly as the user would.
+        output_dir = self.root / "retry"
+        (output_dir / "build").mkdir(parents=True)
+        (output_dir / "build" / "seg_00.mp4").write_bytes(b"truncated")
+        manifest_path = self.root / "retry-source.json"
+        payload = good_manifest(self.clips[:1])
+        manifest_path.write_text(json.dumps(payload), encoding="utf-8")
+        shutil.copyfile(manifest_path, output_dir / "manifest.json")
+
+        out: list[str] = []
+        code = ASM.main(
+            [
+                "--manifest", str(manifest_path),
+                "--output-dir", str(output_dir),
+                "--ffmpeg", CAPABLE_FFMPEG,
+            ],
+            env=dict(os.environ),
+            out=out.append,
+        )
+        self.assertEqual(code, 0, "\n".join(out))
+        self.assertTrue((output_dir / "highlights.mp4").is_file())
+        self.assertFalse((output_dir / "build").exists())
 
     def test_existing_output_is_only_replaced_with_force(self):
         project = self.root / "guard"

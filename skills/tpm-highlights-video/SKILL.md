@@ -117,6 +117,10 @@ Exit `3` lists every problem at once. Fix them all in one pass. If the list
 includes `created_by is required` or `about is required`, go back and ask — do not
 invent a name and do not write "Unknown".
 
+Clip durations are measured with `ffprobe`, so they are only checked here when a
+usable FFmpeg is available. If the output says `clip durations not checked`, expect
+those to surface at render time instead.
+
 ### Step 5 — Render
 
 ```
@@ -129,6 +133,9 @@ Add `--dry-run` first if the user wants to see the plan without rendering. Use
 
 The run prints the absolute path of `highlights.mp4` as the **last line of stdout**.
 Read that line; do not guess the path.
+
+If a render fails, fix the cause and re-run the same command. The leftover `build/`
+directory does not need clearing and does not require `--force`.
 
 ### Step 6 — Report
 
@@ -173,7 +180,7 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
   --manifest PATH        required (except with --check)
   --output-dir DIR       default ~/Desktop/Highlights-<slug>-<date>
   --check                report toolchain status and exit
-  --validate-only        validate the manifest and exit
+  --validate-only        validate the manifest and exit (durations need FFmpeg)
   --dry-run              print every FFmpeg command, render nothing
   --force                overwrite an existing highlights.mp4
   --keep-intermediates   keep build/ for inspection

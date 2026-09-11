@@ -217,12 +217,14 @@ fail the reel.
 single dynamic pass with a warning in the build log. A slightly less precise reel
 beats no reel.
 
-**An existing project in the output folder.** A run writes `highlights.mp4`, rewrites
-`manifest.json`, and deletes `build/`. None of that happens silently: if the folder
-already holds a reel, another project's manifest, or a build directory, the run stops
-at exit 3 and lists what is in the way. Re-run with `--force`, or point `--output-dir`
-somewhere else. Rebuilding in place from the folder's own manifest is not blocked by
-that manifest.
+**Another project in the output folder.** A finished `highlights.mp4`, or a
+`manifest.json` describing a different project, stops the run at exit 3 with a list of
+what is in the way. Re-run with `--force`, or point `--output-dir` somewhere else.
+
+Leftovers from *this* project never block anything: `build/` is scratch space, and a
+`manifest.json` for the same slug and date is one this tool wrote. So re-running after
+a failed render — which leaves both behind and no reel — just works, and rebuilding in
+place needs `--force` only once the reel exists.
 
 **Text with punctuation.** Titles like `Q3: 100% done, Sam's take` are safe. All
 text reaches FFmpeg through files with expansion disabled, never inline in a filter
