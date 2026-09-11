@@ -1208,6 +1208,11 @@ def clip_graph(
             f"[base][lt]overlay=x={LOWER_THIRD_X}:y={band_y}:eof_action=pass:shortest=0",
             f"trim=duration={_secs(info.duration)}",
             "setpts=PTS-STARTPTS",
+            # ReplayKit (and other VFR) sources often have a shorter video
+            # stream than the container. Clone the last frame so `-t` can
+            # emit a video track as long as the audio instead of freezing
+            # then going black.
+            "tpad=stop_mode=clone:stop=-1",
             "format=yuv420p[v]",
         ]
     )
@@ -1215,31 +1220,26 @@ def clip_graph(
     return ";".join([base, band, composite, audio_chain])
 
 
-def stitch_graph(durations: list[float], transition: float) -> str:
-    """Chain `xfade` for video and `acrossfade` for audio across every segment."""
-    count = len(durations)
-    if count < 2:
-        return ""
-    offsets = stitch_offsets(durations, transition)
-    video: list[str] = []
-    audio: list[str] = []
-    for index in range(1, count):
-        v_in = "[0:v]" if index == 1 else f"[vx{index - 1}]"
-        a_in = "[0:a]" if index == 1 else f"[ax{index - 1}]"
-        video.append(
-            f"{v_in}[{index}:v]xfade=transition=fadeblack"
-            f":duration={_secs(transition)}:offset={_secs(offsets[index - 1])}[vx{index}]"
-        )
-        audio.append(
-            f"{a_in}[{index}:a]acrossfade=d={_secs(transition)}:c1=tri:c2=tri[ax{index}]"
-        )
-    return ";".join(video + audio)
+def stitch_graph(offset: float, transition: float) -> str:
+    """Two-input dip-to-black join.
 
-
-def stitch_output_labels(count: int) -> tuple[str, str]:
-    if count < 2:
-        return "0:v", "0:a"
-    return f"[vx{count - 1}]", f"[ax{count - 1}]"
+    FFmpeg 9's `xfade` ends the video track at the longest *input file* when
+    three or more clips are chained in one graph — audio keeps going, picture
+    dies. Pairwise joins do not have that ceiling.
+    """
+    return ";".join(
+        [
+            f"[0:v]fps={FPS},settb=AVTB,setpts=PTS-STARTPTS[v0]",
+            f"[1:v]fps={FPS},settb=AVTB,setpts=PTS-STARTPTS[v1]",
+            f"[0:a]aresample={SAMPLE_RATE},asetpts=PTS-STARTPTS[a0]",
+            f"[1:a]aresample={SAMPLE_RATE},asetpts=PTS-STARTPTS[a1]",
+            f"[v0][v1]xfade=transition=fadeblack"
+            f":duration={_secs(transition)}:offset={_secs(offset)}[vx]",
+            f"[a0][a1]acrossfade=d={_secs(transition)}:c1=tri:c2=tri[ax]",
+            f"[vx]fps={FPS},settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v]",
+            f"[ax]asetpts=PTS-STARTPTS[a]",
+        ]
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1548,20 +1548,73 @@ def segment_command(
     return Command(label=segment.name, argv=argv)
 
 
-def stitch_command(
-    tc: Toolchain, plan: list[Segment], durations: list[float], transition: float,
-    output: Path, *, verbose=False
-) -> Command:
+def _stitch_argv(
+    tc: Toolchain,
+    left: str,
+    right: str,
+    dest: str,
+    *,
+    offset: float,
+    duration: float,
+    transition: float,
+    encode: tuple[str, ...],
+    verbose: bool,
+) -> list[str]:
     argv = [tc.ffmpeg, "-y", "-hide_banner", "-nostdin"]
     argv += ["-loglevel", "info" if verbose else "error"]
-    for segment in plan:
-        argv += ["-i", segment.name]
-    graph = stitch_graph(durations, transition)
-    video_label, audio_label = stitch_output_labels(len(plan))
-    if graph:
-        argv += ["-filter_complex", graph]
-    argv += ["-map", video_label, "-map", audio_label, *FINAL_ENCODE, str(output)]
-    return Command(label=output.name, argv=argv)
+    argv += ["-i", left, "-i", right]
+    argv += ["-filter_complex", stitch_graph(offset, transition)]
+    argv += [
+        "-map", "[v]",
+        "-map", "[a]",
+        "-t", _secs(duration),
+        *encode,
+        dest,
+    ]
+    return argv
+
+
+def stitch_commands(
+    tc: Toolchain, plan: list[Segment], durations: list[float], transition: float,
+    output: Path, *, verbose=False
+) -> list[Command]:
+    """Join segments pairwise. One mega-graph truncates video on FFmpeg 9."""
+    if not plan:
+        return []
+    if len(plan) == 1:
+        argv = [tc.ffmpeg, "-y", "-hide_banner", "-nostdin"]
+        argv += ["-loglevel", "info" if verbose else "error"]
+        argv += [
+            "-i", plan[0].name,
+            "-map", "0:v",
+            "-map", "0:a",
+            *FINAL_ENCODE,
+            str(output),
+        ]
+        return [Command(label=output.name, argv=argv)]
+
+    commands: list[Command] = []
+    current = plan[0].name
+    running = durations[0]
+    for index in range(1, len(plan)):
+        is_last = index == len(plan) - 1
+        dest = str(output) if is_last else f"join_{index:02d}.mp4"
+        out_dur = running + durations[index] - transition
+        argv = _stitch_argv(
+            tc,
+            current,
+            plan[index].name,
+            dest,
+            offset=running - transition,
+            duration=out_dur,
+            transition=transition,
+            encode=FINAL_ENCODE if is_last else INTERMEDIATE_ENCODE,
+            verbose=verbose,
+        )
+        commands.append(Command(label=Path(dest).name, argv=argv))
+        current = dest if is_last else f"join_{index:02d}.mp4"
+        running = out_dur
+    return commands
 
 
 def dry_run_report(
@@ -1595,7 +1648,7 @@ def dry_run_report(
     commands = [
         segment_command(tc, segment, manifest) for segment in plan
     ]
-    commands.append(stitch_command(tc, plan, durations, transition, output))
+    commands.extend(stitch_commands(tc, plan, durations, transition, output))
     for command in commands:
         lines.append(f"    [{command.label}] {_quote_argv(command.argv)}")
     return "\n".join(lines)
@@ -1754,12 +1807,10 @@ def _render_body(
     actual = [probe_clip(tc, build_dir / segment.name).duration for segment in plan]
     log.record(f"segment durations: {', '.join(f'{d:.3f}' for d in actual)}")
     transition = manifest.timing.transition_seconds
-    _execute(
-        stitch_command(tc, plan, actual, transition, output, verbose=args.verbose),
-        build_dir,
-        log,
-        verbose=args.verbose,
-    )
+    for command in stitch_commands(
+        tc, plan, actual, transition, output, verbose=args.verbose
+    ):
+        _execute(command, build_dir, log, verbose=args.verbose)
 
     log.record(f"total duration: {total_duration(actual, transition):.3f}s")
     reclaim_build_dir(

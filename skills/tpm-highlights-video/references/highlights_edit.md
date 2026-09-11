@@ -137,14 +137,16 @@ unknown origin, is re-encoded to 1920×1080 / 30 fps / `yuv420p` H.264 with AAC
 stereo at 48 kHz. Clips are scaled with
 `force_original_aspect_ratio=decrease` and padded to Steel, then `setsar=1`.
 
-**Stage 2 — stitch.** One invocation chains `xfade` for video and `acrossfade` for
-audio across all the intermediates and encodes the final file at CRF 20,
-`preset medium`, with `-movflags +faststart`.
+**Stage 2 — stitch.** Segments are joined **pairwise**: each invocation takes
+the growing reel and the next intermediate, runs one `xfade` + `acrossfade`,
+and writes `join_NN.mp4` (or `highlights.mp4` on the last step). The last
+encode is CRF 20, `preset medium`, with `-movflags +faststart`.
 
-Rejected alternatives: the `concat` demuxer cannot crossfade; pairwise incremental
-stitching re-encodes the growing head of the reel once per clip, which is O(n²)
-work and cumulative generation loss; a single mega-graph makes failures
-undiagnosable and `--dry-run` unreadable.
+A single filter graph that chains every `xfade` looks cheaper, but on FFmpeg 9
+it ends the video track at the longest *input file* while audio continues —
+black picture, remaining speech. Pairwise joins do not have that ceiling.
+ReplayKit clips also get `tpad=stop_mode=clone` so a shorter video stream
+cannot under-run the audio track.
 
 ---
 
@@ -235,6 +237,7 @@ Selecting by capability rather than by `PATH` order is what makes
 | Exit 4 on `seg_NN.mp4` | one segment failed to encode | `build-log.txt` holds the exact command; re-run it from `build/` |
 | Callout text truncated with `…` | `about` longer than two wrapped lines | shorten it to eight to twelve words |
 | Audio jumps between clips | pass 1 fell back to single-pass | check the build log; usually a very short or near-silent track |
+| Black picture, audio keeps going after the first long clip | chained `xfade` in one graph (FFmpeg 9) | pairwise stitch; rebuild with `--force` |
 | Black bars on a clip | source is not 16:9 | expected; the reel pillarboxes in Steel rather than cropping |
 
 Reproduce any failing step by hand:

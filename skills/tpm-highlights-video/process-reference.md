@@ -178,7 +178,7 @@ Each of these is pass/fail on the rendered file:
 - No clip's callout extends past the end of that clip
 - Speech sits at −16 LUFS integrated with true peak at or below −1.5 dBTP
 - Only Steel `#333333`, Zesty Neue `#66CC66`, and Paper `#FFFFFF` appear in the synthetic frames
-- `build-log.txt` exists and contains one command line per rendered segment plus the stitch
+- `build-log.txt` exists and contains one command line per rendered segment plus each pairwise stitch
 
 ## Exit Codes
 

@@ -871,6 +871,7 @@ class ClipGraphTests(unittest.TestCase):
         self.assertIn("scale=1920:1080:force_original_aspect_ratio=decrease", graph)
         self.assertIn("setsar=1", graph)
         self.assertIn("fps=30", graph)
+        self.assertIn("tpad=stop_mode=clone:stop=-1", graph)
         self.assertIn("format=yuv420p", graph)
         self.assertIsNone(PATHLIKE_RE.search(graph))
 
@@ -990,17 +991,50 @@ class LoudnessTests(unittest.TestCase):
 
 
 class StitchGraphTests(unittest.TestCase):
-    def test_stitch_graph_chains_xfade_and_acrossfade_at_the_computed_offsets(self):
-        graph = ASM.stitch_graph([4.0, 2.2, 6.0], 0.4)
-        self.assertIn("[0:v][1:v]xfade=transition=fadeblack:duration=0.400:offset=3.600[vx1]", graph)
-        self.assertIn("[vx1][2:v]xfade=transition=fadeblack:duration=0.400:offset=5.400[vx2]", graph)
-        self.assertIn("[0:a][1:a]acrossfade=d=0.400:c1=tri:c2=tri[ax1]", graph)
-        self.assertIn("[ax1][2:a]acrossfade=d=0.400:c1=tri:c2=tri[ax2]", graph)
-        self.assertEqual(ASM.stitch_output_labels(3), ("[vx2]", "[ax2]"))
+    def test_stitch_graph_is_a_two_input_xfade(self):
+        graph = ASM.stitch_graph(3.6, 0.4)
+        self.assertIn("[0:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS[v0]", graph)
+        self.assertIn("[1:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS[v1]", graph)
+        self.assertNotIn("[2:v]", graph)
+        self.assertIn(
+            "[v0][v1]xfade=transition=fadeblack:duration=0.400:offset=3.600[vx]", graph
+        )
+        self.assertIn("[0:a]aresample=48000,asetpts=PTS-STARTPTS[a0]", graph)
+        self.assertIn("[a0][a1]acrossfade=d=0.400:c1=tri:c2=tri[ax]", graph)
+        self.assertIn("[vx]fps=30,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v]", graph)
 
-    def test_single_segment_needs_no_stitch_graph(self):
-        self.assertEqual(ASM.stitch_graph([4.0], 0.4), "")
-        self.assertEqual(ASM.stitch_output_labels(1), ("0:v", "0:a"))
+    def test_stitch_commands_join_pairwise_instead_of_one_graph(self):
+        plan = [
+            ASM.Segment(kind="title", name="seg_00.mp4", duration=4.0),
+            ASM.Segment(kind="section", name="seg_01.mp4", duration=2.2),
+            ASM.Segment(kind="clip", name="seg_02.mp4", duration=6.0),
+        ]
+        commands = ASM.stitch_commands(
+            fake_toolchain(),
+            plan,
+            [4.0, 2.2, 6.0],
+            0.4,
+            Path("/out/highlights.mp4"),
+        )
+        self.assertEqual([c.label for c in commands], ["join_01.mp4", "highlights.mp4"])
+        self.assertEqual(commands[0].argv.count("-i"), 2)
+        self.assertIn("join_01.mp4", commands[1].argv)
+        self.assertIn("offset=3.600", " ".join(commands[0].argv))
+        self.assertIn("offset=5.400", " ".join(commands[1].argv))
+        # A 3-input chain is exactly what truncates the video track on FFmpeg 9.
+        self.assertNotIn("seg_02.mp4", commands[0].argv)
+
+    def test_single_segment_remuxes_without_xfade(self):
+        commands = ASM.stitch_commands(
+            fake_toolchain(),
+            [ASM.Segment(kind="title", name="seg_00.mp4", duration=4.0)],
+            [4.0],
+            0.4,
+            Path("/out/highlights.mp4"),
+        )
+        self.assertEqual(len(commands), 1)
+        self.assertNotIn("xfade", " ".join(commands[0].argv))
+        self.assertIn("seg_00.mp4", commands[0].argv)
 
 
 def capable_ffmpeg() -> str | None:
@@ -1079,8 +1113,8 @@ class DryRunTests(unittest.TestCase):
             self.assertIn(name, report)
         self.assertIn("xfade=transition=fadeblack", report)
         self.assertIn("highlights.mp4", report)
-        # 6 segment renders plus the stitch.
-        self.assertEqual(report.count("-filter_complex"), 7)
+        # 6 segment renders plus 5 pairwise stitches.
+        self.assertEqual(report.count("-filter_complex"), 11)
         self.assertFalse(self.output_dir.exists())
 
     def test_dry_run_timeline_matches_the_segment_math(self):
@@ -1301,14 +1335,18 @@ class IntegrationTests(unittest.TestCase):
 
         data = self.probe(output)
         video = next(s for s in data["streams"] if s["codec_type"] == "video")
+        audio = next(s for s in data["streams"] if s["codec_type"] == "audio")
         self.assertEqual((video["width"], video["height"]), (1920, 1080))
         self.assertEqual(video["pix_fmt"], "yuv420p")
         self.assertEqual(video["r_frame_rate"], "30/1")
-        self.assertTrue(any(s["codec_type"] == "audio" for s in data["streams"]))
 
         # 4.0 + 2.2 + 3.0 + 2.2 + 3.0 + 2.0, less five 0.4 s transitions.
         expected = ASM.total_duration([4.0, 2.2, 3.0, 2.2, 3.0, 2.0], 0.4)
         self.assertAlmostEqual(float(data["format"]["duration"]), expected, delta=0.3)
+        # Regression: mismatched xfade timebases truncated video while audio ran
+        # on. Both streams must cover the whole reel.
+        self.assertAlmostEqual(float(video["duration"]), expected, delta=0.3)
+        self.assertAlmostEqual(float(audio["duration"]), expected, delta=0.3)
 
     def test_a_relative_output_dir_renders_to_the_callers_cwd(self):
         # Regression: FFmpeg runs with cwd=build/, so a relative --output-dir used
