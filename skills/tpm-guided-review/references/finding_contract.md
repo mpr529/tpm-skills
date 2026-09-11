@@ -71,8 +71,8 @@ verification:
   command:    npx vitest run test/display.test.js -t formatOwners
   output:     3 passed — no case covers string input with two owners.
   on base:    Same behavior; the diff changed the array branch only.
-  wrong if:   Jira never returns a string for this field. Checked:               the parser at
-              parsers.js:88 has a string branch with a comment citing a live
+  wrong if:   Jira never returns a string for this field. Checked: the parser
+              at parsers.js:88 has a string branch with a comment citing a live
               payload, so it does.
 ```
 

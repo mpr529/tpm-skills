@@ -68,7 +68,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 
 - **Aspect** — one review lens: `code-review`, `qa`, or `security`. Returns findings; has no posting step
 - **Finding** — a verified claim about the diff, recorded in the finding-record schema in [`references/finding_contract.md`](references/finding_contract.md)
-- **Blocker / suggestion / nit** — the explicit label on every posted comment stating whether you want the change. Never omitted, never implied
+- **Blocker / suggestion / nit / info** — the explicit label on every posted comment. Mapped from the severity icon in [`references/finding_contract.md`](references/finding_contract.md). Never omitted, never implied. `Info` requests no action
 - **Hypothesis** — a question the invoker added at Gate 1; must reach a terminal state
 - **Cleared** — investigated, nothing wrong, evidence recorded. A result, not a silence
 - **Walk** — Gate 2: every surviving finding shown one at a time, exactly as it would post
@@ -97,7 +97,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 Gather all of this before selecting aspects:
 
 1. **The change.** PR number or URL, base branch, and the head SHA. Pin it as `$REVIEWED`. If the PR moves mid-pass, say so rather than silently reviewing two things.
-2. **The repo profile.** Resolve owner and repo from **the PR itself** — `gh pr view <n|url> --json headRepositoryOwner,baseRepository`, or the owner and repo in the PR URL. Fall back to `git remote get-url origin` only when the PR was identified from the current clone; the working directory is not evidence about which repo the PR is in. Map the result to exactly one `references/repo_*.md` and read it now.
+2. **The repo profile.** Resolve owner and repo from the PR URL (`https://github.com/<owner>/<repo>/pull/<n>`). That is the repository the PR was opened against, and the one whose conventions apply. If you only have a number, run `gh pr view <n> --json url` (from a clone of that repo, or with `-R owner/repo`) and parse `.url`. Do not use `headRepository`, `headRepositoryOwner`, or `baseRepository` — the first two are the fork on a cross-repo PR, and `baseRepository` is not a `gh pr view --json` field. Fall back to `git remote get-url origin` only when the PR was identified from the current clone; the working directory is not evidence about which repo the PR is in. Map the result to exactly one `references/repo_*.md` and read it now.
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 4. **CI state.** `gh pr checks <n>`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
 5. **The existing conversation.** Timeline comments, inline threads with their resolved state, prior review verdicts, **and bot reviews**. Both target repos commonly have an AI reviewer already on the PR.

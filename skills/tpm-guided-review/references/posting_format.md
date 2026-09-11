@@ -115,6 +115,12 @@ Exactly one review per pass. Never a second review to add a finding that arrived
 
 A finding that arrives after the POST waits for the re-review pass and is subject to its ratchet.
 
+**Exception — Task 3 cheap artifact.** When the delta touches nothing you reviewed, post **one issue comment**, not a review: no verdict, no inline comments, no payload. It carries no findings, so the rule above does not apply. Gate 2 still confirms before it posts.
+
+```bash
+gh api repos/{owner}/{repo}/issues/<n>/comments -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings.'
+```
+
 ---
 
 ## Thread actions
@@ -172,3 +178,5 @@ Then the PR URL and the review URL.
 Pre-flight does not post. It has no payload, no `gh api` call, no verdict, and no thread actions.
 
 Task 2 borrows the **comment shape** from this file — the icon, the label, the impact line, the permalinks, the folds — and prints to the terminal grouped by severity. Everything from the posting sequence onward does not apply to it. If a Task 2 run finds itself building a payload, that is a bug; stop and say so.
+
+Task 3 **does** reach this file, including for the one-line artifact. Use the cheap-artifact exception above, not the review payload.

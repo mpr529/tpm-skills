@@ -55,7 +55,7 @@ Three properties define it. Losing any one of them makes this a worse version of
 | **2. Pre-flight** | never | Your own PR, before you request review |
 | **3. Re-review** | one review or one line | A PR you already reviewed that has moved |
 
-Tasks 2 and 3 both run Task 1's phases rather than a shortcut through them. Task 2 stops before posting because it cannot post at all; Task 3 still walks what it intends to say and still asks before publishing, even when what it intends to say is a single line.
+Tasks 2 and 3 both run Task 1's phases rather than a shortcut through them. Task 2 stops before posting because it cannot post at all; Task 3 still walks what it intends to say and still asks before publishing, even when what it intends to say is a single line. That one-line artifact is an issue comment — no verdict, no inline comments — not a review.
 
 ---
 
