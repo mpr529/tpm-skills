@@ -55,7 +55,7 @@ Three properties define it. Losing any one of them makes this a worse version of
 | **2. Pre-flight** | never | Your own PR, before you request review |
 | **3. Re-review** | one review or one line | A PR you already reviewed that has moved |
 
-Tasks 2 and 3 both start from Task 1 rather than a shortcut. Task 2 runs **setup and discovery only** — it does not open Gate 1 or Gate 2, and it never posts. Task 3 runs Task 1's phases including both gates. When Task 3's delta touches nothing reviewed, Gate 2 still asks whether to **refresh** the prior `APPROVE` (one-line review, no inline comments) or **withhold** (one issue comment, no review). An issue comment does not satisfy Rosie; that is why refresh is a review.
+Tasks 2 and 3 both start from Task 1 rather than a shortcut. Task 2 runs **setup, plan dispatch, and discovery** — it does not open Gate 1 or Gate 2, and it never posts. Opted-in `qa`/`security` still dispatch in Phase 2 with the pasted repo checklist; Gate 1 is the invoker edit of the agenda, not the brief. Task 3 runs Task 1's phases including both gates. When Task 3's delta touches nothing reviewed, Gate 2 still asks whether to **refresh** the prior `APPROVE` (one-line review, no inline comments) or **withhold** (one issue comment, no review). An issue comment does not satisfy Rosie; that is why refresh is a review.
 
 ---
 

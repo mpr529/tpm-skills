@@ -203,7 +203,9 @@ When `posted / found` exceeds 0.5, add one line: **Curation may have stopped hap
 
 ## Task 2: Pre-flight
 
-Same Phase 1 setup and Phase 4 discovery as Task 1, run against the invoker's own PR or working tree. **Skip Phases 6–7** — Gate 2, sign-off, publication confirmation, and posting do not run. Skip Gate 1 (Phase 3) as well. Print findings to the terminal and stop.
+Same Phase 1 setup, Phase 2 plan dispatch, and Phase 4 discovery as Task 1, run against the invoker's own PR or working tree. **Skip Gate 1 (Phase 3) and Phases 6–7.** Print findings to the terminal and stop.
+
+Phase 2 is what briefs `qa` and `security` with the pasted repo checklist. Skipping Gate 1 does not skip that dispatch. When those aspects are selected, run Phase 2 exactly as Task 1 does (one subagent, contract file, checklist pasted). Code-review still runs inline. Do not wait for plan approval.
 
 **This task cannot post.** No review, no comment, no thread, no approval, no reaction. There is no flag that enables posting here, and no path from this task to Phase 6 or 7; if the invoker asks for one, tell them to re-run as Task 1 from a session that did not write the code.
 
