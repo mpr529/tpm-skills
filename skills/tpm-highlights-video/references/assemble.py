@@ -1053,16 +1053,33 @@ class PillSpec:
     desc_file: str
 
 
+_PILL_FILLER_WORDS = {
+    "a", "an", "the", "in", "of", "for", "and", "with", "on", "to",
+    "from", "via", "demo", "demos", "workflow", "workflows", "feature",
+    "features", "new", "using", "within", "across",
+}
+
+
 def pill_desc(about: str) -> str:
-    """Truncate the about text for a title-card pill on a word boundary."""
+    """Shorten about text to fit a title-card pill without ellipsis.
+
+    Progressively strips filler words and then trims trailing words until
+    the result fits within PILL_MAX_DESC_CHARS.  Never adds '…'.
+    """
     about = (about or "").strip()
     if len(about) <= PILL_MAX_DESC_CHARS:
         return about
-    truncated = about[:PILL_MAX_DESC_CHARS]
-    last_space = truncated.rfind(" ")
-    if last_space > 0:
-        truncated = truncated[:last_space]
-    return truncated.rstrip() + "…"
+    words = about.split()
+    kept = [w for w in words if w.lower() not in _PILL_FILLER_WORDS]
+    if not kept:
+        kept = words[:1]
+    result = " ".join(kept)
+    while len(result) > PILL_MAX_DESC_CHARS and len(kept) > 1:
+        kept.pop()
+        result = " ".join(kept)
+    if len(result) > PILL_MAX_DESC_CHARS:
+        result = result[:PILL_MAX_DESC_CHARS].rstrip()
+    return result
 
 
 def _pill_text_width(text: str, font_size: int) -> int:
