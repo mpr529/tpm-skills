@@ -8,7 +8,7 @@ description: >-
   "assemble a reel from clips", "sprint demo video", "rebuild the reel", or any
   request to combine several local video clips into a single branded video with
   titles and credits.
-version: 1.0.0
+version: 1.0.1
 author: TPM Skills Repository
 tags: [tpm, video, ffmpeg, highlights, demo, branding]
 ---
@@ -54,10 +54,20 @@ files locally and pick the whole-clip edit instead.
 python3 <path-to-this-skill>/references/assemble.py --check
 ```
 
-If this exits `2`, relay the printed install block **verbatim** and stop. Do not
-install anything, and do not offer to. On macOS the fix is
-`brew install ffmpeg-full`; plain `brew install ffmpeg` has no `drawtext` filter
-and will not work.
+If this exits `2` (no usable FFmpeg, or a slim build without `drawtext`):
+
+1. Tell the user you can install the **full** FFmpeg for them — one command, one time.
+   On macOS that is `ffmpeg-full` (libfreetype / `drawtext`). Plain `brew install ffmpeg`
+   will not work.
+2. If they say no, relay the printed install block **verbatim** and stop.
+3. If they say yes, run:
+   ```
+   python3 <path-to-this-skill>/references/assemble.py --install
+   ```
+   Then re-run `--check`. If it still exits `2`, relay the printed block and stop.
+   Do not invent a `brew`/`apt`/`winget` line — `--install` is the installer.
+
+Do not install anything until they say yes.
 
 ### Step 2 — Interview
 
@@ -65,8 +75,29 @@ Ask for the reel title and the date once:
 
 > "What should the reel be called, and what date should it carry?"
 
-Then walk the clips **one at a time**. For each file, collect all three before
-moving on:
+Then ask which chrome to burn in — **title card, lower-thirds, both, or neither**:
+
+> "Want a title slide, lower-third callouts on the clips, both, or neither?"
+
+Map the answer to `title_card` and `lower_thirds` in the manifest (`true`/`false`).
+Default both to `true` only if they skip the question. Section cards (who / what,
+between clips) still render either way.
+
+Then collect clips. Offer a folder **or** one file at a time:
+
+> "Point me at a folder of recordings, or give me the files one by one."
+
+If they name a folder:
+
+```
+python3 <path-to-this-skill>/references/assemble.py --list-clips <folder>
+```
+
+That prints one absolute path per video in that folder (not nested subfolders),
+sorted by name. Confirm the list and the order with them. Then walk **each listed
+file** for creator and about — bulk import is the files, not the credits.
+
+If they give files instead, walk them one at a time. For each clip collect:
 
 1. the local file path (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`)
 2. **who created it**
@@ -93,6 +124,8 @@ assembler and written back on save.
   "schema_version": 1,
   "title": "Q3 Platform Highlights",
   "date": "2026-09-10",
+  "title_card": true,
+  "lower_thirds": true,
   "clips": [
     {
       "file": "/Users/you/Desktop/clips/onboarding.mov",
@@ -178,9 +211,11 @@ No interview. The manifest already carries every answer.
 ```
 python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
 
-  --manifest PATH        required (except with --check)
+  --manifest PATH        required (except with --check, --install, or --list-clips)
   --output-dir DIR       default ~/Desktop/Highlights-<slug>-<date>
   --check                report toolchain status and exit
+  --install              install a drawtext-capable FFmpeg (ffmpeg-full on macOS)
+  --list-clips DIR       print video files in DIR (non-recursive) and exit
   --validate-only        validate the manifest and exit (durations need FFmpeg)
   --dry-run              print every FFmpeg command, render nothing
   --force                overwrite an existing highlights.mp4
@@ -198,7 +233,8 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
 
 On a non-zero exit, match the code the script printed:
 
-- **2** — relay the install block verbatim; **never** install anything
+- **2** — offer `--install` (full FFmpeg); if they decline, relay the install block.
+  Never run `--install` without a yes. Never suggest `brew install ffmpeg` on macOS.
 - **3** — fix every listed item; re-interview if attribution is missing
 - **4** — show the failing command and the log tail from `build-log.txt`
 
@@ -208,10 +244,11 @@ The full table lives in [`process-reference.md`](process-reference.md).
 
 ## What the Reel Looks Like
 
-Title card → for each clip (section card → clip with a burned-in callout) → end
-slate, with a 0.4 s dip-to-black between every adjacent pair. Output is 1920×1080,
-30 fps, `yuv420p`, H.264, AAC stereo at 48 kHz. Colours are Steel `#333333`, Zesty
-Neue `#66CC66`, and Paper `#FFFFFF` only.
+Title card (optional) → for each clip (section card → clip, with a burned-in
+callout if lower-thirds are on) → end slate, with a 0.4 s dip-to-black between
+every adjacent pair. Output is 1920×1080, 30 fps, `yuv420p`, H.264, AAC stereo
+at 48 kHz. Colours are Steel `#333333`, Zesty Neue `#66CC66`, and Paper `#FFFFFF`
+only.
 
 Total duration is `sum(segment durations) − 0.4 × (segment count − 1)`.
 
@@ -223,7 +260,9 @@ Geometry, timing, and the full brand table live in
 ## Quality Rules
 
 - Never render a clip whose creator or `about` line is missing or invented.
-- Never install FFmpeg, and never suggest `brew install ffmpeg` on macOS.
+- Never run `--install` until the user says yes. On macOS install `ffmpeg-full`,
+  never the slim `ffmpeg` formula — `--install` already does that.
+- Never suggest `brew install ffmpeg` on macOS.
 - Never build an FFmpeg command by hand, even to "just check something".
 - Never pass `--force` unless the user asked to replace an existing reel.
 - Always read the output path from the last line of stdout.

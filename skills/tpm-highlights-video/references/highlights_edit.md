@@ -10,12 +10,14 @@ modes live in [`../process-reference.md`](../process-reference.md).
 Every reel is the same shape:
 
 ```
-title card → (section card → clip) × n → end slate
+[title card] → (section card → clip) × n → end slate
 ```
 
-with a dip-to-black crossfade between every adjacent pair. There are no wipes, no
-kinetic type, no emoji, and no music bed. The grammar is deliberately small so that
-twelve reels made by nine people look like one series.
+`title_card: false` drops the opening card. `lower_thirds: false` leaves each clip
+without a burned-in callout. Section cards and the end slate still render. Adjacent
+segments still dip to black. There are no wipes, no kinetic type, no emoji, and no
+music bed. The grammar is deliberately small so that twelve reels made by nine
+people look like one series.
 
 ### Timing
 
@@ -177,6 +179,8 @@ The unit tests assert that no generated graph contains a filesystem path.
 | `schema_version` | int | `1` | reserved for future per-clip trimming |
 | `title` | string | — | required, ≤ 120 characters |
 | `date` | string | — | required, `YYYY-MM-DD` |
+| `title_card` | bool | `true` | opening title slide. `false` skips it; the end slate still renders |
+| `lower_thirds` | bool | `true` | burned-in callout on each clip. `false` leaves the picture clean |
 | `slug` | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
 | `clips[].file` | string | — | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
 | `clips[].created_by` | string | — | required, ≤ 80 characters |

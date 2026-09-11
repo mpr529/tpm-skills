@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ## Overview
 
@@ -66,8 +66,10 @@ DejaVu / Liberation / Noto families on Linux, are all found automatically. Overr
 with `--font-bold` / `--font-regular` or `TPM_HIGHLIGHTS_FONT_BOLD` /
 `TPM_HIGHLIGHTS_FONT_REGULAR`.
 
-The script never installs anything. When the toolchain cannot do the job it exits
-`2` and prints the commands for you to run.
+The script never installs anything on its own. When `--check` fails it exits `2`
+and prints the commands. The agent then asks whether to run `--install` for you
+(macOS: `brew install ffmpeg-full`, never the slim formula). Say no and it stops
+with those commands instead.
 
 ## How to Use
 
@@ -80,9 +82,14 @@ The script never installs anything. When the toolchain cannot do the job it exit
 
 ## The Interview
 
-The agent asks for the reel title and the date once, then walks the clips one at a
-time. For each clip it collects the file path, **who created it**, and **what it is
-about**, and it will not move to the next file until it has both.
+The agent asks for the reel title and the date once, then which chrome you want:
+a title slide, lower-third callouts, both, or neither. Section cards (who made
+the clip and what it shows) still appear between clips either way.
+
+Then it collects clips. You can point at a **folder** of recordings — the
+assembler lists video files in that folder (not nested subfolders) — or hand
+files one at a time. Either way it still walks each clip for **who created it**
+and **what it is about**, and it will not move on until it has both.
 
 That insistence is the point of the skill. Attribution is the thing everyone
 forgets and nobody can reconstruct three weeks later, and "what is this about"
@@ -111,6 +118,8 @@ defaults and are written back on save, so a rebuild reproduces the same edit.
   "title": "Q3 Platform Highlights",
   "date": "2026-09-10",
   "slug": "q3-platform-highlights",
+  "title_card": true,
+  "lower_thirds": true,
   "clips": [
     {
       "file": "/Users/you/Desktop/clips/onboarding.mov",
@@ -175,8 +184,9 @@ Each of these is pass/fail on the rendered file:
 
 - `highlights.mp4` is 1920×1080, 30 fps, `yuv420p`, H.264, with an AAC stereo track at 48 kHz
 - Duration equals `sum(segment durations) − 0.4 × (segment count − 1)` within ±0.3 s
-- Every clip is preceded by a section card naming its creator, and carries the same attribution as a burned-in callout
-- No clip's callout extends past the end of that clip
+- Every clip is preceded by a section card naming its creator. If lower-thirds are
+  on, the same attribution is burned in as a callout that does not extend past
+  that clip
 - Speech sits at −16 LUFS integrated with true peak at or below −1.5 dBTP
 - Only Steel `#333333`, Zesty Neue `#66CC66`, and Paper `#FFFFFF` appear in the synthetic frames
 - `build-log.txt` exists and contains one command line per rendered segment plus each pairwise stitch
@@ -187,7 +197,7 @@ Each of these is pass/fail on the rendered file:
 |---|---|---|
 | 0 | success | the last line of stdout is the path to `highlights.mp4` |
 | 1 | unexpected internal error | read the traceback; do not retry blindly |
-| 2 | FFmpeg toolchain unusable | run the printed install command yourself |
+| 2 | FFmpeg toolchain unusable | the agent offers `--install`; decline and run the printed command yourself |
 | 3 | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing |
 | 4 | an FFmpeg render step failed | read the failing command and the log tail |
 
@@ -258,4 +268,5 @@ end and skips automatically when no `drawtext`-capable binary is present.
 
 | Version | Change |
 |---|---|
+| 1.0.1 | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither |
 | 1.0.0 | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching |

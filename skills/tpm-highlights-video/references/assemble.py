@@ -4,7 +4,7 @@
 Standard library only. The agent writes `manifest.json`; this script validates it,
 probes the clips, and drives FFmpeg to produce `highlights.mp4`.
 
-    python3 assemble.py --manifest PATH [--dry-run|--validate-only|--check]
+    python3 assemble.py --manifest PATH [--dry-run|--validate-only|--check|--install|--list-clips DIR]
 
 Exit codes: 0 success, 1 internal error, 2 toolchain unusable, 3 invalid manifest,
 4 FFmpeg render failure.
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 GENERATED_BY = f"tpm-highlights-video {VERSION}"
 SCHEMA_VERSION = 1
 
@@ -92,7 +92,8 @@ INSTALL_BLOCK = """\
   Fedora / RHEL:      sudo dnf install -y ffmpeg
   Windows (winget):   winget install --id Gyan.FFmpeg -e
 
-  Then re-run this command. Nothing was installed for you."""
+  The agent can also run `assemble.py --install`, which uses `ffmpeg-full` on
+  macOS — never the slim `ffmpeg` formula."""
 
 FONT_BLOCK = """\
   macOS:              install Arial or Helvetica via Font Book
@@ -425,6 +426,8 @@ class Manifest:
     schema_version: int = SCHEMA_VERSION
     timing: Timing = field(default_factory=Timing)
     audio: AudioSettings = field(default_factory=AudioSettings)
+    title_card: bool = True
+    lower_thirds: bool = True
     # Probe results captured during validation, so the render need not re-probe.
     # Empty when the manifest was validated without a probe. Not serialized.
     clip_infos: list[ClipInfo] = field(default_factory=list)
@@ -436,6 +439,8 @@ class Manifest:
             "date": self.date,
             "slug": self.slug,
             "generated_by": GENERATED_BY,
+            "title_card": self.title_card,
+            "lower_thirds": self.lower_thirds,
             "clips": [clip.to_dict() for clip in self.clips],
             "timing": self.timing.to_dict(),
             "audio": self.audio.to_dict(),
@@ -482,6 +487,21 @@ def _as_float(value, default: float) -> float:
 
 def _clean(value) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _as_bool(value, *, default: bool, field: str, errors: list[str]) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in ("true", "yes", "1", "on"):
+            return True
+        if lowered in ("false", "no", "0", "off"):
+            return False
+    errors.append(f"{field} must be true or false")
+    return default
 
 
 def _parse_timing(raw, errors: list[str]) -> Timing:
@@ -620,11 +640,17 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
 
     timing = _parse_timing(raw.get("timing"), errors)
     audio = _parse_audio(raw.get("audio"), errors)
+    title_card = _as_bool(raw.get("title_card"), default=True, field="title_card", errors=errors)
+    lower_thirds = _as_bool(
+        raw.get("lower_thirds"), default=True, field="lower_thirds", errors=errors
+    )
     clips, infos = _validate_clips(raw.get("clips"), errors, base_dir=base_dir, probe=probe)
 
     # A transition has to fade across every segment, clips included, so this can
     # only be checked once the clips have been probed.
-    segment_seconds = [timing.title_seconds, timing.section_seconds, timing.end_slate_seconds]
+    segment_seconds = [timing.section_seconds, timing.end_slate_seconds]
+    if title_card:
+        segment_seconds.append(timing.title_seconds)
     segment_seconds += [info.duration for info in infos]
     shortest = min(segment_seconds)
     if timing.transition_seconds >= shortest:
@@ -652,6 +678,8 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
         schema_version=schema_version,
         timing=timing,
         audio=audio,
+        title_card=title_card,
+        lower_thirds=lower_thirds,
         clip_infos=infos,
     )
     return manifest, errors
@@ -800,7 +828,9 @@ def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segmen
             f"{len(infos)} probe results. Please report this."
         )
     timing = manifest.timing
-    segments: list[Segment] = [Segment(kind="title", name="", duration=timing.title_seconds)]
+    segments: list[Segment] = []
+    if manifest.title_card:
+        segments.append(Segment(kind="title", name="", duration=timing.title_seconds))
     for index, (clip, info) in enumerate(zip(manifest.clips, infos)):
         segments.append(
             Segment(
@@ -1232,35 +1262,38 @@ def clip_graph(
     audio: AudioSettings,
     loudnorm=None,
     about_lines: int = 1,
+    lower_thirds: bool = True,
 ) -> str:
-    """Normalize one clip to the canonical intermediate with its callout burned in."""
-    base = ",".join(
-        [
-            f"[0:v]scale={CANVAS_W}:{CANVAS_H}:force_original_aspect_ratio=decrease",
-            f"pad={CANVAS_W}:{CANVAS_H}:(ow-iw)/2:(oh-ih)/2:color={STEEL}",
-            "setsar=1",
-            f"fps={FPS}",
-            "format=rgb24[base]",
+    """Normalize one clip to the canonical intermediate, optionally with a callout."""
+    audio_chain = _clip_audio_chain(info, audio, loudnorm)
+    video = [
+        f"[0:v]scale={CANVAS_W}:{CANVAS_H}:force_original_aspect_ratio=decrease",
+        f"pad={CANVAS_W}:{CANVAS_H}:(ow-iw)/2:(oh-ih)/2:color={STEEL}",
+        "setsar=1",
+        f"fps={FPS}",
+    ]
+    if not lower_thirds:
+        video += [
+            f"trim=duration={_secs(info.duration)}",
+            "setpts=PTS-STARTPTS",
+            "tpad=stop_mode=clone:stop=-1",
+            "format=yuv420p[v]",
         ]
-    )
+        return ";".join([",".join(video), audio_chain])
+
+    video.append("format=rgb24[base]")
     band = lower_third_graph(about_file, by_file, timing, about_lines=about_lines)
     band_y = LOWER_THIRD_BOTTOM - lower_third_height(about_lines)
-    # `trim` guarantees the band can never extend a clip shorter than its window.
     composite = ",".join(
         [
             f"[base][lt]overlay=x={LOWER_THIRD_X}:y={band_y}:eof_action=pass:shortest=0",
             f"trim=duration={_secs(info.duration)}",
             "setpts=PTS-STARTPTS",
-            # ReplayKit (and other VFR) sources often have a shorter video
-            # stream than the container. Clone the last frame so `-t` can
-            # emit a video track as long as the audio instead of freezing
-            # then going black.
             "tpad=stop_mode=clone:stop=-1",
             "format=yuv420p[v]",
         ]
     )
-    audio_chain = _clip_audio_chain(info, audio, loudnorm)
-    return ";".join([base, band, composite, audio_chain])
+    return ";".join([",".join(video), band, composite, audio_chain])
 
 
 def stitch_graph(offset: float, transition: float) -> str:
@@ -1374,9 +1407,22 @@ def build_parser() -> argparse.ArgumentParser:
         prog="assemble.py",
         description="Assemble a Workiva-branded highlights reel from local clips.",
     )
-    parser.add_argument("--manifest", help="path to manifest.json (required unless --check)")
+    parser.add_argument(
+        "--manifest",
+        help="path to manifest.json (required unless --check, --install, or --list-clips)",
+    )
     parser.add_argument("--output-dir", help="project folder (default ~/Desktop/Highlights-…)")
     parser.add_argument("--check", action="store_true", help="report toolchain status and exit")
+    parser.add_argument(
+        "--install",
+        action="store_true",
+        help="install a drawtext-capable FFmpeg (ffmpeg-full on macOS) and exit",
+    )
+    parser.add_argument(
+        "--list-clips",
+        metavar="DIR",
+        help="print video files in DIR (non-recursive) and exit",
+    )
     parser.add_argument(
         "--validate-only", action="store_true", help="validate the manifest and exit"
     )
@@ -1395,6 +1441,116 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ffprobe", help="override the ffprobe binary")
     parser.add_argument("-v", "--verbose", action="store_true", help="stream FFmpeg output")
     return parser
+
+
+def list_clip_files(folder) -> list[Path]:
+    """Absolute paths of video files in `folder`, sorted by name. Not recursive."""
+    root = Path(folder).expanduser()
+    if not root.exists():
+        raise ManifestError(f"tpm-highlights-video: folder not found: {root}")
+    if not root.is_dir():
+        raise ManifestError(f"tpm-highlights-video: not a directory: {root}")
+    clips = [
+        Path(_absolute(path))
+        for path in sorted(root.iterdir(), key=lambda item: item.name.lower())
+        if path.is_file() and path.suffix.lower() in CLIP_EXTENSIONS
+    ]
+    return clips
+
+
+def install_command(*, platform: str | None = None, which=None) -> list[str]:
+    """The one-shot package command that yields a drawtext-capable FFmpeg."""
+    platform = sys.platform if platform is None else platform
+    which = shutil.which if which is None else which
+    if platform == "darwin":
+        brew = which("brew")
+        if not brew:
+            raise ToolchainError(
+                install_help(
+                    "Homebrew is required to install ffmpeg-full on macOS",
+                    found="no `brew` on PATH",
+                    needed="Homebrew, then `brew install ffmpeg-full`",
+                )
+            )
+        return [brew, "install", "ffmpeg-full"]
+    if platform.startswith("linux"):
+        if which("apt-get"):
+            return ["sudo", "apt-get", "install", "-y", "ffmpeg"]
+        if which("dnf"):
+            return ["sudo", "dnf", "install", "-y", "ffmpeg"]
+        raise ToolchainError(
+            install_help(
+                "no supported package manager found",
+                found="neither apt-get nor dnf on PATH",
+                needed="ffmpeg from your distro (must include libfreetype / drawtext)",
+            )
+        )
+    if platform == "win32":
+        winget = which("winget")
+        if not winget:
+            raise ToolchainError(
+                install_help(
+                    "winget is required to install FFmpeg on Windows",
+                    found="no `winget` on PATH",
+                    needed="winget, then Gyan.FFmpeg",
+                )
+            )
+        return [
+            winget,
+            "install",
+            "--id",
+            "Gyan.FFmpeg",
+            "-e",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+        ]
+    raise ToolchainError(
+        install_help(
+            f"no install recipe for platform {platform!r}",
+            found=platform,
+            needed="a drawtext-capable FFmpeg listed in the install block",
+        )
+    )
+
+
+def run_install(
+    args,
+    *,
+    env=None,
+    emit,
+    runner=None,
+    platform: str | None = None,
+    which=None,
+) -> int:
+    argv = install_command(platform=platform, which=which)
+    if (platform or sys.platform) == "darwin" and argv[-1] != "ffmpeg-full":
+        raise ToolchainError(
+            "tpm-highlights-video: internal error — macOS install must be ffmpeg-full"
+        )
+    emit("tpm-highlights-video: installing a drawtext-capable FFmpeg (one-time)")
+    emit("  " + " ".join(argv))
+    runner = subprocess.run if runner is None else runner
+    try:
+        proc = runner(argv, check=False)
+    except OSError as exc:
+        raise ToolchainError(
+            install_help(
+                f"could not start the installer: {exc}",
+                found="installer failed to launch",
+                needed="a drawtext-capable FFmpeg",
+            )
+        ) from exc
+    code = getattr(proc, "returncode", 0)
+    if code not in (0, None):
+        raise ToolchainError(
+            install_help(
+                f"installer exited {code}",
+                found="package install failed",
+                needed="a drawtext-capable FFmpeg",
+            )
+        )
+    emit(toolchain_report(resolve_toolchain(args, env=env)))
+    return EXIT_OK
 
 
 def toolchain_report(tc: Toolchain) -> str:
@@ -1417,11 +1573,25 @@ def main(argv=None, *, env=None, out=None) -> int:
 
     try:
         args = parser.parse_args(argv)
+        if args.install:
+            return run_install(args, env=env, emit=emit)
+        if args.list_clips:
+            clips = list_clip_files(args.list_clips)
+            if not clips:
+                raise ManifestError(
+                    f"tpm-highlights-video: no video files in {Path(args.list_clips).expanduser()}"
+                )
+            for path in clips:
+                emit(str(path))
+            return EXIT_OK
         if args.check:
             emit(toolchain_report(resolve_toolchain(args, env=env)))
             return EXIT_OK
         if not args.manifest:
-            raise ManifestError("tpm-highlights-video: --manifest is required (or use --check)")
+            raise ManifestError(
+                "tpm-highlights-video: --manifest is required "
+                "(or use --check, --install, or --list-clips)"
+            )
         return run(args, env=env, emit=emit)
     except AssembleError as exc:
         print(str(exc), file=sys.stderr)
@@ -1535,7 +1705,7 @@ def segment_texts(manifest: Manifest, plan: list[Segment]) -> dict[str, str]:
                 max_lines=SECTION_MAX_LINES,
             )
             texts[f"t_sec_{index:02d}_by.txt"] = _byline(segment.clip.created_by)
-        elif segment.kind == "clip":
+        elif segment.kind == "clip" and manifest.lower_thirds:
             texts[f"t_lt_{index:02d}_about.txt"] = lower_third_text(segment.clip.about)
             texts[f"t_lt_{index:02d}_by.txt"] = _byline(segment.clip.created_by)
     return texts
@@ -1569,6 +1739,7 @@ def segment_graph(segment: Segment, manifest: Manifest, loudnorm=None) -> str:
         audio=manifest.audio,
         loudnorm=loudnorm,
         about_lines=len(lower_third_text(about).split("\n")),
+        lower_thirds=manifest.lower_thirds,
     )
 
 

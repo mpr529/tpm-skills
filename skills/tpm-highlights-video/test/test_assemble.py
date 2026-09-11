@@ -268,6 +268,61 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn(str(capable), report)
         self.assertIn("drawtext", report)
 
+    def test_macos_install_command_is_ffmpeg_full_never_the_slim_formula(self):
+        argv = ASM.install_command(
+            platform="darwin",
+            which=lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None,
+        )
+        self.assertEqual(argv, ["/opt/homebrew/bin/brew", "install", "ffmpeg-full"])
+
+    def test_install_runs_the_package_command_then_rechecks(self):
+        capable = stub_ffmpeg(self.root / "keg", drawtext=True)
+        recorded: list[list[str]] = []
+
+        def runner(argv, check=False):
+            recorded.append(list(argv))
+            return subprocess.CompletedProcess(argv, 0)
+
+        args = toolchain_args(
+            ffmpeg=str(capable),
+            font_bold=self.bold,
+            font_regular=self.regular,
+        )
+        out: list[str] = []
+        code = ASM.run_install(
+            args,
+            env={},
+            emit=out.append,
+            runner=runner,
+            platform="darwin",
+            which=lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(recorded[0], ["/opt/homebrew/bin/brew", "install", "ffmpeg-full"])
+        self.assertIn("toolchain OK", "\n".join(out))
+
+    def test_list_clips_prints_video_files_sorted_and_skips_nested_dirs(self):
+        folder = self.root / "inbox"
+        folder.mkdir()
+        (folder / "b.MOV").write_bytes(b"x")
+        (folder / "a.mp4").write_bytes(b"x")
+        (folder / "notes.txt").write_text("skip")
+        nested = folder / "nested"
+        nested.mkdir()
+        (nested / "hidden.mp4").write_bytes(b"x")
+        out: list[str] = []
+        code = ASM.main(["--list-clips", str(folder)], out=out.append)
+        self.assertEqual(code, 0)
+        names = [Path(line).name for line in out]
+        self.assertEqual(names, ["a.mp4", "b.MOV"])
+
+    def test_list_clips_empty_folder_exits_three(self):
+        folder = self.root / "empty"
+        folder.mkdir()
+        code, stderr = quiet_main(["--list-clips", str(folder)])
+        self.assertEqual(code, ASM.EXIT_MANIFEST)
+        self.assertIn("no video files", stderr)
+
     def test_unknown_flag_exits_manifest_not_toolchain(self):
         code, stderr = quiet_main(["--no-such-flag"])
         self.assertEqual(code, ASM.EXIT_MANIFEST)
@@ -375,6 +430,8 @@ class ManifestValidationTests(unittest.TestCase):
         self.assertEqual(manifest.audio.target_i, -16.0)
         self.assertEqual(manifest.audio.fade_seconds, 0.2)
         self.assertEqual(manifest.schema_version, 1)
+        self.assertTrue(manifest.title_card)
+        self.assertTrue(manifest.lower_thirds)
 
     def test_manifest_round_trips_defaults_on_save(self):
         manifest, errors = ASM.validate_manifest(good_manifest([self.clip]))
@@ -636,6 +693,18 @@ class ProbeAndPlanTests(unittest.TestCase):
             ASM.total_duration([s.duration for s in plan], 0.4), 31.4 - 2.0, places=6
         )
 
+    def test_title_card_off_omits_the_opening_segment(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        clip = Path(tmp.name) / "a.mp4"
+        clip.write_bytes(b"fake")
+        manifest, errors = ASM.validate_manifest(good_manifest([clip], title_card=False))
+        self.assertEqual(errors, [])
+        self.assertFalse(manifest.title_card)
+        infos = [ASM.ClipInfo(duration=12.0, has_audio=True, width=1920, height=1080)]
+        plan = ASM.build_segment_plan(manifest, infos)
+        self.assertEqual([s.kind for s in plan], ["section", "clip", "end"])
+
 
 class WrapTextTests(unittest.TestCase):
     """Design test 7."""
@@ -874,6 +943,13 @@ class ClipGraphTests(unittest.TestCase):
         self.assertIn("tpad=stop_mode=clone:stop=-1", graph)
         self.assertIn("format=yuv420p", graph)
         self.assertIsNone(PATHLIKE_RE.search(graph))
+
+    def test_lower_thirds_off_skips_the_callout_overlay(self):
+        graph = self.graph(lower_thirds=False)
+        self.assertNotIn("overlay=", graph)
+        self.assertNotIn("drawtext", graph)
+        self.assertIn("scale=1920:1080:force_original_aspect_ratio=decrease", graph)
+        self.assertIn("trim=duration=12.000", graph)
 
     def test_second_pass_folds_in_the_measurements(self):
         graph = self.graph()
@@ -1288,6 +1364,16 @@ class SegmentTextTests(unittest.TestCase):
         texts = ASM.segment_texts(self.manifest, self.plan)
         self.assertEqual(texts["t_sec_01_by.txt"], "Created by Dana Reyes 0")
         self.assertEqual(texts["t_lt_01_by.txt"], "Created by Dana Reyes 0")
+
+    def test_lower_thirds_off_does_not_write_callout_textfiles(self):
+        self.manifest.lower_thirds = False
+        texts = ASM.segment_texts(self.manifest, self.plan)
+        self.assertNotIn("t_lt_01_about.txt", texts)
+        self.assertNotIn("t_lt_01_by.txt", texts)
+        graph = ASM.segment_graph(
+            [s for s in self.plan if s.kind == "clip"][0], self.manifest
+        )
+        self.assertNotIn("textfile=", graph)
 
 
 @unittest.skipUnless(
