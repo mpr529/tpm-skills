@@ -342,19 +342,19 @@ Provide your review in exactly this structure:
 
 Score as a number out of 100. Assign the letter grade matching the range.
 
-| Score | Letter | Description |
-|-------|--------|-------------|
-| 95–100 | A | Publish-ready |
-| 90–94 | A- | Strong with minor polish |
-| 87–89 | B+ | Good — clear strengths, a few gaps to close |
-| 83–86 | B | Solid foundation, specific areas need attention |
-| 80–82 | B- | Good foundation, noticeable gaps to address |
-| 77–79 | C+ | Has merit, but significant gaps remain |
-| 73–76 | C | Core structure present, major revision needed |
-| 70–72 | C- | Fundamental issues to resolve |
-| 65–69 | D | Needs substantial rework |
-| 60–64 | D- | Critical gaps throughout |
-| 59 or below | F | Major rework needed — do not send |
+| Score       | Letter | Description                                     |
+| ----------- | ------ | ----------------------------------------------- |
+| 95–100      | A      | Publish-ready                                   |
+| 90–94       | A-     | Strong with minor polish                        |
+| 87–89       | B+     | Good — clear strengths, a few gaps to close     |
+| 83–86       | B      | Solid foundation, specific areas need attention |
+| 80–82       | B-     | Good foundation, noticeable gaps to address     |
+| 77–79       | C+     | Has merit, but significant gaps remain          |
+| 73–76       | C      | Core structure present, major revision needed   |
+| 70–72       | C-     | Fundamental issues to resolve                   |
+| 65–69       | D      | Needs substantial rework                        |
+| 60–64       | D-     | Critical gaps throughout                        |
+| 59 or below | F      | Major rework needed — do not send               |
 
 ---
 
@@ -702,17 +702,19 @@ After collecting all five persona reviews, generate this table. Each row is a th
 ```markdown
 ## Cross-Persona Synthesis
 
-| Theme | EM | PM | UX | VP | TPM | Priority |
-|-------|----|----|----|----|-----|----------|
+| Theme        | EM       | PM       | UX       | VP       | TPM      | Priority     |
+| ------------ | -------- | -------- | -------- | -------- | -------- | ------------ |
 | [theme name] | 🔴/🟡/✅ | 🔴/🟡/✅ | 🔴/🟡/✅ | 🔴/🟡/✅ | 🔴/🟡/✅ | High/Med/Low |
 ```
 
 **Signal legend:**
+
 - 🔴 Flagged as a material issue by this persona
 - 🟡 Minor concern noted by this persona
 - ✅ Not flagged by this persona
 
 **Priority derivation rules:**
+
 - **High** — flagged 🔴 by 2 or more personas, OR flagged 🔴 by the VP/Sponsor alone
 - **Med** — flagged 🔴 by exactly 1 persona (non-VP), OR flagged 🟡 by 2 or more personas
 - **Low** — flagged 🟡 by exactly 1 persona only
@@ -726,6 +728,7 @@ Aim for 4–8 themes. Consolidate closely related items into one row rather than
 After the synthesis table, output this section. Items are ordered strictly by priority (High first, then Med, then Low). Within the same priority tier, order by number of personas that flagged the issue (more personas = higher within tier).
 
 Use **bold** for each persona name in the "Flagged by" line — no emoji dots, no HTML:
+
 - **Engineering Manager**
 - **Product Manager**
 - **UX Designer**
@@ -756,6 +759,7 @@ Suggested rewrite: "[one specific plain-language sentence or phrase showing the 
 ```
 
 CRITICAL formatting rules:
+
 - Each action item starts with a bold numbered action line
 - Fields appear on consecutive lines directly below — no blank lines within an item
 - A `---` horizontal rule separates every item from the next
@@ -768,12 +772,12 @@ CRITICAL formatting rules:
 
 ## Common Failure Modes
 
-| Failure mode | Signs | Corrective action |
-|---|---|---|
-| **Generic feedback** | Suggested edits say "be clearer" or "add more detail" without referencing specific content | Update the persona prompt template in this reference file to include: "Every suggested edit must quote or reference a specific section of the artifact" |
-| **Inflated scores** | Every persona gives a 90+ with minimal critique | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
-| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points" |
-| **Action list ordered by persona** | EM items appear first, then PM, then UX, then VP — not by impact | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it" |
-| **Persona bleed** | All five personas produce nearly identical feedback | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona |
-| **Context ignored** | Reviews don't reference the stated audience or purpose when provided | Move context to the top of the persona prompt above the artifact, not below it |
-| **Overly long synthesis** | Synthesis table has 12+ rows duplicating every bullet from every review | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns |
+| Failure mode                              | Signs                                                                                                        | Corrective action                                                                                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Generic feedback**                      | Suggested edits say "be clearer" or "add more detail" without referencing specific content                   | Update the persona prompt template in this reference file to include: "Every suggested edit must quote or reference a specific section of the artifact"                                                          |
+| **Inflated scores**                       | Every persona gives a 90+ with minimal critique                                                              | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
+| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points"                                                                               |
+| **Action list ordered by persona**        | EM items appear first, then PM, then UX, then VP — not by impact                                             | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it"                                                                                              |
+| **Persona bleed**                         | All five personas produce nearly identical feedback                                                          | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona                                                                      |
+| **Context ignored**                       | Reviews don't reference the stated audience or purpose when provided                                         | Move context to the top of the persona prompt above the artifact, not below it                                                                                                                                   |
+| **Overly long synthesis**                 | Synthesis table has 12+ rows duplicating every bullet from every review                                      | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns                                                                                               |

@@ -47,10 +47,10 @@ Then proceed with **Task 1**, **Task 2**, or **Task 3** using the resolved key l
 
 ## Task detection
 
-| If the user wants to… | Execute |
-|---|---|
-| See a **clickable tree** of an Initiative and its Capabilities/Features | → **Task 1: Hierarchy HTML** |
-| **Audit** structure (wrong project, links, types, orphans, cycles) | → **Task 2: Gap audit** |
+| If the user wants to…                                                                    | Execute                       |
+| ---------------------------------------------------------------------------------------- | ----------------------------- |
+| See a **clickable tree** of an Initiative and its Capabilities/Features                  | → **Task 1: Hierarchy HTML**  |
+| **Audit** structure (wrong project, links, types, orphans, cycles)                       | → **Task 2: Gap audit**       |
 | **Create** Capabilities/Features and **link** them under an Initiative (full or partial) | → **Task 3: Build or extend** |
 
 If unclear, ask: **“Do you want an HTML tree, a gap audit report, or to create/link issues (with a dry-run first)?”**
@@ -100,7 +100,7 @@ Full checklist IDs, traversal steps, default `TPMO` config keys, severity rubric
 5. **BFS traverse** using only the configured **`is made up of`** direction; build L1→L2→L3 tree. **Markup by scope:**
    - **Single Initiative:** Root node is `<ul class="tree"><li class="tree-node tree-node--initiative">` … (entire tree as today).
    - **Multiple Initiatives:** Do **not** put all initiatives in one flat `<ul>`. Use **Task 1 · Multiple Initiatives (combined HTML)** instead.
-   For L2/L3, wrap each `<li>` in `class="tree-node tree-node--capability"` (depth 2) or `tree-node--feature` (depth 3+). Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
+     For L2/L3, wrap each `<li>` in `class="tree-node tree-node--capability"` (depth 2) or `tree-node--feature` (depth 3+). Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
 6. **Structure gaps panel:** If you embed gap summaries in a **multi** export, use a **per-Initiative** subsection (heading or `<details>`) or separate panels — do not imply one table applies to unrelated keys.
 7. **Write self-contained HTML** to `/tmp/`: **one key** → `/tmp/tpm-jira-hierarchy-{KEY}-{timestamp}.html`; **two or more keys** → `/tmp/tpm-jira-hierarchy-{PROJECT}-ALL-{count}initiatives-{timestamp}.html` per **Task 1 · Multiple Initiatives (combined HTML)** (unless the user asked for separate files).
 8. Run **`open <path>`** on macOS when possible.
@@ -122,13 +122,23 @@ When **two or more** validated Initiative keys share one export:
 
 ```html
 <script>
-(function () {
-  var roots = document.querySelectorAll('.hierarchy-multi-root .tree-branch--initiative');
-  var ex = document.getElementById('hierarchyExpandAll');
-  var cl = document.getElementById('hierarchyCollapseAll');
-  if (ex && roots.length) ex.addEventListener('click', function () { roots.forEach(function (d) { d.open = true; }); });
-  if (cl && roots.length) cl.addEventListener('click', function () { roots.forEach(function (d) { d.open = false; }); });
-})();
+  (function () {
+    var roots = document.querySelectorAll('.hierarchy-multi-root .tree-branch--initiative');
+    var ex = document.getElementById('hierarchyExpandAll');
+    var cl = document.getElementById('hierarchyCollapseAll');
+    if (ex && roots.length)
+      ex.addEventListener('click', function () {
+        roots.forEach(function (d) {
+          d.open = true;
+        });
+      });
+    if (cl && roots.length)
+      cl.addEventListener('click', function () {
+        roots.forEach(function (d) {
+          d.open = false;
+        });
+      });
+  })();
 </script>
 ```
 

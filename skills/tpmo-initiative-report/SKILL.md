@@ -24,6 +24,7 @@ fetch fresh data from Jira, update the generator script, run it, and deliver PPT
 ## What it produces
 
 A 32-slide deck (Light Workiva theme) structured as:
+
 1. **Cover slide** — dated for the current month
 2. **5 group summary tables** — Initiative / Summary / Status / Owner per group
 3. **5 section splitter slides** — full-color Workiva branded dividers
@@ -31,13 +32,13 @@ A 32-slide deck (Light Workiva theme) structured as:
 
 ## Initiative groups
 
-| Group | Accent | Jira Keys |
-|---|---|---|
-| GRC | Blue | TPMO-161, 205, 192, 40, 39, 38, 37, 41 |
-| Sustainability | Green | TPMO-80, 36, 28 |
-| Platform & Infrastructure | Orange | TPMO-44, 50, 49, 51, 48 |
-| Product Experience | Purple | TPMO-43, PRG-165/TPMO-47, 35 |
-| AI & Intelligence | Blue | TPMO-30, 32 |
+| Group                     | Accent | Jira Keys                              |
+| ------------------------- | ------ | -------------------------------------- |
+| GRC                       | Blue   | TPMO-161, 205, 192, 40, 39, 38, 37, 41 |
+| Sustainability            | Green  | TPMO-80, 36, 28                        |
+| Platform & Infrastructure | Orange | TPMO-44, 50, 49, 51, 48                |
+| Product Experience        | Purple | TPMO-43, PRG-165/TPMO-47, 35           |
+| AI & Intelligence         | Blue   | TPMO-30, 32                            |
 
 ---
 
@@ -56,9 +57,11 @@ Verify output shows `✅ All assets ready`. Set **`TPMO_ASSETS_DIR`** to the dir
 ### Step 2 — Fetch live Jira data
 
 Use the Jira MCP to fetch all 21 initiative tickets plus PRG-165. Fields needed:
+
 - `summary`, `status`, `assignee`, `customfield_24320` (Status Update), `issuelinks`
 
 Tickets:
+
 ```
 TPMO-161, TPMO-205, TPMO-192, TPMO-40, TPMO-39, TPMO-38, TPMO-37, TPMO-41,
 TPMO-80, TPMO-36, TPMO-28, TPMO-44, TPMO-50, TPMO-49, TPMO-51, TPMO-48,
@@ -72,6 +75,7 @@ Epics come from `issuelinks` where `issuetype.name === "Epic"` — check both `i
 ### Step 3 — Update scripts/generate.js
 
 Edit **`scripts/generate.js`** in this skill folder (do not copy elsewhere). Update only these two fields per initiative:
+
 - `statusUpdate` — from `customfield_24320` (clean wiki markup). Replace any `null` values — the committed snapshot may ship with `statusUpdate: null` until refreshed.
 - `epics` array — rebuilt from live issuelinks
 

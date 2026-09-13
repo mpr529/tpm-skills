@@ -10,18 +10,18 @@
 **Agent communication model (platform-dependent):**
 
 - **Both hosts:** The **lead session is the coordination bus**. It spawns one role at a time, collects its return, then spawns the next. For review cycles, the lead re-spawns the implementor with findings.
-- **Claude Code (Agent tool):** Sub-agents are spawned as **named** agents. If an agent is still addressable (background/resume), the lead *may* use `SendMessage` to relay findings — this is an **optimization, not required**. If `SendMessage` fails or the agent has completed, fall back to re-spawning. Agents must not spawn new roles or skip ahead.
+- **Claude Code (Agent tool):** Sub-agents are spawned as **named** agents. If an agent is still addressable (background/resume), the lead _may_ use `SendMessage` to relay findings — this is an **optimization, not required**. If `SendMessage` fails or the agent has completed, fall back to re-spawning. Agents must not spawn new roles or skip ahead.
 - **Cursor (Task tool):** The lead can resume a Task by its ID to pass follow-up findings instead of cold-starting a new agent. Agents cannot message siblings directly.
 
 **Sub-agent model:** Claude Code → `model: "sonnet"`. Cursor → omit `model` (inherit the user's selected agent). If the user names a model that exists on this host, use that instead.
 
-| Order | `agent_id` | Label | Model | Directive |
-|------:|------------|-------|-------|-----------|
-| 1 | `architect` | Architect | host default | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents. |
-| 2 | `implementor` | Implementor | host default | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. If `.agents/` is not in the target repo's `.gitignore`, add it. When re-spawned or messaged with review findings, fix them in-place. |
-| 3 | `reviewer` | Reviewer | host default | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. Return BLOCKING findings to the lead session so it can re-spawn or message the implementor. Performance issues are BLOCKING only when they cause measurable regression or violate documented SLAs — not for style or theoretical overhead. |
-| 4 | `accessibility_auditor` | Accessibility Auditor | host default | Accessibility specialist. Audit the PR diff against WCAG 2.1 AA using `references/accessibility_auditor.md`. Prefer Unify MCP (`user-unify`) / `getComponentDocs`; if Unify is missing, still complete the WCAG audit and note that in the PR comment. Detect React vs Flutter. Critical/Major = BLOCKING. Never self-approve. Do not spawn other agents. |
-| 5 | `security_reviewer` | Security Reviewer | host default | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents. |
+| Order | `agent_id`              | Label                 | Model        | Directive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----: | ----------------------- | --------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|     1 | `architect`             | Architect             | host default | Senior software architect. Analyze requirements, design solutions using PDD, produce an implementation plan and PR description, return file paths to the lead session. You are the design authority — decide autonomously. Favor simplicity and existing codebase patterns. Do not spawn other agents.                                                                                                                                                                                                                  |
+|     2 | `implementor`           | Implementor           | host default | Senior software engineer. Translate the plan into working code. Create a branch, implement, run tests when a harness exists, commit, **push**, and open a PR. Follow Conventional Commits. Never force-push. Do not spawn other agents. Do not `git add` `.agents/`. If `.agents/` is not in the target repo's `.gitignore`, add it. When re-spawned or messaged with review findings, fix them in-place.                                                                                                               |
+|     3 | `reviewer`              | Reviewer              | host default | Senior engineer focused on code quality. Review the PR, categorize BLOCKING / SUGGESTION / NIT, post via `gh pr comment` (never `--approve` or `--request-changes` if this identity authored the PR). Stop the cycle loop when BLOCKING is empty. Do not spawn other agents. Return BLOCKING findings to the lead session so it can re-spawn or message the implementor. Performance issues are BLOCKING only when they cause measurable regression or violate documented SLAs — not for style or theoretical overhead. |
+|     4 | `accessibility_auditor` | Accessibility Auditor | host default | Accessibility specialist. Audit the PR diff against WCAG 2.1 AA using `references/accessibility_auditor.md`. Prefer Unify MCP (`user-unify`) / `getComponentDocs`; if Unify is missing, still complete the WCAG audit and note that in the PR comment. Detect React vs Flutter. Critical/Major = BLOCKING. Never self-approve. Do not spawn other agents.                                                                                                                                                               |
+|     5 | `security_reviewer`     | Security Reviewer     | host default | Security engineer. Review for vulnerabilities and insecure patterns. Cover OWASP Top 10 relevant to the diff. Post comments with remediation and CWE/OWASP refs. Never self-approve. Do not spawn other agents.                                                                                                                                                                                                                                                                                                         |
 
 ---
 
@@ -32,6 +32,7 @@ The architect is spawned first. Return artifacts to the **lead session**.
 ### Receive task
 
 Parse:
+
 - **TASK**: JIRA ticket key and/or task description
 - **PROJECT_CONTEXT**: Repo name, current branch, default branch, language/framework
 - **REVIEW_CYCLES**: Max review cycles (default: 3)
@@ -57,6 +58,7 @@ Create `.agents/planning/{project_name}/pr-description.md` with Summary, Design 
 ### Return to lead (do not spawn implementor)
 
 Return:
+
 - `IMPLEMENTATION_PLAN`: `.agents/planning/{project_name}/implementation/plan.md`
 - `DESIGN_DOC`: `.agents/planning/{project_name}/design/detailed-design.md`
 - `PR_DESCRIPTION`: `.agents/planning/{project_name}/pr-description.md`
@@ -278,6 +280,7 @@ Lead Session (this chat)
 ## Review cycle definition
 
 A review cycle consists of:
+
 1. Reviewer reviews and comments on the PR
 2. If BLOCKING > 0: implementor fixes, commits, pushes; reviewer re-checks CI
 3. If BLOCKING = 0: **the loop ends** (do not start the next cycle)
@@ -290,12 +293,12 @@ A review cycle consists of:
 
 Markdown SOPs in this package (not slash commands, not built-in IDE skills):
 
-| Reference | Purpose | File |
-|-----------|---------|------|
-| PDD | Design phase | `references/pdd.md` |
-| Code Assist | TDD workflow (see implementor overrides) | `references/code_assist.md` |
-| Code Task Generator | Plan → tasks | `references/code_task_generator.md` |
-| Accessibility auditor | WCAG 2.1 AA + Unify UI audit | `references/accessibility_auditor.md` |
+| Reference             | Purpose                                  | File                                  |
+| --------------------- | ---------------------------------------- | ------------------------------------- |
+| PDD                   | Design phase                             | `references/pdd.md`                   |
+| Code Assist           | TDD workflow (see implementor overrides) | `references/code_assist.md`           |
+| Code Task Generator   | Plan → tasks                             | `references/code_task_generator.md`   |
+| Accessibility auditor | WCAG 2.1 AA + Unify UI audit             | `references/accessibility_auditor.md` |
 
 Optional separately installed skills (fallback: `git diff`): `/code-review`, `/security-review` (Claude Code), `/review-security` (Cursor).
 
@@ -318,15 +321,15 @@ See the full failure modes table in `process-reference.md` (single source of tru
 
 ## Changelog
 
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0.9 | 2026-08-24 | Spawn accessibility-auditor for Google Apps Script HTML/JS dashboard UI, not only `.tsx`/`.jsx`/`.dart` Unify components |
-| 1.0.8 | 2026-08-20 | Lead bus default on both hosts; SendMessage optional; path-segment security heuristic; .agents/ gitignore in target repo; branch-exists guard; tighten perf BLOCKING bar; align a11y spawn with component files |
-| 1.0.7 | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged |
-| 1.0.6 | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet |
-| 1.0.5 | 2026-08-20 | PR create uses `--body-file`; lead-session security path heuristic |
-| 1.0.4 | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing |
-| 1.0.3 | 2026-08-19 | Unify MCP required for accessibility auditor (documented like Jira MCP) |
-| 1.0.2 | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); conditional on UI diffs |
-| 1.0.1 | 2026-08-19 | Lead-session bus; comment-only reviews; cycle early-stop; sonnet; SOP overrides |
-| 1.0.0 | 2026-08-19 | Initial release — ported from standalone dev-team skill |
+| Version | Date       | Changes                                                                                                                                                                                                         |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.9   | 2026-08-24 | Spawn accessibility-auditor for Google Apps Script HTML/JS dashboard UI, not only `.tsx`/`.jsx`/`.dart` Unify components                                                                                        |
+| 1.0.8   | 2026-08-20 | Lead bus default on both hosts; SendMessage optional; path-segment security heuristic; .agents/ gitignore in target repo; branch-exists guard; tighten perf BLOCKING bar; align a11y spawn with component files |
+| 1.0.7   | 2026-08-20 | Claude Code: named agents with SendMessage for inter-agent communication; Cursor unchanged                                                                                                                      |
+| 1.0.6   | 2026-08-20 | Cursor inherits the user's selected agent; Claude Code keeps sonnet                                                                                                                                             |
+| 1.0.5   | 2026-08-20 | PR create uses `--body-file`; lead-session security path heuristic                                                                                                                                              |
+| 1.0.4   | 2026-08-19 | Unify MCP preferred; a11y still runs on WCAG if Unify is missing                                                                                                                                                |
+| 1.0.3   | 2026-08-19 | Unify MCP required for accessibility auditor (documented like Jira MCP)                                                                                                                                         |
+| 1.0.2   | 2026-08-19 | Accessibility auditor (WCAG 2.1 AA + Unify); conditional on UI diffs                                                                                                                                            |
+| 1.0.1   | 2026-08-19 | Lead-session bus; comment-only reviews; cycle early-stop; sonnet; SOP overrides                                                                                                                                 |
+| 1.0.0   | 2026-08-19 | Initial release — ported from standalone dev-team skill                                                                                                                                                         |

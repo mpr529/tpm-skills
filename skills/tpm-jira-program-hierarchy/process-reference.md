@@ -1,4 +1,5 @@
 # SKILL: JIRA Program Hierarchy (PMO standard)
+
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
@@ -32,13 +33,13 @@ When the user does **not** name an Initiative key, the agent must **prompt** for
 
 ## Definitions
 
-| Term | Definition |
-|---|---|
-| **L1 / Initiative** | Top-level program container; issue type **`Initiative`** (or org equivalent). **Must** live in the **`TPMO`** project unless PMO publishes an allowlist override. |
-| **L2 / Capability** | Mid-level epic describing a coherent **capability** or workstream slice under the Initiative. Typically an **Epic** (or org-named epic type). |
-| **L3 / Feature** | Delivery epic implementing a **feature** under a Capability. Typically an **Epic** (or org-named epic type). |
+| Term                | Definition                                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 / Initiative** | Top-level program container; issue type **`Initiative`** (or org equivalent). **Must** live in the **`TPMO`** project unless PMO publishes an allowlist override.                   |
+| **L2 / Capability** | Mid-level epic describing a coherent **capability** or workstream slice under the Initiative. Typically an **Epic** (or org-named epic type).                                       |
+| **L3 / Feature**    | Delivery epic implementing a **feature** under a Capability. Typically an **Epic** (or org-named epic type).                                                                        |
 | **`is made up of`** | Issue link type connecting parent concept → child work (L1→L2, L2→L3). v1 traversal **does not** require Epic Link / parent fields—only this link type in the configured direction. |
-| **Gap** | Any deviation from the PMO rules in the reference file (wrong project, wrong issue type, wrong/missing links, structural anomalies). |
+| **Gap**             | Any deviation from the PMO rules in the reference file (wrong project, wrong issue type, wrong/missing links, structural anomalies).                                                |
 
 ---
 
@@ -79,7 +80,7 @@ flowchart TD
 
 Structured sections: **Executive summary** → **P1/P2/P3 findings** → **Evidence** (issue keys, link types seen) → **Recommended corrections**.
 
-See the reference file for the full checklist and severity rubric. **L2 with no linked L3** (**G-P2-06**): every Capability with zero Feature links must be listed with **evaluation criteria** (when thin L3 is plausibly expected vs. when the TPM should verify missing links)—see `references/jira_program_hierarchy_references.md` → *L2 with no linked L3 — evaluation criteria*.
+See the reference file for the full checklist and severity rubric. **L2 with no linked L3** (**G-P2-06**): every Capability with zero Feature links must be listed with **evaluation criteria** (when thin L3 is plausibly expected vs. when the TPM should verify missing links)—see `references/jira_program_hierarchy_references.md` → _L2 with no linked L3 — evaluation criteria_.
 
 ### 3. Build plan (dry-run, then execute)
 
@@ -106,15 +107,15 @@ An engagement meets the bar when:
 
 Record in the agent `references/` file (do not hardcode secrets):
 
-| Key | Example | Purpose |
-|---|---|---|
-| `projects.initiative` | `TPMO` | L1 Initiative project key |
-| `issue_types.initiative` | `Initiative` | L1 type name |
-| `issue_types.capability` | `Epic` | L2 type name |
-| `issue_types.feature` | `Epic` | L3 type name |
-| `link_type_is_made_up_of.outward` | *(site-specific)* | Outward link name from parent POV |
-| `link_type_is_made_up_of.inward` | *(site-specific)* | Inward link name from child POV |
-| `projects.default_l2` / `projects.default_l3` | optional | Defaults when creating L2/L3 |
+| Key                                           | Example           | Purpose                           |
+| --------------------------------------------- | ----------------- | --------------------------------- |
+| `projects.initiative`                         | `TPMO`            | L1 Initiative project key         |
+| `issue_types.initiative`                      | `Initiative`      | L1 type name                      |
+| `issue_types.capability`                      | `Epic`            | L2 type name                      |
+| `issue_types.feature`                         | `Epic`            | L3 type name                      |
+| `link_type_is_made_up_of.outward`             | _(site-specific)_ | Outward link name from parent POV |
+| `link_type_is_made_up_of.inward`              | _(site-specific)_ | Inward link name from child POV   |
+| `projects.default_l2` / `projects.default_l3` | optional          | Defaults when creating L2/L3      |
 
 ---
 
@@ -125,6 +126,7 @@ Record in the agent `references/` file (do not hardcode secrets):
 **When:** Stakeholders need a clickable tree from one or more Initiative keys, or from every Initiative in **TPMO**.
 
 **Prompt template:**
+
 ```
 Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
 
@@ -152,6 +154,7 @@ For each resolved Initiative key (traversal):
 **When:** You suspect mis-linked epics, wrong projects, or empty decomposition.
 
 **Prompt template:**
+
 ```
 Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
 
@@ -172,6 +175,7 @@ Output:
 **When:** You need new Capabilities/Features linked under an Initiative.
 
 **Prompt template:**
+
 ```
 Using the JIRA Program Hierarchy (PMO) skill via Atlassian MCP:
 
@@ -189,14 +193,14 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|---|---|---|
-| **Wrong link direction** | Tree empty or inverted vs expectations | Re-read MCP issue link payload; confirm outward vs inward names for your site |
-| **Initiative not in TPMO** | Audit flags project mismatch | Move Initiative or fix key; do not silently treat non-TPMO keys as L1 without PMO exception |
-| **Incomplete pagination** | Tree truncates Mid-list | Page until `nextPageToken` (or equivalent) exhausted |
-| **Epic Link assumed** | Skill relies on parent field that is empty | v1 uses link type only; add links per PMO standard |
-| **Unauthorized writes** | MCP errors on create | Confirm Jira permissions, project issue type scheme, and role |
-| **Type scheme mismatch** | Create fails for Capability/Feature | Use project-specific types from reference; adjust `projects.default_l2` / `default_l3` |
+| Failure mode               | Signs                                      | Corrective action                                                                           |
+| -------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **Wrong link direction**   | Tree empty or inverted vs expectations     | Re-read MCP issue link payload; confirm outward vs inward names for your site               |
+| **Initiative not in TPMO** | Audit flags project mismatch               | Move Initiative or fix key; do not silently treat non-TPMO keys as L1 without PMO exception |
+| **Incomplete pagination**  | Tree truncates Mid-list                    | Page until `nextPageToken` (or equivalent) exhausted                                        |
+| **Epic Link assumed**      | Skill relies on parent field that is empty | v1 uses link type only; add links per PMO standard                                          |
+| **Unauthorized writes**    | MCP errors on create                       | Confirm Jira permissions, project issue type scheme, and role                               |
+| **Type scheme mismatch**   | Create fails for Capability/Feature        | Use project-specific types from reference; adjust `projects.default_l2` / `default_l3`      |
 
 ---
 
@@ -213,10 +217,10 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.6 | 2026-05-06 | — | Related skills: link to tpm-consensus (process + agent skill) for parity with agent SKILL.md |
-| 1.0.5 | 2026-04-22 | — | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2) |
-| 1.0.4 | 2026-04-22 | — | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
-| 1.0.1 | 2026-05-04 | — | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard) |
-| 1.0 | 2026-05-04 | — | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build |
+| Version | Date       | Author | Changes                                                                                                                           |
+| ------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.6   | 2026-05-06 | —      | Related skills: link to tpm-consensus (process + agent skill) for parity with agent SKILL.md                                      |
+| 1.0.5   | 2026-04-22 | —      | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2)      |
+| 1.0.4   | 2026-04-22 | —      | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
+| 1.0.1   | 2026-05-04 | —      | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard)                                                   |
+| 1.0     | 2026-05-04 | —      | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build                                                    |

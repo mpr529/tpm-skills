@@ -16,6 +16,7 @@ tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 > Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 Styling lives under `references/`:
+
 > [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of the shared light-export theme — keep byte-identical with tpm-skill-dashboard and tpm-jira-program-hierarchy)
 
 # Orphan epics (no TPMO hierarchy)
@@ -49,8 +50,8 @@ An epic is **orphan** when no upward traversal from it lands on a `TPMO` Initiat
 ## Required inputs
 
 1. **Project key(s)** to scan for epics. **Default = the preset list below.** If the user did not specify projects, use the preset; if they named projects inline, use those instead. If they said "add X" or "exclude Y", apply that delta to the preset.
-2. *(Optional)* Status filter. **Default = all statuses**; ask only if the user signals they want to narrow scope (e.g. "open epics", "active epics").
-3. *(Optional)* Maximum traversal depth. **Default = 10**; only raise/lower on explicit request. Use depth as a safety cap, not an expected limit.
+2. _(Optional)_ Status filter. **Default = all statuses**; ask only if the user signals they want to narrow scope (e.g. "open epics", "active epics").
+3. _(Optional)_ Maximum traversal depth. **Default = 10**; only raise/lower on explicit request. Use depth as a safety cap, not an expected limit.
 
 Before running the JQL search, **echo the resolved project list and count in chat** so the user can confirm scope (especially valuable since the preset is large).
 
@@ -120,12 +121,12 @@ For each candidate epic `E`:
 
 The audit has **two output modes**, chosen automatically. Multi-project HTML tables with thousands of rows are sluggish (5–20 MB files, slow first paint, laggy scrolling), so the default behavior is:
 
-| Condition | Default output |
-|---|---|
-| Exactly **1** project in scope | **HTML report** (with in-page CSV export buttons) |
-| **2 or more** projects in scope | **CSV file only** — no HTML |
-| Single project but **orphan count > 1500** | Fall back to **CSV only**; tell the user why |
-| User explicitly says "also generate HTML" or "give me both" | Emit **both** regardless of project count |
+| Condition                                                   | Default output                                    |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| Exactly **1** project in scope                              | **HTML report** (with in-page CSV export buttons) |
+| **2 or more** projects in scope                             | **CSV file only** — no HTML                       |
+| Single project but **orphan count > 1500**                  | Fall back to **CSV only**; tell the user why      |
+| User explicitly says "also generate HTML" or "give me both" | Emit **both** regardless of project count         |
 
 State the chosen mode in chat before writing files so the user can override.
 
@@ -160,7 +161,8 @@ Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}
    - Trigger a client-side download named `tpm-jira-orphan-epics-{PROJECT}-{timestamp}.csv` via `Blob` + a temporary `<a download>` link; **no external CDN, no server call**.
 
    Place the script after the table. Keep it small and self-contained. Same pattern applies to the in-hierarchy table if you include one — give that its own button so the user can export either set independently.
-3. *(Optional)* **Anomalies panel** if any cycles or depth-exceeded epics were found — separate `.content-panel` with `.severity-P1` styling for cycles.
+
+3. _(Optional)_ **Anomalies panel** if any cycles or depth-exceeded epics were found — separate `.content-panel` with `.severity-P1` styling for cycles.
 4. **Methodology** (`<details>` collapsed by default): list the link-type names used, JQL queries run, total epics scanned, max depth.
 
 **Sort orphans** by key ascending. If zero orphans, omit the table and show a `.banner.info` celebrating the clean state.

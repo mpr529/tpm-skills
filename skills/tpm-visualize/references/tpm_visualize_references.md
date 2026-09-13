@@ -360,36 +360,36 @@ Official colors sourced from Workiva Figma design tokens.
 
 ### Primary Colors
 
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Warm Light | `#FCF4E8` | `--wk-warm` | Callout backgrounds, warm accents |
-| Paper | `#FFFFFF` | `--wk-bg` | Primary background |
-| Steel | `#333333` | `--wk-text` | Body text, dark elements, header background |
-| Zesty Neue | `#66CC66` | `--wk-green` | Primary green accent, CTAs, markers, logo highlight |
-| Link Blue | `#0074E8` | `--wk-link` | Links, interactive elements |
-| Presentation Yellow | `#FBAD17` | `--wk-yellow` | Highlights, callout borders, attention |
-| Purple Mountain | `#8C4CBD` | `--wk-purple` | Accent, diagram nodes |
+| Token Name          | Hex       | CSS Variable  | Usage                                               |
+| ------------------- | --------- | ------------- | --------------------------------------------------- |
+| Warm Light          | `#FCF4E8` | `--wk-warm`   | Callout backgrounds, warm accents                   |
+| Paper               | `#FFFFFF` | `--wk-bg`     | Primary background                                  |
+| Steel               | `#333333` | `--wk-text`   | Body text, dark elements, header background         |
+| Zesty Neue          | `#66CC66` | `--wk-green`  | Primary green accent, CTAs, markers, logo highlight |
+| Link Blue           | `#0074E8` | `--wk-link`   | Links, interactive elements                         |
+| Presentation Yellow | `#FBAD17` | `--wk-yellow` | Highlights, callout borders, attention              |
+| Purple Mountain     | `#8C4CBD` | `--wk-purple` | Accent, diagram nodes                               |
 
 ### Secondary Colors
 
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Morning Dew | `#C0F3A7` | `--wk-green-light` | Light green backgrounds |
-| Ectoplasm | `#85DD85` | `--wk-green-mid` | Medium green |
-| Foggy | `#C5E2FF` | `--wk-blue-light` | Light blue backgrounds |
-| Robin's Egg | `#7CBEFF` | `--wk-blue-mid` | Medium blue |
-| Plastic Cheese | `#F9CB76` | `--wk-yellow-light` | Light yellow |
-| Cool Ranch | `#F8BD4F` | — | Medium yellow |
-| Lavendery | `#D5B1EB` | `--wk-purple-light` | Light purple |
-| Witch Cape | `#9966CC` | — | Medium purple |
+| Token Name     | Hex       | CSS Variable        | Usage                   |
+| -------------- | --------- | ------------------- | ----------------------- |
+| Morning Dew    | `#C0F3A7` | `--wk-green-light`  | Light green backgrounds |
+| Ectoplasm      | `#85DD85` | `--wk-green-mid`    | Medium green            |
+| Foggy          | `#C5E2FF` | `--wk-blue-light`   | Light blue backgrounds  |
+| Robin's Egg    | `#7CBEFF` | `--wk-blue-mid`     | Medium blue             |
+| Plastic Cheese | `#F9CB76` | `--wk-yellow-light` | Light yellow            |
+| Cool Ranch     | `#F8BD4F` | —                   | Medium yellow           |
+| Lavendery      | `#D5B1EB` | `--wk-purple-light` | Light purple            |
+| Witch Cape     | `#9966CC` | —                   | Medium purple           |
 
 ### Tertiary Colors
 
-| Token Name | Hex | CSS Variable | Usage |
-|------------|-----|-------------|-------|
-| Brick | `#FF6633` | `--wk-red` | Warning, error, critical callouts |
-| Salmon | `#FF9966` | — | Warm accent |
-| Just Peachy | `#FFCC99` | `--wk-peach` | Warm background accent |
+| Token Name  | Hex       | CSS Variable | Usage                             |
+| ----------- | --------- | ------------ | --------------------------------- |
+| Brick       | `#FF6633` | `--wk-red`   | Warning, error, critical callouts |
+| Salmon      | `#FF9966` | —            | Warm accent                       |
+| Just Peachy | `#FFCC99` | `--wk-peach` | Warm background accent            |
 
 ### Recommended Usage in Generated Pages
 
@@ -619,9 +619,7 @@ Generate sections based on patterns detected in the input text. Each section fol
     <p>{{PLAIN_LANGUAGE_EXPLANATION}}</p>
     <pre class="mermaid">{{MERMAID_DIAGRAM}}</pre>
     <p class="diagram-caption">{{DIAGRAM_CAPTION}}</p>
-    <div class="callout">
-      <strong>Why this matters:</strong> {{RELEVANCE_TO_AUDIENCE}}
-    </div>
+    <div class="callout"><strong>Why this matters:</strong> {{RELEVANCE_TO_AUDIENCE}}</div>
   </div>
 </details>
 ```
@@ -640,6 +638,7 @@ Generate these sections in order:
 ### Multi-Repo Sections
 
 **Unified layout (related repos):**
+
 1. Overview (combined)
 2. System Architecture — cross-repo `flowchart` showing all repos and their relationships
 3. Per-repo deep dive (collapsible, using REPO mode sections)
@@ -648,6 +647,7 @@ Generate these sections in order:
 6. Key Takeaways
 
 **Separate layout (unrelated repos):**
+
 1. Overview (comparison summary)
 2. Per-repo collapsible section (full REPO mode sections for each)
 3. Key Takeaways (per repo)
@@ -666,16 +666,16 @@ Generate these sections in order:
 
 When scanning a repo, check for these files to determine the ecosystem and parse dependencies:
 
-| Ecosystem | Manifest Files | Read These |
-|-----------|---------------|------------|
-| Node/JS/TS | `package.json` | `dependencies`, `devDependencies`, `workspaces` |
-| Python | `pyproject.toml`, `requirements.txt`, `setup.py`, `Pipfile` | project dependencies, dev extras |
-| Go | `go.mod` | `require` block |
-| Rust | `Cargo.toml` | `[dependencies]`, `[dev-dependencies]` |
-| Java/Kotlin | `pom.xml`, `build.gradle`, `build.gradle.kts` | dependency declarations |
-| .NET/C# | `*.csproj`, `*.sln` | `PackageReference` elements |
-| Dart/Flutter | `pubspec.yaml` | `dependencies`, `dev_dependencies` |
-| Ruby | `Gemfile` | `gem` declarations |
+| Ecosystem    | Manifest Files                                              | Read These                                      |
+| ------------ | ----------------------------------------------------------- | ----------------------------------------------- |
+| Node/JS/TS   | `package.json`                                              | `dependencies`, `devDependencies`, `workspaces` |
+| Python       | `pyproject.toml`, `requirements.txt`, `setup.py`, `Pipfile` | project dependencies, dev extras                |
+| Go           | `go.mod`                                                    | `require` block                                 |
+| Rust         | `Cargo.toml`                                                | `[dependencies]`, `[dev-dependencies]`          |
+| Java/Kotlin  | `pom.xml`, `build.gradle`, `build.gradle.kts`               | dependency declarations                         |
+| .NET/C#      | `*.csproj`, `*.sln`                                         | `PackageReference` elements                     |
+| Dart/Flutter | `pubspec.yaml`                                              | `dependencies`, `dev_dependencies`              |
+| Ruby         | `Gemfile`                                                   | `gem` declarations                              |
 
 **Do not read lock files** (`package-lock.json`, `go.sum`, `yarn.lock`, etc.) — they are too large and redundant for dependency analysis.
 
@@ -683,11 +683,11 @@ When scanning a repo, check for these files to determine the ecosystem and parse
 
 ## Large Repo Detection
 
-| Signal | Threshold | Action |
-|--------|-----------|--------|
-| Top-level entries | > 80 | Ask user for focus areas |
-| Monorepo markers found | `packages/`, `apps/`, `services/`, `go.work`, `pnpm-workspace.yaml` with > 8 entries | Ask which packages to analyze |
-| Multiple ecosystems | > 3 different manifest types | Ask for primary language/service |
+| Signal                 | Threshold                                                                            | Action                           |
+| ---------------------- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| Top-level entries      | > 80                                                                                 | Ask user for focus areas         |
+| Monorepo markers found | `packages/`, `apps/`, `services/`, `go.work`, `pnpm-workspace.yaml` with > 8 entries | Ask which packages to analyze    |
+| Multiple ecosystems    | > 3 different manifest types                                                         | Ask for primary language/service |
 
 Monorepo markers: `packages/`, `apps/`, `services/`, `modules/`, `libs/`, `pnpm-workspace.yaml`, `lerna.json`, root `package.json` with `"workspaces"`, `go.work`.
 
@@ -704,15 +704,15 @@ Monorepo markers: `packages/`, `apps/`, `services/`, `modules/`, `libs/`, `pnpm-
 
 ## Common Failure Modes
 
-| Failure mode | Signs | Corrective action |
-|---|---|---|
-| **Jargon leaks into explanations** | Non-technical readers encounter undefined terms | Audit every section; add missing terms to glossary or replace with plain language |
-| **Mermaid syntax error** | Error box renders in browser instead of diagram | Check for: unquoted special characters, missing direction declaration (`flowchart TB`), colons in node IDs, parentheses in unquoted labels |
-| **Page is too long** | Endless scrolling, sections have 5+ paragraphs | Shorten to 2-3 paragraphs max per section; push detail into nested collapsible subsections |
-| **Diagram is a blob** | 20+ nodes with no grouping | Use subgraphs; limit top-level nodes to 5-8; move detail to collapsible subsections |
-| **README copy-paste** | "What This Project Does" is the raw README | Distill to 2-3 plain-language sentences; strip setup instructions, badges, contribution guides |
-| **Large repo overwhelms context** | Skill scans thousands of files | Detect large repos via top-level entry count; ask user for focus areas before deep scan |
-| **Cross-repo relationships missed** | Multi-repo view shows isolated repos that actually share deps | Compare dependency manifests; check for cross-repo imports in manifest files |
-| **Audience level ignored** | Executive page has implementation details | Re-read audience parameter before generating each section; apply audience adaptation rules above |
-| **CDN unreachable** | Diagrams don't render (no internet) | Page text still displays correctly; consider noting CDN dependency to user |
-| **Browser auto-open fails** | `open` command not found or silent failure on Linux/Windows | Use `xdg-open` on Linux, `start` on Windows; if platform is unknown or command fails, skip and report the file path only |
+| Failure mode                        | Signs                                                         | Corrective action                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Jargon leaks into explanations**  | Non-technical readers encounter undefined terms               | Audit every section; add missing terms to glossary or replace with plain language                                                          |
+| **Mermaid syntax error**            | Error box renders in browser instead of diagram               | Check for: unquoted special characters, missing direction declaration (`flowchart TB`), colons in node IDs, parentheses in unquoted labels |
+| **Page is too long**                | Endless scrolling, sections have 5+ paragraphs                | Shorten to 2-3 paragraphs max per section; push detail into nested collapsible subsections                                                 |
+| **Diagram is a blob**               | 20+ nodes with no grouping                                    | Use subgraphs; limit top-level nodes to 5-8; move detail to collapsible subsections                                                        |
+| **README copy-paste**               | "What This Project Does" is the raw README                    | Distill to 2-3 plain-language sentences; strip setup instructions, badges, contribution guides                                             |
+| **Large repo overwhelms context**   | Skill scans thousands of files                                | Detect large repos via top-level entry count; ask user for focus areas before deep scan                                                    |
+| **Cross-repo relationships missed** | Multi-repo view shows isolated repos that actually share deps | Compare dependency manifests; check for cross-repo imports in manifest files                                                               |
+| **Audience level ignored**          | Executive page has implementation details                     | Re-read audience parameter before generating each section; apply audience adaptation rules above                                           |
+| **CDN unreachable**                 | Diagrams don't render (no internet)                           | Page text still displays correctly; consider noting CDN dependency to user                                                                 |
+| **Browser auto-open fails**         | `open` command not found or silent failure on Linux/Windows   | Use `xdg-open` on Linux, `start` on Windows; if platform is unknown or command fails, skip and report the file path only                   |
