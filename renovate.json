@@ -1,4 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Workiva/gha-renovate"]
+  "extends": ["github>Workiva/gha-renovate"],
+  "packageRules": [
+    {
+      "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change)",
+      "matchPackageNames": ["oxfmt"],
+      "matchFileNames": ["package.json"],
+      "postUpgradeTasks": {
+        "commands": ["npm run format"],
+        "fileFilters": ["**/*.{md,yml,yaml}"],
+        "executionMode": "update"
+      }
+    }
+  ]
 }
