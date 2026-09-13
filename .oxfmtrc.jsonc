@@ -3,5 +3,7 @@
   "singleQuote": true,
   "semi": true,
   "trailingComma": "es5",
-  "sortPackageJson": false
+  "sortPackageJson": false,
+  // Do not rewrite fenced HTML/JS templates inside skill markdown.
+  "embeddedLanguageFormatting": "off"
 }

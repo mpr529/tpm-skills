@@ -619,7 +619,9 @@ Generate sections based on patterns detected in the input text. Each section fol
     <p>{{PLAIN_LANGUAGE_EXPLANATION}}</p>
     <pre class="mermaid">{{MERMAID_DIAGRAM}}</pre>
     <p class="diagram-caption">{{DIAGRAM_CAPTION}}</p>
-    <div class="callout"><strong>Why this matters:</strong> {{RELEVANCE_TO_AUDIENCE}}</div>
+    <div class="callout">
+      <strong>Why this matters:</strong> {{RELEVANCE_TO_AUDIENCE}}
+    </div>
   </div>
 </details>
 ```
