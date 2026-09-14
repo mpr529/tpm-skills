@@ -10,7 +10,7 @@ A shared library of AI skill files for Workiva TPMs — structured markdown that
 
 Every user-facing skill ships as a self-contained folder under `skills/<skill-name>/` containing:
 
-- `SKILL.md` — agent-executable instructions (imperative, under 500 lines)
+- `SKILL.md` — agent-executable instructions (imperative; length as needed)
 - `process-reference.md` — human-readable companion doc (full context, templates, failure modes)
 - `references/` — optional heavy content loaded on demand (schemas, criteria tables, persona prompts, etc.)
 
@@ -23,11 +23,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
 ## Validation
 
 ```bash
-npm ci                               # installs Oxfmt; `prepare` wires Husky pre-commit
-python3 scripts/validate_skills.py   # run before every PR
+npm ci                                       # installs Oxfmt; `prepare` wires Husky pre-commit
+bash scripts/sync-shared-assets.sh --check   # when shared theme changed
+python3 scripts/validate_skills.py --strict-duplicate-triggers
+bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
-Husky + lint-staged formats staged markdown and YAML via Oxfmt at commit time. CI still runs `npm run format:check`; run `npm run format` if that fails on unstaged files. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
+Husky + lint-staged formats staged markdown and YAML via Oxfmt at commit time. CI still runs `npm run format:check`; run `npm run format` if that fails on unstaged files. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (via `scripts/shared_assets.manifest.json`), and duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `--strict-warnings` also fails semver/`updated` convention warnings.
 
 Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`), and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 

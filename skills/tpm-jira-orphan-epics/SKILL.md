@@ -8,6 +8,7 @@ description: >-
   Triggers: orphan epics, epics not in hierarchy, epics without initiative,
   unlinked epics audit, TPMO orphan audit, find epics missing initiative link.
 version: 1.0.0
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 ---
@@ -17,7 +18,7 @@ tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 
 Styling lives under `references/`:
 
-> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of the shared light-export theme — keep byte-identical with tpm-skill-dashboard and tpm-jira-program-hierarchy)
+> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of `shared/assets/tpm_html_theme.css` — run `scripts/sync-shared-assets.sh` after edits)
 
 # Orphan epics (no TPMO hierarchy)
 

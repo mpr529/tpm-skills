@@ -46,20 +46,25 @@ jobs:
       - name: Check formatting (Oxfmt)
         run: npm run format:check
 
+      - name: Verify shared assets are in sync
+        run: bash scripts/sync-shared-assets.sh --check
+
       - name: Validate agent skills (SKILL.md contract)
         env:
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
-        run: python3 scripts/validate_skills.py
+        run: python3 scripts/validate_skills.py --strict-duplicate-triggers
 
       - name: Test validate_skills.py
         run: python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
 
-      - name: Test tpm-skill-dashboard generator
-        run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
+      - name: Test executable skill code
+        env:
+          RUN_SKILL_TESTS_REQUIRE_SUITES: '1'
+        run: bash scripts/run_skill_tests.sh
 
-      - name: Test tpm-highlights-video assembler
-        run: python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py'
+      - name: Test repo shell scripts
+        run: python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
 
       - name: GitHub Python script unit tests
         run: |

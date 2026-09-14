@@ -255,7 +255,7 @@ Switch to the `tpm-jira-program-hierarchy` skill, Task 3 (Build or extend hierar
 - `SKILL: Status Reporting & Program Health` — orphan rate is a useful PMO hygiene metric; pipe the count into weekly executive summaries.
 - `SKILL: RAID Log Management` — if the orphan backlog crosses a PMO-defined threshold, log it as a program-level risk (R), not a per-epic issue.
 - `SKILL: Build a Program Plan` — upstream cause of orphan rate; weak Initiative → Epic mapping at program-plan time produces orphans downstream.
-- `SKILL: TPM Skill Dashboard` — canonical `tpm_html_theme.css` for shared HTML export styling. This package carries its own byte-identical copy at `references/tpm_html_theme.css`; keep all three copies in sync (dashboard canonical, program-hierarchy, this skill).
+- `SKILL: TPM Skill Dashboard` — sibling skill that also ships a local copy of `tpm_html_theme.css`. Canonical source: `shared/assets/tpm_html_theme.css`; sync all copies with `scripts/sync-shared-assets.sh`.
 
 ---
 

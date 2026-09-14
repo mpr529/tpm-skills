@@ -6,7 +6,7 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 
 ```
 skills/<skill-name>/
-├── SKILL.md              # Agent-executable instructions (imperative, under 500 lines)
+├── SKILL.md              # Agent-executable instructions (imperative; length as needed)
 ├── process-reference.md  # Human-readable companion doc
 └── references/           # Optional: supplementary material loaded on demand
 ```
@@ -31,7 +31,7 @@ Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`
 Always author in this order:
 
 1. **Process reference first** — write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content.
-2. **Agent skill second** — write `SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder) and `description` aligned with triggers; task detection that is specific enough to auto-invoke. Keep under 500 lines.
+2. **Agent skill second** — write `SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder), `description` aligned with triggers, `version`, `author`, and `tags`; task detection that is specific enough to auto-invoke. Keep the agent layer scannable — move heavy tables and schemas to `references/`.
 3. **Reference files third (when needed)** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
 4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference `process-reference.md` and every supporting file it depends on under `references/`.
 5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
@@ -61,9 +61,12 @@ Before authoring, validate that the skill meets the following criteria:
 
 ## SKILL.md requirements
 
-- YAML frontmatter with `name` (matching folder), a concise `description` specific enough for auto-invocation (validator hard limit: 1024 characters for Cursor compatibility), and `version` (semver X.Y.Z)
+- YAML frontmatter with:
+  - **Required:** `name` (matching folder), `description` (specific enough for auto-invocation; hard limit 1024 characters for Cursor compatibility), `version` (semver X.Y.Z), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
+  - **Optional:** `updated` (`YYYY-MM-DD` last meaningful edit)
+  - **CI-only exception:** `skills/ci-review/` may omit `author`/`tags` and use `allowed-tools` instead (see `.no-process-reference` marker)
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
-- Under 500 lines; move everything else to `references/`
+- As long as needed for reliable agent execution; move schemas, criteria tables, and long examples to `references/` so the agent layer stays scannable
 - Every prompt template in the process reference has been tested with realistic input
 - Quality standards are testable pass/fail, not aspirational
 - Failure modes are skill-specific, not generic
@@ -86,8 +89,9 @@ Before authoring, validate that the skill meets the following criteria:
 ## Proposing a change
 
 1. Open an issue or discuss with PMO owners for net-new skills or large rewrites.
-2. Branch from the default branch, implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
-3. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
+2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
+3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
+4. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 When a pull request is opened without a Jira key in the title, the **Jira Ticket** workflow (**🔷 Create Ticket**) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
@@ -95,18 +99,29 @@ When a pull request is opened without a Jira key in the title, the **Jira Ticket
 
 Reviewers should confirm task detection is clear, triggers are specific enough for auto-invocation, quality rules are enforceable, and `references/` paths match actual files.
 
-Before opening a PR, from the repository root:
+Before opening a PR, run from the repository root:
 
 ```bash
 npm ci
-python3 scripts/validate_skills.py
+bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
+python3 scripts/validate_skills.py --strict-duplicate-triggers
+bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
 After `npm ci`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI still runs `npm run format:check` as the backstop — run `npm run format` if that fails on unstaged files. Hooks are optional if you skip `prepare` or use `--no-verify`.
 
-`validate_skills.py` validates frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and warns on duplicate quoted trigger phrases across skill descriptions.
+CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
 
 Dependency updates (GitHub Actions and npm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
+
+### Skill discovery at scale
+
+With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
+
+- Use quoted phrases for multi-word triggers the agent should match literally (e.g. `"write status report"`).
+- Do not reuse the same quoted phrase in two skills — CI fails on duplicates.
+- Prefer skill-specific nouns over generic TPM verbs shared across the library.
+- List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
 
 ## Quality standards
 
@@ -114,8 +129,8 @@ A skill package meets the bar when:
 
 - **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
-- **Agent SKILL.md is under 500 lines.** If it exceeds this, move content to references/.
-- **YAML frontmatter is complete.** All fields are filled in. The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
+- **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
+- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `author`, `tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
 - **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.

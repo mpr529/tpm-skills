@@ -6,6 +6,7 @@ description: >-
   "skill dashboard", "show skills", "what skills", "tpm dashboard",
   "list tpm skills".
 version: 2.0.3
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---
@@ -20,7 +21,7 @@ Generator and styling live under `references/`:
 
 > [`references/generate_dashboard.py`](references/generate_dashboard.py)
 > [`references/dashboard_shell.css`](references/dashboard_shell.css)
-> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (canonical shared light-export theme for other skills — do not delete; the dashboard page does not load it)
+> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of `shared/assets/tpm_html_theme.css` — do not delete; the dashboard page does not load it)
 > [`references/tpm_skill_dashboard_references.md`](references/tpm_skill_dashboard_references.md)
 
 ---
