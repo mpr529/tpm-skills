@@ -6,6 +6,7 @@
 #   1. Find repo root (TPM_SKILLS_ROOT or parent of this script). Require skills/ there.
 #   2. List subdirs of skills/; keep only folders that match tpm-*, tpmo-*, or workiva-* and contain
 #      SKILL.md. Always skip ci-review (GitHub Actions only; not for end-user installs).
+#      Skip tpm-async-standup-threads on Cursor until Slack MCP is available there.
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
 #      copy or symlink each skill folder into that directory. Persona references are co-located
 #      inside their owning skill package, so the installer never writes to a product's native
@@ -37,6 +38,7 @@ Environment:
   TPM_SKILLS_SOURCE_COMMIT  Optional; if set, written as manifest source_commit as-is (advanced).
 
 Skips skills/ci-review (CI-only; see README / CONTRIBUTING).
+Skips tpm-async-standup-threads when installing to Cursor (Claude Code only until Slack MCP exists there).
 Only installs skill folders whose name matches tpm-*, tpmo-*, or workiva-* and contains SKILL.md.
 EOF
 }
@@ -118,6 +120,16 @@ should_install_skill() {
     return 1
   fi
   if [[ "$name" == tpm-* ]] || [[ "$name" == tpmo-* ]] || [[ "$name" == workiva-* ]]; then
+    return 0
+  fi
+  return 1
+}
+
+# product is "claude" or "cursor"
+skip_skill_for_product() {
+  local name="$1"
+  local product="$2"
+  if [[ "$product" == "cursor" && "$name" == "tpm-async-standup-threads" ]]; then
     return 0
   fi
   return 1
@@ -296,11 +308,14 @@ if [[ ${#SKILL_NAMES[@]} -eq 0 ]]; then
 fi
 
 do_targets=()
+do_products=()
 if [[ $SYNC_CLAUDE -eq 1 ]]; then
   do_targets+=("$CLAUDE_DIR")
+  do_products+=("claude")
 fi
 if [[ $SYNC_CURSOR -eq 1 ]]; then
   do_targets+=("$CURSOR_DIR")
+  do_products+=("cursor")
 fi
 
 SOURCE_COMMIT_RESOLVED=""
@@ -309,7 +324,9 @@ if [[ $DRY_RUN -eq 0 ]]; then
 fi
 
 HAD_SKIPS=0
-for target_root in "${do_targets[@]}"; do
+for i in "${!do_targets[@]}"; do
+  target_root="${do_targets[$i]}"
+  product="${do_products[$i]}"
   target_complete=1
   if [[ $DRY_RUN -eq 0 ]]; then
     mkdir -p "$target_root"
@@ -317,6 +334,9 @@ for target_root in "${do_targets[@]}"; do
     echo "[dry-run] mkdir -p $target_root"
   fi
   for skill in "${SKILL_NAMES[@]}"; do
+    if skip_skill_for_product "$skill" "$product"; then
+      continue
+    fi
     if sync_skill_to_target "$skill" "$target_root"; then
       :
     else
