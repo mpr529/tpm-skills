@@ -1,4 +1,5 @@
 # SKILL: Stochastic Multi-Agent Consensus (TPM)
+
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
@@ -32,14 +33,14 @@ Why it matters for TPM work: a single LLM pass can overfit to one narrative. Par
 
 ## Definitions
 
-| Term | Definition |
-|------|------------|
-| **Agent run** | One independent end-to-end analysis of the same problem, produced under one framing variant |
-| **Framing variant** | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical |
-| **Consensus (mode)** | The recommendation, ranking, or conclusion that **≥2 of N** agent runs align on after normalizing wording |
-| **Split** | A dimension where agent runs **materially disagree** (not wording-only); signals a judgment call or missing data |
-| **Outlier** | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated |
-| **Raw idea** | A bullet-level claim from an agent; used for deduplication counts before aggregation |
+| Term                 | Definition                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agent run**        | One independent end-to-end analysis of the same problem, produced under one framing variant                                             |
+| **Framing variant**  | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical |
+| **Consensus (mode)** | The recommendation, ranking, or conclusion that **≥2 of N** agent runs align on after normalizing wording                               |
+| **Split**            | A dimension where agent runs **materially disagree** (not wording-only); signals a judgment call or missing data                        |
+| **Outlier**          | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated                                         |
+| **Raw idea**         | A bullet-level claim from an agent; used for deduplication counts before aggregation                                                    |
 
 ---
 
@@ -60,15 +61,15 @@ Full field schemas, framing presets, and failure modes: see `references/consensu
 
 The final document should include:
 
-| Section | Purpose |
-|---------|---------|
-| **Header** | Program or topic, date, N agents polled, shared context version (one line) |
-| **Executive synthesis** | 3–6 sentences: what most agents agree on, what is contested, what surprised you |
-| **Consensus (mode)** | Bullet list of stable conclusions or top-ranked options with **agreement count** (e.g. 5/5, 4/5, 3/3, 2/3) |
-| **Splits** | Table or bullets: topic / Agent positions / What would resolve it (data, exec call, spike) |
-| **Outliers** | Ideas from a single agent worth validation or explicit rejection |
-| **Metrics line** | e.g. `Agents polled: N | Raw ideas: [n] | Deduplicated themes: [m]` |
-| **Recommended next steps** | Owners and timeboxes where possible |
+| Section                    | Purpose                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Header**                 | Program or topic, date, N agents polled, shared context version (one line)                                 |
+| **Executive synthesis**    | 3–6 sentences: what most agents agree on, what is contested, what surprised you                            |
+| **Consensus (mode)**       | Bullet list of stable conclusions or top-ranked options with **agreement count** (e.g. 5/5, 4/5, 3/3, 2/3) |
+| **Splits**                 | Table or bullets: topic / Agent positions / What would resolve it (data, exec call, spike)                 |
+| **Outliers**               | Ideas from a single agent worth validation or explicit rejection                                           |
+| **Metrics line**           | e.g. `Agents polled: N                                                                                     | Raw ideas: [n] | Deduplicated themes: [m]` |
+| **Recommended next steps** | Owners and timeboxes where possible                                                                        |
 
 Optional file: **`consensus_report.md`** in the project root or path the user specifies.
 
@@ -95,6 +96,7 @@ A consensus exercise meets the bar when:
 **When:** You use Claude Code, Cursor, or another environment that can spawn parallel sub-agents with the **Task** tool (or equivalent).
 
 **Prompt template:**
+
 ```
 You are a technical program manager. Run stochastic multi-agent consensus on this question.
 
@@ -128,6 +130,7 @@ Instructions:
 **When:** Single-thread chat (e.g. claude.ai) where you cannot spawn sub-agents.
 
 **Prompt template:**
+
 ```
 You are a technical program manager. Simulate N independent analyses sequentially (N = 2–5; default 3).
 
@@ -154,6 +157,7 @@ End with a one-page consensus report. Use the same section headings each pass.
 **When:** You need defensible language for a RAID entry or status report without yet committing.
 
 **Prompt template:**
+
 ```
 Run tpm-consensus (default N=3, up to N=5) on whether we should [decision]. Context: [RAID excerpt or plan excerpt].
 
@@ -167,6 +171,7 @@ Output: consensus recommendation, minority views, and 2–3 sentences suitable f
 **When:** Comparing 3–6 options (tools, dates, vendors, milestone orders).
 
 **Prompt template:**
+
 ```
 Shared context: [constraints and scoring dimensions]
 
@@ -181,14 +186,14 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|--------------|-------|---------------------|
-| **Context drift** | Each “agent” was given different facts | Freeze one context block; diff before running |
-| **Fake consensus** | “All agree” but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin |
-| **N > 5 without reason** | Diminishing returns, cost noise | Cap at 5 unless human TPM explicitly overrides policy in the report header |
-| **Outliers ignored** | Single-agent risks dropped silently | Log outliers in RAID or follow-up list with owner |
-| **Splits buried** | Report reads like a single opinion | Pull splits to their own section with resolution path |
-| **Sequential contamination** | Pass 2 copies phrasing from Pass 1 | Use hard separators: “New analyst; do not reuse prior wording” |
+| Failure mode                 | Signs                                         | Corrective action                                                          |
+| ---------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| **Context drift**            | Each “agent” was given different facts        | Freeze one context block; diff before running                              |
+| **Fake consensus**           | “All agree” but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin         |
+| **N > 5 without reason**     | Diminishing returns, cost noise               | Cap at 5 unless human TPM explicitly overrides policy in the report header |
+| **Outliers ignored**         | Single-agent risks dropped silently           | Log outliers in RAID or follow-up list with owner                          |
+| **Splits buried**            | Report reads like a single opinion            | Pull splits to their own section with resolution path                      |
+| **Sequential contamination** | Pass 2 copies phrasing from Pass 1            | Use hard separators: “New analyst; do not reuse prior wording”             |
 
 ---
 
@@ -202,8 +207,8 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.2.0 | 2026-05-06 | — | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
-| 1.1.0 | 2026-05-06 | — | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended |
-| 1.0.0 | 2026-05-05 | — | Initial publication |
+| Version | Date       | Author | Changes                                                                                                            |
+| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| 1.2.0   | 2026-05-06 | —      | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
+| 1.1.0   | 2026-05-06 | —      | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended                      |
+| 1.0.0   | 2026-05-05 | —      | Initial publication                                                                                                |

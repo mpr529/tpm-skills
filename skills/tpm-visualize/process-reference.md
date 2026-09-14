@@ -38,11 +38,11 @@ For term definitions (Visualization, IDEA/REPO/MIXED modes, Audience level, Coll
 
 The skill accepts three types of input, which can be combined:
 
-| Input type | What to provide | Example |
-|------------|----------------|---------|
-| **Complex idea** | Any freeform text describing a system, process, proposal, or concept | "Our authentication service uses OAuth2 with JWT tokens, backed by Redis for session storage and PostgreSQL for user data..." |
-| **GitHub repo URL** | One or more `github.com/<owner>/<repo>` URLs | `github.com/Workiva/tpm-skills` |
-| **Other tpm-skill output** | Paste the output from tpm-status-report, tpm-program-plan, tpm-raid-log, etc. | A weekly status report with RAG dashboard |
+| Input type                 | What to provide                                                               | Example                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Complex idea**           | Any freeform text describing a system, process, proposal, or concept          | "Our authentication service uses OAuth2 with JWT tokens, backed by Redis for session storage and PostgreSQL for user data..." |
+| **GitHub repo URL**        | One or more `github.com/<owner>/<repo>` URLs                                  | `github.com/Workiva/tpm-skills`                                                                                               |
+| **Other tpm-skill output** | Paste the output from tpm-status-report, tpm-program-plan, tpm-raid-log, etc. | A weekly status report with RAG dashboard                                                                                     |
 
 If both text and URLs are provided, the skill combines them into a single visualization.
 
@@ -77,6 +77,7 @@ Before sharing a generated page with stakeholders, open it in a browser and veri
 **When:** You need to explain a technical concept, architecture, or proposal to a non-technical audience.
 
 **Prompt template:**
+
 ```
 You are a technical program manager creating a visual explainer for a non-technical
 audience. Transform the concept below into an interactive HTML page.
@@ -101,6 +102,7 @@ Concept to visualize:
 **When:** You need to explain what a codebase does and how it's structured to someone who doesn't read code.
 
 **Prompt template:**
+
 ```
 You are a technical program manager creating a visual explainer for a non-technical
 audience. Analyze the GitHub repository below and produce an interactive HTML page
@@ -125,6 +127,7 @@ Repository to visualize: [PASTE github.com/owner/repo URL]
 **When:** You need to explain how multiple codebases relate to each other.
 
 **Prompt template:**
+
 ```
 You are a technical program manager creating a visual explainer for a non-technical
 audience. Analyze the GitHub repositories below and produce an interactive HTML page
@@ -150,6 +153,7 @@ Repositories to visualize:
 **When:** You know exactly who will read this and want the language and detail level calibrated.
 
 **Prompt template:**
+
 ```
 You are a technical program manager creating a visual explainer tailored to a specific
 audience. The readers are [AUDIENCE DESCRIPTION — e.g., "C-suite executives who have
@@ -172,6 +176,7 @@ Input to visualize:
 **When:** You want to turn a program plan, status report, or RAID log into a visual, shareable page.
 
 **Prompt template:**
+
 ```
 You are a technical program manager creating a visual, shareable version of a TPM
 artifact for non-technical stakeholders.
@@ -207,5 +212,7 @@ Quick fixes for the most common issues:
 ---
 
 ## Related Skills
+
+- **tpm-highlights-video** — reuses these Workiva brand tokens for video; use it when the deliverable is a highlights reel rather than an HTML page
 
 For the full list of related skills and integration descriptions, see `SKILL.md` § Related Skills.

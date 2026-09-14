@@ -9,7 +9,7 @@ description: >-
   or any request to turn technical content into a stakeholder-friendly
   HTML page.
 version: 1.0.1
-updated: 2026-05-06
+updated: 2026-09-14
 author: TPM Skills Repository
 tags: [tpm, visualization, html, architecture, explainer, non-technical, stakeholder-communication]
 ---
@@ -22,13 +22,13 @@ You transform complex technical content into interactive, self-contained HTML pa
 
 ## Task Detection
 
-| If the user wants to… | Execute |
-|---|---|
-| Visualize a complex idea, concept, or proposal | → Task 1: Visualize concept |
-| Visualize a single GitHub repo | → Task 2: Visualize repository |
-| Visualize multiple GitHub repos | → Task 3: Visualize multi-repo |
-| Visualize an idea alongside repo(s) | → Task 4: Visualize mixed input |
-| Visualize output from another tpm-skill | → Task 1 (treat as freeform text) |
+| If the user wants to…                          | Execute                           |
+| ---------------------------------------------- | --------------------------------- |
+| Visualize a complex idea, concept, or proposal | → Task 1: Visualize concept       |
+| Visualize a single GitHub repo                 | → Task 2: Visualize repository    |
+| Visualize multiple GitHub repos                | → Task 3: Visualize multi-repo    |
+| Visualize an idea alongside repo(s)            | → Task 4: Visualize mixed input   |
+| Visualize output from another tpm-skill        | → Task 1 (treat as freeform text) |
 
 If no input is provided, ask: **"What would you like me to visualize? You can provide a concept description, one or more GitHub repo URLs, or both."**
 
@@ -116,14 +116,14 @@ After assembling page content for any task, generate the final HTML:
 
 1. Analyze the input text and identify which structural patterns are present:
 
-   | Pattern | Section to generate | Diagram type |
-   |---------|-------------------|--------------|
-   | Systems or components mentioned | Architecture overview | `flowchart` with subgraphs |
-   | Sequential steps or phases | Process flow | `flowchart LR` |
-   | Data moving between components | Data flow | `flowchart` with labeled edges |
-   | Hierarchical structure | Component breakdown | `mindmap` |
-   | Dependencies or relationships | Dependency map | `flowchart` with directional edges |
-   | Timeline or milestones | Timeline view | `flowchart LR` with sequential nodes |
+   | Pattern                         | Section to generate   | Diagram type                         |
+   | ------------------------------- | --------------------- | ------------------------------------ |
+   | Systems or components mentioned | Architecture overview | `flowchart` with subgraphs           |
+   | Sequential steps or phases      | Process flow          | `flowchart LR`                       |
+   | Data moving between components  | Data flow             | `flowchart` with labeled edges       |
+   | Hierarchical structure          | Component breakdown   | `mindmap`                            |
+   | Dependencies or relationships   | Dependency map        | `flowchart` with directional edges   |
+   | Timeline or milestones          | Timeline view         | `flowchart LR` with sequential nodes |
 
 2. For each pattern found, generate a section containing:
    - A plain-language title (no jargon)
@@ -178,6 +178,7 @@ After assembling page content for any task, generate the final HTML:
 7. Generate glossary and execute HTML Generation steps.
 
 **Error handling:**
+
 - If the repo is inaccessible: report "Could not access {owner}/{repo}. Check the URL and ensure the repo is accessible." Stop.
 - If the repo is empty or has < 3 files: report "This repo appears empty or minimal — not enough content to visualize." Stop.
 

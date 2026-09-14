@@ -134,7 +134,7 @@ Within each assignee, after the intro, output three sections (omit a subsection 
 2. **Past due**
 3. **Upcoming**
 
-Each bullet: **`[Item title](canonical pulse URL)`** plus concise labels (*timeline overdue*, date ranges, **parent context** when duplicate titles exist — link parent pulse once).
+Each bullet: **`[Item title](canonical pulse URL)`** plus concise labels (_timeline overdue_, date ranges, **parent context** when duplicate titles exist — link parent pulse once).
 
 Prefer **`url`** returned by the API for pulse links.
 

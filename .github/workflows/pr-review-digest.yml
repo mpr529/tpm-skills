@@ -5,7 +5,7 @@ on:
     # 7:45 AM Central Standard Time (CST, UTC-6). Cron is always UTC.
     # During Central Daylight Time (CDT, UTC-5), this run is 8:45 AM local.
     # Weekdays only (Mon–Fri). :45 avoids the top-of-hour schedule backlog.
-    - cron: "45 13 * * 1-5"
+    - cron: '45 13 * * 1-5'
   workflow_dispatch:
 
 permissions:

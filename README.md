@@ -52,24 +52,25 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 
 ## Skills
 
-| Skill | What it does | Try saying... |
-|-------|-------------|---------------|
-| [tpm-ai-writing](skills/tpm-ai-writing/SKILL.md) | Tightens TPM drafts so they sound human: trims filler and default "AI voice," drops banned terms, and does not invent facts | *"Tighten this draft for exec review."* |
-| [tpm-consensus](skills/tpm-consensus/SKILL.md) | Runs several independent passes over the same strategic or decision question in parallel, then summarizes where the answers agree, where they disagree, and anything that stands out as unusual | *"Run consensus on this decision."* |
-| [tpm-critique](skills/tpm-critique/SKILL.md) | Reviews a TPM artifact as if five specialists weighed in (engineering manager, product, UX, executive sponsor, TPM), then blends their input into one prioritized action list | *"Critique this before I send."* |
-| [tpm-debate](skills/tpm-debate/SKILL.md) | Runs a structured, multi-round discussion between different stakeholder viewpoints, shows you the full thread, lets you steer if you want, and ends with a neutral summary | *"Run a debate on this decision."* |
-| [tpm-dev-team](skills/tpm-dev-team/SKILL.md) | Spawns a virtual dev team (architect, implementor, reviewer, accessibility-auditor, security-reviewer) to design, implement, and review a task end-to-end using PDD and TDD | *"/tpm-dev-team PROJ-123"* |
-| [tpm-highlights-video](skills/tpm-highlights-video/SKILL.md) | Assembles local screen recordings into one Workiva-branded highlights reel with title cards, per-clip attribution callouts, crossfades, and normalized audio (FFmpeg) | *"Make a highlights reel from these recordings."* |
-| [tpm-jira-orphan-epics](skills/tpm-jira-orphan-epics/SKILL.md) | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project | *"List orphan epics across the preset projects."* |
-| [tpm-jira-program-hierarchy](skills/tpm-jira-program-hierarchy/SKILL.md) | Maps PMO Jira structure: `TPMO` Initiative -> Capability -> Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | *"Show the hierarchy for TPMO-123."* |
-| [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send | *"Pull the launch board status."* |
-| [tpm-program-plan](skills/tpm-program-plan/SKILL.md) | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping | *"Build a program plan from this brief."* |
-| [tpm-raid-log](skills/tpm-raid-log/SKILL.md) | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report | *"Triage the RAID log."* |
-| [tpm-skill-dashboard](skills/tpm-skill-dashboard/SKILL.md) | Builds a searchable HTML catalog of TPM skills on this machine, with favorites, a light/dark toggle, and a GitHub version check | *"Show me the TPM skill dashboard."* |
-| [tpm-skills-update-check](skills/tpm-skills-update-check/SKILL.md) | Tells you whether your installed TPM skills match the latest from the repo and can walk you through reinstalling | *"Are my TPM skills up to date?"* |
-| [tpm-status-report](skills/tpm-status-report/SKILL.md) | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health | *"Draft this week's status report."* |
-| [tpm-visualize](skills/tpm-visualize/SKILL.md) | Turns dense ideas, GitHub repos, or TPM artifacts into interactive HTML with diagrams and plain-language explanations for non-technical readers | *"Visualize this for a non-technical audience."* |
-| [tpmo-initiative-report](skills/tpmo-initiative-report/SKILL.md) | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives | *"Generate the TPMO initiative report."* |
+| Skill                                                                            | What it does                                                                                                                                                                                                            | Try saying...                                     |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [tpm-ai-writing](skills/tpm-ai-writing/SKILL.md)                                 | Tightens TPM drafts so they sound human: trims filler and default "AI voice," drops banned terms, and does not invent facts                                                                                             | _"Tighten this draft for exec review."_           |
+| [tpm-consensus](skills/tpm-consensus/SKILL.md)                                   | Runs several independent passes over the same strategic or decision question in parallel, then summarizes where the answers agree, where they disagree, and anything that stands out as unusual                         | _"Run consensus on this decision."_               |
+| [tpm-critique](skills/tpm-critique/SKILL.md)                                     | Reviews a TPM artifact as if five specialists weighed in (engineering manager, product, UX, executive sponsor, TPM), then blends their input into one prioritized action list                                           | _"Critique this before I send."_                  |
+| [tpm-debate](skills/tpm-debate/SKILL.md)                                         | Runs a structured, multi-round discussion between different stakeholder viewpoints, shows you the full thread, lets you steer if you want, and ends with a neutral summary                                              | _"Run a debate on this decision."_                |
+| [tpm-dev-team](skills/tpm-dev-team/SKILL.md)                                     | Spawns a virtual dev team (architect, implementor, reviewer, accessibility-auditor, security-reviewer) to design, implement, and review a task end-to-end using PDD and TDD                                             | _"/tpm-dev-team PROJ-123"_                        |
+| [tpm-guided-review](skills/tpm-guided-review/SKILL.md)                           | Reviews a GitHub pull request and posts one curated review you walked first — ranked findings, explicit blocker/suggestion/nit, folded evidence, repo-specific checklists for tpm-skills and tpm-utility-apps           | _"Run a guided review on this PR."_               |
+| [tpm-highlights-video](skills/tpm-highlights-video/SKILL.md)                     | Assembles local screen recordings into one Workiva-branded highlights reel with title cards, per-clip attribution callouts, crossfades, and normalized audio (FFmpeg)                                                   | _"Make a highlights reel from these recordings."_ |
+| [tpm-jira-orphan-epics](skills/tpm-jira-orphan-epics/SKILL.md)                   | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project                                          | _"List orphan epics across the preset projects."_ |
+| [tpm-jira-program-hierarchy](skills/tpm-jira-program-hierarchy/SKILL.md)         | Maps PMO Jira structure: `TPMO` Initiative -> Capability -> Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | _"Show the hierarchy for TPMO-123."_              |
+| [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send                                                                                                                                     | _"Pull the launch board status."_                 |
+| [tpm-program-plan](skills/tpm-program-plan/SKILL.md)                             | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping                                                                     | _"Build a program plan from this brief."_         |
+| [tpm-raid-log](skills/tpm-raid-log/SKILL.md)                                     | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report                                                                | _"Triage the RAID log."_                          |
+| [tpm-skill-dashboard](skills/tpm-skill-dashboard/SKILL.md)                       | Builds a searchable HTML catalog of TPM skills on this machine, with favorites, a light/dark toggle, and a GitHub version check                                                                                         | _"Show me the TPM skill dashboard."_              |
+| [tpm-skills-update-check](skills/tpm-skills-update-check/SKILL.md)               | Tells you whether your installed TPM skills match the latest from the repo and can walk you through reinstalling                                                                                                        | _"Are my TPM skills up to date?"_                 |
+| [tpm-status-report](skills/tpm-status-report/SKILL.md)                           | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health                                                                                              | _"Draft this week's status report."_              |
+| [tpm-visualize](skills/tpm-visualize/SKILL.md)                                   | Turns dense ideas, GitHub repos, or TPM artifacts into interactive HTML with diagrams and plain-language explanations for non-technical readers                                                                         | _"Visualize this for a non-technical audience."_  |
+| [tpmo-initiative-report](skills/tpmo-initiative-report/SKILL.md)                 | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives                                                                        | _"Generate the TPMO initiative report."_          |
 
 ---
 
@@ -158,12 +159,12 @@ skills/<skill-name>/
 
 ### Naming conventions
 
-| Item | Convention | Example |
-|------|-----------|---------|
-| Skill folder | `lowercase-kebab-case/` | `tpm-raid-log/` |
-| Skill file | Always `SKILL.md` | `SKILL.md` |
+| Item              | Convention                    | Example                |
+| ----------------- | ----------------------------- | ---------------------- |
+| Skill folder      | `lowercase-kebab-case/`       | `tpm-raid-log/`        |
+| Skill file        | Always `SKILL.md`             | `SKILL.md`             |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
-| Reference files | `lowercase_snake_case.md` | `raid_references.md` |
+| Reference files   | `lowercase_snake_case.md`     | `raid_references.md`   |
 
 ### SKILL.md requirements
 
@@ -177,12 +178,13 @@ skills/<skill-name>/
 Run before every PR:
 
 ```bash
+npm ci
 bash scripts/sync-shared-assets.sh --check
 python3 scripts/validate_skills.py --strict-duplicate-triggers
 bash scripts/run_skill_tests.sh
 ```
 
-Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, and duplicate quoted trigger phrases.
+After `npm ci`, Husky formats staged markdown and YAML via Oxfmt at commit time. CI runs `npm run format:check` as the backstop; run `npm run format` locally if that step fails on unstaged files. Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, and duplicate quoted trigger phrases.
 
 ---
 

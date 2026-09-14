@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -30,14 +30,14 @@ This skill gives a TPM on-demand, multi-perspective review of any artifact they 
 
 ## Definitions
 
-| Term | Definition |
-|------|-----------|
-| **Artifact** | Any written TPM work product subject to review: status report, stakeholder update, PRD, exec brief, RAID summary, program plan, or similar |
-| **Persona** | One of five expert reviewer roles, each with a distinct professional lens, set of priorities, and feedback tone |
-| **Panel** | The full set of five personas reviewing the same artifact independently |
-| **Synthesis** | A cross-persona table that maps recurring themes to the personas that flagged them, used to identify the highest-leverage improvement areas |
-| **Prioritized action list** | A ranked list of the most impactful changes the author should make before the next revision, ordered by impact and urgency |
-| **Overall rating** | A score out of 100 with a letter grade (A through F), assigned by each persona independently, reflecting their assessment of the artifact's readiness |
+| Term                        | Definition                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Artifact**                | Any written TPM work product subject to review: status report, stakeholder update, PRD, exec brief, RAID summary, program plan, or similar            |
+| **Persona**                 | One of five expert reviewer roles, each with a distinct professional lens, set of priorities, and feedback tone                                       |
+| **Panel**                   | The full set of five personas reviewing the same artifact independently                                                                               |
+| **Synthesis**               | A cross-persona table that maps recurring themes to the personas that flagged them, used to identify the highest-leverage improvement areas           |
+| **Prioritized action list** | A ranked list of the most impactful changes the author should make before the next revision, ordered by impact and urgency                            |
+| **Overall rating**          | A score out of 100 with a letter grade (A through F), assigned by each persona independently, reflecting their assessment of the artifact's readiness |
 
 ---
 
@@ -51,11 +51,11 @@ Delivered in order: Engineering Manager → Product Manager → UX Designer → 
 
 Each review contains:
 
-| Section | Description |
-|---------|-------------|
-| **Overall Rating** | Score out of 100 with letter grade (see `references/tpm_critique_references.md`) |
-| **What's Working** | Bulleted list of specific strengths — references actual content, not generalities |
-| **What Needs Improvement** | Bulleted list of gaps, risks, or weaknesses — direct and specific |
+| Section                      | Description                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| **Overall Rating**           | Score out of 100 with letter grade (see `references/tpm_critique_references.md`)    |
+| **What's Working**           | Bulleted list of specific strengths — references actual content, not generalities   |
+| **What Needs Improvement**   | Bulleted list of gaps, risks, or weaknesses — direct and specific                   |
 | **Specific Suggested Edits** | Numbered list of concrete, actionable changes — quotes or references exact sections |
 
 ### Part 2: Cross-persona synthesis table
@@ -147,12 +147,14 @@ A panel review meets the bar when:
 - `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX Designer and VP personas
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see `../tpm-dev-team/SKILL.md`
+- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
 
 ---
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.1 | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team |
-| 1.0.0 | 2026-05-02 | TPM Skills Repository | Initial version |
+| Version | Date       | Author                | Changes                          |
+| ------- | ---------- | --------------------- | -------------------------------- |
+| 1.0.2   | 2026-09-11 | TPM Skills Repository | Related skill: tpm-guided-review |
+| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team      |
+| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version                  |

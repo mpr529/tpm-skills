@@ -6,6 +6,7 @@
 > License: Apache 2.0 — see `references/third_party_notices.md`.
 >
 > **tpm-dev-team modifications (these override the SOP below):**
+>
 > 1. **Do push** to origin and open a PR (`git push -u`, `gh pr create`).
 > 2. Skip RED-GREEN-REFACTOR when the repo has no test command (docs-only is OK).
 > 3. Do not commit `.agents/` scratch files.
@@ -60,12 +61,14 @@ Guides the implementation of code tasks using test-driven development principles
 ### 4. Code Phase
 
 **4.1 Implement Test Cases:**
+
 - Save tests to appropriate test directories in repo_root
 - Implement tests for ALL requirements before ANY implementation code
 - Follow existing testing framework conventions
 - Execute tests to verify they fail as expected (RED)
 
 **4.2 Develop Implementation Code:**
+
 - Follow strict TDD: RED → GREEN → REFACTOR
 - Document each cycle in progress.md
 - Implement only what's needed to pass current tests
@@ -74,12 +77,14 @@ Guides the implementation of code tasks using test-driven development principles
 - Execute tests after each step to verify they pass (GREEN)
 
 **4.3 Refactor and Optimize:**
+
 - Examine code around changes for convention alignment
 - Check naming, organization, error handling, documentation patterns
 - Refactor to align with codebase conventions
 - Maintain test passing throughout (REFACTOR)
 
 **4.4 Validate Implementation:**
+
 - Run test command — all tests must pass
 - Run build command — build must succeed
 - Verify code coverage meets requirements
@@ -91,7 +96,7 @@ Guides the implementation of code tasks using test-driven development principles
 - Follow Conventional Commits specification
 - Use `git status`, `git add`, `git commit`
 - Document commit hash in progress.md
-- Do NOT push to remote *(tpm-dev-team override: the implementor **must** push and open a PR)*
+- Do NOT push to remote _(tpm-dev-team override: the implementor **must** push and open a PR)_
 
 ## Build Output Management
 

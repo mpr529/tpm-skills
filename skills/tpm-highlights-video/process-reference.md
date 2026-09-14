@@ -46,11 +46,11 @@ script tell you:
 python3 <path-to-this-skill>/references/assemble.py --check
 ```
 
-| Platform | Install |
-|---|---|
-| macOS (Homebrew) | `brew install ffmpeg-full` |
-| Debian / Ubuntu | `sudo apt-get install -y ffmpeg` |
-| Fedora / RHEL | `sudo dnf install -y ffmpeg` |
+| Platform         | Install                              |
+| ---------------- | ------------------------------------ |
+| macOS (Homebrew) | `brew install ffmpeg-full`           |
+| Debian / Ubuntu  | `sudo apt-get install -y ffmpeg`     |
+| Fedora / RHEL    | `sudo dnf install -y ffmpeg`         |
 | Windows (winget) | `winget install --id Gyan.FFmpeg -e` |
 
 **On macOS, `brew install ffmpeg` is not enough.** Homebrew's policy for the
@@ -99,10 +99,10 @@ without them is a pile of clips with a nice font.
 
 Good answers are short and concrete:
 
-| Question | Weak answer | Strong answer |
-|---|---|---|
-| Who created this clip? | "the team" | "Dana Reyes" |
-| What is it about? | "the new feature" | "New tenant onboarding flow, first-run experience" |
+| Question               | Weak answer       | Strong answer                                      |
+| ---------------------- | ----------------- | -------------------------------------------------- |
+| Who created this clip? | "the team"        | "Dana Reyes"                                       |
+| What is it about?      | "the new feature" | "New tenant onboarding flow, first-run experience" |
 
 The `about` line is wrapped to at most three lines on the section card and two on
 the lower-third callout, so aim for eight to twelve words.
@@ -156,16 +156,16 @@ Full field reference, brand tokens, and layout geometry:
 
 ### Validation rules
 
-| Field | Rule |
-|---|---|
-| `title` | non-empty, ≤ 120 characters |
-| `date` | `YYYY-MM-DD` and a real date |
-| `clips` | at least one entry |
-| `clips[].file` | exists, is a file, extension in `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
-| `clips[].created_by` | non-empty, ≤ 80 characters |
-| `clips[].about` | non-empty, ≤ 240 characters |
-| clip duration | ≥ 1.0 s, measured with `ffprobe` |
-| `timing.*` | positive, and `transition_seconds` shorter than the shortest segment |
+| Field                | Rule                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| `title`              | non-empty, ≤ 120 characters                                          |
+| `date`               | `YYYY-MM-DD` and a real date                                         |
+| `clips`              | at least one entry                                                   |
+| `clips[].file`       | exists, is a file, extension in `.mp4` `.mov` `.m4v` `.webm` `.mkv`  |
+| `clips[].created_by` | non-empty, ≤ 80 characters                                           |
+| `clips[].about`      | non-empty, ≤ 240 characters                                          |
+| clip duration        | ≥ 1.0 s, measured with `ffprobe`                                     |
+| `timing.*`           | positive, and `transition_seconds` shorter than the shortest segment |
 
 Validation accumulates **every** problem and reports them together, so you
 re-interview once instead of discovering defects one render at a time.
@@ -198,13 +198,13 @@ Each of these is pass/fail on the rendered file:
 
 ## Exit Codes
 
-| Exit | Meaning | What to do |
-|---|---|---|
-| 0 | success | the last line of stdout is the path to `highlights.mp4` |
-| 1 | unexpected internal error | read the traceback; do not retry blindly |
-| 2 | FFmpeg toolchain unusable | the agent offers `--install`; decline and run the printed command yourself |
-| 3 | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing |
-| 4 | an FFmpeg render step failed | read the failing command and the log tail |
+| Exit | Meaning                      | What to do                                                                 |
+| ---- | ---------------------------- | -------------------------------------------------------------------------- |
+| 0    | success                      | the last line of stdout is the path to `highlights.mp4`                    |
+| 1    | unexpected internal error    | read the traceback; do not retry blindly                                   |
+| 2    | FFmpeg toolchain unusable    | the agent offers `--install`; decline and run the printed command yourself |
+| 3    | invalid manifest or inputs   | fix every listed item; re-interview if attribution is missing              |
+| 4    | an FFmpeg render step failed | read the failing command and the log tail                                  |
 
 ## Failure Modes
 
@@ -272,8 +272,8 @@ end and skips automatically when no `drawtext`-capable binary is present.
 
 ## Changelog
 
-| Version | Change |
-|---|---|
-| 1.1.0 | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only; source `manifest.json` is kept; warnings print to stdout |
-| 1.0.1 | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither |
-| 1.0.0 | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching |
+| Version | Change                                                                                                                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1.0   | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only; source `manifest.json` is kept; warnings print to stdout |
+| 1.0.1   | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither                                                                                                                                             |
+| 1.0.0   | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching                                                                                                                                                            |

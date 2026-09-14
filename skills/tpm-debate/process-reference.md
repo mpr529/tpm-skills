@@ -1,4 +1,5 @@
 # SKILL: TPM Multi-Agent Debate
+
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
@@ -33,15 +34,15 @@ Why it matters for TPM work: a single LLM pass optimizes for one narrative. Stru
 
 ## Definitions
 
-| Term | Definition |
-|------|------------|
-| **Room** | One debate session: single transcript, one topic, shared rules |
-| **Round** | All N personas each contribute once, reading the same full transcript snapshot |
-| **Persona** | A fixed optimization target (Systems thinker, Pragmatist, Edge-case finder, UX-focused, Contrarian); see persona table in `references/debate_references.md` |
-| **Steering** | Optional user text inserted between rounds; all agents in later rounds treat it as authoritative context |
-| **Synthesizer** | Final neutral pass — no persona bias; must not introduce facts absent from the transcript |
-| **Parallel** | All N agents in a round respond simultaneously (using IDE sub-agents); no agent sees another's round-k response before producing their own |
-| **Sequential fallback** | When parallel tooling is unavailable; N passes per round with hard separators and explicit reset language |
+| Term                    | Definition                                                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Room**                | One debate session: single transcript, one topic, shared rules                                                                                              |
+| **Round**               | All N personas each contribute once, reading the same full transcript snapshot                                                                              |
+| **Persona**             | A fixed optimization target (Systems thinker, Pragmatist, Edge-case finder, UX-focused, Contrarian); see persona table in `references/debate_references.md` |
+| **Steering**            | Optional user text inserted between rounds; all agents in later rounds treat it as authoritative context                                                    |
+| **Synthesizer**         | Final neutral pass — no persona bias; must not introduce facts absent from the transcript                                                                   |
+| **Parallel**            | All N agents in a round respond simultaneously (using IDE sub-agents); no agent sees another's round-k response before producing their own                  |
+| **Sequential fallback** | When parallel tooling is unavailable; N passes per round with hard separators and explicit reset language                                                   |
 
 ---
 
@@ -62,14 +63,14 @@ Full persona text, transcript rules, synthesizer section order, and failure mode
 
 The synthesizer document must contain these sections in order:
 
-| Section | Purpose |
-|---------|---------|
-| **Executive summary** | 3–5 sentences: what was debated, whether convergence or split dominated, headline recommendation |
-| **Agreements** | Points where ≥3 of 5 personas aligned, with brief transcript evidence |
-| **Disagreements and judgment calls** | Contested dimensions with each side stated clearly; do not collapse into vague middle ground |
-| **Recommended path** | Conditional if needed; must be traceable to transcript content — no synthesizer-invented facts |
-| **Open questions / validation items** | Unresolved questions the debate surfaced; suitable for RAID Issues or follow-up spikes |
-| **Interesting moments** | 2–5 bullets: unexpected agreements, sharpest rebuttals, moments where the debate changed direction |
+| Section                               | Purpose                                                                                            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Executive summary**                 | 3–5 sentences: what was debated, whether convergence or split dominated, headline recommendation   |
+| **Agreements**                        | Points where ≥3 of 5 personas aligned, with brief transcript evidence                              |
+| **Disagreements and judgment calls**  | Contested dimensions with each side stated clearly; do not collapse into vague middle ground       |
+| **Recommended path**                  | Conditional if needed; must be traceable to transcript content — no synthesizer-invented facts     |
+| **Open questions / validation items** | Unresolved questions the debate surfaced; suitable for RAID Issues or follow-up spikes             |
+| **Interesting moments**               | 2–5 bullets: unexpected agreements, sharpest rebuttals, moments where the debate changed direction |
 
 Optional file: **`synthesis.md`** in the project root or path the user specifies.
 
@@ -96,6 +97,7 @@ A debate output meets the bar when:
 **When:** You are in Claude Code, Cursor, or any IDE with sub-agent (Task tool) capability. This is the preferred path.
 
 **Prompt template:**
+
 ```
 You are an experienced technical program manager. Run a multi-agent debate on the topic below.
 
@@ -124,6 +126,7 @@ Instructions:
 **When:** You cannot spawn parallel agents. Suitable for 2–3 round debates; longer runs accumulate context quickly.
 
 **Prompt template:**
+
 ```
 You are a technical program manager. Simulate a multi-agent debate sequentially.
 
@@ -152,6 +155,7 @@ Offer to save synthesis.md.
 **When:** tpm-consensus returned a split, or a team discussion has surfaced one specific contested decision. Run 2–3 personas for 2–3 rounds on just that dimension.
 
 **Prompt template:**
+
 ```
 Run a focused tpm-debate on this specific contested question:
 [paste the split or contested decision]
@@ -173,6 +177,7 @@ Offer synthesis.md.
 **When:** You have a draft exec summary, program plan, or RAG narrative and want adversarial review before sending.
 
 **Prompt template:**
+
 ```
 Run tpm-debate to stress-test this draft before distribution.
 
@@ -194,6 +199,7 @@ Specific language or claims the debate surfaced as fragile, unsupported, or like
 **When:** Debate synthesis is complete and you want to convert open questions and disagreements into actionable RAID entries.
 
 **Prompt template:**
+
 ```
 The debate on [topic] is complete. Synthesis is attached.
 
@@ -209,15 +215,15 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|--------------|-------|---------------------|
-| **Synthesis invention** | New names, dates, or commitments not in the transcript appear in the synthesis | Regenerate synthesis with explicit "quote only facts present in the transcript" instruction |
-| **Persona collapse** | All agents say essentially the same thing by round 2 | Shorten context block; restate persona directive at the top of each round prompt; use Contrarian explicitly |
-| **False consensus** | Synthesizer merges contested points into vague "the team aligned on…" language | Require a dedicated Disagreements section; regenerate if it is empty when the transcript shows real conflict |
-| **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass |
-| **Dominant agent** | One persona's contribution is 3× longer than others | Add "150–400 words" constraint to the per-agent prompt; enforce in orchestration |
-| **Steering overreach** | User steering introduces new factual claims (dates, owners, metrics) mid-debate | Insert steering as context only; note in the synthesis header if steering materially changed direction |
-| **N too large for chat** | Sequential run with N=5, R=5 fills context window | Cap sequential runs at N=3, R=3; use agent-capable IDE for larger debates |
+| Failure mode                 | Signs                                                                           | Corrective action                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Synthesis invention**      | New names, dates, or commitments not in the transcript appear in the synthesis  | Regenerate synthesis with explicit "quote only facts present in the transcript" instruction                  |
+| **Persona collapse**         | All agents say essentially the same thing by round 2                            | Shorten context block; restate persona directive at the top of each round prompt; use Contrarian explicitly  |
+| **False consensus**          | Synthesizer merges contested points into vague "the team aligned on…" language  | Require a dedicated Disagreements section; regenerate if it is empty when the transcript shows real conflict |
+| **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas                  | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass          |
+| **Dominant agent**           | One persona's contribution is 3× longer than others                             | Add "150–400 words" constraint to the per-agent prompt; enforce in orchestration                             |
+| **Steering overreach**       | User steering introduces new factual claims (dates, owners, metrics) mid-debate | Insert steering as context only; note in the synthesis header if steering materially changed direction       |
+| **N too large for chat**     | Sequential run with N=5, R=5 fills context window                               | Cap sequential runs at N=3, R=3; use agent-capable IDE for larger debates                                    |
 
 ---
 
@@ -233,7 +239,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.1 | 2026-08-19 | — | Related skill: tpm-dev-team |
-| 1.0.0 | 2026-05-11 | — | Initial publication |
+| Version | Date       | Author | Changes                     |
+| ------- | ---------- | ------ | --------------------------- |
+| 1.0.1   | 2026-08-19 | —      | Related skill: tpm-dev-team |
+| 1.0.0   | 2026-05-11 | —      | Initial publication         |

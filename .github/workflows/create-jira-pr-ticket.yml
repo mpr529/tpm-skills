@@ -1,4 +1,4 @@
-name: Jira
+name: Jira Ticket
 
 on:
   pull_request:
@@ -20,10 +20,10 @@ jobs:
     name: '🔷 Create Ticket'
     runs-on: small-al2023
     timeout-minutes: 10
-    # Fork PRs and Dependabot cannot read repository secrets.
+    # Fork PRs and dependency-bot PRs should not create TPMO tickets or rewrite titles.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
-      && !contains(fromJSON('["dependabot[bot]","github-actions[bot]"]'), github.event.pull_request.user.login)
+      && !contains(fromJSON('["dependabot[bot]","btr-renovate[bot]","github-actions[bot]"]'), github.event.pull_request.user.login)
     steps:
       - uses: actions/checkout@v7
 

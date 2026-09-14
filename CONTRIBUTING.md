@@ -19,12 +19,12 @@ Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`
 
 ## Naming conventions
 
-| Item | Convention | Example |
-|------|-----------|---------|
-| Skill folder | `lowercase-kebab-case/` | `tpm-raid-log/` |
-| Skill file | Always `SKILL.md` | `SKILL.md` |
+| Item              | Convention                    | Example                |
+| ----------------- | ----------------------------- | ---------------------- |
+| Skill folder      | `lowercase-kebab-case/`       | `tpm-raid-log/`        |
+| Skill file        | Always `SKILL.md`             | `SKILL.md`             |
 | Process reference | Always `process-reference.md` | `process-reference.md` |
-| Reference files | `lowercase_snake_case.md` | `raid_references.md` |
+| Reference files   | `lowercase_snake_case.md`     | `raid_references.md`   |
 
 ## Authoring sequence
 
@@ -38,25 +38,25 @@ Always author in this order:
 
 ### Content split between SKILL.md and references/
 
-| Belongs in `SKILL.md` | Belongs in `references/` |
-|---|---|
-| YAML frontmatter | Full field-level schema with acceptable values |
-| Task detection logic | Detailed criteria tables (RAG, priority matrices, etc.) |
-| Key definitions (concise) | Tooling field mappings (JIRA, Monday.com, etc.) |
-| Summary-level criteria | Common failure modes |
-| Task instructions (imperative) | Distribution matrices and operationalizing guidance |
-| Quality rules | Extended examples and sample outputs |
-| Reference pointer (`> references/FILE.md`) | Checklists |
+| Belongs in `SKILL.md`                      | Belongs in `references/`                                |
+| ------------------------------------------ | ------------------------------------------------------- |
+| YAML frontmatter                           | Full field-level schema with acceptable values          |
+| Task detection logic                       | Detailed criteria tables (RAG, priority matrices, etc.) |
+| Key definitions (concise)                  | Tooling field mappings (JIRA, Monday.com, etc.)         |
+| Summary-level criteria                     | Common failure modes                                    |
+| Task instructions (imperative)             | Distribution matrices and operationalizing guidance     |
+| Quality rules                              | Extended examples and sample outputs                    |
+| Reference pointer (`> references/FILE.md`) | Checklists                                              |
 
 ## What makes a good SKILL.md candidate
 
 Before authoring, validate that the skill meets the following criteria:
 
-| Dimension | Question to ask | Low fit | High fit |
-|---|---|---|---|
-| **Repeatability** | Is this skill exercised the same way across programs? | One-off or highly contextual | Performed consistently on every program |
-| **Structured output** | Does the skill produce a clear deliverable? | Outcome is a conversation or decision | Outcome is a document, log, plan, or report |
-| **Knowledge-intensity** | Does doing this well require broad best-practice knowledge? | Mostly mechanical execution | Requires pattern recognition and expertise |
+| Dimension                | Question to ask                                             | Low fit                                    | High fit                                      |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| **Repeatability**        | Is this skill exercised the same way across programs?       | One-off or highly contextual               | Performed consistently on every program       |
+| **Structured output**    | Does the skill produce a clear deliverable?                 | Outcome is a conversation or decision      | Outcome is a document, log, plan, or report   |
+| **Knowledge-intensity**  | Does doing this well require broad best-practice knowledge? | Mostly mechanical execution                | Requires pattern recognition and expertise    |
 | **Context-independence** | Can Claude be useful with only the inputs the TPM provides? | Requires deep org history or relationships | Can operate on program-supplied context alone |
 
 ## SKILL.md requirements
@@ -93,7 +93,7 @@ Before authoring, validate that the skill meets the following criteria:
 3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
 4. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
-When a pull request is opened without a Jira key in the title, the **Jira** workflow (**🔷 Create Ticket**) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
+When a pull request is opened without a Jira key in the title, the **Jira Ticket** workflow (**🔷 Create Ticket**) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
 ## Review expectations
 
@@ -102,12 +102,17 @@ Reviewers should confirm task detection is clear, triggers are specific enough f
 Before opening a PR, run from the repository root:
 
 ```bash
+npm ci
 bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
 python3 scripts/validate_skills.py --strict-duplicate-triggers
 bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
+After `npm ci`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI still runs `npm run format:check` as the backstop — run `npm run format` if that fails on unstaged files. Hooks are optional if you skip `prepare` or use `--no-verify`.
+
 CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
+
+Dependency updates (GitHub Actions and npm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 
 ### Skill discovery at scale
 

@@ -5,7 +5,7 @@
 
 **Version:** 1.0.0
 **Category:** Cross-cutting  
-**Skill tier:** Foundational  
+**Skill tier:** Foundational
 
 ---
 

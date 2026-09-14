@@ -4,7 +4,7 @@ on:
   schedule:
     # 12:00 AM and 12:00 PM Central Standard Time (CST, UTC-6). Cron is always UTC.
     # During Central Daylight Time (CDT, UTC-5), these runs are 1:00 AM and 1:00 PM local.
-    - cron: "0 6,18 * * *"
+    - cron: '0 6,18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   scheduled-review:
     name: '🤖'
-    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.112
+    uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.113
     # gha-ai-code-review declares workflow_call.secrets for the keys listed below.
     secrets:
       ENG_OPS_JIRA_TOKEN: ${{ secrets.ENG_OPS_JIRA_TOKEN }}

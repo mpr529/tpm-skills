@@ -1,4 +1,5 @@
 # SKILL: RAID Log Management
+
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
@@ -29,12 +30,12 @@ A well-maintained RAID log surfaces program health proactively, reduces stakehol
 
 ## Definitions
 
-| Category | Definition | Examples |
-|----------|-----------|---------|
-| **Risk** | A potential future event that could negatively impact the program if it occurs. Has not happened yet. | Dependency team under-resourced; third-party API deprecation; key engineer attrition |
-| **Assumption** | A condition believed to be true for planning purposes. If proven false, the plan may need to change. | Infra capacity will be available by Q2; legal review will complete in 2 weeks |
-| **Issue** | A risk that has materialized, or any active problem currently impacting the program. Requires an owner and resolution plan. | API contract broken by upstream team; test environment unavailable |
-| **Decision** | A significant choice made during the program that affects scope, architecture, timeline, or resourcing. Logged to prevent revisiting and to onboard new stakeholders. | Decided to defer feature X to v2; chose vendor Y over Z; agreed to phased rollout |
+| Category       | Definition                                                                                                                                                            | Examples                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Risk**       | A potential future event that could negatively impact the program if it occurs. Has not happened yet.                                                                 | Dependency team under-resourced; third-party API deprecation; key engineer attrition |
+| **Assumption** | A condition believed to be true for planning purposes. If proven false, the plan may need to change.                                                                  | Infra capacity will be available by Q2; legal review will complete in 2 weeks        |
+| **Issue**      | A risk that has materialized, or any active problem currently impacting the program. Requires an owner and resolution plan.                                           | API contract broken by upstream team; test environment unavailable                   |
+| **Decision**   | A significant choice made during the program that affects scope, architecture, timeline, or resourcing. Logged to prevent revisiting and to onboard new stakeholders. | Decided to defer feature X to v2; chose vendor Y over Z; agreed to phased rollout    |
 
 ---
 
@@ -43,44 +44,47 @@ A well-maintained RAID log surfaces program health proactively, reduces stakehol
 Each entry must include the following fields:
 
 ### Risk & Issue fields
-| Field | Description |
-|-------|-------------|
-| `ID` | Unique identifier, e.g. `R-001`, `I-004` |
-| `Title` | Short, plain-language summary (one sentence) |
-| `Description` | What is the risk/issue, and why does it matter to the program? |
-| `Category` | Schedule · Scope · Resource · Technical · Dependency · Compliance |
-| `Probability` | (Risks only) Low / Medium / High |
-| `Impact` | Low / Medium / High |
-| `Priority` | Derived: Probability × Impact. P1 = High/High, P2 = High/Med or Med/High, P3 = all others |
-| `Owner` | Named individual responsible for mitigation or resolution |
-| `Mitigation / Resolution plan` | Specific actions being taken, not just intent |
-| `Target resolution date` | Concrete date, not "TBD" |
-| `Status` | Open · In progress · Resolved · Accepted |
-| `Last updated` | Date of last meaningful change |
-| `Escalation flag` | Yes / No — should this appear in the executive status report? |
+
+| Field                          | Description                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `ID`                           | Unique identifier, e.g. `R-001`, `I-004`                                                  |
+| `Title`                        | Short, plain-language summary (one sentence)                                              |
+| `Description`                  | What is the risk/issue, and why does it matter to the program?                            |
+| `Category`                     | Schedule · Scope · Resource · Technical · Dependency · Compliance                         |
+| `Probability`                  | (Risks only) Low / Medium / High                                                          |
+| `Impact`                       | Low / Medium / High                                                                       |
+| `Priority`                     | Derived: Probability × Impact. P1 = High/High, P2 = High/Med or Med/High, P3 = all others |
+| `Owner`                        | Named individual responsible for mitigation or resolution                                 |
+| `Mitigation / Resolution plan` | Specific actions being taken, not just intent                                             |
+| `Target resolution date`       | Concrete date, not "TBD"                                                                  |
+| `Status`                       | Open · In progress · Resolved · Accepted                                                  |
+| `Last updated`                 | Date of last meaningful change                                                            |
+| `Escalation flag`              | Yes / No — should this appear in the executive status report?                             |
 
 ### Assumption fields
-| Field | Description |
-|-------|-------------|
-| `ID` | e.g. `A-001` |
-| `Title` | The assumption stated as a testable claim |
-| `Owner` | Who is responsible for validating it |
-| `Validation method` | How and when will this assumption be confirmed or disproven? |
-| `Validation date` | Target date for confirmation |
-| `Status` | Unvalidated · Confirmed · Invalidated (→ convert to Risk or Issue) |
+
+| Field               | Description                                                        |
+| ------------------- | ------------------------------------------------------------------ |
+| `ID`                | e.g. `A-001`                                                       |
+| `Title`             | The assumption stated as a testable claim                          |
+| `Owner`             | Who is responsible for validating it                               |
+| `Validation method` | How and when will this assumption be confirmed or disproven?       |
+| `Validation date`   | Target date for confirmation                                       |
+| `Status`            | Unvalidated · Confirmed · Invalidated (→ convert to Risk or Issue) |
 
 ### Decision fields
-| Field | Description |
-|-------|-------------|
-| `ID` | e.g. `D-001` |
-| `Title` | The decision, stated as a past-tense action |
-| `Context` | What problem or trade-off prompted this decision? |
-| `Options considered` | What alternatives were evaluated? |
-| `Rationale` | Why was this option chosen? |
-| `Made by` | Decision-maker(s) |
-| `Date` | When the decision was finalized |
-| `Implications` | What downstream changes or constraints does this create? |
-| `Revisit trigger` | Under what conditions should this decision be revisited? |
+
+| Field                | Description                                              |
+| -------------------- | -------------------------------------------------------- |
+| `ID`                 | e.g. `D-001`                                             |
+| `Title`              | The decision, stated as a past-tense action              |
+| `Context`            | What problem or trade-off prompted this decision?        |
+| `Options considered` | What alternatives were evaluated?                        |
+| `Rationale`          | Why was this option chosen?                              |
+| `Made by`            | Decision-maker(s)                                        |
+| `Date`               | When the decision was finalized                          |
+| `Implications`       | What downstream changes or constraints does this create? |
+| `Revisit trigger`    | Under what conditions should this decision be revisited? |
 
 ---
 
@@ -92,7 +96,7 @@ A RAID log entry meets the bar when:
 - **Every open item has a named owner.** Not a team. A person.
 - **Every open item has a concrete target date.** "TBD" is not acceptable after kickoff.
 - **Priority is derived, not gut-feel.** Use the Probability × Impact matrix consistently.
-- **Decisions capture the rationale, not just the choice.** Future TPMs and stakeholders need to understand *why*, not just *what*.
+- **Decisions capture the rationale, not just the choice.** Future TPMs and stakeholders need to understand _why_, not just _what_.
 - **The log is reviewed and updated weekly.** Stale entries (>2 weeks without an update) should be flagged.
 - **Escalation flags are used sparingly.** Reserve for items that require executive awareness or action. Over-flagging dilutes signal.
 
@@ -129,6 +133,7 @@ Use Claude to accelerate the following RAID log tasks:
 **When:** At kickoff, before the first program sync.
 
 **Prompt template:**
+
 ```
 You are a technical program manager. Based on the program context below, generate an initial RAID log.
 
@@ -150,6 +155,7 @@ Program context:
 **When:** Weekly, before the program sync, or when the log has grown unwieldy.
 
 **Prompt template:**
+
 ```
 Review the RAID log below and do the following:
 1. Flag any items that should be escalated based on these criteria: [paste escalation criteria from this SKILL]
@@ -167,6 +173,7 @@ Program context update: [paste any new developments, milestone changes, team upd
 **When:** A new P1 or P2 risk is identified and the owner needs a structured mitigation.
 
 **Prompt template:**
+
 ```
 I am a TPM managing the following risk on a SaaS feature delivery program:
 
@@ -185,8 +192,9 @@ Draft a mitigation plan with:
 **When:** Weekly, when preparing the program status update.
 
 **Prompt template:**
+
 ```
-Based on the RAID log below, write a 3–5 sentence RAID summary suitable for a program status report for a senior engineering and product audience. 
+Based on the RAID log below, write a 3–5 sentence RAID summary suitable for a program status report for a senior engineering and product audience.
 
 Lead with the most critical items. Use plain language. Flag any items requiring executive attention. Do not use bullet points — write in prose.
 
@@ -198,6 +206,7 @@ RAID log: [paste current log or export]
 **When:** At program completion, to feed the retrospective and lessons learned.
 
 **Prompt template:**
+
 ```
 The program below has completed. Using the RAID log history, generate a close-out summary that includes:
 1. Total counts of Risks, Issues, Assumptions, and Decisions logged
@@ -214,14 +223,14 @@ Program summary: [paste]
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|---|---|---|
-| **Log not maintained** | Items with no updates for 2+ weeks | Make RAID review a fixed agenda item; TPM updates live during sync |
-| **Issues masquerading as risks** | Items described as risks but already happening | Audit entries weekly; re-categorize promptly |
-| **Missing owners** | "Team X" listed as owner | Push for a named individual; escalate if team won't commit |
-| **Vague mitigations** | "Monitor closely" or "TBD" | Require specific actions, owners, and dates for every P1/P2 |
-| **Log used as a dumping ground** | 50+ open items, nothing ever closes | Apply triage weekly; close or accept stale low-priority items |
-| **Decisions not logged** | Stakeholders relitigating past decisions | Establish a norm: any decision affecting scope/timeline/architecture gets logged same day |
+| Failure mode                     | Signs                                          | Corrective action                                                                         |
+| -------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Log not maintained**           | Items with no updates for 2+ weeks             | Make RAID review a fixed agenda item; TPM updates live during sync                        |
+| **Issues masquerading as risks** | Items described as risks but already happening | Audit entries weekly; re-categorize promptly                                              |
+| **Missing owners**               | "Team X" listed as owner                       | Push for a named individual; escalate if team won't commit                                |
+| **Vague mitigations**            | "Monitor closely" or "TBD"                     | Require specific actions, owners, and dates for every P1/P2                               |
+| **Log used as a dumping ground** | 50+ open items, nothing ever closes            | Apply triage weekly; close or accept stale low-priority items                             |
+| **Decisions not logged**         | Stakeholders relitigating past decisions       | Establish a norm: any decision affecting scope/timeline/architecture gets logged same day |
 
 ---
 
@@ -238,8 +247,8 @@ Program summary: [paste]
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.0 | 2026-04-20 | — | Initial version |
-| 1.1.0 | 2026-04-22 | — | Related skills: link to Build a Program Plan; fix agent skill path in banner |
-| 1.2.0 | 2026-05-05 | — | Related skills: Stochastic Multi-Agent Consensus (TPM) |
+| Version | Date       | Author | Changes                                                                      |
+| ------- | ---------- | ------ | ---------------------------------------------------------------------------- |
+| 1.0.0   | 2026-04-20 | —      | Initial version                                                              |
+| 1.1.0   | 2026-04-22 | —      | Related skills: link to Build a Program Plan; fix agent skill path in banner |
+| 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
