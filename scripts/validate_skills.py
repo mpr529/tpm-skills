@@ -33,6 +33,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
+SHARED_ASSETS_MANIFEST_PATH = REPO_ROOT / "scripts" / "shared_assets.manifest.json"
+DUPLICATE_PHRASE_WARNING_PREFIX = "Duplicate quoted phrase"
 
 # Structural patterns (repo layout contract — change only if layout changes).
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
@@ -40,12 +42,6 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
-SHARED_ASSET_CANONICAL = Path("shared/assets/tpm_html_theme.css")
-SHARED_ASSET_COPIES = (
-    Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
-    Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
-    Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
-)
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "author", "updated", "allowed-tools"},
@@ -86,6 +82,39 @@ _UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 def frontmatter_has_key(fm_text: str, key: str) -> bool:
     """Return True when raw frontmatter declares a top-level YAML key."""
     return any(m.group(1) == key for m in _FRONTMATTER_KEY_RE.finditer(fm_text))
+
+
+def load_shared_asset_manifest(
+    repo_root: Path | None = None,
+    manifest_path: Path | None = None,
+) -> tuple[Path, tuple[Path, ...]]:
+    """Load canonical shared asset path and skill copy destinations from manifest."""
+    root = repo_root if repo_root is not None else REPO_ROOT
+    path = manifest_path or (root / "scripts" / "shared_assets.manifest.json")
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    canonical = Path(str(raw["canonical"]))
+    copies = tuple(Path(str(p)) for p in raw.get("copies", []))
+    return canonical, copies
+
+
+def frontmatter_author_value(fm_text: str) -> str | None:
+    match = re.search(r"^author:\s*(.+)$", fm_text, re.MULTILINE)
+    if not match:
+        return None
+    return match.group(1).strip().strip("\"'")
+
+
+def frontmatter_tag_count(fm_text: str) -> int:
+    bracket = re.search(r"^tags:\s*\[([^\]]*)\]", fm_text, re.MULTILINE)
+    if bracket:
+        inner = bracket.group(1).strip()
+        if not inner:
+            return 0
+        return len([part for part in re.split(r",\s*", inner) if part.strip()])
+    block = re.search(r"^tags:\s*\n((?:\s+-\s+.+\n?)+)", fm_text, re.MULTILINE)
+    if block:
+        return len(re.findall(r"^\s+-\s+", block.group(1), re.MULTILINE))
+    return 0
 
 
 def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
@@ -236,7 +265,8 @@ def discover_skills_with_process(
 
 
 def collect_errors_and_warnings(
-    strict_warnings_fail: bool,
+    strict_warnings_fail: bool = False,
+    strict_duplicate_triggers: bool = False,
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -250,17 +280,23 @@ def collect_errors_and_warnings(
         errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
 
-    canonical = REPO_ROOT / SHARED_ASSET_CANONICAL
+    try:
+        canonical_rel, copy_rels = load_shared_asset_manifest()
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        errors.append(f"Shared asset manifest invalid: {SHARED_ASSETS_MANIFEST_PATH} ({exc})")
+        canonical_rel, copy_rels = Path("shared/assets/tpm_html_theme.css"), ()
+
+    canonical = REPO_ROOT / canonical_rel
     if not canonical.is_file():
-        errors.append(f"Shared asset canonical missing: {SHARED_ASSET_CANONICAL}")
+        errors.append(f"Shared asset canonical missing: {canonical_rel}")
     else:
         canonical_bytes = canonical.read_bytes()
-        for copy_rel in SHARED_ASSET_COPIES:
+        for copy_rel in copy_rels:
             copy_path = REPO_ROOT / copy_rel
             if not copy_path.is_file():
                 errors.append(
                     f"Shared asset copy missing: {copy_rel} "
-                    f"(run scripts/sync-shared-assets.sh from {SHARED_ASSET_CANONICAL})"
+                    f"(run scripts/sync-shared-assets.sh from {canonical_rel})"
                 )
             elif copy_path.read_bytes() != canonical_bytes:
                 errors.append(
@@ -329,15 +365,22 @@ def collect_errors_and_warnings(
                 )
 
         if not dual_format_exempt(skill_dir):
+            author_value = frontmatter_author_value(fm_raw)
             if not frontmatter_has_key(fm_raw, "author"):
                 errors.append(
                     f"{prefix} Frontmatter missing required key: author "
                     "(use author: TPM Skills Repository for product skills)"
                 )
+            elif not author_value:
+                errors.append(f"{prefix} Frontmatter author must be a non-empty string")
             if not frontmatter_has_key(fm_raw, "tags"):
                 errors.append(
                     f"{prefix} Frontmatter missing required key: tags "
                     "(YAML list of discovery keywords)"
+                )
+            elif frontmatter_tag_count(fm_raw) < 1:
+                errors.append(
+                    f"{prefix} Frontmatter tags must include at least one keyword"
                 )
             if frontmatter_has_key(fm_raw, "updated"):
                 updated_match = re.search(
@@ -406,13 +449,19 @@ def collect_errors_and_warnings(
         unique = sorted(set(owners))
         if len(unique) >= 2:
             warnings.append(
-                "Duplicate quoted phrase across skill descriptions "
+                f"{DUPLICATE_PHRASE_WARNING_PREFIX} across skill descriptions "
                 f"({len(unique)} skills): {phrase!r} → {unique}"
             )
 
-    if strict_warnings_fail and warnings:
-        errors.extend(warnings)
-        warnings = []
+    if strict_warnings_fail or strict_duplicate_triggers:
+        kept_warnings: list[str] = []
+        for warning in warnings:
+            is_duplicate_trigger = warning.startswith(DUPLICATE_PHRASE_WARNING_PREFIX)
+            if strict_warnings_fail or (strict_duplicate_triggers and is_duplicate_trigger):
+                errors.append(warning)
+            else:
+                kept_warnings.append(warning)
+        warnings = kept_warnings
 
     return errors, warnings
 
@@ -460,13 +509,21 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--strict-duplicate-triggers",
+        action="store_true",
+        help="Treat duplicate quoted trigger phrases across descriptions as errors (CI default).",
+    )
+    parser.add_argument(
         "--strict-warnings",
         action="store_true",
-        help="Treat duplicate-phrase and other warnings as errors (CI default).",
+        help="Treat all warnings (duplicate triggers, semver, updated format) as errors.",
     )
     args = parser.parse_args()
 
-    errors, warnings = collect_errors_and_warnings(strict_warnings_fail=args.strict_warnings)
+    errors, warnings = collect_errors_and_warnings(
+        strict_warnings_fail=args.strict_warnings,
+        strict_duplicate_triggers=args.strict_duplicate_triggers,
+    )
 
     base = os.environ.get("PR_BASE_SHA", "").strip()
     head = os.environ.get("PR_HEAD_SHA", "").strip()

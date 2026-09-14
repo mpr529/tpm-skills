@@ -89,8 +89,9 @@ Before authoring, validate that the skill meets the following criteria:
 ## Proposing a change
 
 1. Open an issue or discuss with PMO owners for net-new skills or large rewrites.
-2. Branch from the default branch, implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
-3. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
+2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
+3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
+4. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 When a pull request is opened without a Jira key in the title, the **Jira** workflow (**🔷 Create Ticket**) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
@@ -102,11 +103,11 @@ Before opening a PR, run from the repository root:
 
 ```bash
 bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
-python3 scripts/validate_skills.py --strict-warnings
+python3 scripts/validate_skills.py --strict-duplicate-triggers
 bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
-CI runs the same checks. The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (`shared/assets/tpm_html_theme.css` → skill `references/` copies), and **blocks** duplicate quoted trigger phrases across skill descriptions (`--strict-warnings`).
+CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
 
 ### Skill discovery at scale
 

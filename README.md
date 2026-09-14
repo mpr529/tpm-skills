@@ -178,7 +178,7 @@ Run before every PR:
 
 ```bash
 bash scripts/sync-shared-assets.sh --check
-python3 scripts/validate_skills.py --strict-warnings
+python3 scripts/validate_skills.py --strict-duplicate-triggers
 bash scripts/run_skill_tests.sh
 ```
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -17,6 +18,7 @@ import validate_skills
 from validate_skills import (
     collect_errors_and_warnings,
     discover_skills_with_process,
+    load_shared_asset_manifest,
     load_validate_config,
     main,
     process_links_skill,
@@ -26,6 +28,25 @@ from validate_skills import (
     validate_relative_markdown_links,
 )
 from validate_skills import _parse_simple_frontmatter, _split_frontmatter_raw
+
+
+def _write_shared_assets_manifest(
+    repo_root: Path,
+    *,
+    canonical: Path,
+    copies: tuple[Path, ...],
+    canonical_bytes: str = "/* test stub */\n",
+) -> None:
+    manifest_path = repo_root / "scripts" / "shared_assets.manifest.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(
+        json.dumps({"canonical": str(canonical), "copies": [str(p) for p in copies]}),
+        encoding="utf-8",
+    )
+    canonical_path = repo_root / canonical
+    canonical_path.parent.mkdir(parents=True, exist_ok=True)
+    if not canonical_path.is_file():
+        canonical_path.write_text(canonical_bytes, encoding="utf-8")
 
 
 @contextlib.contextmanager
@@ -40,23 +61,14 @@ def _patched_repo(
     skills_root = tmp_path / "skills"
     skills_root.mkdir(parents=True, exist_ok=True)
     config_path = tmp_path / "scripts" / "validate_skills.config.json"
+    canonical = shared_asset_canonical or Path("shared/assets/tpm_html_theme.css")
     copies = shared_asset_copies if shared_asset_copies is not None else ()
-    if copies == ():
-        asset_dir = tmp_path / "shared" / "assets"
-        asset_dir.mkdir(parents=True, exist_ok=True)
-        (asset_dir / "tpm_html_theme.css").write_text("/* test stub */\n", encoding="utf-8")
+    _write_shared_assets_manifest(tmp_path, canonical=canonical, copies=copies)
     patches = [
         mock.patch.object(validate_skills, "REPO_ROOT", tmp_path),
         mock.patch.object(validate_skills, "SKILLS", skills_root),
         mock.patch.object(validate_skills, "CONFIG_PATH", config_path),
-        mock.patch.object(validate_skills, "SHARED_ASSET_COPIES", copies),
     ]
-    if shared_asset_canonical is not None:
-        patches.append(
-            mock.patch.object(
-                validate_skills, "SHARED_ASSET_CANONICAL", shared_asset_canonical
-            )
-        )
     with contextlib.ExitStack() as stack:
         for patch in patches:
             stack.enter_context(patch)
@@ -442,13 +454,11 @@ class SharedAssetTests(unittest.TestCase):
 
     def test_real_shared_assets_are_in_sync(self) -> None:
         """Smoke test: canonical shared asset matches every skill copy."""
-        canonical_path = validate_skills.REPO_ROOT / validate_skills.SHARED_ASSET_CANONICAL
-        self.assertTrue(
-            canonical_path.is_file(),
-            f"Shared asset canonical missing: {validate_skills.SHARED_ASSET_CANONICAL}",
-        )
+        canonical_rel, copy_rels = load_shared_asset_manifest()
+        canonical_path = validate_skills.REPO_ROOT / canonical_rel
+        self.assertTrue(canonical_path.is_file(), f"Shared asset canonical missing: {canonical_rel}")
         canonical_bytes = canonical_path.read_bytes()
-        for copy_rel in validate_skills.SHARED_ASSET_COPIES:
+        for copy_rel in copy_rels:
             copy_path = validate_skills.REPO_ROOT / copy_rel
             self.assertTrue(copy_path.is_file(), f"Shared asset copy missing: {copy_rel}")
             self.assertEqual(
@@ -530,6 +540,46 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertFalse(any("missing required key: author" in e for e in errors))
         self.assertFalse(any("missing required key: tags" in e for e in errors))
+
+    def test_empty_author_errors(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            include_author=False,
+            extra_frontmatter="author:",
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("author must be a non-empty string" in e for e in errors))
+
+    def test_empty_tags_errors(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            include_tags=False,
+            extra_frontmatter="tags: []",
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("tags must include at least one keyword" in e for e in errors))
+
+    def test_strict_duplicate_triggers_promotes_only_duplicate_phrase(self) -> None:
+        write_skill(
+            self.skills_root,
+            "skill-a",
+            description='Uses "shared trigger phrase" for testing.',
+            version="1.0",
+        )
+        write_skill(
+            self.skills_root,
+            "skill-b",
+            description='Also uses "shared trigger phrase" elsewhere.',
+            version="1.0",
+        )
+        errors, warnings = collect_errors_and_warnings(
+            strict_warnings_fail=False,
+            strict_duplicate_triggers=True,
+        )
+        self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
+        self.assertTrue(any("does not match semver" in w for w in warnings))
 
     def test_description_empty_string(self) -> None:
         write_skill(self.skills_root, "sample-skill", description="")
@@ -765,7 +815,7 @@ class MainCliTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("ERROR:", err)
 
-    def test_strict_warnings_flag_turns_warning_only_repo_nonzero(self) -> None:
+    def test_strict_duplicate_triggers_flag_turns_duplicate_warning_nonzero(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             with _patched_repo(Path(tmp)) as skills_root:
                 write_skill(
@@ -780,11 +830,25 @@ class MainCliTests(unittest.TestCase):
                 )
                 rc_default, _out, _err = self._run_main(["validate_skills.py"])
                 rc_strict, _out2, err_strict = self._run_main(
-                    ["validate_skills.py", "--strict-warnings"]
+                    ["validate_skills.py", "--strict-duplicate-triggers"]
                 )
         self.assertEqual(rc_default, 0)
         self.assertEqual(rc_strict, 1)
         self.assertIn("ERROR:", err_strict)
+
+    def test_strict_warnings_flag_turns_all_warnings_nonzero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with _patched_repo(Path(tmp)) as skills_root:
+                write_skill(
+                    skills_root,
+                    "sample-skill",
+                    version="1.0",
+                )
+                rc_strict, _out, err_strict = self._run_main(
+                    ["validate_skills.py", "--strict-warnings"]
+                )
+        self.assertEqual(rc_strict, 1)
+        self.assertIn("does not match semver", err_strict)
 
     def test_pr_base_and_head_env_vars_surface_readme_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -800,10 +864,7 @@ class MainCliTests(unittest.TestCase):
                     ["git", *args], cwd=repo, check=True, capture_output=True, text=True
                 ).stdout.strip()
 
-            (repo / "shared" / "assets").mkdir(parents=True)
-            (repo / "shared" / "assets" / "tpm_html_theme.css").write_text(
-                "/* test stub */\n", encoding="utf-8"
-            )
+            _write_shared_assets_manifest(repo, canonical=Path("shared/assets/tpm_html_theme.css"), copies=())
 
             run_git("init", "-q")
             run_git("config", "user.email", "test@example.com")
@@ -826,8 +887,6 @@ class MainCliTests(unittest.TestCase):
                 validate_skills, "SKILLS", skills_root
             ), mock.patch.object(
                 validate_skills, "CONFIG_PATH", repo / "scripts" / "validate_skills.config.json"
-            ), mock.patch.object(
-                validate_skills, "SHARED_ASSET_COPIES", ()
             ), mock.patch.object(
                 sys, "argv", ["validate_skills.py"]
             ), mock.patch.dict(

@@ -2,7 +2,7 @@
 # Discover and run unittest suites under skills/*/test/.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 failed=0
 found=0
 
@@ -20,7 +20,10 @@ for test_dir in "$ROOT"/skills/*/test; do
 done
 
 if [[ $found -eq 0 ]]; then
-  echo "run_skill_tests: no skills/*/test/test_*.py suites found (skipping)" >&2
+  echo "run_skill_tests: no skills/*/test/test_*.py suites found" >&2
+  if [[ "${RUN_SKILL_TESTS_REQUIRE_SUITES:-}" == "1" ]]; then
+    exit 1
+  fi
   exit 0
 fi
 

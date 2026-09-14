@@ -2,13 +2,8 @@
 # Copy canonical shared assets into skill reference folders (portable installs).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CANONICAL="$ROOT/shared/assets/tpm_html_theme.css"
-COPIES=(
-  "$ROOT/skills/tpm-skill-dashboard/references/tpm_html_theme.css"
-  "$ROOT/skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"
-  "$ROOT/skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"
-)
+ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+MANIFEST="${SHARED_ASSETS_MANIFEST:-$ROOT/scripts/shared_assets.manifest.json}"
 
 check=0
 for arg in "$@"; do
@@ -16,7 +11,7 @@ for arg in "$@"; do
     --check) check=1 ;;
     -h|--help)
       echo "Usage: $0 [--check]"
-      echo "  default  copy shared/assets/tpm_html_theme.css into skill references/"
+      echo "  default  copy paths from scripts/shared_assets.manifest.json into skill references/"
       echo "  --check  verify copies match canonical (CI)"
       exit 0
       ;;
@@ -26,6 +21,34 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+if [[ ! -f "$MANIFEST" ]]; then
+  echo "sync-shared-assets: missing manifest: $MANIFEST" >&2
+  exit 1
+fi
+
+_paths=()
+while IFS= read -r _line; do
+  _paths+=("$_line")
+done < <(
+  python3 - "$ROOT" "$MANIFEST" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+manifest = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+print(root / manifest["canonical"])
+for rel in manifest.get("copies", []):
+    print(root / rel)
+PY
+)
+
+CANONICAL="${_paths[0]}"
+COPIES=()
+if ((${#_paths[@]} > 1)); then
+  COPIES=("${_paths[@]:1}")
+fi
 
 if [[ ! -f "$CANONICAL" ]]; then
   echo "sync-shared-assets: missing canonical file: $CANONICAL" >&2

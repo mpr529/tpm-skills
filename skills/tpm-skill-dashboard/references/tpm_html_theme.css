@@ -2,7 +2,7 @@
  * TPM HTML export theme — shared by tpm-skill-dashboard, tpm-jira-program-hierarchy,
  * and tpm-jira-orphan-epics.
  * Canonical: shared/assets/tpm_html_theme.css
- * Copies: run scripts/sync-shared-assets.sh after editing this file.
+ * Skill copies: run scripts/sync-shared-assets.sh after editing the canonical file above.
  */
 
 :root {
