@@ -9,7 +9,7 @@ description: >-
   or any request to turn technical content into a stakeholder-friendly
   HTML page.
 version: 1.0.1
-updated: 2026-05-06
+updated: 2026-09-14
 author: TPM Skills Repository
 tags: [tpm, visualization, html, architecture, explainer, non-technical, stakeholder-communication]
 ---
