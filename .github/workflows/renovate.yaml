@@ -1,0 +1,20 @@
+name: Renovate
+
+on:
+  # On-demand: Actions → Renovate → Run workflow (automerge skipped on dispatch).
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * 6'
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  run:
+    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.1.5
+    with:
+      allowed-commands: |
+        ^npm ci$
+        ^npm run format$

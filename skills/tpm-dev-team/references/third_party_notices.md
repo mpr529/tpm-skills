@@ -2,10 +2,10 @@
 
 `tpm-dev-team` bundles methodology text derived from [strands-agents/agent-sop](https://github.com/strands-agents/agent-sop):
 
-| Bundled file | Upstream source |
-|--------------|-----------------|
-| `pdd.md` | `pdd.sop.md` |
-| `code_assist.md` | `code-assist.sop.md` |
+| Bundled file             | Upstream source              |
+| ------------------------ | ---------------------------- |
+| `pdd.md`                 | `pdd.sop.md`                 |
+| `code_assist.md`         | `code-assist.sop.md`         |
 | `code_task_generator.md` | `code-task-generator.sop.md` |
 
 Those upstream files are licensed under the **Apache License, Version 2.0**. This package redistributes them with tpm-dev-team-specific override notes (autonomous PDD, required `git push`, skip TDD when no test harness).

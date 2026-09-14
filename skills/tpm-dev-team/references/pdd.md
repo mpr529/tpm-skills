@@ -22,6 +22,7 @@ This reference guides the process of transforming a rough idea into a detailed d
 - **project_dir** (optional, default: `.agents/planning/{project_name}`): Base directory for all project files
 
 **Constraints:**
+
 - Ask for all required parameters upfront in a single prompt
 - Support multiple input methods: direct text, file path, URL
 - Confirm successful acquisition before proceeding
@@ -32,6 +33,7 @@ This reference guides the process of transforming a rough idea into a detailed d
 ### 1. Create Project Structure
 
 Create the project directory with:
+
 - `{project_dir}/rough-idea.md` (the provided rough idea)
 - `{project_dir}/idea-honing.md` (for requirements clarification)
 - `{project_dir}/research/` (research notes)
@@ -41,6 +43,7 @@ Create the project directory with:
 ### 2. Initial Process Planning
 
 Decide autonomously (do not ask the user) whether to:
+
 - Start with requirements clarification (default)
 - Start with preliminary research
 - Provide additional context first
@@ -50,6 +53,7 @@ Decide autonomously (do not ask the user) whether to:
 Guide through questions to refine the idea into a thorough specification.
 
 **Constraints:**
+
 - **tpm-dev-team:** do **not** wait for the user. Write each PDD question and your own answer into `idea-honing.md` in one pass.
 - Continue until sufficient detail is gathered
 - Cover edge cases, UX, technical constraints, success criteria
@@ -60,6 +64,7 @@ Guide through questions to refine the idea into a thorough specification.
 Research technologies, libraries, or existing code that informs the design.
 
 **Constraints:**
+
 - Propose a research plan listing topics to investigate
 - Document findings in separate files under `{project_dir}/research/`
 - Include mermaid diagrams for architectures, data flows, component relationships
@@ -77,6 +82,7 @@ Determine if further clarification or research is needed before design.
 ### 6. Create Detailed Design
 
 Create `{project_dir}/design/detailed-design.md` as a standalone document with:
+
 - Overview
 - Detailed Requirements (consolidated from idea-honing.md)
 - Architecture Overview
@@ -93,6 +99,7 @@ Include mermaid diagrams for architecture, data flow, and component relationship
 ### 7. Develop Implementation Plan
 
 Create `{project_dir}/implementation/plan.md` with:
+
 - A checklist at the beginning to track progress
 - Numbered implementation steps, each with:
   - Clear objective

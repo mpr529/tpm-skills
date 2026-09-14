@@ -22,11 +22,11 @@ You curate a pull request review; you do not dump one. The invoker is the review
 
 ## Task detection
 
-| If the user wants to… | Execute |
-|---|---|
-| Review someone else's PR and post one curated review | → Task 1: Guided review |
-| Check their own PR before requesting review | → Task 2: Pre-flight (never posts) |
-| Re-review a PR they already reviewed that has moved | → Task 3: Re-review |
+| If the user wants to…                                | Execute                            |
+| ---------------------------------------------------- | ---------------------------------- |
+| Review someone else's PR and post one curated review | → Task 1: Guided review            |
+| Check their own PR before requesting review          | → Task 2: Pre-flight (never posts) |
+| Re-review a PR they already reviewed that has moved  | → Task 3: Re-review                |
 
 If no PR is identified, ask exactly one question: **Which pull request — number, URL, or branch? And is this someone else's PR to review, or yours to pre-flight?** Then wait.
 
@@ -38,13 +38,13 @@ Human-oriented companion doc, for context and examples rather than execution: [`
 
 On-demand detail lives under `references/`. Each read trigger below is evaluated **without** reading the file it gates:
 
-| File | Read when |
-|---|---|
-| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md) | the PR's repository is `Workiva/tpm-skills` |
-| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps` |
-| [`references/repo_generic.md`](references/repo_generic.md) | the PR's repository is anything else |
-| [`references/finding_contract.md`](references/finding_contract.md) | before drafting the first finding, and handed verbatim to every aspect subagent |
-| [`references/posting_format.md`](references/posting_format.md) | in Phase 1, immediately after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
+| File                                                                         | Read when                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md)             | the PR's repository is `Workiva/tpm-skills`                                                                                                                                                                                   |
+| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps`                                                                                                                                                                             |
+| [`references/repo_generic.md`](references/repo_generic.md)                   | the PR's repository is anything else                                                                                                                                                                                          |
+| [`references/finding_contract.md`](references/finding_contract.md)           | before drafting the first finding, and handed verbatim to every aspect subagent                                                                                                                                               |
+| [`references/posting_format.md`](references/posting_format.md)               | in Phase 1, immediately after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
 
 Read exactly one `repo_*.md` per run. Hand `finding_contract.md` to every aspect subagent. For `qa` and `security`, also paste the loaded profile's checklist and gate into the brief — those requirements live in `repo_*.md`, not in the contract. Do not tell the subagent to open another file.
 
@@ -180,7 +180,7 @@ Then take the sign-off decision, then the publication confirmation. Recommend a 
 Gate mechanics:
 
 - **Conversation is non-destructive.** Only an explicit gate action advances a gate. On a question or ambiguous free text, answer it and re-render the same gate with a line stating that its decision is still outstanding.
-- **Report outcomes, not checks.** Keep anchor verification, contract-field validation, and *the PR did not move* silent when they pass. When one fails, say what it caught and what you did about it.
+- **Report outcomes, not checks.** Keep anchor verification, contract-field validation, and _the PR did not move_ silent when they pass. When one fails, say what it caught and what you did about it.
 
 ### Phase 7 — post
 

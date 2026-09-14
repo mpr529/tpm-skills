@@ -30,52 +30,52 @@ This skill automates the full pipeline: fetch live status updates and epic data 
 
 ## Definitions
 
-| Term | Meaning |
-|------|---------|
-| **Initiative** | A TPMO Jira ticket of type `Initiative` representing a major program investment |
-| **Epic** | A Jira Epic linked to an Initiative via `issuelinks` (Contents relationship) |
-| **Status Update** | The `customfield_24320` field on a Jira ticket — the free-text program health narrative |
-| **Group** | A thematic cluster of initiatives: GRC, Sustainability, Platform & Infrastructure, Product Experience, AI & Intelligence |
-| **PRG-165** | The PRG project ticket for BYOF — used instead of TPMO-47 for richer description and status update data |
+| Term              | Meaning                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Initiative**    | A TPMO Jira ticket of type `Initiative` representing a major program investment                                          |
+| **Epic**          | A Jira Epic linked to an Initiative via `issuelinks` (Contents relationship)                                             |
+| **Status Update** | The `customfield_24320` field on a Jira ticket — the free-text program health narrative                                  |
+| **Group**         | A thematic cluster of initiatives: GRC, Sustainability, Platform & Infrastructure, Product Experience, AI & Intelligence |
+| **PRG-165**       | The PRG project ticket for BYOF — used instead of TPMO-47 for richer description and status update data                  |
 
 ---
 
 ## Deck structure
 
-| Slide(s) | Content |
-|---|---|
-| 1 | Cover — title, subtitle, date |
-| 2–6 | Group summary tables — one per group with Initiative / Summary / Status / Owner |
-| 7–11 | Section splitter slides — full-color Workiva branded dividers per group |
-| 12–32 | Per-initiative detail slides — Overview, Status Update, Epics table |
+| Slide(s) | Content                                                                         |
+| -------- | ------------------------------------------------------------------------------- |
+| 1        | Cover — title, subtitle, date                                                   |
+| 2–6      | Group summary tables — one per group with Initiative / Summary / Status / Owner |
+| 7–11     | Section splitter slides — full-color Workiva branded dividers per group         |
+| 12–32    | Per-initiative detail slides — Overview, Status Update, Epics table             |
 
 ---
 
 ## Data sources
 
-| Field | Source |
-|---|---|
-| Initiative name, status, owner | Jira ticket fields |
-| Status Update | `customfield_24320` on each Jira ticket |
-| Epics | `issuelinks` on each Jira ticket (Epic issuetype only) |
-| BYOF description + status | PRG-165 (not TPMO-47) |
-| Overview / table summary | Hand-curated in `references/initiative_data.md` — stable, not overwritten from Jira |
+| Field                          | Source                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| Initiative name, status, owner | Jira ticket fields                                                                  |
+| Status Update                  | `customfield_24320` on each Jira ticket                                             |
+| Epics                          | `issuelinks` on each Jira ticket (Epic issuetype only)                              |
+| BYOF description + status      | PRG-165 (not TPMO-47)                                                               |
+| Overview / table summary       | Hand-curated in `references/initiative_data.md` — stable, not overwritten from Jira |
 
 ---
 
 ## Design decisions
 
-| Decision | Value |
-|---|---|
-| Theme | Light — warm cream background, blue top bar |
-| Overview font | 10pt (global) |
-| Status Update font | 10pt (global) |
-| Epic name font | 7pt (global) |
-| Status pill — Done/Closed | 🟢 Green |
-| Status pill — In Progress | 🟠 Orange |
-| Status pill — Open/Not Yet Started | ⚫ Grey |
-| Epic sort order | Done/Closed → In Progress → Open/Not Yet Started |
-| Initiative filter | In Progress only (Closed, Opportunity, Backlog, Scoping, Discovery excluded) |
+| Decision                           | Value                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Theme                              | Light — warm cream background, blue top bar                                  |
+| Overview font                      | 10pt (global)                                                                |
+| Status Update font                 | 10pt (global)                                                                |
+| Epic name font                     | 7pt (global)                                                                 |
+| Status pill — Done/Closed          | 🟢 Green                                                                     |
+| Status pill — In Progress          | 🟠 Orange                                                                    |
+| Status pill — Open/Not Yet Started | ⚫ Grey                                                                      |
+| Epic sort order                    | Done/Closed → In Progress → Open/Not Yet Started                             |
+| Initiative filter                  | In Progress only (Closed, Opportunity, Backlog, Scoping, Discovery excluded) |
 
 ---
 
@@ -83,23 +83,23 @@ This skill automates the full pipeline: fetch live status updates and epic data 
 
 Say any of the following to invoke this skill:
 
-- *"Generate the TPMO initiative report."*
-- *"Refresh the initiative deck."*
-- *"Run the initiative report."*
-- *"Update the program status deck."*
-- *"Pull the latest initiative data and build the deck."*
+- _"Generate the TPMO initiative report."_
+- _"Refresh the initiative deck."_
+- _"Run the initiative report."_
+- _"Update the program status deck."_
+- _"Pull the latest initiative data and build the deck."_
 
 ---
 
 ## What gets refreshed vs. what stays stable
 
-| Field | Refreshed from Jira each run | Stable (hand-curated) |
-|---|---|---|
-| `statusUpdate` | ✅ | |
-| `epics` array | ✅ | |
-| `overview` | | ✅ |
-| `tableSummary` | | ✅ |
-| Groupings, colors, layout | | ✅ |
+| Field                     | Refreshed from Jira each run | Stable (hand-curated) |
+| ------------------------- | ---------------------------- | --------------------- |
+| `statusUpdate`            | ✅                           |                       |
+| `epics` array             | ✅                           |                       |
+| `overview`                |                              | ✅                    |
+| `tableSummary`            |                              | ✅                    |
+| Groupings, colors, layout |                              | ✅                    |
 
 To update hand-curated fields, edit `references/initiative_data.md` and open a PR.
 

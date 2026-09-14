@@ -17,6 +17,7 @@ You are a dashboard generator. Discover managed TPM skills on this machine and w
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 Generator and styling live under `references/`:
+
 > [`references/generate_dashboard.py`](references/generate_dashboard.py)
 > [`references/dashboard_shell.css`](references/dashboard_shell.css)
 > [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (canonical shared light-export theme for other skills — do not delete; the dashboard page does not load it)
@@ -26,10 +27,10 @@ Generator and styling live under `references/`:
 
 ## Task Detection
 
-| If the user wants to… | Execute |
-|---|---|
-| See installed TPM skills as a visual dashboard | → Task 1: Generate Dashboard |
-| Know what TPM skills are available | → Task 1: Generate Dashboard |
+| If the user wants to…                                    | Execute                      |
+| -------------------------------------------------------- | ---------------------------- |
+| See installed TPM skills as a visual dashboard           | → Task 1: Generate Dashboard |
+| Know what TPM skills are available                       | → Task 1: Generate Dashboard |
 | Check if skills are up to date (with a visual dashboard) | → Task 1: Generate Dashboard |
 
 If they only want a text list, tell them to browse `~/.cursor/skills` and `~/.claude/skills` instead.
@@ -61,9 +62,11 @@ Do **not** ask which environment the user is in. Do **not** scan only one host u
 ## Task 1: Generate Dashboard
 
 1. Run the generator (no extra arguments unless the user overrode paths):
+
    ```
    python3 <path-to-this-skill>/references/generate_dashboard.py
    ```
+
    The script prints the output file path to stdout.
 
 2. Open that path in the browser (`open` on macOS).

@@ -47,12 +47,14 @@ Generates structured code task files from rough descriptions, ideas, or PDD impl
 ### 5. Generate Tasks
 
 **PDD mode:**
+
 - Create folder: `step{NN}` (zero-padded)
 - Create sequential task files: `task-01-{title}.code-task.md`, `task-02-{title}.code-task.md`, etc.
 - Break down by functional components, NOT separate testing tasks
 - Include "Reference Documentation" with path to `design/detailed-design.md`
 
 **Description mode:**
+
 - Create single or multiple tasks as planned
 - Use kebab-case naming with `.code-task.md` extension
 
@@ -69,27 +71,35 @@ Each task file follows this structure:
 # Task: [Task Name]
 
 ## Description
+
 [What needs to be implemented and why]
 
 ## Background
+
 [Relevant context]
 
 ## Reference Documentation
+
 **Required:**
+
 - Design: [path to detailed design]
 
 **Additional References (if relevant):**
+
 - [Specific research documents]
 
 **Note:** Read the detailed design document before beginning implementation.
 
 ## Technical Requirements
+
 1. [Requirement]
 
 ## Dependencies
+
 - [Dependency with details]
 
 ## Implementation Approach
+
 1. [Step or approach]
 
 ## Acceptance Criteria
@@ -100,6 +110,7 @@ Each task file follows this structure:
    - Then [expected result]
 
 ## Metadata
+
 - **Complexity**: [Low/Medium/High]
 - **Labels**: [Comma-separated labels]
 - **Required Skills**: [Skills needed]

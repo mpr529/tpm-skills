@@ -1,4 +1,5 @@
 # SKILL: Orphan Epics — TPMO Hierarchy Audit
+
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
@@ -12,7 +13,7 @@
 
 ## Purpose
 
-The PMO operates a **three-level link-based program hierarchy** in Jira: `TPMO` **Initiative** (L1) → **Capability** epic (L2) → **Feature** epic (L3), connected by the **`is made up of`** link type. The companion skill **JIRA Program Hierarchy (PMO standard)** walks *down* from a chosen Initiative. **This skill is the inverse:** start with every Epic-type issue in a configured set of delivery projects and walk *upward* via the configured composition link. Any epic whose upward walk does **not** reach an Initiative-type issue in the `TPMO` project is an **orphan**.
+The PMO operates a **three-level link-based program hierarchy** in Jira: `TPMO` **Initiative** (L1) → **Capability** epic (L2) → **Feature** epic (L3), connected by the **`is made up of`** link type. The companion skill **JIRA Program Hierarchy (PMO standard)** walks _down_ from a chosen Initiative. **This skill is the inverse:** start with every Epic-type issue in a configured set of delivery projects and walk _upward_ via the configured composition link. Any epic whose upward walk does **not** reach an Initiative-type issue in the `TPMO` project is an **orphan**.
 
 Orphan epics undermine portfolio reporting. They are work the PMO cannot roll up to an Initiative, which means executive status, RAG health, and Initiative-level burn are all under-counted. This skill surfaces them in a triage-friendly artifact so TPMs can decide which orphans need linking, which are intentional out-of-Initiative work, and which are legacy noise.
 
@@ -32,14 +33,14 @@ The deliverable is either a single-project **HTML report** (with in-page CSV exp
 
 ## Definitions
 
-| Term | Definition |
-|---|---|
-| **Epic** | Jira issue with `issuetype.name == "Epic"`. Strict filter — this skill never considers Story / Task / Bug / Initiative as candidates. |
-| **In hierarchy** | An epic has at least one upward path via the `is made up of` link type (child side: *partly makes up* / *is part of*) that terminates at an issue in `project = TPMO` AND `issuetype = Initiative`. |
-| **Orphan** | An Epic that is **not** in hierarchy by the definition above. The chain may be missing entirely, dead-end on an Epic in a non-TPMO project, dead-end on a TPMO Epic that has no further upward link, or fail with a cycle / depth-exceeded condition. |
-| **Anchor** | The TPMO Initiative that terminates the upward walk for an in-hierarchy epic. |
-| **Intermediate** | A non-Initiative issue (often a TPMO Epic acting as a Capability) on the path between a delivery-team Epic and the anchor Initiative. The walker passes *through* intermediates; they do not anchor on their own. |
-| **`Contents` link type** | The Workiva Jira site's name for the PMO composition link. Outward: *partly makes up*. Inward: *is made up of*. Confirm live via `jira_get_link_types` before traversal — naming may vary by site. |
+| Term                     | Definition                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Epic**                 | Jira issue with `issuetype.name == "Epic"`. Strict filter — this skill never considers Story / Task / Bug / Initiative as candidates.                                                                                                                 |
+| **In hierarchy**         | An epic has at least one upward path via the `is made up of` link type (child side: _partly makes up_ / _is part of_) that terminates at an issue in `project = TPMO` AND `issuetype = Initiative`.                                                   |
+| **Orphan**               | An Epic that is **not** in hierarchy by the definition above. The chain may be missing entirely, dead-end on an Epic in a non-TPMO project, dead-end on a TPMO Epic that has no further upward link, or fail with a cycle / depth-exceeded condition. |
+| **Anchor**               | The TPMO Initiative that terminates the upward walk for an in-hierarchy epic.                                                                                                                                                                         |
+| **Intermediate**         | A non-Initiative issue (often a TPMO Epic acting as a Capability) on the path between a delivery-team Epic and the anchor Initiative. The walker passes _through_ intermediates; they do not anchor on their own.                                     |
+| **`Contents` link type** | The Workiva Jira site's name for the PMO composition link. Outward: _partly makes up_. Inward: _is made up of_. Confirm live via `jira_get_link_types` before traversal — naming may vary by site.                                                    |
 
 ---
 
@@ -55,35 +56,35 @@ The deliverable is either a single-project **HTML report** (with in-page CSV exp
 
 ### Input
 
-| Field | Type | Default | Notes |
-|---|---|---|---|
-| `projects` | list of Jira project keys | **Preset list of ~85 delivery-team projects** (see agent-skill `SKILL.md` for the canonical list) | User may name projects inline (overrides preset) or apply add/exclude deltas (e.g. *"the preset minus TBR and HIST"*). `TPMO` itself is never in the scan list. |
-| `status_filter` | list of Jira status names | none (all statuses) | Narrow only on explicit request — *"open epics"*, *"active epics"*, etc. |
-| `max_depth` | integer | 10 | Safety cap; observed real-world chains are typically depth 2–3. |
-| `force_html` | boolean | false | If true, also emit HTML for multi-project runs (otherwise CSV only). |
+| Field           | Type                      | Default                                                                                           | Notes                                                                                                                                                           |
+| --------------- | ------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projects`      | list of Jira project keys | **Preset list of ~85 delivery-team projects** (see agent-skill `SKILL.md` for the canonical list) | User may name projects inline (overrides preset) or apply add/exclude deltas (e.g. _"the preset minus TBR and HIST"_). `TPMO` itself is never in the scan list. |
+| `status_filter` | list of Jira status names | none (all statuses)                                                                               | Narrow only on explicit request — _"open epics"_, _"active epics"_, etc.                                                                                        |
+| `max_depth`     | integer                   | 10                                                                                                | Safety cap; observed real-world chains are typically depth 2–3.                                                                                                 |
+| `force_html`    | boolean                   | false                                                                                             | If true, also emit HTML for multi-project runs (otherwise CSV only).                                                                                            |
 
 ### Per-epic classification fields
 
 For every Epic-type issue in scope, the audit records:
 
-| Field | Type | Notes |
-|---|---|---|
-| `key` | string | e.g. `SD-15566` |
-| `summary` | string | Jira summary |
-| `project` | string | Jira project key |
-| `status` | string | Jira status name |
-| `assignee` | string \| null | Display name; `null` if unassigned |
-| `classification` | `orphan` \| `in_hierarchy` | binary outcome |
-| `highest_ancestor_reached` | string \| null | Last issue on the deepest upward branch; `null` for epics with zero composition links |
-| `anchor_initiative` | string \| null | TPMO Initiative key (in-hierarchy only) |
-| `reason` | enum | One of: `No upward 'is made up of' link` \| `Ancestor not in TPMO` \| `Cycle detected` \| `Depth exceeded (n)` (orphan only) |
+| Field                      | Type                       | Notes                                                                                                                        |
+| -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `key`                      | string                     | e.g. `SD-15566`                                                                                                              |
+| `summary`                  | string                     | Jira summary                                                                                                                 |
+| `project`                  | string                     | Jira project key                                                                                                             |
+| `status`                   | string                     | Jira status name                                                                                                             |
+| `assignee`                 | string \| null             | Display name; `null` if unassigned                                                                                           |
+| `classification`           | `orphan` \| `in_hierarchy` | binary outcome                                                                                                               |
+| `highest_ancestor_reached` | string \| null             | Last issue on the deepest upward branch; `null` for epics with zero composition links                                        |
+| `anchor_initiative`        | string \| null             | TPMO Initiative key (in-hierarchy only)                                                                                      |
+| `reason`                   | enum                       | One of: `No upward 'is made up of' link` \| `Ancestor not in TPMO` \| `Cycle detected` \| `Depth exceeded (n)` (orphan only) |
 
 ### Output
 
-| Mode | Filename pattern | Format |
-|---|---|---|
-| Single project | `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}.html` | Self-contained HTML, inlined Workiva theme CSS, in-page `Export CSV` buttons. |
-| Multi-project | `/tmp/tpm-jira-orphan-epics-{LABEL}-{timestamp}.csv` | UTF-8 with BOM, `\r\n` line endings, RFC-4180 quoting, columns: `Key, Summary, Project, Status, Assignee, Highest ancestor reached, Reason, Jira URL`. |
+| Mode           | Filename pattern                                        | Format                                                                                                                                                 |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Single project | `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}.html` | Self-contained HTML, inlined Workiva theme CSS, in-page `Export CSV` buttons.                                                                          |
+| Multi-project  | `/tmp/tpm-jira-orphan-epics-{LABEL}-{timestamp}.csv`    | UTF-8 with BOM, `\r\n` line endings, RFC-4180 quoting, columns: `Key, Summary, Project, Status, Assignee, Highest ancestor reached, Reason, Jira URL`. |
 
 `{LABEL}` is:
 
@@ -236,15 +237,15 @@ Switch to the `tpm-jira-program-hierarchy` skill, Task 3 (Build or extend hierar
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|---|---|---|
-| **Wrong link type name** | Walker finds zero parents on a project you know is well-linked; or walker follows the wrong direction and explodes downward | Re-call `jira_get_link_types` and re-confirm the **inward / outward** description strings for the `Contents` (or site-equivalent) link. Update the agent's recorded names before re-running. |
-| **TPMO Epic mistaken for an anchor** | Epic count flagged as in-hierarchy is suspiciously high; spot-check shows chains terminating at a TPMO *Epic* instead of an Initiative | The strict L1 anchor rule was not applied. A parent counts only when `project=TPMO` AND `issuetype=Initiative`. The walker must pass *through* TPMO Epics, not terminate on them. |
-| **Single-project HTML for thousands of rows** | Browser locks up on file open; file size > 5 MB | Output-mode logic was bypassed. Either honor the 1500-orphan fallback to CSV, or split the run into smaller scopes. |
-| **CSV opens with broken cells in Excel** | Cells shift right; a summary containing a comma breaks the row | RFC-4180 quoting was wrong. Wrap any field containing `,`, `"`, newline, or `\r` in double quotes; escape inner `"` as `""`. Test with one known-bad summary. |
-| **Inflated orphan count from non-Contents links** | Epics that visually look linked in Jira still classify as orphan | The walker counted non-`Contents` link types as upward edges (e.g. `Related`, `Incorporates`, `Depends`). Only `Contents` (or site-equivalent) outward links represent the parent direction. |
-| **Pagination cut off** | Orphan count is suspiciously round (50, 100); same project under-counts compared to a manual JQL search in Jira | A search or link fetch hit its `max_results` and was not paginated to exhaustion. Add the `start_at` loop until result set is empty; state any truncation explicitly in the report meta. |
-| **Cached stale ancestor metadata** | A run shortly after a PMO linking sprint still reports the same orphan rate | Ancestor metadata was cached across runs in error. The cache lives only within a single audit run; never persist across runs without a freshness check. |
+| Failure mode                                      | Signs                                                                                                                                  | Corrective action                                                                                                                                                                            |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Wrong link type name**                          | Walker finds zero parents on a project you know is well-linked; or walker follows the wrong direction and explodes downward            | Re-call `jira_get_link_types` and re-confirm the **inward / outward** description strings for the `Contents` (or site-equivalent) link. Update the agent's recorded names before re-running. |
+| **TPMO Epic mistaken for an anchor**              | Epic count flagged as in-hierarchy is suspiciously high; spot-check shows chains terminating at a TPMO _Epic_ instead of an Initiative | The strict L1 anchor rule was not applied. A parent counts only when `project=TPMO` AND `issuetype=Initiative`. The walker must pass _through_ TPMO Epics, not terminate on them.            |
+| **Single-project HTML for thousands of rows**     | Browser locks up on file open; file size > 5 MB                                                                                        | Output-mode logic was bypassed. Either honor the 1500-orphan fallback to CSV, or split the run into smaller scopes.                                                                          |
+| **CSV opens with broken cells in Excel**          | Cells shift right; a summary containing a comma breaks the row                                                                         | RFC-4180 quoting was wrong. Wrap any field containing `,`, `"`, newline, or `\r` in double quotes; escape inner `"` as `""`. Test with one known-bad summary.                                |
+| **Inflated orphan count from non-Contents links** | Epics that visually look linked in Jira still classify as orphan                                                                       | The walker counted non-`Contents` link types as upward edges (e.g. `Related`, `Incorporates`, `Depends`). Only `Contents` (or site-equivalent) outward links represent the parent direction. |
+| **Pagination cut off**                            | Orphan count is suspiciously round (50, 100); same project under-counts compared to a manual JQL search in Jira                        | A search or link fetch hit its `max_results` and was not paginated to exhaustion. Add the `start_at` loop until result set is empty; state any truncation explicitly in the report meta.     |
+| **Cached stale ancestor metadata**                | A run shortly after a PMO linking sprint still reports the same orphan rate                                                            | Ancestor metadata was cached across runs in error. The cache lives only within a single audit run; never persist across runs without a freshness check.                                      |
 
 ---
 
@@ -260,6 +261,6 @@ Switch to the `tpm-jira-program-hierarchy` skill, Task 3 (Build or extend hierar
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.0 | 2026-05-15 | Ryan King | Initial release: strict TPMO Initiative anchor, preset 85-project scan list, dual output mode (single-project HTML with CSV export buttons, multi-project CSV-only), bulk-link fetch via `jira_batch_get_issues`. |
+| Version | Date       | Author    | Changes                                                                                                                                                                                                           |
+| ------- | ---------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0   | 2026-05-15 | Ryan King | Initial release: strict TPMO Initiative anchor, preset 85-project scan list, dual output mode (single-project HTML with CSV export buttons, multi-project CSV-only), bulk-link fetch via `jira_batch_get_issues`. |

@@ -36,10 +36,10 @@ Steps:
 
 ## Styling files
 
-| File | Role |
-|------|------|
-| `dashboard_shell.css` | Dark catalog UI inlined into the generated dashboard |
-| `tpm_html_theme.css` | Canonical **light** Workiva export theme. Keep byte-identical with `skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css` and `skills/tpm-jira-orphan-epics/references/tpm_html_theme.css`. Not loaded by the dashboard page. |
+| File                  | Role                                                                                                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboard_shell.css` | Dark catalog UI inlined into the generated dashboard                                                                                                                                                                                     |
+| `tpm_html_theme.css`  | Canonical **light** Workiva export theme. Keep byte-identical with `skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css` and `skills/tpm-jira-orphan-epics/references/tpm_html_theme.css`. Not loaded by the dashboard page. |
 
 Workiva tokens used as accents in the catalog: Zesty Neue `#66CC66`, Presentation Yellow `#FBAD17`, Link Blue / Foggy for icon chips.
 

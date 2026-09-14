@@ -21,29 +21,29 @@ This skill defines **how to write and revise** those TPM artifacts so they sound
 
 ## When to use this skill
 
-- Before you send a **weekly status** or exec summary drafted with AI help  
-- When a **RAID** or escalation paragraph feels soft or vague  
-- When email or Slack to **external audiences** reads stiff or corporate  
-- When you want **copy-paste prompts** to tighten any TPM-facing markdown  
+- Before you send a **weekly status** or exec summary drafted with AI help
+- When a **RAID** or escalation paragraph feels soft or vague
+- When email or Slack to **external audiences** reads stiff or corporate
+- When you want **copy-paste prompts** to tighten any TPM-facing markdown
 - When reviewers say the update “**sounds like AI**”
 
 ---
 
 ## Definitions
 
-| Term | Meaning |
-|------|---------|
-| **AI-default voice** | Symmetrical lists, hedge stacks, vague intensifiers, throat-clearing openers, fake enthusiasm |
-| **TPM comms** | Status reports, RAID entries, program plans, stakeholder email, Confluence/Jira narrative |
-| **External audience** | Customers, partners, or leadership outside your immediate delivery team |
+| Term                  | Meaning                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| **AI-default voice**  | Symmetrical lists, hedge stacks, vague intensifiers, throat-clearing openers, fake enthusiasm |
+| **TPM comms**         | Status reports, RAID entries, program plans, stakeholder email, Confluence/Jira narrative     |
+| **External audience** | Customers, partners, or leadership outside your immediate delivery team                       |
 
 ---
 
 ## Sentence structure
 
-- Write **short, declarative sentences** most of the time.  
-- **Vary sentence length** so rhythm does not feel mechanical: mix punchy lines with longer sentences that carry one idea forward.  
-- **Every comma is a candidate for a period.** If two clauses can stand alone, split.  
+- Write **short, declarative sentences** most of the time.
+- **Vary sentence length** so rhythm does not feel mechanical: mix punchy lines with longer sentences that carry one idea forward.
+- **Every comma is a candidate for a period.** If two clauses can stand alone, split.
 - **Do not repeat** the same word in a paragraph; rephrase or use a precise synonym.
 
 **TPM example — weak:** “We are making good progress across multiple dimensions this week.”  
@@ -53,21 +53,21 @@ This skill defines **how to write and revise** those TPM artifacts so they sound
 
 ## Voice and tone
 
-- Write the way a senior TPM speaks in a program review: **plain, direct**, no marketing polish.  
-- **Drop softeners** (“I think,” “maybe,” “could”) when you have evidence; if you truly do not know, say what you will know **and by when**.  
-- Prefer **active voice** (“QA found …”) over passive (“An issue was identified …”).  
-- **State what is true** instead of only what is not: “Milestone M4 lands 5/2” beats “M4 is not at risk.”  
-- For **external** readers, say **“you”** more than **“we”** where it fits the relationship.  
+- Write the way a senior TPM speaks in a program review: **plain, direct**, no marketing polish.
+- **Drop softeners** (“I think,” “maybe,” “could”) when you have evidence; if you truly do not know, say what you will know **and by when**.
+- Prefer **active voice** (“QA found …”) over passive (“An issue was identified …”).
+- **State what is true** instead of only what is not: “Milestone M4 lands 5/2” beats “M4 is not at risk.”
+- For **external** readers, say **“you”** more than **“we”** where it fits the relationship.
 - **Contractions** (“we’ll,” “can’t”) are fine in email and informal updates; match formality to the forum.
 
 ---
 
 ## Specificity and evidence
 
-- Replace superlatives with **numbers, dates, ticket keys, owners**.  
-- Tie claims to **one concrete artifact** (Epic, milestone, dependency name).  
-- Prefer **customer or partner impact** over internal ceremony when both matter.  
-- In examples, use **realistic product or ticket naming**; avoid `foo` / `bar` placeholders in anything you might ship.  
+- Replace superlatives with **numbers, dates, ticket keys, owners**.
+- Tie claims to **one concrete artifact** (Epic, milestone, dependency name).
+- Prefer **customer or partner impact** over internal ceremony when both matter.
+- In examples, use **realistic product or ticket naming**; avoid `foo` / `bar` placeholders in anything you might ship.
 - Make statements **falsifiable** (“GA 6/15 unless DATA-88 slips”) so readers can challenge them fairly.
 
 ---
@@ -76,17 +76,17 @@ This skill defines **how to write and revise** those TPM artifacts so they sound
 
 Blog-style “clickbait” titles are out of scope; TPM readers scan **subjects and section headers** for signal.
 
-- **Promise the outcome** in the subject or heading: what changed, what you need, or the decision.  
-- **Avoid vague headers** (“Updates,” “Thoughts,” “Misc”) — use the program or risk name.  
-- **Use data sparingly** in subjects when it increases clarity (“Schedule Amber — MOB-12 velocity”) not noise.  
+- **Promise the outcome** in the subject or heading: what changed, what you need, or the decision.
+- **Avoid vague headers** (“Updates,” “Thoughts,” “Misc”) — use the program or risk name.
+- **Use data sparingly** in subjects when it increases clarity (“Schedule Amber — MOB-12 velocity”) not noise.
 - **Draft the body first**, then tighten the subject or H2 in a second pass.
 
 **Examples**
 
-| Weak | Strong |
-|------|--------|
-| Weekly update | Acme program — Schedule Amber, one ask |
-| RAID section | RAID: two new P2 risks, owners needed |
+| Weak                 | Strong                                                   |
+| -------------------- | -------------------------------------------------------- |
+| Weekly update        | Acme program — Schedule Amber, one ask                   |
+| RAID section         | RAID: two new P2 risks, owners needed                    |
 | Status email subject | [Program X] Green overall; dependency on Platform by Fri |
 
 ---
@@ -95,48 +95,48 @@ Blog-style “clickbait” titles are out of scope; TPM readers scan **subjects 
 
 Use the list verbatim in `references/writing_references.md` for copy-paste maintenance. In the table below, **one row** is adapted from the original team style guide so Workiva docs stay inclusive.
 
-| Banned / weak | Replace with |
-|---------------|----------------|
-| a bit | _(remove)_ |
-| a little | _(remove)_ |
-| actually / actual | _(remove)_ |
-| agile | _(remove)_ |
-| arguably | _(remove)_ |
-| assistance | _(remove)_ |
-| attempt | try |
-| battle tested | _(remove)_ |
-| best practices | proven approaches |
-| blazing fast / lightning fast | build XX% faster _(use a real number)_ |
-| business logic | _(remove)_ |
-| cognitive load | _(remove)_ |
-| delve | go into |
-| disrupt / disruptive | _(remove)_ |
-| facilitate | help or ease |
-| game-changing | name the specific benefit |
-| great | remove or be specific |
-| implement | do |
-| individual | **use the person’s name, role, or “the owner”; avoid vague “individual.”** _Note: original style guide used gendered nouns here; this row is intentionally inclusive._ |
-| initial | first |
-| innovative | _(remove)_ |
-| just | _(remove)_ |
-| leverage | use |
-| mission-critical | important |
-| modern / modernized | _(remove)_ |
-| numerous | many |
-| officially | _(remove)_ |
-| out of the box | _(remove)_ |
-| performant | fast and reliable |
-| pretty / quite / rather / really / very | _(remove)_ |
-| referred to as | called |
-| remainder | rest |
-| robust | strong |
-| seamless / seamlessly | automatic |
-| sufficient | enough |
-| super | do not overuse |
-| that | often removable _(context-dependent)_ |
-| thing | be specific |
-| utilize | use |
-| webinar | online event |
+| Banned / weak                           | Replace with                                                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a bit                                   | _(remove)_                                                                                                                                                             |
+| a little                                | _(remove)_                                                                                                                                                             |
+| actually / actual                       | _(remove)_                                                                                                                                                             |
+| agile                                   | _(remove)_                                                                                                                                                             |
+| arguably                                | _(remove)_                                                                                                                                                             |
+| assistance                              | _(remove)_                                                                                                                                                             |
+| attempt                                 | try                                                                                                                                                                    |
+| battle tested                           | _(remove)_                                                                                                                                                             |
+| best practices                          | proven approaches                                                                                                                                                      |
+| blazing fast / lightning fast           | build XX% faster _(use a real number)_                                                                                                                                 |
+| business logic                          | _(remove)_                                                                                                                                                             |
+| cognitive load                          | _(remove)_                                                                                                                                                             |
+| delve                                   | go into                                                                                                                                                                |
+| disrupt / disruptive                    | _(remove)_                                                                                                                                                             |
+| facilitate                              | help or ease                                                                                                                                                           |
+| game-changing                           | name the specific benefit                                                                                                                                              |
+| great                                   | remove or be specific                                                                                                                                                  |
+| implement                               | do                                                                                                                                                                     |
+| individual                              | **use the person’s name, role, or “the owner”; avoid vague “individual.”** _Note: original style guide used gendered nouns here; this row is intentionally inclusive._ |
+| initial                                 | first                                                                                                                                                                  |
+| innovative                              | _(remove)_                                                                                                                                                             |
+| just                                    | _(remove)_                                                                                                                                                             |
+| leverage                                | use                                                                                                                                                                    |
+| mission-critical                        | important                                                                                                                                                              |
+| modern / modernized                     | _(remove)_                                                                                                                                                             |
+| numerous                                | many                                                                                                                                                                   |
+| officially                              | _(remove)_                                                                                                                                                             |
+| out of the box                          | _(remove)_                                                                                                                                                             |
+| performant                              | fast and reliable                                                                                                                                                      |
+| pretty / quite / rather / really / very | _(remove)_                                                                                                                                                             |
+| referred to as                          | called                                                                                                                                                                 |
+| remainder                               | rest                                                                                                                                                                   |
+| robust                                  | strong                                                                                                                                                                 |
+| seamless / seamlessly                   | automatic                                                                                                                                                              |
+| sufficient                              | enough                                                                                                                                                                 |
+| super                                   | do not overuse                                                                                                                                                         |
+| that                                    | often removable _(context-dependent)_                                                                                                                                  |
+| thing                                   | be specific                                                                                                                                                            |
+| utilize                                 | use                                                                                                                                                                    |
+| webinar                                 | online event                                                                                                                                                           |
 
 ---
 
@@ -150,25 +150,25 @@ _See verbatim list in `references/writing_references.md`. Summary:_ remove “I 
 
 _See full bullet list in `references/writing_references.md`._ Highlights:
 
-- Replace em dashes (—) with periods, commas, or semicolons where possible.  
-- Do not open with “Great question,” “You’re right,” or “Let me help you.”  
-- Avoid “Let’s dive in” and “In today’s fast-paced / ever-evolving landscape.”  
-- No “It’s not just X, it’s Y” framing.  
-- No “As an AI” or assistant meta-talk in shipped TPM text.  
-- Do not close with “In conclusion,” “Overall,” “Hope this helps!”  
-- Do not stack hedges (“may potentially,” “it is important to note that”).  
-- Avoid “Firstly / Secondly / Thirdly” symmetry.  
-- Prefer **sentence case** headings, not Title Case Every Word.  
-- Strip curly quotes, stray em dashes, and non-breaking spaces when pasting from models.  
+- Replace em dashes (—) with periods, commas, or semicolons where possible.
+- Do not open with “Great question,” “You’re right,” or “Let me help you.”
+- Avoid “Let’s dive in” and “In today’s fast-paced / ever-evolving landscape.”
+- No “It’s not just X, it’s Y” framing.
+- No “As an AI” or assistant meta-talk in shipped TPM text.
+- Do not close with “In conclusion,” “Overall,” “Hope this helps!”
+- Do not stack hedges (“may potentially,” “it is important to note that”).
+- Avoid “Firstly / Secondly / Thirdly” symmetry.
+- Prefer **sentence case** headings, not Title Case Every Word.
+- Strip curly quotes, stray em dashes, and non-breaking spaces when pasting from models.
 - Remove empty citation placeholders like `[1]` with no source.
 
 ---
 
 ## Punctuation and formatting
 
-- **Oxford commas** on lists of three or more.  
-- **Exclamation points** rarely; never in Amber/Red rationale.  
-- Starting with **And** or **But** is fine if the sentence earns it.  
+- **Oxford commas** on lists of three or more.
+- **Exclamation points** rarely; never in Amber/Red rationale.
+- Starting with **And** or **But** is fine if the sentence earns it.
 - Prefer a **period** over a comma splice when ideas are independent.
 
 ---
@@ -177,10 +177,10 @@ _See full bullet list in `references/writing_references.md`._ Highlights:
 
 A TPM comm passes when:
 
-- [ ] The **first paragraph** states what changed or what you need — not throat-clearing.  
-- [ ] **Amber/Red** language names a **ticket, dependency, date, or owner** — not mood.  
-- [ ] No banned word or phrase from the lists appears unless quoted as someone else’s language.  
-- [ ] **No invented facts**; unknowns say what is missing and who will close the gap.  
+- [ ] The **first paragraph** states what changed or what you need — not throat-clearing.
+- [ ] **Amber/Red** language names a **ticket, dependency, date, or owner** — not mood.
+- [ ] No banned word or phrase from the lists appears unless quoted as someone else’s language.
+- [ ] **No invented facts**; unknowns say what is missing and who will close the gap.
 - [ ] Headings and subjects pass the **Headings and subject lines** rules above.
 
 ---
@@ -262,13 +262,13 @@ Remove banned words and hedges. Do not change numeric dates or names already pre
 
 ## Common failure modes
 
-| Failure mode | Signs | Corrective action |
-|--------------|-------|---------------------|
+| Failure mode           | Signs                                                      | Corrective action                          |
+| ---------------------- | ---------------------------------------------------------- | ------------------------------------------ |
 | **Invented precision** | New ticket keys, dates, or metrics the user did not supply | Strip additions; label unknowns explicitly |
-| **Softened risk** | Amber/Red without named driver | Tie language to Epic, dependency, or slip |
-| **Symmetrical fluff** | Parallel triples that say little | Cut to one strong fact |
-| **Voice mismatch** | Jargon in exec note; hype in engineering channel | Re-run tone task with audience named |
-| **List as crutch** | Bullets where one sentence would do | Merge or convert to prose for exec paths |
+| **Softened risk**      | Amber/Red without named driver                             | Tie language to Epic, dependency, or slip  |
+| **Symmetrical fluff**  | Parallel triples that say little                           | Cut to one strong fact                     |
+| **Voice mismatch**     | Jargon in exec note; hype in engineering channel           | Re-run tone task with audience named       |
+| **List as crutch**     | Bullets where one sentence would do                        | Merge or convert to prose for exec paths   |
 
 ---
 
@@ -282,6 +282,6 @@ Remove banned words and hedges. Do not change numeric dates or names already pre
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.0 | 2026-04-24 | TPM Skills Repository | Initial publication of tpm-ai-writing process reference |
+| Version | Date       | Author                | Changes                                                 |
+| ------- | ---------- | --------------------- | ------------------------------------------------------- |
+| 1.0.0   | 2026-04-24 | TPM Skills Repository | Initial publication of tpm-ai-writing process reference |
