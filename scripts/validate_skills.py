@@ -40,15 +40,11 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
-SHARED_FILE_PAIRS = (
-    (
-        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
-        Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
-    ),
-    (
-        Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
-        Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
-    ),
+SHARED_ASSET_CANONICAL = Path("shared/assets/tpm_html_theme.css")
+SHARED_ASSET_COPIES = (
+    Path("skills/tpm-skill-dashboard/references/tpm_html_theme.css"),
+    Path("skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css"),
+    Path("skills/tpm-jira-orphan-epics/references/tpm_html_theme.css"),
 )
 
 _DEFAULT_SKIP = frozenset(
@@ -81,6 +77,15 @@ def load_validate_config() -> dict:
 def dual_format_exempt(skill_dir: str) -> bool:
     """Single-format skills ship `skills/<name>/.no-process-reference` (empty marker)."""
     return (SKILLS / skill_dir / ".no-process-reference").is_file()
+
+
+_FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:", re.MULTILINE)
+_UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def frontmatter_has_key(fm_text: str, key: str) -> bool:
+    """Return True when raw frontmatter declares a top-level YAML key."""
+    return any(m.group(1) == key for m in _FRONTMATTER_KEY_RE.finditer(fm_text))
 
 
 def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
@@ -245,17 +250,23 @@ def collect_errors_and_warnings(
         errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
 
-    for canonical_rel, duplicate_rel in SHARED_FILE_PAIRS:
-        canonical = REPO_ROOT / canonical_rel
-        duplicate = REPO_ROOT / duplicate_rel
-        if not canonical.is_file() or not duplicate.is_file():
-            errors.append(
-                f"Shared-file pair is incomplete: {canonical_rel} and {duplicate_rel}"
-            )
-        elif canonical.read_bytes() != duplicate.read_bytes():
-            errors.append(
-                f"Shared-file copies differ: {canonical_rel} and {duplicate_rel}"
-            )
+    canonical = REPO_ROOT / SHARED_ASSET_CANONICAL
+    if not canonical.is_file():
+        errors.append(f"Shared asset canonical missing: {SHARED_ASSET_CANONICAL}")
+    else:
+        canonical_bytes = canonical.read_bytes()
+        for copy_rel in SHARED_ASSET_COPIES:
+            copy_path = REPO_ROOT / copy_rel
+            if not copy_path.is_file():
+                errors.append(
+                    f"Shared asset copy missing: {copy_rel} "
+                    f"(run scripts/sync-shared-assets.sh from {SHARED_ASSET_CANONICAL})"
+                )
+            elif copy_path.read_bytes() != canonical_bytes:
+                errors.append(
+                    f"Shared asset copy differs from canonical: {copy_rel} "
+                    f"(run scripts/sync-shared-assets.sh)"
+                )
 
     skill_dirs = sorted(
         p.name
@@ -282,6 +293,9 @@ def collect_errors_and_warnings(
         if fm is None:
             errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")
             continue
+
+        fm_text, _ = _split_frontmatter_raw(text)
+        fm_raw = fm_text or ""
 
         if "name" not in fm:
             errors.append(f"{prefix} Frontmatter missing required key: name")
@@ -313,6 +327,28 @@ def collect_errors_and_warnings(
                 warnings.append(
                     f"{prefix} version {ver!r} does not match semver X.Y.Z (optional convention)"
                 )
+
+        if not dual_format_exempt(skill_dir):
+            if not frontmatter_has_key(fm_raw, "author"):
+                errors.append(
+                    f"{prefix} Frontmatter missing required key: author "
+                    "(use author: TPM Skills Repository for product skills)"
+                )
+            if not frontmatter_has_key(fm_raw, "tags"):
+                errors.append(
+                    f"{prefix} Frontmatter missing required key: tags "
+                    "(YAML list of discovery keywords)"
+                )
+            if frontmatter_has_key(fm_raw, "updated"):
+                updated_match = re.search(
+                    r"^updated:\s*(\S+)", fm_raw, re.MULTILINE
+                )
+                if updated_match and not _UPDATED_PATTERN.match(
+                    updated_match.group(1).strip().strip("\"'")
+                ):
+                    warnings.append(
+                        f"{prefix} updated should use YYYY-MM-DD (got {updated_match.group(1)!r})"
+                    )
 
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
@@ -426,7 +462,7 @@ def main() -> int:
     parser.add_argument(
         "--strict-warnings",
         action="store_true",
-        help="Treat duplicate-phrase warnings as errors (for tightening CI later).",
+        help="Treat duplicate-phrase and other warnings as errors (CI default).",
     )
     args = parser.parse_args()
 

@@ -25,7 +25,7 @@ Apply all standards in `CONTRIBUTING.md` as the review baseline — it is alread
 
 - Frontmatter should include a clear `name` (aligned with the folder), a specific `description` with concrete triggers/phrases, and optional fields consistent with sibling skills (`version`, `author`, `tags` where used).
 - Task detection tables and imperative instructions should be **specific enough for auto-invocation** — vague triggers are a defect per CONTRIBUTING.
-- Keep `SKILL.md` lean: heavy tables, schemas, and examples belong in `references/`; flag SKILL files approaching or exceeding the ~500-line guidance without refactors.
+- Keep `SKILL.md` lean: heavy tables, schemas, and examples belong in `references/`; flag SKILL files that are hard to scan because detail was not moved out of the agent layer.
 
 **E. README and discoverability**
 

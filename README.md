@@ -151,7 +151,7 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 
 ```
 skills/<skill-name>/
-├── SKILL.md              # Agent-executable instructions (imperative, under 500 lines)
+├── SKILL.md              # Agent-executable instructions (imperative; length as needed)
 ├── process-reference.md  # Human-readable companion (full context, templates, failure modes)
 └── references/           # Optional: heavy content loaded on demand
 ```
@@ -167,9 +167,9 @@ skills/<skill-name>/
 
 ### SKILL.md requirements
 
-- YAML frontmatter with `name` (matching folder), a concise `description` specific enough for auto-invocation (maximum 1024 characters), and `version`
+- YAML frontmatter with `name` (matching folder), `description`, `version`, `author`, and `tags` (see [CONTRIBUTING.md](CONTRIBUTING.md))
 - `name` in frontmatter must match the directory name exactly
-- Keep under 500 lines; move heavy content to `references/`
+- Keep the agent layer scannable; move heavy content to `references/`
 - Instructions are imperative (written for the AI to execute, not for a human to read)
 
 ### Validation
@@ -177,10 +177,12 @@ skills/<skill-name>/
 Run before every PR:
 
 ```bash
-python3 scripts/validate_skills.py
+bash scripts/sync-shared-assets.sh --check
+python3 scripts/validate_skills.py --strict-warnings
+bash scripts/run_skill_tests.sh
 ```
 
-Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
+Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, and duplicate quoted trigger phrases.
 
 ---
 

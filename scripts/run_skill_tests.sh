@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Discover and run unittest suites under skills/*/test/.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+failed=0
+found=0
+
+for test_dir in "$ROOT"/skills/*/test; do
+  [[ -d "$test_dir" ]] || continue
+  skill="$(basename "$(dirname "$test_dir")")"
+  if ! compgen -G "$test_dir/test_*.py" > /dev/null; then
+    continue
+  fi
+  found=$((found + 1))
+  echo "==> skills/$skill/test"
+  if ! python3 -m unittest discover -s "$test_dir" -p 'test_*.py' -v; then
+    failed=1
+  fi
+done
+
+if [[ $found -eq 0 ]]; then
+  echo "run_skill_tests: no skills/*/test/test_*.py suites found" >&2
+  exit 1
+fi
+
+exit $failed

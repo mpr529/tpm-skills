@@ -29,17 +29,37 @@ from validate_skills import _parse_simple_frontmatter, _split_frontmatter_raw
 
 
 @contextlib.contextmanager
-def _patched_repo(tmp_path: Path, *, shared_file_pairs: tuple = ()):
+def _patched_repo(
+    tmp_path: Path,
+    *,
+    shared_asset_canonical: Path | None = None,
+    shared_asset_copies: tuple[Path, ...] | None = None,
+):
     """Patch validate_skills' module-level Path globals onto an isolated tmp tree."""
     tmp_path = tmp_path.resolve()
     skills_root = tmp_path / "skills"
     skills_root.mkdir(parents=True, exist_ok=True)
     config_path = tmp_path / "scripts" / "validate_skills.config.json"
-    with mock.patch.object(validate_skills, "REPO_ROOT", tmp_path), mock.patch.object(
-        validate_skills, "SKILLS", skills_root
-    ), mock.patch.object(validate_skills, "CONFIG_PATH", config_path), mock.patch.object(
-        validate_skills, "SHARED_FILE_PAIRS", shared_file_pairs
-    ):
+    copies = shared_asset_copies if shared_asset_copies is not None else ()
+    if copies == ():
+        asset_dir = tmp_path / "shared" / "assets"
+        asset_dir.mkdir(parents=True, exist_ok=True)
+        (asset_dir / "tpm_html_theme.css").write_text("/* test stub */\n", encoding="utf-8")
+    patches = [
+        mock.patch.object(validate_skills, "REPO_ROOT", tmp_path),
+        mock.patch.object(validate_skills, "SKILLS", skills_root),
+        mock.patch.object(validate_skills, "CONFIG_PATH", config_path),
+        mock.patch.object(validate_skills, "SHARED_ASSET_COPIES", copies),
+    ]
+    if shared_asset_canonical is not None:
+        patches.append(
+            mock.patch.object(
+                validate_skills, "SHARED_ASSET_CANONICAL", shared_asset_canonical
+            )
+        )
+    with contextlib.ExitStack() as stack:
+        for patch in patches:
+            stack.enter_context(patch)
         yield skills_root
 
 
@@ -54,6 +74,8 @@ def write_skill(
     version: str | None = None,
     process_version: object = "__same__",
     extra_frontmatter: str = "",
+    include_author: bool = True,
+    include_tags: bool = True,
     body_extra: str = "",
     with_process_reference: bool = True,
     no_process_reference_marker: bool = False,
@@ -74,6 +96,10 @@ def write_skill(
         fm_lines.append(f"description: {description}")
     if version is not None:
         fm_lines.append(f"version: {version}")
+    if include_author:
+        fm_lines.append("author: TPM Skills Repository")
+    if include_tags:
+        fm_lines.append("tags: [tpm, test]")
     if extra_frontmatter:
         fm_lines.append(extra_frontmatter)
     fm_lines.append("---")
@@ -366,51 +392,69 @@ class DiscoverSkillsWithProcessTests(unittest.TestCase):
         self.assertEqual(errors, [])
 
 
-class SharedFileGroupsTests(unittest.TestCase):
+class SharedAssetTests(unittest.TestCase):
     def test_identical_bytes_no_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo_root = Path(tmp).resolve()
-            (repo_root / "canonical.txt").write_text("same bytes", encoding="utf-8")
-            (repo_root / "dup.txt").write_text("same bytes", encoding="utf-8")
-            pairs = ((Path("canonical.txt"), Path("dup.txt")),)
-            with _patched_repo(repo_root, shared_file_pairs=pairs):
+            (repo_root / "shared/assets").mkdir(parents=True)
+            (repo_root / "shared/assets/canonical.txt").write_text(
+                "same bytes", encoding="utf-8"
+            )
+            (repo_root / "copy.txt").write_text("same bytes", encoding="utf-8")
+            with _patched_repo(
+                repo_root,
+                shared_asset_canonical=Path("shared/assets/canonical.txt"),
+                shared_asset_copies=(Path("copy.txt"),),
+            ):
                 errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertEqual(errors, [])
 
     def test_differing_bytes_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo_root = Path(tmp).resolve()
-            (repo_root / "canonical.txt").write_text("canonical bytes", encoding="utf-8")
-            (repo_root / "dup.txt").write_text("different bytes", encoding="utf-8")
-            pairs = ((Path("canonical.txt"), Path("dup.txt")),)
-            with _patched_repo(repo_root, shared_file_pairs=pairs):
+            (repo_root / "shared/assets").mkdir(parents=True)
+            (repo_root / "shared/assets/canonical.txt").write_text(
+                "canonical bytes", encoding="utf-8"
+            )
+            (repo_root / "copy.txt").write_text("different bytes", encoding="utf-8")
+            with _patched_repo(
+                repo_root,
+                shared_asset_canonical=Path("shared/assets/canonical.txt"),
+                shared_asset_copies=(Path("copy.txt"),),
+            ):
                 errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
-        self.assertTrue(any("Shared-file copies differ" in e for e in errors))
+        self.assertTrue(any("Shared asset copy differs" in e for e in errors))
 
-    def test_missing_duplicate_errors(self) -> None:
+    def test_missing_copy_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo_root = Path(tmp).resolve()
-            (repo_root / "canonical.txt").write_text("canonical bytes", encoding="utf-8")
-            pairs = ((Path("canonical.txt"), Path("dup.txt")),)
-            with _patched_repo(repo_root, shared_file_pairs=pairs):
+            (repo_root / "shared/assets").mkdir(parents=True)
+            (repo_root / "shared/assets/canonical.txt").write_text(
+                "canonical bytes", encoding="utf-8"
+            )
+            with _patched_repo(
+                repo_root,
+                shared_asset_canonical=Path("shared/assets/canonical.txt"),
+                shared_asset_copies=(Path("copy.txt"),),
+            ):
                 errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
-        self.assertTrue(any("Shared-file pair is incomplete" in e for e in errors))
+        self.assertTrue(any("Shared asset copy missing" in e for e in errors))
 
-    def test_real_shared_file_pairs_are_identical(self) -> None:
-        """Smoke test: the actual SHARED_FILE_PAIRS in the repo are byte-identical."""
-        for canonical, duplicate in validate_skills.SHARED_FILE_PAIRS:
-            canonical_path = validate_skills.REPO_ROOT / canonical
-            duplicate_path = validate_skills.REPO_ROOT / duplicate
-            self.assertTrue(
-                canonical_path.is_file(), f"Shared-file canonical missing: {canonical}"
-            )
-            self.assertTrue(
-                duplicate_path.is_file(), f"Shared-file duplicate missing: {duplicate}"
-            )
+    def test_real_shared_assets_are_in_sync(self) -> None:
+        """Smoke test: canonical shared asset matches every skill copy."""
+        canonical_path = validate_skills.REPO_ROOT / validate_skills.SHARED_ASSET_CANONICAL
+        self.assertTrue(
+            canonical_path.is_file(),
+            f"Shared asset canonical missing: {validate_skills.SHARED_ASSET_CANONICAL}",
+        )
+        canonical_bytes = canonical_path.read_bytes()
+        for copy_rel in validate_skills.SHARED_ASSET_COPIES:
+            copy_path = validate_skills.REPO_ROOT / copy_rel
+            self.assertTrue(copy_path.is_file(), f"Shared asset copy missing: {copy_rel}")
             self.assertEqual(
-                canonical_path.read_bytes(),
-                duplicate_path.read_bytes(),
-                f"Shared files differ: {canonical} vs {duplicate}",
+                copy_path.read_bytes(),
+                canonical_bytes,
+                f"Shared asset copy differs: {copy_rel}",
             )
 
 
@@ -419,7 +463,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.tmp_path = Path(self.tmp.name)
-        cm = _patched_repo(self.tmp_path, shared_file_pairs=())
+        cm = _patched_repo(self.tmp_path, shared_asset_copies=())
         self.skills_root = cm.__enter__()
         self.addCleanup(cm.__exit__, None, None, None)
 
@@ -463,6 +507,29 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(self.skills_root, "sample-skill", description=None)
         errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertTrue(any("missing required key: description" in e for e in errors))
+
+    def test_missing_author_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", include_author=False)
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("missing required key: author" in e for e in errors))
+
+    def test_missing_tags_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", include_tags=False)
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("missing required key: tags" in e for e in errors))
+
+    def test_ci_only_skill_skips_author_tags(self) -> None:
+        write_skill(
+            self.skills_root,
+            "ci-only",
+            include_author=False,
+            include_tags=False,
+            no_process_reference_marker=True,
+            with_process_reference=False,
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertFalse(any("missing required key: author" in e for e in errors))
+        self.assertFalse(any("missing required key: tags" in e for e in errors))
 
     def test_description_empty_string(self) -> None:
         write_skill(self.skills_root, "sample-skill", description="")
@@ -733,6 +800,11 @@ class MainCliTests(unittest.TestCase):
                     ["git", *args], cwd=repo, check=True, capture_output=True, text=True
                 ).stdout.strip()
 
+            (repo / "shared" / "assets").mkdir(parents=True)
+            (repo / "shared" / "assets" / "tpm_html_theme.css").write_text(
+                "/* test stub */\n", encoding="utf-8"
+            )
+
             run_git("init", "-q")
             run_git("config", "user.email", "test@example.com")
             run_git("config", "user.name", "Test User")
@@ -755,7 +827,7 @@ class MainCliTests(unittest.TestCase):
             ), mock.patch.object(
                 validate_skills, "CONFIG_PATH", repo / "scripts" / "validate_skills.config.json"
             ), mock.patch.object(
-                validate_skills, "SHARED_FILE_PAIRS", ()
+                validate_skills, "SHARED_ASSET_COPIES", ()
             ), mock.patch.object(
                 sys, "argv", ["validate_skills.py"]
             ), mock.patch.dict(

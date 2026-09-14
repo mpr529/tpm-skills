@@ -39,7 +39,7 @@ Steps:
 | File | Role |
 |------|------|
 | `dashboard_shell.css` | Dark catalog UI inlined into the generated dashboard |
-| `tpm_html_theme.css` | Canonical **light** Workiva export theme. Keep byte-identical with `skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css` and `skills/tpm-jira-orphan-epics/references/tpm_html_theme.css`. Not loaded by the dashboard page. |
+| `tpm_html_theme.css` | Local copy of the shared **light** Workiva export theme (`shared/assets/tpm_html_theme.css`). Run `scripts/sync-shared-assets.sh` after editing the canonical file. Not loaded by the dashboard page. |
 
 Workiva tokens used as accents in the catalog: Zesty Neue `#66CC66`, Presentation Yellow `#FBAD17`, Link Blue / Foggy for icon chips.
 

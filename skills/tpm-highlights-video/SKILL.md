@@ -9,6 +9,7 @@ description: >-
   request to combine several local video clips into a single branded video with
   titles and credits.
 version: 1.1.0
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, video, ffmpeg, highlights, demo, branding]
 ---

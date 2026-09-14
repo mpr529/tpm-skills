@@ -5,6 +5,7 @@ description: >-
   mapping, Monday.com CSV import. Triggers: program plan, kickoff, Initiative,
   critical path, Monday milestones.
 version: 1.3.0
+updated: 2026-05-01
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---

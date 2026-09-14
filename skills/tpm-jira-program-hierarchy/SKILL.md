@@ -6,6 +6,7 @@ description: >-
   Initiatives (JQL via MCP). Multi-initiative: one collapsible HTML page. Triggers: jira hierarchy,
   TPMO tree, initiative links.
 version: 1.0.6
+updated: 2026-05-04
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---

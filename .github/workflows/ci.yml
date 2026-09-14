@@ -36,20 +36,20 @@ jobs:
         with:
           package-manager: npm
 
+      - name: Verify shared assets are in sync
+        run: bash scripts/sync-shared-assets.sh --check
+
       - name: Validate agent skills (SKILL.md contract)
         env:
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
-        run: python3 scripts/validate_skills.py
+        run: python3 scripts/validate_skills.py --strict-warnings
 
       - name: Test validate_skills.py
         run: python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
 
-      - name: Test tpm-skill-dashboard generator
-        run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
-
-      - name: Test tpm-highlights-video assembler
-        run: python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py'
+      - name: Test executable skill code
+        run: bash scripts/run_skill_tests.sh
 
       - name: GitHub Python script unit tests
         run: |
