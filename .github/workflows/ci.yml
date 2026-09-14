@@ -58,6 +58,9 @@ jobs:
       - name: Test tpm-skill-dashboard generator
         run: python3 -m unittest discover -s skills/tpm-skill-dashboard/test -p 'test_*.py'
 
+      - name: Test tpm-highlights-video assembler
+        run: python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py'
+
       - name: GitHub Python script unit tests
         run: |
           python3 -m venv /tmp/jira-pr-ticket-test-venv

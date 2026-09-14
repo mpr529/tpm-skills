@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -212,5 +212,7 @@ Quick fixes for the most common issues:
 ---
 
 ## Related Skills
+
+- **tpm-highlights-video** — reuses these Workiva brand tokens for video; use it when the deliverable is a highlights reel rather than an HTML page
 
 For the full list of related skills and integration descriptions, see `SKILL.md` § Related Skills.
