@@ -14,17 +14,17 @@
 
 This skill turns a pull request into **one** posted GitHub review that you walked, item by item, before any of it reached the author.
 
-It is not a bug finder. A model pointed at a diff already finds more than anyone wants. What actually costs a team rounds — and, per the source blog, friendships — is the cost of *receiving* that output: twenty comments of uneven severity, no ranking, no indication of which ones the reviewer actually wants changed, and a few that one sentence of the PR description already answered.
+It is not a bug finder. A model pointed at a diff already finds more than anyone wants. What actually costs a team rounds — and, per the source blog, friendships — is the cost of _receiving_ that output: twenty comments of uneven severity, no ranking, no indication of which ones the reviewer actually wants changed, and a few that one sentence of the PR description already answered.
 
 So the product of this skill is the **gap between what it found and what it posted**, and that gap prints at the end of every run. A pass that finds thirty-four things and posts three did its job. A pass that posts everything it found has rebuilt the problem it exists to prevent.
 
 Three properties define it. Losing any one of them makes this a worse version of a vendor tool:
 
-| Property | Mechanism |
-|---|---|
-| You stay the reviewer | Two interactive gates, and no path from discovery to the PR that skips the walk |
-| It knows how *these* repos review | One repo profile per target repo, read from that repo's own authoritative docs |
-| It is cheap to receive | Prune bar, severity ladder, folds, permalinks, dedup against existing threads |
+| Property                          | Mechanism                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| You stay the reviewer             | Two interactive gates, and no path from discovery to the PR that skips the walk |
+| It knows how _these_ repos review | One repo profile per target repo, read from that repo's own authoritative docs  |
+| It is cheap to receive            | Prune bar, severity ladder, folds, permalinks, dedup against existing threads   |
 
 ---
 
@@ -39,21 +39,21 @@ Three properties define it. Losing any one of them makes this a worse version of
 
 ## When not to use it
 
-| Situation | Use instead |
-|---|---|
-| Reviewing code this session wrote | A fresh session. Every aspect is compromised at once, because they all inherit the same belief about what the code was meant to do |
-| Reviewing a TPM artifact — status report, plan, brief | [`tpm-critique`](../tpm-critique/SKILL.md) |
-| Generating new work and reviewing it in the same pipeline | [`tpm-dev-team`](../tpm-dev-team/SKILL.md), which self-reviews by design |
+| Situation                                                 | Use instead                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Reviewing code this session wrote                         | A fresh session. Every aspect is compromised at once, because they all inherit the same belief about what the code was meant to do |
+| Reviewing a TPM artifact — status report, plan, brief     | [`tpm-critique`](../tpm-critique/SKILL.md)                                                                                         |
+| Generating new work and reviewing it in the same pipeline | [`tpm-dev-team`](../tpm-dev-team/SKILL.md), which self-reviews by design                                                           |
 
 ---
 
 ## The three tasks
 
-| Task | Posts? | Use |
-|---|---|---|
-| **1. Guided review** | one review, after the walk | Reviewing someone else's PR |
-| **2. Pre-flight** | never | Your own PR, before you request review |
-| **3. Re-review** | one review or one line | A PR you already reviewed that has moved |
+| Task                 | Posts?                     | Use                                      |
+| -------------------- | -------------------------- | ---------------------------------------- |
+| **1. Guided review** | one review, after the walk | Reviewing someone else's PR              |
+| **2. Pre-flight**    | never                      | Your own PR, before you request review   |
+| **3. Re-review**     | one review or one line     | A PR you already reviewed that has moved |
 
 Tasks 2 and 3 both start from Task 1 rather than a shortcut. Task 2 runs **setup, plan dispatch, and discovery** — it does not open Gate 1 or Gate 2, and it never posts. Opted-in `qa`/`security` still dispatch in Phase 2 with the pasted repo checklist; Gate 1 is the invoker edit of the agenda, not the brief. Task 3 runs Task 1's phases including both gates. When Task 3's delta touches nothing reviewed, Gate 2 still asks whether to **refresh** the prior `APPROVE` (one-line review, no inline comments) or **withhold** (one issue comment, no review). An issue comment does not satisfy Rosie; that is why refresh is a review.
 
@@ -83,7 +83,7 @@ Cheap analysis only. Each selected aspect produces an agenda of what it intends 
 
 ### Phase 3 — Gate 1: approve the plan (stops for you)
 
-One merged agenda is presented. You edit it, and — this is the highest-leverage thing you do in the whole run — **you add your own hypotheses**. The questions you would have asked anyway: *check the `build:version` hashing, we broke that in March.*
+One merged agenda is presented. You edit it, and — this is the highest-leverage thing you do in the whole run — **you add your own hypotheses**. The questions you would have asked anyway: _check the `build:version` hashing, we broke that in March._
 
 Each hypothesis you add becomes a first-class agenda item that **must** resolve into exactly one of three terminal states:
 
@@ -112,7 +112,7 @@ Then the sign-off decision, then the publication confirmation.
 Two mechanics matter here:
 
 - **Conversation is non-destructive.** Only an explicit gate action advances a gate. A question, or ambiguous free text, re-renders the same gate with a line saying its decision is still outstanding. You cannot accidentally approve something by asking about it.
-- **Outcomes are reported, not checks.** Anchor verification, contract-field validation, and *the PR did not move* are silent when they pass. A check that reports success every run teaches you to skim. When one fails, the skill says what it caught and what it did about it.
+- **Outcomes are reported, not checks.** Anchor verification, contract-field validation, and _the PR did not move_ are silent when they pass. A check that reports success every run teaches you to skim. When one fails, the skill says what it caught and what it did about it.
 
 ### Phase 7 — post
 
@@ -133,11 +133,11 @@ Per aspect, not just a total. A total says the pass was expensive; the breakdown
 
 ## Aspects and cost
 
-| Aspect | Default | Offered when |
-|---|---|---|
-| `code-review` | **on** | always |
-| `qa` | off | the diff changes behavior and the repo has a verification gate to point at |
-| `security` | off | the mechanical trigger below fires |
+| Aspect        | Default | Offered when                                                               |
+| ------------- | ------- | -------------------------------------------------------------------------- |
+| `code-review` | **on**  | always                                                                     |
+| `qa`          | off     | the diff changes behavior and the repo has a verification gate to point at |
+| `security`    | off     | the mechanical trigger below fires                                         |
 
 Code review alone, first round, is the documented default. QA and security are opt-in **and their cost is quoted before you agree**, because the expensive aspects are the ones most likely to be thrown away by a round-one code review finding.
 
@@ -163,11 +163,11 @@ Neither target repo has a per-aspect approval marker — no separate QA or secur
 
 **There is exactly one sign-off mechanic: the GitHub review verdict**, submitted under your own account.
 
-| Verdict | When |
-|---|---|
-| `REQUEST_CHANGES` | at least one 🔴, and you chose to block |
-| `COMMENT` | findings worth posting, none blocking, or you are not ready to approve |
-| `APPROVE` | no 🔴, and you explicitly approve |
+| Verdict           | When                                                                   |
+| ----------------- | ---------------------------------------------------------------------- |
+| `REQUEST_CHANGES` | at least one 🔴, and you chose to block                                |
+| `COMMENT`         | findings worth posting, none blocking, or you are not ready to approve |
+| `APPROVE`         | no 🔴, and you explicitly approve                                      |
 
 You choose. The skill recommends and explains; it never selects `APPROVE` for you.
 
@@ -202,7 +202,7 @@ Replied on the existing thread about parser caching rather than opening a new on
 </details>
 ```
 
-Read it as: the first line is the verdict you care about, the count line tells you how much curation happened, and the *Checked and clear* fold exists so the next reviewer does not pay to investigate the same six things again. Negative results are results.
+Read it as: the first line is the verdict you care about, the count line tells you how much curation happened, and the _Checked and clear_ fold exists so the next reviewer does not pay to investigate the same six things again. Negative results are results.
 
 **An inline comment:**
 
@@ -213,7 +213,7 @@ Read it as: the first line is the verdict you care about, the count line tells y
 linked ranges. [merge.go:88](https://github.com/Workiva/example/blob/8fc21ab/merge.go#L88)
 ```
 
-Everything you need to triage it is above the fold: one severity icon, an explicit label telling you whether the reviewer wants the change, the claim in ordinary words, the impact, and a permalink. If there is a fold, its summary states the cost — *Suggested test — 80 lines, plus 6 imports* — so you can decide whether to open it without opening it.
+Everything you need to triage it is above the fold: one severity icon, an explicit label telling you whether the reviewer wants the change, the claim in ordinary words, the impact, and a permalink. If there is a fold, its summary states the cost — _Suggested test — 80 lines, plus 6 imports_ — so you can decide whether to open it without opening it.
 
 What you will not see: a `suggestion` block you can click to commit. Clicking one writes a co-authorship trailer for the reviewer into git history, and under Workiva policy a contributor is not an independent reviewer of that PR. The saving was one click; the cost is not reversible.
 
@@ -237,17 +237,17 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Failure modes
 
-| Failure | Symptom | Guard |
-|---|---|---|
-| Posting everything found | `posted / found` near 1.0 | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5 |
-| Sign-off by silence | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled` |
-| Duplicate threads | The same point made in two threads | Conversation read at setup; three dedup outcomes only, none of which is a new thread |
-| Anchor failure | The whole review POST returns 422 | Every inline path and line verified against `gh pr diff <n> -R "$GH_REPO"` before posting |
-| Stale repo knowledge | Flagging Prettier in a repo that moved to Oxfmt | Profiles point at the repo's own docs; concrete values are marked as a snapshot |
-| An aspect posts something | A comment appears mid-pass | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
-| Silent aspect failure | An announced aspect produces nothing | A selected aspect that did not complete is named in the output and the footer |
-| Reviewing your own reasoning | Findings that track the intent rather than the diff | Provenance check before any review work |
-| Manufactured round five | New sub-blocking findings in untouched code | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed |
+| Failure                      | Symptom                                                    | Guard                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Posting everything found     | `posted / found` near 1.0                                  | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5                             |
+| Sign-off by silence          | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled`                                  |
+| Duplicate threads            | The same point made in two threads                         | Conversation read at setup; three dedup outcomes only, none of which is a new thread                      |
+| Anchor failure               | The whole review POST returns 422                          | Every inline path and line verified against `gh pr diff <n> -R "$GH_REPO"` before posting                 |
+| Stale repo knowledge         | Flagging Prettier in a repo that moved to Oxfmt            | Profiles point at the repo's own docs; concrete values are marked as a snapshot                           |
+| An aspect posts something    | A comment appears mid-pass                                 | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
+| Silent aspect failure        | An announced aspect produces nothing                       | A selected aspect that did not complete is named in the output and the footer                             |
+| Reviewing your own reasoning | Findings that track the intent rather than the diff        | Provenance check before any review work                                                                   |
+| Manufactured round five      | New sub-blocking findings in untouched code                | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed                |
 
 ---
 
@@ -260,6 +260,6 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Changelog
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0.0 | 2026-09-11 | TPM Skills Repository | Initial version |
+| Version | Date       | Author                | Changes         |
+| ------- | ---------- | --------------------- | --------------- |
+| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version |

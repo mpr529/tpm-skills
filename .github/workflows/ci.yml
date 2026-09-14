@@ -2,15 +2,15 @@ name: CI
 
 on:
   push:
-    branches: 
-      - "master"
-      - "experiments/**/*"
-      - "_integration/**/*"
+    branches:
+      - 'master'
+      - 'experiments/**/*'
+      - '_integration/**/*'
     tags:
-      - "*"
+      - '*'
   pull_request:
-    branches: 
-      - "*"
+    branches:
+      - '*'
   workflow_dispatch:
 
 concurrency:
@@ -36,6 +36,16 @@ jobs:
         with:
           package-manager: npm
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Check formatting (Oxfmt)
+        run: npm run format:check
+
       - name: Validate agent skills (SKILL.md contract)
         env:
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
@@ -55,10 +65,10 @@ jobs:
           cd .github/scripts
           /tmp/jira-pr-ticket-test-venv/bin/python -m unittest discover -p 'test_*.py' -v
 
+      # Requires the npm ci step above — pptxgenjs is a root devDependency.
       - name: Smoke test tpmo-initiative-report generator
         run: |
-          npm install --prefix /tmp/tpmo-smoke pptxgenjs --no-fund --no-audit --silent
-          export NODE_PATH=/tmp/tpmo-smoke/node_modules
+          export NODE_PATH="${GITHUB_WORKSPACE}/node_modules"
           bash skills/tpmo-initiative-report/scripts/smoke_generate.sh
 
       - name: Store Build Artifacts

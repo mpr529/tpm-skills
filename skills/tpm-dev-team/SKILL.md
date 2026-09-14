@@ -21,17 +21,17 @@ You are an experienced technical program manager orchestrating a virtual develop
 **Agent communication model (platform-dependent):**
 
 - **Both hosts:** The **lead session is the coordination bus**. Spawn one role at a time, collect its return, then spawn the next. For review cycles, the lead re-spawns the implementor with findings.
-- **Claude Code:** Sub-agents are spawned as **named** agents (via the Agent tool with a `name`, `model: "sonnet"`). If an agent is still addressable (background/resume), the lead *may* use `SendMessage` to relay findings instead of re-spawning — this is an **optimization, not required**. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
+- **Claude Code:** Sub-agents are spawned as **named** agents (via the Agent tool with a `name`, `model: "sonnet"`). If an agent is still addressable (background/resume), the lead _may_ use `SendMessage` to relay findings instead of re-spawning — this is an **optimization, not required**. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
 - **Cursor:** Sub-agents are spawned via the Task tool. The lead can resume a Task by its ID to pass follow-up findings (e.g., review → fix cycle) instead of cold-starting a new agent.
 
 ---
 
 ## Task detection
 
-| If the user wants to… | Execute |
-|------------------------|---------|
-| Design, implement, and review a task with a full dev team | → **Task 1: Full pipeline** |
-| Run tpm-dev-team on a JIRA ticket | → **Task 1** (extract JIRA key) |
+| If the user wants to…                                     | Execute                         |
+| --------------------------------------------------------- | ------------------------------- |
+| Design, implement, and review a task with a full dev team | → **Task 1: Full pipeline**     |
+| Run tpm-dev-team on a JIRA ticket                         | → **Task 1** (extract JIRA key) |
 
 If the **task/description** is missing, ask **one** clarifying question. All other parameters have defaults.
 
@@ -94,7 +94,7 @@ git diff --name-only origin/{DEFAULT_BRANCH}...origin/{BRANCH}
    - `apps/*/src/` modules that emit markup or styles (`cells.js`, `detail-html.js`, `timeline.js`, `html.js`, `display.js`, and equivalents)
    - other `apps/**/*.html` that render the live app chrome (not generated docs)
 
-**Do not spawn** when *every* changed file is non-UI: changelog, markdown docs, generated `Help.html` / `WhatsNew.html` only, parsers, tests-only, `Version.gs`, or lockfiles. If UI files and docs both changed, still spawn.
+**Do not spawn** when _every_ changed file is non-UI: changelog, markdown docs, generated `Help.html` / `WhatsNew.html` only, parsers, tests-only, `Version.gs`, or lockfiles. If UI files and docs both changed, still spawn.
 
 Unify MCP is preferred for Unify components. For Apps Script HTML/JS, skip Unify, audit WCAG 2.1 AA against the generated HTML/ARIA, and say Unify does not apply.
 
@@ -110,6 +110,7 @@ Unify MCP is preferred for Unify components. For Apps Script HTML/JS, skip Unify
 - **Review cycles** — via `--cycles N` or `--iterations N` (default: **3**, min: 1, max: 10)
 
 Examples:
+
 - `/tpm-dev-team PROJ-123`
 - `/tpm-dev-team PROJ-123 --cycles 5`
 - `/tpm-dev-team implement a REST endpoint for user preferences`
@@ -120,6 +121,7 @@ Examples:
 ### Step 1: Parse input
 
 Extract:
+
 - `jira_key`: The JIRA ticket key if present, or null
 - `task_description`: Everything that isn't a JIRA key or flag
 - `review_cycles`: Integer from --cycles/--iterations, or 3
@@ -138,6 +140,7 @@ If any check fails, inform the user and stop.
 ### Step 3: Gather context
 
 Detect:
+
 - Repo name: `basename $(git rev-parse --show-toplevel)`
 - Current branch: `git branch --show-current`
 - Default branch: `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`
@@ -165,17 +168,20 @@ A human must approve the GitHub PR. This team will not self-approve.
 Load `references/dev_team_agents.md`. Detect the host (Cursor Task tool vs Claude Code Agent tool) and follow the matching coordination model:
 
 **Cursor (Task tool):**
+
 - Spawn **one** sub-agent at a time. Pass that role's directive and full instructions.
 - Omit `model` so the Task tool inherits the user's selected agent.
 - Wait until it returns. Then spawn the next role with the returned paths/PR number.
 
 **Claude Code (Agent tool):**
+
 - Spawn each role as a **named** agent (e.g., `name: "architect"`, `name: "implementor"`, `name: "reviewer"`). Pass `model: "sonnet"`.
 - Spawn sequentially and wait for each to return. The lead is the coordination bus.
-- For **review cycles**: when the reviewer returns BLOCKING findings, the lead re-spawns the implementor with the findings. If the implementor agent is still addressable (background/resume), the lead *may* use `SendMessage` instead of re-spawning — but this is optional. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
+- For **review cycles**: when the reviewer returns BLOCKING findings, the lead re-spawns the implementor with the findings. If the implementor agent is still addressable (background/resume), the lead _may_ use `SendMessage` instead of re-spawning — but this is optional. If `SendMessage` fails or the agent has completed, fall back to re-spawning.
 - The **lead session controls pipeline order** — agents must not skip ahead or spawn roles the lead hasn't authorized.
 
 Common to both:
+
 - Pass that role's **directive** and **full instructions**
 - If the user names a model that exists on this host, use that instead of the host default
 
@@ -219,6 +225,7 @@ Do not spawn other agents. The lead session will run the implementor next.
 Tell the user progress in this chat as each role returns (there is no `claude agents` dashboard in Cursor).
 
 Relay:
+
 - PR URL
 - Status: **ready for human review** / **cycles exhausted with BLOCKING remaining**
 - Key design decisions
@@ -231,21 +238,21 @@ Relay:
 
 ### Required tools
 
-| Tool | Purpose | How to get it |
-|------|---------|---------------|
-| `git` | Branch management, commits, diffs | Pre-installed on most systems |
-| `gh` (GitHub CLI) | PR creation and comments | `brew install gh` then `gh auth login` |
+| Tool              | Purpose                           | How to get it                          |
+| ----------------- | --------------------------------- | -------------------------------------- |
+| `git`             | Branch management, commits, diffs | Pre-installed on most systems          |
+| `gh` (GitHub CLI) | PR creation and comments          | `brew install gh` then `gh auth login` |
 
 GitHub **MCP is optional** when `gh` works. Prefer `gh` for PRs and comments.
 
 ### MCP servers
 
-Document MCP the same way: discover schemas before calling (do not guess tool names). Jira is required to *fetch* a ticket; Unify is **preferred** for a11y but the audit still runs without it.
+Document MCP the same way: discover schemas before calling (do not guess tool names). Jira is required to _fetch_ a ticket; Unify is **preferred** for a11y but the audit still runs without it.
 
-| MCP Server | Purpose | When used | If missing |
-|------------|---------|-----------|------------|
-| **GitHub** | Alternate to `gh` for PR operations | Only if `gh` is unavailable | Use `gh` |
-| **Atlassian (Jira)** | Fetch ticket details | Input includes a JIRA ticket key | Stop ticket fetch; continue with the key as context, or ask the user to enable Jira MCP |
+| MCP Server               | Purpose                                            | When used                                            | If missing                                                                                            |
+| ------------------------ | -------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **GitHub**               | Alternate to `gh` for PR operations                | Only if `gh` is unavailable                          | Use `gh`                                                                                              |
+| **Atlassian (Jira)**     | Fetch ticket details                               | Input includes a JIRA ticket key                     | Stop ticket fetch; continue with the key as context, or ask the user to enable Jira MCP               |
 | **Unify** (`user-unify`) | Unify component accessibility docs for the auditor | Accessibility auditor runs on Unify/React/Flutter UI | **Still run a11y** using WCAG 2.1 AA. Note Unify was not verified. Skip Unify for Apps Script HTML/JS |
 
 **Unify MCP (preferred for accessibility-auditor):**
@@ -260,9 +267,9 @@ Document MCP the same way: discover schemas before calling (do not guess tool na
 
 These are **not** built-in. If missing, review via `git diff`:
 
-| Capability | Claude Code | Cursor | Fallback |
-|------------|-------------|--------|----------|
-| Code review | `/code-review` | `/code-review` | Manual review via `git diff` |
+| Capability      | Claude Code        | Cursor             | Fallback                     |
+| --------------- | ------------------ | ------------------ | ---------------------------- |
+| Code review     | `/code-review`     | `/code-review`     | Manual review via `git diff` |
 | Security review | `/security-review` | `/review-security` | Manual review via `git diff` |
 
 ### Bundled methodologies (no install needed)

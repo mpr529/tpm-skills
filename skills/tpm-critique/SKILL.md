@@ -19,10 +19,10 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ## Task Detection
 
-| If the user wants to… | Execute |
-|---|---|
-| Review an artifact with all five personas | → Task 1: Full panel review |
-| Review with a single specific persona | → Task 2: Single-persona review |
+| If the user wants to…                     | Execute                         |
+| ----------------------------------------- | ------------------------------- |
+| Review an artifact with all five personas | → Task 1: Full panel review     |
+| Review with a single specific persona     | → Task 2: Single-persona review |
 
 If unclear, ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."**
 
@@ -94,12 +94,14 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    - **Release Notes / Changelog** — version number, list of changes/features/fixes, customer-facing language
    - **Business Case / Investment Proposal** — problem/opportunity, proposed investment, expected ROI, cost breakdown, timeline
    - **General** — does not match any of the above, or is a hybrid
-   
+
    Output the detected type and wait for confirmation before proceeding:
+
    ```
    Artifact type detected: **[type]** — scoring will be calibrated for this format.
    Proceed, or let me know if this should be scored as a different type.
    ```
+
    If the user confirms (or simply continues without objecting), proceed. If the user specifies a different type, use their override.
 
 4. Load `references/tpm_critique_references.md`. Extract all five persona prompt templates and the matching artifact type calibration block from the "Artifact Type Calibrations" section.
@@ -119,6 +121,7 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    - Agent 5 — description: `"Technical Program Manager review"`, model: `"sonnet"`, prompt: populated Technical Program Manager template
 
 7. As each agent completes, check whether it returned a well-formed review (contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits). Output one progress line per agent:
+
    ```
    ✓ Engineering Manager review complete
    ✓ Product Manager review complete
@@ -126,13 +129,17 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    ✓ VP / Project Sponsor review complete
    ✓ Technical Program Manager review complete
    ```
+
    If a sub-agent fails or returns malformed output, retry it once with the same prompt. If the retry also fails, continue with the remaining reviews and note which persona could not complete:
+
    ```
    ✗ [Persona] review could not be completed after retry
    ```
+
    Proceed to synthesis with however many reviews succeeded (minimum 2 required). If fewer than 2 succeed, report the failure and stop.
 
 8. Once all five complete, output the score line from each persona's review:
+
    ```
    **Engineering Manager:** [score]/100 — [letter grade]
    **Product Manager:** [score]/100 — [letter grade]
@@ -146,10 +153,11 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    - If the user chooses summary only or indicates they want to skip: proceed directly to step 10.
 
 10. Generate the cross-persona synthesis table using the format in `references/tpm_critique_references.md`:
-   - Use the full review content from all five agents to identify 4–8 recurring themes
-   - Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged)
-   - Derive priority per theme using the rules in the reference file
-   - Output as a markdown table under the heading `## Cross-Persona Synthesis`
+
+- Use the full review content from all five agents to identify 4–8 recurring themes
+- Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged)
+- Derive priority per theme using the rules in the reference file
+- Output as a markdown table under the heading `## Cross-Persona Synthesis`
 
 11. Generate the prioritized action list under the heading `## Prioritized Action List`:
     - Order items High priority first, then Med, then Low

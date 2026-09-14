@@ -52,17 +52,17 @@ Omit `-f after=` on the first page. Loop until `hasNextPage` is false.
 
 Exhaustive. Every line in the posted body maps to one of these, in this order:
 
-| # | Element | Notes |
-|---|---|---|
-| 1 | One verdict line per aspect that ran | `**Code review:** 2 suggestions, 1 nit. No blockers.` Name any selected aspect that did not complete |
-| 2 | Count line | `3 findings posted inline. 34 candidates considered.` |
-| 3 | Thread actions taken | One line per reply, position, or thread you closed. Omit the element entirely when there were none |
-| 4 | Non-inline findings fold | Findings with no valid diff anchor, plus anything demoted by the anchor check |
-| 5 | *Checked and clear* fold | Every cleared result, and every Gate 1 hypothesis with its terminal state |
-| 6 | Outstanding / not-settled fold | Anything `not settled`, with what would settle it. Omit when empty |
-| 7 | Footer | Provenance override if one happened, aspects that did not complete, and the generic-profile limitation when `repo_generic.md` was loaded |
+| #   | Element                              | Notes                                                                                                                                    |
+| --- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | One verdict line per aspect that ran | `**Code review:** 2 suggestions, 1 nit. No blockers.` Name any selected aspect that did not complete                                     |
+| 2   | Count line                           | `3 findings posted inline. 34 candidates considered.`                                                                                    |
+| 3   | Thread actions taken                 | One line per reply, position, or thread you closed. Omit the element entirely when there were none                                       |
+| 4   | Non-inline findings fold             | Findings with no valid diff anchor, plus anything demoted by the anchor check                                                            |
+| 5   | _Checked and clear_ fold             | Every cleared result, and every Gate 1 hypothesis with its terminal state                                                                |
+| 6   | Outstanding / not-settled fold       | Anything `not settled`, with what would settle it. Omit when empty                                                                       |
+| 7   | Footer                               | Provenance override if one happened, aspects that did not complete, and the generic-profile limitation when `repo_generic.md` was loaded |
 
-**No free-floating prose.** Anything that does not map to an element above is cut, posted as a finding, or folded. There is no *general observations* paragraph and no *overall this looks good* opener — the verdict line already said that.
+**No free-floating prose.** Anything that does not map to an element above is cut, posted as a finding, or folded. There is no _general observations_ paragraph and no _overall this looks good_ opener — the verdict line already said that.
 
 Target about **fourteen visible lines**, each fold counting as one.
 
@@ -72,11 +72,11 @@ Target about **fourteen visible lines**, each fold counting as one.
 
 **The GitHub review verdict is the only sign-off mechanic in these repos.** Submit it under the invoker's own account.
 
-| Verdict | When |
-|---|---|
-| `REQUEST_CHANGES` | At least one 🔴, and the invoker chose to block |
-| `COMMENT` | Findings worth posting, none blocking, or the invoker is not ready to approve |
-| `APPROVE` | No 🔴, and the invoker explicitly approved |
+| Verdict           | When                                                                          |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `REQUEST_CHANGES` | At least one 🔴, and the invoker chose to block                               |
+| `COMMENT`         | Findings worth posting, none blocking, or the invoker is not ready to approve |
+| `APPROVE`         | No 🔴, and the invoker explicitly approved                                    |
 
 Recommend and explain. Never select `APPROVE` on the invoker's behalf, and never submit a verdict the invoker did not name at Gate 2.
 
@@ -163,10 +163,10 @@ A finding that arrives after the POST waits for the re-review pass and is subjec
 
 When the delta touches nothing you reviewed, Gate 2 still happens. Show the one line, then ask **refresh** or **withhold**:
 
-| Invoker choice | What to POST | What not to POST |
-|---|---|---|
+| Invoker choice                 | What to POST                                                            | What not to POST |
+| ------------------------------ | ----------------------------------------------------------------------- | ---------------- |
 | **Refresh** the prior approval | One review: `event` is `APPROVE`, body is that line, `comments` is `[]` | No issue comment |
-| **Withhold** | One issue comment with that line, no verdict | No review |
+| **Withhold**                   | One issue comment with that line, no verdict                            | No review        |
 
 Never both. An issue comment does not satisfy Rosie's all-commits-reviewed; that is why refresh is a review.
 
@@ -181,11 +181,11 @@ gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>�
 
 Reply and position drafts are walked at Gate 2 **exactly as they would post**. Publication confirmation is not a substitute. A reply the invoker did not keep is not posted.
 
-| Action | How |
-|---|---|
-| Reply on an existing thread | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
-| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree |
-| Close your own thread | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below |
+| Action                              | How                                                                                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
+| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                 |
+| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                        |
 
 Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. Use the thread list from Phase 1; if you must refresh it, rerun the paginated query in Conversation listing. Then:
 

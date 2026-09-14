@@ -20,10 +20,10 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Task detection
 
-| If the user wants to… | Execute |
-|------------------------|---------|
-| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
-| Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
+| If the user wants to…                                                                | Execute                       |
+| ------------------------------------------------------------------------------------ | ----------------------------- |
+| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate**     |
+| Combine tpm-consensus-style framing with **rebuttal rounds**                         | → **Task 1** (set rounds > 1) |
 
 If **topic**, **N**, or **R** is missing, infer defaults (**N=5**, **R=5**). Ask **one** clarifying question only if the **topic** itself is missing.
 
@@ -54,7 +54,7 @@ Human-oriented copy-paste prompts and wiki context:
 
 1. **Never fabricate program facts** not supplied by the user or steering text.
 2. **Preserve real disagreement** in the synthesis; do not collapse contested points into vague consensus.
-3. **Keep transcript canonical** — every agent in round *k* sees the identical history including rounds `< k` and any steering.
+3. **Keep transcript canonical** — every agent in round _k_ sees the identical history including rounds `< k` and any steering.
 4. After the merged answer, give a **short** summary of **agreements vs disagreements**, **highlight moments**, and **offer** to save **`synthesis.md`** (path the user chooses, or project root).
 
 ---

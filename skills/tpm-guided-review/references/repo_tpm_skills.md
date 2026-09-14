@@ -8,14 +8,14 @@ Read this repo's own files at setup. The values below are a snapshot.
 
 ## Where this repo states its rules
 
-| File | Authoritative for |
-|---|---|
-| `CONTRIBUTING.md` | Package layout, authoring order, naming, the quality bar, review expectations. Canonical — cite it in findings |
-| `scripts/validate_skills.py` | What CI mechanically enforces. Read the source when a claim is about the gate |
-| `scripts/validate_skills.config.json` | The description length cap and the duplicate-phrase threshold |
-| `AGENTS.md` / `CLAUDE.md` | Agent-facing conventions |
-| `README.md` | The Skills table every new skill needs a row in |
-| `.github/workflows/ci.yml` | What runs on the PR |
+| File                                  | Authoritative for                                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `CONTRIBUTING.md`                     | Package layout, authoring order, naming, the quality bar, review expectations. Canonical — cite it in findings |
+| `scripts/validate_skills.py`          | What CI mechanically enforces. Read the source when a claim is about the gate                                  |
+| `scripts/validate_skills.config.json` | The description length cap and the duplicate-phrase threshold                                                  |
+| `AGENTS.md` / `CLAUDE.md`             | Agent-facing conventions                                                                                       |
+| `README.md`                           | The Skills table every new skill needs a row in                                                                |
+| `.github/workflows/ci.yml`            | What runs on the PR                                                                                            |
 
 Cite the file, not this profile, when you post the finding. A reviewer who can be checked against the repo's own docs is arguing from a stronger position.
 
@@ -50,7 +50,7 @@ Cite the file, not this profile, when you post the finding. A reviewer who can b
 
 ### Content quality
 
-- Quality standards are binary pass/fail, not aspirational. *Be clearer* is not a standard
+- Quality standards are binary pass/fail, not aspirational. _Be clearer_ is not a standard
 - Failure modes are skill-specific. One that could apply to any skill is filler
 - Content is Workiva TPM practice, not generic program-management material
 - Prompt templates in the process reference have been exercised with realistic input
@@ -73,22 +73,22 @@ python3 scripts/validate_skills.py      # from the repo root
 
 Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces, read from the source:
 
-| Enforced | Severity |
-|---|---|
-| `SKILL.md` starts with YAML frontmatter | error |
-| `name` matches the directory | error |
-| `description` present, non-empty, ≤ 1024 chars | error |
-| `process-reference.md` exists unless `.no-process-reference` | error |
-| `process-reference.md` declares `**Version:**` matching `SKILL.md` | error |
-| `process-reference.md` links its own `SKILL.md` | error |
-| `SKILL.md` links `process-reference.md` | error |
-| Reference filenames `lowercase_snake_case.md` | error |
-| Every `references/...md` string in `SKILL.md` resolves | error |
-| Every relative Markdown link in the package resolves | error |
-| `SKILL.md` contains the string `references/` when that folder has `.md` files | error |
-| README references a newly added `skills/<name>/SKILL.md` | error, CI only — needs `PR_BASE_SHA` / `PR_HEAD_SHA` |
-| `version` matches semver | warning |
-| Duplicate double-quoted phrases of 8+ chars across descriptions | warning |
+| Enforced                                                                      | Severity                                             |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `SKILL.md` starts with YAML frontmatter                                       | error                                                |
+| `name` matches the directory                                                  | error                                                |
+| `description` present, non-empty, ≤ 1024 chars                                | error                                                |
+| `process-reference.md` exists unless `.no-process-reference`                  | error                                                |
+| `process-reference.md` declares `**Version:**` matching `SKILL.md`            | error                                                |
+| `process-reference.md` links its own `SKILL.md`                               | error                                                |
+| `SKILL.md` links `process-reference.md`                                       | error                                                |
+| Reference filenames `lowercase_snake_case.md`                                 | error                                                |
+| Every `references/...md` string in `SKILL.md` resolves                        | error                                                |
+| Every relative Markdown link in the package resolves                          | error                                                |
+| `SKILL.md` contains the string `references/` when that folder has `.md` files | error                                                |
+| README references a newly added `skills/<name>/SKILL.md`                      | error, CI only — needs `PR_BASE_SHA` / `PR_HEAD_SHA` |
+| `version` matches semver                                                      | warning                                              |
+| Duplicate double-quoted phrases of 8+ chars across descriptions               | warning                                              |
 
 **The validator does not check line count.** Run `wc -l` on `SKILL.md` yourself; the 500-line cap is a `CONTRIBUTING.md` rule a human has to enforce.
 
@@ -96,7 +96,7 @@ Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces
 
 ## Bots already on the PR
 
-`.github/workflows/ai-review.yml` and `ai-review-scheduled.yml` run `Workiva/gha-ai-code-review` against `skills/ci-review/SKILL.md`. `pr-review-digest.yml` also posts, and a Cursor Automation (*Skill Verify*) review runs on PRs here as well.
+`.github/workflows/ai-review.yml` and `ai-review-scheduled.yml` run `Workiva/gha-ai-code-review` against `skills/ci-review/SKILL.md`. `pr-review-digest.yml` also posts, and a Cursor Automation (_Skill Verify_) review runs on PRs here as well.
 
 **A PR in this repo usually already has an AI reviewer's comments on it.** Read them at setup and dedup against them — reply, drop, or position against, never a new thread on a point already made. Their quality is uneven; verify before agreeing with one.
 
@@ -110,7 +110,7 @@ Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces
 
 ## Merge requirements — named, not granted
 
-- **Rosie enforces all commits reviewed.** Cite the live `merge-requirements` status check (Rosie / RMConsole). On PRs in this repo that check stays unmet with *All commits reviewed* until every commit has a review — this repo's `CONTRIBUTING.md` states that RMConsole / Rosie reads the title for merge requirements, and the check itself is what enforces the review. A push after approval leaves the new commits unreviewed. Say so in the review body when approving
+- **Rosie enforces all commits reviewed.** Cite the live `merge-requirements` status check (Rosie / RMConsole). On PRs in this repo that check stays unmet with _All commits reviewed_ until every commit has a review — this repo's `CONTRIBUTING.md` states that RMConsole / Rosie reads the title for merge requirements, and the check itself is what enforces the review. A push after approval leaves the new commits unreviewed. Say so in the review body when approving
 - `validate_skills.py` must exit 0 in CI, and the other required checks must pass on the head SHA, not on an earlier one
 
 This is the same requirement as `tpm-utility-apps`; it is not specific to that repo.

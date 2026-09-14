@@ -1,0 +1,16 @@
+{
+  "name": "tpm-skills",
+  "private": true,
+  "description": "Repo tooling — Oxfmt and CI smoke-test dependencies.",
+  "scripts": {
+    "format": "oxfmt --write \"**/*.{md,yml,yaml}\"",
+    "format:check": "oxfmt --check \"**/*.{md,yml,yaml}\""
+  },
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1",
+    "oxfmt": "^0.67.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

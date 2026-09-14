@@ -47,10 +47,10 @@ Then proceed with **Task 1**, **Task 2**, or **Task 3** using the resolved key l
 
 ## Task detection
 
-| If the user wants to… | Execute |
-|---|---|
-| See a **clickable tree** of an Initiative and its Capabilities/Features | → **Task 1: Hierarchy HTML** |
-| **Audit** structure (wrong project, links, types, orphans, cycles) | → **Task 2: Gap audit** |
+| If the user wants to…                                                                    | Execute                       |
+| ---------------------------------------------------------------------------------------- | ----------------------------- |
+| See a **clickable tree** of an Initiative and its Capabilities/Features                  | → **Task 1: Hierarchy HTML**  |
+| **Audit** structure (wrong project, links, types, orphans, cycles)                       | → **Task 2: Gap audit**       |
 | **Create** Capabilities/Features and **link** them under an Initiative (full or partial) | → **Task 3: Build or extend** |
 
 If unclear, ask: **“Do you want an HTML tree, a gap audit report, or to create/link issues (with a dry-run first)?”**
@@ -97,10 +97,9 @@ Full checklist IDs, traversal steps, default `TPMO` config keys, severity rubric
 2. **Document shell:** Use the same chrome as the skill dashboard: top **`header`** with `div.logo` text `WORKIVA`, an `h1` (single key: `Jira program hierarchy — {KEY}`; **multi:** `Jira program hierarchy — {PROJECT} ({count} Initiatives)`), and `div.meta` with generation time (UTC), project, and (when multi) comma-separated or ranged key summary if helpful. Wrap body content in `main.page-main`. Use `footer` for a one-line generator note (`tpm-jira-program-hierarchy`). Use classes from the theme for trees (`.tree`, `.node-key`, `.node-meta`), level accents (`li.tree-node` + `tree-node--initiative` | `tree-node--capability` | `tree-node--feature`), **multi-initiative** toolbar (`.hierarchy-toolbar`, `.hierarchy-multi-root`, `details.tree-branch.tree-branch--initiative`), banners (`.banner`, `.banner.info`), panels (`.content-panel`), and gap tables (`.gap-table`, `.severity-P1` / `P2` / `P3`) when embedding audit snippets.
 3. **Node labels (PMO semantics):** In each node’s `.node-meta` line, show the **PMO level name** explicitly—**Initiative** (L1), **Capability** (L2; even when Jira `issuetype` is Epic), **Feature** (L3; same). Include Jira issue type in the same line, e.g. `Capability · Jira: Epic · DOC · In Progress`, so stakeholders see Capability/Feature naming without losing the real Jira type.
 4. **Fetch and validate** each Initiative: project must match `projects.initiative` and type must match `issue_types.initiative` (single key = one pass; **multi** = one pass **per** key before building that key’s subtree).
-5. **BFS traverse** using only the configured **`is made up of`** direction; build L1→L2→L3 tree. **Markup by scope:**
+5. **BFS traverse** using only the configured **`is made up of`** direction; build L1→L2→L3 tree. **Markup by scope:** For L2/L3, wrap each `<li>` in `class="tree-node tree-node--capability"` (depth 2) or `tree-node--feature` (depth 3+). Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
    - **Single Initiative:** Root node is `<ul class="tree"><li class="tree-node tree-node--initiative">` … (entire tree as today).
    - **Multiple Initiatives:** Do **not** put all initiatives in one flat `<ul>`. Use **Task 1 · Multiple Initiatives (combined HTML)** instead.
-   For L2/L3, wrap each `<li>` in `class="tree-node tree-node--capability"` (depth 2) or `tree-node--feature` (depth 3+). Flag if L1→L3 skips L2 (note in header or `.banner`, do not silently hide).
 6. **Structure gaps panel:** If you embed gap summaries in a **multi** export, use a **per-Initiative** subsection (heading or `<details>`) or separate panels — do not imply one table applies to unrelated keys.
 7. **Write self-contained HTML** to `/tmp/`: **one key** → `/tmp/tpm-jira-hierarchy-{KEY}-{timestamp}.html`; **two or more keys** → `/tmp/tpm-jira-hierarchy-{PROJECT}-ALL-{count}initiatives-{timestamp}.html` per **Task 1 · Multiple Initiatives (combined HTML)** (unless the user asked for separate files).
 8. Run **`open <path>`** on macOS when possible.
@@ -122,13 +121,23 @@ When **two or more** validated Initiative keys share one export:
 
 ```html
 <script>
-(function () {
-  var roots = document.querySelectorAll('.hierarchy-multi-root .tree-branch--initiative');
-  var ex = document.getElementById('hierarchyExpandAll');
-  var cl = document.getElementById('hierarchyCollapseAll');
-  if (ex && roots.length) ex.addEventListener('click', function () { roots.forEach(function (d) { d.open = true; }); });
-  if (cl && roots.length) cl.addEventListener('click', function () { roots.forEach(function (d) { d.open = false; }); });
-})();
+  (function () {
+    var roots = document.querySelectorAll('.hierarchy-multi-root .tree-branch--initiative');
+    var ex = document.getElementById('hierarchyExpandAll');
+    var cl = document.getElementById('hierarchyCollapseAll');
+    if (ex && roots.length)
+      ex.addEventListener('click', function () {
+        roots.forEach(function (d) {
+          d.open = true;
+        });
+      });
+    if (cl && roots.length)
+      cl.addEventListener('click', function () {
+        roots.forEach(function (d) {
+          d.open = false;
+        });
+      });
+  })();
 </script>
 ```
 
