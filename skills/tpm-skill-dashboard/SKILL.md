@@ -6,7 +6,7 @@ description: >-
   "skill dashboard", "show skills", "what skills", "tpm dashboard",
   "list tpm skills".
 version: 2.0.3
-updated: 2026-05-01
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---

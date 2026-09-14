@@ -4,7 +4,7 @@ description: >-
   Check whether installed TPM skills are up to date. Run this once per
   conversation the first time any TPM skill is used.
 version: 1.0.0
-updated: 2026-05-01
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, update, maintenance]
 ---

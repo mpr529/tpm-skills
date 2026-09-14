@@ -26,7 +26,7 @@ Give TPMs a repeatable way to know whether their **locally installed** Workiva T
 ## Inputs and mechanism
 
 1. **Manifest** — `.tpm-skills-manifest.json` in the same directory as installed skills (`~/.claude/skills/` or `~/.cursor/skills/`), written at install time.
-2. **Remote** — Compare `source_commit` in the manifest to `git ls-remote` for the repo default branch (see agent skill for exact command).
+2. **Remote** — Compare `source_commit` in the manifest to `git ls-remote` for the repo default branch. Try HTTPS first (`https://github.com/Workiva/tpm-skills.git HEAD`), then SSH (`git@github.com:Workiva/tpm-skills.git HEAD`) if HTTPS fails.
 
 If the manifest is missing or the check cannot run, the agent skill instructs a silent skip so work is not blocked.
 

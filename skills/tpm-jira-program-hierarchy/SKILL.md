@@ -6,7 +6,7 @@ description: >-
   Initiatives (JQL via MCP). Multi-initiative: one collapsible HTML page. Triggers: jira hierarchy,
   TPMO tree, initiative links.
 version: 1.0.6
-updated: 2026-05-04
+updated: 2026-09-13
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---
@@ -179,4 +179,4 @@ When **two or more** validated Initiative keys share one export:
 - **`tpm-raid-log`** — log structural risks as program issues
 - **`tpm-consensus`** — poll multiple analyses before structural commits; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`monday-board-launch-report`** — MCP discovery pattern reference
-- **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (canonical copy under tpm-skill-dashboard). Keep this skill's copy byte-identical with the canonical file and with `skills/tpm-jira-orphan-epics/references/tpm_html_theme.css`.
+- **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (local copy of `shared/assets/tpm_html_theme.css`; run `scripts/sync-shared-assets.sh` after edits).

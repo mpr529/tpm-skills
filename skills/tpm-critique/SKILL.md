@@ -7,7 +7,6 @@ description: >-
   get feedback on this draft, stress test this document, what would stakeholders
   think of this, peer review, is this ready to send, multi-perspective feedback.
 version: 1.0.1
-updated: 2026-05-01
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---

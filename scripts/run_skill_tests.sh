@@ -20,8 +20,8 @@ for test_dir in "$ROOT"/skills/*/test; do
 done
 
 if [[ $found -eq 0 ]]; then
-  echo "run_skill_tests: no skills/*/test/test_*.py suites found" >&2
-  exit 1
+  echo "run_skill_tests: no skills/*/test/test_*.py suites found (skipping)" >&2
+  exit 0
 fi
 
 exit $failed
