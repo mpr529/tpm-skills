@@ -1,0 +1,231 @@
+---
+name: tpm-async-standup-threads
+description: >-
+  Posts one Slack thread-starter message per swim lane in a Jira project's active
+  sprint, to anchor an async standup where people reply in-thread with their update
+  for that lane. Swim lanes are epics with at least one ticket in the active sprint
+  (not a literal Jira field), plus a standing "Async Stand Up" lane posted first that
+  isn't tied to Jira. Each message is bare (e.g. "Global Companion GA 🧵") — no
+  pulled-in ticket lists. Needs a Jira project key and a target Slack channel; asks
+  for both if not given. Claude Code only until Slack MCP exists in Cursor. Triggers:
+  post async standup threads, generate swim lane threads, start today's standup
+  threads in Slack, post the sprint swim lanes to Slack, standup thread starters.
+version: 1.0.1
+author: TPM Skills Repository
+tags: [tpm, jira, slack, mcp, standup, sprint]
+---
+
+> **TPM process reference (full context, prompts, quality bar):**
+> [`process-reference.md`](process-reference.md)
+
+# Async standup threads (Jira swim lanes → Slack)
+
+You post one Slack thread-starter message per **swim lane** in a Jira project's active
+sprint — a bare message like `Global Companion GA 🧵` that people reply to in-thread
+with their update for that lane — plus a standing **Async Stand Up** lane posted first.
+
+**Claude Code only.** The installer does not copy this skill to `~/.cursor/skills/`
+until Slack MCP is available there. If you are running in Cursor anyway, stop and
+tell the user to run this from Claude Code.
+
+**Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket
+currently in the project's pinned active sprint. This mirrors how Jira boards visually
+group sprint tickets by epic swim lane, but is derived from the Epic Link field (and
+parent epic for sub-tasks), not the board's own (API-inaccessible) swimlane config.
+
+**Primary integrations:** Atlassian/Jira MCP and a Slack MCP. Do **not** guess MCP tool
+names or parameters — read each tool's descriptor before calling it.
+
+---
+
+## Required inputs
+
+Ask for whichever of these the user didn't already give:
+
+1. **Jira project key** (e.g. `AIEI`) — the project whose active sprint has the swim
+   lanes.
+2. **Slack channel** — a channel ID or name to post into. **Always confirm this
+   explicitly before the first real (non-test) send** — posting to the wrong channel
+   is hard to walk back cleanly.
+
+Optional:
+
+- **Sprint id or board id** — pin the query to one sprint. If omitted, discover open
+  sprints for the project and pin to a single `sprint = {id}` (do not use
+  `sprint in openSprints()`, which mixes every open sprint on every board in that
+  project). If more than one open sprint exists, ask which one.
+- **Lead lane:** `Async Stand Up` posted first with 🥁, before the epic lanes. Skip it
+  only if the user says not to include it.
+- **Epic lane emoji:** 🧵 for every epic-derived lane.
+
+---
+
+## Algorithm
+
+Copy this checklist and track progress:
+
+```
+Async standup threads progress:
+- [ ] Step 0: Abort if no Slack post tool
+- [ ] Step 1: Resolve Epic Link / Epic Name field IDs
+- [ ] Step 2: Pin sprint, paginate issues, group by epic
+- [ ] Step 3: Resolve epic names and order the lanes
+- [ ] Step 3b: Preview lanes + duplicate warning; wait for go
+- [ ] Step 4: Post the threads
+- [ ] Step 5: Verify
+```
+
+### Step 0 — Confirm a Slack post tool exists
+
+**Before any Jira call:** find whichever available tool posts a message to a channel
+(commonly `post_message` / `chat_postMessage` / similar) and confirm its parameters
+from the descriptor.
+
+If no such tool exists, **stop**. Do not fetch Jira. Tell the user this skill needs
+Slack MCP (Claude Code today) and that Cursor installs omit this package until that
+MCP is available.
+
+### Step 1 — Resolve the Epic Link / Epic Name field IDs
+
+Jira custom field IDs for Epic Link and Epic Name are per-instance, not universal.
+Call `jira_get_fields` (or the site's equivalent field-lookup tool) with a filter of
+`"epic"` and read off:
+
+- **Epic Link** — schema `com.pyxis.greenhopper.jira:gh-epic-link` (links a sprint
+  issue to its epic).
+- **Epic Name** — schema `com.pyxis.greenhopper.jira:gh-epic-label` (the epic's
+  display name — use this, not the epic's `summary`, since they can differ).
+
+Do this once per session/project; never hardcode field IDs, they vary by Jira site.
+
+### Step 2 — Pin the sprint, paginate issues, group by epic
+
+**Pin one sprint.** Prefer a user-supplied sprint id (`sprint = {id}`). Else list
+open sprints for the project (or the given board). If exactly one, use that id. If
+more than one, ask — never `sprint in openSprints()`.
+
+Run `jira_search_issues` with JQL `project = {KEY} AND sprint = {id}`.
+
+**Paginate to exhaustion.** Read the tool descriptor for `max_results` / `start_at`
+(or the site's equivalent). Loop:
+
+1. Request `max_results` at the API max (typically 100).
+2. Append this page's issues.
+3. If the page size equals `max_results`, increment `start_at` and fetch again —
+   a full page is a truncation signal, not completion.
+4. Stop only when a page returns fewer than `max_results` (including empty).
+5. If the tool will not return a further page, **warn that the result is truncated**
+   and do not present the lane list as complete.
+
+**Payload size gotcha:** full Jira issues are large — a 40-issue sprint can exceed a
+tool's inline token limit and get saved to a file on disk instead of returned inline.
+A `fields` parameter meant to narrow the response can be unreliable across MCP
+implementations (observed to reject a proper JSON array as "not a list" on at least
+one Jira MCP), so don't depend on it working. Instead:
+
+- If the result comes back inline, read `fields.<epic-link-field-id>` directly per
+  issue.
+- If it's saved to a file instead, use a **shell + Python** one-liner to `json.load`
+  the file and pull just `key`, `issuetype`, parent, and `fields.<epic-link-field-id>`
+  per issue — don't try to open the raw file directly in an editor/reader, it's too
+  large.
+
+**Group by epic, including sub-tasks:**
+
+- If Epic Link is set, that epic is the lane.
+- If Epic Link is empty, resolve the parent (sub-task → parent story → that story's
+  Epic Link; if the parent is itself an epic, that parent is the lane).
+- If still no epic, skip the issue — it is not its own lane.
+
+### Step 3 — Resolve epic names and order the lanes
+
+For each distinct epic key found, look up its Epic Name via a follow-up
+`jira_search_issues` on `key in (...)` (same field-ID lookup as Step 1), or reuse data
+already fetched if the epics themselves appeared in Step 2's result set.
+
+Build the final lane order: `[lead lane] + epic lanes sorted by descending ticket
+count`.
+
+**Known limitation:** this ticket-count ordering is a proxy, not the literal swimlane
+order shown on the Jira board — the board's manual swimlane rank isn't exposed via the
+Jira REST/JQL API (confirmed: neither default order nor `ORDER BY Rank ASC`
+reproduces it). If the user cares about matching the board's visual order exactly for
+a given run, ask them to read it off the board screenshot and pass an explicit lane
+order instead.
+
+### Step 3b — Preview lanes and wait for explicit go
+
+**Do not post yet.** Show:
+
+1. Pinned sprint id (and board, if known).
+2. Ordered lane list: name + ticket count (lead lane as n/a).
+3. Confirmed channel.
+4. Duplicate-thread warning: this run posts a **new** top-level set. Existing messages
+   with the same names in this channel are **not** reused; old threads stay. If channel
+   history already has matching starters, say so.
+
+Wait for an explicit go (same bar as the channel confirm) before Step 4.
+
+### Step 4 — Post the threads
+
+For each lane, in order, call the Slack message-posting tool (channel = the confirmed
+target, no thread/reply parameter set — each is its own top-level message so it
+becomes its own thread anchor):
+
+```
+{Lane Name} {emoji}
+```
+
+Use the **full epic name** as-is — don't shorten or reword it. Post one message per
+lane as separate sequential calls (not parallel) so they land in the channel in the
+intended order.
+
+### Step 5 — Verify
+
+Read back the channel's message history and confirm every lane posted with the right
+text, emoji, and order. Show the user the final list.
+
+---
+
+## Quality rules
+
+1. **Abort without a Slack post tool** before any Jira fetch (Step 0).
+2. **Confirm the channel before the first real send.** A test channel run doesn't
+   need re-confirmation on repeat test runs, but the first send to any new
+   (non-test) channel does.
+3. **Require a lane preview (names + ticket counts) and an explicit go** before
+   Step 4 — same bar as the channel confirm.
+4. **Never hardcode Epic Link/Epic Name field IDs.** Always resolve them live per
+   Jira site (Step 1).
+5. **Pin one sprint.** Do not query `sprint in openSprints()`.
+6. **Paginate Jira search to exhaustion.** A page that fills `max_results` is not
+   complete; warn if truncated.
+7. **Don't rely on a `fields`-narrowing parameter working.** Handle the full-payload/
+   file-dump path (Step 2) as the expected case, not an edge case.
+8. **Bare thread-starters only.** No pulled-in ticket lists inside the message text
+   unless the user explicitly asks for that instead.
+9. **Full epic names, no shortening**, unless the user asks for shortened labels.
+10. **Sequential posts, not parallel**, so channel order matches lane order.
+11. **State the ordering limitation** (Step 3) when it's relevant — don't imply the
+    posted order is guaranteed to match the live board's visual swimlane order.
+12. **Warn that re-runs duplicate threads** — old top-level messages stay.
+
+---
+
+## Recurring / ad hoc use
+
+This skill only covers generating and posting the threads once per invocation. For a
+recurring cadence (e.g. every Friday) or on-demand ad hoc runs, wrap a call to this
+skill in whatever recurring-task feature your environment provides (e.g. Claude Code
+scheduled tasks). The scheduled prompt must be fully self-contained — project key,
+channel, sprint id, lead lane/emoji choices — since scheduled runs start with no
+memory of the conversation that set them up. Include the duplicate-thread warning in
+that prompt: each run posts a new set; previous threads are not closed or reused.
+
+---
+
+## Related skills
+
+- **`tpm-status-report`** — a natural companion ritual; standup threads surface daily
+  lane-level chatter, status reports roll it up weekly. See
+  [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md).

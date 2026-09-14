@@ -53,6 +53,8 @@ jobs:
 
           test -f "$HOME/.claude/skills/tpm-status-report/SKILL.md"
           test -f "$HOME/.cursor/skills/tpmo-initiative-report/SKILL.md"
+          test -f "$HOME/.claude/skills/tpm-async-standup-threads/SKILL.md"
+          test ! -e "$HOME/.cursor/skills/tpm-async-standup-threads"
 
       - name: Force install preserves native agents and switches methods
         run: |

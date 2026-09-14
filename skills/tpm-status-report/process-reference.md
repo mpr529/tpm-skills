@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.1
+**Version:** 1.2.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -366,6 +366,7 @@ Status reports (oldest first):
 - `SKILL: Retrospective Facilitation` — trend analysis across status reports (prompt template 6) feeds the retrospective
 - `SKILL: TPM Skill Authoring` — this skill was authored using the meta-skill framework
 - `SKILL: tpm-dev-team` — include PRs from the virtual implementation pipeline in status updates; see `../tpm-dev-team/SKILL.md`
+- `SKILL: Async Standup Threads (Jira Swim Lanes → Slack)` — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see `../tpm-async-standup-threads/process-reference.md` / `../tpm-async-standup-threads/SKILL.md`
 
 ---
 
@@ -377,3 +378,4 @@ Status reports (oldest first):
 | 1.1.0   | 2026-04-22 | —      | Agent skill path in banner; related skill Build a Program Plan now published                  |
 | 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                                        |
 | 1.2.1   | 2026-08-19 | —      | Related skill: tpm-dev-team                                                                   |
+| 1.2.2   | 2026-09-14 | —      | Related skill: tpm-async-standup-threads                                                      |
