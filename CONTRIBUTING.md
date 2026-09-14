@@ -98,11 +98,13 @@ Reviewers should confirm task detection is clear, triggers are specific enough f
 Before opening a PR, from the repository root:
 
 ```bash
-npm ci && npm run format
+npm ci
 python3 scripts/validate_skills.py
 ```
 
-CI runs the same checks. Oxfmt formats markdown and YAML. `validate_skills.py` validates frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and warns on duplicate quoted trigger phrases across skill descriptions.
+After `npm ci`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI still runs `npm run format:check` as the backstop — hooks are optional if you skip `prepare` or use `--no-verify`.
+
+`validate_skills.py` validates frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and warns on duplicate quoted trigger phrases across skill descriptions.
 
 Dependency updates (GitHub Actions and npm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 

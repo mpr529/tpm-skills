@@ -23,11 +23,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
 ## Validation
 
 ```bash
-npm ci && npm run format           # format markdown and YAML (Oxfmt)
+npm ci                               # installs Oxfmt; `prepare` wires Husky pre-commit
 python3 scripts/validate_skills.py   # run before every PR
 ```
 
-Oxfmt formats markdown and YAML. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
+Husky + lint-staged formats staged markdown and YAML via Oxfmt at commit time. CI still runs `npm run format:check`. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
 
 Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`), and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 
