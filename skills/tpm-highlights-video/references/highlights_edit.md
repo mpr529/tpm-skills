@@ -21,13 +21,13 @@ small so that twelve reels made by nine people look like one series.
 
 ### Timing
 
-| Segment | Duration | Content |
-|---|---|---|
-| Title card | 4.0 s | reel title (≤ 3 wrapped lines) + date + section pills |
-| Section card | 2.2 s | X / Y counter + clip `about` (≤ 3 lines) + `Created by <name>` |
-| Clip | native | the whole clip; callout visible 0.3 s → 3.5 s (with X / Y counter) |
-| End slate | 2.0 s | reel title + date |
-| Transition | 0.4 s | `xfade=transition=fadeblack` + `acrossfade` |
+| Segment      | Duration | Content                                                            |
+| ------------ | -------- | ------------------------------------------------------------------ |
+| Title card   | 4.0 s    | reel title (≤ 3 wrapped lines) + date + section pills              |
+| Section card | 2.2 s    | X / Y counter + clip `about` (≤ 3 lines) + `Created by <name>`     |
+| Clip         | native   | the whole clip; callout visible 0.3 s → 3.5 s (with X / Y counter) |
+| End slate    | 2.0 s    | reel title + date                                                  |
+| Transition   | 0.4 s    | `xfade=transition=fadeblack` + `acrossfade`                        |
 
 Total duration = `sum(segment durations) − 0.4 × (segment count − 1)`.
 
@@ -36,7 +36,7 @@ The k-th transition sits at `sum(d[0..k-1]) − k × 0.4`. For segments of 4.0 /
 
 Timing is overridable per project through the `timing` block in `manifest.json`.
 `transition_seconds` must be shorter than the shortest segment it has to fade
-across — the cards *and* the clips. With the default cards that caps it at the 2.0 s
+across — the cards _and_ the clips. With the default cards that caps it at the 2.0 s
 end slate, but a 1.2 s clip caps it at 1.2 s. The check runs once the clips have been
 probed, so `--validate-only` reports it whenever FFmpeg is available.
 
@@ -46,11 +46,11 @@ probed, so `--validate-only` reports it whenever FFmpeg is available.
 
 Sourced from the Workiva design tokens that `tpm-visualize` uses.
 
-| Token | Hex | FFmpeg | Use in the reel |
-|---|---|---|---|
-| Steel | `#333333` | `0x333333` | card backgrounds, pillarbox padding, callout band |
-| Zesty Neue | `#66CC66` | `0x66CC66` | accent rules, attribution text, date subtitle |
-| Paper | `#FFFFFF` | `0xFFFFFF` | headline text |
+| Token      | Hex       | FFmpeg     | Use in the reel                                   |
+| ---------- | --------- | ---------- | ------------------------------------------------- |
+| Steel      | `#333333` | `0x333333` | card backgrounds, pillarbox padding, callout band |
+| Zesty Neue | `#66CC66` | `0x66CC66` | accent rules, attribution text, date subtitle     |
+| Paper      | `#FFFFFF` | `0xFFFFFF` | headline text                                     |
 
 No other colours, no gradients. A clip that is not 16:9 is pillarboxed or
 letterboxed in Steel rather than cropped or stretched.
@@ -88,9 +88,9 @@ The band is anchored by its **bottom** edge at `y=950` and grows upward with the
 line count, so a two-line callout can never push the attribution out of the box:
 
 | About lines | Band height | Overlay `y` | Byline `y` |
-|---|---|---|---|
-| 1 | 160 | 790 | 100 |
-| 2 | 224 | 726 | 164 |
+| ----------- | ----------- | ----------- | ---------- |
+| 1           | 160         | 790         | 100        |
+| 2           | 224         | 726         | 164        |
 
 One line reproduces the approved 160 px band at `y=790` exactly.
 
@@ -110,12 +110,12 @@ model of `0.52 × font_size` pixels per character, which is deliberately generou
 for a proportional sans so the estimate cannot overflow the canvas. Text longer
 than the line budget is truncated with a trailing `…`.
 
-| Where | Font size | Width budget | Max lines |
-|---|---|---|---|
-| Title card | 84 px | 1480 px | 3 |
-| Section card | 56 px | 1480 px | 3 |
-| Lower-third | 48 px | 1180 px | 2 |
-| End slate | 56 px | 1480 px | 2 |
+| Where        | Font size | Width budget | Max lines |
+| ------------ | --------- | ------------ | --------- |
+| Title card   | 84 px     | 1480 px      | 3         |
+| Section card | 56 px     | 1480 px      | 3         |
+| Lower-third  | 48 px     | 1180 px      | 2         |
+| End slate    | 56 px     | 1480 px      | 2         |
 
 Vertical centring is delegated to `drawtext`'s own `text_h` expression, so the
 estimate only ever affects where lines break, never where the block sits.
@@ -157,7 +157,7 @@ and writes `join_NN.mp4` (or `highlights.mp4` on the last step). The last
 encode is CRF 20, `preset medium`, with `-movflags +faststart`.
 
 A single filter graph that chains every `xfade` looks cheaper, but on FFmpeg 9
-it ends the video track at the longest *input file* while audio continues —
+it ends the video track at the longest _input file_ while audio continues —
 black picture, remaining speech. Pairwise joins do not have that ceiling.
 ReplayKit clips also get `tpad=stop_mode=clone` so a shorter video stream
 cannot under-run the audio track.
@@ -186,29 +186,29 @@ The unit tests assert that no generated graph contains a filesystem path.
 
 ## 8. Manifest field reference
 
-| Field | Type | Default | Notes |
-|---|---|---|---|
-| `schema_version` | int | `1` | reserved for future per-clip trimming |
-| `title` | string | — | required, ≤ 120 characters |
-| `date` | string | — | required, `YYYY-MM-DD` |
-| `title_card` | bool | `true` | opening title slide. Always `true`; the field is accepted but `false` is ignored |
-| `section_cards` | bool | `true` | interstitial section slides between clips. `false` skips them |
-| `lower_thirds` | bool | `true` | burned-in callout on each clip. `false` leaves the picture clean |
-| `slug` | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
-| `clips[].file` | string | — | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
-| `clips[].created_by` | string | — | required, ≤ 80 characters |
-| `clips[].about` | string | — | required, ≤ 240 characters |
-| `timing.title_seconds` | float | `4.0` | title card duration |
-| `timing.section_seconds` | float | `2.2` | section card duration |
-| `timing.lower_third_in` | float | `0.3` | callout fade-in start |
-| `timing.lower_third_out` | float | `3.5` | callout fully gone by here |
-| `timing.lower_third_fade` | float | `0.25` | callout fade length |
-| `timing.transition_seconds` | float | `0.4` | crossfade length |
-| `timing.end_slate_seconds` | float | `2.0` | end slate duration |
-| `audio.target_i` | float | `-16.0` | integrated loudness, LUFS |
-| `audio.target_tp` | float | `-1.5` | true peak ceiling, dBTP |
-| `audio.target_lra` | float | `11.0` | loudness range |
-| `audio.fade_seconds` | float | `0.2` | speech fade in and out |
+| Field                       | Type   | Default              | Notes                                                                                                                |
+| --------------------------- | ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `schema_version`            | int    | `1`                  | reserved for future per-clip trimming                                                                                |
+| `title`                     | string | —                    | required, ≤ 120 characters                                                                                           |
+| `date`                      | string | —                    | required, `YYYY-MM-DD`                                                                                               |
+| `title_card`                | bool   | `true`               | opening title slide. Always `true`; the field is accepted but `false` is ignored                                     |
+| `section_cards`             | bool   | `true`               | interstitial section slides between clips. `false` skips them                                                        |
+| `lower_thirds`              | bool   | `true`               | burned-in callout on each clip. `false` leaves the picture clean                                                     |
+| `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
+| `clips[].file`              | string | —                    | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv`                                                                   |
+| `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                                                            |
+| `clips[].about`             | string | —                    | required, ≤ 240 characters                                                                                           |
+| `timing.title_seconds`      | float  | `4.0`                | title card duration                                                                                                  |
+| `timing.section_seconds`    | float  | `2.2`                | section card duration                                                                                                |
+| `timing.lower_third_in`     | float  | `0.3`                | callout fade-in start                                                                                                |
+| `timing.lower_third_out`    | float  | `3.5`                | callout fully gone by here                                                                                           |
+| `timing.lower_third_fade`   | float  | `0.25`               | callout fade length                                                                                                  |
+| `timing.transition_seconds` | float  | `0.4`                | crossfade length                                                                                                     |
+| `timing.end_slate_seconds`  | float  | `2.0`                | end slate duration                                                                                                   |
+| `audio.target_i`            | float  | `-16.0`              | integrated loudness, LUFS                                                                                            |
+| `audio.target_tp`           | float  | `-1.5`               | true peak ceiling, dBTP                                                                                              |
+| `audio.target_lra`          | float  | `11.0`               | loudness range                                                                                                       |
+| `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                                                               |
 
 Omitted `timing` and `audio` keys take the documented defaults in memory. The
 assembler does not rewrite `manifest.json`.
@@ -221,13 +221,13 @@ The reel needs `drawtext`, which needs a build linked against libfreetype. Also
 required, and present in every build below: `drawbox`, `overlay`, `fade`, `afade`,
 `xfade`, `acrossfade`, `loudnorm`, `libx264`, `aac`.
 
-| Platform | Package | `drawtext`? |
-|---|---|---|
-| macOS | `brew install ffmpeg` | **No** — homebrew-core dropped the `freetype` dependency |
-| macOS | `brew install ffmpeg-full` | Yes — keg-only at `/opt/homebrew/opt/ffmpeg-full/bin/` |
-| Debian / Ubuntu | `apt-get install ffmpeg` | Yes |
-| Fedora / RHEL | `dnf install ffmpeg` | Yes |
-| Windows | `winget install --id Gyan.FFmpeg -e` | Yes |
+| Platform        | Package                              | `drawtext`?                                              |
+| --------------- | ------------------------------------ | -------------------------------------------------------- |
+| macOS           | `brew install ffmpeg`                | **No** — homebrew-core dropped the `freetype` dependency |
+| macOS           | `brew install ffmpeg-full`           | Yes — keg-only at `/opt/homebrew/opt/ffmpeg-full/bin/`   |
+| Debian / Ubuntu | `apt-get install ffmpeg`             | Yes                                                      |
+| Fedora / RHEL   | `dnf install ffmpeg`                 | Yes                                                      |
+| Windows         | `winget install --id Gyan.FFmpeg -e` | Yes                                                      |
 
 Binaries are resolved in this order, and the first one that actually reports
 `drawtext` wins: `--ffmpeg` → `TPM_HIGHLIGHTS_FFMPEG` →
@@ -243,19 +243,19 @@ Selecting by capability rather than by `PATH` order is what makes
 
 ## 10. Troubleshooting
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| Exit 2, "cannot render text" | FFmpeg built without libfreetype | `brew install ffmpeg-full` (macOS); the assembler finds the keg automatically |
-| Exit 2, "no usable FFmpeg was found" | nothing on `PATH` or in the keg | install per the table above |
-| Exit 2, "no usable font" | no candidate face on this machine | `--font-bold` / `--font-regular`, or `TPM_HIGHLIGHTS_FONT_BOLD` / `TPM_HIGHLIGHTS_FONT_REGULAR` |
-| Exit 3, `created_by is required` | the interview skipped attribution | ask; do not invent a name |
-| Exit 3, `duration 0.4s is too short` | clip under 1.0 s | drop it or re-record |
-| Exit 3, `already exists` | a finished reel is in the output folder | `--force`, or a different `--output-dir` / `--output-name` |
-| Exit 4 on `seg_NN.mp4` | one segment failed to encode | `build-log.txt` holds the exact command (written on failure); re-run it from `build/` |
-| Callout text truncated with `…` | `about` longer than two wrapped lines | shorten it to eight to twelve words |
-| Audio jumps between clips | pass 1 fell back to single-pass | check the `warning:` line on stdout; usually a very short or near-silent track |
-| Black picture, audio keeps going after the first long clip | chained `xfade` in one graph (FFmpeg 9) | pairwise stitch; rebuild with `--force` |
-| Black bars on a clip | source is not 16:9 | expected; the reel pillarboxes in Steel rather than cropping |
+| Symptom                                                    | Cause                                   | Fix                                                                                             |
+| ---------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Exit 2, "cannot render text"                               | FFmpeg built without libfreetype        | `brew install ffmpeg-full` (macOS); the assembler finds the keg automatically                   |
+| Exit 2, "no usable FFmpeg was found"                       | nothing on `PATH` or in the keg         | install per the table above                                                                     |
+| Exit 2, "no usable font"                                   | no candidate face on this machine       | `--font-bold` / `--font-regular`, or `TPM_HIGHLIGHTS_FONT_BOLD` / `TPM_HIGHLIGHTS_FONT_REGULAR` |
+| Exit 3, `created_by is required`                           | the interview skipped attribution       | ask; do not invent a name                                                                       |
+| Exit 3, `duration 0.4s is too short`                       | clip under 1.0 s                        | drop it or re-record                                                                            |
+| Exit 3, `already exists`                                   | a finished reel is in the output folder | `--force`, or a different `--output-dir` / `--output-name`                                      |
+| Exit 4 on `seg_NN.mp4`                                     | one segment failed to encode            | `build-log.txt` holds the exact command (written on failure); re-run it from `build/`           |
+| Callout text truncated with `…`                            | `about` longer than two wrapped lines   | shorten it to eight to twelve words                                                             |
+| Audio jumps between clips                                  | pass 1 fell back to single-pass         | check the `warning:` line on stdout; usually a very short or near-silent track                  |
+| Black picture, audio keeps going after the first long clip | chained `xfade` in one graph (FFmpeg 9) | pairwise stitch; rebuild with `--force`                                                         |
+| Black bars on a clip                                       | source is not 16:9                      | expected; the reel pillarboxes in Steel rather than cropping                                    |
 
 Reproduce any failing step by hand:
 

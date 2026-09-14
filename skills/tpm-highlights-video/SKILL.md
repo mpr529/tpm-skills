@@ -26,6 +26,7 @@ capability gate, and the build log. Everything goes through
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 Supporting material under `references/`:
+
 > [`references/assemble.py`](references/assemble.py) — the assembler; the only thing that runs FFmpeg
 > [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, brand tokens, layout geometry, manifest field reference, troubleshooting
 
@@ -33,12 +34,12 @@ Supporting material under `references/`:
 
 ## Task Detection
 
-| If the user wants to… | Execute |
-|---|---|
-| Combine several local recordings into one branded reel | → Task 1: Assemble a Reel |
-| Make a demo, sprint review, or release highlights video | → Task 1: Assemble a Reel |
+| If the user wants to…                                              | Execute                           |
+| ------------------------------------------------------------------ | --------------------------------- |
+| Combine several local recordings into one branded reel             | → Task 1: Assemble a Reel         |
+| Make a demo, sprint review, or release highlights video            | → Task 1: Assemble a Reel         |
 | Rebuild after editing `manifest.json`, or re-render a past project | → Task 2: Rebuild From a Manifest |
-| Fix a name, a date, or an `about` line in an existing reel | → Task 2: Rebuild From a Manifest |
+| Fix a name, a date, or an `about` line in an existing reel         | → Task 2: Rebuild From a Manifest |
 
 If they want trimming, captions, a music bed, vertical 9:16, or clips from Google
 Drive or a URL, say those are out of scope for v1 and ask them to download the
