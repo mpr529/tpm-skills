@@ -178,11 +178,11 @@ skills/<skill-name>/
 Run before every PR:
 
 ```bash
-npm ci && npm run format
+npm ci
 python3 scripts/validate_skills.py
 ```
 
-Oxfmt formats markdown and YAML. `validate_skills.py` checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
+After `npm ci`, Husky formats staged markdown and YAML via Oxfmt at commit time. CI runs `npm run format:check` as the backstop; run `npm run format` locally if that step fails on unstaged files. `validate_skills.py` checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-file consistency, and duplicate trigger phrases.
 
 ---
 
