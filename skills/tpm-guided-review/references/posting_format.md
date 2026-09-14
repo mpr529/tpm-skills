@@ -1,0 +1,230 @@
+# Posting format
+
+Read in Phase 1 after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned. Conversation listing, the bind-to-PR invariant, and the posting sequence all live here. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item.
+
+---
+
+## Bind every GitHub call to the PR, not the working copy
+
+Phase 1 parsed `owner`, `repo`, and `n` from the PR URL and set:
+
+```bash
+export GH_REPO=<owner>/<repo>
+export N=<n>
+```
+
+`$REVIEWED` is `.headRefOid` from `gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName`. Never `git rev-parse HEAD`. Conversation-listing and posting REST paths interpolate `${GH_REPO}` and `${N}`; both must be exported. An unset `N` yields `issues//comments`.
+
+Rules for the rest of the run:
+
+- Every `gh pr` call takes `-R "$GH_REPO"` (or `--repo "$GH_REPO"`).
+- Every REST path is `repos/<owner>/<repo>/…` with those values already substituted. **Never** `repos/{owner}/{repo}/` — `gh api` fills those braces from **cwd**, which is the wrong repository whenever the invoker is not sitting in that clone.
+- GraphQL uses `-f owner=<owner> -f repo=<repo>` from the same pair.
+- Re-read the head SHA with `gh pr view "$N" -R "$GH_REPO" --json headRefOid`.
+
+---
+
+## Conversation listing (Phase 1)
+
+Run all three. `gh pr view --comments` does not return inline review threads — do not use it for this. Paginate GraphQL while `pageInfo.hasNextPage` is true; pass `pageInfo.endCursor` as `$after` on the next page. Hand the combined list to every aspect brief.
+
+```bash
+gh api "repos/${GH_REPO}/issues/${N}/comments"
+gh api "repos/${GH_REPO}/pulls/${N}/reviews"
+
+gh api graphql -f query='
+  query($owner:String!,$repo:String!,$n:Int!,$after:String){
+    repository(owner:$owner,name:$repo){
+      pullRequest(number:$n){
+        reviewThreads(first:100, after:$after){
+          pageInfo{ hasNextPage endCursor }
+          nodes{ id isResolved comments(first:20){
+            nodes{ databaseId author{login} path body }
+          }}
+        }}}}' -f owner=<owner> -f repo=<repo> -F n=<n>
+```
+
+Omit `-f after=` on the first page. Loop until `hasNextPage` is false.
+
+---
+
+## Body order
+
+Exhaustive. Every line in the posted body maps to one of these, in this order:
+
+| #   | Element                              | Notes                                                                                                                                    |
+| --- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | One verdict line per aspect that ran | `**Code review:** 2 suggestions, 1 nit. No blockers.` Name any selected aspect that did not complete                                     |
+| 2   | Count line                           | `3 findings posted inline. 34 candidates considered.`                                                                                    |
+| 3   | Thread actions taken                 | One line per reply, position, or thread you closed. Omit the element entirely when there were none                                       |
+| 4   | Non-inline findings fold             | Findings with no valid diff anchor, plus anything demoted by the anchor check                                                            |
+| 5   | _Checked and clear_ fold             | Every cleared result, and every Gate 1 hypothesis with its terminal state                                                                |
+| 6   | Outstanding / not-settled fold       | Anything `not settled`, with what would settle it. Omit when empty                                                                       |
+| 7   | Footer                               | Provenance override if one happened, aspects that did not complete, and the generic-profile limitation when `repo_generic.md` was loaded |
+
+**No free-floating prose.** Anything that does not map to an element above is cut, posted as a finding, or folded. There is no _general observations_ paragraph and no _overall this looks good_ opener — the verdict line already said that.
+
+Target about **fourteen visible lines**, each fold counting as one.
+
+---
+
+## Sign-off wording
+
+**The GitHub review verdict is the only sign-off mechanic in these repos.** Submit it under the invoker's own account.
+
+| Verdict           | When                                                                          |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `REQUEST_CHANGES` | At least one 🔴, and the invoker chose to block                               |
+| `COMMENT`         | Findings worth posting, none blocking, or the invoker is not ready to approve |
+| `APPROVE`         | No 🔴, and the invoker explicitly approved                                    |
+
+Recommend and explain. Never select `APPROVE` on the invoker's behalf, and never submit a verdict the invoker did not name at Gate 2.
+
+Neither target repo has a per-aspect approval marker — there is no separate QA or security plus-one convention in either one. Do not invent one. A marker no process recognizes reads as a sign-off to the author and is not.
+
+QA and security conclusions are **verdict lines in the body**, explicitly advisory. Templates:
+
+> **QA:** no blockers. `npm run ci` passes at `<sha>`. This repo has no separate QA sign-off — this is a statement, not a marker.
+
+> **Security:** no blockers. Reviewed because question 3 fired (Jira text rendered into HTML). Advisory only; this repo has no separate security sign-off.
+
+Repo merge requirements are **named, not granted**:
+
+> Rosie requires all commits reviewed in this repo (`merge-requirements`), so any push after this approval leaves the new commits unreviewed and that check goes unmet again.
+
+> This repo's Jira workflow expects a key in the title; it is missing.
+
+---
+
+## Identifiers
+
+The **orchestrator** assigns identifiers after discovery, before Gate 2, using the invoker's initials plus a zero-padded number: `BK-001`, `BK-002`. Never `F1`, never `#3`. Aspects draft with the placeholder `<ID>` and must not invent initials.
+
+Number in posting order, so the count line and the inline comments agree.
+
+**During the walk and in the payload, cross-references are in-review identifiers**, not GitHub `discussion_r` URLs — those IDs do not exist until after the POST:
+
+```markdown
+Same root cause as BK-002.
+```
+
+After POST, a later re-review may link a posted thread. Do not invent a `discussion_r` URL at walk time. Backticking an identifier is fine **before** a URL exists; after a URL exists, the cross-reference is a markdown link, never backticks.
+
+---
+
+## The posting sequence
+
+Build the whole review as one JSON payload, verify its anchors, then POST once.
+
+**1. Write the payload.**
+
+```json
+{
+  "commit_id": "<$REVIEWED>",
+  "event": "COMMENT",
+  "body": "<the body, in the order above>",
+  "comments": [
+    { "path": "apps/initiative-dashboard/src/display.js", "line": 142, "side": "RIGHT", "body": "🟠 **BK-004 · Suggestion:** ..." }
+  ]
+}
+```
+
+`event` is whichever verdict the invoker named at Gate 2 — `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. The value above is an example, not a default.
+
+**2. Verify every anchor. This is a required step, not advice.**
+
+```bash
+gh pr diff <n> -R "$GH_REPO" --patch > /tmp/pr.patch          # anchor source of truth
+```
+
+For each entry in `comments`, confirm its `path` appears in the patch and its `line` falls inside an added or context hunk for that path on the `RIGHT` side. An inline comment anchored outside the diff **fails the entire POST** with a 422 — one bad anchor loses the whole review, not one comment.
+
+**When an anchor fails: demote, do not drop.** Move that finding into the non-inline findings fold in the body, with its permalink, and note the demotion at Gate 2 if the walk has not closed. Never discard a finding the invoker approved, and never abandon the review over one anchor.
+
+**3. POST once.**
+
+```bash
+gh api "repos/${GH_REPO}/pulls/${N}/reviews" --input /tmp/review.json
+```
+
+**4. Confirm the PR did not move.** `gh pr view <n> -R "$GH_REPO" --json headRefOid`. If it no longer matches `$REVIEWED`, say so in the closing message — the review posted against the SHA that was walked, and the author has pushed since.
+
+**Report outcomes, not checks.** The anchor verification and the did-not-move check are silent when they pass. When one fails, say what it caught and what you did.
+
+---
+
+## One review per pass
+
+Exactly one GitHub review per pass. Never a second review to add a finding that arrived late, and never a bare issue comment carrying findings — an issue comment is not attached to the review and does not carry the verdict, so the author gets the criticism without the context.
+
+A finding that arrives after the POST waits for the re-review pass and is subject to its ratchet.
+
+### Task 3 cheap artifact
+
+When the delta touches nothing you reviewed, Gate 2 still happens. Show the one line, then ask **refresh** or **withhold**:
+
+| Invoker choice                 | What to POST                                                            | What not to POST |
+| ------------------------------ | ----------------------------------------------------------------------- | ---------------- |
+| **Refresh** the prior approval | One review: `event` is `APPROVE`, body is that line, `comments` is `[]` | No issue comment |
+| **Withhold**                   | One issue comment with that line, no verdict                            | No review        |
+
+Never both. An issue comment does not satisfy Rosie's all-commits-reviewed; that is why refresh is a review.
+
+```bash
+# withhold only
+gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings. Approval not refreshed.'
+```
+
+---
+
+## Thread actions
+
+Reply and position drafts are walked at Gate 2 **exactly as they would post**. Publication confirmation is not a substitute. A reply the invoker did not keep is not posted.
+
+| Action                              | How                                                                                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
+| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                 |
+| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                        |
+
+Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. Use the thread list from Phase 1; if you must refresh it, rerun the paginated query in Conversation listing. Then:
+
+```bash
+gh api graphql -f query='
+  mutation($t:ID!){ resolveReviewThread(input:{threadId:$t}){ thread{ isResolved } } }' -F t=<thread_node_id>
+```
+
+**Do not resolve other people's threads.** Resolving a thread asserts that the person who opened it is satisfied, and you do not know that. This includes bot threads — if a bot's point is now moot, reply saying why and leave it open.
+
+Thread actions happen as part of the single posting pass, and each one is named in element 3 of the body.
+
+---
+
+## The closing message
+
+Print to the terminal after the POST:
+
+```
+Found <n> · shown <n> · posted <n>.
+Cost: code review ~<n>k, qa ~<n>k, orchestration ~<n>k. <n> min wall-clock.
+```
+
+Cost is **per aspect**, not just a total. A total says the pass was expensive; the breakdown says which aspect was, which is what the invoker needs to decide whether to select it next time. Include orchestration separately when subagents ran.
+
+When `posted / found` exceeds 0.5, add exactly one line:
+
+```
+Curation may have stopped happening — more than half of what this pass found reached the author.
+```
+
+Then the PR URL and the review URL (or the issue-comment URL on a Task 3 withhold).
+
+---
+
+## Task 2 never reaches this section's posting commands
+
+Pre-flight does not post. It has no payload, no `gh api` write, no verdict, and no thread actions.
+
+Task 2 still runs the Phase 1 listing commands so the author can see what reviewers will walk into. It borrows the **comment shape** from this file — the icon, the label, the impact line, the permalinks, the folds — and prints to the terminal grouped by severity. Everything from the posting sequence onward does not apply to it. If a Task 2 run finds itself building a payload, that is a bug; stop and say so.
+
+Task 3 **does** reach this file. Use the cheap-artifact table above when the delta is empty; otherwise the full review payload.

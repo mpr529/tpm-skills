@@ -8,8 +8,8 @@ description: >-
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback.
   Triggers: /tpm-dev-team, spawn tpm-dev-team.
-version: 1.0.9
-updated: 2026-08-24
+version: 1.0.10
+updated: 2026-09-11
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -298,3 +298,4 @@ License: `references/third_party_notices.md`
 - **`tpm-critique`** — Review tpm-dev-team output through expert personas; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
 - **`tpm-debate`** — Multi-round deliberation on design decisions before spawning the team; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`tpm-status-report`** — Include tpm-dev-team PR status in program updates; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-guided-review`** — Review someone else's PR with human-gated posting; tpm-dev-team generates and self-reviews its own work, so do not use tpm-guided-review from the session that wrote the code; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)

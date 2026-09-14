@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -147,12 +147,14 @@ A panel review meets the bar when:
 - `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX Designer and VP personas
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see `../tpm-dev-team/SKILL.md`
+- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                     |
-| ------- | ---------- | --------------------- | --------------------------- |
-| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team |
-| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version             |
+| Version | Date       | Author                | Changes                          |
+| ------- | ---------- | --------------------- | -------------------------------- |
+| 1.0.2   | 2026-09-11 | TPM Skills Repository | Related skill: tpm-guided-review |
+| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team      |
+| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version                  |

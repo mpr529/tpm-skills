@@ -6,7 +6,7 @@ description: >-
   review this before I send it, gut check this update, critique my status report,
   get feedback on this draft, stress test this document, what would stakeholders
   think of this, peer review, is this ready to send, multi-perspective feedback.
-version: 1.0.1
+version: 1.0.2
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
@@ -199,3 +199,4 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
 - `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX and VP personas
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
+- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)

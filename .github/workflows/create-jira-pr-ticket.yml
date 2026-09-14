@@ -1,4 +1,4 @@
-name: Jira
+name: Jira Ticket
 
 on:
   pull_request:
