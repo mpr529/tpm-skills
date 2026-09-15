@@ -102,17 +102,27 @@ Reviewers should confirm task detection is clear, triggers are specific enough f
 Before opening a PR, run from the repository root:
 
 ```bash
-npm ci
+corepack enable                              # once, if pnpm is not already on PATH
+pnpm install
 bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
 python3 scripts/validate_skills.py --strict-duplicate-triggers
 bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
-After `npm ci`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI still runs `npm run format:check` as the backstop — run `npm run format` if that fails on unstaged files. Hooks are optional if you skip `prepare` or use `--no-verify`.
+After `pnpm install`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`.
 
 CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
 
-Dependency updates (GitHub Actions and npm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
+Dependency updates (GitHub Actions and pnpm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
+
+### Package manager
+
+This repo installs with pnpm. The reason is the `configDependencies` entry in `pnpm-workspace.yaml`, which pins `@workiva/pnpm-plugin-config` — the package that routes installs through Workiva's registry per ADR 21. npm cannot read that key, so `npm ci` here would silently skip the policy and leave behind a `package-lock.json` this repo no longer keeps. A `package-lock.json` in a diff means someone used npm by mistake.
+
+- Installing needs Workiva npm credentials (`~/.wk/config/npm.toml`). CI gets them from `gha-ts/setup-node`.
+- Keep `pnpm-workspace.yaml` to `configDependencies` and nothing else. The plugin owns `allowBuilds`, `minimumReleaseAge`, and the catalogs, and warns when a repo restates them.
+- The plugin pin is bumped by hand ([FEDX-6132](https://jira.atl.workiva.net/browse/FEDX-6132)). See [pnpm on Radar](https://radar.frontend.workiva.dev/tools/pnpm/) and [Workiva/reference_mfe_ts](https://github.com/Workiva/reference_mfe_ts) for the wider setup.
+- There is no `pnpm --filter` here — this is a single package, not a workspace.
 
 ### Skill discovery at scale
 

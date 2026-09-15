@@ -71,7 +71,7 @@ Cite the file, not this profile, when you post the finding. A reviewer who can b
 python3 scripts/validate_skills.py      # from the repo root
 ```
 
-Run by `.github/workflows/ci.yml`. Exit 0 is required. What it actually enforces, read from the source:
+Run by the `ci-extras` job of `.github/workflows/ci.yml` — the only job checked out with the full history and PR SHAs the README-row rule needs. The Node-side checks (`lint`, `depcheck`, `typecheck`, `format`) come from the shared `Workiva/gha-ts` `checks.yaml` workflow, which also installs with pnpm. Exit 0 is required. What it actually enforces, read from the source:
 
 | Enforced                                                                      | Severity                                             |
 | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
