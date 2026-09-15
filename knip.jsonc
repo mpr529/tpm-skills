@@ -6,7 +6,8 @@
   "entry": ["skills/*/scripts/*.js"],
   "project": ["skills/*/scripts/*.js"]
 
-  // No `ignoreDependencies`: knip's husky and lint-staged plugins already read
-  // .husky/pre-commit and .lintstagedrc.json, so `husky`, `lint-staged`, and
-  // `oxfmt` all resolve as used. Listing any of them earns a configuration hint.
+  // No `ignoreDependencies`: `husky` resolves from the `prepare: husky` script,
+  // `lint-staged` from `.husky/pre-commit`, and `oxfmt` from `.lintstagedrc.json`.
+  // `pptxgenjs` is covered by the `entry` glob above. Listing any of them earns
+  // a configuration hint.
 }
