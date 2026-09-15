@@ -23,7 +23,7 @@ elif command -v npm >/dev/null 2>&1; then
 elif node -e "require('pptxgenjs')" 2>/dev/null; then
   :
 else
-  echo "smoke_generate: skip — install pptxgenjs (npm) or set NODE_PATH" >&2
+  echo "smoke_generate: skip — run pnpm install at the repo root, install pptxgenjs with npm, or set NODE_PATH" >&2
   exit 0
 fi
 
