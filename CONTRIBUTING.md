@@ -117,7 +117,7 @@ Dependency updates (GitHub Actions and pnpm) are handled by [Renovate](https://r
 
 ### Package manager
 
-This repo installs with pnpm. The reason is the `configDependencies` entry in `pnpm-workspace.yaml`, which pins `@workiva/pnpm-plugin-config` — the package that routes installs through Workiva's registry per ADR 21. npm cannot read that key, so `npm ci` here would silently skip the policy and leave behind a `package-lock.json` this repo no longer keeps. A `package-lock.json` in a diff means someone used npm by mistake.
+This repo installs with pnpm. The reason is the `configDependencies` entry in `pnpm-workspace.yaml`, which pins `@workiva/pnpm-plugin-config` — the package that routes installs through Workiva's registry per ADR 21. npm cannot read that key, so `npm ci` here would silently skip the policy and leave behind a `package-lock.json` this repo no longer keeps. A `package-lock.json` in a diff means someone used npm by mistake. CI's additional-checks job fails if that file is present.
 
 - Installing needs Workiva npm credentials (`~/.wk/config/npm.toml`). CI gets them from `gha-ts/setup-node`.
 - Keep `pnpm-workspace.yaml` to `configDependencies` and nothing else. The plugin owns `allowBuilds`, `minimumReleaseAge`, and the catalogs, and warns when a repo restates them.

@@ -26,6 +26,7 @@ jobs:
     uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.0.6
     with:
       additional-checks: |
+        test ! -f package-lock.json
         bash scripts/sync-shared-assets.sh --check
         python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
