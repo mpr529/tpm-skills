@@ -16,5 +16,5 @@ jobs:
     uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.1.5
     with:
       allowed-commands: |
-        ^npm ci$
-        ^npm run format$
+        ^pnpm install --frozen-lockfile$
+        ^pnpm run format$

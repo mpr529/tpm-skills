@@ -2,18 +2,29 @@
   "name": "tpm-skills",
   "private": true,
   "description": "Repo tooling — Oxfmt and CI smoke-test dependencies.",
+  "packageManager": "pnpm@11.26.0",
   "scripts": {
     "prepare": "husky",
-    "format": "oxfmt --write \"**/*.{md,yml,yaml}\"",
-    "format:check": "oxfmt --check \"**/*.{md,yml,yaml}\""
+    "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{md,yml,yaml}\"",
+    "lint": "echo 'lint: N/A (no JS/TS lint stack in this repo)'",
+    "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
+    "depcheck": "knip"
   },
   "devDependencies": {
     "husky": "^9.1.7",
+    "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "oxfmt": "^0.67.0",
     "pptxgenjs": "^4.0.1"
   },
-  "engines": {
-    "node": ">=22.22.1"
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.26.0"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0"
+    }
   }
 }
