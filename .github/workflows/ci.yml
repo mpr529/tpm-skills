@@ -22,32 +22,30 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-test:
-    name: '⚡'
+  checks:
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.0.6
+    with:
+      additional-checks: |
+        bash scripts/sync-shared-assets.sh --check
+        python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
+        RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
+        python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
+        bash scripts/run-github-python-tests.sh
+
+  ci-extras:
+    name: '⚙️'
+    needs: checks
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
+          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row rule.
           fetch-depth: 0
 
-      - name: Setup npm credentials
-        uses: Workiva/gha-setup-credentials/javascript@v3.0.5
+      - uses: Workiva/gha-ts/setup-node@v1.0.6
         with:
-          package-manager: npm
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Check formatting (Oxfmt)
-        run: npm run format:check
-
-      - name: Verify shared assets are in sync
-        run: bash scripts/sync-shared-assets.sh --check
+          run-install: true
 
       - name: Validate agent skills (SKILL.md contract)
         env:
@@ -55,25 +53,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: python3 scripts/validate_skills.py --strict-duplicate-triggers
 
-      - name: Test validate_skills.py
-        run: python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
-
-      - name: Test executable skill code
-        env:
-          RUN_SKILL_TESTS_REQUIRE_SUITES: '1'
-        run: bash scripts/run_skill_tests.sh
-
-      - name: Test repo shell scripts
-        run: python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
-
-      - name: GitHub Python script unit tests
-        run: |
-          python3 -m venv /tmp/jira-pr-ticket-test-venv
-          /tmp/jira-pr-ticket-test-venv/bin/pip install --quiet 'requests>=2.32.0'
-          cd .github/scripts
-          /tmp/jira-pr-ticket-test-venv/bin/python -m unittest discover -p 'test_*.py' -v
-
-      # Requires the npm ci step above — pptxgenjs is a root devDependency.
+      # pptxgenjs is a root devDependency; pnpm links direct deps at the node_modules root.
       - name: Smoke test tpmo-initiative-report generator
         run: |
           export NODE_PATH="${GITHUB_WORKSPACE}/node_modules"
