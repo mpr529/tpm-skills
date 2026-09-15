@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+
+  // The repo's only JavaScript. `pptxgenjs` resolves as used from its
+  // `require()`, so knip keeps guarding that dependency.
+  "entry": ["skills/*/scripts/*.js"],
+  "project": ["skills/*/scripts/*.js"]
+
+  // No `ignoreDependencies`: knip's husky and lint-staged plugins already read
+  // .husky/pre-commit and .lintstagedrc.json, so `husky`, `lint-staged`, and
+  // `oxfmt` all resolve as used. Listing any of them earns a configuration hint.
+}
