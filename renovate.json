@@ -7,7 +7,7 @@
       "matchPackageNames": ["oxfmt"],
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {
-        "commands": ["npm ci", "npm run format"],
+        "commands": ["pnpm install --frozen-lockfile", "pnpm run format"],
         "fileFilters": ["**/*.{md,yml,yaml}"],
         "executionMode": "update"
       }

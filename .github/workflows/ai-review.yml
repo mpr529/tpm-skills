@@ -63,3 +63,4 @@ jobs:
         **/__pycache__/**
         **/generated/**
         **/*.generated.*
+        pnpm-lock.yaml
