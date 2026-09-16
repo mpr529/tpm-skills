@@ -329,6 +329,14 @@ class IsActionableTests(unittest.TestCase):
                 }
             )
         )
+        self.assertTrue(
+            _is_actionable(
+                {
+                    "isDraft": False,
+                    "author": {"login": "cursor", "__typename": "Bot"},
+                }
+            )
+        )
 
     def test_excludes_other_bot_authors(self) -> None:
         self.assertFalse(
