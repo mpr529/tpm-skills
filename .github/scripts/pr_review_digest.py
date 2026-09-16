@@ -19,6 +19,8 @@ from typing import Any
 
 import requests
 
+# ``cursor[bot]`` stays in this set so reviewer filtering treats Cursor as automation;
+# author filtering carves it back in via ``_is_digest_excluded_author``.
 BOT_LOGINS = frozenset(
     {
         "dependabot[bot]",
@@ -242,7 +244,7 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
 
 
 def _is_actionable(pr: dict[str, Any]) -> bool:
-    """Whether a PR should appear in the digest at all (not draft, not bot)."""
+    """Whether a PR should appear in the digest (not draft; excludes automation authors except Cursor)."""
     if pr.get("isDraft"):
         return False
     return not _is_digest_excluded_author(pr.get("author"))

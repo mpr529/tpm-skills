@@ -22,7 +22,9 @@ from pr_review_digest import (
     _format_pr_title,
     _has_merge_conflicts,
     _human_approvers,
+    _is_actionable,
     _is_bot_actor,
+    _is_digest_excluded_author,
     _is_merge_ready,
     _strip_jira_prefix,
     _is_approved_not_mergeable,
@@ -291,6 +293,49 @@ class NeedsReviewTests(unittest.TestCase):
                     "isDraft": False,
                     "author": {"login": "human"},
                     "reviewDecision": None,
+                }
+            )
+        )
+
+
+class IsDigestExcludedAuthorTests(unittest.TestCase):
+    def test_includes_cursor_bot_authors(self) -> None:
+        self.assertFalse(
+            _is_digest_excluded_author({"login": "cursor[bot]", "__typename": "Bot"})
+        )
+        self.assertFalse(
+            _is_digest_excluded_author({"login": "cursor", "__typename": "Bot"})
+        )
+
+    def test_excludes_other_bot_authors(self) -> None:
+        self.assertTrue(
+            _is_digest_excluded_author({"login": "dependabot[bot]", "__typename": "Bot"})
+        )
+        self.assertTrue(
+            _is_digest_excluded_author({"login": "custom-bot[bot]"})
+        )
+
+
+class IsActionableTests(unittest.TestCase):
+    def test_excludes_drafts(self) -> None:
+        self.assertFalse(_is_actionable({"isDraft": True, "author": {"login": "human"}}))
+
+    def test_includes_cursor_bot_authors(self) -> None:
+        self.assertTrue(
+            _is_actionable(
+                {
+                    "isDraft": False,
+                    "author": {"login": "cursor[bot]", "__typename": "Bot"},
+                }
+            )
+        )
+
+    def test_excludes_other_bot_authors(self) -> None:
+        self.assertFalse(
+            _is_actionable(
+                {
+                    "isDraft": False,
+                    "author": {"login": "dependabot[bot]", "__typename": "Bot"},
                 }
             )
         )
