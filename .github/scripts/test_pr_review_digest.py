@@ -244,6 +244,26 @@ class NeedsReviewTests(unittest.TestCase):
             )
         )
 
+    def test_includes_cursor_bot_authors(self) -> None:
+        self.assertTrue(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "cursor[bot]", "__typename": "Bot"},
+                    "reviewDecision": "REVIEW_REQUIRED",
+                }
+            )
+        )
+        self.assertTrue(
+            _needs_review(
+                {
+                    "isDraft": False,
+                    "author": {"login": "cursor", "__typename": "Bot"},
+                    "reviewDecision": "REVIEW_REQUIRED",
+                }
+            )
+        )
+
     def test_excludes_changes_requested(self) -> None:
         self.assertFalse(
             _needs_review(
@@ -372,6 +392,11 @@ class IsApprovedNotMergeableTests(unittest.TestCase):
         pr = _pr_364_approved_not_mergeable()
         pr["author"] = {"login": "dependabot", "__typename": "Bot"}
         self.assertFalse(_is_approved_not_mergeable(pr))
+
+    def test_includes_cursor_bot_authored_prs_with_human_approval(self) -> None:
+        pr = _pr_364_approved_not_mergeable()
+        pr["author"] = {"login": "cursor[bot]", "__typename": "Bot"}
+        self.assertTrue(_is_approved_not_mergeable(pr))
 
     def test_excludes_merge_conflicts(self) -> None:
         self.assertFalse(_is_approved_not_mergeable(_pr_conflicting_with_approval()))

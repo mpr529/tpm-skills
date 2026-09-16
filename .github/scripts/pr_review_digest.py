@@ -149,6 +149,22 @@ def _age_label(created_at: str) -> str:
     return f"{hours // 24}d ago"
 
 
+def _is_cursor_bot_author(actor: dict[str, Any] | None) -> bool:
+    """Whether the PR author is Cursor Automation (included in the digest)."""
+    actor = actor or {}
+    login = (actor.get("login") or "").strip().lower()
+    if login == "cursor[bot]":
+        return True
+    return login == "cursor" and actor.get("__typename") == "Bot"
+
+
+def _is_digest_excluded_author(actor: dict[str, Any] | None) -> bool:
+    """Whether a PR author should be omitted from the digest entirely."""
+    if _is_cursor_bot_author(actor):
+        return False
+    return _is_bot_actor(actor)
+
+
 def _is_bot_actor(actor: dict[str, Any] | None) -> bool:
     """Whether a PR author or reviewer is an automation account."""
     actor = actor or {}
@@ -204,7 +220,7 @@ def _human_approvers(pr: dict[str, Any]) -> list[str]:
 def _needs_review(pr: dict[str, Any]) -> bool:
     if pr.get("isDraft"):
         return False
-    if _is_bot_actor(pr.get("author")):
+    if _is_digest_excluded_author(pr.get("author")):
         return False
     decision = pr.get("reviewDecision")
     return decision in (None, "REVIEW_REQUIRED")
@@ -214,7 +230,7 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
     """Approved by at least one human, but Rosie still blocks the merge."""
     if pr.get("isDraft"):
         return False
-    if _is_bot_actor(pr.get("author")):
+    if _is_digest_excluded_author(pr.get("author")):
         return False
     if _has_merge_conflicts(pr):
         return False
@@ -229,7 +245,7 @@ def _is_actionable(pr: dict[str, Any]) -> bool:
     """Whether a PR should appear in the digest at all (not draft, not bot)."""
     if pr.get("isDraft"):
         return False
-    return not _is_bot_actor(pr.get("author"))
+    return not _is_digest_excluded_author(pr.get("author"))
 
 
 def _partition_prs(
