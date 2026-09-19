@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.1.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.2.0
     with:
       additional-checks: |
         test ! -f package-lock.json
@@ -44,7 +44,7 @@ jobs:
           # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row rule.
           fetch-depth: 0
 
-      - uses: Workiva/gha-ts/setup-node@v1.1.0
+      - uses: Workiva/gha-ts/setup-node@v1.2.0
         with:
           run-install: true
 
