@@ -1,6 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
+  "extends": [
+    "github>Workiva/gha-renovate",
+    ":disableDependencyDashboard",
+    "custom-managers:devEnginesPackageManager"
+  ],
   "packageRules": [
     {
       "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change)",
