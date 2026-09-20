@@ -18,3 +18,4 @@ jobs:
       allowed-commands: |
         ^pnpm install --frozen-lockfile$
         ^pnpm run format$
+        ^pnpm run vendor:tpm-visualize-mermaid$

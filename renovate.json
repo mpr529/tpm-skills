@@ -11,6 +11,20 @@
         "fileFilters": ["**/*.{md,yml,yaml}"],
         "executionMode": "update"
       }
+    },
+    {
+      "description": "Regenerate tpm-visualize committed Mermaid vendor after mermaid bumps",
+      "matchPackageNames": ["mermaid"],
+      "matchFileNames": ["package.json"],
+      "postUpgradeTasks": {
+        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor:tpm-visualize-mermaid"],
+        "fileFilters": [
+          "skills/tpm-visualize/vendor-manifest.json",
+          "skills/tpm-visualize/references/vendor/**",
+          "skills/tpm-visualize/references/third_party_notices.md"
+        ],
+        "executionMode": "update"
+      }
     }
   ]
 }

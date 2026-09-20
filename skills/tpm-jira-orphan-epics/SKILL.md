@@ -156,7 +156,7 @@ Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}
 
    Above the table, include an **"Export CSV"** button (`.copy-btn` class is fine for styling) wired to an inline `<script>` at the end of `<body>`. The script must:
    - Read rows directly from the rendered table (so the export always matches what the user sees).
-   - Emit CSV with **headers matching the visible column names** plus a **`Jira URL`** column appended (the full `https://.../browse/{KEY}` link, since the rendered cell shows only the key).
+   - Emit CSV with **headers matching the visible column names** plus a **`Jira URL`** column appended (the full `{JIRA_BASE}/browse/{KEY}` URL, since the rendered cell shows only the key).
    - RFC 4180 quoting: wrap any field containing `,`, `"`, newline, or `\r` in double quotes; escape inner `"` as `""`. Replace literal `—` em-dashes with empty strings in the CSV.
    - Prepend a UTF-8 BOM (`\uFEFF`) so Excel opens it cleanly.
    - Trigger a client-side download named `tpm-jira-orphan-epics-{PROJECT}-{timestamp}.csv` via `Blob` + a temporary `<a download>` link; **no external CDN, no server call**.

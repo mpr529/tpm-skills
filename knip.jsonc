@@ -4,10 +4,12 @@
   // The repo's only JavaScript. `pptxgenjs` resolves as used from its
   // `require()`, so knip keeps guarding that dependency.
   "entry": ["skills/*/scripts/*.js"],
-  "project": ["skills/*/scripts/*.js"]
+  "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
-  // No `ignoreDependencies`: `husky` resolves from the `prepare: husky` script,
-  // `lint-staged` from `.husky/pre-commit`, and `oxfmt` from `.lintstagedrc.json`.
-  // `pptxgenjs` is covered by the `entry` glob above. Listing any of them earns
-  // a configuration hint.
+  // CI runs this via node --test; not imported from repo entry points.
+  "ignoreFiles": ["scripts/renovate-config.test.mjs"]
+
+  // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
+  // lint-staged config. `pptxgenjs` is covered by the skills entry glob above.
+  // `mermaid` is required from scripts/vendor-tpm-visualize-mermaid.mjs.
 }
