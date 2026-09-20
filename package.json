@@ -2,7 +2,7 @@
   "name": "tpm-skills",
   "private": true,
   "description": "Repo tooling — Oxfmt and CI smoke-test dependencies.",
-  "packageManager": "pnpm@12.4.1",
+  "packageManager": "pnpm@12.4.2",
   "scripts": {
     "prepare": "husky",
     "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{md,yml,yaml}\"",
@@ -20,7 +20,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.4.1"
+      "version": "12.4.2"
     },
     "runtime": {
       "name": "node",
