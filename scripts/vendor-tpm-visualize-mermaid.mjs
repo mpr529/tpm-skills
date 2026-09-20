@@ -7,6 +7,7 @@
  * diagram types tpm-visualize generates (flowchart, sequence, mindmap, etc.).
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,4 +62,13 @@ Regenerate this bundle after \`mermaid\` bumps: \`pnpm run vendor:tpm-visualize-
 `;
 
 writeFileSync(noticesPath, notice, 'utf8');
+
+const format = spawnSync('pnpm', ['exec', 'oxfmt', noticesPath], {
+  cwd: repoRoot,
+  stdio: 'inherit',
+});
+if (format.status !== 0) {
+  process.exit(format.status ?? 1);
+}
+
 console.log(`Vendored mermaid@${version} to ${vendorFile}`);

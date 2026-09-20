@@ -44,13 +44,17 @@ Human-oriented process reference with copy-pasteable prompt templates:
 
 > `process-reference.md`
 
+Bundled third-party browser dependency (MIT; see `references/third_party_notices.md`):
+
+> `references/third_party_notices.md`
+
 Load the reference file when generating HTML — it contains the full template and diagram patterns.
 
 ---
 
 ## Key Definitions
 
-- **Visualization** — a self-contained HTML page with plain-language explanations, collapsible sections, and Mermaid.js diagrams
+- **Visualization** — a self-contained HTML bundle (page + vendored Mermaid script) with plain-language explanations, collapsible sections, and Mermaid.js diagrams
 - **Mode** — IDEA (freeform text), REPO (GitHub URLs), or MIXED (both combined). Detected automatically from input.
 - **Audience level** — who the page is written for. Default: non-technical stakeholders. User can specify (e.g., "executives", "new engineers").
 - **Collapsible section** — an HTML `<details>` / `<summary>` element the reader expands or collapses to control detail level
@@ -83,7 +87,7 @@ Before executing any task, parse the user's input:
 6. The overview is useful standalone — a reader who stops there gets the core message
 7. Output is a self-contained HTML bundle — no external network deps; load Mermaid from the skill's vendored `references/vendor/mermaid/mermaid.min.js` copy placed beside the HTML file
 8. File is written to `/tmp/` only — nothing in the working directory
-9. Browser opens automatically after file is written (macOS only — `open` command; skip silently on Linux/Windows and tell the user the file path instead)
+9. Browser opens automatically after delivery when possible — `open` on macOS, `xdg-open` on Linux, `start` on Windows; if the command fails or the platform is unknown, skip and report the file path
 10. Workiva branding is applied — colors from the brand palette in references/
 
 ---

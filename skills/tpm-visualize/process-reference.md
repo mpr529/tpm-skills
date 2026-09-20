@@ -13,7 +13,7 @@
 
 ## Purpose
 
-Technical program managers routinely need to explain complex systems, architectures, and codebases to stakeholders who don't read code. This skill transforms complex ideas, GitHub repositories, or both into interactive, self-contained HTML pages designed for non-technical audiences. The output is a single HTML file with collapsible sections, embedded diagrams, plain-language explanations, and an auto-generated glossary — branded with Workiva colors and ready to share. It opens automatically in the browser.
+Technical program managers routinely need to explain complex systems, architectures, and codebases to stakeholders who don't read code. This skill transforms complex ideas, GitHub repositories, or both into interactive HTML bundles designed for non-technical audiences. The output is an HTML file plus the skill's vendored Mermaid script copied beside it under `/tmp/` — collapsible sections, embedded diagrams, plain-language explanations, and an auto-generated glossary, branded with Workiva colors and ready to share. It opens automatically in the browser when the platform supports it.
 
 ---
 
@@ -83,12 +83,13 @@ You are a technical program manager creating a visual explainer for a non-techni
 audience. Transform the concept below into an interactive HTML page.
 
 Requirements:
-- Single self-contained HTML file with Workiva branding
+- HTML bundle in /tmp/: write `tpm-visualize-*.html` and copy `references/vendor/mermaid/` beside it as `./vendor/mermaid/` (no CDN)
+- Workiva branding
 - Collapsible sections for each major concept
 - Mermaid.js diagrams where they help explain (architecture, flows, hierarchies)
 - Plain-language explanations — avoid jargon or define it in a glossary
 - "Why this matters" callout boxes for key concepts
-- Save to /tmp/ and open in browser automatically
+- Save to /tmp/ and open in browser when the platform supports it
 
 Target audience: [audience — e.g., "executives", "PMs and designers", or "non-technical stakeholders"]
 Page title: [optional title]
@@ -109,13 +110,14 @@ audience. Analyze the GitHub repository below and produce an interactive HTML pa
 that explains its purpose, architecture, structure, and dependencies in plain language.
 
 Requirements:
-- Single self-contained HTML file with Workiva branding
+- HTML bundle in /tmp/: write `tpm-visualize-*.html` and copy `references/vendor/mermaid/` beside it as `./vendor/mermaid/` (no CDN)
+- Workiva branding
 - Sections: What This Project Does, How It's Built, Project Structure, What It
   Depends On, How Components Connect, Key Takeaways
 - Mermaid.js diagrams for architecture and dependency graphs
 - Collapsible sections so the reader can control detail level
 - Auto-generated glossary of technical terms
-- Save to /tmp/ and open in browser automatically
+- Save to /tmp/ and open in browser when the platform supports it
 
 Target audience: [audience — e.g., "executives", "PMs and designers", or "non-technical stakeholders"]
 
@@ -134,13 +136,14 @@ audience. Analyze the GitHub repositories below and produce an interactive HTML 
 that explains each repo and how they relate to each other.
 
 Requirements:
-- Single self-contained HTML file with Workiva branding
+- HTML bundle in /tmp/: write `tpm-visualize-*.html` and copy `references/vendor/mermaid/` beside it as `./vendor/mermaid/` (no CDN)
+- Workiva branding
 - If repos are related (shared dependencies, cross-references): unified narrative
   with a "How These Projects Connect" section
 - If repos are independent: separate collapsible sections per repo
 - Mermaid.js diagrams for architecture and cross-repo relationships
 - Auto-generated glossary
-- Save to /tmp/ and open in browser automatically
+- Save to /tmp/ and open in browser when the platform supports it
 
 Target audience: [audience]
 
@@ -165,7 +168,8 @@ Transform the input below into an interactive HTML page calibrated for that audi
   alignment" for execs, "user experience implications" for designers]
 - Collapsible sections so readers can optionally drill deeper
 - Mermaid.js diagrams where they help
-- Save to /tmp/ and open in browser automatically
+- HTML bundle in /tmp/ with vendored Mermaid copied beside the HTML file
+- Save to /tmp/ and open in browser when the platform supports it
 
 Input to visualize:
 [PASTE CONCEPT, REPO URL(S), OR BOTH]
@@ -186,7 +190,7 @@ Transform the artifact below into an interactive HTML page:
 - Use diagrams for timelines, dependencies, or status dashboards where appropriate
 - Collapsible sections for detail
 - Plain language — translate any TPM-specific terminology
-- Workiva branding, save to /tmp/, open in browser
+- Workiva branding; HTML bundle in /tmp/ with vendored Mermaid copied beside the HTML file; open in browser when supported
 
 Artifact type: [status report / program plan / RAID log / other]
 Target audience: [audience]
@@ -203,7 +207,7 @@ For the full failure modes table with detailed corrective actions, see `referenc
 
 Quick fixes for the most common issues:
 
-- **Diagrams show error boxes** — re-run the skill; if it persists, simplify the concept description to reduce diagram complexity
+- **Diagrams show error boxes** — confirm `./vendor/mermaid/mermaid.min.js` was copied beside the HTML file in `/tmp/`; re-run if needed
 - **Page feels too technical** — re-invoke with an explicit audience, e.g., "for executives" or "for non-technical stakeholders"
 - **Missing context for a repo** — provide a one-sentence description alongside the URL so the skill has context beyond what the README provides
 - **Page is too long** — ask the skill to focus on fewer aspects, or specify "keep it to 3-4 sections"

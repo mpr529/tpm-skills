@@ -699,8 +699,9 @@ Monorepo markers: `packages/`, `apps/`, `services/`, `modules/`, `libs/`, `pnpm-
 
 1. Generate filename: `tpm-visualize-{YYYY-MM-DD-HHmmss}.html`
 2. Write complete HTML to `/tmp/{filename}`
-3. Execute: `open /tmp/{filename}` (macOS only). On Linux use `xdg-open`; on Windows use `start`. If the command fails or the platform is unknown, skip and proceed to step 4.
-4. Report to user: `"Visualization written to: /tmp/{filename}"` — if auto-open succeeded, add `"— opened in browser"`
+3. Copy this skill's `references/vendor/mermaid/` directory to `/tmp/vendor/mermaid/` so `./vendor/mermaid/mermaid.min.js` resolves from the HTML file
+4. Execute: `open /tmp/{filename}` on macOS, `xdg-open` on Linux, or `start` on Windows. If the command fails or the platform is unknown, skip and proceed to step 5.
+5. Report to user: `"Visualization written to: /tmp/{filename}"` — if auto-open succeeded, add `"— opened in browser"`
 
 ---
 
