@@ -10,7 +10,7 @@
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
-    "check:vendor": "node scripts/vendor-tpm-visualize-mermaid.mjs && node scripts/check-vendor-manifest.mjs tpm-visualize && git diff --exit-code skills/tpm-visualize/vendor-manifest.json skills/tpm-visualize/references/vendor skills/tpm-visualize/references/third_party_notices.md"
+    "check:vendor": "node scripts/run-check-vendor.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7",

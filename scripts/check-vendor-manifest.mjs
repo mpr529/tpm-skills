@@ -4,22 +4,40 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
+import {
+  VENDOR_MANIFEST_SKILLS,
+  getVendorSkill,
+  listVendorSkillIds,
+} from './vendor-manifest-skills.mjs';
 
 const repoRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const skill = process.argv[2];
 
-if (skill !== 'tpm-visualize') {
-  console.error('Usage: node scripts/check-vendor-manifest.mjs tpm-visualize');
+function usage() {
+  console.error(`Usage: node scripts/check-vendor-manifest.mjs [<skill>|--all]`);
+  console.error(`Registered skills: ${listVendorSkillIds().join(', ')}`);
   process.exit(1);
 }
 
-const skillRoot = join(repoRoot, 'skills', skill);
-const { readVendorManifest, assertVendorManifestMatches } = createVendorManifestApi({
-  manifestNote: '',
-  rebuildCommand: 'pnpm run vendor:tpm-visualize-mermaid',
-});
+const arg = process.argv[2];
+/** @type {typeof VENDOR_MANIFEST_SKILLS} */
+let skills;
+if (!arg || arg === '--all') {
+  skills = VENDOR_MANIFEST_SKILLS;
+} else {
+  const entry = getVendorSkill(arg);
+  if (!entry) {
+    usage();
+  }
+  skills = [entry];
+}
 
-const manifest = readVendorManifest(skillRoot);
-const files = (manifest.bundles || []).map((entry) => entry.file);
-assertVendorManifestMatches(skillRoot, files);
-console.log(`OK: ${skill} vendor-manifest.json matches ${files.length} file(s)`);
+for (const { skill, rebuildCommand, vendorRoot } of skills) {
+  const skillRoot = join(repoRoot, 'skills', skill);
+  const api = createVendorManifestApi({
+    manifestNote: '',
+    rebuildCommand,
+  });
+  api.assertVendorManifestMatches(skillRoot, { vendorRoot });
+  const bundleCount = (api.readVendorManifest(skillRoot).bundles || []).length;
+  console.log(`OK: ${skill} vendor-manifest.json matches ${bundleCount} file(s)`);
+}

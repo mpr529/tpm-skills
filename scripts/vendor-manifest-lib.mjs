@@ -2,11 +2,24 @@
  * Vendor-manifest helpers for skills that commit vendored npm artifacts.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
-function hashFileContents(text) {
-  return createHash('sha256').update(text).digest('hex');
+function hashFileContents(data) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+function listFilesRecursive(dir) {
+  const files = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      files.push(...listFilesRecursive(path));
+      continue;
+    }
+    files.push(path);
+  }
+  return files;
 }
 
 export function createVendorManifestApi(config) {
@@ -22,6 +35,18 @@ export function createVendorManifestApi(config) {
       join(rootDir, 'vendor-manifest.json'),
       JSON.stringify(manifest, null, 2) + '\n',
       'utf8'
+    );
+  }
+
+  /** @param {string} rootDir @param {Array<{ file: string, packages: string[], content: string }>} built */
+  function replaceVendorManifest(rootDir, built) {
+    writeVendorManifest(
+      rootDir,
+      built.map(({ file, packages, content }) => ({
+        file,
+        packages,
+        sha256: hashFileContents(content),
+      }))
     );
   }
 
@@ -71,26 +96,61 @@ export function createVendorManifestApi(config) {
     }
   }
 
-  /** @param {string} rootDir @param {string[]} files */
-  function assertVendorManifestMatches(rootDir, files) {
+  /**
+   * @param {string} rootDir
+   * @param {{ vendorRoot?: string }} [options]
+   */
+  function assertVendorManifestMatches(rootDir, options = {}) {
+    const vendorRootRel = options.vendorRoot ?? 'references/vendor';
     const manifest = readVendorManifest(rootDir);
-    const expected = new Map((manifest.bundles || []).map((entry) => [entry.file, entry.sha256]));
-    for (const file of files) {
-      const content = readFileSync(join(rootDir, file), 'utf8');
-      const sha256 = hashFileContents(content);
-      if (!expected.has(file)) {
-        throw new Error(`${file} is missing from vendor-manifest.json — ${rebuildHint}`);
+    const bundles = manifest.bundles || [];
+
+    if (bundles.length === 0) {
+      throw new Error(`vendor-manifest.json has no bundles — ${rebuildHint}`);
+    }
+
+    const listedAbsPaths = new Set();
+    for (const entry of bundles) {
+      const filePath = join(rootDir, entry.file);
+      listedAbsPaths.add(resolve(filePath));
+
+      let content;
+      try {
+        content = readFileSync(filePath);
+      } catch (err) {
+        if (err.code === 'ENOENT') {
+          throw new Error(
+            `${entry.file} is listed in vendor-manifest.json but missing on disk — ${rebuildHint}`,
+            { cause: err }
+          );
+        }
+        throw err;
       }
-      if (expected.get(file) !== sha256) {
+
+      const sha256 = hashFileContents(content);
+      if (sha256 !== entry.sha256) {
         throw new Error(
-          `${file} sha256 mismatch — rebuild and commit vendor-manifest.json (expected ${expected.get(file)}, got ${sha256})`
+          `${entry.file} sha256 mismatch — rebuild and commit vendor-manifest.json (expected ${entry.sha256}, got ${sha256})`
         );
+      }
+    }
+
+    const vendorAbs = join(rootDir, vendorRootRel);
+    if (!existsSync(vendorAbs)) {
+      return;
+    }
+
+    for (const absPath of listFilesRecursive(vendorAbs)) {
+      if (!listedAbsPaths.has(resolve(absPath))) {
+        const rel = relative(rootDir, absPath);
+        throw new Error(`${rel} is not listed in vendor-manifest.json — ${rebuildHint}`);
       }
     }
   }
 
   return {
     writeVendorManifest,
+    replaceVendorManifest,
     updateVendorManifest,
     readVendorManifest,
     assertVendorManifestMatches,

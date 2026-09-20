@@ -1,6 +1,6 @@
 # Third-party notices
 
-`tpm-visualize` ships a vendored browser bundle of [Mermaid](https://github.com/mermaid-js/mermaid) for offline HTML rendering.
+`tpm-visualize` ships a vendored browser bundle of Mermaid (npm package `mermaid`) for offline HTML rendering.
 
 | Bundled file                               | Upstream package | Version |
 | ------------------------------------------ | ---------------- | ------- |
