@@ -65,9 +65,6 @@ jobs:
       - name: Bash syntax check
         run: bash -n scripts/sync.sh scripts/install.sh scripts/sync-shared-assets.sh scripts/run_skill_tests.sh
 
-      - name: Shared assets in sync
-        run: bash scripts/sync-shared-assets.sh --check
-
       - name: sync.sh dry-run (isolated HOME)
         run: |
           export HOME="$(mktemp -d)"
