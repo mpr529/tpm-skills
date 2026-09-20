@@ -10,6 +10,15 @@
       "matchStrings": [
         "devEngines.packageManager ? [{ \"depName\": devEngines.packageManager.name, \"currentValue\": devEngines.packageManager.version, \"datasource\": \"npm\", \"versioning\": \"npm\" }] : []"
       ]
+    },
+    {
+      "customType": "jsonata",
+      "description": "Bump devEngines.runtime.version with Node",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/package.json/"],
+      "matchStrings": [
+        "devEngines.runtime ? [{ \"depName\": devEngines.runtime.name, \"currentValue\": devEngines.runtime.version, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
+      ]
     }
   ],
   "packageRules": [
@@ -17,6 +26,11 @@
       "description": "One PR for Corepack packageManager + devEngines pnpm",
       "matchPackageNames": ["pnpm"],
       "groupName": "pnpm"
+    },
+    {
+      "description": "One PR for devEngines.runtime bumps",
+      "matchPackageNames": ["node"],
+      "groupName": "node"
     },
     {
       "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change)",
