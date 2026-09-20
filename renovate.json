@@ -6,7 +6,7 @@
       "customType": "jsonata",
       "description": "Bump devEngines.packageManager.version with pnpm",
       "fileFormat": "json",
-      "managerFilePatterns": ["(^|/)package\\.json$"],
+      "managerFilePatterns": ["/package.json/"],
       "matchStrings": [
         "devEngines.packageManager ? [{ \"depName\": devEngines.packageManager.name, \"currentValue\": devEngines.packageManager.version, \"datasource\": \"npm\", \"versioning\": \"npm\" }] : []"
       ]
