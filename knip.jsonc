@@ -3,7 +3,7 @@
 
   // The repo's only JavaScript. `pptxgenjs` resolves as used from its
   // `require()`, so knip keeps guarding that dependency.
-  "entry": ["skills/*/scripts/*.js"],
+  "entry": ["skills/*/scripts/*.js", "scripts/check-vendor-manifest.mjs"],
   "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
   // CI runs this via node --test; not imported from repo entry points.

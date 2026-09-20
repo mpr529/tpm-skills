@@ -19,13 +19,3 @@ export const VENDOR_MANIFEST_SKILLS = [
     ],
   },
 ];
-
-/** @returns {string[]} */
-export function listVendorSkillIds() {
-  return VENDOR_MANIFEST_SKILLS.map((entry) => entry.skill);
-}
-
-/** @param {string} skill @returns {VendorSkillEntry | undefined} */
-export function getVendorSkill(skill) {
-  return VENDOR_MANIFEST_SKILLS.find((entry) => entry.skill === skill);
-}

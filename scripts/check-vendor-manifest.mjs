@@ -4,17 +4,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
-import {
-  VENDOR_MANIFEST_SKILLS,
-  getVendorSkill,
-  listVendorSkillIds,
-} from './vendor-manifest-skills.mjs';
+import { VENDOR_MANIFEST_SKILLS } from './vendor-manifest-skills.mjs';
 
 const repoRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 
 function usage() {
   console.error(`Usage: node scripts/check-vendor-manifest.mjs [<skill>|--all]`);
-  console.error(`Registered skills: ${listVendorSkillIds().join(', ')}`);
+  console.error(
+    `Registered skills: ${VENDOR_MANIFEST_SKILLS.map((entry) => entry.skill).join(', ')}`
+  );
   process.exit(1);
 }
 
@@ -24,7 +22,7 @@ let skills;
 if (!arg || arg === '--all') {
   skills = VENDOR_MANIFEST_SKILLS;
 } else {
-  const entry = getVendorSkill(arg);
+  const entry = VENDOR_MANIFEST_SKILLS.find((skillEntry) => skillEntry.skill === arg);
   if (!entry) {
     usage();
   }
