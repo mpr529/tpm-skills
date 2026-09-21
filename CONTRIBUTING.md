@@ -91,7 +91,7 @@ Before authoring, validate that the skill meets the following criteria:
 1. Open an issue or discuss with PMO owners for net-new skills or large rewrites.
 2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
 3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
-4. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
+4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 When a pull request is opened without a Jira key in the title, the **`jira-ticket`** job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
@@ -104,12 +104,14 @@ Before opening a PR, run from the repository root:
 ```bash
 corepack enable                              # once, if pnpm is not already on PATH
 pnpm install
+pnpm run format
+pnpm run lint
+pnpm test                                    # Python unittests and skill suites
 bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
 python3 scripts/validate_skills.py --strict-duplicate-triggers
-bash scripts/run_skill_tests.sh              # when skills/*/test/ changed
 ```
 
-After `pnpm install`, Husky runs Oxfmt on staged `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`.
+After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
 CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
 
