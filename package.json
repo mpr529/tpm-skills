@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
-    "test": "python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v && RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh && python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v && bash scripts/run-github-python-tests.sh"
+    "test": "pnpm run test:validate && pnpm run test:skills && pnpm run test:repo && pnpm run test:github",
+    "test:validate": "python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v",
+    "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
+    "test:repo": "python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v",
+    "test:github": "bash scripts/run-github-python-tests.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
