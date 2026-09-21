@@ -144,10 +144,15 @@ test('replaceVendorManifest drops stale bundle entries from prior manifests', ()
     { file: firstFile, packages: ['example@1.0.0'], content: 'a\n' },
     { file: secondFile, packages: ['example@1.0.0'], content: 'b\n' },
   ]);
-  api.replaceVendorManifest(root, [{ file: firstFile, packages: ['example@1.0.0'], content: 'a\n' }]);
+  api.replaceVendorManifest(root, [
+    { file: firstFile, packages: ['example@1.0.0'], content: 'a\n' },
+  ]);
 
   const manifest = JSON.parse(readFileSync(join(root, 'vendor-manifest.json'), 'utf8'));
-  assert.deepEqual(manifest.bundles.map((entry) => entry.file), [firstFile]);
+  assert.deepEqual(
+    manifest.bundles.map((entry) => entry.file),
+    [firstFile]
+  );
 
   rmSync(root, { recursive: true, force: true });
 });
