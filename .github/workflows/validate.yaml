@@ -1,0 +1,22 @@
+name: Validate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-skills:
+    name: validate / skills
+    runs-on: small-al2023
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Workiva/gha-ts/setup-node@v1.2.1
+        with:
+          run-install: true
+
+      - name: Validate skills and marketplace manifest
+        run: pnpm validate:skills

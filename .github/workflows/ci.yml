@@ -121,6 +121,18 @@ jobs:
           test ! -L "$HOME/.claude/skills/tpm-critique"
           test -f "$HOME/.claude/skills/tpm-critique/SKILL.md"
 
+  validate:
+    uses: ./.github/workflows/validate.yaml
+
+  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
+  # decides whether a run releases, so package on every ref after validation.
+  package:
+    needs: validate
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/package.yaml
+
   checks:
     uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.4.0
     with:
@@ -129,7 +141,7 @@ jobs:
         bash scripts/sync-shared-assets.sh --check
         pnpm run check:vendor
         node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs
-        python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
+        python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
         python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
         node --test scripts/renovate-config.test.mjs
