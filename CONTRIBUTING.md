@@ -35,6 +35,7 @@ Always author in this order:
 3. **Reference files third (when needed)** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
 4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference `process-reference.md` and every supporting file it depends on under `references/`.
 5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
+6. **Marketplace entry last** — add `skills/<skill-name>` to a plugin's `skills:` list in [`marketplace.yaml`](marketplace.yaml) so the release tarball ships it. `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt).
 
 ### Content split between SKILL.md and references/
 
@@ -108,12 +109,14 @@ pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites
 bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
-python3 scripts/validate_skills.py --strict-duplicate-triggers
+pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
-CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
+CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build. `pnpm validate:skills` adds `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
+
+PRs that touch `skills/**` also run the **skill-scan** check: `.github/scripts/skill-scanner/run_skill_scan.py` scans the changed skill files for exfiltration, remote-code-execution, credential, and prompt-injection patterns, posts one sticky PR comment with the findings, and fails on critical or high severity. Run it locally with `python3 .github/scripts/skill-scanner/run_skill_scan.py --base master` (needs `pyyaml`).
 
 Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 
