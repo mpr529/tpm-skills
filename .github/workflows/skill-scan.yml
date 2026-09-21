@@ -1,0 +1,37 @@
+name: Skill Scan
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+
+permissions:
+  contents: read
+  pull-requests: write # sticky scan comment
+
+concurrency:
+  group: skill-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  skill-scan:
+    name: checks / skill-scan
+    runs-on: small-al2023
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # run_skill_scan.py diffs the PR base sha against HEAD.
+          fetch-depth: 0
+
+      - name: Scan changed skill files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 -m venv /tmp/skill-scan-venv
+          /tmp/skill-scan-venv/bin/pip install --quiet 'pyyaml>=6.0' 'requests>=2.32.0'
+          /tmp/skill-scan-venv/bin/python .github/scripts/skill-scanner/run_skill_scan.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --comment
