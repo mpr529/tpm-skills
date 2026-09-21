@@ -93,7 +93,7 @@ Before authoring, validate that the skill meets the following criteria:
 3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
 4. Open a PR with a short summary of what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
-When a pull request is opened without a Jira key in the title, the **Jira Ticket** workflow (**🔷 Create Ticket**) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
+When a pull request is opened without a Jira key in the title, the **`jira-ticket`** job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
 ## Review expectations
 
@@ -121,6 +121,7 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 - Installing needs Workiva npm credentials (`~/.wk/config/npm.toml`). CI gets them from `gha-ts/setup-node`.
 - Keep `pnpm-workspace.yaml` to `configDependencies` and nothing else. The plugin owns `allowBuilds`, `minimumReleaseAge`, and the catalogs, and warns when a repo restates them.
+- **pnpm** and **Node** toolchain versions (`packageManager` and `devEngines`) are kept in sync by Renovate — see [`renovate.json`](renovate.json). After merge, confirm the first Node bump updates `devEngines.runtime.version` in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
 - The plugin pin is bumped by hand ([FEDX-6132](https://jira.atl.workiva.net/browse/FEDX-6132)). See [pnpm on Radar](https://radar.frontend.workiva.dev/tools/pnpm/) and [Workiva/reference_mfe_ts](https://github.com/Workiva/reference_mfe_ts) for the wider setup.
 - There is no `pnpm --filter` here — this is a single package, not a workspace.
 

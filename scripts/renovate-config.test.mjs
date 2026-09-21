@@ -8,6 +8,22 @@ import { VENDOR_MANIFEST_SKILLS } from './vendor-manifest-skills.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+const DEV_ENGINES_PACKAGE_MANAGER_JSONATA =
+  'devEngines.packageManager ? [{ "depName": devEngines.packageManager.name, "currentValue": devEngines.packageManager.version, "datasource": "npm", "versioning": "npm" }] : []';
+
+const DEV_ENGINES_RUNTIME_JSONATA =
+  'devEngines.runtime ? [{ "depName": devEngines.runtime.name, "currentValue": devEngines.runtime.version, "datasource": "node-version", "versioning": "node" }] : []';
+
+const PNPM_SEMVER_RE = /^\d+\.\d+\.\d+$/;
+
+const NODE_RANGE_RE = /^\^?\d+\.\d+\.\d+$/;
+
+function jsonataManager(renovate, matchSubstring) {
+  return renovate.customManagers?.find((manager) =>
+    manager.matchStrings?.some((entry) => entry.includes(matchSubstring))
+  );
+}
+
 function readRenovateConfig() {
   return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 }
@@ -62,6 +78,55 @@ test('renovate vendor postUpgradeTasks cover tpm-visualize mermaid outputs', () 
       .map((path) => (path.endsWith('/references/vendor') ? `${path}/**` : path))
       .sort()
   );
+});
+
+test('renovate.json syncs devEngines.packageManager.version via JSONata', () => {
+  const renovate = readRenovateConfig();
+  const devEnginesManager = jsonataManager(renovate, 'devEngines.packageManager');
+  assert.ok(devEnginesManager, 'expected a devEngines.packageManager JSONata custom manager');
+  assert.equal(devEnginesManager.customType, 'jsonata');
+  assert.deepEqual(devEnginesManager.managerFilePatterns, ['/package.json/']);
+  assert.deepEqual(devEnginesManager.matchStrings, [DEV_ENGINES_PACKAGE_MANAGER_JSONATA]);
+
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.devEngines?.packageManager?.name, 'pnpm');
+  assert.match(pkg.devEngines?.packageManager?.version ?? '', PNPM_SEMVER_RE);
+  assert.equal(
+    pkg.packageManager,
+    `pnpm@${pkg.devEngines.packageManager.version}`,
+    'packageManager should match devEngines.packageManager.version'
+  );
+
+  const pnpmGroup = renovate.packageRules.find(
+    (rule) => rule.matchPackageNames?.includes('pnpm') && rule.groupName === 'pnpm'
+  );
+  assert.ok(pnpmGroup, 'expected a pnpm groupName packageRule in renovate.json');
+});
+
+test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
+  const renovate = readRenovateConfig();
+  const runtimeManager = jsonataManager(renovate, 'devEngines.runtime');
+  assert.ok(runtimeManager, 'expected a devEngines.runtime JSONata custom manager');
+  assert.equal(runtimeManager.customType, 'jsonata');
+  assert.deepEqual(runtimeManager.managerFilePatterns, ['/package.json/']);
+  assert.deepEqual(runtimeManager.matchStrings, [DEV_ENGINES_RUNTIME_JSONATA]);
+
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.devEngines?.runtime?.name, 'node');
+  const runtimeVersion = pkg.devEngines?.runtime?.version ?? '';
+  assert.match(runtimeVersion, NODE_RANGE_RE);
+  if (pkg.engines?.node) {
+    assert.equal(
+      pkg.engines.node,
+      runtimeVersion,
+      'engines.node should match devEngines.runtime.version'
+    );
+  }
+
+  const nodeGroup = renovate.packageRules.find(
+    (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
+  );
+  assert.ok(nodeGroup, 'expected a node groupName packageRule in renovate.json');
 });
 
 test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {

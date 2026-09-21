@@ -13,6 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNC_SCRIPT = REPO_ROOT / "scripts" / "sync-shared-assets.sh"
 RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
 MANIFEST = REPO_ROOT / "scripts" / "shared_assets.manifest.json"
+CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 
 
 class RepoShellScriptTests(unittest.TestCase):
@@ -95,6 +96,21 @@ class RepoShellScriptTests(unittest.TestCase):
         text = MANIFEST.read_text(encoding="utf-8")
         self.assertIn("shared/assets/tpm_html_theme.css", text)
         self.assertIn("skills/tpm-skill-dashboard/references/tpm_html_theme.css", text)
+
+
+class CiWorkflowTests(unittest.TestCase):
+    def test_jira_ticket_job_runs_on_synchronize(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("jira-ticket:", text)
+        self.assertRegex(
+            text,
+            r'contains\(fromJSON\(\'\["opened","reopened","ready_for_review","synchronize"\]\'\), github\.event\.action\)',
+        )
+
+    def test_standalone_install_and_jira_workflows_removed(self) -> None:
+        workflows = REPO_ROOT / ".github/workflows"
+        self.assertFalse((workflows / "install-smoke.yml").is_file())
+        self.assertFalse((workflows / "create-jira-pr-ticket.yml").is_file())
 
 
 if __name__ == "__main__":

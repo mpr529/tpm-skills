@@ -1,4 +1,4 @@
-name: Semgrep Cron
+name: Semgrep (Scheduled)
 
 on:
   schedule:
