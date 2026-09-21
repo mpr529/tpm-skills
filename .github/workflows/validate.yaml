@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # gha-ts/setup-node fetches registry credentials over OIDC
 
 jobs:
   skills:

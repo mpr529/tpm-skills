@@ -122,6 +122,9 @@ jobs:
           test -f "$HOME/.claude/skills/tpm-critique/SKILL.md"
 
   validate:
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/validate.yaml
 
   # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
