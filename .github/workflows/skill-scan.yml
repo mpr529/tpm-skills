@@ -29,9 +29,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python3 -m venv /tmp/skill-scan-venv
           /tmp/skill-scan-venv/bin/pip install --quiet 'pyyaml>=6.0' 'requests>=2.32.0'
           /tmp/skill-scan-venv/bin/python .github/scripts/skill-scanner/run_skill_scan.py \
-            --base "${{ github.event.pull_request.base.sha }}" \
+            --base "$BASE_SHA" \
             --comment

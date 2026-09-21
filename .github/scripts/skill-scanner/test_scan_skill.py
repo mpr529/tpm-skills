@@ -11,8 +11,8 @@ from scan_skill import (
     RULES,
     SEVERITIES,
     Finding,
+    findings_at_or_above,
     frontmatter_findings,
-    has_blocking,
     scan_file,
     scan_text,
 )
@@ -160,21 +160,25 @@ class ScanOutputTests(unittest.TestCase):
             self.assertEqual(findings[0].path, "skills/x/SKILL.md")
 
 
-class HasBlockingTests(unittest.TestCase):
+class FindingsAtOrAboveTests(unittest.TestCase):
     def _finding(self, severity: str) -> Finding:
         return Finding("skills/x/SKILL.md", 1, "r", severity, "m", "e")
 
-    def test_high_threshold_blocks_critical_and_high(self) -> None:
-        self.assertTrue(has_blocking([self._finding("critical")]))
-        self.assertTrue(has_blocking([self._finding("high")]))
-
-    def test_high_threshold_ignores_medium_and_low(self) -> None:
-        self.assertFalse(
-            has_blocking([self._finding("medium"), self._finding("low")])
+    def test_high_threshold_keeps_critical_and_high(self) -> None:
+        findings = [self._finding(severity) for severity in SEVERITIES]
+        self.assertEqual(
+            [f.severity for f in findings_at_or_above(findings, "high")],
+            ["critical", "high"],
         )
 
-    def test_threshold_is_configurable(self) -> None:
-        self.assertTrue(has_blocking([self._finding("medium")], fail_on="medium"))
+    def test_medium_threshold_keeps_medium(self) -> None:
+        findings = [self._finding("medium"), self._finding("low")]
+        self.assertEqual(
+            [f.severity for f in findings_at_or_above(findings, "medium")], ["medium"]
+        )
+
+    def test_returns_empty_when_nothing_qualifies(self) -> None:
+        self.assertEqual(findings_at_or_above([self._finding("low")], "high"), [])
 
 
 if __name__ == "__main__":

@@ -8,8 +8,7 @@ permissions:
   id-token: write # gha-store-artifacts authenticates to Artifactory via OIDC
 
 jobs:
-  package:
-    name: package / tarball
+  tarball:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:

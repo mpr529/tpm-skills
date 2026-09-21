@@ -7,8 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  validate-skills:
-    name: validate / skills
+  skills:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:

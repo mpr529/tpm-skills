@@ -21,8 +21,8 @@ from typing import Iterable, Sequence
 
 import yaml
 
+# Ordered most to least severe; the index is the comparison key everywhere.
 SEVERITIES = ("critical", "high", "medium", "low")
-BLOCKING_SEVERITIES = ("critical", "high")
 
 # Hosts a Workiva TPM skill has a legitimate reason to reach.
 _ALLOWED_HOST_TAIL = (
@@ -255,7 +255,7 @@ def scan_file(path: Path, display_path: str | None = None) -> list[Finding]:
     return scan_text(text, display_path or str(path))
 
 
-def has_blocking(findings: Iterable[Finding], fail_on: str = "high") -> bool:
-    """True when any finding is at or above the `fail_on` severity."""
-    threshold = SEVERITIES.index(fail_on)
-    return any(SEVERITIES.index(f.severity) <= threshold for f in findings)
+def findings_at_or_above(findings: Iterable[Finding], severity: str) -> list[Finding]:
+    """Findings at least as severe as `severity`."""
+    threshold = SEVERITIES.index(severity)
+    return [f for f in findings if SEVERITIES.index(f.severity) <= threshold]

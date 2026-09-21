@@ -21,7 +21,7 @@ from typing import Sequence
 
 import requests
 
-from scan_skill import BLOCKING_SEVERITIES, Finding, SEVERITIES, has_blocking, scan_file
+from scan_skill import Finding, SEVERITIES, findings_at_or_above, scan_file
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_PREFIX = "skills/"
@@ -30,6 +30,11 @@ VENDOR_SEGMENT = "/vendor/"
 COMMENT_MARKER = "<!-- skill-scan-report -->"
 GITHUB_API = "https://api.github.com"
 REQUEST_TIMEOUT = 30
+COMMENT_PAGE_SIZE = 100
+COMMENT_PAGE_LIMIT = 5
+# A pathological diff can out-report GitHub's comment size limit; the job log
+# and step summary still carry the full list.
+MAX_TABLE_ROWS = 50
 
 
 def is_scannable(rel_path: str) -> bool:
@@ -92,7 +97,9 @@ def _escape_cell(value: str) -> str:
     return value.replace("|", "\\|")
 
 
-def build_report(findings: Sequence[Finding], scanned: Sequence[str]) -> str:
+def build_report(
+    findings: Sequence[Finding], scanned: Sequence[str], fail_on: str = "high"
+) -> str:
     lines = [COMMENT_MARKER, "## Skill security scan", ""]
 
     if not scanned:
@@ -116,20 +123,28 @@ def build_report(findings: Sequence[Finding], scanned: Sequence[str]) -> str:
             "| --- | --- | --- | --- |",
         ]
     )
-    for finding in findings:
+    for finding in findings[:MAX_TABLE_ROWS]:
         detail = f"{finding.message} — `{_escape_cell(finding.excerpt)}`"
         lines.append(
             f"| {finding.severity} | `{finding.rule}` "
             f"| `{finding.path}:{finding.line}` | {detail} |"
         )
+    if len(findings) > MAX_TABLE_ROWS:
+        lines.extend(
+            [
+                "",
+                f"Showing the {MAX_TABLE_ROWS} most severe of {len(findings)} "
+                "findings; see the check's job summary for the rest.",
+            ]
+        )
 
-    lines.extend(
-        [
-            "",
-            f"{' and '.join(BLOCKING_SEVERITIES)} findings fail this check; "
-            "medium and low are informational.",
-        ]
+    blocking = (
+        "Nothing here fails the check."
+        if fail_on == "never"
+        else f"Findings at or above {fail_on} severity fail this check; "
+        "the rest are informational."
     )
+    lines.extend(["", blocking])
     return "\n".join(lines) + "\n"
 
 
@@ -142,21 +157,26 @@ def post_sticky_comment(report: str, token: str, repository: str, pr_number: str
     }
     issue_url = f"{GITHUB_API}/repos/{repository}/issues/{pr_number}/comments"
     try:
-        listing = requests.get(
-            issue_url,
-            headers=headers,
-            params={"per_page": 100},
-            timeout=REQUEST_TIMEOUT,
-        )
-        listing.raise_for_status()
-        existing = next(
-            (
-                comment
-                for comment in listing.json()
-                if COMMENT_MARKER in (comment.get("body") or "")
-            ),
-            None,
-        )
+        existing = None
+        for page in range(1, COMMENT_PAGE_LIMIT + 1):
+            listing = requests.get(
+                issue_url,
+                headers=headers,
+                params={"per_page": COMMENT_PAGE_SIZE, "page": page},
+                timeout=REQUEST_TIMEOUT,
+            )
+            listing.raise_for_status()
+            comments = listing.json()
+            existing = next(
+                (
+                    comment
+                    for comment in comments
+                    if COMMENT_MARKER in (comment.get("body") or "")
+                ),
+                None,
+            )
+            if existing or len(comments) < COMMENT_PAGE_SIZE:
+                break
         if existing:
             response = requests.patch(
                 f"{GITHUB_API}/repos/{repository}/issues/comments/{existing['id']}",
@@ -221,7 +241,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
 
     findings = scan_paths(scanned, repo_root)
-    report = build_report(findings, scanned)
+    report = build_report(findings, scanned, args.fail_on)
     print(report)
 
     if args.output:
@@ -245,10 +265,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
 
-    if args.fail_on != "never" and has_blocking(findings, args.fail_on):
-        blocking = [
-            f for f in findings if SEVERITIES.index(f.severity) <= SEVERITIES.index(args.fail_on)
-        ]
+    if args.fail_on == "never":
+        return 0
+
+    blocking = findings_at_or_above(findings, args.fail_on)
+    if blocking:
         print(
             f"skill-scan: {len(blocking)} finding(s) at or above {args.fail_on} severity.",
             file=sys.stderr,

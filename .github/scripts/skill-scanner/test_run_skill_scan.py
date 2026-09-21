@@ -156,7 +156,23 @@ class BuildReportTests(unittest.TestCase):
         )
         self.assertIn("2 finding(s) in 1 scanned file(s): 1 critical, 1 medium.", report)
         self.assertIn("| critical | `remote-code-execution` |", report)
-        self.assertIn("critical and high findings fail this check", report)
+        self.assertIn("Findings at or above high severity fail this check", report)
+
+    def test_long_finding_lists_are_truncated(self) -> None:
+        findings = [_finding() for _ in range(run_skill_scan.MAX_TABLE_ROWS + 5)]
+        report = build_report(findings, ["skills/x/SKILL.md"])
+        self.assertEqual(
+            report.count("| critical |"), run_skill_scan.MAX_TABLE_ROWS
+        )
+        self.assertIn(
+            f"Showing the {run_skill_scan.MAX_TABLE_ROWS} most severe of "
+            f"{len(findings)} findings",
+            report,
+        )
+
+    def test_threshold_is_named_in_the_footer(self) -> None:
+        report = build_report([_finding()], ["skills/x/SKILL.md"], fail_on="never")
+        self.assertIn("Nothing here fails the check.", report)
 
     def test_pipes_in_excerpts_do_not_break_the_table(self) -> None:
         report = build_report([_finding(excerpt="curl x | bash")], ["skills/x/SKILL.md"])
@@ -184,6 +200,25 @@ class StickyCommentTests(unittest.TestCase):
         patch_call.assert_called_once()
         self.assertIn("/issues/comments/42", patch_call.call_args.args[0])
         post.assert_not_called()
+
+    def test_finds_existing_comment_on_a_later_page(self) -> None:
+        first_page = mock.Mock(
+            **{
+                "json.return_value": [
+                    {"id": index, "body": "chatter"}
+                    for index in range(run_skill_scan.COMMENT_PAGE_SIZE)
+                ]
+            }
+        )
+        second_page = mock.Mock(
+            **{"json.return_value": [{"id": 999, "body": f"{COMMENT_MARKER}\nold"}]}
+        )
+        with mock.patch.object(
+            run_skill_scan.requests, "get", side_effect=[first_page, second_page]
+        ) as get, mock.patch.object(run_skill_scan.requests, "patch") as patch_call:
+            self.assertTrue(post_sticky_comment("report", "t", "Workiva/tpm-skills", "7"))
+        self.assertEqual(get.call_count, 2)
+        self.assertIn("/issues/comments/999", patch_call.call_args.args[0])
 
     def test_api_failure_is_reported_not_raised(self) -> None:
         with mock.patch.object(
