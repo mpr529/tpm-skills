@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   scheduled-review:
-    name: '🤖'
+    name: checks / AI Code Review
     uses: Workiva/gha-ai-code-review/.github/workflows/ai-code-review-scheduled.yml@0.1.116
     # gha-ai-code-review declares workflow_call.secrets for the keys listed below.
     secrets:
