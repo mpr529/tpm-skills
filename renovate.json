@@ -8,7 +8,7 @@
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {
         "commands": ["pnpm install --frozen-lockfile", "pnpm run format"],
-        "fileFilters": ["**/*.{md,yml,yaml}"],
+        "fileFilters": ["**/*.{js,mjs,md,yml,yaml}"],
         "executionMode": "update"
       }
     }

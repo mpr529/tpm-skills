@@ -8,6 +8,8 @@
   "embeddedLanguageFormatting": "off",
   "ignorePatterns": [
     // pnpm writes this; a formatter must never rewrite a lockfile.
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    // Committed minified vendor bundles (tpm-visualize Mermaid).
+    "skills/**/references/vendor/**"
   ]
 }
