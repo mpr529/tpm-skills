@@ -181,12 +181,14 @@ Run before every PR:
 ```bash
 corepack enable   # once, if pnpm is not already on PATH
 pnpm install
+pnpm run format
+pnpm run lint
+pnpm test
 bash scripts/sync-shared-assets.sh --check
 python3 scripts/validate_skills.py --strict-duplicate-triggers
-bash scripts/run_skill_tests.sh
 ```
 
-After `pnpm install`, Husky formats staged markdown and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, and duplicate quoted trigger phrases.
+After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. Checks frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, and duplicate quoted trigger phrases.
 
 ---
 
