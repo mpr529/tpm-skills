@@ -188,7 +188,7 @@ def _excerpt(line: str, limit: int = 160) -> str:
 
 
 def frontmatter_findings(text: str, path: str) -> list[Finding]:
-    """Report tool grants that are broader than any skill in this repo needs."""
+    """Report unreadable frontmatter and tool grants broader than a skill needs."""
     match = _FRONTMATTER_RE.match(text)
     if not match:
         return []
@@ -216,7 +216,7 @@ def frontmatter_findings(text: str, path: str) -> list[Finding]:
     else:
         return []
 
-    findings = [
+    return [
         Finding(
             path=path,
             line=1,
@@ -228,7 +228,6 @@ def frontmatter_findings(text: str, path: str) -> list[Finding]:
         for tool in tools
         if _UNSCOPED_BASH_RE.match(tool)
     ]
-    return findings
 
 
 def scan_text(text: str, path: str) -> list[Finding]:
