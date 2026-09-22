@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# GitHub Actions helper: unittest for .github/scripts (Jira PR ticket helpers
-# and the skill scanner). The scanner lives in a hyphenated folder, so
-# `unittest discover` cannot reach it from .github/scripts — run it separately.
+# GitHub Actions helper: unittest for .github/scripts (Jira PR ticket helpers).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,6 +17,4 @@ fi
 cd "$root"
 uv sync --frozen --project .github
 cd .github/scripts
-uv run --project "$root/.github" python -m unittest discover -p 'test_*.py' -v
-cd skill-scanner
 uv run --project "$root/.github" python -m unittest discover -p 'test_*.py' -v

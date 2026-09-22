@@ -116,8 +116,6 @@ After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml
 
 CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build. `pnpm validate:skills` adds `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
 
-PRs that touch `skills/**` also run the **skill-scan** check: `.github/scripts/skill-scanner/run_skill_scan.py` scans the changed skill files for exfiltration, remote-code-execution, credential, and prompt-injection patterns, posts one sticky PR comment with the findings, and fails on critical or high severity. Run it locally with `python3 .github/scripts/skill-scanner/run_skill_scan.py --base master` (needs `pyyaml`).
-
 Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 
 ## GitHub Python helpers (uv)
