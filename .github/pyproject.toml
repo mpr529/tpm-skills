@@ -3,14 +3,16 @@ name = "tpm-skills-github-scripts"
 version = "0.0.0"
 requires-python = ">=3.10"
 dependencies = [
-    "requests==2.32.5",
+    "requests==2.33.0",
 ]
 
 [tool.uv]
 package = false
 exclude-newer = "7 days"
 
+# Named index for lockfile provenance and UV_INDEX_PYPI_PROD_* auth. Do not set
+# default = true here: gha-setup-credentials/python (package-manager: uv) exports
+# UV_DEFAULT_INDEX as the sole default in CI; a second default would conflict.
 [[tool.uv.index]]
 name = "pypi-prod"
 url = "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/simple"
-default = true

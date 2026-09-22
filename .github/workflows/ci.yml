@@ -82,6 +82,21 @@ jobs:
           test ! -L "$HOME/.claude/skills/tpm-critique"
           test -f "$HOME/.claude/skills/tpm-critique/SKILL.md"
 
+  validate:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/validate.yaml
+
+  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
+  # decides whether a run releases, so package on every ref after validation.
+  package:
+    needs: validate
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/package.yaml
+
   checks:
     uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.4.0
     with:
@@ -90,9 +105,10 @@ jobs:
         bash scripts/sync-shared-assets.sh --check
         pnpm run check:vendor
         node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs
-        python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v
+        python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
         python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
+        python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v
         node --test scripts/renovate-config.test.mjs
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
@@ -126,28 +142,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row rule.
-          fetch-depth: 0
 
       - uses: Workiva/gha-ts/setup-node@v1.4.0
         with:
           run-install: true
-
-      - name: Validate agent skills (SKILL.md contract)
-        env:
-          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
-          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
-        run: python3 scripts/validate_skills.py --strict-duplicate-triggers
 
       # pptxgenjs is a root devDependency; pnpm links direct deps at the node_modules root.
       - name: Smoke test tpmo-initiative-report generator
         run: |
           export NODE_PATH="${GITHUB_WORKSPACE}/node_modules"
           bash skills/tpmo-initiative-report/scripts/smoke_generate.sh
-
-      - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.65
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50

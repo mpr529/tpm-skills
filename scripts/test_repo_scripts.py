@@ -15,6 +15,7 @@ RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
 MANIFEST = REPO_ROOT / "scripts" / "shared_assets.manifest.json"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
+VALIDATE_WORKFLOW = REPO_ROOT / ".github/workflows/validate.yaml"
 
 
 class RepoShellScriptTests(unittest.TestCase):
@@ -114,6 +115,19 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((workflows / "install-smoke.yml").is_file())
         self.assertTrue((workflows / "jira.yml").is_file())
         self.assertFalse((workflows / "create-jira-pr-ticket.yml").is_file())
+
+    def test_ci_extras_no_longer_runs_release_gates(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        extras_start = text.index("ci-extras:")
+        extras_block = text[extras_start : text.index("\n\n", extras_start)]
+        self.assertNotIn("validate_skills.py", extras_block)
+        self.assertNotIn("gha-store-artifacts", extras_block)
+
+    def test_validate_workflow_runs_release_gate_with_pr_env(self) -> None:
+        text = VALIDATE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn("PR_BASE_SHA:", text)
+        self.assertIn("pnpm validate:skills", text)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+# Workiva AI Marketplace manifest.
+#
+# The marketplace installs skills from the published tarball, so every
+# installable skill must be listed here. `pnpm validate:skills` enforces that
+# (see scripts/validate_marketplace.py). CI-only skills are excluded.
+version: 1
+
+plugins:
+  tpm-skills:
+    name: Workiva TPM Skills
+    description: Program management skills for Workiva TPMs and the PMO — status reports, RAID logs, program plans, Jira hierarchy analysis, and reporting.
+    skills:
+      - skills/tpm-ai-writing
+      - skills/tpm-async-standup-threads
+      - skills/tpm-consensus
+      - skills/tpm-critique
+      - skills/tpm-debate
+      - skills/tpm-dev-team
+      - skills/tpm-guided-review
+      - skills/tpm-highlights-video
+      - skills/tpm-jira-orphan-epics
+      - skills/tpm-jira-program-hierarchy
+      - skills/tpm-monday-board-launch-report
+      - skills/tpm-program-plan
+      - skills/tpm-raid-log
+      - skills/tpm-skill-dashboard
+      - skills/tpm-skills-update-check
+      - skills/tpm-status-report
+      - skills/tpm-visualize
+      - skills/tpmo-initiative-report
