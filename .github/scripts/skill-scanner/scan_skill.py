@@ -17,9 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
-
-import yaml
+from typing import Iterable
 
 # Ordered most to least severe; the index is the comparison key everywhere.
 SEVERITIES = ("critical", "high", "medium", "low")
@@ -176,6 +174,10 @@ RULES: tuple[Rule, ...] = (
 )
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\s*\n", re.DOTALL)
+_ALLOWED_TOOLS_INLINE_RE = re.compile(r"^allowed-tools:[ \t]*(\S.*)$", re.MULTILINE)
+_ALLOWED_TOOLS_BLOCK_RE = re.compile(
+    r"^allowed-tools:[ \t]*\n((?:[ \t]+-[ \t]+.+\n?)+)", re.MULTILINE
+)
 _UNSCOPED_BASH_RE = re.compile(r"^Bash(?:\(\s*(?:\*|:\*)?\s*\))?$")
 
 
@@ -187,35 +189,33 @@ def _excerpt(line: str, limit: int = 160) -> str:
     return collapsed
 
 
-def frontmatter_findings(text: str, path: str) -> list[Finding]:
-    """Report unreadable frontmatter and tool grants broader than a skill needs."""
+def allowed_tools(text: str) -> list[str]:
+    """Tools declared in frontmatter, from either the inline or block YAML form.
+
+    Read with regexes rather than PyYAML so the scanner stays on the standard
+    library, the same trade-off scripts/validate_skills.py makes.
+    """
     match = _FRONTMATTER_RE.match(text)
     if not match:
         return []
-    try:
-        frontmatter = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
+    frontmatter = match.group(1)
+
+    block = _ALLOWED_TOOLS_BLOCK_RE.search(frontmatter)
+    if block:
         return [
-            Finding(
-                path=path,
-                line=1,
-                rule="unparsable-frontmatter",
-                severity="medium",
-                message="Frontmatter is not valid YAML, so tool grants cannot be reviewed.",
-                excerpt=_excerpt(str(exc)),
-            )
+            item.strip()
+            for item in re.findall(r"^[ \t]+-[ \t]+(.+)$", block.group(1), re.MULTILINE)
         ]
-    if not isinstance(frontmatter, dict):
-        return []
 
-    raw_tools = frontmatter.get("allowed-tools")
-    if isinstance(raw_tools, str):
-        tools: Sequence[str] = [part.strip() for part in raw_tools.split(",")]
-    elif isinstance(raw_tools, list):
-        tools = [str(part).strip() for part in raw_tools]
-    else:
-        return []
+    inline = _ALLOWED_TOOLS_INLINE_RE.search(frontmatter)
+    if inline:
+        return [part.strip() for part in inline.group(1).split(",") if part.strip()]
 
+    return []
+
+
+def frontmatter_findings(text: str, path: str) -> list[Finding]:
+    """Report tool grants broader than a skill needs."""
     return [
         Finding(
             path=path,
@@ -225,7 +225,7 @@ def frontmatter_findings(text: str, path: str) -> list[Finding]:
             message="allowed-tools grants unscoped Bash; scope it (e.g. `Bash(git:*)`).",
             excerpt=f"allowed-tools: {tool}",
         )
-        for tool in tools
+        for tool in allowed_tools(text)
         if _UNSCOPED_BASH_RE.match(tool)
     ]
 

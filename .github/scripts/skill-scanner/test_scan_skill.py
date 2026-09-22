@@ -11,6 +11,7 @@ from scan_skill import (
     RULES,
     SEVERITIES,
     Finding,
+    allowed_tools,
     findings_at_or_above,
     frontmatter_findings,
     scan_file,
@@ -115,6 +116,24 @@ class AdvisoryRuleTests(unittest.TestCase):
         self.assertNotIn("insecure-transport", _rules("Serve on http://localhost:8080"))
 
 
+class AllowedToolsTests(unittest.TestCase):
+    def test_inline_form(self) -> None:
+        text = "---\nname: x\nallowed-tools: Bash(git:*), Read\n---\n\nBody.\n"
+        self.assertEqual(allowed_tools(text), ["Bash(git:*)", "Read"])
+
+    def test_block_form(self) -> None:
+        text = "---\nname: x\nallowed-tools:\n  - Bash\n  - Read\n---\n\nBody.\n"
+        self.assertEqual(allowed_tools(text), ["Bash", "Read"])
+
+    def test_missing_key_and_missing_frontmatter(self) -> None:
+        self.assertEqual(allowed_tools("---\nname: x\n---\n\nBody.\n"), [])
+        self.assertEqual(allowed_tools("# Heading\n"), [])
+
+    def test_body_mentions_are_ignored(self) -> None:
+        text = "---\nname: x\n---\n\nallowed-tools: Bash\n"
+        self.assertEqual(allowed_tools(text), [])
+
+
 class FrontmatterTests(unittest.TestCase):
     def test_unscoped_bash_grant_is_reported(self) -> None:
         text = "---\nname: x\nallowed-tools: Bash, Read\n---\n\nBody.\n"
@@ -126,18 +145,18 @@ class FrontmatterTests(unittest.TestCase):
         text = "---\nname: x\nallowed-tools: Bash(git:*), Read\n---\n\nBody.\n"
         self.assertEqual(frontmatter_findings(text, "skills/x/SKILL.md"), [])
 
-    def test_yaml_list_form_is_supported(self) -> None:
+    def test_wildcard_bash_grant_is_reported(self) -> None:
+        text = "---\nname: x\nallowed-tools: Bash(*)\n---\n\nBody.\n"
+        findings = frontmatter_findings(text, "skills/x/SKILL.md")
+        self.assertEqual([f.rule for f in findings], ["broad-tool-grant"])
+
+    def test_block_form_is_supported(self) -> None:
         text = "---\nname: x\nallowed-tools:\n  - Bash\n  - Read\n---\n\nBody.\n"
         findings = frontmatter_findings(text, "skills/x/SKILL.md")
         self.assertEqual([f.rule for f in findings], ["broad-tool-grant"])
 
     def test_missing_frontmatter_is_ignored(self) -> None:
         self.assertEqual(frontmatter_findings("# Heading\n", "skills/x/SKILL.md"), [])
-
-    def test_unparsable_frontmatter_is_reported(self) -> None:
-        text = "---\nname: [unclosed\n---\n\nBody.\n"
-        findings = frontmatter_findings(text, "skills/x/SKILL.md")
-        self.assertEqual([f.rule for f in findings], ["unparsable-frontmatter"])
 
 
 class ScanOutputTests(unittest.TestCase):
