@@ -150,6 +150,11 @@ test('github Python scripts pin requests via pep621 uv project', () => {
     pyproject,
     /url\s*=\s*"https:\/\/workivaeast\.jfrog\.io\/workivaeast\/api\/pypi\/pypi-prod\/simple"/
   );
+  assert.doesNotMatch(
+    pyproject,
+    /^\s*default\s*=\s*true\s*$/m,
+    'pypi-prod must not be a pyproject default; CI sets UV_DEFAULT_INDEX'
+  );
 
   const lock = readFileSync(join(root, '.github/uv.lock'), 'utf8');
   assert.match(lock, /name = "requests"/);
