@@ -119,7 +119,7 @@ Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) 
 
 ## GitHub Python helpers (uv)
 
-Jira PR-ticket and Slack digest scripts live under [`.github/scripts/`](.github/scripts/). Their dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The default index is Workiva JFrog `pypi-prod`; `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`).
+Jira PR-ticket and Slack digest scripts live under [`.github/scripts/`](.github/scripts/). Their dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The default index is Workiva JFrog `pypi-prod`; `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`). CI runs the unittest runner in a dedicated `setup-uv` job because `gha-ts` additional-checks PATH uses Node's `python3` (no pip). `.github/pyproject.toml` sets `exclude-newer = "7 days"` (uv dependency cooldown).
 
 ```bash
 # after installing uv: https://docs.astral.sh/uv/getting-started/installation/

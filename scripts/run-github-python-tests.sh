@@ -5,14 +5,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
 if ! command -v uv >/dev/null 2>&1; then
-  if [[ "${CI:-}" == "true" ]]; then
-    python3 -m pip install --user --quiet uv
-    export PATH="${HOME}/.local/bin:${PATH}"
-  fi
-  if ! command -v uv >/dev/null 2>&1; then
-    echo "uv is required to run GitHub Python tests. Install: https://docs.astral.sh/uv/getting-started/installation/" >&2
-    exit 1
-  fi
+  echo "uv is required to run GitHub Python tests. Install: https://docs.astral.sh/uv/getting-started/installation/" >&2
+  exit 1
 fi
 
 if [[ -n "${ARTIFACTORY_PRO_USER:-}" && -n "${ARTIFACTORY_PRO_PASS:-}" ]]; then

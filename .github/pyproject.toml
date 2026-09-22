@@ -8,6 +8,7 @@ dependencies = [
 
 [tool.uv]
 package = false
+exclude-newer = "7 days"
 
 [[tool.uv.index]]
 name = "pypi-prod"

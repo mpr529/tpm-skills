@@ -144,6 +144,7 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
 test('github Python scripts pin requests via pep621 uv project', () => {
   const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
   assert.match(pyproject, /requests==2\.32\.5/);
+  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
   assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
   assert.match(
     pyproject,
@@ -165,6 +166,18 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   assert.match(runner, /uv sync --frozen/);
   assert.match(runner, /uv run/);
   assert.doesNotMatch(runner, /pip install.*requests/);
+  assert.doesNotMatch(runner, /python3 -m pip/);
+
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const additional = ci.match(/additional-checks:\s*\|\s*\n((?: {8}.+\n)+)/);
+  assert.ok(additional, 'expected additional-checks block in ci.yml');
+  assert.doesNotMatch(
+    additional[1],
+    /run-github-python-tests/,
+    'Node PATH in additional-checks has no pip; Python tests need setup-uv'
+  );
+  assert.match(ci, /astral-sh\/setup-uv/);
+  assert.match(ci, /run-github-python-tests\.sh/);
 });
 
 test('package.json exposes vendor:tpm-visualize-mermaid for Renovate postUpgradeTasks', () => {
