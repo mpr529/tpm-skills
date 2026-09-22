@@ -141,6 +141,12 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
   }
 });
 
+function pypiProdUrlFromPyproject(pyproject) {
+  const match = pyproject.match(/name = "pypi-prod"\s*\nurl = "([^"]+)"/);
+  assert.ok(match, 'expected pypi-prod index url in .github/pyproject.toml');
+  return match[1];
+}
+
 function requestsPinFromPyproject(pyproject) {
   const match = pyproject.match(/"requests==(\d+\.\d+\.\d+)"/);
   assert.ok(match, 'expected a pinned requests==x.y.z dependency in .github/pyproject.toml');
@@ -149,12 +155,18 @@ function requestsPinFromPyproject(pyproject) {
 
 test('github Python scripts pin requests via pep621 uv project', () => {
   const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
+  const pypiProdUrl = pypiProdUrlFromPyproject(pyproject);
   const requestsVersion = requestsPinFromPyproject(pyproject);
   assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
   assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
   assert.match(
     pyproject,
-    /url\s*=\s*"https:\/\/workivaeast\.jfrog\.io\/workivaeast\/api\/pypi\/pypi-prod\/simple"/
+    new RegExp(`url\\s*=\\s*"${pypiProdUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`)
+  );
+  assert.doesNotMatch(
+    pyproject,
+    /^\s*default\s*=\s*true\s*$/m,
+    'pypi-prod must not be a pyproject default; CI sets UV_DEFAULT_INDEX'
   );
 
   const lock = readFileSync(join(root, '.github/uv.lock'), 'utf8');
@@ -170,6 +182,12 @@ test('github Python scripts pin requests via pep621 uv project', () => {
     assert.doesNotMatch(yaml, /pip install.*requests/);
   }
   const runner = readFileSync(join(root, 'scripts/run-github-python-tests.sh'), 'utf8');
+  assert.match(runner, /pyproject\.toml/);
+  assert.doesNotMatch(
+    runner,
+    new RegExp(pypiProdUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+    'run-github-python-tests.sh must read pypi-prod url from pyproject.toml, not hardcode it'
+  );
   assert.match(runner, /uv sync --frozen/);
   assert.match(runner, /uv run/);
   assert.doesNotMatch(runner, /pip install.*requests/);
