@@ -147,10 +147,16 @@ function pypiProdUrlFromPyproject(pyproject) {
   return match[1];
 }
 
+function requestsPinFromPyproject(pyproject) {
+  const match = pyproject.match(/"requests==(\d+\.\d+\.\d+)"/);
+  assert.ok(match, 'expected a pinned requests==x.y.z dependency in .github/pyproject.toml');
+  return match[1];
+}
+
 test('github Python scripts pin requests via pep621 uv project', () => {
   const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
   const pypiProdUrl = pypiProdUrlFromPyproject(pyproject);
-  assert.match(pyproject, /requests==2\.32\.5/);
+  const requestsVersion = requestsPinFromPyproject(pyproject);
   assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
   assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
   assert.match(
@@ -165,6 +171,7 @@ test('github Python scripts pin requests via pep621 uv project', () => {
 
   const lock = readFileSync(join(root, '.github/uv.lock'), 'utf8');
   assert.match(lock, /name = "requests"/);
+  assert.match(lock, new RegExp(`version = "${requestsVersion}"`));
   assert.match(lock, /pypi-prod/);
 
   assert.equal(existsSync(join(root, '.github/requirements.txt')), false);

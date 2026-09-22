@@ -1,0 +1,22 @@
+name: Validate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write # gha-ts/setup-node fetches registry credentials over OIDC
+
+jobs:
+  skills:
+    runs-on: small-al2023
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Workiva/gha-ts/setup-node@v1.4.0
+        with:
+          run-install: true
+
+      - name: Validate skills and marketplace manifest
+        run: pnpm validate:skills

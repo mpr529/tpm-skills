@@ -1,16 +1,22 @@
 {
-  "name": "tpm-skills",
-  "private": true,
-  "description": "Repo tooling — Oxfmt and CI smoke-test dependencies.",
-  "packageManager": "pnpm@12.4.2",
+  "name": "@workiva/tpm-skills",
+  "version": "0.0.1",
+  "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
+  "packageManager": "pnpm@12.5.0",
+  "files": [
+    "marketplace.yaml",
+    "skills",
+    "!skills/ci-review"
+  ],
   "scripts": {
     "prepare": "husky",
     "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,md,yml,yaml}\"",
     "lint": "eslint .",
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
+    "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
     "test": "pnpm run test:validate && pnpm run test:skills && pnpm run test:repo && pnpm run test:github",
-    "test:validate": "python3 -m unittest discover -s scripts -p 'test_validate_skills.py' -v",
+    "test:validate": "python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v",
     "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
     "test:repo": "python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v",
     "test:github": "bash scripts/run-github-python-tests.sh",
@@ -31,7 +37,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.4.2"
+      "version": "12.5.0"
     },
     "runtime": {
       "name": "node",
