@@ -29,10 +29,10 @@ pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites
 bash scripts/sync-shared-assets.sh --check   # when shared theme changed
-python3 scripts/validate_skills.py --strict-duplicate-triggers
+pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
-Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff, so run `pnpm run format` and commit what it changes. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (via `scripts/shared_assets.manifest.json`), and duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `--strict-warnings` also fails semver/`updated` convention warnings.
+Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff, so run `pnpm run format` and commit what it changes. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (via `scripts/shared_assets.manifest.json`), and duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `--strict-warnings` also fails semver/`updated` convention warnings. `pnpm validate:skills` runs it with `--strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which requires every installable skill to be listed in `marketplace.yaml` — add new skills there or the release gate fails.
 
 Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`), and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 

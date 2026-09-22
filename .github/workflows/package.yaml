@@ -1,0 +1,30 @@
+name: Package
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write # gha-store-artifacts authenticates to Artifactory via OIDC
+
+jobs:
+  tarball:
+    runs-on: small-al2023
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Workiva/gha-ts/setup-node@v1.4.0
+        with:
+          run-install: true
+
+      - name: Build the marketplace tarball
+        run: pnpm pack
+
+      # `pnpm pack` flattens the scope: @workiva/tpm-skills becomes
+      # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
+      # the package name in package.json.
+      - name: Store Build Artifacts
+        uses: Workiva/gha-store-artifacts@v2.0.65
+        with:
+          NPM: workiva-tpm-skills-*.tgz
