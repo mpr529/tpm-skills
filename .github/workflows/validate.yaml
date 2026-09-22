@@ -13,10 +13,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row rule.
+          fetch-depth: 0
 
       - uses: Workiva/gha-ts/setup-node@v1.4.0
         with:
           run-install: true
 
       - name: Validate skills and marketplace manifest
+        env:
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: pnpm validate:skills

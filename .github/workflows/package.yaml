@@ -18,6 +18,8 @@ jobs:
         with:
           run-install: true
 
+      # pnpm pack strips publish lifecycle scripts from the packed manifest (no
+      # `prepare`/Husky) unless --skip-manifest-obfuscation is passed.
       - name: Build the marketplace tarball
         run: pnpm pack
 

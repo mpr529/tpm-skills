@@ -197,11 +197,11 @@ After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Ox
 
 Skills reach the **Workiva AI Marketplace** as an NPM tarball published to Artifactory. Everything is tag-driven; no manual upload step.
 
-| Stage        | Where                             | What happens                                                                                                            |
-| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Validate** | `.github/workflows/validate.yaml` | `pnpm validate:skills` — blocks the release when a skill or `marketplace.yaml` entry is malformed                       |
-| **Package**  | `.github/workflows/package.yaml`  | `pnpm pack` builds `workiva-tpm-skills-<version>.tgz`; `Workiva/gha-store-artifacts` uploads it to Workiva Build (OIDC) |
-| **Publish**  | Workiva Build                     | A semver tag push promotes the stored tarball to Artifactory, where the marketplace picks it up                         |
+| Stage        | Where                             | What happens                                                                                                                                                                  |
+| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Validate** | `.github/workflows/validate.yaml` | `pnpm validate:skills` — blocks the release when a skill or `marketplace.yaml` entry is malformed                                                                             |
+| **Package**  | `.github/workflows/package.yaml`  | `pnpm pack` builds `workiva-tpm-skills-<version>.tgz` (lifecycle scripts stripped from the packed manifest); `Workiva/gha-store-artifacts` uploads it to Workiva Build (OIDC) |
+| **Publish**  | Workiva Build                     | A semver tag push promotes the stored tarball to Artifactory, where the marketplace picks it up                                                                               |
 
 [`ci.yml`](.github/workflows/ci.yml) calls both reusable workflows on pull requests, pushes to `master`, and tag pushes, so packaging is exercised on every PR and only a tag releases.
 
@@ -211,8 +211,8 @@ Skills reach the **Workiva AI Marketplace** as an NPM tarball published to Artif
 2. Tag the merge commit with the same version and push the tag:
 
    ```bash
-   git tag 0.0.1
-   git push origin 0.0.1
+   git tag 0.1.0
+   git push origin 0.1.0
    ```
 
 3. Watch the `CI` run for that tag: `validate / skills`, then `package / tarball`.

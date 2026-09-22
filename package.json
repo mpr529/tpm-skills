@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.5.0",
   "files": [
@@ -15,7 +15,8 @@
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
     "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
-    "test": "pnpm run test:validate && pnpm run test:skills && pnpm run test:repo && pnpm run test:github",
+    "test": "pnpm run test:validate && pnpm run test:skills && pnpm run test:repo && pnpm run test:pack && pnpm run test:github",
+    "test:pack": "python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v",
     "test:validate": "python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v",
     "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
     "test:repo": "python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v",
