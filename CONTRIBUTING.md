@@ -94,7 +94,7 @@ Before authoring, validate that the skill meets the following criteria:
 3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
-When a pull request is opened without a Jira key in the title, the **`jira-ticket`** job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
+When a pull request is opened without a Jira key in the title, the **`ticket`** job in [`.github/workflows/jira.yml`](.github/workflows/jira.yml) (check name `Jira / checks / ticket`) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). The job lives outside `ci.yml` so workflow-level `cancel-in-progress: true` on CI cannot abort ticket creation mid-script. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
 ## Review expectations
 

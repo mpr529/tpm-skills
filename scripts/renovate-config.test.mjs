@@ -176,7 +176,7 @@ test('github Python scripts pin requests via pep621 uv project', () => {
 
   assert.equal(existsSync(join(root, '.github/requirements.txt')), false);
 
-  for (const workflow of ['ci.yml', 'pr-review-digest.yml']) {
+  for (const workflow of ['jira.yml', 'pr-review-digest.yml']) {
     const yaml = readFileSync(join(root, '.github/workflows', workflow), 'utf8');
     assert.match(yaml, /uv sync --frozen/);
     assert.doesNotMatch(yaml, /pip install.*requests/);

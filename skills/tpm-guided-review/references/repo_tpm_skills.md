@@ -104,7 +104,7 @@ Run by the `ci-extras` job of `.github/workflows/ci.yml` — the only job checke
 
 ## Ticketing
 
-The **`jira-ticket`** job in `.github/workflows/ci.yml` creates a TPMO Task and prepends its key to the title when the PR has none, once the PR is marked ready. Rosie / RMConsole reads the key from the title. A missing key on a ready PR is worth naming; do not invent a key.
+The **`ticket`** job in `.github/workflows/jira.yml` (`Jira / checks / ticket`) creates a TPMO Task and prepends its key to the title when the PR has none, once the PR is marked ready. Rosie / RMConsole reads the key from the title. A missing key on a ready PR is worth naming; do not invent a key.
 
 ---
 
