@@ -14,6 +14,7 @@ SYNC_SCRIPT = REPO_ROOT / "scripts" / "sync-shared-assets.sh"
 RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
 MANIFEST = REPO_ROOT / "scripts" / "shared_assets.manifest.json"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
+JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 
 
 class RepoShellScriptTests(unittest.TestCase):
@@ -100,16 +101,18 @@ class RepoShellScriptTests(unittest.TestCase):
 
 class CiWorkflowTests(unittest.TestCase):
     def test_jira_ticket_job_runs_on_synchronize(self) -> None:
-        text = CI_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("jira-ticket:", text)
-        self.assertRegex(
-            text,
-            r'contains\(fromJSON\(\'\["opened","reopened","ready_for_review","synchronize"\]\'\), github\.event\.action\)',
-        )
+        ci = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("jira-ticket:", ci)
+        text = JIRA_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("ticket:", text)
+        self.assertIn("name: checks / ticket", text)
+        for event in ("opened", "reopened", "ready_for_review", "synchronize"):
+            self.assertIn(f"- {event}", text)
 
-    def test_standalone_install_and_jira_workflows_removed(self) -> None:
+    def test_standalone_install_workflow_removed(self) -> None:
         workflows = REPO_ROOT / ".github/workflows"
         self.assertFalse((workflows / "install-smoke.yml").is_file())
+        self.assertTrue((workflows / "jira.yml").is_file())
         self.assertFalse((workflows / "create-jira-pr-ticket.yml").is_file())
 
 

@@ -1,0 +1,53 @@
+name: Jira
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - synchronize
+    branches:
+      - '*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  ticket:
+    name: checks / ticket
+    concurrency:
+      group: jira-pr-ticket-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && !contains(fromJSON('["dependabot[bot]","btr-renovate[bot]","github-actions[bot]"]'), github.event.pull_request.user.login)
+    runs-on: small-al2023
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: Workiva/gha-setup-credentials/python@a8ebf097be1f9308ae33aa1a576aa0fbb1e67066 # v3.0.5
+        with:
+          package-manager: uv
+
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+
+      - name: Assign PR; create TPMO ticket and prepend key when not draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          UV_INDEX_PYPI_PROD_USERNAME: ${{ env.ARTIFACTORY_PRO_USER }}
+          UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
+        run: |
+          uv sync --frozen --project .github
+          uv run --project .github python .github/scripts/create_jira_pr_ticket.py
