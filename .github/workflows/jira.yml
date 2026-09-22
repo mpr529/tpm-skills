@@ -7,12 +7,6 @@ on:
       - reopened
       - ready_for_review
       - synchronize
-    branches:
-      - '*'
-
-permissions:
-  contents: read
-  id-token: write
 
 jobs:
   ticket:
