@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -139,6 +139,45 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
       `renovate.yaml must allow postUpgradeTasks command: ${command}`
     );
   }
+});
+
+test('github Python scripts pin requests via pep621 uv project', () => {
+  const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
+  assert.match(pyproject, /requests==2\.32\.5/);
+  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
+  assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
+  assert.match(
+    pyproject,
+    /url\s*=\s*"https:\/\/workivaeast\.jfrog\.io\/workivaeast\/api\/pypi\/pypi-prod\/simple"/
+  );
+
+  const lock = readFileSync(join(root, '.github/uv.lock'), 'utf8');
+  assert.match(lock, /name = "requests"/);
+  assert.match(lock, /pypi-prod/);
+
+  assert.equal(existsSync(join(root, '.github/requirements.txt')), false);
+
+  for (const workflow of ['ci.yml', 'pr-review-digest.yml']) {
+    const yaml = readFileSync(join(root, '.github/workflows', workflow), 'utf8');
+    assert.match(yaml, /uv sync --frozen/);
+    assert.doesNotMatch(yaml, /pip install.*requests/);
+  }
+  const runner = readFileSync(join(root, 'scripts/run-github-python-tests.sh'), 'utf8');
+  assert.match(runner, /uv sync --frozen/);
+  assert.match(runner, /uv run/);
+  assert.doesNotMatch(runner, /pip install.*requests/);
+  assert.doesNotMatch(runner, /python3 -m pip/);
+
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const additional = ci.match(/additional-checks:\s*\|\s*\n((?: {8}.+\n)+)/);
+  assert.ok(additional, 'expected additional-checks block in ci.yml');
+  assert.doesNotMatch(
+    additional[1],
+    /run-github-python-tests/,
+    'Node PATH in additional-checks has no pip; Python tests need setup-uv'
+  );
+  assert.match(ci, /astral-sh\/setup-uv/);
+  assert.match(ci, /run-github-python-tests\.sh/);
 });
 
 test('package.json exposes vendor:tpm-visualize-mermaid for Renovate postUpgradeTasks', () => {

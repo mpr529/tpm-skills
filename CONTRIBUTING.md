@@ -115,7 +115,17 @@ After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml
 
 CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). Use `--strict-warnings` locally only when you also want semver/`updated` convention warnings to fail the build.
 
-Dependency updates (GitHub Actions and pnpm) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
+Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
+
+## GitHub Python helpers (uv)
+
+Jira PR-ticket and Slack digest scripts live under [`.github/scripts/`](.github/scripts/). Their dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The default index is Workiva JFrog `pypi-prod`; `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`). CI runs the unittest runner in a dedicated `setup-uv` job because `gha-ts` additional-checks PATH uses Node's `python3` (no pip). `.github/pyproject.toml` sets `exclude-newer = "7 days"` (uv dependency cooldown).
+
+```bash
+# after installing uv: https://docs.astral.sh/uv/getting-started/installation/
+uv lock --project .github          # after changing pyproject.toml dependencies
+bash scripts/run-github-python-tests.sh
+```
 
 ### Package manager
 

@@ -1,6 +1,7 @@
 .vscode/*
 node_modules/
 .DS_Store
+.venv/
 **/__pycache__/
 .tpm-skills-manifest.json
 .agents/

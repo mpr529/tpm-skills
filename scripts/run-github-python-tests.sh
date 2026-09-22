@@ -2,9 +2,19 @@
 # GitHub Actions helper: unittest for .github/scripts (Jira PR ticket helpers).
 set -euo pipefail
 
-venv_dir="$(mktemp -d "${TMPDIR:-/tmp}/jira-pr-ticket-test-venv.XXXXXX")"
-trap 'rm -rf "$venv_dir"' EXIT
-python3 -m venv "$venv_dir"
-"$venv_dir/bin/pip" install --quiet 'requests>=2.32.0'
+root="$(cd "$(dirname "$0")/.." && pwd)"
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv is required to run GitHub Python tests. Install: https://docs.astral.sh/uv/getting-started/installation/" >&2
+  exit 1
+fi
+
+if [[ -n "${ARTIFACTORY_PRO_USER:-}" && -n "${ARTIFACTORY_PRO_PASS:-}" ]]; then
+  export UV_INDEX_PYPI_PROD_USERNAME="${ARTIFACTORY_PRO_USER}"
+  export UV_INDEX_PYPI_PROD_PASSWORD="${ARTIFACTORY_PRO_PASS}"
+fi
+
+cd "$root"
+uv sync --frozen --project .github
 cd .github/scripts
-"$venv_dir/bin/python" -m unittest discover -p 'test_*.py' -v
+uv run --project "$root/.github" python -m unittest discover -p 'test_*.py' -v
