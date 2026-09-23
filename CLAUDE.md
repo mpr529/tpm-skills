@@ -24,7 +24,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
 
 ```bash
 corepack enable                              # once, if pnpm is not already on PATH
-pnpm install                                 # installs Oxfmt and ESLint; `prepare` wires Husky pre-commit
+pnpm install                                 # installs Oxfmt and Oxlint; `prepare` wires Husky pre-commit
 pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites
