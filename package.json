@@ -11,7 +11,7 @@
   "scripts": {
     "prepare": "husky",
     "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,md,yml,yaml}\"",
-    "lint": "eslint .",
+    "lint": "oxlint .",
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
     "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
@@ -27,14 +27,12 @@
     "check:vendor": "node scripts/run-check-vendor.mjs"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.10.0",
-    "globals": "^17.12.0",
     "husky": "^9.1.7",
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "mermaid": "12.0.0",
     "oxfmt": "^0.68.0",
+    "oxlint": "^1.83.0",
     "pptxgenjs": "^4.0.1"
   },
   "devEngines": {
