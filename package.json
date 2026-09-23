@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
-    "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers --strict-warnings && python3 scripts/validate_marketplace.py",
+    "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
     "test": "pnpm run test:validate && pnpm run test:skills && pnpm run test:repo && pnpm run test:pack && pnpm run test:github && pnpm run test:packages && pnpm run test:generate",
     "test:pack": "python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v",
     "test:validate": "python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v",

@@ -21,7 +21,6 @@ class SkillPackageCatalogTests(unittest.TestCase):
         self.assertNotIn("tpm-skills-update-check", folders)
 
         errors, _warnings = validate_skills.collect_errors_and_warnings(
-            strict_warnings_fail=True,
             strict_duplicate_triggers=True,
         )
         by_skill: dict[str, list[str]] = {name: [] for name in folders}

@@ -70,12 +70,12 @@ Before authoring, validate that the skill meets the following criteria:
 - Every prompt template in the process reference has been tested with realistic input
 - Quality standards are testable pass/fail, not aspirational
 - Failure modes are skill-specific, not generic
-- Related skills are linked bidirectionally (human review; CI only requires that named related skills resolve to a folder or the allowlist in `scripts/validate_skills.config.json`)
+- Related skills are linked bidirectionally (human review only; any in-repo or external skill may be named)
 
 ## process-reference.md requirements
 
 - Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
-- Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog. The changelog table must include a row for the current `version`.
+- Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog. The changelog must use a `## Changelog` section with a Markdown **pipe table**; the validator reads semver versions from the first column (`| X.Y.Z |`). Bullet lists are not accepted. The table must include a row for the current `version`.
 - Link to the co-located `SKILL.md`.
 - Treat it as the human-oriented source of truth; avoid duplicating detailed tables across both files.
 
@@ -113,7 +113,7 @@ pnpm validate:skills                         # skill contract + marketplace.yaml
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
-CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog row matching the current version, related-skill names that resolve to a folder or the allowlist, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases. `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers --strict-warnings` plus `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
+CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
@@ -160,5 +160,5 @@ A skill package meets the bar when:
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
 - **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
-- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a review rule; CI only requires that named related skills resolve.
+- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a human review rule only.
 - **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and a changelog row for that version.

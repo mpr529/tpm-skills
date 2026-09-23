@@ -77,7 +77,7 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 
 ## Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install or **refresh** the TPM-managed skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** to replace only the managed `tpm-*`, `tpmo-*`, and `workiva-*` skill folders and to **remove leftover dest folders** that left the repo (renames and deletions). Unrelated skills and native agent definitions are left untouched. Skills work in **every** project you open in either agent after install.
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the TPM-managed skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** to replace only the managed `tpm-*`, `tpmo-*`, and `workiva-*` skill folders and to **remove leftover `tpm-*` / `tpmo-*` dest folders** that left the repo (renames and deletions). **`workiva-*` folders are not pruned** — only overwritten when the same skill id is still shipped here. Unrelated skills and native agent definitions are left untouched. Skills work in **every** project you open in either agent after install.
 
 Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
@@ -128,7 +128,7 @@ Steps:
 2. From the clone root, run `bash scripts/install.sh --all --force`
    unless I only want one product (--claude or --cursor). `--all --force` matches
    README Quick Install: it refreshes TPM-managed skill folders in both products
-   and removes leftover dest folders that left the repo (renames and deletions).
+   and removes leftover `tpm-*` / `tpmo-*` dest folders that left the repo (renames and deletions; `workiva-*` is not pruned).
 3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
 4. List the installed skills to verify.
@@ -189,7 +189,7 @@ bash scripts/sync-shared-assets.sh --check
 pnpm validate:skills
 ```
 
-After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers --strict-warnings` (frontmatter including semver `version` and `updated`, changelog row matching version, related-skill names resolve, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
+After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers` (frontmatter including semver `version` and `updated`, changelog pipe-table row matching version, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
 
 ---
 

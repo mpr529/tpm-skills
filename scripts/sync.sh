@@ -11,7 +11,7 @@
 #      copy or symlink each skill folder into that directory. Persona references are co-located
 #      inside their owning skill package, so the installer never writes to a product's native
 #      agents directory. Without --force, existing folders are left alone. With --force, overwrite
-#      managed folders and remove leftover dest folders in the managed namespace that left the repo.
+#      managed folders and remove leftover tpm-* / tpmo-* dest folders that left the repo.
 #   4. Process-reference files are co-located inside each skill folder (process-reference.md)
 #      and are copied automatically with the skill.
 #   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
@@ -30,8 +30,9 @@ Usage: sync.sh [--claude|--cursor|--all] [--dry-run] [--force] [--method copy|sy
   --claude / --cursor   Sync only that product's global skills directory.
   --all                 Sync both (default if neither --claude nor --cursor is given).
   --dry-run             Print actions without writing files.
-  --force               Overwrite existing managed skill folders and remove leftover dest
-                        folders that left the repo (renames and deletions).
+  --force               Overwrite existing managed skill folders and remove leftover tpm-*
+                        and tpmo-* dest folders that left the repo (renames and deletions).
+                        workiva-* folders are not pruned.
   --method              copy (default) or symlink from source into targets.
   --claude-dir / --cursor-dir  Override default ~/.claude/skills and ~/.cursor/skills.
 
@@ -135,6 +136,14 @@ is_managed_dest_name() {
   return 1
 }
 
+is_stale_prune_dest_name() {
+  local name="$1"
+  if [[ "$name" == tpm-* ]] || [[ "$name" == tpmo-* ]]; then
+    return 0
+  fi
+  return 1
+}
+
 skill_name_is_current() {
   local name="$1"
   local s
@@ -146,8 +155,8 @@ skill_name_is_current() {
   return 1
 }
 
-# On --force, drop dest folders in the managed namespace that are no longer in the repo
-# (renames and deleted skills). Leave unrelated skills and native agents alone.
+# On --force, drop tpm-* / tpmo-* dest folders that are no longer in the repo
+# (renames and deleted skills). workiva-* and unrelated skills are left alone.
 prune_stale_managed_skills() {
   local target_root="$1"
   if [[ $FORCE -eq 0 || ! -d "$target_root" ]]; then
@@ -157,7 +166,7 @@ prune_stale_managed_skills() {
   for dest in "$target_root"/*; do
     [[ -e "$dest" || -L "$dest" ]] || continue
     name="$(basename "$dest")"
-    if ! is_managed_dest_name "$name"; then
+    if ! is_stale_prune_dest_name "$name"; then
       continue
     fi
     if skill_name_is_current "$name"; then

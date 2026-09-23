@@ -12,7 +12,7 @@ Markdown skill packages installed into `~/.cursor/skills/` and `~/.claude/skills
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `CONTRIBUTING.md`                     | Package layout, authoring order, naming, the quality bar, review expectations                     |
 | `scripts/validate_skills.py`          | What CI mechanically enforces. Read the source when a claim is about the gate                     |
-| `scripts/validate_skills.config.json` | Description length cap, duplicate-phrase threshold, related-skill allowlist                       |
+| `scripts/validate_skills.config.json` | Description length cap and duplicate-phrase threshold                                             |
 | `package.json`                        | The scripts this repo actually runs (`format`, `lint`, `test`, `validate:skills`)                 |
 | `AGENTS.md` / `CLAUDE.md`             | Agent-facing conventions. The two files may diverge; Claude Code prefers `CLAUDE.md` when present |
 | `README.md`                           | Skills table every new skill needs a row in; install commands                                     |
@@ -26,7 +26,7 @@ Markdown skill packages installed into `~/.cursor/skills/` and `~/.claude/skills
 ### Package and PR
 
 - A new skill needs `SKILL.md` and `process-reference.md` (or `.no-process-reference` for CI-only), a README Skills-table row with the literal path `skills/<name>/SKILL.md`, and a `marketplace.yaml` entry
-- Related-skill _reciprocal_ links are a human review rule in `CONTRIBUTING.md`. CI only requires that named related skills resolve to a folder or the allowlist
+- Related-skill _reciprocal_ links are a human review rule in `CONTRIBUTING.md` only
 - User-visible skill changes bump version and add a changelog row
 - `.gitignore` excludes `.agents/`. Planning artifacts must never be staged
 - No secrets, tokens, or internal URLs that should not be public

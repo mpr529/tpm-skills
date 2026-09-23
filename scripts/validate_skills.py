@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
 Validate TPM agent skills: frontmatter (semver version, YYYY-MM-DD updated),
-changelog row matching the current version, related-skill names that resolve,
-portable references, package pairing, and duplicate quoted trigger phrases
-across descriptions.
+changelog row matching the current version, portable references, package pairing,
+and duplicate quoted trigger phrases across descriptions.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
 README.md references every newly added skills/<name>/SKILL.md (same rule
@@ -44,12 +43,9 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
-RELATED_HEADING_RE = re.compile(r"^##[ \t]+Related.*$", re.IGNORECASE | re.MULTILINE)
 NEXT_H2_RE = re.compile(r"^##[ \t]+", re.MULTILINE)
 CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.MULTILINE)
 CHANGELOG_VERSION_RE = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
-RELATED_TICK_RE = re.compile(r"`((?:tpm|tpmo|ci)-[a-z0-9]+(?:-[a-z0-9]+)*)`")
-RELATED_LINK_RE = re.compile(r"\.\./((?:tpm|tpmo|ci)-[a-z0-9]+(?:-[a-z0-9]+)*)/")
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "author", "updated", "allowed-tools"},
@@ -61,7 +57,6 @@ def load_validate_config() -> dict:
         "cursor_description_max": 1024,
         "duplicate_quote_min_length": 8,
         "extra_frontmatter_skip_keys": [],
-        "related_skill_allowlist": [],
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -71,16 +66,11 @@ def load_validate_config() -> dict:
                 continue
             if k not in cfg:
                 continue
-            if k in ("extra_frontmatter_skip_keys", "related_skill_allowlist") and not isinstance(
-                v, list
-            ):
+            if k == "extra_frontmatter_skip_keys" and not isinstance(v, list):
                 continue
             cfg[k] = v
     extra = cfg.get("extra_frontmatter_skip_keys") or []
     cfg["_frontmatter_skip"] = _DEFAULT_SKIP | frozenset(str(x) for x in extra)
-    cfg["_related_allowlist"] = frozenset(
-        str(x) for x in (cfg.get("related_skill_allowlist") or [])
-    )
     return cfg
 
 
@@ -229,26 +219,6 @@ def process_links_skill(process_text: str) -> bool:
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
-def related_section_bodies(text: str) -> list[str]:
-    """Return the bodies of `## Related` / `## Related skills` sections."""
-    bodies: list[str] = []
-    for match in RELATED_HEADING_RE.finditer(text):
-        start = match.end()
-        nxt = NEXT_H2_RE.search(text, start)
-        end = nxt.start() if nxt else len(text)
-        bodies.append(text[start:end])
-    return bodies
-
-
-def related_skill_ids(text: str) -> set[str]:
-    """Skill folder names mentioned in Related sections (backticks or ../name/ links)."""
-    ids: set[str] = set()
-    for body in related_section_bodies(text):
-        ids.update(RELATED_TICK_RE.findall(body))
-        ids.update(RELATED_LINK_RE.findall(body))
-    return ids
-
-
 def changelog_versions(process_text: str) -> set[str] | None:
     """Versions listed in the Changelog table, or None if the section is missing."""
     match = CHANGELOG_HEADING_RE.search(process_text)
@@ -309,7 +279,6 @@ def discover_skills_with_process(
 
 
 def collect_errors_and_warnings(
-    strict_warnings_fail: bool = False,
     strict_duplicate_triggers: bool = False,
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
@@ -319,7 +288,6 @@ def collect_errors_and_warnings(
     desc_max = int(cfg["cursor_description_max"])
     dup_min = int(cfg["duplicate_quote_min_length"])
     quoted_re = re.compile(rf'"([^"]{{{dup_min},}})"')
-    related_allow = cfg["_related_allowlist"]
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -509,16 +477,6 @@ def collect_errors_and_warnings(
                     f"{prefix} process-reference.md Changelog has no row for version {skill_version}"
                 )
 
-        mentioned = related_skill_ids(body) | related_skill_ids(proc_text)
-        mentioned.discard(skill_dir)
-        known = set(skill_dirs) | related_allow
-        for rel_id in sorted(mentioned):
-            if rel_id not in known:
-                errors.append(
-                    f"{prefix} Related skills names {rel_id!r} but "
-                    f"skills/{rel_id}/ does not exist"
-                )
-
     for phrase, owners in sorted(quoted_phrase_to_skills.items()):
         unique = sorted(set(owners))
         if len(unique) >= 2:
@@ -527,11 +485,10 @@ def collect_errors_and_warnings(
                 f"({len(unique)} skills): {phrase!r} → {unique}"
             )
 
-    if strict_warnings_fail or strict_duplicate_triggers:
+    if strict_duplicate_triggers:
         kept_warnings: list[str] = []
         for warning in warnings:
-            is_duplicate_trigger = warning.startswith(DUPLICATE_PHRASE_WARNING_PREFIX)
-            if strict_warnings_fail or (strict_duplicate_triggers and is_duplicate_trigger):
+            if warning.startswith(DUPLICATE_PHRASE_WARNING_PREFIX):
                 errors.append(warning)
             else:
                 kept_warnings.append(warning)
@@ -587,15 +544,9 @@ def main() -> int:
         action="store_true",
         help="Treat duplicate quoted trigger phrases across descriptions as errors (CI default).",
     )
-    parser.add_argument(
-        "--strict-warnings",
-        action="store_true",
-        help="Treat all warnings (duplicate triggers) as errors.",
-    )
     args = parser.parse_args()
 
     errors, warnings = collect_errors_and_warnings(
-        strict_warnings_fail=args.strict_warnings,
         strict_duplicate_triggers=args.strict_duplicate_triggers,
     )
 

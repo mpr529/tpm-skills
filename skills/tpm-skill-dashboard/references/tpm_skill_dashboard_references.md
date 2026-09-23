@@ -26,7 +26,7 @@ Steps:
    `.tpm-skills-manifest.json` in each target directory with `source_commit`
    (from the clone when .git exists, otherwise from git ls-remote for the ref),
    `installed_at`, `ref`, and the list of installed skills, and on `--force`
-   also removes leftover managed dest folders that left the repo (renames and deletions).
+   also removes leftover tpm-* / tpmo-* dest folders that left the repo (renames and deletions; workiva-* is not pruned).
 3. Remove `$INSTALL_TMP`
 4. List the installed skills to verify
 5. Show me what skills are available with a brief description
