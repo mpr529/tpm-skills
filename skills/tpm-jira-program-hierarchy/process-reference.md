@@ -69,7 +69,7 @@ flowchart TD
 ### 1. HTML tree (`/tmp/`)
 
 - **Self-contained** HTML: nested tree, each node links to `{JIRA_BASE}/browse/{KEY}`.
-- **Styling:** Use the shared **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, PMO level accents on each `li.tree-node`, **multi-initiative** `.hierarchy-toolbar` / `.hierarchy-multi-root` / `details.tree-branch`, `.banner`, `.gap-table`)—see `references/tpm_html_theme.css` (local copy of `shared/assets/tpm_html_theme.css`; run `scripts/sync-shared-assets.sh` after edits). **Inline** the CSS in `<style>`; do not link to external stylesheets.
+- **Styling:** Use **`tpm_html_theme.css`** (Workiva tokens, header/footer, `.tree`, PMO level accents on each `li.tree-node`, **multi-initiative** `.hierarchy-toolbar` / `.hierarchy-multi-root` / `details.tree-branch`, `.banner`, `.gap-table`)—see `references/tpm_html_theme.css`. **Inline** the CSS in `<style>`; do not link to external stylesheets.
 - **Node copy:** Label **L2** epics as **Capability** and **L3** epics as **Feature** in the visible meta line (e.g. `Capability · Jira: Epic · {project} · {status}`), while preserving the real Jira `issuetype`.
 - **Filename — single Initiative:** `tpm-jira-hierarchy-{INITIATIVE_KEY}-{timestamp}.html`
 - **Filename — multiple Initiatives (default):** one combined page `tpm-jira-hierarchy-{PROJECT}-ALL-{count}initiatives-{timestamp}.html` with each Initiative in a **collapsed** `<details>` row, **Expand all** / **Collapse all** toolbar, and minimal **inline** script (see agent skill **Task 1 · Multiple Initiatives**). Exclude external JS CDNs.
@@ -211,7 +211,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 - `SKILL: RAID Log Management` — hierarchy gaps often surface as risks or issues
 - `SKILL: Stochastic Multi-Agent Consensus (TPM)` — poll multiple analyses before structural or hierarchy commits on judgment-heavy topics — see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
 - `SKILL: Monday board launch report` — sibling MCP-heavy pattern for tool discovery
-- `SKILL: TPM Skill Dashboard` — sibling skill that also ships a local copy of **`tpm_html_theme.css`**. Canonical source: `shared/assets/tpm_html_theme.css`; sync all copies with `scripts/sync-shared-assets.sh`.
+- `SKILL: TPM Skill Dashboard` — sibling skill that also ships **`references/tpm_html_theme.css`** for HTML exports.
 
 ---
 

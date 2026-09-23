@@ -185,11 +185,10 @@ pnpm install
 pnpm run format
 pnpm run lint
 pnpm test
-bash scripts/sync-shared-assets.sh --check
 pnpm validate:skills
 ```
 
-After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers` (frontmatter including semver `version` and `updated`, changelog pipe-table row matching version, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
+After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers` (frontmatter including semver `version` and `updated`, changelog pipe-table row matching version, process-reference pairing, relative links within skill packages, reference naming/linkage, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
 
 ---
 

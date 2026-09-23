@@ -45,7 +45,7 @@ The dashboard is the install-freshness check (there is no separate update-check 
 - **Self-contained:** CSS and JavaScript are inlined; no CDN
 - **Temporary:** `/tmp/tpm-skill-dashboard-{timestamp}.html`
 - **Shell CSS:** `references/dashboard_shell.css` is inlined at generate time
-- **Shared light theme:** Canonical source is `shared/assets/tpm_html_theme.css`. This skill's `references/tpm_html_theme.css` is a local copy (same for tpm-jira-program-hierarchy and tpm-jira-orphan-epics). Run `scripts/sync-shared-assets.sh` after editing the canonical file. The dashboard HTML does not load that file.
+- **Light theme:** `references/tpm_html_theme.css` is the Workiva export theme for standalone HTML (sibling skills tpm-jira-program-hierarchy and tpm-jira-orphan-epics ship their own copies). The dashboard HTML does not load that file.
 - **Repo layout:** source of truth is `skills/<name>/` in [Workiva/tpm-skills](https://github.com/Workiva/tpm-skills). The installer copies those folders into the IDE skill directories.
 - **Markdown links:** `http`/`https`/`mailto` stay as-is. Relative paths in SKILL.md become GitHub blob URLs. `javascript:` / `data:` / parent-directory links are dropped.
 

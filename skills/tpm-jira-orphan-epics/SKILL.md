@@ -18,7 +18,7 @@ tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 
 Styling lives under `references/`:
 
-> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of `shared/assets/tpm_html_theme.css` — run `scripts/sync-shared-assets.sh` after edits)
+> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (Workiva light theme for HTML exports)
 
 # Orphan epics (no TPMO hierarchy)
 

@@ -21,7 +21,7 @@ Generator and styling live under `references/`:
 
 > [`references/generate_dashboard.py`](references/generate_dashboard.py)
 > [`references/dashboard_shell.css`](references/dashboard_shell.css)
-> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (local copy of `shared/assets/tpm_html_theme.css` — do not delete; the dashboard page does not load it)
+> [`references/tpm_html_theme.css`](references/tpm_html_theme.css) (Workiva light theme for HTML exports — do not delete; the dashboard page does not load it)
 > [`references/tpm_skill_dashboard_references.md`](references/tpm_skill_dashboard_references.md)
 
 ---
