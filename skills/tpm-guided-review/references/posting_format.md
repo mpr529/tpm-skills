@@ -24,6 +24,33 @@ Rules for the rest of the run:
 
 ---
 
+## When `gh` is not installed
+
+Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`. Every command in this file has an `mcp__github__*` equivalent — use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`:
+
+| `gh` command                                            | `mcp__github__*` equivalent                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gh pr view $N -R $GH_REPO --json headRefOid`           | `pull_request_read` method `get`                                                                                                                              |
+| `gh api repos/.../issues/$N/comments`                   | `pull_request_read` method `get_comments`                                                                                                                     |
+| `gh api repos/.../pulls/$N/reviews`                     | `pull_request_read` method `get_reviews`                                                                                                                      |
+| GraphQL `reviewThreads` query                           | `pull_request_read` method `get_review_comments`                                                                                                              |
+| `gh pr diff $N -R $GH_REPO --patch`                     | `pull_request_read` method `get_files` (per-file patch hunks); fetch exact content with `get_file_contents` when an anchor line needs byte-level confirmation |
+| `gh api repos/.../pulls/$N/reviews --input review.json` | see **posting sequence, MCP variant** below — this is **not** a single call                                                                                   |
+| `gh api repos/.../pulls/$N/comments/<id>/replies`       | `add_reply_to_pull_request_comment`                                                                                                                           |
+| GraphQL `resolveReviewThread` mutation                  | `pull_request_review_write` method `resolve_thread` (still needs `owner`/`repo`/`pullNumber` params even though the mutation itself only uses `threadId`)     |
+
+**Posting sequence, MCP variant — read this before your first post.** A single `pull_request_review_write` call with `method: create`, an `event`, and a `comments` array **returns success and silently drops every inline comment**. Verified on a real PR: the review body landed, `get_review_comments` came back with `totalCount: 0`, and nothing in the response indicated a problem.
+
+The flow that actually lands inline comments:
+
+1. `pull_request_review_write` `method: create`, with `commitID`, **no `event`** — opens a pending review
+2. `add_comment_to_pending_review` once per finding (`path`, `line`, `side: RIGHT`, `subjectType: LINE`, `body`)
+3. `pull_request_review_write` `method: submit_pending`, with `event` and `body` — this is the only call that actually submits the review
+
+Then confirm with `pull_request_read` method `get_review_comments` before trusting it — do not trust the success string alone. There is no MCP method to edit a submitted review body, so a wrong count line cannot be corrected in place; verify comment delivery before writing one that asserts it.
+
+---
+
 ## Conversation listing (Phase 1)
 
 Run all three. `gh pr view --comments` does not return inline review threads — do not use it for this. Paginate GraphQL while `pageInfo.hasNextPage` is true; pass `pageInfo.endCursor` as `$after` on the next page. Hand the combined list to every aspect brief.
@@ -181,11 +208,11 @@ gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>�
 
 Reply and position drafts are walked at Gate 2 **exactly as they would post**. Publication confirmation is not a substitute. A reply the invoker did not keep is not posted.
 
-| Action                              | How                                                                                                                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
-| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                 |
-| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                        |
+| Action                              | How                                                                                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` (or `add_reply_to_pull_request_comment` without `gh`) — use this whenever you are adding evidence or a correction to a point already made |
+| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                                                                       |
+| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                                                                              |
 
 Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. Use the thread list from Phase 1; if you must refresh it, rerun the paginated query in Conversation listing. Then:
 
@@ -193,6 +220,8 @@ Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, 
 gh api graphql -f query='
   mutation($t:ID!){ resolveReviewThread(input:{threadId:$t}){ thread{ isResolved } } }' -F t=<thread_node_id>
 ```
+
+Without `gh`, use `pull_request_review_write` method `resolve_thread` with the same thread node ID.
 
 **Do not resolve other people's threads.** Resolving a thread asserts that the person who opened it is satisfied, and you do not know that. This includes bot threads — if a bot's point is now moot, reply saying why and leave it open.
 

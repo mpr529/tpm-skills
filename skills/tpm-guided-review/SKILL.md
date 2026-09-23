@@ -9,8 +9,8 @@ description: >-
   cost quoted. Nothing posts until you walk every finding.
   Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
   pre-flight my PR before review, re-review this PR.
-version: 1.0.1
-updated: 2026-09-22
+version: 1.0.2
+updated: 2026-09-23
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -110,6 +110,8 @@ Gather all of this before selecting aspects:
    ```
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
+
+   If `gh` is not installed, use the `mcp__github__*` tools for this and every other call in this run — see [`references/posting_format.md`](references/posting_format.md#when-gh-is-not-installed) for the full mapping, including the posting-sequence pitfall.
 
    **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
 
