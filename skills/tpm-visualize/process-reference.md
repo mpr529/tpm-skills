@@ -225,6 +225,6 @@ For the full list of related skills and integration descriptions, see `SKILL.md`
 
 ## Changelog
 
-| Version | Date       | Author | Changes                             |
-| ------- | ---------- | ------ | ----------------------------------- |
-| 1.1.0   | 2026-09-20 | —      | Catalog changelog for version 1.1.0 |
+| Version | Date       | Author                | Changes                             |
+| ------- | ---------- | --------------------- | ----------------------------------- |
+| 1.1.0   | 2026-09-20 | TPM Skills Repository | Catalog changelog for version 1.1.0 |

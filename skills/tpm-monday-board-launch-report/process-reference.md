@@ -289,7 +289,7 @@ footer so recipients understand the delta.
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                                                                  |
-| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.1   | 2026-09-22 | —      | Changelog row for 1.0.1; related skills link in-repo packages by id                                                      |
-| 1.0.0   | 2026-04-28 | —      | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
+| Version | Date       | Author                | Changes                                                                                                                  |
+| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Changelog row for 1.0.1; related skills link in-repo packages by id                                                      |
+| 1.0.0   | 2026-04-28 | —                     | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |

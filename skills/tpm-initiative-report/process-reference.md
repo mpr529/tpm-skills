@@ -140,7 +140,7 @@ To update hand-curated fields, edit `references/initiative_data.md` and open a P
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                               |
-| ------- | ---------- | ------ | --------------------------------------------------------------------- |
-| 2.0.0   | 2026-09-22 | —      | Skill id renamed from tpmo-initiative-report to tpm-initiative-report |
-| 1.0.0   | 2026-05-21 | —      | Initial TPMO initiative report generator                              |
+| Version | Date       | Author                | Changes                                                               |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------- |
+| 2.0.0   | 2026-09-22 | TPM Skills Repository | Skill id renamed from tpmo-initiative-report to tpm-initiative-report |
+| 1.0.0   | 2026-05-21 | TPM Skills Repository | Initial TPMO initiative report generator                              |

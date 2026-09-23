@@ -248,7 +248,7 @@ Program summary: [paste]
 | Version | Date       | Author                | Changes                                                                      |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------- |
 | 1.2.2   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                   |
-| 1.2.1   | 2026-09-22 | —                     | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
+| 1.2.1   | 2026-09-22 | TPM Skills Repository | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
 | 1.0.0   | 2026-04-20 | —                     | Initial version                                                              |
 | 1.1.0   | 2026-04-22 | —                     | Related skills: link to Build a Program Plan; fix agent skill path in banner |
 | 1.2.0   | 2026-05-05 | —                     | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
