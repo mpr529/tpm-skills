@@ -46,7 +46,7 @@ Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`
 
 Two things follow:
 
-- **For the Phase 1 file list, do not fetch patches.** Scope sanity wants names, counts, and status. When the call overflows, the result is written to a file rather than lost, so parse the names out of it and move on.
+- **For the Phase 1 file list, expect the overflow and parse the saved result.** `get_files` has no parameter that suppresses patches, and scope sanity only wants names, counts, and status. When the call overflows, the result is written to a file rather than lost, so parse the names out of that file and move on.
 - **For anchor verification, request the files you are actually anchoring in.** `get_file_contents` per path is bounded and sufficient. You never anchor a comment inside a generated bundle anyway, because this repo's rule is that generated output is not hand-edited, so its patch is not worth a single token.
 
 ```bash
@@ -63,7 +63,7 @@ for f in fs: print(f\"{f['additions']:>4}+ {f['deletions']:>4}- {f['status']:<8}
 
 Phase 1 asks whether each red check is this change's fault, a flake, or pre-existing. Answering that means reading the log, and `get_check_runs` does not return one.
 
-`get_job_logs` takes either `job_id` for one job, or `run_id` with `failed_only: true` for every failed job in the run. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
+`get_job_logs` takes either `job_id` for one job, or `run_id` with `failed_only: true` for every failed job in the run. `run_id` is not a field of the `get_check_runs` entry — it appears only inside that entry's `details_url` and `html_url`, which have the form `.../actions/runs/<run_id>/job/<job_id>`, so parse it out of one of those. The entry's own `id` is the **`job_id`** you pass for a single-job read, not the run id. Passing it as `run_id` is an easy and silent mix-up. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
 
 The real failure is usually an `##[error]` line well above the cleanup block. When `failed_only` output is still all housekeeping, re-request the single `job_id` with a larger `tail_lines` before concluding anything.
 
