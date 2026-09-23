@@ -79,7 +79,7 @@ Gathered once, for every aspect: the change, `$GH_REPO` from the PR URL, `$REVIE
 
 **Merge state is read before anything expensive runs.** A conflicted PR's diff changes when the conflict is resolved, so a deep pass is partly spent on code that is about to move. When the PR is conflicted, that leads the setup summary and the skill recommends waiting or scoping down. It recommends; you decide.
 
-Two values get mixed up at a glance, and the skill names which one fired: `dirty` is real conflicts, `blocked` is unmet checks or reviews. Without `gh` installed you only get `mergeable_state`, so `dirty` is the only conflict evidence available.
+Two values get mixed up at a glance, and the skill names which one fired: `dirty` is real conflicts, `blocked` is unmet checks or reviews. Without `gh` installed you only get `mergeable_state`, so `dirty` is the only conflict evidence available. Drafts are a third trap: a draft reports `blocked`, not `draft`, so draft status has to come from the separate `draft` field.
 
 Dependency-bot PRs are the expensive case. Renovate and Dependabot rebase to resolve a conflict, which moves the head SHA, so an approval you already granted stops covering the head commits without anything announcing it.
 
@@ -270,9 +270,9 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                   |
-| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1.0   | 2026-09-23 | TPM Skills Repository | Read merge state at setup; lead the summary with a conflict callout, distinguish `dirty` from `blocked`, flag the bot-rebase approval trap, and map gh-less CI-log triage |
-| 1.0.2   | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent                  |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots                                                                                                     |
-| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                                                                                                                           |
+| Version | Date       | Author                | Changes                                                                                                                                                                                |
+| ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-09-23 | TPM Skills Repository | Read merge state at setup; lead the summary with a conflict callout, distinguish `dirty` from `blocked` from `draft`, flag the bot-rebase approval trap, and map gh-less CI-log triage |
+| 1.0.2   | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent                               |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots                                                                                                                  |
+| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                                                                                                                                        |

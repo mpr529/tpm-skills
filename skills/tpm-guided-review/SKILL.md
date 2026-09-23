@@ -135,8 +135,11 @@ Gather all of this before selecting aspects:
    | `BLOCKED` / `blocked`    | Required checks, reviews, or a branch rule are unmet   | **Not a conflict**              |
    | `BEHIND` / `behind`      | Base moved; needs an update or rebase                  | Not a conflict                  |
    | `UNSTABLE` / `unstable`  | A non-required check is failing                        | Not a conflict                  |
+   | `DRAFT` / `draft`        | The PR is a draft                                      | Not a conflict                  |
 
    **Report a conflict only from `mergeable: CONFLICTING` or a `dirty` state.** Never call `BLOCKED` a conflict.
+
+   **Draft status comes from the separate `draft` boolean, not from this field.** In a repo with required checks, a draft reports `blocked` rather than `draft`, because being a draft is enough to block on its own. Verified across three PRs in these repos: two drafts and one non-draft all returned `blocked`. So `blocked` on a draft tells you nothing about conflicts, and nothing about reviews either. Read `draft` and say so. A draft is usually a Task 2 situation rather than a review.
 
    Without `gh` the signal is thinner: `pull_request_read` method `get` returns `mergeable_state` and **no `mergeable` field**, so `dirty` is the only conflict evidence you have. It reads `unknown` on a closed or merged PR.
 
