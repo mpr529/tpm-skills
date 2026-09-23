@@ -8,7 +8,7 @@ dependencies = [
 
 [tool.uv]
 package = false
-exclude-newer = "4 days"
+exclude-newer = "7 days"
 
 # Named index for lockfile provenance and UV_INDEX_PYPI_PROD_* auth. Do not set
 # default = true here: gha-setup-credentials/python (package-manager: uv) exports
