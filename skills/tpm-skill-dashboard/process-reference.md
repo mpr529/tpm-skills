@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 2.0.3
+**Version:** 2.0.4
 
 ## Overview
 
@@ -34,7 +34,7 @@ Dark catalog layout with a Workiva green accent (switch to light mode from the h
 
 ## How Version Checking Works
 
-Same mechanism as `tpm-skills-update-check`:
+The dashboard is the install-freshness check (there is no separate update-check skill):
 
 1. Read `.tpm-skills-manifest.json` in each scanned skills directory
 2. Compare `source_commit` to `git ls-remote` for `Workiva/tpm-skills` HEAD
@@ -60,5 +60,10 @@ Show me my installed TPM skills as an interactive dashboard
 - Agent skill: [`SKILL.md`](SKILL.md)
 - References: [`references/tpm_skill_dashboard_references.md`](references/tpm_skill_dashboard_references.md)
 - Generator: [`references/generate_dashboard.py`](references/generate_dashboard.py)
-- Update check: `../tpm-skills-update-check/SKILL.md`
 - Visualize: `../tpm-visualize/SKILL.md`
+
+## Changelog
+
+| Version | Date       | Author | Changes                                                                                                |
+| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| 2.0.4   | 2026-09-22 | —      | Drop related-skill pointer at the removed update-check package; keep version checking on the dashboard |

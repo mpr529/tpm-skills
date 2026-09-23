@@ -12,5 +12,5 @@ Replace this section with links to your org’s disclosure policy and SLAs when 
 ## Secrets and configuration
 
 - Never commit API keys, tokens, passwords, or private data files.
-- Use `.env.example` to document required variables; store real values in a secrets manager or local `.env` (gitignored).
+- Use `.env.example` to document required variables when a script needs them; store real values in a secrets manager or local `.env` (gitignored). This repo does not currently ship an `.env.example`.
 - Skill references may document **auth contracts** (environment variable names and header shapes), but they must never embed credentials.

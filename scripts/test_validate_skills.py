@@ -83,11 +83,14 @@ def write_skill(
     description: str | None = "A sufficiently descriptive skill summary for tests.",
     include_name: bool = True,
     name_override: str | None = None,
-    version: str | None = None,
+    version: str | None = "1.0.0",
+    updated: str | None = "2026-01-01",
     process_version: object = "__same__",
     extra_frontmatter: str = "",
     include_author: bool = True,
     include_tags: bool = True,
+    include_changelog: bool = True,
+    process_extra: str = "",
     body_extra: str = "",
     with_process_reference: bool = True,
     no_process_reference_marker: bool = False,
@@ -108,6 +111,8 @@ def write_skill(
         fm_lines.append(f"description: {description}")
     if version is not None:
         fm_lines.append(f"version: {version}")
+    if updated is not None:
+        fm_lines.append(f"updated: {updated}")
     if include_author:
         fm_lines.append("author: TPM Skills Repository")
     if include_tags:
@@ -150,6 +155,19 @@ def write_skill(
             proc_lines.append("See [SKILL.md](./SKILL.md) for the skill definition.")
         else:
             proc_lines.append("No link back here.")
+        if include_changelog and resolved_process_version is not None:
+            proc_lines.extend(
+                [
+                    "",
+                    "## Changelog",
+                    "",
+                    "| Version | Date | Author | Changes |",
+                    "| ------- | ---- | ------ | ------- |",
+                    f"| {resolved_process_version} | 2026-01-01 | — | Test fixture |",
+                ]
+            )
+        if process_extra:
+            proc_lines.extend(["", process_extra])
         (skill_dir / "process-reference.md").write_text(
             "\n".join(proc_lines), encoding="utf-8"
         )
@@ -566,20 +584,18 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             self.skills_root,
             "skill-a",
             description='Uses "shared trigger phrase" for testing.',
-            version="1.0",
         )
         write_skill(
             self.skills_root,
             "skill-b",
             description='Also uses "shared trigger phrase" elsewhere.',
-            version="1.0",
         )
         errors, warnings = collect_errors_and_warnings(
             strict_warnings_fail=False,
             strict_duplicate_triggers=True,
         )
         self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
-        self.assertTrue(any("does not match semver" in w for w in warnings))
+        self.assertEqual(warnings, [])
 
     def test_description_empty_string(self) -> None:
         write_skill(self.skills_root, "sample-skill", description="")
@@ -621,11 +637,99 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         self.assertEqual(warnings, [])
         self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
 
-    def test_non_semver_version_warns(self) -> None:
+    def test_non_semver_version_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", version="1.0")
         errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertEqual(warnings, [])
+        self.assertTrue(any("does not match semver" in e for e in errors))
+
+    def test_missing_version_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", version=None)
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("missing required key: version" in e for e in errors))
+
+    def test_missing_updated_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", updated=None)
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("missing required key: updated" in e for e in errors))
+
+    def test_invalid_updated_format_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", updated="09/22/2026")
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("updated should use YYYY-MM-DD" in e for e in errors))
+
+    def test_ci_only_skill_skips_updated_and_changelog(self) -> None:
+        write_skill(
+            self.skills_root,
+            "ci-only",
+            updated=None,
+            include_changelog=False,
+            no_process_reference_marker=True,
+            with_process_reference=False,
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertFalse(any("missing required key: updated" in e for e in errors))
+        self.assertFalse(any("Changelog" in e for e in errors))
+
+    def test_missing_changelog_section_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", include_changelog=False)
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("Changelog" in e and "1.0.0" in e for e in errors))
+
+    def test_changelog_without_current_version_errors(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            version="1.0.1",
+            include_changelog=False,
+            process_extra=(
+                "## Changelog\n\n"
+                "| Version | Changes |\n"
+                "| ------- | ------- |\n"
+                "| 1.0.0   | Initial |\n"
+            ),
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("Changelog" in e and "1.0.1" in e for e in errors))
+
+    def test_ghost_related_skill_folder_errors(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            process_extra="## Related skills\n\n- `tpm-does-not-exist` — missing package\n",
+        )
+        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertTrue(any("tpm-does-not-exist" in e for e in errors))
+
+    def test_allowlisted_external_related_skill_ok(self) -> None:
+        config_path = self.tmp_path / "scripts" / "validate_skills.config.json"
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(
+            json.dumps({"related_skill_allowlist": ["tpm-external-brief"]}),
+            encoding="utf-8",
+        )
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            process_extra="## Related skills\n\n- `tpm-external-brief` — allowlisted\n",
+        )
+        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
         self.assertEqual(errors, [])
-        self.assertTrue(any("does not match semver" in w for w in warnings))
+        self.assertEqual(warnings, [])
+
+    def test_related_link_to_existing_sibling_ok(self) -> None:
+        write_skill(self.skills_root, "tpm-alpha")
+        write_skill(
+            self.skills_root,
+            "tpm-beta",
+            process_extra=(
+                "## Related skills\n\n"
+                "- [`tpm-alpha`](../tpm-alpha/SKILL.md)\n"
+            ),
+        )
+        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
 
     def test_reference_markdown_filename_not_snake_case_errors(self) -> None:
         write_skill(

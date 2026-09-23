@@ -18,13 +18,12 @@ plugins:
       - skills/tpm-dev-team
       - skills/tpm-guided-review
       - skills/tpm-highlights-video
+      - skills/tpm-initiative-report
       - skills/tpm-jira-orphan-epics
       - skills/tpm-jira-program-hierarchy
       - skills/tpm-monday-board-launch-report
       - skills/tpm-program-plan
       - skills/tpm-raid-log
       - skills/tpm-skill-dashboard
-      - skills/tpm-skills-update-check
       - skills/tpm-status-report
       - skills/tpm-visualize
-      - skills/tpmo-initiative-report

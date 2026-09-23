@@ -119,7 +119,7 @@ class TemplateTests(unittest.TestCase):
 class DiscoveryTests(unittest.TestCase):
     def test_skips_ci_review_even_if_manifested(self):
         self.assertFalse(DASH.is_managed("ci-review", {"ci-review"}))
-        self.assertTrue(DASH.is_managed("tpmo-initiative-report", set()))
+        self.assertTrue(DASH.is_managed("tpm-initiative-report", set()))
         self.assertTrue(DASH.is_managed("custom-skill", {"custom-skill"}))
 
     def test_merge_dual_host_sets_install_note(self):

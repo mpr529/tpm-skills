@@ -129,6 +129,16 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("PR_BASE_SHA:", text)
         self.assertIn("pnpm validate:skills", text)
 
+    def test_renovate_config_test_appears_once_in_ci(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.assertEqual(text.count("renovate-config.test.mjs"), 1)
+
+    def test_force_install_smoke_seeds_and_prunes_leftover_dest(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("tpmo-initiative-report", text)
+        self.assertIn("tpm-skills-update-check", text)
+        self.assertIn("tpm-initiative-report", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,8 @@ description: >-
   Build or refine a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
   mapping, Monday.com CSV import. Triggers: program plan, kickoff, Initiative,
   critical path, Monday milestones.
-version: 1.3.0
+version: 1.3.1
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---

@@ -25,7 +25,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 ```
 tpm-skills/
 ├── AGENTS.md                # Agent guidance (Cursor and similar tools)
-├── CLAUDE.md                # Claude Code guidance (keep aligned with AGENTS.md)
+├── CLAUDE.md                # Claude Code guidance
 ├── skills/                  # Agent skill packages (installed to ~/.claude/skills/ or ~/.cursor/skills/)
 │   └── <skill-name>/
 │       ├── SKILL.md              # Agent-executable instructions
@@ -63,22 +63,21 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 | [tpm-dev-team](skills/tpm-dev-team/SKILL.md)                                     | Spawns a virtual dev team (architect, implementor, reviewer, accessibility-auditor, security-reviewer) to design, implement, and review a task end-to-end using PDD and TDD                                             | _"/tpm-dev-team PROJ-123"_                                 |
 | [tpm-guided-review](skills/tpm-guided-review/SKILL.md)                           | Reviews a GitHub pull request and posts one curated review you walked first — ranked findings, explicit blocker/suggestion/nit, folded evidence, repo-specific checklists for tpm-skills and tpm-utility-apps           | _"Run a guided review on this PR."_                        |
 | [tpm-highlights-video](skills/tpm-highlights-video/SKILL.md)                     | Assembles local screen recordings into one Workiva-branded highlights reel with title cards, per-clip attribution callouts, crossfades, and normalized audio (FFmpeg)                                                   | _"Make a highlights reel from these recordings."_          |
+| [tpm-initiative-report](skills/tpm-initiative-report/SKILL.md)                   | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives                                                                        | _"Generate the TPMO initiative report."_                   |
 | [tpm-jira-orphan-epics](skills/tpm-jira-orphan-epics/SKILL.md)                   | Find Jira epics that are **not** in any `TPMO` hierarchy by walking `partly makes up` / `is part of` links upward (MCP); HTML report for single project, CSV for multi-project                                          | _"List orphan epics across the preset projects."_          |
 | [tpm-jira-program-hierarchy](skills/tpm-jira-program-hierarchy/SKILL.md)         | Maps PMO Jira structure: `TPMO` Initiative -> Capability -> Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | _"Show the hierarchy for TPMO-123."_                       |
 | [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send                                                                                                                                     | _"Pull the launch board status."_                          |
 | [tpm-program-plan](skills/tpm-program-plan/SKILL.md)                             | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping                                                                     | _"Build a program plan from this brief."_                  |
 | [tpm-raid-log](skills/tpm-raid-log/SKILL.md)                                     | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report                                                                | _"Triage the RAID log."_                                   |
 | [tpm-skill-dashboard](skills/tpm-skill-dashboard/SKILL.md)                       | Builds a searchable HTML catalog of TPM skills on this machine, with favorites, a light/dark toggle, and a GitHub version check                                                                                         | _"Show me the TPM skill dashboard."_                       |
-| [tpm-skills-update-check](skills/tpm-skills-update-check/SKILL.md)               | Tells you whether your installed TPM skills match the latest from the repo and can walk you through reinstalling                                                                                                        | _"Are my TPM skills up to date?"_                          |
 | [tpm-status-report](skills/tpm-status-report/SKILL.md)                           | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health                                                                                              | _"Draft this week's status report."_                       |
 | [tpm-visualize](skills/tpm-visualize/SKILL.md)                                   | Turns dense ideas, GitHub repos, or TPM artifacts into interactive HTML with diagrams and plain-language explanations for non-technical readers                                                                         | _"Visualize this for a non-technical audience."_           |
-| [tpmo-initiative-report](skills/tpmo-initiative-report/SKILL.md)                 | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives                                                                        | _"Generate the TPMO initiative report."_                   |
 
 ---
 
 ## Quick Install
 
-Copy and paste **one** of the commands below into your terminal to install or **refresh** the TPM-managed skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** to replace only the managed `tpm-*`, `tpmo-*`, and `workiva-*` skill folders; unrelated skills and native agent definitions are left untouched. Skills work in **every** project you open in either agent after install.
+Copy and paste **one** of the commands below into your terminal to install or **refresh** the TPM-managed skills for **both** **Claude Code** (`~/.claude/skills/`) and **Cursor** (`~/.cursor/skills/`). Each run uses **`--force`** to replace only the managed `tpm-*`, `tpmo-*`, and `workiva-*` skill folders and to **remove leftover dest folders** that left the repo (renames and deletions). Unrelated skills and native agent definitions are left untouched. Skills work in **every** project you open in either agent after install.
 
 Use **HTTPS** unless you already use **SSH** with GitHub on this machine.
 
@@ -142,7 +141,7 @@ Steps:
 
 ## Using Skills
 
-Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-critique`, etc.
+Skills activate automatically based on what you ask. To update or reinstall, re-run the [Quick Install](#quick-install) commands above, or expand [AI-assisted install](#alternative-ai-assisted-install) and paste the prompt again. You can also invoke them explicitly with a slash command — `/tpm-status-report`, `/tpm-raid-log`, `/tpm-initiative-report`, `/tpm-critique`, etc. Check install freshness from the skill dashboard (`/tpm-skill-dashboard`).
 
 ---
 
@@ -170,7 +169,7 @@ skills/<skill-name>/
 
 ### SKILL.md requirements
 
-- YAML frontmatter with `name` (matching folder), `description`, `version`, `author`, and `tags` (see [CONTRIBUTING.md](CONTRIBUTING.md))
+- YAML frontmatter with `name` (matching folder), `description`, `version`, `updated`, `author`, and `tags` (see [CONTRIBUTING.md](CONTRIBUTING.md))
 - `name` in frontmatter must match the directory name exactly
 - Keep the agent layer scannable; move heavy content to `references/`
 - Instructions are imperative (written for the AI to execute, not for a human to read)
@@ -189,7 +188,7 @@ bash scripts/sync-shared-assets.sh --check
 pnpm validate:skills
 ```
 
-After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers` (frontmatter completeness, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
+After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff; run `pnpm run format` locally and commit what it changes. `pnpm validate:skills` is the release gate: it runs `scripts/validate_skills.py --strict-duplicate-triggers --strict-warnings` (frontmatter including semver `version` and `updated`, changelog row matching version, related-skill names resolve, process-reference pairing, relative links within skill packages, reference naming/linkage, shared-asset sync, duplicate quoted trigger phrases) and `scripts/validate_marketplace.py` (every installable skill is listed in `marketplace.yaml` and resolves to a real package).
 
 ---
 

@@ -11,6 +11,7 @@ description: >-
   post async standup threads, generate swim lane threads, start today's standup
   threads in Slack, post the sprint swim lanes to Slack, standup thread starters.
 version: 1.0.1
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---

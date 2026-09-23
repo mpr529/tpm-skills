@@ -1,7 +1,8 @@
 ---
 name: tpm-status-report
 description: Draft, update, or analyze a program status report for a SaaS technical program. Use when preparing a weekly status report, assigning RAG health scores, summarizing JIRA Epic progress, synthesizing Monday.com board data, writing an executive summary, or analyzing health trends across reporting periods. Triggers on "write status report", "update program health", "what's our RAG status", "draft the weekly update", "summarize program status", "executive summary", or any request to communicate program health to stakeholders.
-version: 1.2.2
+version: 1.2.3
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---

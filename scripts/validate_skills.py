@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: frontmatter, portable references, package pairing,
-and (optional warnings) duplicate quoted trigger phrases across descriptions.
+Validate TPM agent skills: frontmatter (semver version, YYYY-MM-DD updated),
+changelog row matching the current version, related-skill names that resolve,
+portable references, package pairing, and duplicate quoted trigger phrases
+across descriptions.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
 README.md references every newly added skills/<name>/SKILL.md (same rule
@@ -42,6 +44,12 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+RELATED_HEADING_RE = re.compile(r"^##[ \t]+Related.*$", re.IGNORECASE | re.MULTILINE)
+NEXT_H2_RE = re.compile(r"^##[ \t]+", re.MULTILINE)
+CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.MULTILINE)
+CHANGELOG_VERSION_RE = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
+RELATED_TICK_RE = re.compile(r"`((?:tpm|tpmo|ci)-[a-z0-9]+(?:-[a-z0-9]+)*)`")
+RELATED_LINK_RE = re.compile(r"\.\./((?:tpm|tpmo|ci)-[a-z0-9]+(?:-[a-z0-9]+)*)/")
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "author", "updated", "allowed-tools"},
@@ -53,6 +61,7 @@ def load_validate_config() -> dict:
         "cursor_description_max": 1024,
         "duplicate_quote_min_length": 8,
         "extra_frontmatter_skip_keys": [],
+        "related_skill_allowlist": [],
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -62,11 +71,16 @@ def load_validate_config() -> dict:
                 continue
             if k not in cfg:
                 continue
-            if k == "extra_frontmatter_skip_keys" and not isinstance(v, list):
+            if k in ("extra_frontmatter_skip_keys", "related_skill_allowlist") and not isinstance(
+                v, list
+            ):
                 continue
             cfg[k] = v
     extra = cfg.get("extra_frontmatter_skip_keys") or []
     cfg["_frontmatter_skip"] = _DEFAULT_SKIP | frozenset(str(x) for x in extra)
+    cfg["_related_allowlist"] = frozenset(
+        str(x) for x in (cfg.get("related_skill_allowlist") or [])
+    )
     return cfg
 
 
@@ -215,6 +229,36 @@ def process_links_skill(process_text: str) -> bool:
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
+def related_section_bodies(text: str) -> list[str]:
+    """Return the bodies of `## Related` / `## Related skills` sections."""
+    bodies: list[str] = []
+    for match in RELATED_HEADING_RE.finditer(text):
+        start = match.end()
+        nxt = NEXT_H2_RE.search(text, start)
+        end = nxt.start() if nxt else len(text)
+        bodies.append(text[start:end])
+    return bodies
+
+
+def related_skill_ids(text: str) -> set[str]:
+    """Skill folder names mentioned in Related sections (backticks or ../name/ links)."""
+    ids: set[str] = set()
+    for body in related_section_bodies(text):
+        ids.update(RELATED_TICK_RE.findall(body))
+        ids.update(RELATED_LINK_RE.findall(body))
+    return ids
+
+
+def changelog_versions(process_text: str) -> set[str] | None:
+    """Versions listed in the Changelog table, or None if the section is missing."""
+    match = CHANGELOG_HEADING_RE.search(process_text)
+    if not match:
+        return None
+    nxt = NEXT_H2_RE.search(process_text, match.end())
+    end = nxt.start() if nxt else len(process_text)
+    return set(CHANGELOG_VERSION_RE.findall(process_text[match.end() : end]))
+
+
 def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
     """Require relative Markdown links in a skill package to resolve in the repository."""
     package = SKILLS / skill_dir
@@ -275,6 +319,7 @@ def collect_errors_and_warnings(
     desc_max = int(cfg["cursor_description_max"])
     dup_min = int(cfg["duplicate_quote_min_length"])
     quoted_re = re.compile(rf'"([^"]{{{dup_min},}})"')
+    related_allow = cfg["_related_allowlist"]
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -357,11 +402,14 @@ def collect_errors_and_warnings(
                     if len(phrase) >= dup_min:
                         quoted_phrase_to_skills[phrase.lower()].append(skill_dir)
 
-        if "version" in fm and fm["version"] is not None:
-            ver = str(fm["version"]).strip()
-            if not VERSION_PATTERN.match(ver):
-                warnings.append(
-                    f"{prefix} version {ver!r} does not match semver X.Y.Z (optional convention)"
+        skill_version: str | None = None
+        if "version" not in fm or fm["version"] is None or not str(fm["version"]).strip():
+            errors.append(f"{prefix} Frontmatter missing required key: version")
+        else:
+            skill_version = str(fm["version"]).strip()
+            if not VERSION_PATTERN.match(skill_version):
+                errors.append(
+                    f"{prefix} version {skill_version!r} does not match semver X.Y.Z"
                 )
 
         if not dual_format_exempt(skill_dir):
@@ -382,15 +430,19 @@ def collect_errors_and_warnings(
                 errors.append(
                     f"{prefix} Frontmatter tags must include at least one keyword"
                 )
-            if frontmatter_has_key(fm_raw, "updated"):
+            if not frontmatter_has_key(fm_raw, "updated"):
+                errors.append(f"{prefix} Frontmatter missing required key: updated")
+            else:
                 updated_match = re.search(
                     r"^updated:\s*(\S+)", fm_raw, re.MULTILINE
                 )
-                if updated_match and not _UPDATED_PATTERN.match(
-                    updated_match.group(1).strip().strip("\"'")
-                ):
-                    warnings.append(
-                        f"{prefix} updated should use YYYY-MM-DD (got {updated_match.group(1)!r})"
+                updated_value = (
+                    updated_match.group(1).strip().strip("\"'") if updated_match else ""
+                )
+                if not _UPDATED_PATTERN.match(updated_value):
+                    shown = updated_match.group(1) if updated_match else updated_value
+                    errors.append(
+                        f"{prefix} updated should use YYYY-MM-DD (got {shown!r})"
                     )
 
         refs_dir = SKILLS / skill_dir / "references"
@@ -444,6 +496,28 @@ def collect_errors_and_warnings(
                 f"{prefix} SKILL.md must point to process-reference.md "
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
+
+        if skill_version and VERSION_PATTERN.match(skill_version):
+            listed = changelog_versions(proc_text)
+            if listed is None:
+                errors.append(
+                    f"{prefix} process-reference.md must include a ## Changelog "
+                    f"table row for {skill_version}"
+                )
+            elif skill_version not in listed:
+                errors.append(
+                    f"{prefix} process-reference.md Changelog has no row for version {skill_version}"
+                )
+
+        mentioned = related_skill_ids(body) | related_skill_ids(proc_text)
+        mentioned.discard(skill_dir)
+        known = set(skill_dirs) | related_allow
+        for rel_id in sorted(mentioned):
+            if rel_id not in known:
+                errors.append(
+                    f"{prefix} Related skills names {rel_id!r} but "
+                    f"skills/{rel_id}/ does not exist"
+                )
 
     for phrase, owners in sorted(quoted_phrase_to_skills.items()):
         unique = sorted(set(owners))
@@ -516,7 +590,7 @@ def main() -> int:
     parser.add_argument(
         "--strict-warnings",
         action="store_true",
-        help="Treat all warnings (duplicate triggers, semver, updated format) as errors.",
+        help="Treat all warnings (duplicate triggers) as errors.",
     )
     args = parser.parse_args()
 

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -459,12 +459,10 @@ Existing JIRA Initiative key (if any): [key or none]
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — consumes milestones, Epic progress, and tooling links from this plan
-- `SKILL: RAID Log Management` — receives assumptions, risks, and decisions seeded from planning
-- `SKILL: TPM Skill Authoring` — meta-skill used to author and maintain this package
-- `SKILL: JIRA Program Hierarchy (PMO standard)` — operationalizes `TPMO` Initiative L1 and Capability/Feature linkage in Jira; use after plan baselines to match §5 workstreams — see `../tpm-jira-program-hierarchy/process-reference.md` / `../tpm-jira-program-hierarchy/SKILL.md`
-- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — stress-test sequencing, dependency, or scope judgments before baselining — see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
-- `SKILL: Requirements Intake & Scoping` — (planned) upstream; scope boundaries in this plan should align with intake outputs when that skill exists
+- [`tpm-status-report`](../tpm-status-report/process-reference.md) — consumes milestones, Epic progress, and tooling links from this plan
+- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — receives assumptions, risks, and decisions seeded from planning
+- [`tpm-jira-program-hierarchy`](../tpm-jira-program-hierarchy/process-reference.md) — operationalizes TPMO Initiative L1 and Capability/Feature linkage in Jira
+- [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test sequencing, dependency, or scope judgments before baselining
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for extraction rules, handoff point, and how to find the skill if the URL changes
 
 ---
@@ -473,6 +471,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date       | Author | Changes                                                                                                                                                                                                                                      |
 | ------- | ---------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.1   | 2026-09-22 | —      | Related skills: drop unpublished ghost skills; link in-repo packages by id                                                                                                                                                                   |
 | 1.3.0   | 2026-05-15 | —      | Jira hierarchy integration: Task 1 step 8 (propose L1→L2→L3 after workstreams table), Task 4 §1 (three-level model + hierarchy skill offer), Quality standard (hierarchy must be proposed/audited when key exists), process-reference parity |
 | 1.2.3   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                                                                                                                                                                                       |
 | 1.2.2   | 2026-05-04 | —      | Related skills: added JIRA Program Hierarchy (PMO standard)                                                                                                                                                                                  |

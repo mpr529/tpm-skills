@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Specialized
@@ -135,3 +135,12 @@ To update hand-curated fields, edit `references/initiative_data.md` and open a P
 2. Jira refresh applied — no `statusUpdate: null` for initiatives in the published deck.
 3. `bash scripts/smoke_generate.sh` exits 0 (CI runs this with `pptxgenjs` on `NODE_PATH`).
 4. Spot-check cover month/year, one summary table, and one detail slide in the output PPTX.
+
+---
+
+## Changelog
+
+| Version | Date       | Author | Changes                                                               |
+| ------- | ---------- | ------ | --------------------------------------------------------------------- |
+| 2.0.0   | 2026-09-22 | —      | Skill id renamed from tpmo-initiative-report to tpm-initiative-report |
+| 1.0.0   | 2026-05-21 | —      | Initial TPMO initiative report generator                              |

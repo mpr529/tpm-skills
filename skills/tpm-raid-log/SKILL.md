@@ -1,7 +1,8 @@
 ---
 name: tpm-raid-log
 description: Create, populate, triage, or summarize a RAID log for a technical program. Use when starting a new program, running a weekly program sync, preparing a status report, or closing out a program. Triggers on "create a RAID log", "update RAID log", "triage risks", "review our RAID", "what risks should I log", "summarize RAID for status report", or any request to manage program risks, assumptions, issues, or decisions.
-version: 1.2.0
+version: 1.2.1
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---

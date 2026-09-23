@@ -3,7 +3,12 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['**/node_modules/**', 'skills/**/references/vendor/**'],
+    ignores: [
+      '**/node_modules/**',
+      'skills/**/references/vendor/**',
+      '**/.venv/**',
+      '**/.pnpm-store/**',
+    ],
   },
   js.configs.recommended,
   {

@@ -7,7 +7,11 @@
   "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
   // CI runs this via node --test; not imported from repo entry points.
-  "ignoreFiles": ["scripts/renovate-config.test.mjs", "scripts/vendor-manifest-lib.test.mjs"]
+  "ignoreFiles": [
+    "scripts/renovate-config.test.mjs",
+    "scripts/vendor-manifest-lib.test.mjs",
+    "skills/tpm-initiative-report/test/generate-lib.test.js"
+  ]
 
   // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
   // lint-staged config. `pptxgenjs` is covered by the skills entry glob above.

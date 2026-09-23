@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -359,14 +359,11 @@ Status reports (oldest first):
 
 ## Related skills
 
-- `SKILL: RAID Log Management` — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
-- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — stress-test RAG rationale or exec narrative with parallel analyses — see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
-- `SKILL: Build a Program Plan` — milestones in the status report are defined in the program plan
-- `SKILL: Escalation Management` — items flagged in the status report that require escalation follow the escalation skill process
-- `SKILL: Retrospective Facilitation` — trend analysis across status reports (prompt template 6) feeds the retrospective
-- `SKILL: TPM Skill Authoring` — this skill was authored using the meta-skill framework
-- `SKILL: tpm-dev-team` — include PRs from the virtual implementation pipeline in status updates; see `../tpm-dev-team/SKILL.md`
-- `SKILL: Async Standup Threads (Jira Swim Lanes → Slack)` — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see `../tpm-async-standup-threads/process-reference.md` / `../tpm-async-standup-threads/SKILL.md`
+- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
+- [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test RAG rationale or exec narrative with parallel analyses
+- [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — milestones in the status report are defined in the program plan
+- [`tpm-dev-team`](../tpm-dev-team/SKILL.md) — include PRs from the virtual implementation pipeline in status updates
+- [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
 
 ---
 
@@ -374,6 +371,7 @@ Status reports (oldest first):
 
 | Version | Date       | Author | Changes                                                                                       |
 | ------- | ---------- | ------ | --------------------------------------------------------------------------------------------- |
+| 1.2.3   | 2026-09-22 | —      | Related skills: drop unpublished ghost skills; link in-repo packages by id                    |
 | 1.0.0   | 2026-04-20 | —      | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
 | 1.1.0   | 2026-04-22 | —      | Agent skill path in banner; related skill Build a Program Plan now published                  |
 | 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                                        |

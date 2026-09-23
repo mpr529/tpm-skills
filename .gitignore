@@ -1,5 +1,6 @@
 .vscode/*
 node_modules/
+.pnpm-store/
 .DS_Store
 .venv/
 **/__pycache__/

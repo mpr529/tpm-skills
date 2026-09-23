@@ -52,7 +52,7 @@ jobs:
           BASH_COMPAT=3.2 bash scripts/install.sh
 
           test -f "$HOME/.claude/skills/tpm-status-report/SKILL.md"
-          test -f "$HOME/.cursor/skills/tpmo-initiative-report/SKILL.md"
+          test -f "$HOME/.cursor/skills/tpm-initiative-report/SKILL.md"
           test -f "$HOME/.claude/skills/tpm-async-standup-threads/SKILL.md"
           test ! -e "$HOME/.cursor/skills/tpm-async-standup-threads"
 
@@ -61,6 +61,9 @@ jobs:
           export HOME="$(mktemp -d)"
           trap 'rm -rf "$HOME"' EXIT
           mkdir -p "$HOME/.claude/agents" "$HOME/.cursor/agents"
+          mkdir -p "$HOME/.cursor/skills/tpmo-initiative-report" "$HOME/.claude/skills/tpm-skills-update-check"
+          printf 'stale leftover\n' > "$HOME/.cursor/skills/tpmo-initiative-report/SKILL.md"
+          printf 'stale leftover\n' > "$HOME/.claude/skills/tpm-skills-update-check/SKILL.md"
           printf 'custom claude agent\n' > "$HOME/.claude/agents/custom.md"
           printf 'custom cursor agent\n' > "$HOME/.cursor/agents/custom.md"
 
@@ -70,6 +73,9 @@ jobs:
           test "$(cat "$HOME/.cursor/agents/custom.md")" = "custom cursor agent"
           test -f "$HOME/.claude/skills/tpm-critique/references/tpm_critique_references.md"
           test -f "$HOME/.cursor/skills/tpm-debate/references/debate_references.md"
+          test ! -e "$HOME/.cursor/skills/tpmo-initiative-report"
+          test ! -e "$HOME/.claude/skills/tpm-skills-update-check"
+          test -f "$HOME/.cursor/skills/tpm-initiative-report/SKILL.md"
 
           ./scripts/sync.sh --claude --ref ci-smoke 2>"$HOME/no-force.log"
           test ! -e "$HOME/.claude/skills/.tpm-skills-manifest.json"
@@ -108,8 +114,9 @@ jobs:
         python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
         python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
+        python3 -m unittest discover -s scripts -p 'test_skill_packages.py' -v
         python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v
-        node --test scripts/renovate-config.test.mjs
+        node --test skills/tpm-initiative-report/test/generate-lib.test.js
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
   # so the runner cannot bootstrap uv there. setup-uv matches the Jira/digest jobs.
@@ -148,10 +155,10 @@ jobs:
           run-install: true
 
       # pptxgenjs is a root devDependency; pnpm links direct deps at the node_modules root.
-      - name: Smoke test tpmo-initiative-report generator
+      - name: Smoke test tpm-initiative-report generator
         run: |
           export NODE_PATH="${GITHUB_WORKSPACE}/node_modules"
-          bash skills/tpmo-initiative-report/scripts/smoke_generate.sh
+          bash skills/tpm-initiative-report/scripts/smoke_generate.sh
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50

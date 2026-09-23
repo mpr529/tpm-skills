@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -236,12 +236,9 @@ Program summary: [paste]
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — RAID items feed the status report
-- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics — see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
-- `SKILL: Build a Program Plan` — planning assumptions, dependencies, and decisions seed the RAID log
-- `SKILL: Risk Identification & Mitigation` — deeper guidance on risk analysis techniques
-- `SKILL: Retrospective Facilitation` — RAID close-out feeds the retro
-- `SKILL: Escalation Management` — criteria and process for escalating P1 items
+- [`tpm-status-report`](../tpm-status-report/process-reference.md) — RAID items feed the status report
+- [`tpm-consensus`](../tpm-consensus/process-reference.md) — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
+- [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
 
 ---
 
@@ -249,6 +246,7 @@ Program summary: [paste]
 
 | Version | Date       | Author | Changes                                                                      |
 | ------- | ---------- | ------ | ---------------------------------------------------------------------------- |
+| 1.2.1   | 2026-09-22 | —      | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
 | 1.0.0   | 2026-04-20 | —      | Initial version                                                              |
 | 1.1.0   | 2026-04-22 | —      | Related skills: link to Build a Program Plan; fix agent skill path in banner |
 | 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
