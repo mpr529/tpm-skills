@@ -9,8 +9,8 @@ description: >-
   cost quoted. Nothing posts until you walk every finding.
   Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
   pre-flight my PR before review, re-review this PR.
-version: 1.0.1
-updated: 2026-09-22
+version: 1.0.2
+updated: 2026-09-23
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -111,15 +111,17 @@ Gather all of this before selecting aspects:
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
 
+   If `gh` is not installed, use the `mcp__github__*` tools for this and every other call in this run — see [`references/posting_format.md`](references/posting_format.md#when-gh-is-not-installed) for the full mapping, including the posting-sequence pitfall.
+
    **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
 
 2. **The repo profile.** Map `$GH_REPO` to exactly one `references/repo_*.md` and read it now. The working directory is not evidence about which repo the PR is in.
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
-4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
 
-5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
 
 6. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
 

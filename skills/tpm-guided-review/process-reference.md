@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference
 > For the Claude Code / Cursor agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -237,17 +237,19 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Failure modes
 
-| Failure                      | Symptom                                                    | Guard                                                                                                     |
-| ---------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Posting everything found     | `posted / found` near 1.0                                  | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5                             |
-| Sign-off by silence          | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled`                                  |
-| Duplicate threads            | The same point made in two threads                         | Conversation read at setup; three dedup outcomes only, none of which is a new thread                      |
-| Anchor failure               | The whole review POST returns 422                          | Every inline path and line verified against `gh pr diff <n> -R "$GH_REPO"` before posting                 |
-| Stale repo knowledge         | Flagging Prettier in a repo that moved to Oxfmt            | Profiles tell you to cite the live file, not this profile; do not quote frozen commands                   |
-| An aspect posts something    | A comment appears mid-pass                                 | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
-| Silent aspect failure        | An announced aspect produces nothing                       | A selected aspect that did not complete is named in the output and the footer                             |
-| Reviewing your own reasoning | Findings that track the intent rather than the diff        | Provenance check before any review work                                                                   |
-| Manufactured round five      | New sub-blocking findings in untouched code                | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed                |
+| Failure                      | Symptom                                                                                        | Guard                                                                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Posting everything found     | `posted / found` near 1.0                                                                      | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5                                                                                                 |
+| Sign-off by silence          | An unresolved hypothesis and an `APPROVE` in the same pass                                     | Terminal state required per hypothesis; the walk names any `not settled`                                                                                                      |
+| Duplicate threads            | The same point made in two threads                                                             | Conversation read at setup; three dedup outcomes only, none of which is a new thread                                                                                          |
+| Anchor failure               | The whole review POST returns 422                                                              | Every inline path and line verified against the diff before posting — `gh pr diff`, or `get_diff` when `gh` is absent                                                         |
+| Silent inline drop (MCP)     | Review body posts; `get_review_comments` shows 0 new threads, and the response reports success | Never single-call `create` with `event` and `comments` together; `create` → `add_comment_to_pending_review` × N → `submit_pending`, then verify before writing the count line |
+| Withhold posted as a review  | A Task 3 withhold records a verdict Rosie reads as sign-off                                    | No MCP tool posts an issue comment; without `gh` the agent stops and hands the invoker the text rather than substituting a `COMMENT` review                                   |
+| Stale repo knowledge         | Flagging Prettier in a repo that moved to Oxfmt                                                | Profiles tell you to cite the live file, not this profile; do not quote frozen commands                                                                                       |
+| An aspect posts something    | A comment appears mid-pass                                                                     | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one                                                                     |
+| Silent aspect failure        | An announced aspect produces nothing                                                           | A selected aspect that did not complete is named in the output and the footer                                                                                                 |
+| Reviewing your own reasoning | Findings that track the intent rather than the diff                                            | Provenance check before any review work                                                                                                                                       |
+| Manufactured round five      | New sub-blocking findings in untouched code                                                    | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed                                                                                    |
 
 ---
 
@@ -260,7 +262,8 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                               |
-| ------- | ---------- | --------------------- | --------------------------------------------------------------------- |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots |
-| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                       |
+| Version | Date       | Author                | Changes                                                                                                                                                  |
+| ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.2   | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots                                                                                    |
+| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                                                                                                          |

@@ -24,9 +24,50 @@ Rules for the rest of the run:
 
 ---
 
+## When `gh` is not installed
+
+Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`. Every **read** command in this file has an `mcp__github__*` equivalent, and so does every write except one — use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`:
+
+| `gh` command                                            | `mcp__github__*` equivalent                                                                                                                                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gh pr view $N -R $GH_REPO --json headRefOid`           | `pull_request_read` method `get`                                                                                                                                                                                                |
+| `gh pr checks $N -R $GH_REPO`                           | `pull_request_read` method `get_check_runs`                                                                                                                                                                                     |
+| `gh api repos/.../issues/$N/comments` (GET)             | `pull_request_read` method `get_comments`                                                                                                                                                                                       |
+| `gh api repos/.../pulls/$N/reviews`                     | `pull_request_read` method `get_reviews`                                                                                                                                                                                        |
+| GraphQL `reviewThreads` query                           | `pull_request_read` method `get_review_comments`                                                                                                                                                                                |
+| `gh pr diff $N -R $GH_REPO --patch`                     | `pull_request_read` method `get_diff` — the closest analogue, one unified patch. Fall back to `get_files` when `get_diff` exceeds the token limit, and to `get_file_contents` when an anchor line needs byte-level confirmation |
+| `gh api repos/.../pulls/$N/reviews --input review.json` | see **posting sequence, MCP variant** below — this is **not** a single call                                                                                                                                                     |
+| `gh api repos/.../pulls/$N/comments/<id>/replies`       | `add_reply_to_pull_request_comment`                                                                                                                                                                                             |
+| GraphQL `resolveReviewThread` mutation                  | `pull_request_review_write` method `resolve_thread` (still needs `owner`/`repo`/`pullNumber` params even though the mutation itself only uses `threadId`)                                                                       |
+| `gh api repos/.../issues/$N/comments` (POST)            | **none.** No MCP tool posts a plain issue comment — see **the withhold gap** below                                                                                                                                              |
+
+`get_files` returns every changed file's full patch in one payload, so on a large PR it can blow the token limit by itself. Narrow it with `perPage`/`page` rather than skipping anchor verification.
+
+**Posting sequence, MCP variant — read this before your first post.** A single `pull_request_review_write` call with `method: create`, an `event`, and a `comments` array **returns success and silently drops every inline comment**. Verified on a real PR: the review body landed, `get_review_comments` came back with `totalCount: 0`, and nothing in the response indicated a problem.
+
+The flow that actually lands inline comments:
+
+1. `pull_request_review_write` `method: create`, with `commitID`, **no `event`** — opens a pending review
+2. `add_comment_to_pending_review` once per finding (`path`, `line`, `side: RIGHT`, `subjectType: LINE`, `body`)
+3. `pull_request_review_write` `method: submit_pending`, with `event` and `body` — this is the only call that actually submits the review
+
+Then confirm with `pull_request_read` method `get_review_comments` before trusting it — do not trust the success string alone. There is no MCP method to edit a submitted review body, so a wrong count line cannot be corrected in place; verify comment delivery before writing one that asserts it.
+
+**The withhold gap.** `issue_write` creates and updates _issues_, not comments, and `issue_read` method `get_comments` only reads them. Nothing in the MCP surface posts a plain issue comment. That matters in exactly one place: the **Task 3 withhold**, which must be an issue comment and must not be a review.
+
+Do not improvise around it. **Stop and ask the invoker to post it**, showing them the exact text:
+
+> I can't post an issue comment without `gh` — there's no MCP tool for it. Here is the withhold comment to paste on the PR: `<text>`
+
+Do not substitute a `COMMENT` review. Withhold exists so that no review verdict is recorded, and Rosie reads any review as a sign-off event.
+
+---
+
 ## Conversation listing (Phase 1)
 
 Run all three. `gh pr view --comments` does not return inline review threads — do not use it for this. Paginate GraphQL while `pageInfo.hasNextPage` is true; pass `pageInfo.endCursor` as `$after` on the next page. Hand the combined list to every aspect brief.
+
+**Without `gh`,** the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`. `get_review_comments` paginates the same way the GraphQL query does: pass `pageInfo.endCursor` back as `after` and loop while `pageInfo.hasNextPage` is true. A first page that looks complete is not evidence that it is.
 
 ```bash
 gh api "repos/${GH_REPO}/issues/${N}/comments"
@@ -114,6 +155,8 @@ After POST, a later re-review may link a posted thread. Do not invent a `discuss
 
 ## The posting sequence
 
+**This section is `gh`-only.** Without `gh`, follow **posting sequence, MCP variant** under [When `gh` is not installed](#when-gh-is-not-installed) instead — there the review is three calls, not one, and building a single payload with `event` and `comments` together is the failure this skill exists to warn you about. Steps 2 and 4 below still apply in both paths: verify every anchor before you post, and confirm the PR did not move after.
+
 Build the whole review as one JSON payload, verify its anchors, then POST once.
 
 **1. Write the payload.**
@@ -136,6 +179,8 @@ Build the whole review as one JSON payload, verify its anchors, then POST once.
 ```bash
 gh pr diff <n> -R "$GH_REPO" --patch > /tmp/pr.patch          # anchor source of truth
 ```
+
+Without `gh`, the anchor source of truth is `pull_request_read` method `get_diff`.
 
 For each entry in `comments`, confirm its `path` appears in the patch and its `line` falls inside an added or context hunk for that path on the `RIGHT` side. An inline comment anchored outside the diff **fails the entire POST** with a 422 — one bad anchor loses the whole review, not one comment.
 
@@ -175,17 +220,19 @@ Never both. An issue comment does not satisfy Rosie's all-commits-reviewed; that
 gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings. Approval not refreshed.'
 ```
 
+**Withhold has no MCP path.** Refresh does — it is a review, so `pull_request_review_write` `method: create` with `event: APPROVE` and no comments covers it. Withhold is an issue comment, and no MCP tool posts one. Stop and hand the invoker the text to paste; see **the withhold gap** above. Do not downgrade it to a `COMMENT` review to get it posted.
+
 ---
 
 ## Thread actions
 
 Reply and position drafts are walked at Gate 2 **exactly as they would post**. Publication confirmation is not a substitute. A reply the invoker did not keep is not posted.
 
-| Action                              | How                                                                                                                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` — use this whenever you are adding evidence or a correction to a point already made |
-| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                 |
-| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                        |
+| Action                              | How                                                                                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reply on an existing thread         | `gh api "repos/${GH_REPO}/pulls/${N}/comments/<comment_id>/replies" -f body='...'` (or `add_reply_to_pull_request_comment` without `gh`) — use this whenever you are adding evidence or a correction to a point already made |
+| Position against an existing thread | Reply on **that** thread with your evidence. Do not open a parallel thread to disagree                                                                                                                                       |
+| Close your own thread               | Resolve it when the author addressed it, and say so in the thread actions line. **There is no REST endpoint for this** — see the mutation below                                                                              |
 
 Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, not a comment ID. Use the thread list from Phase 1; if you must refresh it, rerun the paginated query in Conversation listing. Then:
 
@@ -193,6 +240,8 @@ Resolving a thread is a GraphQL mutation and it takes the **thread's** node ID, 
 gh api graphql -f query='
   mutation($t:ID!){ resolveReviewThread(input:{threadId:$t}){ thread{ isResolved } } }' -F t=<thread_node_id>
 ```
+
+Without `gh`, use `pull_request_review_write` method `resolve_thread` with the same thread node ID.
 
 **Do not resolve other people's threads.** Resolving a thread asserts that the person who opened it is satisfied, and you do not know that. This includes bot threads — if a bot's point is now moot, reply saying why and leave it open.
 
