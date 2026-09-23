@@ -119,9 +119,9 @@ Gather all of this before selecting aspects:
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
-4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
 
-5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
 
 6. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
 
