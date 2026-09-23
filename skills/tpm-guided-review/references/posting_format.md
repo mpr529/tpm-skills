@@ -32,6 +32,7 @@ Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gh pr view $N -R $GH_REPO --json headRefOid`           | `pull_request_read` method `get`                                                                                                                                                                                                |
 | `gh pr checks $N -R $GH_REPO`                           | `pull_request_read` method `get_check_runs`                                                                                                                                                                                     |
+| `gh run view <run_id> --log-failed`                     | `get_job_logs` with `run_id`, `failed_only: true`, `return_content: true` — see **reading a red check** below                                                                                                                   |
 | `gh api repos/.../issues/$N/comments` (GET)             | `pull_request_read` method `get_comments`                                                                                                                                                                                       |
 | `gh api repos/.../pulls/$N/reviews`                     | `pull_request_read` method `get_reviews`                                                                                                                                                                                        |
 | GraphQL `reviewThreads` query                           | `pull_request_read` method `get_review_comments`                                                                                                                                                                                |
@@ -41,7 +42,39 @@ Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`
 | GraphQL `resolveReviewThread` mutation                  | `pull_request_review_write` method `resolve_thread` (still needs `owner`/`repo`/`pullNumber` params even though the mutation itself only uses `threadId`)                                                                       |
 | `gh api repos/.../issues/$N/comments` (POST)            | **none.** No MCP tool posts a plain issue comment — see **the withhold gap** below                                                                                                                                              |
 
-`get_files` returns every changed file's full patch in one payload, so on a large PR it can blow the token limit by itself. Narrow it with `perPage`/`page` rather than skipping anchor verification.
+`get_files` returns every changed file's full patch in one payload, so it can blow the token limit even on a PR with a modest real diff. **`perPage` is not a reliable fix.** One generated bundle's patch can exceed the limit on its own, so any page containing that file overflows no matter how small the page is. Measured on a 28-file PR in `tpm-utility-apps`: 167k patch characters total, of which two committed `GeneratedLogic.gs` bundles were 142k, the larger one 77k by itself. `perPage: 10` still overflowed.
+
+Two things follow:
+
+- **For the Phase 1 file list, do not fetch patches.** Scope sanity wants names, counts, and status. When the call overflows, the result is written to a file rather than lost, so parse the names out of it and move on.
+- **For anchor verification, request the files you are actually anchoring in.** `get_file_contents` per path is bounded and sufficient. You never anchor a comment inside a generated bundle anyway, because this repo's rule is that generated output is not hand-edited, so its patch is not worth a single token.
+
+```bash
+python3 -c "
+import json, sys
+d = json.load(open(sys.argv[1]))
+fs = d if isinstance(d, list) else d.get('files', d)
+print(len(fs), 'files')
+for f in fs: print(f\"{f['additions']:>4}+ {f['deletions']:>4}- {f['status']:<8} {f['filename']}\")
+" <saved-result-path>
+```
+
+### Reading a red check
+
+Phase 1 asks whether each red check is this change's fault, a flake, or pre-existing. Answering that means reading the log, and `get_check_runs` does not return one.
+
+`get_job_logs` takes either `job_id` for one job, or `run_id` with `failed_only: true` for every failed job in the run. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
+
+The real failure is usually an `##[error]` line well above the cleanup block. When `failed_only` output is still all housekeeping, re-request the single `job_id` with a larger `tail_lines` before concluding anything.
+
+Infrastructure failures look like this and are not the author's fault:
+
+```
+Could not download the pnpm 12.3.4 binary: Could not reach https://registry.npmjs.org/... : fetch failed
+##[error]Something went wrong, self-installer exits with code 1
+```
+
+A job that failed during setup never ran a test. Say which red checks you actually read, and do not generalize one confirmed flake to a second red check you did not open.
 
 **Posting sequence, MCP variant — read this before your first post.** A single `pull_request_review_write` call with `method: create`, an `event`, and a `comments` array **returns success and silently drops every inline comment**. Verified on a real PR: the review body landed, `get_review_comments` came back with `totalCount: 0`, and nothing in the response indicated a problem.
 
