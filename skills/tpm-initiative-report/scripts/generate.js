@@ -159,8 +159,8 @@ function addChromeWhite(slide) {
 }
 
 // ── COVER ──
-function buildCover(pres) {
-  const slide = pres.addSlide();
+function buildCover(pptx) {
+  const slide = pptx.addSlide();
   slide.background = { color: C.warmLight };
   addAssetImage(slide, 'cover_light_1.png', { x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
   addAssetImage(slide, 'triangle-steel.png', { x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
@@ -210,8 +210,8 @@ function buildCover(pres) {
 }
 
 // ── SECTION SLIDE ──
-function buildSection(pres, { title, subtitle, accentColor }) {
-  const slide = pres.addSlide();
+function buildSection(pptx, { title, subtitle, accentColor }) {
+  const slide = pptx.addSlide();
   slide.background = { color: accentColor };
   const isDark = ['0074E8', '8C4CBD', '333333', '232323'].includes(accentColor);
   const flagFile = isDark ? 'triangle-white.png' : 'triangle-steel.png';
@@ -261,12 +261,12 @@ function buildSection(pres, { title, subtitle, accentColor }) {
 }
 
 // ── GROUPED SUMMARY TABLE ──
-function buildGroupSummaryTable(pres, { title, initiatives, accentColor }) {
-  const slide = pres.addSlide();
+function buildGroupSummaryTable(pptx, { title, initiatives, accentColor }) {
+  const slide = pptx.addSlide();
   slide.background = { color: C.warmLight };
   addChrome(slide);
 
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: MX,
     y: MY + 0.06,
     w: 0.06,
@@ -297,7 +297,7 @@ function buildGroupSummaryTable(pres, { title, initiatives, accentColor }) {
 
   headers.forEach((h, ci) => {
     const hx = MX + colWidths.slice(0, ci).reduce((a, w) => a + w + COL_GAP, 0);
-    slide.addShape(pres.ShapeType.roundRect, {
+    slide.addShape(pptx.ShapeType.roundRect, {
       x: hx,
       y: CONTENT_Y,
       w: colWidths[ci],
@@ -328,7 +328,7 @@ function buildGroupSummaryTable(pres, { title, initiatives, accentColor }) {
 
     rowData.forEach((cell, ci) => {
       const cx = MX + colWidths.slice(0, ci).reduce((a, w) => a + w + COL_GAP, 0);
-      slide.addShape(pres.ShapeType.roundRect, {
+      slide.addShape(pptx.ShapeType.roundRect, {
         x: cx,
         y: ry,
         w: colWidths[ci],
@@ -339,7 +339,7 @@ function buildGroupSummaryTable(pres, { title, initiatives, accentColor }) {
       });
       if (ci === 2) {
         const pc = pillColor(cell);
-        slide.addShape(pres.ShapeType.roundRect, {
+        slide.addShape(pptx.ShapeType.roundRect, {
           x: cx + 0.08,
           y: ry + cellH / 2 - 0.13,
           w: colWidths[ci] - 0.16,
@@ -380,7 +380,7 @@ function buildGroupSummaryTable(pres, { title, initiatives, accentColor }) {
 
 // ── DETAIL SLIDE (Option B) ──
 function buildInitiativeDetail(
-  pres,
+  pptx,
   {
     name,
     key,
@@ -395,7 +395,7 @@ function buildInitiativeDetail(
     statusFontSize,
   }
 ) {
-  const slide = pres.addSlide();
+  const slide = pptx.addSlide();
   slide.background = { color: C.warmLight };
   addChrome(slide);
 
@@ -404,7 +404,7 @@ function buildInitiativeDetail(
   // Header band
   const headerY = 0.26,
     headerH = 0.88;
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: MX,
     y: headerY,
     w: SW - MX * 2,
@@ -428,7 +428,7 @@ function buildInitiativeDetail(
   });
   // Status badge in header
   const hpc = pillColor(status);
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: SW - MX - 2.6,
     y: headerY + 0.16,
     w: 1.9,
@@ -486,7 +486,7 @@ function buildInitiativeDetail(
   }
 
   // Overview card
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: MX,
     y: bodyY,
     w: leftW,
@@ -506,14 +506,14 @@ function buildInitiativeDetail(
     color: ac,
   });
   const oAvailH = oCardH - labelH - 0.3;
-  const _oFont = overviewFontSize || 9;
+  const overviewFont = overviewFontSize || 9;
   slide.addText(overviewText, {
     x: MX + 0.18,
     y: bodyY + 0.1 + labelH,
     w: leftW - 0.36,
     h: oAvailH,
     fontFace: 'Adelle Sans',
-    fontSize: _oFont,
+    fontSize: overviewFont,
     color: C.steel,
     align: 'left',
     valign: 'top',
@@ -522,7 +522,7 @@ function buildInitiativeDetail(
 
   // Status Update card
   const suY = bodyY + oCardH + gap;
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: MX,
     y: suY,
     w: leftW,
@@ -542,14 +542,14 @@ function buildInitiativeDetail(
     color: C.blue,
   });
   const sAvailH = sCardH - labelH - 0.3;
-  const _sFont = statusFontSize || 10;
+  const statusFont = statusFontSize || 10;
   slide.addText(statusText, {
     x: MX + 0.18,
     y: suY + 0.1 + labelH,
     w: leftW - 0.36,
     h: sAvailH,
     fontFace: 'Adelle Sans',
-    fontSize: _sFont,
+    fontSize: statusFont,
     color: C.steel,
     align: 'left',
     valign: 'top',
@@ -565,9 +565,9 @@ function buildInitiativeDetail(
   const epicGap = epicCount > 14 ? 0.018 : epicCount > 10 ? 0.03 : 0.05;
   const availEpicH = bodyH - epicHeaderH - epicGap * (epicCount + 1);
   const epicRowH = Math.min(0.58, Math.max(0.24, availEpicH / epicCount));
-  const _epicFont = epicFontSize || 9;
+  const epicFont = epicFontSize || 9;
 
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.addShape(pptx.ShapeType.roundRect, {
     x: rightX,
     y: bodyY,
     w: rightW,
@@ -593,7 +593,7 @@ function buildInitiativeDetail(
   sortedEpics.forEach((epic, i) => {
     const ey = bodyY + epicHeaderH + epicGap + i * (epicRowH + epicGap);
     const pc = pillColor(epic.status);
-    slide.addShape(pres.ShapeType.roundRect, {
+    slide.addShape(pptx.ShapeType.roundRect, {
       x: rightX,
       y: ey,
       w: rightW,
@@ -608,14 +608,14 @@ function buildInitiativeDetail(
       w: rightW - pillW - 0.28,
       h: epicRowH,
       fontFace: 'Adelle Sans',
-      fontSize: _epicFont,
+      fontSize: epicFont,
       color: C.steel,
       align: 'left',
       valign: 'middle',
       wrap: true,
     });
     const pillY = ey + Math.max(0, epicRowH / 2 - 0.13);
-    slide.addShape(pres.ShapeType.roundRect, {
+    slide.addShape(pptx.ShapeType.roundRect, {
       x: rightX + rightW - pillW - 0.1,
       y: pillY,
       w: pillW,
