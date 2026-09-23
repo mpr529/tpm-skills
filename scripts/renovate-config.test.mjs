@@ -157,7 +157,7 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
   const pypiProdUrl = pypiProdUrlFromPyproject(pyproject);
   const requestsVersion = requestsPinFromPyproject(pyproject);
-  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
+  assert.match(pyproject, /exclude-newer\s*=\s*"4 days"/);
   assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
   assert.match(
     pyproject,
