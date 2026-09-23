@@ -64,6 +64,6 @@ Show me my installed TPM skills as an interactive dashboard
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                                                |
-| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------ |
-| 2.0.4   | 2026-09-22 | —      | Drop related-skill pointer at the removed update-check package; keep version checking on the dashboard |
+| Version | Date       | Author | Changes                                                                                                                                                             |
+| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.0.4   | 2026-09-22 | —      | Drop related-skill pointer at the removed update-check package; keep version checking on the dashboard; install prompt notes `--force` prunes leftover dest folders |

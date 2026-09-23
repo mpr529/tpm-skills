@@ -22,10 +22,11 @@ Steps:
    If HTTPS fails, fall back to git@github.com:Workiva/tpm-skills.git (or the reverse if I use SSH).
 2. Run `bash "$INSTALL_TMP/scripts/install.sh" --all --force`
    unless I only use one product (then `--cursor` or `--claude` instead of `--all`).
-   This copies installable skills (skips ci-review) and writes
+   This copies installable skills (skips ci-review), writes
    `.tpm-skills-manifest.json` in each target directory with `source_commit`
    (from the clone when .git exists, otherwise from git ls-remote for the ref),
-   `installed_at`, `ref`, and the list of installed skills.
+   `installed_at`, `ref`, and the list of installed skills, and on `--force`
+   also removes leftover managed dest folders that left the repo (renames and deletions).
 3. Remove `$INSTALL_TMP`
 4. List the installed skills to verify
 5. Show me what skills are available with a brief description

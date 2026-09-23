@@ -32,7 +32,7 @@ export default [
     },
   },
   {
-    files: ['skills/**/scripts/*.js'],
+    files: ['skills/**/scripts/*.js', 'skills/**/test/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',

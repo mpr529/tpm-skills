@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.3
+**Version:** 1.2.4
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -364,16 +364,18 @@ Status reports (oldest first):
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — milestones in the status report are defined in the program plan
 - [`tpm-dev-team`](../tpm-dev-team/SKILL.md) — include PRs from the virtual implementation pipeline in status updates
 - [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
+- [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — launch-board per-person reminders that can feed status sections
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                                       |
-| ------- | ---------- | ------ | --------------------------------------------------------------------------------------------- |
-| 1.2.3   | 2026-09-22 | —      | Related skills: drop unpublished ghost skills; link in-repo packages by id                    |
-| 1.0.0   | 2026-04-20 | —      | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
-| 1.1.0   | 2026-04-22 | —      | Agent skill path in banner; related skill Build a Program Plan now published                  |
-| 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                                        |
-| 1.2.1   | 2026-08-19 | —      | Related skill: tpm-dev-team                                                                   |
-| 1.2.2   | 2026-09-14 | —      | Related skill: tpm-async-standup-threads                                                      |
+| Version | Date       | Author                | Changes                                                                                       |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| 1.2.4   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                                    |
+| 1.2.3   | 2026-09-22 | —                     | Related skills: drop unpublished ghost skills; link in-repo packages by id                    |
+| 1.0.0   | 2026-04-20 | —                     | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
+| 1.1.0   | 2026-04-22 | —                     | Agent skill path in banner; related skill Build a Program Plan now published                  |
+| 1.2.0   | 2026-05-05 | —                     | Related skills: Stochastic Multi-Agent Consensus (TPM)                                        |
+| 1.2.1   | 2026-08-19 | —                     | Related skill: tpm-dev-team                                                                   |
+| 1.2.2   | 2026-09-14 | —                     | Related skill: tpm-async-standup-threads                                                      |

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.1
+**Version:** 1.2.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -239,14 +239,16 @@ Program summary: [paste]
 - [`tpm-status-report`](../tpm-status-report/process-reference.md) — RAID items feed the status report
 - [`tpm-consensus`](../tpm-consensus/process-reference.md) — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
+- [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — past-due or stuck launch-board items may become RAID risks or actions
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                      |
-| ------- | ---------- | ------ | ---------------------------------------------------------------------------- |
-| 1.2.1   | 2026-09-22 | —      | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
-| 1.0.0   | 2026-04-20 | —      | Initial version                                                              |
-| 1.1.0   | 2026-04-22 | —      | Related skills: link to Build a Program Plan; fix agent skill path in banner |
-| 1.2.0   | 2026-05-05 | —      | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
+| Version | Date       | Author                | Changes                                                                      |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------- |
+| 1.2.2   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                   |
+| 1.2.1   | 2026-09-22 | —                     | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
+| 1.0.0   | 2026-04-20 | —                     | Initial version                                                              |
+| 1.1.0   | 2026-04-22 | —                     | Related skills: link to Build a Program Plan; fix agent skill path in banner |
+| 1.2.0   | 2026-05-05 | —                     | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
