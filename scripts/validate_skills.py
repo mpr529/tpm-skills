@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: frontmatter, portable references, package pairing,
-and (optional warnings) duplicate quoted trigger phrases across descriptions.
+Validate TPM agent skills: frontmatter (semver version, YYYY-MM-DD updated),
+changelog row matching the current version, portable references, package pairing,
+and duplicate quoted trigger phrases across descriptions.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
 README.md references every newly added skills/<name>/SKILL.md (same rule
@@ -42,6 +43,9 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+NEXT_H2_RE = re.compile(r"^##[ \t]+", re.MULTILINE)
+CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.MULTILINE)
+CHANGELOG_VERSION_RE = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
 
 _DEFAULT_SKIP = frozenset(
     {"tags", "author", "updated", "allowed-tools"},
@@ -215,6 +219,16 @@ def process_links_skill(process_text: str) -> bool:
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
+def changelog_versions(process_text: str) -> set[str] | None:
+    """Versions listed in the Changelog table, or None if the section is missing."""
+    match = CHANGELOG_HEADING_RE.search(process_text)
+    if not match:
+        return None
+    nxt = NEXT_H2_RE.search(process_text, match.end())
+    end = nxt.start() if nxt else len(process_text)
+    return set(CHANGELOG_VERSION_RE.findall(process_text[match.end() : end]))
+
+
 def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
     """Require relative Markdown links in a skill package to resolve in the repository."""
     package = SKILLS / skill_dir
@@ -265,7 +279,6 @@ def discover_skills_with_process(
 
 
 def collect_errors_and_warnings(
-    strict_warnings_fail: bool = False,
     strict_duplicate_triggers: bool = False,
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
@@ -357,11 +370,14 @@ def collect_errors_and_warnings(
                     if len(phrase) >= dup_min:
                         quoted_phrase_to_skills[phrase.lower()].append(skill_dir)
 
-        if "version" in fm and fm["version"] is not None:
-            ver = str(fm["version"]).strip()
-            if not VERSION_PATTERN.match(ver):
-                warnings.append(
-                    f"{prefix} version {ver!r} does not match semver X.Y.Z (optional convention)"
+        skill_version: str | None = None
+        if "version" not in fm or fm["version"] is None or not str(fm["version"]).strip():
+            errors.append(f"{prefix} Frontmatter missing required key: version")
+        else:
+            skill_version = str(fm["version"]).strip()
+            if not VERSION_PATTERN.match(skill_version):
+                errors.append(
+                    f"{prefix} version {skill_version!r} does not match semver X.Y.Z"
                 )
 
         if not dual_format_exempt(skill_dir):
@@ -382,15 +398,19 @@ def collect_errors_and_warnings(
                 errors.append(
                     f"{prefix} Frontmatter tags must include at least one keyword"
                 )
-            if frontmatter_has_key(fm_raw, "updated"):
+            if not frontmatter_has_key(fm_raw, "updated"):
+                errors.append(f"{prefix} Frontmatter missing required key: updated")
+            else:
                 updated_match = re.search(
                     r"^updated:\s*(\S+)", fm_raw, re.MULTILINE
                 )
-                if updated_match and not _UPDATED_PATTERN.match(
-                    updated_match.group(1).strip().strip("\"'")
-                ):
-                    warnings.append(
-                        f"{prefix} updated should use YYYY-MM-DD (got {updated_match.group(1)!r})"
+                updated_value = (
+                    updated_match.group(1).strip().strip("\"'") if updated_match else ""
+                )
+                if not _UPDATED_PATTERN.match(updated_value):
+                    shown = updated_match.group(1) if updated_match else updated_value
+                    errors.append(
+                        f"{prefix} updated should use YYYY-MM-DD (got {shown!r})"
                     )
 
         refs_dir = SKILLS / skill_dir / "references"
@@ -445,6 +465,18 @@ def collect_errors_and_warnings(
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
 
+        if skill_version and VERSION_PATTERN.match(skill_version):
+            listed = changelog_versions(proc_text)
+            if listed is None:
+                errors.append(
+                    f"{prefix} process-reference.md must include a ## Changelog "
+                    f"table row for {skill_version}"
+                )
+            elif skill_version not in listed:
+                errors.append(
+                    f"{prefix} process-reference.md Changelog has no row for version {skill_version}"
+                )
+
     for phrase, owners in sorted(quoted_phrase_to_skills.items()):
         unique = sorted(set(owners))
         if len(unique) >= 2:
@@ -453,11 +485,10 @@ def collect_errors_and_warnings(
                 f"({len(unique)} skills): {phrase!r} → {unique}"
             )
 
-    if strict_warnings_fail or strict_duplicate_triggers:
+    if strict_duplicate_triggers:
         kept_warnings: list[str] = []
         for warning in warnings:
-            is_duplicate_trigger = warning.startswith(DUPLICATE_PHRASE_WARNING_PREFIX)
-            if strict_warnings_fail or (strict_duplicate_triggers and is_duplicate_trigger):
+            if warning.startswith(DUPLICATE_PHRASE_WARNING_PREFIX):
                 errors.append(warning)
             else:
                 kept_warnings.append(warning)
@@ -513,15 +544,9 @@ def main() -> int:
         action="store_true",
         help="Treat duplicate quoted trigger phrases across descriptions as errors (CI default).",
     )
-    parser.add_argument(
-        "--strict-warnings",
-        action="store_true",
-        help="Treat all warnings (duplicate triggers, semver, updated format) as errors.",
-    )
     args = parser.parse_args()
 
     errors, warnings = collect_errors_and_warnings(
-        strict_warnings_fail=args.strict_warnings,
         strict_duplicate_triggers=args.strict_duplicate_triggers,
     )
 

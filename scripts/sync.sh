@@ -10,7 +10,8 @@
 #   3. For each chosen target (--claude → ~/.claude/skills, --cursor → ~/.cursor/skills, or both),
 #      copy or symlink each skill folder into that directory. Persona references are co-located
 #      inside their owning skill package, so the installer never writes to a product's native
-#      agents directory. Without --force, existing folders are left alone.
+#      agents directory. Without --force, existing folders are left alone. With --force, overwrite
+#      managed folders and remove leftover tpm-* / tpmo-* dest folders that left the repo.
 #   4. Process-reference files are co-located inside each skill folder (process-reference.md)
 #      and are copied automatically with the skill.
 #   5. Write .tpm-skills-manifest.json (repo name, ref label, source_commit when resolvable,
@@ -29,7 +30,9 @@ Usage: sync.sh [--claude|--cursor|--all] [--dry-run] [--force] [--method copy|sy
   --claude / --cursor   Sync only that product's global skills directory.
   --all                 Sync both (default if neither --claude nor --cursor is given).
   --dry-run             Print actions without writing files.
-  --force               Overwrite existing skill folders that match the managed namespace.
+  --force               Overwrite existing managed skill folders and remove leftover tpm-*
+                        and tpmo-* dest folders that left the repo (renames and deletions).
+                        workiva-* folders are not pruned.
   --method              copy (default) or symlink from source into targets.
   --claude-dir / --cursor-dir  Override default ~/.claude/skills and ~/.cursor/skills.
 
@@ -123,6 +126,58 @@ should_install_skill() {
     return 0
   fi
   return 1
+}
+
+is_managed_dest_name() {
+  local name="$1"
+  if [[ "$name" == tpm-* ]] || [[ "$name" == tpmo-* ]] || [[ "$name" == workiva-* ]]; then
+    return 0
+  fi
+  return 1
+}
+
+is_stale_prune_dest_name() {
+  local name="$1"
+  if [[ "$name" == tpm-* ]] || [[ "$name" == tpmo-* ]]; then
+    return 0
+  fi
+  return 1
+}
+
+skill_name_is_current() {
+  local name="$1"
+  local s
+  for s in "${SKILL_NAMES[@]}"; do
+    if [[ "$s" == "$name" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# On --force, drop tpm-* / tpmo-* dest folders that are no longer in the repo
+# (renames and deleted skills). workiva-* and unrelated skills are left alone.
+prune_stale_managed_skills() {
+  local target_root="$1"
+  if [[ $FORCE -eq 0 || ! -d "$target_root" ]]; then
+    return 0
+  fi
+  local dest name
+  for dest in "$target_root"/*; do
+    [[ -e "$dest" || -L "$dest" ]] || continue
+    name="$(basename "$dest")"
+    if ! is_stale_prune_dest_name "$name"; then
+      continue
+    fi
+    if skill_name_is_current "$name"; then
+      continue
+    fi
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "[dry-run] remove stale $dest"
+    else
+      rm -rf "$dest"
+    fi
+  done
 }
 
 # product is "claude" or "cursor"
@@ -333,6 +388,7 @@ for i in "${!do_targets[@]}"; do
   else
     echo "[dry-run] mkdir -p $target_root"
   fi
+  prune_stale_managed_skills "$target_root"
   for skill in "${SKILL_NAMES[@]}"; do
     if skip_skill_for_product "$skill" "$product"; then
       continue

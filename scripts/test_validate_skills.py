@@ -83,11 +83,14 @@ def write_skill(
     description: str | None = "A sufficiently descriptive skill summary for tests.",
     include_name: bool = True,
     name_override: str | None = None,
-    version: str | None = None,
+    version: str | None = "1.0.0",
+    updated: str | None = "2026-01-01",
     process_version: object = "__same__",
     extra_frontmatter: str = "",
     include_author: bool = True,
     include_tags: bool = True,
+    include_changelog: bool = True,
+    process_extra: str = "",
     body_extra: str = "",
     with_process_reference: bool = True,
     no_process_reference_marker: bool = False,
@@ -108,6 +111,8 @@ def write_skill(
         fm_lines.append(f"description: {description}")
     if version is not None:
         fm_lines.append(f"version: {version}")
+    if updated is not None:
+        fm_lines.append(f"updated: {updated}")
     if include_author:
         fm_lines.append("author: TPM Skills Repository")
     if include_tags:
@@ -150,6 +155,19 @@ def write_skill(
             proc_lines.append("See [SKILL.md](./SKILL.md) for the skill definition.")
         else:
             proc_lines.append("No link back here.")
+        if include_changelog and resolved_process_version is not None:
+            proc_lines.extend(
+                [
+                    "",
+                    "## Changelog",
+                    "",
+                    "| Version | Date | Author | Changes |",
+                    "| ------- | ---- | ------ | ------- |",
+                    f"| {resolved_process_version} | 2026-01-01 | — | Test fixture |",
+                ]
+            )
+        if process_extra:
+            proc_lines.extend(["", process_extra])
         (skill_dir / "process-reference.md").write_text(
             "\n".join(proc_lines), encoding="utf-8"
         )
@@ -418,7 +436,7 @@ class SharedAssetTests(unittest.TestCase):
                 shared_asset_canonical=Path("shared/assets/canonical.txt"),
                 shared_asset_copies=(Path("copy.txt"),),
             ):
-                errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+                errors, _warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
 
     def test_differing_bytes_errors(self) -> None:
@@ -434,7 +452,7 @@ class SharedAssetTests(unittest.TestCase):
                 shared_asset_canonical=Path("shared/assets/canonical.txt"),
                 shared_asset_copies=(Path("copy.txt"),),
             ):
-                errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+                errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("Shared asset copy differs" in e for e in errors))
 
     def test_missing_copy_errors(self) -> None:
@@ -449,7 +467,7 @@ class SharedAssetTests(unittest.TestCase):
                 shared_asset_canonical=Path("shared/assets/canonical.txt"),
                 shared_asset_copies=(Path("copy.txt"),),
             ):
-                errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+                errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("Shared asset copy missing" in e for e in errors))
 
     def test_real_shared_assets_are_in_sync(self) -> None:
@@ -479,7 +497,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
 
     def test_minimal_valid_skill_has_no_errors_or_warnings(self) -> None:
         write_skill(self.skills_root, "sample-skill")
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
 
@@ -488,44 +506,44 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         skill_dir.mkdir()
         (skill_dir / "SKILL.md").write_text("No YAML frontmatter here.\n", encoding="utf-8")
         (skill_dir / ".no-process-reference").touch()
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must start with YAML frontmatter" in e for e in errors))
 
     def test_broken_relative_markdown_link_is_collected(self) -> None:
         write_skill(self.skills_root, "sample-skill", body_extra="[x](nope.md)")
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("Broken Markdown link" in e for e in errors))
 
     def test_missing_skills_dir_errors_and_returns_early(self) -> None:
         self.skills_root.rmdir()
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, warnings = collect_errors_and_warnings()
         self.assertEqual(len(errors), 1)
         self.assertIn("Missing skills directory", errors[0])
         self.assertEqual(warnings, [])
 
     def test_name_missing(self) -> None:
         write_skill(self.skills_root, "sample-skill", include_name=False)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("missing required key: name" in e for e in errors))
 
     def test_name_mismatched_with_directory(self) -> None:
         write_skill(self.skills_root, "sample-skill", name_override="other-name")
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must match directory" in e for e in errors))
 
     def test_description_missing(self) -> None:
         write_skill(self.skills_root, "sample-skill", description=None)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("missing required key: description" in e for e in errors))
 
     def test_missing_author_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", include_author=False)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("missing required key: author" in e for e in errors))
 
     def test_missing_tags_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", include_tags=False)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("missing required key: tags" in e for e in errors))
 
     def test_ci_only_skill_skips_author_tags(self) -> None:
@@ -537,7 +555,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             no_process_reference_marker=True,
             with_process_reference=False,
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertFalse(any("missing required key: author" in e for e in errors))
         self.assertFalse(any("missing required key: tags" in e for e in errors))
 
@@ -548,7 +566,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             include_author=False,
             extra_frontmatter="author:",
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("author must be a non-empty string" in e for e in errors))
 
     def test_empty_tags_errors(self) -> None:
@@ -558,7 +576,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             include_tags=False,
             extra_frontmatter="tags: []",
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("tags must include at least one keyword" in e for e in errors))
 
     def test_strict_duplicate_triggers_promotes_only_duplicate_phrase(self) -> None:
@@ -566,29 +584,26 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             self.skills_root,
             "skill-a",
             description='Uses "shared trigger phrase" for testing.',
-            version="1.0",
         )
         write_skill(
             self.skills_root,
             "skill-b",
             description='Also uses "shared trigger phrase" elsewhere.',
-            version="1.0",
         )
         errors, warnings = collect_errors_and_warnings(
-            strict_warnings_fail=False,
             strict_duplicate_triggers=True,
         )
         self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
-        self.assertTrue(any("does not match semver" in w for w in warnings))
+        self.assertEqual(warnings, [])
 
     def test_description_empty_string(self) -> None:
         write_skill(self.skills_root, "sample-skill", description="")
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must be a non-empty string" in e for e in errors))
 
     def test_description_exceeds_configured_max_length(self) -> None:
         write_skill(self.skills_root, "sample-skill", description="x" * 1025)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("exceeds" in e for e in errors))
 
     def test_duplicate_quoted_phrase_across_two_skills_warns(self) -> None:
@@ -602,11 +617,11 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "skill-b",
             description='Also uses "shared trigger phrase" elsewhere.',
         )
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
         self.assertTrue(any("Duplicate quoted phrase" in w for w in warnings))
 
-    def test_strict_warnings_promotes_duplicate_phrase_to_error(self) -> None:
+    def test_strict_duplicate_triggers_promotes_duplicate_phrase_to_error(self) -> None:
         write_skill(
             self.skills_root,
             "skill-a",
@@ -617,15 +632,64 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "skill-b",
             description='Also uses "shared trigger phrase" elsewhere.',
         )
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=True)
+        errors, warnings = collect_errors_and_warnings(strict_duplicate_triggers=True)
         self.assertEqual(warnings, [])
         self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
 
-    def test_non_semver_version_warns(self) -> None:
+    def test_non_semver_version_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", version="1.0")
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
-        self.assertEqual(errors, [])
-        self.assertTrue(any("does not match semver" in w for w in warnings))
+        errors, warnings = collect_errors_and_warnings()
+        self.assertEqual(warnings, [])
+        self.assertTrue(any("does not match semver" in e for e in errors))
+
+    def test_missing_version_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", version=None)
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("missing required key: version" in e for e in errors))
+
+    def test_missing_updated_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", updated=None)
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("missing required key: updated" in e for e in errors))
+
+    def test_invalid_updated_format_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", updated="09/22/2026")
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("updated should use YYYY-MM-DD" in e for e in errors))
+
+    def test_ci_only_skill_skips_updated_and_changelog(self) -> None:
+        write_skill(
+            self.skills_root,
+            "ci-only",
+            updated=None,
+            include_changelog=False,
+            no_process_reference_marker=True,
+            with_process_reference=False,
+        )
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertFalse(any("missing required key: updated" in e for e in errors))
+        self.assertFalse(any("Changelog" in e for e in errors))
+
+    def test_missing_changelog_section_errors(self) -> None:
+        write_skill(self.skills_root, "sample-skill", include_changelog=False)
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("Changelog" in e and "1.0.0" in e for e in errors))
+
+    def test_changelog_without_current_version_errors(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            version="1.0.1",
+            include_changelog=False,
+            process_extra=(
+                "## Changelog\n\n"
+                "| Version | Changes |\n"
+                "| ------- | ------- |\n"
+                "| 1.0.0   | Initial |\n"
+            ),
+        )
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("Changelog" in e and "1.0.1" in e for e in errors))
 
     def test_reference_markdown_filename_not_snake_case_errors(self) -> None:
         write_skill(
@@ -633,7 +697,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             references={"BadName.md": "content"},
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(
             any("lowercase_snake_case" in e for e in errors)
         )
@@ -645,7 +709,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             references={"good_name.md": "content"},
             mention_references=False,
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must point to its references/ material" in e for e in errors))
 
     def test_valid_reference_link_in_body_no_error(self) -> None:
@@ -655,7 +719,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             references={"good_file.md": "content"},
             reference_link_in_body="references/good_file.md",
         )
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
 
@@ -665,7 +729,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             reference_link_in_body="references/missing_file.md",
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("Broken reference link" in e for e in errors))
 
     def test_nested_path_references_not_matched_by_ref_link_re(self) -> None:
@@ -683,12 +747,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             no_process_reference_marker=True,
             body_links_process=False,
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
 
     def test_process_reference_missing_version_line_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", process_version=None)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must declare **Version:**" in e for e in errors))
 
     def test_version_mismatch_between_skill_and_process_reference_errors(self) -> None:
@@ -698,25 +762,25 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             version="1.0.0",
             process_version="2.0.0",
         )
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("Version mismatch" in e for e in errors))
 
     def test_matching_skill_and_process_reference_versions_no_error(self) -> None:
         write_skill(self.skills_root, "sample-skill", version="1.0.0")
-        errors, warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
 
     def test_process_reference_not_linking_back_to_skill_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", process_links_back=False)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(
             any("process-reference.md must link to" in e for e in errors)
         )
 
     def test_skill_body_not_linking_to_process_reference_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", body_links_process=False)
-        errors, _warnings = collect_errors_and_warnings(strict_warnings_fail=False)
+        errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(
             any("SKILL.md must point to process-reference.md" in e for e in errors)
         )
@@ -836,19 +900,24 @@ class MainCliTests(unittest.TestCase):
         self.assertEqual(rc_strict, 1)
         self.assertIn("ERROR:", err_strict)
 
-    def test_strict_warnings_flag_turns_all_warnings_nonzero(self) -> None:
+    def test_strict_duplicate_triggers_cli_flag_turns_duplicate_warning_nonzero(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             with _patched_repo(Path(tmp)) as skills_root:
                 write_skill(
                     skills_root,
-                    "sample-skill",
-                    version="1.0",
+                    "skill-a",
+                    description='Uses "shared trigger phrase" for testing.',
+                )
+                write_skill(
+                    skills_root,
+                    "skill-b",
+                    description='Also uses "shared trigger phrase" elsewhere.',
                 )
                 rc_strict, _out, err_strict = self._run_main(
-                    ["validate_skills.py", "--strict-warnings"]
+                    ["validate_skills.py", "--strict-duplicate-triggers"]
                 )
         self.assertEqual(rc_strict, 1)
-        self.assertIn("does not match semver", err_strict)
+        self.assertIn("Duplicate quoted phrase", err_strict)
 
     def test_pr_base_and_head_env_vars_surface_readme_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

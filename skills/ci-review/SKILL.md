@@ -1,7 +1,7 @@
 ---
 name: ci-review
 description: Non-interactive CI code review for pull requests. Runs automatically in CI against tpm-skills repository standards and outputs a markdown report. No user interaction.
-version: 1.0.0
+version: 1.0.1
 allowed-tools: Bash(git:*), Read, Grep, Glob
 ---
 
@@ -23,7 +23,7 @@ Apply all standards in `CONTRIBUTING.md` as the review baseline — it is alread
 
 **D. `SKILL.md` frontmatter and structure**
 
-- Frontmatter should include a clear `name` (aligned with the folder), a specific `description` with concrete triggers/phrases, and optional fields consistent with sibling skills (`version`, `author`, `tags` where used).
+- Frontmatter should include a clear `name` (aligned with the folder) and a specific `description` with concrete triggers/phrases. Product skills also require `version` (semver), `updated` (`YYYY-MM-DD`), `author`, and `tags`. `ci-review` remains the exception (`allowed-tools` instead of `author`/`tags`).
 - Task detection tables and imperative instructions should be **specific enough for auto-invocation** — vague triggers are a defect per CONTRIBUTING.
 - Keep `SKILL.md` lean: heavy tables, schemas, and examples belong in `references/`; flag SKILL files that are hard to scan because detail was not moved out of the agent layer.
 

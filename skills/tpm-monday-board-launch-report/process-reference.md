@@ -282,13 +282,14 @@ footer so recipients understand the delta.
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — consumes similar Monday state for **program-level** narrative; use this launch report as **input** to status sections or RAID follow-ups
-- `SKILL: RAID Log Management` — past-due or stuck items may become **risks** or **actions**; link bidirectionally when triaging
+- [`tpm-status-report`](../tpm-status-report/process-reference.md) — consumes similar Monday state for program-level narrative; use this launch report as input to status sections or RAID follow-ups
+- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — past-due or stuck items may become risks or actions
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                                                                  |
-| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.0   | 2026-04-28 | —      | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
+| Version | Date       | Author                | Changes                                                                                                                  |
+| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Changelog row for 1.0.1; related skills link in-repo packages by id                                                      |
+| 1.0.0   | 2026-04-28 | —                     | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |

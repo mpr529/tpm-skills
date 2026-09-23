@@ -220,3 +220,11 @@ Quick fixes for the most common issues:
 - **tpm-highlights-video** — reuses these Workiva brand tokens for video; use it when the deliverable is a highlights reel rather than an HTML page
 
 For the full list of related skills and integration descriptions, see `SKILL.md` § Related Skills.
+
+---
+
+## Changelog
+
+| Version | Date       | Author                | Changes                             |
+| ------- | ---------- | --------------------- | ----------------------------------- |
+| 1.1.0   | 2026-09-20 | TPM Skills Repository | Catalog changelog for version 1.1.0 |

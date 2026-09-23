@@ -1,12 +1,12 @@
 ---
-name: tpmo-initiative-report
+name: tpm-initiative-report
 description: >-
   Generate or refresh the TPMO initiative report deck (PPTX + PDF) from live Jira:
   status updates, epics, and grouped summaries for active TPMO initiatives.
   Triggers: generate TPMO initiative report, refresh initiative deck, run initiative
   report, update program status deck, pull latest initiative data.
-version: 1.0.0
-updated: 2026-05-21
+version: 2.0.0
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---
@@ -85,7 +85,7 @@ Edit **`scripts/generate.js`** in this skill folder (do not copy elsewhere). Upd
 
 ### Step 4 — Run the generator
 
-From this skill directory (`skills/tpmo-initiative-report/`), with **pptxgenjs** available on `NODE_PATH`:
+From this skill directory (`skills/tpm-initiative-report/`), with **pptxgenjs** available on `NODE_PATH`:
 
 ```bash
 export TPMO_ASSETS_DIR="${TPMO_ASSETS_DIR:-$HOME/assets}"

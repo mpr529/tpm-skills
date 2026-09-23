@@ -3,7 +3,12 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['**/node_modules/**', 'skills/**/references/vendor/**'],
+    ignores: [
+      '**/node_modules/**',
+      'skills/**/references/vendor/**',
+      '**/.venv/**',
+      '**/.pnpm-store/**',
+    ],
   },
   js.configs.recommended,
   {
@@ -27,7 +32,7 @@ export default [
     },
   },
   {
-    files: ['skills/**/scripts/*.js'],
+    files: ['skills/**/scripts/*.js', 'skills/**/test/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',

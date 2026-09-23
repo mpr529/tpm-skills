@@ -119,7 +119,7 @@ class TemplateTests(unittest.TestCase):
 class DiscoveryTests(unittest.TestCase):
     def test_skips_ci_review_even_if_manifested(self):
         self.assertFalse(DASH.is_managed("ci-review", {"ci-review"}))
-        self.assertTrue(DASH.is_managed("tpmo-initiative-report", set()))
+        self.assertTrue(DASH.is_managed("tpm-initiative-report", set()))
         self.assertTrue(DASH.is_managed("custom-skill", {"custom-skill"}))
 
     def test_merge_dual_host_sets_install_note(self):
@@ -150,6 +150,11 @@ class RenderSmokeTests(unittest.TestCase):
         self.assertIn("Copy failed", src)
         self.assertIn("setItem(FAV_KEY", src)
         self.assertIn("catch (e) {}", src)
+
+    def test_install_prompt_mentions_force_prune(self):
+        self.assertIn("--force", DASH.INSTALL_PROMPT)
+        self.assertIn("leftover", DASH.INSTALL_PROMPT)
+        self.assertIn("renames and deletions", DASH.INSTALL_PROMPT)
 
     def test_generated_html_inlines_skills_json(self):
         with tempfile.TemporaryDirectory() as tmp:

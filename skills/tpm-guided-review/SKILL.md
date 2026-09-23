@@ -9,7 +9,8 @@ description: >-
   cost quoted. Nothing posts until you walk every finding.
   Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
   pre-flight my PR before review, re-review this PR.
-version: 1.0.0
+version: 1.0.1
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---

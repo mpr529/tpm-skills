@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference
 > For the Claude Code / Cursor agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -173,13 +173,13 @@ You choose. The skill recommends and explains; it never selects `APPROVE` for yo
 
 QA and security conclusions are **verdict lines in the body**, explicitly marked advisory:
 
-> **QA:** no blockers. `npm run ci` passes on the head SHA. This repo has no separate QA sign-off — this is a statement, not a marker.
+> **QA:** no blockers. The repo's documented CI command passes on the head SHA. This repo has no separate QA sign-off — this is a statement, not a marker.
 
 Repo merge requirements are **named, not granted**:
 
 - **Both target repos** — Rosie requires all commits reviewed, so a push after approval leaves the new commits unreviewed and `merge-requirements` goes unmet. On a re-review the skill refreshes deliberately, or withholds and says which.
 - `tpm-utility-apps` — a Jira key is expected in the PR title.
-- `tpm-skills` — the Jira workflow adds the key itself once the PR is ready, and CI runs `validate_skills.py`.
+- `tpm-skills` — the Jira workflow adds the key itself once the PR is ready, and CI runs `pnpm validate:skills`.
 
 ---
 
@@ -191,7 +191,7 @@ For the author's benefit as much as the reviewer's. One body, one comment.
 
 ```markdown
 **Code review:** 2 suggestions, 1 nit. No blockers.
-**QA:** advisory — `npm run ci` passes at 8fc21ab. No separate QA sign-off in this repo.
+**QA:** advisory — the repo's documented CI command passes at 8fc21ab. No separate QA sign-off in this repo.
 
 3 findings posted inline. 34 candidates considered.
 
@@ -231,7 +231,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 6. The closing message prints found / shown / posted plus per-aspect cost.
 7. No finding is posted as a new thread when an existing thread covers the same point.
 8. Every hypothesis added at Gate 1 reaches one of exactly three terminal states, and any `not settled` is named at Gate 2.
-9. `SKILL.md` is under 500 lines and `python3 scripts/validate_skills.py` exits 0.
+9. `SKILL.md` is under 500 lines and `pnpm validate:skills` exits 0.
 
 ---
 
@@ -243,7 +243,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 | Sign-off by silence          | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled`                                  |
 | Duplicate threads            | The same point made in two threads                         | Conversation read at setup; three dedup outcomes only, none of which is a new thread                      |
 | Anchor failure               | The whole review POST returns 422                          | Every inline path and line verified against `gh pr diff <n> -R "$GH_REPO"` before posting                 |
-| Stale repo knowledge         | Flagging Prettier in a repo that moved to Oxfmt            | Profiles point at the repo's own docs; concrete values are marked as a snapshot                           |
+| Stale repo knowledge         | Flagging Prettier in a repo that moved to Oxfmt            | Profiles tell you to cite the live file, not this profile; do not quote frozen commands                   |
 | An aspect posts something    | A comment appears mid-pass                                 | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
 | Silent aspect failure        | An announced aspect produces nothing                       | A selected aspect that did not complete is named in the output and the footer                             |
 | Reviewing your own reasoning | Findings that track the intent rather than the diff        | Provenance check before any review work                                                                   |
@@ -260,6 +260,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes         |
-| ------- | ---------- | --------------------- | --------------- |
-| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version |
+| Version | Date       | Author                | Changes                                                               |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------- |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots |
+| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                       |

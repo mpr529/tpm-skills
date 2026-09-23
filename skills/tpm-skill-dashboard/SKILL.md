@@ -5,8 +5,8 @@ description: >-
   favorites, light/dark mode, and version status. Triggers on
   "skill dashboard", "show skills", "what skills", "tpm dashboard",
   "list tpm skills".
-version: 2.0.3
-updated: 2026-09-13
+version: 2.0.4
+updated: 2026-09-22
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---
@@ -78,5 +78,4 @@ Do **not** ask which environment the user is in. Do **not** scan only one host u
 
 ## Related Skills
 
-- **tpm-skills-update-check** — checks for updates without a visual dashboard
 - **tpm-visualize** — generates visual HTML pages for concepts and repos

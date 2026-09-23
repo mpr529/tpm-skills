@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Cursor and other agents that load `AGENTS.md` should follow [AGENTS.md](AGENTS.md) (same contributor rules). Keep that file aligned with this one.
+Cursor and other agents that load `AGENTS.md` should follow [AGENTS.md](AGENTS.md). The two files may diverge; Claude Code prefers this file when it is present.
 
 ## What this repo is
 
@@ -32,7 +32,7 @@ bash scripts/sync-shared-assets.sh --check   # when shared theme changed
 pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
-Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff, so run `pnpm run format` and commit what it changes. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`. `validate_skills.py` checks frontmatter, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (via `scripts/shared_assets.manifest.json`), and duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `--strict-warnings` also fails semver/`updated` convention warnings. `pnpm validate:skills` runs it with `--strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which requires every installable skill to be listed in `marketplace.yaml` — add new skills there or the release gate fails.
+Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff, so run `pnpm run format` and commit what it changes. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`. `validate_skills.py` checks frontmatter (including semver `version` and `updated`), a changelog pipe-table row matching the current version, process-reference pairing, portable relative links within skill packages, reference naming/linkage, shared-asset sync (via `scripts/shared_assets.manifest.json`), and duplicate quoted trigger phrases. `pnpm validate:skills` runs it with `--strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which requires every installable skill to be listed in `marketplace.yaml` — add new skills there or the release gate fails.
 
 Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`), and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
 
@@ -87,7 +87,7 @@ Define success criteria. Loop until verified.
 
 Transform tasks into verifiable goals:
 
-- "Add a skill" → "validator passes, README table updated, process-reference.md present"
+- "Add a skill" → "validator passes, README table and marketplace.yaml updated, process-reference.md present with a changelog row"
 - "Fix a validation error" → "reproduce the failure, then make `validate_skills.py` pass"
 - "Refactor a skill" → "validator passes before and after"
 

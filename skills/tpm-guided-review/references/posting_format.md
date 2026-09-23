@@ -84,7 +84,7 @@ Neither target repo has a per-aspect approval marker — there is no separate QA
 
 QA and security conclusions are **verdict lines in the body**, explicitly advisory. Templates:
 
-> **QA:** no blockers. `npm run ci` passes at `<sha>`. This repo has no separate QA sign-off — this is a statement, not a marker.
+> **QA:** no blockers. The repo's documented CI command passes at `<sha>`. This repo has no separate QA sign-off — this is a statement, not a marker.
 
 > **Security:** no blockers. Reviewed because question 3 fired (Jira text rendered into HTML). Advisory only; this repo has no separate security sign-off.
 

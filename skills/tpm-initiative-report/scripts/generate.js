@@ -1134,31 +1134,45 @@ function computeSectionEpicFont(group) {
   return minFont;
 }
 
-// BUILD
-buildCover(pres);
-groups.forEach((g) =>
-  buildGroupSummaryTable(pres, {
-    title: g.name + ' — ' + g.subtitle,
-    initiatives: g.initiatives,
-    accentColor: g.accentColor,
-  })
-);
-groups.forEach((g) => {
-  const sectionEpicFont = computeSectionEpicFont(g);
-  buildSection(pres, { title: g.name, subtitle: g.subtitle, accentColor: g.accentColor });
-  g.initiatives.forEach((init) =>
-    buildInitiativeDetail(pres, {
-      ...init,
-      summary: init.tableSummary,
+if (require.main === module) {
+  buildCover(pres);
+  groups.forEach((g) =>
+    buildGroupSummaryTable(pres, {
+      title: g.name + ' — ' + g.subtitle,
+      initiatives: g.initiatives,
       accentColor: g.accentColor,
-      epicFontSize: sectionEpicFont,
-      overviewFontSize: GLOBAL_OVERVIEW_FONT,
-      statusFontSize: GLOBAL_STATUS_FONT,
     })
   );
-});
+  groups.forEach((g) => {
+    const sectionEpicFont = computeSectionEpicFont(g);
+    buildSection(pres, { title: g.name, subtitle: g.subtitle, accentColor: g.accentColor });
+    g.initiatives.forEach((init) =>
+      buildInitiativeDetail(pres, {
+        ...init,
+        summary: init.tableSummary,
+        accentColor: g.accentColor,
+        epicFontSize: sectionEpicFont,
+        overviewFontSize: GLOBAL_OVERVIEW_FONT,
+        statusFontSize: GLOBAL_STATUS_FONT,
+      })
+    );
+  });
 
-pres
-  .writeFile({ fileName: `${OUTPUT_DIR}/TPMO_Initiative_Report.pptx` })
-  .then(() => console.log('✅ Done'))
-  .catch((err) => console.error(err));
+  pres
+    .writeFile({ fileName: `${OUTPUT_DIR}/TPMO_Initiative_Report.pptx` })
+    .then(() => console.log('✅ Done'))
+    .catch((err) => console.error(err));
+}
+
+module.exports = {
+  clean,
+  trimWords,
+  pillColor,
+  epicSortOrder,
+  fitFontSize,
+  longestEpicName,
+  computeSectionEpicFont,
+  textOn,
+  coverMonthYear,
+  calcTextHeight,
+};
