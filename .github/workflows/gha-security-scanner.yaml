@@ -1,6 +1,8 @@
 name: Semgrep (Scheduled)
 
 on:
+  # On-demand: Actions → Semgrep (Scheduled) → Run workflow (refreshes code scanning alerts).
+  workflow_dispatch:
   schedule:
     # Weekly, randomly staggered by batch.yaml
     - cron: '55 02 * * 2'
