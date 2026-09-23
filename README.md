@@ -127,7 +127,8 @@ Steps:
    URL (HTTPS vs git@github.com:Workiva/tpm-skills.git).
 2. From the clone root, run `bash scripts/install.sh --all --force`
    unless I only want one product (--claude or --cursor). `--all --force` matches
-   README Quick Install and refreshes only TPM-managed skill folders in both products.
+   README Quick Install: it refreshes TPM-managed skill folders in both products
+   and removes leftover dest folders that left the repo (renames and deletions).
 3. Remove the temp directory even if clone or install steps fail (so the next run
    does not fail with "already exists").
 4. List the installed skills to verify.
