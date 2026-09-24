@@ -32,7 +32,7 @@ Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gh pr view $N -R $GH_REPO --json headRefOid`           | `pull_request_read` method `get`                                                                                                                                                                                                |
 | `gh pr checks $N -R $GH_REPO`                           | `pull_request_read` method `get_check_runs`                                                                                                                                                                                     |
-| `gh run view <run_id> --log-failed`                     | `get_job_logs` with `run_id`, `failed_only: true`, `return_content: true` — see **reading a red check** below                                                                                                                   |
+| `gh run view <run_id> --log-failed`                     | `get_job_logs` with `run_id`, `failed_only: true`, `return_content: true` — expect it to overflow to a file; see **reading a red check** below                                                                                  |
 | `gh api repos/.../issues/$N/comments` (GET)             | `pull_request_read` method `get_comments`                                                                                                                                                                                       |
 | `gh api repos/.../pulls/$N/reviews`                     | `pull_request_read` method `get_reviews`                                                                                                                                                                                        |
 | GraphQL `reviewThreads` query                           | `pull_request_read` method `get_review_comments`                                                                                                                                                                                |
@@ -66,6 +66,28 @@ Phase 1 asks whether each red check is this change's fault, a flake, or pre-exis
 `get_job_logs` takes either `job_id` for one job, or `run_id` with `failed_only: true` for every failed job in the run. `run_id` is not a field of the `get_check_runs` entry — it appears only inside that entry's `details_url` and `html_url`, which have the form `.../actions/runs/<run_id>/job/<job_id>`, so parse it out of one of those. The entry's own `id` is the **`job_id`** you pass for a single-job read, not the run id. Passing it as `run_id` is an easy and silent mix-up. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
 
 The real failure is usually an `##[error]` line well above the cleanup block. When `failed_only` output is still all housekeeping, re-request the single `job_id` with a larger `tail_lines` before concluding anything.
+
+**This call overflows the token limit too, and that is the normal case, not a failure.** A run-level `failed_only` read of two failed jobs measured 87k characters. Like `get_files`, the result is written to a file rather than lost. **Do not respond by lowering `tail_lines`** — that trades the overflow for a log that shows only cleanup, which is the failure mode the paragraph above warns about. Parse the saved file instead.
+
+It parses easily, because the run-level read returns JSON rather than flat text, one entry per failed job:
+
+```json
+{ "run_id": 35919978009, "total_jobs": 23, "failed_jobs": 2,
+  "logs": [ { "job_id": 107382223740, "job_name": "checks / dashboard", "logs_content": "…" } ] }
+```
+
+That `job_name` is what lets you attribute each `##[error]` to the check it belongs to. Attribute from it, never from timestamps — jobs overlap, and two red checks in one run routinely fail for two unrelated reasons:
+
+```bash
+python3 -c "
+import json, sys
+d = json.load(open(sys.argv[1]))
+for j in d['logs']:
+    print('===', j['job_name'], j['job_id'])
+    for line in j['logs_content'].split('\n'):
+        if '##[error]' in line: print('   ', line.strip()[:200])
+" <saved-result-path>
+```
 
 Infrastructure failures look like this and are not the author's fault:
 
