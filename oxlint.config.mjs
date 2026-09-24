@@ -5,6 +5,7 @@ import { defineConfig } from 'oxlint';
  * That package is not on the Workiva npm registry yet, so the options live here.
  * formatjs and testing-library rules need React/intl test code this repo does not have.
  * `.mjs` rather than the preset's `oxlint.config.ts`: this package is not `"type": "module"`.
+ * Oxlint does not auto-discover `.mjs` configs; `pnpm run lint` passes `-c` explicitly.
  */
 export default defineConfig({
   plugins: ['eslint', 'typescript', 'oxc', 'import', 'react'],
