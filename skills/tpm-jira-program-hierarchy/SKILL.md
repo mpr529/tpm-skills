@@ -188,4 +188,4 @@ When **two or more** validated Initiative keys share one export:
 - **`tpm-raid-log`** — log structural risks as program issues
 - **`tpm-consensus`** — poll multiple analyses before structural commits; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`monday-board-launch-report`** — MCP discovery pattern reference
-- **`tpm-skill-dashboard`** — shared **`references/tpm_html_theme.css`** (local copy of `shared/assets/tpm_html_theme.css`; run `scripts/sync-shared-assets.sh` after edits).
+- **`tpm-skill-dashboard`** — sibling skill that also ships **`references/tpm_html_theme.css`** for HTML exports.

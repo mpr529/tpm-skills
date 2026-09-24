@@ -107,13 +107,12 @@ pnpm install
 pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites
-bash scripts/sync-shared-assets.sh --check   # when shared/assets/ or theme copies changed
 pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
-CI runs the same checks. Shared theme copy destinations are listed once in `scripts/shared_assets.manifest.json` (used by `sync-shared-assets.sh` and `validate_skills.py`). The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, shared-asset sync, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
+CI runs the same checks. The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 

@@ -34,7 +34,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
-SHARED_ASSETS_MANIFEST_PATH = REPO_ROOT / "scripts" / "shared_assets.manifest.json"
 DUPLICATE_PHRASE_WARNING_PREFIX = "Duplicate quoted phrase"
 
 # Structural patterns (repo layout contract — change only if layout changes).
@@ -86,19 +85,6 @@ _UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 def frontmatter_has_key(fm_text: str, key: str) -> bool:
     """Return True when raw frontmatter declares a top-level YAML key."""
     return any(m.group(1) == key for m in _FRONTMATTER_KEY_RE.finditer(fm_text))
-
-
-def load_shared_asset_manifest(
-    repo_root: Path | None = None,
-    manifest_path: Path | None = None,
-) -> tuple[Path, tuple[Path, ...]]:
-    """Load canonical shared asset path and skill copy destinations from manifest."""
-    root = repo_root if repo_root is not None else REPO_ROOT
-    path = manifest_path or (root / "scripts" / "shared_assets.manifest.json")
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    canonical = Path(str(raw["canonical"]))
-    copies = tuple(Path(str(p)) for p in raw.get("copies", []))
-    return canonical, copies
 
 
 def frontmatter_author_value(fm_text: str) -> str | None:
@@ -292,30 +278,6 @@ def collect_errors_and_warnings(
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
         return errors, warnings
-
-    try:
-        canonical_rel, copy_rels = load_shared_asset_manifest()
-    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
-        errors.append(f"Shared asset manifest invalid: {SHARED_ASSETS_MANIFEST_PATH} ({exc})")
-        canonical_rel, copy_rels = Path("shared/assets/tpm_html_theme.css"), ()
-
-    canonical = REPO_ROOT / canonical_rel
-    if not canonical.is_file():
-        errors.append(f"Shared asset canonical missing: {canonical_rel}")
-    else:
-        canonical_bytes = canonical.read_bytes()
-        for copy_rel in copy_rels:
-            copy_path = REPO_ROOT / copy_rel
-            if not copy_path.is_file():
-                errors.append(
-                    f"Shared asset copy missing: {copy_rel} "
-                    f"(run scripts/sync-shared-assets.sh from {canonical_rel})"
-                )
-            elif copy_path.read_bytes() != canonical_bytes:
-                errors.append(
-                    f"Shared asset copy differs from canonical: {copy_rel} "
-                    f"(run scripts/sync-shared-assets.sh)"
-                )
 
     skill_dirs = sorted(
         p.name
