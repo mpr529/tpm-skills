@@ -64,6 +64,23 @@
         ],
         "executionMode": "update"
       }
+    },
+    {
+      "description": "Regenerate tpm-initiative-report committed pptxgenjs vendor after pptxgenjs bumps",
+      "matchPackageNames": ["pptxgenjs"],
+      "matchFileNames": ["package.json"],
+      "postUpgradeTasks": {
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm run vendor:tpm-initiative-report-pptxgenjs"
+        ],
+        "fileFilters": [
+          "skills/tpm-initiative-report/vendor-manifest.json",
+          "skills/tpm-initiative-report/references/vendor/**",
+          "skills/tpm-initiative-report/references/third_party_notices.md"
+        ],
+        "executionMode": "update"
+      }
     }
   ]
 }

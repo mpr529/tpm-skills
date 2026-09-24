@@ -147,7 +147,7 @@ When a skill ships a committed browser/runtime bundle under `skills/<name>/refer
 2. A `renovate.json` `packageRule` whose `matchPackageNames` and `postUpgradeTasks.commands` match the registry (`pnpm install --frozen-lockfile` plus the rebuild command), with `fileFilters` covering `vendor-manifest.json`, `references/vendor/**`, and `third_party_notices.md`.
 3. That rebuild command in [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) `allowed-commands`.
 
-`scripts/renovate-config.test.mjs` fails if any of those drift. Do **not** vendor Node `require()` libraries such as `pptxgenjs` this way unless the skill needs an offline committed bundle — keep those as root `devDependencies` until then.
+`scripts/renovate-config.test.mjs` fails if any of those drift. Today that covers Mermaid for `tpm-visualize` and PptxGenJS for `tpm-initiative-report`.
 
 ### Skill discovery at scale
 

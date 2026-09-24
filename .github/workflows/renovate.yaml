@@ -19,3 +19,4 @@ jobs:
         ^pnpm install --frozen-lockfile$
         ^pnpm run format$
         ^pnpm run vendor:tpm-visualize-mermaid$
+        ^pnpm run vendor:tpm-initiative-report-pptxgenjs$

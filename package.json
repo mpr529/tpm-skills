@@ -27,6 +27,7 @@
     "test:generate": "node --test skills/tpm-initiative-report/test/generate-lib.test.js",
     "test:github": "bash scripts/run-github-python-tests.sh",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
+    "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs"
   },
   "devDependencies": {

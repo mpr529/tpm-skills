@@ -1,6 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const generate = require('../scripts/generate.js');
+
+test('generate.js requires the vendored pptxgenjs CJS, not the npm package name', () => {
+  const src = readFileSync(join(__dirname, '../scripts/generate.js'), 'utf8');
+  assert.match(src, /require\('\.\.\/references\/vendor\/pptxgenjs\/pptxgen\.cjs\.js'\)/);
+  assert.doesNotMatch(src, /require\(['"]pptxgenjs['"]\)/);
+});
 
 test('clean strips Jira wiki markup', () => {
   assert.equal(generate.clean('h1. Title [link|http://x] *bold*'), 'Title link bold');

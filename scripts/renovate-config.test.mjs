@@ -32,14 +32,14 @@ function readRenovateConfig() {
 }
 
 /** Static commands plus one rebuild per vendored skill — must match renovate.yaml allowed-commands. */
-const ALLOWED_RENOVATE_COMMAND_PATTERNS = new Map([
-  ['^pnpm install --frozen-lockfile$', /^pnpm install --frozen-lockfile$/],
-  ['^pnpm run format$', /^pnpm run format$/],
-  ...VENDOR_MANIFEST_SKILLS.map((entry) => [
-    `^${entry.rebuildCommand}$`,
-    new RegExp(`^${entry.rebuildCommand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
-  ]),
-]);
+const STATIC_ALLOWED_COMMANDS = ['^pnpm install --frozen-lockfile$', '^pnpm run format$'];
+
+function expectedAllowedCommands() {
+  return [
+    ...STATIC_ALLOWED_COMMANDS,
+    ...VENDOR_MANIFEST_SKILLS.map((entry) => `^${entry.rebuildCommand}$`),
+  ];
+}
 
 function readAllowedRenovateCommands() {
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
@@ -49,8 +49,8 @@ function readAllowedRenovateCommands() {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  assert.deepEqual(lines, [...ALLOWED_RENOVATE_COMMAND_PATTERNS.keys()]);
-  return [...ALLOWED_RENOVATE_COMMAND_PATTERNS.values()];
+  assert.deepEqual(lines, expectedAllowedCommands());
+  return lines;
 }
 
 function collectPostUpgradeCommands(config) {
@@ -158,7 +158,7 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
   assert.ok(commands.length >= 3, 'expected postUpgradeTasks commands in renovate.json');
   for (const command of commands) {
     assert.ok(
-      allowed.some((pattern) => pattern.test(command)),
+      allowed.includes(`^${command}$`),
       `renovate.yaml must allow postUpgradeTasks command: ${command}`
     );
   }

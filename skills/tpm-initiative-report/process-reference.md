@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 2.0.0
+**Version:** 2.1.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Specialized
@@ -109,7 +109,7 @@ To update hand-curated fields, edit `references/initiative_data.md` and open a P
 
 - **Jira MCP** — Workiva org access required to fetch live initiative and epic data
 - **slide-deck-generator-beta skill** — provides Workiva brand assets (logos, backgrounds, section slides)
-- **Node.js + pptxgenjs** — installed in the Claude Code / agent environment
+- **Node.js** — `scripts/generate.js` loads vendored PptxGenJS from `references/vendor/pptxgenjs/` (no extra npm install)
 
 ---
 
@@ -133,7 +133,7 @@ To update hand-curated fields, edit `references/initiative_data.md` and open a P
 
 1. Brand assets at `TPMO_ASSETS_DIR` (optional for smoke; required for full branding).
 2. Jira refresh applied — no `statusUpdate: null` for initiatives in the published deck.
-3. `bash scripts/smoke_generate.sh` exits 0 (CI runs this with `pptxgenjs` on `NODE_PATH`).
+3. `bash scripts/smoke_generate.sh` exits 0 (uses vendored PptxGenJS; no `NODE_PATH`).
 4. Spot-check cover month/year, one summary table, and one detail slide in the output PPTX.
 
 ---
@@ -142,5 +142,6 @@ To update hand-curated fields, edit `references/initiative_data.md` and open a P
 
 | Version | Date       | Author                | Changes                                                               |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------- |
+| 2.1.0   | 2026-09-24 | TPM Skills Repository | Vendor PptxGenJS + JSZip so generate.js runs without NODE_PATH        |
 | 2.0.0   | 2026-09-22 | TPM Skills Repository | Skill id renamed from tpmo-initiative-report to tpm-initiative-report |
 | 1.0.0   | 2026-05-21 | TPM Skills Repository | Initial TPMO initiative report generator                              |

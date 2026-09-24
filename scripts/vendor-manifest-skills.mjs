@@ -30,4 +30,16 @@ export const VENDOR_MANIFEST_SKILLS = [
       'skills/tpm-visualize/references/third_party_notices.md',
     ],
   },
+  {
+    skill: 'tpm-initiative-report',
+    vendorScript: 'scripts/vendor-tpm-initiative-report-pptxgenjs.mjs',
+    rebuildCommand: 'pnpm run vendor:tpm-initiative-report-pptxgenjs',
+    vendorRoot: 'references/vendor',
+    matchPackageNames: ['pptxgenjs'],
+    gitDiffPaths: [
+      'skills/tpm-initiative-report/vendor-manifest.json',
+      'skills/tpm-initiative-report/references/vendor',
+      'skills/tpm-initiative-report/references/third_party_notices.md',
+    ],
+  },
 ];
