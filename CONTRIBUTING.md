@@ -134,10 +134,20 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 - Installing needs Workiva npm credentials (`~/.wk/config/npm.toml`). CI gets them from `gha-ts/setup-node`.
 - Keep `pnpm-workspace.yaml` to `configDependencies` and nothing else. The plugin owns `allowBuilds`, `minimumReleaseAge`, and the catalogs, and warns when a repo restates them.
-- **pnpm** and **Node** toolchain versions (`packageManager` and `devEngines`) are updated by Renovate — see the JSONata managers in [`renovate.json`](renovate.json). After merge, confirm the first Node bump updates `devEngines.runtime.version` in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
+- **pnpm** and **Node** toolchain versions (`packageManager`, `devEngines`, and `engines.node`) are updated by Renovate — see the JSONata managers in [`renovate.json`](renovate.json). Keep `engines.node` equal to `devEngines.runtime.version` (`scripts/renovate-config.test.mjs` enforces this). After merge, confirm the first Node bump updates both fields in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
 - **`@workiva/pnpm-plugin-config`** in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) is updated by Renovate through the extended `github>Workiva/gha-renovate` preset — see [gha-renovate ADR 18](https://github.com/Workiva/gha-renovate/blob/master/adrs/18.config-dependencies.md).
 - See [pnpm on Radar](https://radar.frontend.workiva.dev/tools/pnpm/) and [Workiva/reference_mfe_ts](https://github.com/Workiva/reference_mfe_ts) for the wider setup.
 - There is no `pnpm --filter` here — this is a single package, not a workspace.
+
+### Vendored npm inside a skill
+
+When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (today: Mermaid for `tpm-visualize`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
+
+1. A vendor script under `scripts/` and a `package.json` script `vendor:<skill>-<package>` that runs it.
+2. A `renovate.json` `packageRule` whose `matchPackageNames` and `postUpgradeTasks.commands` match the registry (`pnpm install --frozen-lockfile` plus the rebuild command), with `fileFilters` covering `vendor-manifest.json`, `references/vendor/**`, and `third_party_notices.md`.
+3. That rebuild command in [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) `allowed-commands`.
+
+`scripts/renovate-config.test.mjs` fails if any of those drift. Do **not** vendor Node `require()` libraries such as `pptxgenjs` this way unless the skill needs an offline committed bundle — keep those as root `devDependencies` until then.
 
 ### Skill discovery at scale
 

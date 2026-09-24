@@ -14,6 +14,9 @@ const DEV_ENGINES_PACKAGE_MANAGER_JSONATA =
 const DEV_ENGINES_RUNTIME_JSONATA =
   'devEngines.runtime ? [{ "depName": devEngines.runtime.name, "currentValue": devEngines.runtime.version, "datasource": "node-version", "versioning": "node" }] : []';
 
+const ENGINES_NODE_JSONATA =
+  'engines.node ? [{ "depName": "node", "currentValue": engines.node, "datasource": "node-version", "versioning": "node" }] : []';
+
 const PNPM_SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 const NODE_RANGE_RE = /^\^?\d+\.\d+\.\d+$/;
@@ -28,11 +31,14 @@ function readRenovateConfig() {
   return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 }
 
-/** Hardcoded patterns — must stay in sync with .github/workflows/renovate.yaml allowed-commands. */
+/** Static commands plus one rebuild per vendored skill — must match renovate.yaml allowed-commands. */
 const ALLOWED_RENOVATE_COMMAND_PATTERNS = new Map([
   ['^pnpm install --frozen-lockfile$', /^pnpm install --frozen-lockfile$/],
   ['^pnpm run format$', /^pnpm run format$/],
-  ['^pnpm run vendor:tpm-visualize-mermaid$', /^pnpm run vendor:tpm-visualize-mermaid$/],
+  ...VENDOR_MANIFEST_SKILLS.map((entry) => [
+    `^${entry.rebuildCommand}$`,
+    new RegExp(`^${entry.rebuildCommand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+  ]),
 ]);
 
 function readAllowedRenovateCommands() {
@@ -57,27 +63,40 @@ function collectPostUpgradeCommands(config) {
   return [...commands];
 }
 
-test('renovate vendor postUpgradeTasks cover tpm-visualize mermaid outputs', () => {
-  const renovate = readRenovateConfig();
-  const visualize = VENDOR_MANIFEST_SKILLS.find((entry) => entry.skill === 'tpm-visualize');
-  assert.ok(visualize, 'expected tpm-visualize in vendor-manifest skill registry');
+function renovateFileFilters(entry) {
+  return entry.gitDiffPaths.map((path) =>
+    path.endsWith(`/${entry.vendorRoot}`) || path === entry.vendorRoot ? `${path}/**` : path
+  );
+}
 
-  const vendorRule = renovate.packageRules.find((rule) =>
-    rule.postUpgradeTasks?.commands?.includes(visualize.rebuildCommand)
-  );
-  assert.ok(vendorRule, 'expected a mermaid vendor packageRule in renovate.json');
-  assert.ok(vendorRule.matchPackageNames.includes('mermaid'));
-  assert.deepEqual(vendorRule.postUpgradeTasks.fileFilters, [
-    'skills/tpm-visualize/vendor-manifest.json',
-    'skills/tpm-visualize/references/vendor/**',
-    'skills/tpm-visualize/references/third_party_notices.md',
-  ]);
-  assert.deepEqual(
-    vendorRule.postUpgradeTasks.fileFilters.sort(),
-    visualize.gitDiffPaths
-      .map((path) => (path.endsWith('/references/vendor') ? `${path}/**` : path))
-      .sort()
-  );
+test('renovate vendor postUpgradeTasks cover every VENDOR_MANIFEST_SKILLS entry', () => {
+  const renovate = readRenovateConfig();
+  assert.ok(VENDOR_MANIFEST_SKILLS.length >= 1, 'expected at least one vendored skill');
+
+  for (const entry of VENDOR_MANIFEST_SKILLS) {
+    assert.ok(
+      Array.isArray(entry.matchPackageNames) && entry.matchPackageNames.length > 0,
+      `${entry.skill}: registry entry must declare matchPackageNames for Renovate`
+    );
+
+    const vendorRule = renovate.packageRules.find((rule) =>
+      rule.postUpgradeTasks?.commands?.includes(entry.rebuildCommand)
+    );
+    assert.ok(
+      vendorRule,
+      `${entry.skill}: expected a vendor packageRule in renovate.json for ${entry.rebuildCommand}`
+    );
+    for (const name of entry.matchPackageNames) {
+      assert.ok(
+        vendorRule.matchPackageNames?.includes(name),
+        `${entry.skill}: renovate packageRule must match ${name}`
+      );
+    }
+    assert.deepEqual(
+      vendorRule.postUpgradeTasks.fileFilters.sort(),
+      renovateFileFilters(entry).sort()
+    );
+  }
 });
 
 test('renovate.json syncs devEngines.packageManager.version via JSONata', () => {
@@ -115,13 +134,17 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.equal(pkg.devEngines?.runtime?.name, 'node');
   const runtimeVersion = pkg.devEngines?.runtime?.version ?? '';
   assert.match(runtimeVersion, NODE_RANGE_RE);
-  if (pkg.engines?.node) {
-    assert.equal(
-      pkg.engines.node,
-      runtimeVersion,
-      'engines.node should match devEngines.runtime.version'
-    );
-  }
+  assert.equal(
+    pkg.engines?.node,
+    runtimeVersion,
+    'engines.node should match devEngines.runtime.version'
+  );
+
+  const enginesManager = jsonataManager(renovate, 'engines.node');
+  assert.ok(enginesManager, 'expected an engines.node JSONata custom manager');
+  assert.equal(enginesManager.customType, 'jsonata');
+  assert.deepEqual(enginesManager.managerFilePatterns, ['/package.json/']);
+  assert.deepEqual(enginesManager.matchStrings, [ENGINES_NODE_JSONATA]);
 
   const nodeGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
@@ -205,10 +228,14 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   assert.match(ci, /run-github-python-tests\.sh/);
 });
 
-test('package.json exposes vendor:tpm-visualize-mermaid for Renovate postUpgradeTasks', () => {
+test('package.json exposes a rebuild script for every VENDOR_MANIFEST_SKILLS entry', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(
-    pkg.scripts['vendor:tpm-visualize-mermaid'],
-    'node scripts/vendor-tpm-visualize-mermaid.mjs'
-  );
+  for (const entry of VENDOR_MANIFEST_SKILLS) {
+    const scriptName = entry.rebuildCommand.replace(/^pnpm run /, '');
+    assert.equal(
+      pkg.scripts[scriptName],
+      `node ${entry.vendorScript}`,
+      `${entry.skill}: package.json scripts.${scriptName} must run ${entry.vendorScript}`
+    );
+  }
 });

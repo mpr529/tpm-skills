@@ -19,6 +19,15 @@
       "matchStrings": [
         "devEngines.runtime ? [{ \"depName\": devEngines.runtime.name, \"currentValue\": devEngines.runtime.version, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
       ]
+    },
+    {
+      "customType": "jsonata",
+      "description": "Bump engines.node with Node",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/package.json/"],
+      "matchStrings": [
+        "engines.node ? [{ \"depName\": \"node\", \"currentValue\": engines.node, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
+      ]
     }
   ],
   "packageRules": [
@@ -28,7 +37,7 @@
       "groupName": "pnpm"
     },
     {
-      "description": "One PR for devEngines.runtime bumps",
+      "description": "One PR for engines.node + devEngines.runtime bumps",
       "matchPackageNames": ["node"],
       "groupName": "node"
     },
