@@ -9,7 +9,7 @@ description: >-
   cost quoted. Nothing posts until you walk every finding.
   Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
   pre-flight my PR before review, re-review this PR.
-version: 1.0.2
+version: 1.1.0
 updated: 2026-09-23
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
@@ -90,6 +90,7 @@ The rule also runs outbound: once you have reviewed a diff, do not edit that cod
 7. Never open a new thread on a point another reviewer or a bot already made.
 8. Resolve every Gate 1 hypothesis to `finding`, `cleared`, or `not settled`, and name any `not settled` at Gate 2.
 9. Print found / shown / posted plus per-aspect cost at the end of every run.
+10. Read merge state at setup and report it in the setup summary before aspect selection, whether or not the PR is conflicted. A conflict leads that summary.
 
 ---
 
@@ -106,7 +107,7 @@ Gather all of this before selecting aspects:
    ```bash
    export GH_REPO=<owner>/<repo>
    export N=<n>
-   gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName
+   gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName,draft
    ```
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
@@ -119,13 +120,57 @@ Gather all of this before selecting aspects:
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
-4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing.
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing. That means reading the log when one exists. `get_check_runs` does not return one. Without `gh`, call `get_job_logs` only when `details_url` or `html_url` matches a GitHub Actions job (`.../actions/runs/<run_id>/job/<job_id>`). Parse both ids from that URL. The check run's own `id` is not the workflow job id; do not pass it as `run_id` or `job_id`. For Rosie, Semgrep, and other non-Actions checks, read `details_url` or the check output and say no workflow log was available. When you do call `get_job_logs`, pass `run_id`, `failed_only: true`, and `return_content: true`, and leave `tail_lines` at its default. A short tail returns runner cleanup rather than the error, and reads like a green check. Detail in [`references/posting_format.md`](references/posting_format.md#reading-a-red-check). Name which red checks you actually opened; do not generalize one confirmed flake to a second you did not read.
 
-5. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+5. **Merge state.** `gh pr view "$N" -R "$GH_REPO" --json mergeable,mergeStateStatus,draft`, or `pull_request_read` method `get` without `gh`. GitHub computes mergeability lazily: `UNKNOWN` on the first call means _not computed yet_, not _fine_. Re-read once. If the second read is still `UNKNOWN`, report merge state as uncomputed and say conflicts were not checked. Never let an absent conflict signal stand in for a clean one.
 
-6. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
+   These values come from two different fields and get mixed up at a glance, so name the field as well as the value that fired, and what it means:
 
-7. **Aspect selection**, with the cost quoted.
+   | Field                                  | Value                   | Means                                                               | Does not mean                          |
+   | -------------------------------------- | ----------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+   | `mergeable`                            | `CONFLICTING`           | Real conflicts with the base. The authoritative signal              |                                        |
+   | `mergeable`                            | `MERGEABLE`             | No conflicts                                                        | Nothing about checks or reviews        |
+   | `mergeable`                            | `UNKNOWN`               | Not computed yet; re-read once                                      | Not "no conflicts"                     |
+   | `mergeStateStatus` / `mergeable_state` | `DIRTY` / `dirty`       | Conflicts; agrees with `CONFLICTING`                                |                                        |
+   | `mergeStateStatus` / `mergeable_state` | `BLOCKED` / `blocked`   | Required checks, reviews, or a branch rule are unmet                | **Not a conflict**                     |
+   | `mergeStateStatus` / `mergeable_state` | `BEHIND` / `behind`     | Base moved; needs an update or rebase                               | Not a conflict                         |
+   | `mergeStateStatus` / `mergeable_state` | `UNSTABLE` / `unstable` | A non-required check is failing                                     | Not a conflict                         |
+   | `mergeStateStatus` / `mergeable_state` | `DRAFT` / `draft`       | The PR is a draft                                                   | Not a conflict                         |
+   | `mergeStateStatus` / `mergeable_state` | `UNKNOWN` / `unknown`   | On an open PR, not computed yet; expected on a closed or merged one | Not a conflict, and not "no conflicts" |
+
+   `mergeStateStatus` is the GraphQL name `gh --json` returns; `mergeable_state` is the REST name the MCP tools return. Same field, same values, different case.
+
+   **Report a conflict only from `mergeable: CONFLICTING` or a `dirty` state.** Never call `BLOCKED` a conflict.
+
+   **Draft status comes from the separate `draft` boolean, not from this field.** In a repo with required checks, a draft reports `blocked` rather than `draft`, because being a draft is enough to block on its own. Verified across three PRs in these repos: two drafts and one non-draft all returned `blocked`. So `blocked` on a draft tells you nothing about conflicts, and nothing about reviews either. Read `draft` and say so. A draft is usually a Task 2 situation rather than a review.
+
+   The `DRAFT` / `draft` row applies only when the field actually returns that value. GitHub uses it when the PR is a draft and no other requirement stands in the way. These repos always have a required check, so a draft comes back `blocked` and that row does not apply. The `draft` boolean is what says it is a draft.
+
+   **When the value is `blocked`, name the unmet requirement.** `blocked` only says something required is missing. A PR can be `blocked` with every check green because Rosie wants every commit reviewed. Name it from what you already gathered:
+
+   - A red required check from item 4 — name the check.
+   - Otherwise the `merge-requirements` context, or Rosie's pull-request comment, which names the rule (for example "All commits reviewed").
+   - If neither names it, say the requirement was not identified. Do not guess.
+
+   Every setup summary has one merge-state line. A conflict uses the warning below and leads. Any other state is one line that names the field, the value, and `draft`:
+
+   > **Merge state:** `mergeStateStatus: BLOCKED` — unmet requirements, not a conflict. Unmet: all commits reviewed. `draft: false`.
+
+   Without `gh` the signal is thinner: `pull_request_read` method `get` returns `mergeable_state` and **no `mergeable` field**, so `dirty` is the only conflict evidence you have, and `unknown` is the only uncomputed signal. On a closed or merged PR `unknown` is expected and means nothing. On an **open** PR it is the same lazy-computation case as `mergeable: UNKNOWN`: re-read once, and if it is still `unknown`, report merge state as uncomputed. The absence of `dirty` is not evidence of no conflicts.
+
+   When the PR is conflicted, the conflict leads the setup summary, ahead of CI and the ticket:
+
+   > ⚠️ **Conflicted with `<base>`.** The diff changes when this is resolved, so part of a deep pass is spent on code that is about to move. Recommend waiting for the author to resolve it, or scoping this pass to the files the conflict does not touch.
+
+   Recommend; do not decide. Phase 1 already stops, and the invoker chooses continue, scope down, or abort.
+
+   On a dependency-bot PR (Renovate or Dependabot), a conflict is worse than a wasted pass: those bots rebase the branch to resolve it, which moves `headRefOid`. `$REVIEWED` goes stale and an approval already granted no longer covers the head commits. Say so at setup when the PR is bot-authored and conflicted.
+
+6. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+
+7. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
+
+8. **Aspect selection**, with the cost quoted.
 
 Aspects: `code-review` is **on** by default and always available. Offer `qa` when the diff changes behavior and the repo has a verification gate to point at. Evaluate the security trigger mechanically — any yes offers the aspect and names which question fired; all no states that security review does not apply and **does not offer it**:
 
@@ -230,7 +275,7 @@ End with a readiness line covering the author-side half of the job:
 1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — skip Phases 2 through 5, not Gate 2. Show the one line, then ask whether to **refresh** the prior `APPROVE` or **withhold**. Refresh posts that line as an `APPROVE` review with no inline comments. Withhold posts it as one issue comment and no review. Never both. It posts only on the invoker's explicit yes.
 2. **Ratchet.** Report a finding only if it is 🔴, or it sits inside the new delta. Anything sub-blocking in code you already reviewed and did not flag stays unflagged.
 3. **Thread bookkeeping is yours.** Close your own settled threads — resolving one is the `resolveReviewThread` GraphQL mutation, not a REST call; the invocation is in [`references/posting_format.md`](references/posting_format.md). Do not resolve anyone else's.
-4. **Refresh every sign-off you granted**, not the convenient one. Both target repos enforce Rosie's all-commits-reviewed (`merge-requirements`); a push after your approval leaves the new commits unreviewed. The cheap-artifact choice in bullet 1 is how that refresh happens when the delta is empty.
+4. **Refresh every sign-off you granted**, not the convenient one. Both target repos enforce Rosie's all-commits-reviewed (`merge-requirements`); a push after your approval leaves the new commits unreviewed. The cheap-artifact choice in bullet 1 is how that refresh happens when the delta is empty. A conflicted dependency-bot PR is the common case where an approval silently stopped counting: the bot rebased to resolve the conflict and moved the head. Check merge state at setup and compare `headRefOid` against the SHA you approved.
 5. **Notice an argument.** When a thread has become two people going back and forth, say so and suggest they settle it out loud instead of adding a round.
 
 ---
