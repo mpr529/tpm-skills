@@ -38,11 +38,11 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "0.2.0"
+      "version": "12.5.1"
     },
     "runtime": {
       "name": "node",
-      "version": "^0.2.0"
+      "version": "^24.0.0"
     }
   }
 }
