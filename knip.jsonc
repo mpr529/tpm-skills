@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
-  // The repo's only JavaScript. `pptxgenjs` resolves as used from its
-  // `require()`, so knip keeps guarding that dependency.
+  // The repo's only JavaScript. `pptxgenjs` resolves as used from
+  // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs.
   "entry": ["skills/*/scripts/*.js", "scripts/check-vendor-manifest.mjs"],
   "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
@@ -14,6 +14,7 @@
   ]
 
   // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
-  // lint-staged config. `pptxgenjs` is covered by the skills entry glob above.
+  // lint-staged config. `pptxgenjs` is required from
+  // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs.
   // `mermaid` is required from scripts/vendor-tpm-visualize-mermaid.mjs.
 }

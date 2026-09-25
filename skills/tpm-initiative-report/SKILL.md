@@ -5,8 +5,8 @@ description: >-
   status updates, epics, and grouped summaries for active TPMO initiatives.
   Triggers: generate TPMO initiative report, refresh initiative deck, run initiative
   report, update program status deck, pull latest initiative data.
-version: 2.0.0
-updated: 2026-09-22
+version: 2.1.0
+updated: 2026-09-24
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---
@@ -85,7 +85,7 @@ Edit **`scripts/generate.js`** in this skill folder (do not copy elsewhere). Upd
 
 ### Step 4 — Run the generator
 
-From this skill directory (`skills/tpm-initiative-report/`), with **pptxgenjs** available on `NODE_PATH`:
+From this skill directory (`skills/tpm-initiative-report/`). `scripts/generate.js` loads vendored PptxGenJS from `references/vendor/pptxgenjs/` (no `NODE_PATH` or npm install).
 
 ```bash
 export TPMO_ASSETS_DIR="${TPMO_ASSETS_DIR:-$HOME/assets}"
@@ -128,6 +128,10 @@ Use `present_files` (or equivalent) to deliver both PPTX and PDF from **`TPMO_OU
 - `scripts/generate.js` — complete pptxgenjs deck generator with all initiative data
 - `scripts/smoke_generate.sh` — minimal smoke test (no brand assets required)
 - `references/initiative_data.md` — hand-curated overviews and table summaries (source of truth for non-Jira fields)
+- `references/vendor/pptxgenjs/` — vendored PptxGenJS + JSZip (see `references/third_party_notices.md`)
+- `vendor-manifest.json` — sha256 pins for the vendored files
+
+> `references/third_party_notices.md`
 
 ## Verification (before publishing)
 

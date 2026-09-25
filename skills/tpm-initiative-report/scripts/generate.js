@@ -1,4 +1,4 @@
-const pptxgen = require('pptxgenjs');
+const pptxgen = require('../references/vendor/pptxgenjs/pptxgen.cjs.js');
 const fs = require('fs');
 
 // ── PATH CONFIGURATION ──

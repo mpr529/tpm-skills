@@ -3,6 +3,9 @@
   "version": "0.2.1",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": "^24.0.0"
+  },
   "files": [
     "marketplace.yaml",
     "skills",
@@ -24,6 +27,7 @@
     "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
+    "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs"
   },
   "devDependencies": {

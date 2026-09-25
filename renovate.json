@@ -19,6 +19,15 @@
       "matchStrings": [
         "devEngines.runtime ? [{ \"depName\": devEngines.runtime.name, \"currentValue\": devEngines.runtime.version, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
       ]
+    },
+    {
+      "customType": "jsonata",
+      "description": "Bump engines.node with Node",
+      "fileFormat": "json",
+      "managerFilePatterns": ["/package.json/"],
+      "matchStrings": [
+        "engines.node ? [{ \"depName\": \"node\", \"currentValue\": engines.node, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
+      ]
     }
   ],
   "packageRules": [
@@ -28,7 +37,7 @@
       "groupName": "pnpm"
     },
     {
-      "description": "One PR for devEngines.runtime bumps",
+      "description": "One PR for engines.node + devEngines.runtime bumps",
       "matchPackageNames": ["node"],
       "groupName": "node"
     },
@@ -52,6 +61,23 @@
           "skills/tpm-visualize/vendor-manifest.json",
           "skills/tpm-visualize/references/vendor/**",
           "skills/tpm-visualize/references/third_party_notices.md"
+        ],
+        "executionMode": "update"
+      }
+    },
+    {
+      "description": "Regenerate tpm-initiative-report committed pptxgenjs vendor after pptxgenjs bumps",
+      "matchPackageNames": ["pptxgenjs"],
+      "matchFileNames": ["package.json"],
+      "postUpgradeTasks": {
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm run vendor:tpm-initiative-report-pptxgenjs"
+        ],
+        "fileFilters": [
+          "skills/tpm-initiative-report/vendor-manifest.json",
+          "skills/tpm-initiative-report/references/vendor/**",
+          "skills/tpm-initiative-report/references/third_party_notices.md"
         ],
         "executionMode": "update"
       }
