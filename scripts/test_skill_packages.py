@@ -54,6 +54,23 @@ class SkillPackageCatalogTests(unittest.TestCase):
                 )
 
 
+class ThemeCssParityTests(unittest.TestCase):
+    THEME_COPIES = (
+        "skills/tpm-jira-orphan-epics/references/tpm_html_theme.css",
+        "skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css",
+        "skills/tpm-skill-dashboard/references/tpm_html_theme.css",
+    )
+
+    def test_html_theme_copies_are_byte_identical(self) -> None:
+        paths = [REPO_ROOT / rel for rel in self.THEME_COPIES]
+        bodies = [path.read_bytes() for path in paths]
+        for path, body in zip(paths[1:], bodies[1:], strict=True):
+            self.assertEqual(body, bodies[0], f"{path} drifted from {paths[0]}")
+        text = bodies[0].decode("utf-8")
+        for rel in self.THEME_COPIES:
+            self.assertIn(rel, text)
+
+
 class GuidedReviewProfileTests(unittest.TestCase):
     LIVE_FILE_PHRASE = "cite the live file, not this profile"
     DENYLIST = (

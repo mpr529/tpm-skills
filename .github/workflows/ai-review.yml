@@ -48,7 +48,7 @@ jobs:
     with:
       use-multi-model: 'true'
       skill-path: skills/ci-review/SKILL.md
-      claude-md-path: CLAUDE.md
+      claude-md-path: AGENTS.md
       file-patterns: |
         **/*.md
         **/*.yml

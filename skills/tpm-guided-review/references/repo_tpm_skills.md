@@ -14,7 +14,7 @@ Markdown skill packages installed into `~/.cursor/skills/` and `~/.claude/skills
 | `scripts/validate_skills.py`          | What CI mechanically enforces. Read the source when a claim is about the gate                     |
 | `scripts/validate_skills.config.json` | Description length cap and duplicate-phrase threshold                                             |
 | `package.json`                        | The scripts this repo actually runs (`format`, `lint`, `test`, `validate:skills`)                 |
-| `AGENTS.md` / `CLAUDE.md`             | Agent-facing conventions. The two files may diverge; Claude Code prefers `CLAUDE.md` when present |
+| `AGENTS.md`                           | Agent-facing conventions for Cursor, Claude Code, and similar tools. This repo has no `CLAUDE.md` |
 | `README.md`                           | Skills table every new skill needs a row in; install commands                                     |
 | `.github/pull_request_template.md`    | Required PR sections                                                                              |
 | `.github/workflows/`                  | What runs on the PR                                                                               |

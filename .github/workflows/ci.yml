@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Bash syntax check
-        run: bash -n scripts/sync.sh scripts/install.sh scripts/run_skill_tests.sh
+        run: bash -n scripts/sync.sh scripts/install.sh scripts/run_skill_tests.sh scripts/run_skill_node_tests.sh
 
       - name: sync.sh dry-run (isolated HOME)
         run: |
@@ -115,7 +115,7 @@ jobs:
         python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
         python3 -m unittest discover -s scripts -p 'test_skill_packages.py' -v
         python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v
-        node --test skills/tpm-initiative-report/test/generate-lib.test.js
+        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
   # so the runner cannot bootstrap uv there. setup-uv matches the Jira/digest jobs.
