@@ -64,7 +64,7 @@ class ThemeCssParityTests(unittest.TestCase):
     def test_html_theme_copies_are_byte_identical(self) -> None:
         paths = [REPO_ROOT / rel for rel in self.THEME_COPIES]
         bodies = [path.read_bytes() for path in paths]
-        for path, body in zip(paths[1:], bodies[1:], strict=True):
+        for path, body in zip(paths[1:], bodies[1:]):
             self.assertEqual(body, bodies[0], f"{path} drifted from {paths[0]}")
         text = bodies[0].decode("utf-8")
         for rel in self.THEME_COPIES:
