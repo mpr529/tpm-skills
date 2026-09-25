@@ -1,6 +1,9 @@
 /*
  * TPM HTML export theme — light Workiva styling for standalone HTML exports.
- * Each skill that ships HTML exports keeps its own copy in references/.
+ * Keep these copies byte-identical:
+ * skills/tpm-jira-orphan-epics/references/tpm_html_theme.css
+ * skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css
+ * skills/tpm-skill-dashboard/references/tpm_html_theme.css
  */
 
 :root {

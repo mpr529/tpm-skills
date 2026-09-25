@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to coding agents (Cursor, Claude Code, Codex, and similar tools) when working with code in this repository.
-
-Claude Code also loads [CLAUDE.md](CLAUDE.md) when that file is present (it takes precedence over this file in Claude Code's default settings). Cursor and other agents look here first.
+This file is the only repo-level guide for coding agents (Cursor, Claude Code, Codex, and similar tools). There is no `CLAUDE.md`. Claude Code and CI review both load this file (`claude-md-path: AGENTS.md` in the AI review workflows).
 
 ## What this repo is
 
@@ -18,7 +16,32 @@ Persona prompt sets live under the owning skill's `references/` directory. They 
 
 `skills/ci-review/` is CI-only — do **not** install it to `~/.claude/skills/` or `~/.cursor/skills/`.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for full authoring rules.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for authoring rules. Do not copy them here.
+
+## Change map
+
+Use this to decide where a change belongs and which command proves it. Prompt-only skills have no `scripts/` or `test/` directory.
+
+| Task                                          | Where                                                                      | Must move together                                                                                                                        | Prove it                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Edit a prompt-only skill                      | `skills/<name>/`                                                           | `SKILL.md`, `process-reference.md`, and any `references/` the skill links                                                                 | `pnpm validate:skills`                                                     |
+| Add a skill                                   | `skills/<name>/`                                                           | Both package files, a changelog pipe-table row for `version`, a README skills-table row, and a `marketplace.yaml` entry                   | `pnpm validate:skills`                                                     |
+| Executable skill logic                        | Inside that skill: `scripts/` and `test/`                                  | Code and its tests stay in the skill folder. Do not put skill logic under repo `scripts/`                                                 | See the executable table below                                             |
+| Vendor bundle (`tpm-visualize` Mermaid today) | `scripts/vendor-manifest-skills.mjs` plus the skill's `references/vendor/` | Registry entry, `package.json` `vendor:*` script, `renovate.json` `packageRule`, and `.github/workflows/renovate.yaml` `allowed-commands` | `pnpm run check:vendor` and `node --test scripts/renovate-config.test.mjs` |
+| AI review workflow pins                       | `.github/workflows/ai-review.yml` and `skills/ci-review/SKILL.md`          | Pin rules live in the ci-review skill. Do not restate them in this file                                                                   | Workflow still sets `skill-path` and `claude-md-path: AGENTS.md`           |
+
+Executable skills and how their tests run:
+
+| Skill                   | Code                                                          | Tests                                                       |
+| ----------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `tpm-highlights-video`  | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
+| `tpm-skill-dashboard`   | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
+| `tpm-initiative-report` | `skills/tpm-initiative-report/scripts/`                       | `skills/<name>/test/*.test.js` via `pnpm run test:generate` |
+| `tpm-visualize`         | repo vendor script `scripts/vendor-tpm-visualize-mermaid.mjs` | `pnpm run check:vendor`                                     |
+
+`pnpm run test:skills` discovers every `skills/*/test/test_*.py`. `pnpm run test:generate` discovers every `skills/*/test/*.test.js` and, in CI, fails if `skills/tpm-initiative-report/test/generate-lib.test.js` is missing. A new test file in those shapes runs without a `package.json` edit.
+
+Repo `scripts/` is install, validation, packaging, and vendor tooling. Leave those paths flat.
 
 ## Validation
 
@@ -33,7 +56,7 @@ pnpm validate:skills                         # skill contract + marketplace.yaml
 
 Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt at commit time. CI runs `pnpm format` and fails on any resulting diff, so run `pnpm run format` and commit what it changes. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`. `validate_skills.py` checks frontmatter (including semver `version` and `updated`), a changelog pipe-table row matching the current version, process-reference pairing, portable relative links within skill packages, reference naming/linkage, and duplicate quoted trigger phrases. `pnpm validate:skills` runs it with `--strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which requires every installable skill to be listed in `marketplace.yaml` — add new skills there or the release gate fails.
 
-Workflow conventions (for PRs touching `.github/workflows/`): pin `Workiva/gha-ai-code-review` to a semver tag **without** a `v` prefix (e.g. `@0.1.24`), use recursive `file-patterns` (e.g. `**/*.md`), keep `skill-path` set to `skills/ci-review/SKILL.md`, pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`), and set `claude-md-path` to `CLAUDE.md` (case-sensitive on Linux runners; use `''` only when omitting a CLAUDE layer). See [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) for the canonical example.
+Workflow pin rules live in [skills/ci-review/SKILL.md](skills/ci-review/SKILL.md) and [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml). This repo's review workflows set `claude-md-path` to `AGENTS.md`.
 
 ## Coding guidelines
 

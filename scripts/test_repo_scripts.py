@@ -11,6 +11,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
+RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 VALIDATE_WORKFLOW = REPO_ROOT / ".github/workflows/validate.yaml"
@@ -48,6 +49,67 @@ class RepoShellScriptTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+
+
+class SkillNodeTestDiscoveryTests(unittest.TestCase):
+    def test_run_skill_node_tests_require_suites_fails_when_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "skills").mkdir()
+            env = {
+                **os.environ,
+                "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1",
+                "REPO_ROOT": str(root),
+            }
+            proc = subprocess.run(
+                ["bash", str(RUN_NODE_TESTS_SCRIPT)],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("no skills/*/test/*.test.js suites found", proc.stderr)
+
+    def test_run_skill_node_tests_require_suites_fails_when_required_suite_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_dir = root / "skills" / "tpm-other" / "test"
+            test_dir.mkdir(parents=True)
+            (test_dir / "other.test.js").write_text(
+                "const test = require('node:test');\ntest('ok', () => {});\n",
+                encoding="utf-8",
+            )
+            env = {
+                **os.environ,
+                "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1",
+                "REPO_ROOT": str(root),
+            }
+            proc = subprocess.run(
+                ["bash", str(RUN_NODE_TESTS_SCRIPT)],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("required suite missing", proc.stderr)
+
+    def test_run_skill_node_tests_succeeds_on_repo_with_require_flag(self) -> None:
+        env = {**os.environ, "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1"}
+        proc = subprocess.run(
+            ["bash", str(RUN_NODE_TESTS_SCRIPT)],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+        self.assertRegex(proc.stdout, r"==> node --test \(\d+ file\(s\)\)")
+        self.assertIn("clean strips Jira wiki markup", proc.stdout)
 
 
 class CiWorkflowTests(unittest.TestCase):

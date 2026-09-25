@@ -24,8 +24,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 
 ```
 tpm-skills/
-├── AGENTS.md                # Agent guidance (Cursor and similar tools)
-├── CLAUDE.md                # Claude Code guidance
+├── AGENTS.md                # Agent guidance (Cursor, Claude Code, and similar tools)
 ├── skills/                  # Agent skill packages (installed to ~/.claude/skills/ or ~/.cursor/skills/)
 │   └── <skill-name>/
 │       ├── SKILL.md              # Agent-executable instructions

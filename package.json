@@ -21,7 +21,7 @@
     "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
     "test:repo": "python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v",
     "test:packages": "python3 -m unittest discover -s scripts -p 'test_skill_packages.py' -v",
-    "test:generate": "node --test skills/tpm-initiative-report/test/generate-lib.test.js",
+    "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs"
