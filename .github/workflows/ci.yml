@@ -89,7 +89,7 @@ jobs:
           test -f "$HOME/.claude/skills/tpm-critique/SKILL.md"
 
   validate:
-    name: validate / skills
+    name: checks / skills
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -114,7 +114,7 @@ jobs:
   # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
   # decides whether a run releases, so package on every ref after validation.
   package:
-    name: package / tarball
+    name: checks / tarball
     needs: validate
     runs-on: small-al2023
     timeout-minutes: 10
