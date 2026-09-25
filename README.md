@@ -195,15 +195,15 @@ After `pnpm install`, Husky formats staged JavaScript, markdown, and YAML via Ox
 
 Skills reach the **Workiva AI Marketplace** as an NPM tarball published to Artifactory. Publishing is automated after merge to `master` — contributors do not cut releases manually.
 
-| Stage        | Where                             | What happens                                                                                                                                                                  |
-| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Validate** | `.github/workflows/validate.yaml` | `pnpm validate:skills` — blocks the release when a skill or `marketplace.yaml` entry is malformed                                                                             |
-| **Package**  | `.github/workflows/package.yaml`  | `pnpm pack` builds `workiva-tpm-skills-<version>.tgz` (lifecycle scripts stripped from the packed manifest); `Workiva/gha-store-artifacts` uploads it to Workiva Build (OIDC) |
-| **Publish**  | Workiva Build / RMConsole         | After a PR merges to `master`, the release pipeline bumps `version` in `package.json`, then promotes the stored tarball to Artifactory, where the marketplace picks it up     |
+| Stage        | Where                                                        | What happens                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Validate** | [`ci.yml`](.github/workflows/ci.yml) job `validate / skills` | `pnpm validate:skills` — blocks the release when a skill or `marketplace.yaml` entry is malformed                                                                             |
+| **Package**  | [`ci.yml`](.github/workflows/ci.yml) job `package / tarball` | `pnpm pack` builds `workiva-tpm-skills-<version>.tgz` (lifecycle scripts stripped from the packed manifest); `Workiva/gha-store-artifacts` uploads it to Workiva Build (OIDC) |
+| **Publish**  | Workiva Build / RMConsole                                    | After a PR merges to `master`, the release pipeline bumps `version` in `package.json`, then promotes the stored tarball to Artifactory, where the marketplace picks it up     |
 
 [`ci.yml`](.github/workflows/ci.yml) runs validate and package on every pull request and push to `master` (including [Renovate](https://radar.frontend.workiva.dev/tools/renovate/) dependency PRs), so the tarball is built and stored as a CI gate. `Workiva/gha-store-artifacts` decides when a stored build is promoted to Artifactory; that promotion is pipeline-managed, not a manual `git tag` step.
 
-What ships is the `files` allowlist in `package.json`: `skills/` (minus the CI-only `skills/ci-review/`) and `marketplace.yaml`. `pnpm pack` flattens the package scope, so `@workiva/tpm-skills` becomes `workiva-tpm-skills-<version>.tgz` — keep the `NPM:` glob in `package.yaml` in step with any package rename.
+What ships is the `files` allowlist in `package.json`: `skills/` (minus the CI-only `skills/ci-review/`) and `marketplace.yaml`. `pnpm pack` flattens the package scope, so `@workiva/tpm-skills` becomes `workiva-tpm-skills-<version>.tgz` — keep the `NPM:` glob in the `package / tarball` job in `ci.yml` in step with any package rename.
 
 ### Adding a skill to the marketplace
 

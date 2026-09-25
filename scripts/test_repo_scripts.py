@@ -14,7 +14,6 @@ RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
 RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
-VALIDATE_WORKFLOW = REPO_ROOT / ".github/workflows/validate.yaml"
 
 
 class RepoShellScriptTests(unittest.TestCase):
@@ -127,6 +126,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((workflows / "install-smoke.yml").is_file())
         self.assertTrue((workflows / "jira.yml").is_file())
         self.assertFalse((workflows / "create-jira-pr-ticket.yml").is_file())
+        self.assertFalse((workflows / "validate.yaml").is_file())
+        self.assertFalse((workflows / "package.yaml").is_file())
 
     def test_ci_extras_no_longer_runs_release_gates(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
@@ -135,11 +136,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("validate_skills.py", extras_block)
         self.assertNotIn("gha-store-artifacts", extras_block)
 
-    def test_validate_workflow_runs_release_gate_with_pr_env(self) -> None:
-        text = VALIDATE_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("fetch-depth: 0", text)
-        self.assertIn("PR_BASE_SHA:", text)
-        self.assertIn("pnpm validate:skills", text)
+    def test_ci_validate_job_runs_release_gate_with_pr_env(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        validate_start = text.index("validate:")
+        validate_block = text[validate_start : text.index("\n\n  # Tag pushes", validate_start)]
+        self.assertIn("fetch-depth: 0", validate_block)
+        self.assertIn("PR_BASE_SHA:", validate_block)
+        self.assertIn("pnpm validate:skills", validate_block)
+        self.assertIn("gha-store-artifacts", text)
 
     def test_renovate_config_test_appears_once_in_ci(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
