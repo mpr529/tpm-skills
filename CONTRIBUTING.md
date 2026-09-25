@@ -104,6 +104,12 @@ Before opening a PR, run from the repository root:
 ```bash
 corepack enable                              # once, if pnpm is not already on PATH
 pnpm install
+pnpm run ci                                  # format gate, lint, tests, validate:skills (same spirit as CI)
+```
+
+Or run the individual steps:
+
+```bash
 pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites
@@ -137,6 +143,7 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 - **pnpm** and **Node** toolchain versions (`packageManager`, `devEngines`, and `engines.node`) are updated by Renovate — see the JSONata managers in [`renovate.json`](renovate.json). Keep `engines.node` equal to `devEngines.runtime.version` (`scripts/renovate-config.test.mjs` enforces this). After merge, confirm the first Node bump updates both fields in one PR (validated for pnpm in [#161](https://github.com/Workiva/tpm-skills/pull/161)).
 - **`@workiva/pnpm-plugin-config`** in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) is updated by Renovate through the extended `github>Workiva/gha-renovate` preset — see [gha-renovate ADR 18](https://github.com/Workiva/gha-renovate/blob/master/adrs/18.config-dependencies.md).
 - See [pnpm on Radar](https://radar.frontend.workiva.dev/tools/pnpm/) and [Workiva/reference_mfe_ts](https://github.com/Workiva/reference_mfe_ts) for the wider setup.
+- Node version: [`.nvmrc`](.nvmrc) and `engines.node` match `devEngines.runtime` per [ADR 13](https://github.com/Workiva/frontend_docs/blob/master/pages/topics/typescript/adrs/13.nodejs-version-management.md).
 - There is no `pnpm --filter` here — this is a single package, not a workspace.
 
 ### Vendored npm inside a skill

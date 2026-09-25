@@ -48,6 +48,12 @@ Repo `scripts/` is install, validation, packaging, and vendor tooling. Leave tho
 ```bash
 corepack enable                              # once, if pnpm is not already on PATH
 pnpm install                                 # installs Oxfmt and Oxlint; `prepare` wires Husky pre-commit
+pnpm run ci                                  # format gate + lint + tests + validate:skills (pre-PR umbrella)
+```
+
+Or run the individual steps:
+
+```bash
 pnpm run format
 pnpm run lint
 pnpm test                                    # Python unittests and skill suites

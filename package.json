@@ -28,7 +28,9 @@
     "test:github": "bash scripts/run-github-python-tests.sh",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
-    "check:vendor": "node scripts/run-check-vendor.mjs"
+    "check:vendor": "node scripts/run-check-vendor.mjs",
+    "ci:verify": "pnpm run lint && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor && node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs",
+    "ci": "pnpm install --frozen-lockfile && node scripts/ci-format.mjs && pnpm run ci:verify"
   },
   "devDependencies": {
     "husky": "^9.1.7",

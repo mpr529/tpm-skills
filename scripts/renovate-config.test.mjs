@@ -146,6 +146,9 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(enginesManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(enginesManager.matchStrings, [ENGINES_NODE_JSONATA]);
 
+  const nvmrc = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
+  assert.match(nvmrc, /^24(\.\d+)?(\.\d+)?$/m, '.nvmrc should pin Node 24 for ADR 13');
+
   const nodeGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
   );
