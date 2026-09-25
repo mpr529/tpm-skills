@@ -27,12 +27,22 @@ function jsonataManager(renovate, matchSubstring) {
   );
 }
 
+function majorFromNodeRange(range) {
+  const match = range.match(/\^?(\d+)/);
+  assert.ok(match, `expected Node semver range: ${range}`);
+  return match[1];
+}
+
 function readRenovateConfig() {
   return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 }
 
 /** Static commands plus one rebuild per vendored skill — must match renovate.yaml allowed-commands. */
-const STATIC_ALLOWED_COMMANDS = ['^pnpm install --frozen-lockfile$', '^pnpm run format$'];
+const STATIC_ALLOWED_COMMANDS = [
+  '^pnpm install --frozen-lockfile$',
+  '^pnpm run format$',
+  '^pnpm run sync:nvmrc$',
+];
 
 function expectedAllowedCommands() {
   return [
@@ -146,10 +156,23 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(enginesManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(enginesManager.matchStrings, [ENGINES_NODE_JSONATA]);
 
+  const nvmrc = readFileSync(join(root, '.nvmrc'), 'utf8').trim();
+  assert.equal(
+    nvmrc.split('\n')[0],
+    majorFromNodeRange(runtimeVersion),
+    '.nvmrc major should match devEngines.runtime'
+  );
+
   const nodeGroup = renovate.packageRules.find(
     (rule) => rule.matchPackageNames?.includes('node') && rule.groupName === 'node'
   );
   assert.ok(nodeGroup, 'expected a node groupName packageRule in renovate.json');
+  assert.equal(nodeGroup.description, 'One PR for devEngines.runtime + engines.node bumps');
+  assert.deepEqual(nodeGroup.postUpgradeTasks, {
+    commands: ['pnpm run sync:nvmrc'],
+    fileFilters: ['.nvmrc', 'package.json'],
+    executionMode: 'update',
+  });
 });
 
 test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {
@@ -226,6 +249,11 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   );
   assert.match(ci, /astral-sh\/setup-uv/);
   assert.match(ci, /run-github-python-tests\.sh/);
+});
+
+test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.mjs');
 });
 
 test('package.json exposes a rebuild script for every VENDOR_MANIFEST_SKILLS entry', () => {
