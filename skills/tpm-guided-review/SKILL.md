@@ -107,7 +107,7 @@ Gather all of this before selecting aspects:
    ```bash
    export GH_REPO=<owner>/<repo>
    export N=<n>
-   gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName
+   gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName,draft
    ```
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
@@ -120,9 +120,9 @@ Gather all of this before selecting aspects:
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
-4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing. That means reading the log, which `get_check_runs` does not return: without `gh` use `get_job_logs` with `run_id` and `failed_only: true` and `return_content: true`, and leave `tail_lines` at its default. A short tail returns runner cleanup rather than the error, and reads like a green check. Detail in [`references/posting_format.md`](references/posting_format.md#reading-a-red-check). Name which red checks you actually opened; do not generalize one confirmed flake to a second you did not read.
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing. That means reading the log when one exists. `get_check_runs` does not return one. Without `gh`, call `get_job_logs` only when `details_url` or `html_url` matches a GitHub Actions job (`.../actions/runs/<run_id>/job/<job_id>`). Parse both ids from that URL. The check run's own `id` is not the workflow job id; do not pass it as `run_id` or `job_id`. For Rosie, Semgrep, and other non-Actions checks, read `details_url` or the check output and say no workflow log was available. When you do call `get_job_logs`, pass `run_id`, `failed_only: true`, and `return_content: true`, and leave `tail_lines` at its default. A short tail returns runner cleanup rather than the error, and reads like a green check. Detail in [`references/posting_format.md`](references/posting_format.md#reading-a-red-check). Name which red checks you actually opened; do not generalize one confirmed flake to a second you did not read.
 
-5. **Merge state.** `gh pr view "$N" -R "$GH_REPO" --json mergeable,mergeStateStatus`, or `pull_request_read` method `get` without `gh`. GitHub computes mergeability lazily: `UNKNOWN` on the first call means _not computed yet_, not _fine_. Re-read once. If the second read is still `UNKNOWN`, report merge state as uncomputed and say conflicts were not checked. Never let an absent conflict signal stand in for a clean one.
+5. **Merge state.** `gh pr view "$N" -R "$GH_REPO" --json mergeable,mergeStateStatus,draft`, or `pull_request_read` method `get` without `gh`. GitHub computes mergeability lazily: `UNKNOWN` on the first call means _not computed yet_, not _fine_. Re-read once. If the second read is still `UNKNOWN`, report merge state as uncomputed and say conflicts were not checked. Never let an absent conflict signal stand in for a clean one.
 
    These values come from two different fields and get mixed up at a glance, so name the field as well as the value that fired, and what it means:
 
@@ -143,6 +143,18 @@ Gather all of this before selecting aspects:
    **Report a conflict only from `mergeable: CONFLICTING` or a `dirty` state.** Never call `BLOCKED` a conflict.
 
    **Draft status comes from the separate `draft` boolean, not from this field.** In a repo with required checks, a draft reports `blocked` rather than `draft`, because being a draft is enough to block on its own. Verified across three PRs in these repos: two drafts and one non-draft all returned `blocked`. So `blocked` on a draft tells you nothing about conflicts, and nothing about reviews either. Read `draft` and say so. A draft is usually a Task 2 situation rather than a review.
+
+   The `DRAFT` / `draft` row applies only when the field actually returns that value. GitHub uses it when the PR is a draft and no other requirement stands in the way. These repos always have a required check, so a draft comes back `blocked` and that row does not apply. The `draft` boolean is what says it is a draft.
+
+   **When the value is `blocked`, name the unmet requirement.** `blocked` only says something required is missing. A PR can be `blocked` with every check green because Rosie wants every commit reviewed. Name it from what you already gathered:
+
+   - A red required check from item 4 — name the check.
+   - Otherwise the `merge-requirements` context, or Rosie's pull-request comment, which names the rule (for example "All commits reviewed").
+   - If neither names it, say the requirement was not identified. Do not guess.
+
+   Every setup summary has one merge-state line. A conflict uses the warning below and leads. Any other state is one line that names the field, the value, and `draft`:
+
+   > **Merge state:** `mergeStateStatus: BLOCKED` — unmet requirements, not a conflict. Unmet: all commits reviewed. `draft: false`.
 
    Without `gh` the signal is thinner: `pull_request_read` method `get` returns `mergeable_state` and **no `mergeable` field**, so `dirty` is the only conflict evidence you have, and `unknown` is the only uncomputed signal. On a closed or merged PR `unknown` is expected and means nothing. On an **open** PR it is the same lazy-computation case as `mergeable: UNKNOWN`: re-read once, and if it is still `unknown`, report merge state as uncomputed. The absence of `dirty` is not evidence of no conflicts.
 

@@ -13,7 +13,7 @@ export GH_REPO=<owner>/<repo>
 export N=<n>
 ```
 
-`$REVIEWED` is `.headRefOid` from `gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName`. Never `git rev-parse HEAD`. Conversation-listing and posting REST paths interpolate `${GH_REPO}` and `${N}`; both must be exported. An unset `N` yields `issues//comments`.
+`$REVIEWED` is `.headRefOid` from `gh pr view "$N" -R "$GH_REPO" --json url,headRefOid,baseRefName,draft`. Never `git rev-parse HEAD`. Conversation-listing and posting REST paths interpolate `${GH_REPO}` and `${N}`; both must be exported. An unset `N` yields `issues//comments`.
 
 Rules for the rest of the run:
 
@@ -47,7 +47,7 @@ Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`
 Two things follow:
 
 - **For the Phase 1 file list, expect the overflow and parse the saved result.** `get_files` has no parameter that suppresses patches, and scope sanity only wants names, counts, and status. When the call overflows, the result is written to a file rather than lost, so parse the names out of that file and move on.
-- **For anchor verification, request the files you are actually anchoring in.** `get_file_contents` per path is bounded and sufficient. You never anchor a comment inside a generated bundle anyway, because this repo's rule is that generated output is not hand-edited, so its patch is not worth a single token.
+- **For anchor verification, request the files you are actually anchoring in.** `get_file_contents` per path is bounded and sufficient. You never anchor a comment inside a generated bundle anyway, because the target repo's rule is that generated output is not hand-edited, so its patch is not worth a single token.
 
 ```bash
 python3 -c "
@@ -63,9 +63,13 @@ for f in fs: print(f\"{f['additions']:>4}+ {f['deletions']:>4}- {f['status']:<8}
 
 Phase 1 asks whether each red check is this change's fault, a flake, or pre-existing. Answering that means reading the log, and `get_check_runs` does not return one.
 
-`get_job_logs` takes either `job_id` for one job, or `run_id` with `failed_only: true` for every failed job in the run. `run_id` is not a field of the `get_check_runs` entry — it appears only inside that entry's `details_url` and `html_url`, which have the form `.../actions/runs/<run_id>/job/<job_id>`, so parse it out of one of those. The entry's own `id` is the **`job_id`** you pass for a single-job read, not the run id. Passing it as `run_id` is an easy and silent mix-up. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
+`get_job_logs` applies only when `details_url` or `html_url` matches a GitHub Actions job: `.../actions/runs/<run_id>/job/<job_id>`. Parse **both** ids from that URL. The check-run entry's own `id` is the Checks API check run id. It is not the workflow job id, and the two are not always equal. Do not pass that `id` as `run_id` or as `job_id`.
 
-The real failure is usually an `##[error]` line well above the cleanup block. When `failed_only` output is still all housekeeping, re-request the single `job_id` with a larger `tail_lines` before concluding anything.
+Many checks in these target repos are not Actions jobs. Rosie (`merge-requirements`) points at `w-rmconsole.appspot.com`. Semgrep uses `/runs/<id>` without the Actions path. Some contexts have no workflow log at all. Do not call `get_job_logs` for those. Read `details_url`, the check `output`, or the status context, and say the workflow log was not available.
+
+When the URL is an Actions job, `get_job_logs` takes `run_id` with `failed_only: true` for every failed job in the run, or the URL's `job_id` for one job. `run_id` is not a field on the `get_check_runs` entry. `tail_lines` defaults to 500; **do not lower it**. On Workiva's self-hosted runners the last ~60 lines are ARC job-completed hooks, credential teardown, and orphan-process cleanup, so a small tail returns housekeeping and no error. A short tail that shows nothing is not a green check — it is a tail that was too short.
+
+The real failure is usually an `##[error]` line well above the cleanup block. When `failed_only` output is still all housekeeping, re-request that same URL `job_id` with a larger `tail_lines` before concluding anything.
 
 **This call overflows the token limit too, and that is the normal case, not a failure.** A run-level `failed_only` read of two failed jobs measured 87k characters. Like `get_files`, the result is written to a file rather than lost. **Do not respond by lowering `tail_lines`** — that trades the overflow for a log that shows only cleanup, which is the failure mode the paragraph above warns about. Parse the saved file instead.
 
@@ -82,6 +86,8 @@ That `job_name` is what lets you attribute each `##[error]` to the check it belo
 python3 -c "
 import json, sys
 d = json.load(open(sys.argv[1]))
+if not isinstance(d, dict) or 'logs' not in d:
+    raise SystemExit('saved file is not a get_job_logs result — read the tool error before parsing')
 for j in d['logs']:
     print('===', j['job_name'], j['job_id'])
     for line in j['logs_content'].split('\n'):
