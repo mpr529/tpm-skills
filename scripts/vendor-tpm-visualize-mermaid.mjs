@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
 
 const require = createRequire(import.meta.url);
-/** Knip traces this require; the bundle is copied from disk at build time. */
-require('mermaid/package.json');
+const mermaidPkg = require('mermaid/package.json');
+const mermaidPkgPath = require.resolve('mermaid/package.json');
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skillRoot = join(repoRoot, 'skills', 'tpm-visualize');
@@ -29,11 +29,8 @@ const { replaceVendorManifest } = createVendorManifestApi({
   rebuildCommand: 'pnpm run vendor:tpm-visualize-mermaid',
 });
 
-const pkg = JSON.parse(
-  readFileSync(join(repoRoot, 'node_modules', 'mermaid', 'package.json'), 'utf8')
-);
-const version = pkg.version;
-const source = join(repoRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js');
+const version = mermaidPkg.version;
+const source = join(dirname(mermaidPkgPath), 'dist', 'mermaid.min.js');
 
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });

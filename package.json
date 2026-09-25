@@ -11,7 +11,7 @@
   "scripts": {
     "prepare": "husky",
     "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,md,yml,yaml}\"",
-    "lint": "oxlint .",
+    "lint": "oxlint -c oxlint.config.mjs .",
     "typecheck": "echo 'typecheck: N/A (no TypeScript project)'",
     "depcheck": "knip",
     "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
