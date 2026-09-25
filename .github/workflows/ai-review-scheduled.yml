@@ -37,10 +37,14 @@ jobs:
         **/*.py
         **/*.sh
         **/*.js
+        **/*.mjs
         **/*.json
+        **/*.jsonc
+        **/*.toml
         **/*.css
       excluded-patterns: |
         **/__pycache__/**
         **/generated/**
         **/*.generated.*
         pnpm-lock.yaml
+        skills/**/references/vendor/**

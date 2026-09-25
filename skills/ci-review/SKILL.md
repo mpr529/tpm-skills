@@ -1,40 +1,88 @@
 ---
 name: ci-review
 description: Non-interactive CI code review for pull requests. Runs automatically in CI against tpm-skills repository standards and outputs a markdown report. No user interaction.
-version: 1.0.1
+version: 1.1.0
 allowed-tools: Bash(git:*), Read, Grep, Glob
 ---
 
-**A. Repository baseline (`CONTRIBUTING.md`)**
+# CI review — tpm-skills
 
-Apply all standards in `CONTRIBUTING.md` as the review baseline — it is already in context from Step 1. Use it to evaluate every changed file against package-pairing requirements, naming, frontmatter, and authoring split rules.
+Non-interactive reviewer for `Workiva/tpm-skills`. Post a markdown report. Do not ask questions. `AGENTS.md` is already in context — add **review judgment** here, not a restatement of contributing docs.
 
-**B. Paired skill package**
+## Role and output
 
-- Net-new or materially expanded capabilities must ship as **both** `process-reference.md` and `SKILL.md` within each skill folder under `skills/` (plus `references/` when needed). Flag PRs that add or change only one side without justification. **Exception:** `ci-review` is documented in `CONTRIBUTING.md` as CI-only and single-format — do not flag that folder for missing `process-reference.md`.
-- `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for portable install detail; paths must resolve to real files.
+Review **hand-written sources**: skill packages under `skills/`, repo `scripts/`, `.github/`, and marketplace/README. Treat vendored bundles under `skills/**/references/vendor/` as artifacts, not design — those paths are excluded from the review diff.
 
-**C. Naming and layout**
+Do not restate CI that already passed (Oxfmt, oxlint `-c oxlint.config.mjs`, Knip, `pnpm validate:skills`, `check:vendor`, skill Python/Node test discovery, pack-tarball tests, `github-python-tests`, `install-check`, `package-lock.json` ban). Flag only what those gates cannot see: vague triggers, fat `SKILL.md`, generic PM filler, missing reciprocal related-skill links, executable logic in the wrong folder, missing tests for new script behavior, secrets, workflow pin mistakes, drive-by diffs, installer/README skip-`ci-review` drift.
 
-- Process reference files: `process-reference.md` co-located inside each skill folder under `skills/`.
-- Skill directories: `lowercase-kebab-case/` under `skills/`.
-- Reference files under the skill: `lowercase_snake_case.md` in `references/`.
-- Flag cross-skill imports or paths that break shallow installs (content needed at runtime must live under `references/` inside the skill folder).
+Keep findings short. Prefer “new `skills/foo/scripts/bar.js` with no `skills/foo/test/`” over restating `CONTRIBUTING.md`.
 
-**D. `SKILL.md` frontmatter and structure**
+Apply `CONTRIBUTING.md` and `AGENTS.md` as the layout baseline. Point at the live AGENTS.md change map for where a change belongs; do not paste it.
 
-- Frontmatter should include a clear `name` (aligned with the folder) and a specific `description` with concrete triggers/phrases. Product skills also require `version` (semver), `updated` (`YYYY-MM-DD`), `author`, and `tags`. `ci-review` remains the exception (`allowed-tools` instead of `author`/`tags`).
-- Task detection tables and imperative instructions should be **specific enough for auto-invocation** — vague triggers are a defect per CONTRIBUTING.
-- Keep `SKILL.md` lean: heavy tables, schemas, and examples belong in `references/`; flag SKILL files that are hard to scan because detail was not moved out of the agent layer.
+## Do not flag
 
-**E. README and discoverability**
+| Pattern                                                                                  | Why                                               |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `gha-ai-code-review` pins **without** `v` vs other `gha-*` pins **with** `v`             | Two different tag schemes                         |
+| Format-only Oxfmt churn                                                                  | CI format gate                                    |
+| Validator pairing / README-row / changelog-table / marketplace listing                   | `pnpm validate:skills`                            |
+| Missing `process-reference.md` on `skills/ci-review`                                     | `.no-process-reference`; CI-only                  |
+| `ci-review` omitted from `marketplace.yaml` and from install                             | Installer and marketplace skip CI-only on purpose |
+| Missing `.github/workflows/skill-scan.yml`                                               | PTAI-688; CONTRIBUTING says do not add it yet     |
+| Unsigned commits or Rosie “all commits reviewed”                                         | Other bots own those                              |
+| Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`                         | Intentional ignores                               |
+| Vendored Mermaid / `skills/**/references/vendor/**`                                      | Required artifacts; oxlint already ignores them   |
+| Byte-identical `tpm_html_theme.css` copies when all three stay in lockstep               | `test_skill_packages.py` owns drift               |
+| Absence of `CLAUDE.md`                                                                   | This repo’s only agent guide is `AGENTS.md`       |
+| Leftover dest dirs `tpmo-initiative-report` / `tpm-skills-update-check` in install tests | `install.sh --force` prune fixture, not a leak    |
 
-- New or renamed skills should appear in the skill table in `README.md` with an accurate one-line description and correct link to `skills/<skill>/SKILL.md`.
-- Install / update instructions in `README.md` (and the mirrored prompt in `skills/tpm-skill-dashboard/references/tpm_skill_dashboard_references.md`) must stay consistent with actual folder layout (`skills/`, not legacy paths). They must tell installers to **skip** `skills/ci-review` — that skill is for GitHub Actions only, not Cursor or Claude Code.
+## Always-on risk checks
 
-**F. Voice, quality, and tooling claims**
+**Secrets.** No tokens, PATs, or private URLs. Auth _names_ in skill references are fine (see [SECURITY.md](../../SECURITY.md)). `.env.example` under `.github/scripts/` is documentation, not a leak.
 
-- Content should reflect **Workiva TPM practice** (concrete program artifacts, JIRA/Monday/MCP where claimed) — flag generic program-management filler that could apply to any company.
-- Do not invent org facts; quality rules in skills should be **enforceable** (reviewers can tell pass/fail from the text).
-- Workflows under `.github/workflows/` should follow existing repo patterns (`permissions`, internal actions versions) when touched in the same PR.
-- When changing AI code review workflows that call `Workiva/gha-ai-code-review`, pin reusable workflows to a **semver tag without a `v` prefix** (for example `@0.1.69`, not `@v0.1.69`) so GitHub resolves the ref. **This no-v-prefix rule applies only to `gha-ai-code-review` pins.** Other Workiva actions (e.g. `gha-renovate`, `gha-setup-credentials`) publish v-prefixed tags and must be pinned with the `v` prefix — do not flag `@v1.1.5` style pins for those actions. Pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`); see `.github/workflows/ai-review.yml`. Use **recursive** `file-patterns` (for example `**/*.md`) so nested paths under `skills/` are included — bare `*.md` only matches the repository root. Keep `skill-path` in those workflows aligned with this file (`skills/ci-review/SKILL.md`). Set `claude-md-path` to this repo's guidance file (`AGENTS.md`). Other repositories may point that input at their own guidance file (`AGENTS.md` or `CLAUDE.md`) or to `''` when they intentionally have none (see `gha-ai-code-review` README).
+**New skill.** Both package files (or `.no-process-reference`), README Skills-table row with literal `skills/<name>/SKILL.md`, `marketplace.yaml` entry **unless** CI-only. Reciprocal related-skill links are a human review rule — flag missing ones.
+
+**Triggers.** Vague `description` / task-detection is a defect even when the duplicate-phrase gate is green.
+
+**Split.** Heavy tables/schemas in `SKILL.md` belong in `references/`. Runtime content used at install time must live inside the skill folder (shallow-install).
+
+**Voice.** Workiva TPM practice (Jira/Monday/MCP where claimed); flag generic PM filler; quality rules must be pass/fail.
+
+**`.agents/` in the diff** is always a finding (gitignored planning artifacts).
+
+**`package-lock.json` in the diff** is always a finding.
+
+**New behavior** in `scripts/` or `skills/*/scripts/` needs a test in the matching suite (`scripts/test_*.py`, `skills/*/test/test_*.py`, or `skills/*/test/*.test.js`).
+
+## Per-path triggers
+
+Keyed off path prefix. Point at the live AGENTS.md change map for placement; do not paste those tables here.
+
+| Path prefix                             | Flag when the diff changes…                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `skills/<name>/` prompt-only            | Pairing/marketplace/README already CI; judge voice, vague triggers, fat SKILL, broken `references/` links, missing reciprocal related-skill                  |
+| `skills/<name>/scripts/` or `test/`     | New logic without the matching in-skill test; do not put skill logic under repo `scripts/`                                                                   |
+| `scripts/validate_*.py`                 | Missing `scripts/test_validate_*.py`                                                                                                                         |
+| `scripts/install.sh` / `sync.sh`        | Still skip `ci-review`; `--force` still prunes renamed leftovers; `install-check` still covers Bash 3.2                                                      |
+| `scripts/vendor-*` / `vendor-manifest*` | Registry + `package.json` `vendor:*` + Renovate `packageRule` + `allowed-commands` move together                                                             |
+| `.github/scripts/`                      | Matching `test_*.py`; `uv.lock` if `.github/pyproject.toml` changes (do not demand reviewing the lockfile body)                                              |
+| `.github/workflows/`                    | Pins, explicit `secrets:` map, recursive `file-patterns`, `skill-path: skills/ci-review/SKILL.md`, `claude-md-path: AGENTS.md`; `ticket` stays in `jira.yml` |
+| `marketplace.yaml`                      | Must not list CI-only skills                                                                                                                                 |
+| `README.md`                             | Install/update still skip `ci-review`; keep in sync with the mirrored dashboard prompt                                                                       |
+
+## Workflows
+
+The blocking gate (`checks`, `validate`, `install-check`, `github-python-tests`, `ci-extras`) lives in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Jira ticket creation (`ticket`) lives in [`.github/workflows/jira.yml`](../../.github/workflows/jira.yml) so `ci.yml` cancellation does not abort ticket scripts.
+
+- Follow existing patterns: `permissions` blocks, `Workiva/gha-*` action pins, workflow-level concurrency.
+- `ticket` stays in `jira.yml`.
+- When touching workflows that call `Workiva/gha-ai-code-review`, pin to a **semver tag without a `v` prefix** (for example `@0.1.69`, not `@v0.1.69`). **This no-v-prefix rule applies only to `gha-ai-code-review`.** Other Workiva actions (e.g. `gha-renovate`, `gha-setup-credentials`) publish v-prefixed tags and must stay `@v…`.
+- Pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`); see `.github/workflows/ai-review.yml`.
+- Use **recursive** `file-patterns` (for example `**/*.md`, `**/*.mjs`) — bare `*.md` only matches the repository root.
+- Keep `skill-path` aligned with this file (`skills/ci-review/SKILL.md`). This repo’s review workflows set `claude-md-path` to `AGENTS.md`. Other repositories may point that input at `AGENTS.md`, `CLAUDE.md`, or `''` when they intentionally have none (see `gha-ai-code-review` README).
+
+## PR quality
+
+- Changes should be focused; flag unrelated drive-by edits.
+- Renovate or lockfile-only PRs: do not invent skill-content nits.
+- Vendor bumps: no CDN tags; review `vendor-manifest` sha256 (see [SECURITY.md](../../SECURITY.md)).
