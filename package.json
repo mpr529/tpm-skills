@@ -26,6 +26,7 @@
     "test:packages": "python3 -m unittest discover -s scripts -p 'test_skill_packages.py' -v",
     "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",
+    "sync:nvmrc": "node scripts/sync-nvmrc.mjs",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs",
