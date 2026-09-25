@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
 
 const require = createRequire(import.meta.url);
-/** Knip traces this require; the bundles are copied from disk at build time. */
-require('pptxgenjs');
+/** Knip traces this resolve; the bundles are copied from disk at build time. */
+const pptxPkgPath = require.resolve('pptxgenjs/package.json');
 
 const JSZIP_REQUIRE = "var JSZip = require('jszip');";
 const JSZIP_LOCAL = "var JSZip = require('./jszip.min.js');";
@@ -33,8 +33,6 @@ const { replaceVendorManifest } = createVendorManifestApi({
 });
 
 const pptxCjs = require.resolve('pptxgenjs');
-const pptxRoot = dirname(dirname(pptxCjs));
-const pptxPkgPath = join(pptxRoot, 'package.json');
 const pptxRequire = createRequire(pptxPkgPath);
 const pptxPkg = JSON.parse(readFileSync(pptxPkgPath, 'utf8'));
 const jszipPkgPath = pptxRequire.resolve('jszip/package.json');
