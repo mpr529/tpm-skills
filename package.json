@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.4",
+  "version": "0.2.8",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.5.1",
   "engines": {
@@ -38,7 +38,7 @@
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "mermaid": "12.0.0",
-    "oxfmt": "^0.69.0",
+    "oxfmt": "^0.70.0",
     "oxlint": "^1.83.0",
     "pptxgenjs": "^4.0.1"
   },
