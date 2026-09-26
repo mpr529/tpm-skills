@@ -41,7 +41,7 @@ Executable skills and how their tests run:
 
 `pnpm run test:skills` discovers every `skills/*/test/test_*.py`. `pnpm run test:generate` discovers every `skills/*/test/*.test.js` and, in CI, fails if `skills/tpm-initiative-report/test/generate-lib.test.js` is missing. A new test file in those shapes runs without a `package.json` edit.
 
-Repo `scripts/` is install, validation, packaging, and vendor tooling. Leave those paths flat.
+Repo `scripts/` is validation, packaging, and vendor tooling. Leave those paths flat.
 
 ## Validation
 

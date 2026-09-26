@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor agent skill version, see `SKILL.md`.
-> This repository package is the source of truth; global installed copies are refreshed by `scripts/install.sh`.
+> This repository package is the source of truth; update installed copies through the Workiva AI Marketplace in Cursor.
 
 **Version:** 1.0.1
 **Category:** Release & Launch  

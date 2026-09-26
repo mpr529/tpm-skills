@@ -3,13 +3,13 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 2.0.4
+**Version:** 2.0.5
 
 ## Overview
 
 The TPM Skill Dashboard writes a self-contained HTML catalog of the TPM-managed skills installed on your machine. It is meant for discovery: what is installed, whether it is on both products, whether the install is behind GitHub, and how to invoke each skill.
 
-The agent does **not** ask you to pick an environment. The installer already targets both products, so the generator scans `~/.cursor/skills` and `~/.claude/skills` together and merges duplicate package names.
+The agent does **not** ask you to pick an environment. The generator scans `~/.cursor/skills` and `~/.claude/skills` together and merges duplicate package names.
 
 ## How to Use
 
@@ -46,7 +46,7 @@ The dashboard is the install-freshness check (there is no separate update-check 
 - **Temporary:** `/tmp/tpm-skill-dashboard-{timestamp}.html`
 - **Shell CSS:** `references/dashboard_shell.css` is inlined at generate time
 - **Light theme:** `references/tpm_html_theme.css` is the Workiva export theme for standalone HTML (sibling skills tpm-jira-program-hierarchy and tpm-jira-orphan-epics ship their own copies). The dashboard HTML does not load that file.
-- **Repo layout:** source of truth is `skills/<name>/` in [Workiva/tpm-skills](https://github.com/Workiva/tpm-skills). The installer copies those folders into the IDE skill directories.
+- **Repo layout:** source of truth is `skills/<name>/` in [Workiva/tpm-skills](https://github.com/Workiva/tpm-skills). Installed copies come from the Workiva AI Marketplace in Cursor.
 - **Markdown links:** `http`/`https`/`mailto` stay as-is. Relative paths in SKILL.md become GitHub blob URLs. `javascript:` / `data:` / parent-directory links are dropped.
 
 ## Copy-Pasteable Prompt
@@ -66,4 +66,5 @@ Show me my installed TPM skills as an interactive dashboard
 
 | Version | Date       | Author                | Changes                                                                                                                                                             |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.0.5   | 2026-09-25 | TPM Skills Repository | Point the update modal at the Workiva AI Marketplace in Cursor instead of terminal install scripts                                                                  |
 | 2.0.4   | 2026-09-22 | TPM Skills Repository | Drop related-skill pointer at the removed update-check package; keep version checking on the dashboard; install prompt notes `--force` prunes leftover dest folders |

@@ -121,13 +121,16 @@ class CiWorkflowTests(unittest.TestCase):
         for event in ("opened", "reopened", "ready_for_review", "synchronize"):
             self.assertIn(f"- {event}", text)
 
-    def test_standalone_install_workflow_removed(self) -> None:
+    def test_standalone_workflows_removed(self) -> None:
         workflows = REPO_ROOT / ".github/workflows"
         self.assertFalse((workflows / "install-smoke.yml").is_file())
         self.assertTrue((workflows / "jira.yml").is_file())
         self.assertFalse((workflows / "create-jira-pr-ticket.yml").is_file())
         self.assertFalse((workflows / "validate.yaml").is_file())
         self.assertFalse((workflows / "package.yaml").is_file())
+        self.assertFalse((REPO_ROOT / "scripts" / "install.sh").is_file())
+        self.assertFalse((REPO_ROOT / "scripts" / "sync.sh").is_file())
+        self.assertFalse((REPO_ROOT / "scripts" / "terminal_helper").is_dir())
 
     def test_ci_extras_no_longer_runs_release_gates(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
@@ -149,11 +152,11 @@ class CiWorkflowTests(unittest.TestCase):
         text = CI_WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(text.count("renovate-config.test.mjs"), 1)
 
-    def test_force_install_smoke_seeds_and_prunes_leftover_dest(self) -> None:
+    def test_install_check_job_removed(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("tpmo-initiative-report", text)
-        self.assertIn("tpm-skills-update-check", text)
-        self.assertIn("tpm-initiative-report", text)
+        self.assertNotIn("install-check:", text)
+        self.assertNotIn("sync.sh", text)
+        self.assertNotIn("install.sh", text)
 
 
 if __name__ == "__main__":

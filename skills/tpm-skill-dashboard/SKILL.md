@@ -5,8 +5,8 @@ description: >-
   favorites, light/dark mode, and version status. Triggers on
   "skill dashboard", "show skills", "what skills", "tpm dashboard",
   "list tpm skills".
-version: 2.0.4
-updated: 2026-09-22
+version: 2.0.5
+updated: 2026-09-25
 author: TPM Skills Repository
 tags: [tpm, dashboard, skills, reference]
 ---

@@ -151,10 +151,10 @@ class RenderSmokeTests(unittest.TestCase):
         self.assertIn("setItem(FAV_KEY", src)
         self.assertIn("catch (e) {}", src)
 
-    def test_install_prompt_mentions_force_prune(self):
-        self.assertIn("--force", DASH.INSTALL_PROMPT)
-        self.assertIn("leftover", DASH.INSTALL_PROMPT)
-        self.assertIn("renames and deletions", DASH.INSTALL_PROMPT)
+    def test_install_prompt_mentions_marketplace(self):
+        self.assertIn("Workiva AI Marketplace", DASH.INSTALL_PROMPT)
+        self.assertIn("Cursor Settings", DASH.INSTALL_PROMPT)
+        self.assertIn("tpm-skill-dashboard", DASH.INSTALL_PROMPT)
 
     def test_generated_html_inlines_skills_json(self):
         with tempfile.TemporaryDirectory() as tmp:

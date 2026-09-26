@@ -7,7 +7,7 @@ Checks:
 - Every plugin declares a non-empty `name`, `description`, and at least one skill.
 - Every listed skill path is a real `skills/<name>/` package (contains SKILL.md).
 - Every installable skill is listed exactly once. CI-only skills (marked with
-  `skills/<name>/.no-process-reference`) are exempt, matching scripts/sync.sh.
+  `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
 
 The manifest is parsed line by line against the fixed shape above rather than
 with PyYAML: CI runners here only ship the standard library, and anything that
