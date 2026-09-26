@@ -58,7 +58,6 @@ class ThemeCssParityTests(unittest.TestCase):
     THEME_COPIES = (
         "skills/tpm-jira-orphan-epics/references/tpm_html_theme.css",
         "skills/tpm-jira-program-hierarchy/references/tpm_html_theme.css",
-        "skills/tpm-skill-dashboard/references/tpm_html_theme.css",
     )
 
     def test_html_theme_copies_are_byte_identical(self) -> None:

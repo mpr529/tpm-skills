@@ -26,6 +26,5 @@ plugins:
       - skills/tpm-monday-board-launch-report
       - skills/tpm-program-plan
       - skills/tpm-raid-log
-      - skills/tpm-skill-dashboard
       - skills/tpm-status-report
       - skills/tpm-visualize

@@ -35,7 +35,6 @@ Executable skills and how their tests run:
 | Skill                   | Code                                                          | Tests                                                       |
 | ----------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | `tpm-highlights-video`  | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
-| `tpm-skill-dashboard`   | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
 | `tpm-initiative-report` | `skills/tpm-initiative-report/scripts/`                       | `skills/<name>/test/*.test.js` via `pnpm run test:generate` |
 | `tpm-visualize`         | repo vendor script `scripts/vendor-tpm-visualize-mermaid.mjs` | `pnpm run check:vendor`                                     |
 
