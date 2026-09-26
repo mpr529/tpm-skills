@@ -104,7 +104,7 @@ jobs:
     uses: ./.github/workflows/package.yaml
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.5.0
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.0
     with:
       additional-checks: |
         test ! -f package-lock.json
@@ -149,7 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: Workiva/gha-ts/setup-node@v1.5.0
+      - uses: Workiva/gha-ts/setup-node@v1.6.0
         with:
           run-install: true
 
