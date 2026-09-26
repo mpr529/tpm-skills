@@ -75,3 +75,7 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) to propose, structure, validate, and review a new skill package.
 
 This is a shared asset. The goal is a library that reflects how Workiva's TPMs run programs — not generic program-management advice.
+
+## License
+
+[MIT](LICENSE) — TPM Skills contributors.
