@@ -48,3 +48,6 @@ jobs:
         **/*.generated.*
         pnpm-lock.yaml
         skills/**/references/vendor/**
+      # gha-ai-code-review's ai-code-review-scheduled.yml does not expose style-prompt yet.
+      # Scheduled catch-up reviews use the action default tone; PR-open reviews use
+      # style-prompt in ai-review.yml. Multi-model reads tone from skills/ci-review/SKILL.md.
