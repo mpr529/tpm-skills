@@ -30,7 +30,7 @@ tpm-skills/
 │       ├── SKILL.md              # Agent-executable instructions
 │       ├── process-reference.md  # Human-readable companion doc
 │       └── references/           # Optional: detailed material and persona prompts
-├── assets/                  # Marketplace plugin assets (logo.svg source, logo.png for Cursor)
+├── assets/                  # Marketplace plugin assets (e.g. logo.png for Cursor)
 ├── scripts/                 # Validation, packaging, and vendor tooling
 │   ├── validate_skills.py        # Pre-PR validation
 │   ├── validate_skills.config.json
