@@ -63,6 +63,7 @@ class ParseManifestTests(unittest.TestCase):
                 "tpm-skills": {
                     "name": "Workiva TPM Skills",
                     "description": "Skills for TPMs.",
+                    "logo": "",
                     "skills": ["skills/tpm-status-report"],
                 }
             },
@@ -217,6 +218,34 @@ class CollectErrorsTests(unittest.TestCase):
         ):
             errors = collect_errors(manifest, root, skills_root)
             self.assertTrue(any("already listed by plugin" in e for e in errors), errors)
+
+    def test_accepts_optional_logo(self) -> None:
+        text = VALID_MANIFEST.replace(
+            "    description: Skills for TPMs.",
+            "    description: Skills for TPMs.\n    logo: assets/logo.png",
+        )
+        with _repo(text, {"tpm-status-report": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
+            logo = root / "assets" / "logo.png"
+            logo.parent.mkdir(parents=True)
+            logo.write_bytes(b"png")
+            self.assertEqual(collect_errors(manifest, root, skills_root), [])
+
+    def test_rejects_missing_logo_file(self) -> None:
+        text = VALID_MANIFEST.replace(
+            "    description: Skills for TPMs.",
+            "    description: Skills for TPMs.\n    logo: assets/missing.png",
+        )
+        with _repo(text, {"tpm-status-report": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
+            errors = collect_errors(manifest, root, skills_root)
+            self.assertTrue(any("logo file not found: assets/missing.png" in e for e in errors))
 
     def test_installable_skill_must_be_listed(self) -> None:
         with _repo(
