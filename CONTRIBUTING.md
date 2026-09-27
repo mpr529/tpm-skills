@@ -35,7 +35,7 @@ Always author in this order:
 3. **Reference files third (when needed)** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
 4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference `process-reference.md` and every supporting file it depends on under `references/`.
 5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
-6. **Marketplace entry last** — add `skills/<skill-name>` to a plugin's `skills:` list in [`marketplace.yaml`](marketplace.yaml) so the release tarball ships it. `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt).
+6. **Marketplace entry last** — add `skills/<skill-name>` to a plugin's `skills:` list in [`marketplace.yaml`](marketplace.yaml) so the release tarball ships it. `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor.
 
 ### Content split between SKILL.md and references/
 
@@ -94,6 +94,8 @@ Before authoring, validate that the skill meets the following criteria:
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 When a pull request is opened without a Jira key in the title, the **`ticket`** job in [`.github/workflows/jira.yml`](.github/workflows/jira.yml) (check name `Jira / checks / ticket`) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). The job lives outside `ci.yml` so workflow-level `cancel-in-progress: true` on CI cannot abort ticket creation mid-script. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
+
+**Marketplace release version:** do not edit `version` in root [`package.json`](package.json) in a feature PR. Rosie (`rmconsole-readonly-wk`) bumps it on `master` after every merge and tags that release. See [AGENTS.md — Releases](AGENTS.md#releases-packagejson-version).
 
 ## Review expectations
 

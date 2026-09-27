@@ -63,6 +63,17 @@ Husky + lint-staged formats staged `*.js`, `*.mjs`, markdown, and YAML via Oxfmt
 
 Workflow pin rules live in [skills/ci-review/SKILL.md](skills/ci-review/SKILL.md) and [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml). This repo's review workflows set `claude-md-path` to `AGENTS.md`.
 
+## Releases (`package.json` version)
+
+**Do not bump `version` in `package.json` in a feature PR.** After every merge to `master`, RMConsole/Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` and tags that release. A version change in the PR double-bumps (for example merge at `0.2.9`, then Rosie lands `0.2.10`).
+
+| Version field                                                     | Who bumps it     | When                                          |
+| ----------------------------------------------------------------- | ---------------- | --------------------------------------------- |
+| Root `package.json` `version`                                     | Rosie post-merge | Marketplace npm tarball / Artifactory publish |
+| Skill `SKILL.md` `version` + `process-reference.md` changelog row | Author in the PR | User-visible skill changes only               |
+
+CI still runs `validate` + `package` on every push to `master`; Artifactory publish is tag-driven (see `.github/workflows/ci.yml`).
+
 ## Coding guidelines
 
 These guidelines bias toward caution over speed. For trivial tasks, use judgment.

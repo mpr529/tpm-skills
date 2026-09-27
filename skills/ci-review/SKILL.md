@@ -51,6 +51,8 @@ Apply `CONTRIBUTING.md` and `AGENTS.md` as the layout baseline. Point at the liv
 
 **`package-lock.json` in the diff** is always a finding.
 
+**`package.json` `version` bump in a feature PR** is always a finding. Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` after every merge; a PR bump double-increments the release (see AGENTS.md — Releases).
+
 **New behavior** in `scripts/` or `skills/*/scripts/` needs a test in the matching suite (`scripts/test_*.py`, `skills/*/test/test_*.py`, or `skills/*/test/*.test.js`).
 
 ## Per-path triggers
