@@ -234,6 +234,30 @@ class CollectErrorsTests(unittest.TestCase):
             logo.write_bytes(b"png")
             self.assertEqual(collect_errors(manifest, root, skills_root), [])
 
+    def test_rejects_logo_path_outside_repo_root(self) -> None:
+        text = VALID_MANIFEST.replace(
+            "    description: Skills for TPMs.",
+            "    description: Skills for TPMs.\n    logo: ../outside.png",
+        )
+        with _repo(text, {"tpm-status-report": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
+            outside = root.parent / "outside.png"
+            outside.write_bytes(b"png")
+            try:
+                errors = collect_errors(manifest, root, skills_root)
+                self.assertTrue(
+                    any(
+                        "logo must be a relative path under the repo root" in e
+                        for e in errors
+                    ),
+                    errors,
+                )
+            finally:
+                outside.unlink(missing_ok=True)
+
     def test_rejects_missing_logo_file(self) -> None:
         text = VALID_MANIFEST.replace(
             "    description: Skills for TPMs.",

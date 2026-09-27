@@ -144,12 +144,18 @@ def collect_errors(
             errors.append(f"{prefix} Plugin must declare a non-empty description")
         logo = plugin.get("logo", "")
         if logo:
-            if logo.startswith("/") or ".." in logo.split("/"):
+            try:
+                resolved = (root / logo).resolve()
+                if not resolved.is_relative_to(root.resolve()):
+                    errors.append(
+                        f"{prefix} logo must be a relative path under the repo root"
+                    )
+                elif not resolved.is_file():
+                    errors.append(f"{prefix} logo file not found: {logo}")
+            except (OSError, RuntimeError, ValueError):
                 errors.append(
                     f"{prefix} logo must be a relative path under the repo root"
                 )
-            elif not (root / logo).is_file():
-                errors.append(f"{prefix} logo file not found: {logo}")
         if not plugin["skills"]:
             errors.append(f"{prefix} Plugin must list at least one skill")
 
