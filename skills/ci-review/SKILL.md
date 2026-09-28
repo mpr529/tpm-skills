@@ -13,7 +13,7 @@ Non-interactive reviewer for `Workiva/tpm-skills`. Post a markdown report. Do no
 
 Review **hand-written sources**: skill packages under `skills/`, repo `scripts/`, `.github/`, and marketplace/README. Treat vendored bundles under `skills/**/references/vendor/` as artifacts, not design — those paths are excluded from the review diff.
 
-Do not restate CI that already passed (Oxfmt, oxlint `-c oxlint.config.mjs`, Knip, `pnpm validate:skills`, `check:vendor`, skill Python/Node test discovery, pack-tarball tests, `github-python-tests`, `install-check`, `package-lock.json` ban). Flag only what those gates cannot see: vague triggers, fat `SKILL.md`, generic PM filler, missing reciprocal related-skill links, executable logic in the wrong folder, missing tests for new script behavior, secrets, workflow pin mistakes, drive-by diffs, installer/README skip-`ci-review` drift.
+Do not restate CI that already passed (Oxfmt, oxlint `-c oxlint.config.mjs`, Knip, `pnpm validate:skills`, `check:vendor`, skill Python/Node test discovery, pack-tarball tests, `github-python-tests`, `package-lock.json` ban). Flag only what those gates cannot see: vague triggers, fat `SKILL.md`, generic PM filler, missing reciprocal related-skill links, executable logic in the wrong folder, missing tests for new script behavior, secrets, workflow pin mistakes, drive-by diffs, marketplace/README skip-`ci-review` drift.
 
 Keep findings short. Prefer “new `skills/foo/scripts/bar.js` with no `skills/foo/test/`” over restating `CONTRIBUTING.md`.
 
@@ -21,20 +21,19 @@ Apply `CONTRIBUTING.md` and `AGENTS.md` as the layout baseline. Point at the liv
 
 ## Do not flag
 
-| Pattern                                                                                  | Why                                               |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `gha-ai-code-review` pins **without** `v` vs other `gha-*` pins **with** `v`             | Two different tag schemes                         |
-| Format-only Oxfmt churn                                                                  | CI format gate                                    |
-| Validator pairing / README-row / changelog-table / marketplace listing                   | `pnpm validate:skills`                            |
-| Missing `process-reference.md` on `skills/ci-review`                                     | `.no-process-reference`; CI-only                  |
-| `ci-review` omitted from `marketplace.yaml` and from install                             | Installer and marketplace skip CI-only on purpose |
-| Missing `.github/workflows/skill-scan.yml`                                               | PTAI-688; CONTRIBUTING says do not add it yet     |
-| Unsigned commits or Rosie “all commits reviewed”                                         | Other bots own those                              |
-| Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`                         | Intentional ignores                               |
-| Vendored Mermaid / `skills/**/references/vendor/**`                                      | Required artifacts; oxlint already ignores them   |
-| Byte-identical `tpm_html_theme.css` copies when all three stay in lockstep               | `test_skill_packages.py` owns drift               |
-| Absence of `CLAUDE.md`                                                                   | This repo’s only agent guide is `AGENTS.md`       |
-| Leftover dest dirs `tpmo-initiative-report` / `tpm-skills-update-check` in install tests | `install.sh --force` prune fixture, not a leak    |
+| Pattern                                                                      | Why                                             |
+| ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| `gha-ai-code-review` pins **without** `v` vs other `gha-*` pins **with** `v` | Two different tag schemes                       |
+| Format-only Oxfmt churn                                                      | CI format gate                                  |
+| Validator pairing / README-row / changelog-table / marketplace listing       | `pnpm validate:skills`                          |
+| Missing `process-reference.md` on `skills/ci-review`                         | `.no-process-reference`; CI-only                |
+| `ci-review` omitted from `marketplace.yaml`                                  | Marketplace skips CI-only on purpose            |
+| Missing `.github/workflows/skill-scan.yml`                                   | PTAI-688; CONTRIBUTING says do not add it yet   |
+| Unsigned commits or Rosie “all commits reviewed”                             | Other bots own those                            |
+| Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`             | Intentional ignores                             |
+| Vendored Mermaid / `skills/**/references/vendor/**`                          | Required artifacts; oxlint already ignores them |
+| Byte-identical `tpm_html_theme.css` copies when all three stay in lockstep   | `test_skill_packages.py` owns drift             |
+| Absence of `CLAUDE.md`                                                       | This repo’s only agent guide is `AGENTS.md`     |
 
 ## Always-on risk checks
 
@@ -63,16 +62,15 @@ Keyed off path prefix. Point at the live AGENTS.md change map for placement; do 
 | `skills/<name>/` prompt-only            | Pairing/marketplace/README already CI; judge voice, vague triggers, fat SKILL, broken `references/` links, missing reciprocal related-skill                  |
 | `skills/<name>/scripts/` or `test/`     | New logic without the matching in-skill test; do not put skill logic under repo `scripts/`                                                                   |
 | `scripts/validate_*.py`                 | Missing `scripts/test_validate_*.py`                                                                                                                         |
-| `scripts/install.sh` / `sync.sh`        | Still skip `ci-review`; `--force` still prunes renamed leftovers; `install-check` still covers Bash 3.2                                                      |
 | `scripts/vendor-*` / `vendor-manifest*` | Registry + `package.json` `vendor:*` + Renovate `packageRule` + `allowed-commands` move together                                                             |
 | `.github/scripts/`                      | Matching `test_*.py`; `uv.lock` if `.github/pyproject.toml` changes (do not demand reviewing the lockfile body)                                              |
 | `.github/workflows/`                    | Pins, explicit `secrets:` map, recursive `file-patterns`, `skill-path: skills/ci-review/SKILL.md`, `claude-md-path: AGENTS.md`; `ticket` stays in `jira.yml` |
 | `marketplace.yaml`                      | Must not list CI-only skills                                                                                                                                 |
-| `README.md`                             | Install/update still skip `ci-review`; keep in sync with the mirrored dashboard prompt                                                                       |
+| `README.md`                             | Marketplace distribution only; keep in sync with the dashboard update prompt when that changes                                                               |
 
 ## Workflows
 
-The blocking gate (`checks`, `validate`, `install-check`, `github-python-tests`, `ci-extras`) lives in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Jira ticket creation (`ticket`) lives in [`.github/workflows/jira.yml`](../../.github/workflows/jira.yml) so `ci.yml` cancellation does not abort ticket scripts.
+The blocking gate (`checks`, `validate`, `package`, `github-python-tests`, `ci-extras`) lives in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Jira ticket creation (`ticket`) lives in [`.github/workflows/jira.yml`](../../.github/workflows/jira.yml) so `ci.yml` cancellation does not abort ticket scripts.
 
 - Follow existing patterns: `permissions` blocks, `Workiva/gha-*` action pins, workflow-level concurrency.
 - `ticket` stays in `jira.yml`.

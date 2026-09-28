@@ -23,4 +23,4 @@ How was this verified (commands, screenshots, or N/A)?
 
 ## Impact on consumers
 
-Call out any breaking changes. If a shipped skill changed, note that TPMs should reinstall with `--force` (see the README install commands).
+Call out any breaking changes. If a shipped skill changed, note whether TPMs should update through the Workiva AI Marketplace in Cursor.

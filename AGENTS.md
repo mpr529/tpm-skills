@@ -35,13 +35,12 @@ Executable skills and how their tests run:
 | Skill                   | Code                                                          | Tests                                                       |
 | ----------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | `tpm-highlights-video`  | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
-| `tpm-skill-dashboard`   | skill package                                                 | `skills/<name>/test/test_*.py` via `pnpm run test:skills`   |
 | `tpm-initiative-report` | `skills/tpm-initiative-report/scripts/`                       | `skills/<name>/test/*.test.js` via `pnpm run test:generate` |
 | `tpm-visualize`         | repo vendor script `scripts/vendor-tpm-visualize-mermaid.mjs` | `pnpm run check:vendor`                                     |
 
 `pnpm run test:skills` discovers every `skills/*/test/test_*.py`. `pnpm run test:generate` discovers every `skills/*/test/*.test.js` and, in CI, fails if `skills/tpm-initiative-report/test/generate-lib.test.js` is missing. A new test file in those shapes runs without a `package.json` edit.
 
-Repo `scripts/` is install, validation, packaging, and vendor tooling. Leave those paths flat.
+Repo `scripts/` is validation, packaging, and vendor tooling. Leave those paths flat.
 
 ## Validation
 

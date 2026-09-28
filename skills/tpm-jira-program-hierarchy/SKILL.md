@@ -82,7 +82,7 @@ Full checklist IDs, traversal steps, default `TPMO` config keys, severity rubric
 2. **No write without confirm** — Task 3 always **dry-runs** operations; execute MCP creates/links only after explicit user approval.
 3. **Complete reads** — Page through all link/issue results; if truncated, say so in the output.
 4. **Evidence-based gaps** — Every gap cites keys and observed link types (Task 2). **G-P2-06** (L2 with no linked L3): list every affected Capability and apply **`references/jira_program_hierarchy_references.md` → L2 with no linked L3 — evaluation criteria** so the user can decide expected vs. missing links—do not treat empty L3 alone as P1.
-5. **HTML** — Self-contained file under `/tmp/`, browse links for every node, **Workiva theme** from `references/tpm_html_theme.css` inlined in `<style>` (same tokens/header as tpm-skill-dashboard). **Multi-initiative** exports may include a small inline `<script>` for expand/collapse-all only (no third-party CDN). Run **`open <path>`** on macOS when available.
+5. **HTML** — Self-contained file under `/tmp/`, browse links for every node, **Workiva theme** from `references/tpm_html_theme.css` inlined in `<style>`. **Multi-initiative** exports may include a small inline `<script>` for expand/collapse-all only (no third-party CDN). Run **`open <path>`** on macOS when available.
 
 ---
 
@@ -188,4 +188,3 @@ When **two or more** validated Initiative keys share one export:
 - **`tpm-raid-log`** — log structural risks as program issues
 - **`tpm-consensus`** — poll multiple analyses before structural commits; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`monday-board-launch-report`** — MCP discovery pattern reference
-- **`tpm-skill-dashboard`** — sibling skill that also ships **`references/tpm_html_theme.css`** for HTML exports.

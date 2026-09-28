@@ -122,7 +122,7 @@ When **G-P2-06** applies, the hierarchy is **thin at L3** for that Capability. T
 ## HTML output conventions
 
 - **Workiva theme:** Inline the full contents of `tpm_html_theme.css` from this skill's `references/` folder. No external CSS URLs.
-- **Shell:** Match **tpm-skill-dashboard** chrome: `header` with `.logo` (**WORKIVA**), `h1`, `div.meta`; body in `main.page-main`; `footer` with generator id.
+- **Shell:** Use standard Workiva TPM HTML chrome: `header` with `.logo` (**WORKIVA**), `h1`, `div.meta`; body in `main.page-main`; `footer` with generator id.
 - **Tree — single Initiative:** Use `.tree`, `.node-key`, `.node-meta`. Each row is `<li class="tree-node tree-node--initiative|capability|feature">` by depth (L1 / L2 / L3). The theme applies a **colored left bar + light tint**: **Initiative** = purple, **Capability** = green, **Feature** = blue.
 - **Tree — multiple Initiatives (one HTML page):** Wrap the page in a **toolbar** (`.hierarchy-toolbar`: **Expand all** / **Collapse all**, `role="toolbar"`) and **`<div class="hierarchy-multi-root">`**. Each Initiative is **`<details class="tree-branch tree-branch--initiative">`** with **no** `open` attribute (initial view = Initiative rows only). `<summary>` holds the Initiative link + `.node-meta`; **`<div class="tree-branch-body">`** contains `<ul class="tree">` for L2/L3 only. End `<body>` with the **inline script** from **`SKILL.md` → Task 1 · Multiple Initiatives** (toggles all `.tree-branch--initiative` `open`). No external JS CDN.
 - **PMO labels in `.node-meta`:** Show **Initiative** (L1), **Capability** (L2), **Feature** (L3) explicitly, plus Jira type, project, status — e.g. `Capability · Jira: Epic · DOC · In Progress`.
@@ -157,4 +157,4 @@ When **G-P2-06** applies, the hierarchy is **thin at L3** for that Capability. T
 
 - Process reference: `../process-reference.md`
 - Program plan skill: `../../tpm-program-plan/SKILL.md`
-- HTML theme: `references/tpm_html_theme.css` (sibling skills tpm-skill-dashboard and tpm-jira-orphan-epics ship their own copies)
+- HTML theme: `references/tpm_html_theme.css` (sibling skill tpm-jira-orphan-epics ships its own copy)

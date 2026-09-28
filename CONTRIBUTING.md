@@ -15,7 +15,7 @@ Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`
 
 **Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow (for example **`ci-review`**). That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
 
-**Portable installs:** The installer copies `skills/<skill-name>/` into `~/.cursor/skills/` or `~/.claude/skills/`. Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
+Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
 
 ## Naming conventions
 
@@ -118,7 +118,7 @@ pnpm validate:skills                         # skill contract + marketplace.yaml
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
-CI runs the same checks. The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate the release pipeline runs (see [Releases](README.md#releases)).
+CI runs the same checks. The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 

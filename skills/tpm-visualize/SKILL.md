@@ -236,7 +236,6 @@ After assembling page content for any task, generate the final HTML:
 
 ## Related Skills
 
-- **`tpm-skill-dashboard`** — catalog of installed TPM skills as interactive HTML
 - **`tpm-program-plan`** — tpm-visualize can render program plans as interactive visual pages for non-technical stakeholders
 - **`tpm-status-report`** — tpm-visualize can render status reports as visual dashboards
 - **`tpm-raid-log`** — tpm-visualize can present RAID items in an interactive view

@@ -96,7 +96,7 @@ An engagement meets the bar when:
 - **MCP schemas were read** before tool calls (no guessed tool names or parameters).
 - **Initiative project** was validated (`TPMO` or configured `projects.initiative`) before reporting "healthy."
 - **Traversal is complete** (pagination / all link pages fetched) or explicitly documented as partial.
-- **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** (same as tpm-skill-dashboard base tokens). **Multi-initiative** combined pages use native `<details>` plus small inline script only—no third-party CDN.
+- **HTML** opens locally and every key is a valid `browse` link for the site, using **Workiva TPM HTML theme** from `references/tpm_html_theme.css`. **Multi-initiative** combined pages use native `<details>` plus small inline script only—no third-party CDN.
 - **Writes:** No create/link without **confirmed** dry-run from the user.
 - **Gaps** cite specific keys and observed link types; no generic "check Jira" advice. **G-P2-06** (L2 with no linked L3): every affected Capability listed with evaluation framing per reference.
 - **Initiative scope:** If the user gives no key, the agent obtains scope by **user list** or **full Initiative-type listing** in `projects.initiative`—never a guessed key.
@@ -141,7 +141,7 @@ If exactly one Initiative key: write /tmp/tpm-jira-hierarchy-[KEY]-[timestamp].h
 If two or more Initiative keys: write one combined /tmp/tpm-jira-hierarchy-TPMO-ALL-[N]initiatives-[timestamp].html unless I ask for separate files — collapsible Initiative rows, Expand all / Collapse all, inline script per agent skill.
 
 For each resolved Initiative key (traversal):
-1. Inline `references/tpm_html_theme.css` into `<style>` (Workiva theme; same base as tpm-skill-dashboard).
+1. Inline `references/tpm_html_theme.css` into `<style>` (Workiva TPM HTML theme).
 2. Validate the key is in projects.initiative (default TPMO) and issue type is Initiative.
 3. Walk the tree using only the configured "is made up of" link direction; paginate fully.
 4. Apply markup: single-tree vs combined multi-initiative layout per skill.
@@ -222,5 +222,5 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 | 1.0.6   | 2026-05-06 | —      | Related skills: link to tpm-consensus (process + agent skill) for parity with agent SKILL.md                                      |
 | 1.0.5   | 2026-04-22 | —      | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2)      |
 | 1.0.4   | 2026-04-22 | —      | Multi-initiative HTML: one combined page, Initiative rows collapsed by default, expand/collapse-all toolbar, shared theme classes |
-| 1.0.1   | 2026-05-04 | —      | HTML exports use shared `tpm_html_theme.css` (aligned with tpm-skill-dashboard)                                                   |
+| 1.0.1   | 2026-05-04 | —      | HTML exports use shared `tpm_html_theme.css`                                                                                      |
 | 1.0     | 2026-05-04 | —      | Initial release: TPMO L1, link-only hierarchy, MCP-first, HTML + audit + build                                                    |
