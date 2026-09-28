@@ -33,7 +33,7 @@
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
       "managerFilePatterns": ["/^skills/tpm-highlights-video/references/assemble\\.py$/"],
-      "matchStrings": ["HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
     }
