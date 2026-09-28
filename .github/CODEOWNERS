@@ -2,3 +2,12 @@
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 * @Workiva/pmo-tools
+
+# Allow Rosie to approve and merge Renovate dependency bumps
+/.github/workflows/* @Workiva/release-management-pp
+/renovate.json @Workiva/release-management-pp
+/package.json @Workiva/release-management-pp
+/pnpm-lock.yaml @Workiva/release-management-pp
+/pnpm-workspace.yaml @Workiva/release-management-pp
+/.github/pyproject.toml @Workiva/release-management-pp
+/.github/uv.lock @Workiva/release-management-pp
