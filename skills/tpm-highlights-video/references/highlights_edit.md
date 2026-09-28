@@ -217,7 +217,7 @@ The pin is `HYPERFRAMES_VERSION` in `assemble.py`.
 | `section_cards`             | bool   | `true`               | colour cards between clips                                                      |
 | `lower_thirds`              | bool   | `true`               | sliding callout on each clip                                                    |
 | `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64)                 |
-| `clips[].file`              | string | —                    | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv`                              |
+| `clips[].file`              | string | —                    | path inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv`         |
 | `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                       |
 | `clips[].about`             | string | —                    | required, ≤ 240 characters                                                      |
 | `clips[].in`                | float  | start of file        | seconds into the recording to start playing                                     |
@@ -234,8 +234,10 @@ The pin is `HYPERFRAMES_VERSION` in `assemble.py`.
 | `audio.target_lra`          | float  | `11.0`               | loudness range                                                                  |
 | `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                          |
 
-Omitted keys take these defaults in memory. A schema 1 manifest that set its own
-`timing` keeps those values; one that did not gets the v2 defaults above.
+Omitted keys take these defaults in memory. A schema 1 manifest keeps the v1 card
+lengths (title 4.0, section 2.2, lower-third 0.3–3.5, wipe 0.4, end slate 2.0)
+unless it sets `timing` itself. At most 12 clips. A clip must be long enough for
+the lower third when that callout is on.
 
 ---
 

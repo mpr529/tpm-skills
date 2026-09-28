@@ -147,8 +147,8 @@ class ClipFixture(unittest.TestCase):
 
     def validate(self, raw, probe=None, infos=None):
         if probe is None and infos is not None:
-            table = dict(zip(self.clips, infos))
-            probe = lambda path: table[path]  # noqa: E731
+            table = {path.resolve(): info for path, info in zip(self.clips, infos)}
+            probe = lambda path: table[path.resolve()]  # noqa: E731
         return ASM.validate_manifest(raw, probe=probe, base_dir=self.root)
 
     def manifest(self, infos=None, **overrides):
@@ -384,6 +384,20 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(steps[1].argv, ["/opt/homebrew/bin/brew", "install", "node"])
         self.assertTrue(all(not s.needs_sudo for s in steps))
 
+    def test_node_install_forwards_the_npm_registry_to_hyperframes(self):
+        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None  # noqa: E731
+        steps = ASM.install_plan(
+            cli_args(npm_registry="https://registry.npmjs.org"),
+            env={},
+            which=which,
+            runner=FakeRunner(),
+            platform="darwin",
+        )
+        hyperframes = steps[-1].argv
+        self.assertEqual(hyperframes[0], "npx")
+        self.assertIn("--registry", hyperframes)
+        self.assertIn("https://registry.npmjs.org", hyperframes)
+
     def test_linux_apt_needs_sudo_so_run_install_stops_before_running(self):
         which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None  # noqa: E731
         runner = FakeRunner()
@@ -503,12 +517,57 @@ class ManifestValidationTests(ClipFixture):
         self.assertEqual(errors, [])
         self.assertEqual(manifest.clips[0].file, (self.root / "a.mp4").resolve())
 
+    def test_clip_paths_cannot_leave_the_manifest_directory(self):
+        outside = self.root.parent / f"{self.root.name}-outside"
+        outside.mkdir()
+        self.addCleanup(lambda: shutil.rmtree(outside, ignore_errors=True))
+        secret = outside / "secret.mp4"
+        secret.write_bytes(b"x")
+        _, escaped = self.validate(good_manifest([Path("..") / outside.name / "secret.mp4", self.clips[1]]))
+        self.assertTrue(any("manifest directory" in e for e in escaped))
+        _, absolute = self.validate(good_manifest([secret, self.clips[1]]))
+        self.assertTrue(any("manifest directory" in e for e in absolute))
+        link = self.root / "linked.mp4"
+        link.symlink_to(secret)
+        _, linked = self.validate(good_manifest([link, self.clips[1]]))
+        self.assertTrue(any("manifest directory" in e for e in linked))
+
+    def test_more_than_twelve_clips_is_rejected(self):
+        files = []
+        for index in range(13):
+            path = self.root / f"extra-{index}.mp4"
+            path.write_bytes(b"x")
+            files.append(path)
+        _, errors = self.validate(good_manifest(files))
+        self.assertTrue(any("at most 12" in e for e in errors))
+
+    def test_a_short_clip_cannot_fit_the_lower_third(self):
+        _, errors = self.validate(
+            good_manifest(self.clips), infos=[info(duration=1.2), info()]
+        )
+        self.assertTrue(any("too short for the lower third" in e for e in errors))
+
     def test_v1_manifest_upgrades_to_light_theme_without_music(self):
         manifest, errors = self.validate(good_manifest(self.clips, schema_version=1))
         self.assertEqual(errors, [])
         self.assertEqual(manifest.theme, "light")
         self.assertFalse(manifest.music)
         self.assertEqual(manifest.to_dict()["schema_version"], ASM.SCHEMA_VERSION)
+        self.assertEqual(manifest.timing.title_seconds, 4.0)
+        self.assertEqual(manifest.timing.section_seconds, 2.2)
+        self.assertEqual(manifest.timing.lower_third_in, 0.3)
+        self.assertEqual(manifest.timing.lower_third_out, 3.5)
+        self.assertEqual(manifest.timing.lower_third_fade, 0.25)
+        self.assertEqual(manifest.timing.transition_seconds, 0.4)
+        self.assertEqual(manifest.timing.end_slate_seconds, 2.0)
+
+    def test_v1_timing_overrides_apply_on_top_of_v1_defaults(self):
+        manifest, errors = self.validate(
+            good_manifest(self.clips, schema_version=1, timing={"title_seconds": 6})
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(manifest.timing.title_seconds, 6.0)
+        self.assertEqual(manifest.timing.end_slate_seconds, 2.0)
 
     def test_newer_schema_is_rejected(self):
         _, errors = self.validate(good_manifest(self.clips, schema_version=3))
@@ -806,7 +865,9 @@ class ProbeAndPlanTests(ClipFixture):
         self.assertFalse(ASM.parse_probe_payload(payload).has_audio)
 
     def test_parse_probe_payload_falls_back_to_stream_duration(self):
-        payload = json.dumps({"streams": [{"codec_type": "video", "duration": "4.5"}], "format": {}})
+        payload = json.dumps(
+            {"streams": [{"codec_type": "video", "width": 1280, "height": 720, "duration": "4.5"}], "format": {}}
+        )
         self.assertEqual(ASM.parse_probe_payload(payload).duration, 4.5)
 
     def test_parse_probe_payload_rejects_a_missing_duration(self):
@@ -814,6 +875,18 @@ class ProbeAndPlanTests(ClipFixture):
             ASM.parse_probe_payload(json.dumps({"streams": [], "format": {}}))
         with self.assertRaises(ASM.RenderError):
             ASM.parse_probe_payload("not json")
+
+    def test_parse_probe_payload_rejects_audio_only_and_zero_dimensions(self):
+        audio_only = json.dumps({"streams": [{"codec_type": "audio"}], "format": {"duration": "4"}})
+        with self.assertRaises(ASM.RenderError) as ctx:
+            ASM.parse_probe_payload(audio_only)
+        self.assertIn("no video stream", str(ctx.exception))
+        flat = json.dumps(
+            {"streams": [{"codec_type": "video", "width": 0, "height": 0}], "format": {"duration": "4"}}
+        )
+        with self.assertRaises(ASM.RenderError) as ctx:
+            ASM.parse_probe_payload(flat)
+        self.assertIn("no video dimensions", str(ctx.exception))
 
     def test_probe_clip_reports_ffprobe_failures(self):
         runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="bad\nworse")  # noqa: E731
@@ -1201,7 +1274,8 @@ class ScoreAndCheckTests(unittest.TestCase):
                 "lint": {"findings": [{"severity": "warning", "code": "x", "message": "y"}]},
             }
         )
-        errors, warnings, messages = ASM.summarize_check(payload)
+        errors, warnings, messages, parsed = ASM.summarize_check(payload)
+        self.assertTrue(parsed)
         self.assertEqual((errors, warnings), (1, 1))
         self.assertEqual(messages, ["error: content_overlap Two text blocks overlap", "warning: x y"])
 
@@ -1209,10 +1283,10 @@ class ScoreAndCheckTests(unittest.TestCase):
         payload = json.dumps(
             {"lint": {"findings": [{"severity": "warning", "code": "nested_structure_needs_subcomposition", "message": "m"}]}}
         )
-        self.assertEqual(ASM.summarize_check(payload), (0, 0, []))
+        self.assertEqual(ASM.summarize_check(payload), (0, 0, [], True))
 
     def test_summarize_check_tolerates_garbage(self):
-        self.assertEqual(ASM.summarize_check("nope"), (0, 0, []))
+        self.assertEqual(ASM.summarize_check("nope"), (0, 0, [], False))
 
     def test_measure_integrated_reads_the_ebur128_summary(self):
         stderr = (

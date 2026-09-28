@@ -107,3 +107,28 @@ test('renderScore rejects a non-positive length', async () => {
   assert.throws(() => renderScore({ ...cues(), total: 0 }), /positive/);
   assert.throws(() => renderScore({ ...cues(), total: -3 }), /positive/);
 });
+
+test('renderScore rejects an unknown theme or hit kind', async () => {
+  const { renderScore } = await import(SYNTH);
+  assert.throws(
+    () => renderScore({ ...cues(), theme: 'neon' }, { sampleRate: SR }),
+    /unknown theme/
+  );
+  assert.throws(
+    () => renderScore({ ...cues(), hits: [{ t: 1, kind: 'boom' }] }, { sampleRate: SR }),
+    /unknown hit kind/
+  );
+});
+
+test('encodeWav rejects mismatched channel lengths', async () => {
+  const { encodeWav } = await import(SYNTH);
+  assert.throws(
+    () =>
+      encodeWav({
+        left: new Float32Array(4),
+        right: new Float32Array(2),
+        sampleRate: 48000,
+      }),
+    /channels differ/
+  );
+});

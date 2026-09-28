@@ -178,7 +178,8 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
   const total = Number(cues.total);
   if (!(total > 0)) throw new Error('synth: cues.total must be a positive number of seconds');
   const segments = cues.segments || [];
-  const mood = MOODS[cues.theme] || MOODS.light;
+  const mood = MOODS[cues.theme];
+  if (!mood) throw new Error(`synth: unknown theme ${cues.theme}`);
   const beat = 60 / (cues.bpm || 120);
   const bar = beat * 4;
   const rnd = mulberry32(seed);
@@ -321,7 +322,7 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
       let bp = 0;
       let lpState = 0;
       mix.voice(
-        t - 0.1,
+        t,
         0.55,
         (x) => {
           const n = rnd() * 2 - 1;
@@ -355,6 +356,8 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
         (x) => 0.5 * Math.sin(TAU * (40 + 60 * Math.exp(-x / 0.05)) * x) * adEnv(x, 0.002, 0.25),
         { send: 0.2 }
       );
+    } else {
+      throw new Error(`synth: unknown hit kind ${hit.kind}`);
     }
   }
 
@@ -390,6 +393,9 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
 
 /** 16-bit PCM stereo WAV bytes. */
 export function encodeWav({ left, right, sampleRate }) {
+  if (left.length !== right.length) {
+    throw new Error(`synth: stereo channels differ (${left.length} vs ${right.length})`);
+  }
   const n = left.length;
   const buf = Buffer.alloc(44 + n * 4);
   buf.write('RIFF', 0);

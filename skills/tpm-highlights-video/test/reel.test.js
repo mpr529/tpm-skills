@@ -114,6 +114,25 @@ test('build returns one paused timeline', () => {
   assert.deepEqual(tl.opts, { paused: true });
 });
 
+test('a clip frame is hidden outside its own window', () => {
+  const plan = samplePlan();
+  const clip = plan.segments.find((s) => s.kind === 'clip');
+  const tl = reel.build(fakeDoc(), fakeGsap(), plan);
+  const shown = tl.calls.find(
+    (c) =>
+      c.op === 'set' && c.target.id === clip.wrap && c.vars.autoAlpha === 1 && c.at === clip.start
+  );
+  const hidden = tl.calls.find(
+    (c) =>
+      c.op === 'set' &&
+      c.target.id === clip.wrap &&
+      c.vars.autoAlpha === 0 &&
+      c.at === clip.start + clip.dur
+  );
+  assert.ok(shown, 'clip frame appears at the clip start');
+  assert.ok(hidden, 'clip frame hides when the clip ends');
+});
+
 test('build places both wipe panels across every cut', () => {
   const plan = samplePlan();
   const tl = reel.build(fakeDoc(), fakeGsap(), plan);
@@ -156,7 +175,9 @@ test('build never schedules a tween past the end of the reel', () => {
 
 test('build animates the clip wrapper, not the timed video', () => {
   const tl = reel.build(fakeDoc(), fakeGsap(), samplePlan());
-  const wrap = tl.calls.find((c) => c.target && c.target.id === 'vw-01');
+  const wrap = tl.calls.find(
+    (c) => c.op === 'fromTo' && c.target && c.target.id === 'vw-01' && c.vars.scale === 1
+  );
   assert.ok(wrap);
   assert.equal(wrap.at, 7.5);
   assert.equal(

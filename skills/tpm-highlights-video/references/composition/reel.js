@@ -161,6 +161,12 @@
   function buildClip(tl, doc, seg, plan) {
     const t0 = seg.start;
     const wrap = doc.getElementById(seg.wrap);
+    if (!wrap) return;
+    // The wrapper is untimed (HyperFrames forbids a timed parent on <video>),
+    // so hide it outside this clip or the last frame sits over the next card.
+    tl.set(wrap, { autoAlpha: 0 }, 0);
+    tl.set(wrap, { autoAlpha: 1 }, t0);
+    tl.set(wrap, { autoAlpha: 0 }, t0 + seg.dur);
     tl.fromTo(
       wrap,
       { scale: 0.86, y: 30 },

@@ -249,6 +249,8 @@ body {
   width: 1728px;
   height: 972px;
   z-index: 2;
+  opacity: 0;
+  visibility: hidden;
 }
 
 .vwrap video {

@@ -36,9 +36,19 @@
     </script>
     <script src="assets/reel.js"></script>
     <script>
-      document.fonts.ready.then(function () {
-        window.__timelines["reel"] = window.Reel.build(document, window.gsap, window.REEL);
-      });
+      (function () {
+        var registered = false;
+        function register() {
+          if (registered || !window.Reel || !window.gsap) return;
+          registered = true;
+          window.__timelines = window.__timelines || {};
+          window.__timelines.reel = window.Reel.build(document, window.gsap, window.REEL);
+        }
+        var fonts = document.fonts && document.fonts.ready;
+        if (fonts && typeof fonts.then === "function") fonts.then(register, register);
+        else register();
+        setTimeout(register, 3000);
+      })();
     </script>
   </body>
 </html>

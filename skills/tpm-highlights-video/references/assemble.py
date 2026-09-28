@@ -410,6 +410,26 @@ class Timing:
         }
 
 
+def _copy_timing(source: Timing) -> Timing:
+    timing = Timing()
+    for key, value in source.to_dict().items():
+        setattr(timing, key, value)
+    return timing
+
+
+# Schema 1 (the FFmpeg reel) used these defaults. A v1 manifest with no `timing`
+# block must keep them, or an old reel rebuilds longer than it used to.
+V1_TIMING = Timing(
+    title_seconds=4.0,
+    section_seconds=2.2,
+    lower_third_in=0.3,
+    lower_third_out=3.5,
+    lower_third_fade=0.25,
+    transition_seconds=0.4,
+    end_slate_seconds=2.0,
+)
+
+
 @dataclass
 class AudioSettings:
     target_i: float = -16.0
@@ -494,7 +514,43 @@ def clip_span(clip: Clip, info: ClipInfo) -> tuple[float, float]:
     return start, max(0.0, min(end, info.duration) - start)
 
 
+def lower_third_window(playing: float, timing: Timing) -> tuple[float, float] | None:
+    """On-screen window for a lower third, matching `lowerThirdWindow` in reel.js.
+
+    Returns None when the clip is too short for a readable callout.
+    """
+    start = max(timing.lower_third_in, timing.transition_seconds / 2 + 0.1)
+    latest = playing - timing.transition_seconds / 2 - 0.35
+    end = min(timing.lower_third_out, latest)
+    if end - start < 0.8:
+        return None
+    return start, end
+
+
+def _schema_version(raw: dict, errors: list[str]) -> int:
+    schema_version = raw.get("schema_version", SCHEMA_VERSION)
+    if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version < 1:
+        errors.append("schema_version must be a positive integer")
+        return SCHEMA_VERSION
+    if schema_version > SCHEMA_VERSION:
+        errors.append(
+            f"schema_version {schema_version} is newer than this assembler "
+            f"({SCHEMA_VERSION}) — upgrade tpm-highlights-video"
+        )
+    return schema_version
+
+
 SLUG_STRIP_RE = re.compile(r"[^a-z0-9]+")
+
+
+def _script_json(value) -> str:
+    """JSON safe to drop into an inline <script>."""
+    return (
+        json.dumps(value)
+        .replace("</", "<\\/")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 def slugify(text: str) -> str:
@@ -545,8 +601,8 @@ def _as_bool(value, *, default: bool, field: str, errors: list[str]) -> bool:
     return default
 
 
-def _parse_timing(raw, errors: list[str]) -> Timing:
-    timing = Timing()
+def _parse_timing(raw, errors: list[str], *, base: Timing | None = None) -> Timing:
+    timing = _copy_timing(base) if base is not None else Timing()
     if raw is None:
         return timing
     if not isinstance(raw, dict):
@@ -643,8 +699,17 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
             continue
 
         path = Path(raw_file).expanduser()
-        if not path.is_absolute() and base_dir is not None:
-            path = (base_dir / path).resolve()
+        if base_dir is not None:
+            root = base_dir.resolve()
+            candidate = path if path.is_absolute() else root / path
+            try:
+                path = candidate.resolve()
+                path.relative_to(root)
+            except ValueError:
+                errors.append(f"{label}: file must stay inside the manifest directory ({path})")
+                continue
+        elif not path.is_absolute():
+            path = path.resolve()
         if not path.exists():
             errors.append(f"{label}: file not found: {path}")
             continue
@@ -680,6 +745,10 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
             infos.append(info)
 
         clips.append(clip)
+    if len(clips) > MAX_WALL_CARDS:
+        errors.append(
+            f"at most {MAX_WALL_CARDS} clips — the title pills and the end slate show each one"
+        )
     return clips, infos
 
 
@@ -687,9 +756,11 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
     """Return `(Manifest, errors)`, accumulating every problem in a single pass.
 
     Accepts schema 1 (the FFmpeg-era reel) and upgrades it in memory: theme
-    defaults to light and music to off, so an old manifest rebuilds unchanged.
+    defaults to light, music to off, and omitted timing keeps the v1 card lengths.
     """
     errors: list[str] = []
+
+    schema_version = _schema_version(raw, errors)
 
     title = _clean(raw.get("title"))
     if not title:
@@ -706,7 +777,7 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
         except ValueError:
             errors.append("date must be YYYY-MM-DD")
 
-    timing = _parse_timing(raw.get("timing"), errors)
+    timing = _parse_timing(raw.get("timing"), errors, base=V1_TIMING if schema_version == 1 else None)
     audio = _parse_audio(raw.get("audio"), errors)
     # title_card is always True — the field is accepted for backward compat
     # but the value is ignored.
@@ -729,23 +800,22 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
     if section_cards:
         segment_seconds.append(timing.section_seconds)
     segment_seconds += [clip_span(c, i)[1] for c, i in zip(clips, infos)]
-    shortest = min(segment_seconds)
-    if timing.transition_seconds >= shortest:
+    shortest = min(segment_seconds) if segment_seconds else 0.0
+    if segment_seconds and timing.transition_seconds >= shortest:
         errors.append(
             f"timing.transition_seconds must be < {shortest:.1f} "
             "(the shortest segment it has to wipe across)"
         )
+    if lower_thirds and infos:
+        for index, (clip, info) in enumerate(zip(clips, infos), start=1):
+            playing = clip_span(clip, info)[1]
+            if lower_third_window(playing, timing) is None:
+                errors.append(
+                    f"clip {index}: {playing:g}s is too short for the lower third "
+                    "(lengthen the clip or turn lower_thirds off)"
+                )
 
     slug = slugify(_clean(raw.get("slug")) or title)
-    schema_version = raw.get("schema_version", SCHEMA_VERSION)
-    if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version < 1:
-        errors.append("schema_version must be a positive integer")
-        schema_version = SCHEMA_VERSION
-    elif schema_version > SCHEMA_VERSION:
-        errors.append(
-            f"schema_version {schema_version} is newer than this assembler "
-            f"({SCHEMA_VERSION}) — upgrade tpm-highlights-video"
-        )
 
     manifest = Manifest(
         title=title,
@@ -805,8 +875,10 @@ def parse_probe_payload(payload: str) -> ClipInfo:
         raise RenderError(f"ffprobe returned unreadable JSON: {exc}") from exc
 
     streams = data.get("streams") or []
-    video = next((s for s in streams if s.get("codec_type") == "video"), {})
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
     has_audio = any(s.get("codec_type") == "audio" for s in streams)
+    if video is None:
+        raise RenderError("ffprobe found no video stream")
 
     duration = _as_float((data.get("format") or {}).get("duration"), 0.0)
     if duration <= 0:
@@ -820,11 +892,16 @@ def parse_probe_payload(payload: str) -> ClipInfo:
     if duration <= 0:
         raise RenderError("ffprobe reported no duration")
 
+    width = int(_as_float(video.get("width"), 0.0))
+    height = int(_as_float(video.get("height"), 0.0))
+    if width <= 0 or height <= 0:
+        raise RenderError("ffprobe reported no video dimensions")
+
     return ClipInfo(
         duration=duration,
         has_audio=has_audio,
-        width=int(_as_float(video.get("width"), 0.0)),
-        height=int(_as_float(video.get("height"), 0.0)),
+        width=width,
+        height=height,
     )
 
 
@@ -1270,7 +1347,7 @@ def composition_html(
         )
     scenes.append('\n      <div class="fade" id="fade" data-layout-ignore></div>')
     # Keep "</" out of the inline script, whatever the title says.
-    reel_json = json.dumps(reel_plan(manifest, plan, tokens)).replace("</", "<\\/")
+    reel_json = _script_json(reel_plan(manifest, plan, tokens))
     replacements = {
         "@@TITLE@@": _e(manifest.title),
         "@@FONT_FACES@@": font_face_css(faces),
@@ -1641,7 +1718,12 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
                 install_help("Node.js is missing.", found="no node", needed=f"Node.js {NODE_MIN_MAJOR}+ (try nvm)")
             )
         steps.append(package("Node.js", "node", "nodejs", "OpenJS.NodeJS.LTS"))
-        return steps + [InstallStep("HyperFrames", ["npx", "-y", f"hyperframes@{HYPERFRAMES_VERSION}", "browser", "ensure"])]
+        registry = npm_registry(args, env)
+        hyperframes = ["npx", "-y"]
+        if registry:
+            hyperframes += ["--registry", registry]
+        hyperframes += [f"hyperframes@{HYPERFRAMES_VERSION}", "browser", "ensure"]
+        return steps + [InstallStep("HyperFrames", hyperframes)]
 
     doctor = _run_quiet(runner, hyperframes_argv(render, "doctor", "--json"), cwd=neutral_cwd())
     rows = parse_doctor(doctor.stdout if doctor else "")
@@ -1744,7 +1826,11 @@ def run(args, *, env, emit) -> int:
         )
         if errors:
             raise ManifestError(format_manifest_errors(errors))
-        emit("manifest OK" if media else "manifest OK (clip durations not checked — no FFmpeg found)")
+        emit(
+            "manifest OK"
+            if media
+            else "manifest OK (clip durations not checked — no FFmpeg found; wipe-vs-clip rules were skipped)"
+        )
         return EXIT_OK
 
     media = resolve_media_tools(args, env=env)
@@ -1877,12 +1963,12 @@ def _execute(command: Command, log: BuildLog, *, verbose: bool, what: str = "FFm
 IGNORED_CHECK_CODES = frozenset({"nested_structure_needs_subcomposition"})
 
 
-def summarize_check(stdout: str) -> tuple[int, int, list[str]]:
-    """`(errors, warnings, messages)` from `hyperframes check --json`."""
+def summarize_check(stdout: str) -> tuple[int, int, list[str], bool]:
+    """`(errors, warnings, messages, parsed)` from `hyperframes check --json`."""
     try:
         data = json.loads(stdout)
     except ValueError:
-        return 0, 0, []
+        return 0, 0, [], False
     issues = []
 
     def walk(node):
@@ -1900,7 +1986,7 @@ def summarize_check(stdout: str) -> tuple[int, int, list[str]]:
     errors = [i for i in issues if str(i.get("severity")).lower() == "error"]
     warnings = [i for i in issues if str(i.get("severity")).lower() == "warning"]
     messages = [f"{i.get('severity')}: {i.get('code', '')} {i.get('message', '')}".strip() for i in errors + warnings]
-    return len(errors), len(warnings), messages
+    return len(errors), len(warnings), messages, True
 
 
 def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], comp: Path, log: BuildLog, *, verbose: bool) -> None:
@@ -1989,19 +2075,12 @@ def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: P
     build_dir = output_dir / "build"
     created = not build_dir.exists()
     build_dir.mkdir(parents=True, exist_ok=True)
-    log_path = output_dir / "build-log.txt"
-    log = BuildLog(log_path)
-    keep = bool(getattr(args, "keep_intermediates", False))
-    succeeded = False
+    log = BuildLog(output_dir / "build-log.txt")
     try:
-        result = _render_body(tc, manifest, plan, output_dir, output, build_dir, created, log, args=args, emit=emit)
-        succeeded = result == EXIT_OK
-        return result
+        return _render_body(tc, manifest, plan, output_dir, output, build_dir, created, log, args=args, emit=emit)
     finally:
-        if succeeded and not keep:
-            log_path.unlink(missing_ok=True)
-        else:
-            log.save()
+        # Keep the log on success too, so a loud or odd render can be traced.
+        log.save()
 
 
 def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: Path, output: Path, build_dir: Path, created: bool, log: BuildLog, *, args, emit) -> int:
@@ -2020,10 +2099,10 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
     started = datetime.now()
     proc = subprocess.run(check.argv, cwd=str(comp), capture_output=True, text=True, check=False)
     log.command(check, comp, (datetime.now() - started).total_seconds())
-    n_errors, n_warnings, messages = summarize_check(proc.stdout or "")
+    n_errors, n_warnings, messages, parsed = summarize_check(proc.stdout or "")
     for message in messages[:20]:
         log.record(f"  {message}")
-    if n_errors or (proc.returncode != 0 and not n_warnings):
+    if n_errors or proc.returncode != 0 or not parsed:
         detail = "\n".join(f"  {m}" for m in messages[:20]) or (proc.stderr or proc.stdout or "").strip()[-2000:]
         log.save()
         raise RenderError(
