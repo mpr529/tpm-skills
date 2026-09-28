@@ -1,0 +1,483 @@
+/*
+ * tpm-highlights-video composition styles.
+ * Colours arrive as custom properties written by assemble.py from brand/tokens.json,
+ * so this file never hard-codes a theme. Fonts are declared in index.html.
+ * GSAP owns every transform: nothing below sets `transform` on an animated node.
+ */
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Brand Sans', sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+
+.display {
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  margin: 0;
+  padding: 0.06em 0;
+}
+
+.word {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* ---------- title ---------- */
+
+.title-copy {
+  position: absolute;
+  left: 150px;
+  top: 150px;
+  width: 1080px;
+  height: 780px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+}
+
+.wordmark {
+  display: block;
+  width: 210px;
+  height: 52px;
+  color: var(--text);
+  margin-bottom: 18px;
+}
+
+.wordmark path {
+  fill: currentColor;
+  stroke: var(--accent);
+  stroke-width: 0.35;
+}
+
+.title-rule {
+  display: block;
+  width: 180px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+
+.title-text {
+  font-size: 104px;
+  max-height: 360px;
+  overflow: hidden;
+  color: var(--text);
+}
+
+.title-date {
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 0;
+}
+
+.shapes {
+  position: absolute;
+  right: -40px;
+  top: 190px;
+  width: 640px;
+  height: 640px;
+}
+
+.shape {
+  position: absolute;
+  right: 0;
+  height: 128px;
+  border-radius: 64px;
+  display: block;
+}
+
+.pills {
+  position: absolute;
+  left: 150px;
+  right: 150px;
+  bottom: 88px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 22px 0 10px;
+  border-radius: 27px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 19px;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+/* ---------- section card ---------- */
+
+.section-block {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.section-copy {
+  position: absolute;
+  left: 150px;
+  right: 150px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+}
+
+.section-counter {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  height: 200px;
+  font-weight: 900;
+  /* The glyph box of a 200 px numeral is taller than its line box; keep it clear of the about line. */
+  margin: 0 0 56px;
+}
+
+.section-num {
+  display: block;
+  height: 200px;
+  font-size: 200px;
+  line-height: 200px;
+  letter-spacing: -0.04em;
+}
+
+.section-of {
+  display: block;
+  height: 64px;
+  font-size: 56px;
+  line-height: 64px;
+  padding-bottom: 18px;
+  opacity: 0.75;
+}
+
+.section-about {
+  font-size: 76px;
+  max-width: 1500px;
+  max-height: 260px;
+  overflow: hidden;
+}
+
+.section-by {
+  font-size: 38px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.dots {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.dot {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.dot.is-current {
+  width: 48px;
+  opacity: 1;
+}
+
+/* ---------- clip ---------- */
+
+.clip-bg {
+  z-index: 1;
+}
+
+.vwrap {
+  position: absolute;
+  left: 96px;
+  top: 54px;
+  width: 1728px;
+  height: 972px;
+  z-index: 2;
+}
+
+.vwrap video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--frame-bg);
+  border-radius: 18px;
+}
+
+.overlay {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.lt {
+  position: absolute;
+  left: 140px;
+  bottom: 96px;
+  width: 1180px;
+  display: flex;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.28);
+}
+
+.lt-bar {
+  display: block;
+  width: 12px;
+  flex: none;
+}
+
+.lt-body {
+  flex: 1;
+  padding: 26px 34px 26px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lt-about {
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1.12;
+  margin: 0;
+  max-height: 96px;
+  overflow: hidden;
+}
+
+.lt-counter {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--accent-text);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.lt-by {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 0;
+}
+
+.progress {
+  position: absolute;
+  left: 96px;
+  right: 96px;
+  bottom: 22px;
+  height: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.progress-seg {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+/* ---------- end slate ---------- */
+
+figure,
+figcaption {
+  margin: 0;
+}
+
+.end-wall {
+  position: absolute;
+  left: 110px;
+  right: 110px;
+  top: 90px;
+  height: 560px;
+  display: grid;
+  gap: 22px;
+  align-content: center;
+}
+
+.end-card {
+  position: relative;
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.end-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--frame-bg);
+}
+
+.end-card-copy {
+  padding: 12px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.end-card-about {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.end-card-by {
+  font-size: 18px;
+  color: var(--accent-text);
+  font-weight: 600;
+  margin: 0;
+}
+
+.end-lockup {
+  position: absolute;
+  left: 110px;
+  right: 110px;
+  bottom: 90px;
+  height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.end-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.end-title {
+  font-size: 72px;
+  max-height: 170px;
+  overflow: hidden;
+}
+
+.end-date {
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 0;
+}
+
+.end-mark {
+  display: block;
+  width: 300px;
+  height: 74px;
+  flex: none;
+  color: var(--text);
+}
+
+.end-mark path {
+  fill: currentColor;
+  stroke: var(--accent);
+  stroke-width: 0.35;
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- transition wipe ---------- */
+
+.wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.wipe-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: block;
+}
