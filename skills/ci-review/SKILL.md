@@ -19,6 +19,17 @@ Keep findings short. Prefer “new `skills/foo/scripts/bar.js` with no `skills/f
 
 Apply `CONTRIBUTING.md` and `AGENTS.md` as the layout baseline. Point at the live AGENTS.md change map for where a change belongs; do not paste it.
 
+## Comment tone
+
+Authors are TPMs maintaining agent skills, not production-service engineers. Match the `style-prompt` in [`.github/workflows/ai-review.yml`](../../.github/workflows/ai-review.yml) — keep both in sync when tone changes.
+
+- Coach like a TPM peer: concrete on skill quality, not gatekeeper-y on code style.
+- One or two sentences by default; longer only for agent-execution risk (vague triggers, broken links, secrets, missing script tests).
+- For skill markdown, suggest rewrites or say whether content belongs in `SKILL.md` vs `references/`.
+- For scripts, minimal fix snippets when helpful; no scope-creep refactors.
+- Prefix optional polish with `nit:`; return no findings when nothing actionable.
+- State secrets/security directly; do not hedge.
+
 ## Do not flag
 
 | Pattern                                                                      | Why                                             |
@@ -77,7 +88,7 @@ The blocking gate (`checks`, `validate`, `package`, `github-python-tests`, `ci-e
 - When touching workflows that call `Workiva/gha-ai-code-review`, pin to a **semver tag without a `v` prefix** (for example `@0.1.69`, not `@v0.1.69`). **This no-v-prefix rule applies only to `gha-ai-code-review`.** Other Workiva actions (e.g. `gha-renovate`, `gha-setup-credentials`) publish v-prefixed tags and must stay `@v…`.
 - Pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`); see `.github/workflows/ai-review.yml`.
 - Use **recursive** `file-patterns` (for example `**/*.md`, `**/*.mjs`) — bare `*.md` only matches the repository root.
-- Keep `skill-path` aligned with this file (`skills/ci-review/SKILL.md`). This repo’s review workflows set `claude-md-path` to `AGENTS.md`. Other repositories may point that input at `AGENTS.md`, `CLAUDE.md`, or `''` when they intentionally have none (see `gha-ai-code-review` README).
+- Keep `skill-path` aligned with this file (`skills/ci-review/SKILL.md`). This repo’s review workflows set `claude-md-path` to `AGENTS.md`. Set `style-prompt` in `ai-review.yml` to match the Comment tone section above; `ai-review-scheduled.yml` cannot pass it until `gha-ai-code-review` exposes the input on the scheduled reusable workflow.
 
 ## PR quality
 
