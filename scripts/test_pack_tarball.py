@@ -42,6 +42,7 @@ class PackTarballTests(unittest.TestCase):
             members = set(listing.stdout.splitlines())
 
             self.assertIn("package/marketplace.yaml", members)
+            self.assertIn("package/assets/logo.png", members)
             self.assertIn("package/skills/tpm-status-report/SKILL.md", members)
             self.assertFalse(
                 any(member.startswith("package/skills/ci-review/") for member in members),

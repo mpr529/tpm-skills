@@ -5,6 +5,7 @@ Validate `marketplace.yaml`, the manifest the Workiva AI Marketplace installs fr
 Checks:
 - `version: 1` is declared.
 - Every plugin declares a non-empty `name`, `description`, and at least one skill.
+- An optional `logo` path, when present, must be a relative file under the repo root.
 - Every listed skill path is a real `skills/<name>/` package (contains SKILL.md).
 - Every installable skill is listed exactly once. CI-only skills (marked with
   `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
@@ -32,7 +33,7 @@ SUPPORTED_VERSION = 1
 
 VERSION_RE = re.compile(r"^version:\s*(\d+)$")
 PLUGIN_ID_RE = re.compile(r"^ {2}([a-z0-9][a-z0-9-]*):$")
-PLUGIN_FIELD_RE = re.compile(r"^ {4}(name|description|skills):(.*)$")
+PLUGIN_FIELD_RE = re.compile(r"^ {4}(name|description|logo|skills):(.*)$")
 SKILL_ITEM_RE = re.compile(r"^ {6}- (\S+)$")
 
 
@@ -68,7 +69,7 @@ def parse_manifest(text: str) -> tuple[dict, list[str]]:
                 plugin_id = plugin_match.group(1)
                 if plugin_id in plugins:
                     errors.append(f"line {lineno}: duplicate plugin id {plugin_id!r}")
-                current = {"name": "", "description": "", "skills": []}
+                current = {"name": "", "description": "", "logo": "", "skills": []}
                 plugins[plugin_id] = current
                 in_skills = False
                 continue
@@ -141,6 +142,20 @@ def collect_errors(
             errors.append(f"{prefix} Plugin must declare a non-empty name")
         if not plugin["description"]:
             errors.append(f"{prefix} Plugin must declare a non-empty description")
+        logo = plugin.get("logo", "")
+        if logo:
+            try:
+                resolved = (root / logo).resolve()
+                if not resolved.is_relative_to(root.resolve()):
+                    errors.append(
+                        f"{prefix} logo must be a relative path under the repo root"
+                    )
+                elif not resolved.is_file():
+                    errors.append(f"{prefix} logo file not found: {logo}")
+            except (OSError, RuntimeError, ValueError):
+                errors.append(
+                    f"{prefix} logo must be a relative path under the repo root"
+                )
         if not plugin["skills"]:
             errors.append(f"{prefix} Plugin must list at least one skill")
 
