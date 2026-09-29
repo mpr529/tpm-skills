@@ -28,6 +28,14 @@
       "matchStrings": [
         "engines.node ? [{ \"depName\": \"node\", \"currentValue\": engines.node, \"datasource\": \"node-version\", \"versioning\": \"node\" }] : []"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
+      "managerFilePatterns": ["/^skills/tpm-highlights-video/references/assemble\\.py$/"],
+      "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "hyperframes",
+      "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [

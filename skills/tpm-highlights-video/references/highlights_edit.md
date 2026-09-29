@@ -13,255 +13,251 @@ Every reel is the same shape:
 title card → (section card? → clip) × n → end slate
 ```
 
-The title card always renders. `section_cards: false` drops the interstitial cards
-between clips. `lower_thirds: false` leaves each clip without a burned-in callout.
-The end slate always renders. Adjacent segments still dip to black. There are no
-wipes, no kinetic type, no emoji, and no music bed. The grammar is deliberately
+The title card and end slate always render. `section_cards: false` drops the colour
+cards between clips. `lower_thirds: false` leaves each clip without its sliding
+callout. Every cut sits under a two-colour brand wipe. The grammar is deliberately
 small so that twelve reels made by nine people look like one series.
+
+Segments play back to back. The wipe covers the last half of the outgoing segment's
+`transition_seconds` and the first half of the incoming one, so nothing overlaps
+and the reel is exactly as long as its segments added together.
 
 ### Timing
 
-| Segment      | Duration | Content                                                            |
-| ------------ | -------- | ------------------------------------------------------------------ |
-| Title card   | 4.0 s    | reel title (≤ 3 wrapped lines) + date + section pills              |
-| Section card | 2.2 s    | X / Y counter + clip `about` (≤ 3 lines) + `Created by <name>`     |
-| Clip         | native   | the whole clip; callout visible 0.3 s → 3.5 s (with X / Y counter) |
-| End slate    | 2.0 s    | reel title + date                                                  |
-| Transition   | 0.4 s    | `xfade=transition=fadeblack` + `acrossfade`                        |
+| Segment      | Default | Content                                                                                                  |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| Title card   | 5.0 s   | wordmark draw-on, title (word-by-word rise), date, numbered section pills, brand shapes                  |
+| Section card | 2.5 s   | full-bleed section colour, `01 / 05` counter, `about` line, `Created by <name>`, progress dots           |
+| Clip         | native  | the clip (or its `in`–`out` span) pushed into a rounded frame; lower-third 0.6 s → 5.0 s; progress strip |
+| End slate    | 5.0 s   | recap wall of real frames from each clip with creator names, then title, date, and wordmark lockup       |
+| Wipe         | 0.6 s   | centred on each cut: the outgoing colour leads in, the incoming colour trails out                        |
 
-Total duration = `sum(segment durations) − 0.4 × (segment count − 1)`.
+When `music` is on, the title, section, and end card lengths round **up** to whole
+beats at 120 BPM (0.5 s), so each card's groove starts on its first frame. Clip
+lengths never change.
 
-The k-th transition sits at `sum(d[0..k-1]) − k × 0.4`. For segments of 4.0 / 2.2 /
-6.0 s that is 3.6 s and 5.4 s, and a total of 11.4 s.
-
-Timing is overridable per project through the `timing` block in `manifest.json`.
-`transition_seconds` must be shorter than the shortest segment it has to fade
-across — the cards _and_ the clips. With the default cards that caps it at the 2.0 s
-end slate, but a 1.2 s clip caps it at 1.2 s. The check runs once the clips have been
-probed, so `--validate-only` reports it whenever FFmpeg is available.
+The lower-third never starts inside the incoming wipe and never outlives its clip.
+On a clip too short to hold it for 0.8 s it is skipped. The helper is
+`lowerThirdWindow` in [`composition/reel.js`](composition/reel.js).
 
 ---
 
-## 2. Brand tokens
+## 2. Themes and brand tokens
 
-Sourced from the Workiva design tokens that `tpm-visualize` uses.
+All colours come from the 2026 Official Workiva Brand Presentation Toolkit and live
+in [`brand/tokens.json`](brand/tokens.json). The assembler writes the chosen theme
+into the composition as CSS custom properties; no colour is hard-coded in the
+template.
 
-| Token      | Hex       | FFmpeg     | Use in the reel                                   |
-| ---------- | --------- | ---------- | ------------------------------------------------- |
-| Steel      | `#333333` | `0x333333` | card backgrounds, pillarbox padding, callout band |
-| Zesty Neue | `#66CC66` | `0x66CC66` | accent rules, attribution text, date subtitle     |
-| Paper      | `#FFFFFF` | `0xFFFFFF` | headline text                                     |
+| Token         | Light (default)       | Dark                  | Use                                   |
+| ------------- | --------------------- | --------------------- | ------------------------------------- |
+| `bg`          | Warm Light `#FCF4E8`  | Dark Matter `#232323` | stage behind cards and clips          |
+| `surface`     | Paper `#FFFFFF`       | Steel `#333333`       | lower-third panel, pills, recap cards |
+| `text`        | Steel `#333333`       | Paper `#FFFFFF`       | headlines and body copy               |
+| `muted`       | Storm Cloud `#666666` | Stainless `#B2B2B2`   | secondary copy                        |
+| `accent`      | Zesty Neue `#66CC66`  | Zesty Neue `#66CC66`  | rules, progress fill, wordmark stroke |
+| `accent_text` | Forest `#104810`      | Zesty Neue `#66CC66`  | date, `Created by`, counters          |
+| `frame_bg`    | Steel `#333333`       | Void `#0E0E0E`        | letterbox inside the clip frame       |
+| `rule`        | Silver Diva `#EBEBEB` | `#3A3A3A`             | unfilled progress segments            |
 
-No other colours, no gradients. A clip that is not 16:9 is pillarboxed or
-letterboxed in Steel rather than cropped or stretched.
+Zesty Neue on Warm Light fails contrast for text, so light-theme accent text uses
+Forest. Zesty stays on shapes and rules.
+
+**Section colours** rotate through the toolkit's primary colours, each with the
+text colour the toolkit pairs with it:
+
+| Section | Fill                          | Text            |
+| ------- | ----------------------------- | --------------- |
+| 1, 5, … | Link Blue `#0074E8`           | Paper `#FFFFFF` |
+| 2, 6, … | Purple Mountain `#8C4CBD`     | Paper `#FFFFFF` |
+| 3, 7, … | Presentation Yellow `#FBAD17` | Steel `#333333` |
+| 4, 8, … | Zesty Neue `#66CC66`          | Steel `#333333` |
+
+The same colour marks that clip's pill on the title card, its lower-third bar, and
+its wipe.
+
+**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is
+licensed and has no free download, so the skill ships **Source Sans 3** (SIL OFL,
+[`brand/fonts/OFL.txt`](brand/fonts/OFL.txt)) at 400, 600, and 900. Put
+`AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in `brand/fonts/` and the
+next render uses them with no code change. Titles are set as typed; the toolkit
+writes titles in sentence case, so suggest that in the interview.
+
+**Logo.** [`brand/workiva-wordmark.svg`](brand/workiva-wordmark.svg) and
+[`brand/workiva-w.svg`](brand/workiva-w.svg) are the same paths the tpm-utility-apps
+dashboard ships. The wordmark is traced with a stroke (`pathLength="1"` plus a dash
+offset), then filled. It is never stretched.
+
+**No hand-drawn elements.** The toolkit says not every slide needs one, and a faked
+hand-drawn mark would be off brand. Motion comes from colour blocks, rules, pills,
+and the logo instead.
 
 ---
 
 ## 3. Layout geometry (1920×1080)
 
-**Title card.** Steel field. An 8 × 320 Zesty rule at `x=160, y=380`. Title in bold
-84 px Paper at `x=210`, vertically centred with `y=(h-text_h)/2-40` and
-`line_spacing=18`. Date in regular 36 px Zesty at `x=210, y=760`.
+**Title card.** Copy column at `x=150`, 1080 px wide, vertically centred in
+`y=150…930`: wordmark (210 px), a 180 × 10 Zesty rule, the title (fit 104 → 56 px,
+≤ 360 px tall), and the date (40 px, 600 weight). Four rounded brand bars bleed off
+the right edge. Pills sit along the bottom (`bottom: 88px`), 54 px tall, number
+badge in the section colour, description ≤ 30 characters cut on a word boundary.
+Twelve pills at most, then `+N more`.
 
-**Title card pills.** Numbered section pills along the bottom of the title card at
-`y=870`, starting at `x=120`. Each pill is 38 px tall with a Steel-lighter
-background (`0x4A4A4A`) and a 1 px border (`0x666666`), rendered as filled
-`drawbox` rectangles. The number is bold 22 px Zesty (e.g. `01`), the description
-is regular 22 px Paper, both at pill-relative `y` centred vertically. Pill width
-is computed from the text: `padding_left(12) + number_width + gap(8) +
-desc_width + padding_right(12)`. Description text is capped at 25 characters
-and truncated with `…` if longer. Pills wrap to a second row if the total width
-exceeds 1680 px. Row gap is 10 px.
+**Section card.** Full-bleed section colour. Copy column at `x=150`: a 200 px
+counter numeral with `/ NN`, the `about` line (fit 76 → 44 px, ≤ 260 px tall),
+`Created by <name>` at 38 px, and progress dots.
 
-**Section card.** Steel field. An 8 × 140 Zesty rule at `x=160, y=470`. The counter
-is bold 28 px Zesty at `x=210, y=370` in `NN / NN` format (e.g. `01 / 05`).
-The `about` text is bold 56 px Paper at `x=210`, `y=(h-text_h)/2-30`,
-`line_spacing=14`. `Created by <name>` in regular 32 px Zesty at `x=210, y=780`.
+**Clip.** The recording plays inside a 1728 × 972 frame at `x=96, y=54` with 18 px
+corners, scaled to fit (`object-fit: contain`) so nothing is cropped. The
+lower-third is a 1180 px panel at `x=140, bottom=96`, with a 12 px section-colour
+bar, the `about` line (fit 42 → 30 px, two lines at most), the `NN / NN` counter,
+and `Created by <name>`. The progress strip runs along the bottom edge, one segment
+per clip.
 
-**Lower-third callout.** A 1300 px wide Steel band at 86% alpha with a 6 px Zesty
-rule down its left edge, composited at `x=110`. The counter is regular 20 px
-Zesty at the top-right of the band (`x=band_width-80, y=LT_PAD_TOP`) in
-`NN / NN` format. The `about` text is bold 48 px Paper at band-relative
-`x=40, y=34` (≤ 2 lines); `Created by <name>` is regular 32 px Zesty below it.
+**End slate.** The recap wall is 1700 × 560 at `y=90`. The assembler picks the
+fewest columns whose rows still fit (`wall_layout`), up to twelve cards. Each card
+is a real frame from 40% into its clip with the `about` line and the creator. The
+lockup below carries the title (fit 72 → 44 px), the date, and the wordmark.
 
-The band is anchored by its **bottom** edge at `y=950` and grows upward with the
-line count, so a two-line callout can never push the attribution out of the box:
-
-| About lines | Band height | Overlay `y` | Byline `y` |
-| ----------- | ----------- | ----------- | ---------- |
-| 1           | 160         | 790         | 100        |
-| 2           | 224         | 726         | 164        |
-
-One line reproduces the approved 160 px band at `y=790` exactly.
-
-The band fades in over 0.25 s starting at 0.3 s and out over 0.25 s starting at
-3.25 s. A `trim` / `atrim` pair after the overlay clamps the segment to the clip's
-own duration, so the 3.5 s band cannot extend a 2 s clip.
-
-**End slate.** Steel field, title in bold 56 px Paper and date in regular 32 px
-Zesty, both horizontally centred, separated by a centred 300 × 8 Zesty rule.
+**Text fitting.** Browsers wrap text, so there is no character-count guess. Every
+element marked `data-fit` is shrunk from its maximum size in 2 px steps until it
+fits its box (`pickSize` in `reel.js`). `hyperframes check` then audits overflow,
+overlap, and WCAG contrast before anything renders.
 
 ---
 
-## 4. Text wrapping
+## 4. Motion
 
-`drawtext` does not wrap. Wrapping happens in Python against an average-advance
-model of `0.52 × font_size` pixels per character, which is deliberately generous
-for a proportional sans so the estimate cannot overflow the canvas. Text longer
-than the line budget is truncated with a trailing `…`.
+One paused GSAP timeline, registered at `window.__timelines["reel"]` once fonts have
+loaded. Every tween sits at an absolute plan time, so any frame renders from its
+timestamp alone.
 
-| Where        | Font size | Width budget | Max lines |
-| ------------ | --------- | ------------ | --------- |
-| Title card   | 84 px     | 1480 px      | 3         |
-| Section card | 56 px     | 1480 px      | 3         |
-| Lower-third  | 48 px     | 1180 px      | 2         |
-| End slate    | 56 px     | 1480 px      | 2         |
+| Moment       | Motion                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Title        | bars slide in (expo), wordmark traced then filled, rule grows, words rise with a 70 ms stagger, date, pills pop in (back ease), bars drift |
+| Section card | numeral rises, `/ NN` slides, `about` words rise, byline, current dot grows                                                                |
+| Clip         | frame pushes in from 86% scale; lower-third slides in and out; strip fills linearly across the clip                                        |
+| End slate    | recap cards rise with a stagger, title words rise, wordmark traced, final fade to the stage colour                                         |
+| Every cut    | two panels sweep left to right: outgoing colour, then incoming colour                                                                      |
 
-Vertical centring is delegated to `drawtext`'s own `text_h` expression, so the
-estimate only ever affects where lines break, never where the block sits.
+The rules HyperFrames enforces are built into the template: reveals are
+`fromTo` with opacity in the destination, no CSS transform sits on a tweened node,
+videos are never inside a timed wrapper, nothing uses `Math.random`, `Date`, or
+`repeat: -1`, and GSAP and fonts load from local files only.
 
 ---
 
 ## 5. Audio
 
-Two-pass EBU R128 `loudnorm` targeting `I=-16`, `TP=-1.5`, `LRA=11`.
+**Speech.** Each clip's audio (or its trimmed span) gets a two-pass EBU R128
+`loudnorm` to `I=-16`, `TP=-1.5`, `LRA=11`, a 200 ms fade in and out, and is
+written as a 48 kHz stereo WAV next to the composition. A clip with no audio stream
+plays silent with a `warning:` line. A pass 1 that fails degrades to single-pass
+dynamic `loudnorm` with a warning.
 
-Pass 1 runs `loudnorm=…:print_format=json -f null -` and the measurements are
-parsed out of the stderr tail. Pass 2 folds them back in with `linear=true`,
-followed by `aresample=48000` — required, because `loudnorm` emits 192 kHz
-internally — then `aformat=channel_layouts=stereo` to upmix mono, and a 200 ms
-`afade` in and out.
+**Music (optional, off by default).** [`synth.mjs`](synth.mjs) synthesizes the bed
+from scratch in Node — no samples, no dependencies — from `cues.json`, which the
+assembler writes from the same plan the picture uses.
 
-A clip with no audio stream gets `anullsrc` silence and skips loudness entirely.
-A pass 1 that fails or returns unparseable JSON degrades to a single dynamic
-`loudnorm` pass with a warning in the build log.
+| Theme | Key     | Sound                                                                 |
+| ----- | ------- | --------------------------------------------------------------------- |
+| light | F major | round kick, clap, hats, bouncy bass, marimba pluck, soft triangle pad |
+| dark  | A minor | 808 kick, clap, hats, sustained bass, saw pad, softer pluck           |
 
-Cards and slates carry `anullsrc` silence at 48 kHz stereo so the `acrossfade`
-chain stays the same length as the `xfade` chain and A/V never drifts.
+- The groove plays on cards only and restarts on each card's first frame.
+- Under clips the drums stop and the pad drops about 18 dB, so narration stays clear.
+- UI sounds land on the picture's frames: a whoosh on every wipe, a tick on each
+  section counter, a chime as the title wordmark fills, and a thud and chime on the
+  end lockup.
+- Pads and bass duck under each kick (sidechain), a Schroeder reverb adds space,
+  `tanh` soft-clips, and the file is peak-normalized to -1 dBFS.
+- The assembler measures the title card's loudness and sets the bed's gain so the
+  cards sit at the reel's `-16 LUFS` target. It never boosts above unity.
+
+The finished reel is measured with `ebur128`; a result more than 3 LU from the
+target prints a `warning:` line.
 
 ---
 
 ## 6. Render pipeline
 
-Two stages, because `xfade` requires both of its inputs to share resolution, pixel
-format, and frame rate.
+1. **Validate and probe.** Every clip is probed with `ffprobe`; trims are checked
+   against the real length.
+2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked
+   (copied across filesystems), per-clip speech WAVs, recap stills, GSAP, fonts,
+   the template CSS and JS, and `score.wav` when music is on.
+3. **Write `index.html`** from
+   [`composition/index.template.html`](composition/index.template.html). The root
+   `data-duration` is written in, because HyperFrames reads it before any script runs.
+4. **`hyperframes check`** runs lint, runtime, layout, motion, and contrast. Any
+   error stops the render with the findings listed (exit 4). Warnings go to the log.
+5. **`--snapshots`** captures the review frames.
+6. **`hyperframes render`**: draft uses JPEG frame extraction and draft encode;
+   delivery uses PNG extraction (crisp UI text) at delivery quality.
+7. **Poster frame** (delivery only). A settled title frame is snapshotted and baked
+   in as frame 0, so Slack and Drive thumbnails aren't a blank stage.
+8. **Verify.** Duration within 0.25 s of the plan, an audio stream when one is
+   expected, and integrated loudness.
 
-**Stage 1 — uniform intermediates.** Every segment, synthetic card or user clip of
-unknown origin, is re-encoded to 1920×1080 / 30 fps / `yuv420p` H.264 with AAC
-stereo at 48 kHz. Clips are scaled with
-`force_original_aspect_ratio=decrease` and padded to Steel, then `setsar=1`.
-
-**Stage 2 — stitch.** Segments are joined **pairwise**: each invocation takes
-the growing reel and the next intermediate, runs one `xfade` + `acrossfade`,
-and writes `join_NN.mp4` (or `highlights.mp4` on the last step). The last
-encode is CRF 20, `preset medium`, with `-movflags +faststart`.
-
-A single filter graph that chains every `xfade` looks cheaper, but on FFmpeg 9
-it ends the video track at the longest _input file_ while audio continues —
-black picture, remaining speech. Pairwise joins do not have that ceiling.
-ReplayKit clips also get `tpad=stop_mode=clone` so a shorter video stream
-cannot under-run the audio track.
-
----
-
-## 7. Path and escaping safety
-
-Two rules remove filter-graph escaping as a category of bug:
-
-1. **Every string reaches `drawtext` through `textfile=` with `expansion=none`.**
-   Inline `text=` would need escaping for colons, commas, apostrophes, backslashes,
-   and percent signs. `textfile=` alone is not sufficient — `drawtext` still runs
-   strftime and `%{…}` expansion over the file's contents, so a title like
-   `100% done` aborts the render with `Stray %` unless expansion is disabled.
-
-2. **Every FFmpeg process runs with `cwd` set to the build directory and every
-   in-graph file reference is a bare relative filename.** Fonts are copied in as
-   `font-bold.ttf` and `font-regular.ttf`, so a path like
-   `/System/Library/Fonts/Supplemental/Arial Bold.ttf` — which contains a space —
-   never reaches the filter parser.
-
-The unit tests assert that no generated graph contains a filesystem path.
+HyperFrames runs through `npx -y hyperframes@<pinned version>` — no global install.
+The pin is `HYPERFRAMES_VERSION` in `assemble.py`.
 
 ---
 
-## 8. Manifest field reference
+## 7. Manifest field reference
 
-| Field                       | Type   | Default              | Notes                                                                                                                |
-| --------------------------- | ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `schema_version`            | int    | `1`                  | reserved for future per-clip trimming                                                                                |
-| `title`                     | string | —                    | required, ≤ 120 characters                                                                                           |
-| `date`                      | string | —                    | required, `YYYY-MM-DD`                                                                                               |
-| `title_card`                | bool   | `true`               | opening title slide. Always `true`; the field is accepted but `false` is ignored                                     |
-| `section_cards`             | bool   | `true`               | interstitial section slides between clips. `false` skips them                                                        |
-| `lower_thirds`              | bool   | `true`               | burned-in callout on each clip. `false` leaves the picture clean                                                     |
-| `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64). Path segments like `../` cannot escape `~/Desktop`. |
-| `clips[].file`              | string | —                    | absolute path; `.mp4` `.mov` `.m4v` `.webm` `.mkv`                                                                   |
-| `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                                                            |
-| `clips[].about`             | string | —                    | required, ≤ 240 characters                                                                                           |
-| `timing.title_seconds`      | float  | `4.0`                | title card duration                                                                                                  |
-| `timing.section_seconds`    | float  | `2.2`                | section card duration                                                                                                |
-| `timing.lower_third_in`     | float  | `0.3`                | callout fade-in start                                                                                                |
-| `timing.lower_third_out`    | float  | `3.5`                | callout fully gone by here                                                                                           |
-| `timing.lower_third_fade`   | float  | `0.25`               | callout fade length                                                                                                  |
-| `timing.transition_seconds` | float  | `0.4`                | crossfade length                                                                                                     |
-| `timing.end_slate_seconds`  | float  | `2.0`                | end slate duration                                                                                                   |
-| `audio.target_i`            | float  | `-16.0`              | integrated loudness, LUFS                                                                                            |
-| `audio.target_tp`           | float  | `-1.5`               | true peak ceiling, dBTP                                                                                              |
-| `audio.target_lra`          | float  | `11.0`               | loudness range                                                                                                       |
-| `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                                                               |
+| Field                       | Type   | Default              | Notes                                                                           |
+| --------------------------- | ------ | -------------------- | ------------------------------------------------------------------------------- |
+| `schema_version`            | int    | `2`                  | `1` (the FFmpeg-era reel) still loads and renders as a light, music-off reel    |
+| `title`                     | string | —                    | required, ≤ 120 characters                                                      |
+| `date`                      | string | —                    | required, `YYYY-MM-DD`; shown as `September 10, 2026`                           |
+| `theme`                     | string | `"light"`            | `light` or `dark`                                                               |
+| `music`                     | bool   | `false`              | synthesized bed; see §5                                                         |
+| `title_card`                | bool   | `true`               | always `true`; the field is accepted but `false` is ignored                     |
+| `section_cards`             | bool   | `true`               | colour cards between clips                                                      |
+| `lower_thirds`              | bool   | `true`               | sliding callout on each clip                                                    |
+| `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64)                 |
+| `clips[].file`              | string | —                    | path inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv`         |
+| `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                       |
+| `clips[].about`             | string | —                    | required, ≤ 240 characters                                                      |
+| `clips[].in`                | float  | start of file        | seconds into the recording to start playing                                     |
+| `clips[].out`               | float  | end of file          | seconds into the recording to stop; must be after `in` and within the recording |
+| `timing.title_seconds`      | float  | `5.0`                | title card                                                                      |
+| `timing.section_seconds`    | float  | `2.5`                | section card                                                                    |
+| `timing.lower_third_in`     | float  | `0.6`                | seconds into the clip the callout arrives                                       |
+| `timing.lower_third_out`    | float  | `5.0`                | seconds into the clip the callout has left                                      |
+| `timing.lower_third_fade`   | float  | `0.3`                | kept for schema 1 compatibility; must fit twice inside the callout window       |
+| `timing.transition_seconds` | float  | `0.6`                | wipe length; must be shorter than the shortest segment                          |
+| `timing.end_slate_seconds`  | float  | `5.0`                | end slate                                                                       |
+| `audio.target_i`            | float  | `-16.0`              | integrated loudness, LUFS                                                       |
+| `audio.target_tp`           | float  | `-1.5`               | true peak ceiling, dBTP                                                         |
+| `audio.target_lra`          | float  | `11.0`               | loudness range                                                                  |
+| `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                          |
 
-Omitted `timing` and `audio` keys take the documented defaults in memory. The
-assembler does not rewrite `manifest.json`.
-
----
-
-## 9. FFmpeg capability matrix
-
-The reel needs `drawtext`, which needs a build linked against libfreetype. Also
-required, and present in every build below: `drawbox`, `overlay`, `fade`, `afade`,
-`xfade`, `acrossfade`, `loudnorm`, `libx264`, `aac`.
-
-| Platform        | Package                              | `drawtext`?                                              |
-| --------------- | ------------------------------------ | -------------------------------------------------------- |
-| macOS           | `brew install ffmpeg`                | **No** — homebrew-core dropped the `freetype` dependency |
-| macOS           | `brew install ffmpeg-full`           | Yes — keg-only at `/opt/homebrew/opt/ffmpeg-full/bin/`   |
-| Debian / Ubuntu | `apt-get install ffmpeg`             | Yes                                                      |
-| Fedora / RHEL   | `dnf install ffmpeg`                 | Yes                                                      |
-| Windows         | `winget install --id Gyan.FFmpeg -e` | Yes                                                      |
-
-Binaries are resolved in this order, and the first one that actually reports
-`drawtext` wins: `--ffmpeg` → `TPM_HIGHLIGHTS_FFMPEG` →
-`/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` →
-`/usr/local/opt/ffmpeg-full/bin/ffmpeg` → `PATH`. `ffprobe` is taken from the same
-directory as the selected `ffmpeg`.
-
-Selecting by capability rather than by `PATH` order is what makes
-`brew install ffmpeg-full` sufficient on its own: the keg is not linked onto
-`PATH`, so on a machine with both formulas the `PATH` binary is the useless one.
+Omitted keys take these defaults in memory. A schema 1 manifest keeps the v1 card
+lengths (title 4.0, section 2.2, lower-third 0.3–3.5, wipe 0.4, end slate 2.0)
+unless it sets `timing` itself. At most 12 clips. A clip must be long enough for
+the lower third when that callout is on.
 
 ---
 
-## 10. Troubleshooting
+## 8. Troubleshooting
 
-| Symptom                                                    | Cause                                   | Fix                                                                                             |
-| ---------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Exit 2, "cannot render text"                               | FFmpeg built without libfreetype        | `brew install ffmpeg-full` (macOS); the assembler finds the keg automatically                   |
-| Exit 2, "no usable FFmpeg was found"                       | nothing on `PATH` or in the keg         | install per the table above                                                                     |
-| Exit 2, "no usable font"                                   | no candidate face on this machine       | `--font-bold` / `--font-regular`, or `TPM_HIGHLIGHTS_FONT_BOLD` / `TPM_HIGHLIGHTS_FONT_REGULAR` |
-| Exit 3, `created_by is required`                           | the interview skipped attribution       | ask; do not invent a name                                                                       |
-| Exit 3, `duration 0.4s is too short`                       | clip under 1.0 s                        | drop it or re-record                                                                            |
-| Exit 3, `already exists`                                   | a finished reel is in the output folder | `--force`, or a different `--output-dir` / `--output-name`                                      |
-| Exit 4 on `seg_NN.mp4`                                     | one segment failed to encode            | `build-log.txt` holds the exact command (written on failure); re-run it from `build/`           |
-| Callout text truncated with `…`                            | `about` longer than two wrapped lines   | shorten it to eight to twelve words                                                             |
-| Audio jumps between clips                                  | pass 1 fell back to single-pass         | check the `warning:` line on stdout; usually a very short or near-silent track                  |
-| Black picture, audio keeps going after the first long clip | chained `xfade` in one graph (FFmpeg 9) | pairwise stitch; rebuild with `--force`                                                         |
-| Black bars on a clip                                       | source is not 16:9                      | expected; the reel pillarboxes in Steel rather than cropping                                    |
+| Symptom                                          | Cause                                           | Fix                                                                           |
+| ------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| Exit 2, "Node.js is missing" / "too old"         | no Node 22+                                     | `--install`                                                                   |
+| Exit 2, "FFmpeg is missing"                      | no `ffmpeg` / `ffprobe`                         | `--install` (any FFmpeg build works; `drawtext` is no longer needed)          |
+| Exit 2, "HyperFrames could not be started", E401 | npm can't log in to the configured registry     | refresh the login, or add `--npm-registry https://registry.npmjs.org`         |
+| Exit 2, doctor `Chrome: FAIL`                    | HyperFrames' headless Chrome not downloaded yet | `--install` (runs `hyperframes browser ensure`)                               |
+| `--install` stops with "needs sudo"              | Linux package install                           | the user runs the printed command, then `--check`                             |
+| Exit 3, `created_by is required`                 | the interview skipped attribution               | ask; do not invent a name                                                     |
+| Exit 3, `out … is past the end of the recording` | trim beyond the clip                            | ask for the right time                                                        |
+| Exit 3, `already exists`                         | a finished reel is in the output folder         | `--force`, or a different `--output-dir` / `--output-name`                    |
+| Exit 4, `hyperframes check found … error(s)`     | text overlaps, overflows, or fails contrast     | the findings name the element; usually an over-long `about` line — shorten it |
+| Exit 4 on `render.mp4`                           | the render itself failed                        | `build-log.txt` holds the command; re-run with `--keep-intermediates -v`      |
+| Lower-third missing on a clip                    | clip too short to hold it for 0.8 s             | expected                                                                      |
+| Letterbox bars on a clip                         | source is not 16:9                              | expected; the reel fits the whole picture rather than cropping                |
+| `warning: reel loudness is …`                    | very quiet or very loud source audio            | check the clip; the reel still renders                                        |
 
-Reproduce any failing step by hand:
-
-```bash
-cd ~/Desktop/Highlights-<slug>-<date>/build
-# paste the command from build-log.txt
-```
-
-Run with `--keep-intermediates` first so `build/` survives the run.
+To inspect the generated composition, run with `--keep-intermediates`, then open
+`build/composition/` with `npx hyperframes preview` or read `build-log.txt`.
