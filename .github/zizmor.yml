@@ -4,9 +4,10 @@ rules:
   unpinned-uses:
     config:
       policies:
-        # GitHub-owned and Workiva-owned actions stay on version tags. Renovate
-        # (github>Workiva/gha-renovate) bumps them, and AGENTS.md requires
-        # gha-ai-code-review on a semver tag. Everything else must be hash-pinned.
+        # GitHub-owned and Workiva-owned actions use version tags (Workiva standard;
+        # Renovate via github>Workiva/gha-renovate bumps them), or @master where the
+        # org rollout sets it (gha-security-scanner). Third-party actions must be
+        # hash-pinned.
         actions/*: ref-pin
         Workiva/*: ref-pin
         '*': hash-pin
