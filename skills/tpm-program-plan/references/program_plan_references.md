@@ -1,6 +1,6 @@
 # Program plan — reference material
 
-Supporting detail for [`../SKILL.md`](../SKILL.md). Load when field-level schemas, tooling mappings, or extended criteria are needed.
+Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in [`program_plan_schema.md`](program_plan_schema.md).
 
 ---
 
@@ -46,14 +46,31 @@ Use this layering pattern for each customer stage:
 
 ---
 
-## JIRA mapping (Initiative → Epic)
+## JIRA mapping (L1 Initiative → L2 Capability → L3 Feature)
 
-| Plan artifact        | JIRA object                   | Field / convention                                                                                               |
-| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Program              | **Initiative**                | Summary = program name from plan §2. Description = mission + link to program plan wiki.                          |
-| Workstream           | **Epic**                      | Summary = proposed Epic name from plan §5. Parent = Initiative (link type per org standard).                     |
-| Milestone            | **Not usually a ticket type** | Represent as fixVersion, label, or linked milestone field if used; otherwise track in plan + status report only. |
-| Delivery date signal | Epic dates                    | Target end, sprint, or release field — must reconcile to milestone table monthly.                                |
+Workiva PMO programs use a three-level, link-based hierarchy. Levels are joined by the composition link type **`Contents`**, not by a Parent field.
+
+| Plan artifact               | JIRA object                                | Field / convention                                                                                                          |
+| --------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Program                     | **L1 Initiative** in `TPMO`                | Summary = program name from plan §2. Description = mission + link to program plan wiki.                                     |
+| Workstream                  | **L2 Capability** (Jira type usually Epic) | Summary = proposed Epic name from plan §5. Linked to the Initiative with `Contents`: Initiative "is made up of" Capability. |
+| Feature within a workstream | **L3 Feature** (Jira type usually Epic)    | One per shippable slice of a Capability. Linked to its Capability with `Contents`: Capability "is made up of" Feature.      |
+| Milestone                   | **Not usually a ticket type**              | Represent as fixVersion, label, or linked milestone field if used; otherwise track in plan + status report only.            |
+| Delivery date signal        | Epic dates                                 | Target end, sprint, or release field — must reconcile to milestone table monthly.                                           |
+
+**`Contents` link facts (defaults)**
+
+- `jira_get_link_types` on the Workiva site returns name **Contents**, id **10071**, inward **"is made up of"**, outward **"partly makes up"**. Resolve the names from `jira_get_link_types` at run time; if the site returns something different, use what it returns and say so.
+- **Reading:** on a child's `issuelinks`, the parent link has `type.name == "Contents"` with `outwardIssue` set; that `outwardIssue` is the parent (the child "partly makes up" the parent). On the parent, each child appears with `inwardIssue` set (the parent "is made up of" the child).
+
+**Creating links**
+
+Hand creation and linking to **`tpm-jira-program-hierarchy`** Task 3 when it is available. If links are created any other way, never assume which side of `jira_create_issue_link` gets which description; its documentation contradicts itself. Instead:
+
+1. Create only the **first** link of the batch.
+2. Read the child back with `jira_get_issue_links` (or `jira_batch_get_issues` with `issuelinks`). It passes only if the child shows a `Contents` link with `outwardIssue` = the parent ("partly makes up {parent}").
+3. If it is inverted, delete that link (`jira_delete_issue_link`), swap `inward_issue` and `outward_issue`, recreate it, and read it back again.
+4. Only then create the rest of the batch with the verified orientation. Record the verified orientation in the run output.
 
 **Epic quality bar**
 
@@ -78,25 +95,12 @@ Use this layering pattern for each customer stage:
 
 ## Monday.com milestone import (operational)
 
-**Canonical CSV columns** (header row for Monday **Import items** or external spreadsheet → paste):
-
-`Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status`
-
-| Column           | Monday type       | Import tip                                                                     |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------ |
-| Name             | Item name         | Primary column; required                                                       |
-| M-ID             | Text              | Filter/sort; join to status report                                             |
-| Target date      | Date or Timeline  | Prefer **Date** for single-day gates; Timeline if org standard requires it     |
-| Owner email      | People            | Use work email; Monday matches to users on import when column mapped to People |
-| Success criteria | Text or Long Text | Paste binary criteria verbatim                                                 |
-| Depends on       | Text              | Comma-separated M-IDs; upgrade to **Item link** column later if desired        |
-| Critical path    | Text              | `Y` or `N`                                                                     |
-| Status           | Status            | Pre-define labels; default import value `Not started`                          |
+The CSV header row, column types, and CSV rules are defined once, in [`program_plan_schema.md`](program_plan_schema.md) §6a. This section covers only the import workflow and re-baselining.
 
 **Import workflow (recommended)**
 
 1. Create board (or group) **Program milestones**.
-2. Add columns **before** import so types match the table in `../process-reference.md` §6a.
+2. Add columns **before** import so types match the column mapping in `program_plan_schema.md` §6a.
 3. Import CSV → map each file column to the correct Monday column.
 4. Validate: row count = milestone count; dates not blank for committed baselines; People column populated or manually fixed.
 5. Paste board URL into program plan §9.
@@ -202,6 +206,7 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 ## Related files
 
 - Process reference: `../process-reference.md`
+- Program plan schema (including §6a Monday CSV): `program_plan_schema.md`
 - Status reporting: `../../tpm-status-report/process-reference.md`
 - RAID: `../../tpm-raid-log/process-reference.md`
 - Product Brief skill (upstream): [`product-brief-workiva/SKILL.md`](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md) in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — see **Finding the skill** at the top of this file if the path changes

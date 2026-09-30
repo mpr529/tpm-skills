@@ -2,10 +2,13 @@
 name: tpm-program-plan
 description: >-
   Build or refine a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
-  mapping, Monday.com CSV import. Triggers: program plan, kickoff, Initiative,
-  critical path, Monday milestones.
-version: 1.3.1
-updated: 2026-09-22
+  mapping, Monday.com CSV import. Triggers: "draft a program plan",
+  "build a program plan", "program kickoff plan", "program plan from product brief",
+  "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
+  Not for: walking, auditing, or linking an existing Jira Initiative hierarchy (use
+  tpm-jira-program-hierarchy).
+version: 1.4.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
@@ -36,11 +39,17 @@ If unclear, ask: **"Are you drafting a new plan (from a charter or Product Brief
 
 ## Reference Material
 
-Full milestone granularity rules, JIRA and Monday.com field mappings, RACI template, dependency types, extended failure modes, and the pre-sign-off checklist are in:
+The program plan schema, including the one definition of the **§6a** Monday column mapping, CSV header, and CSV rules:
 
-> `references/program_plan_references.md`
+> [`references/program_plan_schema.md`](references/program_plan_schema.md)
 
-Load that file when you need Epic quality bar detail, critical path rules, Monday.com **import workflow**, or tooling mapping depth.
+Load it before Tasks 1, 2, 4, 5, and 7; those tasks produce or check schema sections.
+
+Milestone granularity rules, the JIRA `Contents` link model and link-verification steps, Monday.com import workflow, RACI template, dependency types, extended failure modes, and the pre-sign-off checklist:
+
+> [`references/program_plan_references.md`](references/program_plan_references.md)
+
+Load it when you need Epic quality bar detail, critical path rules, the Monday.com **import workflow**, or tooling mapping depth.
 
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
@@ -63,9 +72,9 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 3. **Explicit out of scope** — minimum three bullets or a justified "full surface" statement.
 4. **Critical path flagged** — Y/N on every milestone; narrative explains the longest chain.
 5. **Two-sided dependencies** — program contact and external owner or team on every dependency row.
-6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `is made up of`) must be proposed or audited — via **`tpm-jira-program-hierarchy`** _(if available)_ or documented manually.
+6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be proposed or audited — via **`tpm-jira-program-hierarchy`** _(if available)_ or documented manually.
 7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
-8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes a **CSV** block per `process-reference.md` §6a when the user needs Monday.com import (Tasks 1, 4, 7).
+8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes the **§6a** column mapping and CSV from `references/program_plan_schema.md` when the user needs Monday.com import (Tasks 1, 2, 4, 7).
 
 ---
 
@@ -79,17 +88,18 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. Produce all sections defined in the reference **Program plan schema** (document control through planning assumptions & risks).
+1. Load `references/program_plan_schema.md` and produce every section it defines (§1 Document control through §11 Planning assumptions & risks; §12 is optional for v1.0).
 2. Build the **workstreams & Epic mapping** table — every in-scope line of delivery appears once unless split with documented rationale.
-3. Build the **milestone plan** table — include columns **M-ID**, **Milestone**, **Success criteria**, **Target date**, **Owner**, **Owner email (optional)**, **Depends on** (M-IDs only or `—`), **Critical path**; 6–12 milestones unless user specifies shorter.
-4. Output **§6a** content: Monday **column mapping** table (per process reference) and a **CSV** with header `Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status` and one row per milestone (`Status` = `Not started` unless plan says otherwise). Escape commas in quoted fields.
-5. Build the **dependency register** with types from the reference file.
+3. Build the **§6 milestone plan** table with the columns and rules in the schema; 6–12 milestones unless user specifies shorter.
+4. Output **§6a**: the Monday **column mapping** table and the **CSV**, both exactly as defined in schema §6a.
+5. Build the **dependency register** with the types in `references/program_plan_references.md`.
 6. Include **planning assumptions & risks** suitable for RAID seeding.
 7. Output as structured **markdown** with clear `##` headings matching the schema section names.
 8. **Proposed JIRA hierarchy:** After presenting the workstreams & Epic mapping table, recommend the Workiva PMO three-level structure and offer to set it up:
    - **L1** — one Initiative in `TPMO`
-   - **L2** — one Capability Epic per major workstream, linked via `is made up of`
-   - **L3** — Feature Epics under each Capability, linked via `is made up of`
+   - **L2** — one Capability Epic per major workstream, linked with a `Contents` link (Initiative "is made up of" Capability)
+   - **L3** — Feature Epics under each Capability, linked the same way (Capability "is made up of" Feature)
+   - Link model and the read-back check for any link you create: `references/program_plan_references.md` § JIRA mapping
    - If **no Initiative key** was provided → offer to invoke **`tpm-jira-program-hierarchy` Task 3** _(if available; otherwise document the proposed structure manually)_ to create and link the full structure (dry-run first; no writes without explicit approval).
    - If an **Initiative key exists** → offer to invoke **`tpm-jira-program-hierarchy` Task 2** _(if available; otherwise document the proposed structure manually)_ to audit structural gaps before baselining the plan.
 
@@ -116,8 +126,8 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. Output the **milestone plan** table with **M-IDs** and **Depends on** as M-IDs (same columns as Task 1).
-2. Output the **CSV** block for Monday.com import (same rules as Task 1 step 4).
+1. Output the **§6 milestone plan** table per `references/program_plan_schema.md` (M-IDs; **Depends on** as M-IDs).
+2. Output the **CSV** block for Monday.com import per schema §6a.
 3. Write **8–12 sentences** describing the **critical path** from kickoff to launch.
 4. Output a **dependency handoffs** bullet list: `From-team → To-team: artifact, need-by`.
 5. If milestones exceed 12 or are weekly noise, **merge** and explain consolidations in a short preamble.
@@ -146,9 +156,9 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; all linked via `is made up of`. Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. After presenting the table, offer to invoke **`tpm-jira-program-hierarchy` Task 3** _(if available; otherwise document the proposed structure manually)_ (dry-run create/link) for a new hierarchy or **`tpm-jira-program-hierarchy` Task 2** _(if available)_ (gap audit) for an existing one.
+1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check before creating a batch of links). Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. After presenting the table, offer to invoke **`tpm-jira-program-hierarchy` Task 3** _(if available; otherwise document the proposed structure manually)_ (dry-run create/link) for a new hierarchy or **`tpm-jira-program-hierarchy` Task 2** _(if available)_ (gap audit) for an existing one.
 2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; state which work is **JIRA-authoritative** vs. **Monday-only**.
-3. **Milestones:** If milestone data exists, output **§6a** column mapping and the **CSV** (same format as Task 1) for the **Program milestones** group.
+3. **Milestones:** If milestone data exists, output the **§6a** column mapping and **CSV** per `references/program_plan_schema.md` for the **Program milestones** group.
 4. Flag any **mismatch** between plan workstreams and Epic list and resolve in favor of the plan unless user says otherwise.
 
 ---
@@ -161,7 +171,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. Evaluate against every **Quality Rule** above — output pass/fail with evidence per rule.
+1. Load `references/program_plan_schema.md`. Evaluate against every **Quality Rule** above and check that every required schema section is present — output pass/fail with evidence per rule.
 2. Produce **gaps** prioritized P1 / P2 / P3.
 3. Provide **five concrete edits** (table rows, bullets, or sentences) to strengthen the plan.
 
@@ -191,16 +201,17 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 **Instructions:**
 
 1. Assign or validate **M-IDs** (`M01`… in schedule order); ensure **Depends on** references only valid M-IDs.
-2. Output the **Monday column mapping** table from the process reference §6a (column type + plan field).
-3. Output the **CSV** with header `Name,M-ID,Target date,Owner email,Success criteria,Depends on,Critical path,Status` — one row per milestone; dates `YYYY-MM-DD` or empty if TBD; `Status` = `Not started` unless user specifies; quote fields containing commas.
+2. Output the **Monday column mapping** table from `references/program_plan_schema.md` §6a.
+3. Output the **CSV** with the header row and rules in schema §6a.
 4. Add **5–7 numbered steps** for import (create group/columns → import → map columns → validate People and dates → link board in plan §9), summarized from the reference file.
 
 ---
 
 ## Related Skills
 
-- **`tpm-status-report`** — consumes milestones and tooling links produced by this skill
-- **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6
+- **`tpm-status-report`** — consumes milestones and tooling links produced by this skill; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
+- **`tpm-ai-writing`** — apply natural-voice rules to plan intros and stakeholder sections; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-jira-program-hierarchy`** — Walk `TPMO` Initiative → Capability → Feature structure in Jira (MCP); HTML tree, gap audit, create/link after confirmation; see [`../tpm-jira-program-hierarchy/SKILL.md`](../tpm-jira-program-hierarchy/SKILL.md)
 - **`tpm-consensus`** — stress-test milestone ordering, dependency calls, or scope trade-offs with parallel agent analyses before baselining; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — run adversarial multi-round debate on contested scope, milestone ordering, or dependency decisions before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)

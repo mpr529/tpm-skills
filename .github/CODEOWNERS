@@ -3,11 +3,12 @@
 
 * @Workiva/pmo-tools
 
-# Allow Rosie to approve and merge Renovate dependency bumps
-/.github/workflows/* @Workiva/release-management-pp
-/renovate.json @Workiva/release-management-pp
-/package.json @Workiva/release-management-pp
-/pnpm-lock.yaml @Workiva/release-management-pp
-/pnpm-workspace.yaml @Workiva/release-management-pp
-/.github/pyproject.toml @Workiva/release-management-pp
-/.github/uv.lock @Workiva/release-management-pp
+# Allow Rosie to approve and merge Renovate dependency bumps. Later matches win,
+# so each line keeps @Workiva/pmo-tools as an owner too.
+/.github/workflows/* @Workiva/pmo-tools @Workiva/release-management-pp
+/renovate.json @Workiva/pmo-tools @Workiva/release-management-pp
+/package.json @Workiva/pmo-tools @Workiva/release-management-pp
+/pnpm-lock.yaml @Workiva/pmo-tools @Workiva/release-management-pp
+/pnpm-workspace.yaml @Workiva/pmo-tools @Workiva/release-management-pp
+/.github/pyproject.toml @Workiva/pmo-tools @Workiva/release-management-pp
+/.github/uv.lock @Workiva/pmo-tools @Workiva/release-management-pp

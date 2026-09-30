@@ -4,16 +4,33 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import validate_marketplace
+import validate_skills
+import yaml_bridge
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUN_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_tests.sh"
 RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
+WORKFLOWS = REPO_ROOT / ".github/workflows"
+
+
+def load_workflow(path: Path) -> dict:
+    value, error = yaml_bridge.load(path.read_text(encoding="utf-8"))
+    assert error is None, f"{path.name}: {error}"
+    return value
+
+
+def job_steps(workflow: dict, job: str) -> list[dict]:
+    return workflow["jobs"][job].get("steps", [])
 
 
 class RepoShellScriptTests(unittest.TestCase):
@@ -133,20 +150,49 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "scripts" / "terminal_helper").is_dir())
 
     def test_ci_extras_no_longer_runs_release_gates(self) -> None:
-        text = CI_WORKFLOW.read_text(encoding="utf-8")
-        extras_start = text.index("ci-extras:")
-        extras_block = text[extras_start : text.index("\n\n", extras_start)]
-        self.assertNotIn("validate_skills.py", extras_block)
-        self.assertNotIn("gha-store-artifacts", extras_block)
+        steps = job_steps(load_workflow(CI_WORKFLOW), "ci-extras")
+        self.assertTrue(steps)
+        for step in steps:
+            self.assertNotIn("validate_skills.py", step.get("run", ""))
+            self.assertNotIn("gha-store-artifacts", step.get("uses", ""))
 
     def test_ci_validate_job_runs_release_gate_with_pr_env(self) -> None:
-        text = CI_WORKFLOW.read_text(encoding="utf-8")
-        validate_start = text.index("validate:")
-        validate_block = text[validate_start : text.index("\n\n  # Tag pushes", validate_start)]
-        self.assertIn("fetch-depth: 0", validate_block)
-        self.assertIn("PR_BASE_SHA:", validate_block)
-        self.assertIn("pnpm validate:skills", validate_block)
-        self.assertIn("gha-store-artifacts", text)
+        workflow = load_workflow(CI_WORKFLOW)
+        steps = job_steps(workflow, "validate")
+        checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
+        self.assertEqual(checkout["with"]["fetch-depth"], 0)
+        gate = next(s for s in steps if s.get("run") == "pnpm validate:skills")
+        self.assertIn("PR_BASE_SHA", gate["env"])
+        self.assertIn("PR_HEAD_SHA", gate["env"])
+        self.assertTrue(
+            any("gha-store-artifacts" in s.get("uses", "") for s in job_steps(workflow, "package"))
+        )
+
+    def test_ci_runs_for_stacked_pull_requests(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        self.assertEqual(workflow["on"]["pull_request"]["branches"], ["**"])
+
+    def test_ci_grants_id_token_per_job_only(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        for name in ("validate", "package", "checks", "github-python-tests", "ci-extras"):
+            with self.subTest(job=name):
+                self.assertEqual(workflow["jobs"][name]["permissions"].get("id-token"), "write")
+
+    def test_checkout_steps_do_not_persist_credentials(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            workflow = load_workflow(path)
+            for job_name, job in workflow["jobs"].items():
+                for step in job.get("steps", []):
+                    if step.get("uses", "").startswith("actions/checkout@"):
+                        with self.subTest(workflow=path.name, job=job_name):
+                            self.assertIs(step.get("with", {}).get("persist-credentials"), False)
+
+    def test_ci_lints_workflows_with_zizmor(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
+        runs = [s.get("run", "") for s in steps]
+        self.assertTrue(any(r.startswith("uvx zizmor@") and ".github/workflows" in r for r in runs))
+        self.assertTrue((REPO_ROOT / ".github/zizmor.yml").is_file())
 
     def test_renovate_config_test_appears_once_in_ci(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
@@ -157,6 +203,75 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("install-check:", text)
         self.assertNotIn("sync.sh", text)
         self.assertNotIn("install.sh", text)
+
+
+class NewSkillScaffoldTests(unittest.TestCase):
+    NAME = "tpm-sample-scaffold"
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        (self.root / "scripts").mkdir()
+        (self.root / "skills").mkdir()
+        shutil.copy(REPO_ROOT / "scripts" / "new-skill.mjs", self.root / "scripts")
+        shutil.copytree(REPO_ROOT / "templates", self.root / "templates")
+        shutil.copytree(REPO_ROOT / "assets", self.root / "assets")
+        for name in ("marketplace.yaml", "README.md"):
+            shutil.copy(REPO_ROOT / name, self.root / name)
+
+    def run_new_skill(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["node", str(self.root / "scripts" / "new-skill.mjs"), *args],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_scaffold_passes_the_validators(self) -> None:
+        proc = self.run_new_skill("--", self.NAME)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        skill = self.root / "skills" / self.NAME
+        self.assertTrue((skill / "SKILL.md").is_file())
+        self.assertTrue((skill / "process-reference.md").is_file())
+        self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
+
+        with mock.patch.object(validate_skills, "REPO_ROOT", self.root), mock.patch.object(
+            validate_skills, "SKILLS", self.root / "skills"
+        ):
+            errors, warnings = validate_skills.collect_errors_and_warnings(
+                strict_duplicate_triggers=True
+            )
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
+        # The temp tree holds only the new skill, so ignore "listed skill is missing" errors.
+        manifest_errors = validate_marketplace.collect_errors(
+            self.root / "marketplace.yaml", self.root, self.root / "skills"
+        )
+        self.assertEqual(
+            [e for e in manifest_errors if "does not resolve" not in e], [], manifest_errors
+        )
+        parsed, _ = validate_marketplace.parse_manifest(
+            (self.root / "marketplace.yaml").read_text(encoding="utf-8")
+        )
+        listed = [s for plugin in parsed["plugins"].values() for s in plugin["skills"]]
+        self.assertIn(f"skills/{self.NAME}", listed)
+        self.assertEqual(listed, sorted(listed))
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"| [{self.NAME}](skills/{self.NAME}/SKILL.md) |", readme)
+
+    def test_rejects_bad_or_existing_names(self) -> None:
+        self.assertEqual(self.run_new_skill("Bad_Name").returncode, 1)
+        (self.root / "skills" / self.NAME).mkdir()
+        proc = self.run_new_skill(self.NAME)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("already exists", proc.stderr)
+
+    def test_templates_are_not_treated_as_skills(self) -> None:
+        self.assertFalse((REPO_ROOT / "skills" / "skill").exists())
+        self.assertFalse((REPO_ROOT / "templates" / "skill" / ".no-process-reference").exists())
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ probes the clips with ffprobe, prepares audio and stills with FFmpeg, writes a
 HyperFrames composition (HTML + GSAP, drawn in code), optionally synthesizes a
 music bed in Node, and renders the reel with `npx hyperframes`.
 
-    python3 assemble.py --manifest PATH [--dry-run|--validate-only|--check|--install|--list-clips DIR]
+    python3 assemble.py --manifest PATH [--dry-run|--validate-only|--check|--install [--dry-run]|--list-clips DIR]
 
 Exit codes: 0 success, 1 internal error, 2 toolchain unusable, 3 invalid manifest,
 4 render failure.
@@ -100,8 +100,9 @@ INSTALL_BLOCK = """\
     npx -y hyperframes@{version} --version
     npx -y hyperframes@{version} browser ensure
 
-  The agent can run `assemble.py --install`, which installs only what is missing
-  and stops before anything that needs sudo."""
+  `assemble.py --install --dry-run` prints what `--install` would run. With the
+  user's go-ahead, `assemble.py --install` installs only what is missing and stops
+  before anything that needs sudo."""
 
 
 # ---------------------------------------------------------------------------
@@ -1634,7 +1635,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--install", action="store_true", help="install whatever is missing (never sudo) and exit")
     parser.add_argument("--list-clips", metavar="DIR", help="print video files in DIR (non-recursive) and exit")
     parser.add_argument("--validate-only", action="store_true", help="validate the manifest and exit")
-    parser.add_argument("--dry-run", action="store_true", help="print the plan and every command, render nothing")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the plan and every command, render nothing; with --install, print the install plan only",
+    )
     parser.add_argument("--quality", choices=QUALITIES, default="delivery", help="draft for fast previews (default delivery)")
     parser.add_argument("--snapshots", action="store_true", help="also write key frames to <output-dir>/snapshots/")
     parser.add_argument("--force", action="store_true", help="overwrite an existing output file")
@@ -1665,6 +1670,7 @@ class InstallStep:
     item: str
     argv: list[str]
     needs_sudo: bool = False
+    note: str = ""
 
 
 def install_plan(args, *, env=None, which=None, runner=None, platform: str | None = None) -> list[InstallStep]:
@@ -1692,6 +1698,7 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
             return InstallStep(
                 item,
                 [winget_bin, "install", "--id", winget, "-e", "--accept-package-agreements", "--accept-source-agreements"],
+                note="accepts the winget package and source agreements on the user's behalf",
             )
         if which("apt-get"):
             return InstallStep(item, ["sudo", "apt-get", "install", "-y", apt], needs_sudo=True)
@@ -1733,9 +1740,26 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
     return steps
 
 
-def run_install(args, *, env=None, emit, runner=None, platform: str | None = None, which=None) -> int:
+def install_plan_report(steps: list[InstallStep]) -> str:
+    if not steps:
+        return "tpm-highlights-video: nothing to install"
+    lines = ["tpm-highlights-video: --install would run (nothing has been run):"]
+    for step in steps:
+        lines.append(f"  {step.item}:")
+        lines.append("    " + shlex.join(step.argv))
+        if step.needs_sudo:
+            lines.append("    needs sudo: the user runs this one; --install stops here")
+        if step.note:
+            lines.append(f"    note: {step.note}")
+    return "\n".join(lines)
+
+
+def run_install(args, *, env=None, emit, runner=None, platform: str | None = None, which=None, dry_run=False) -> int:
     runner = subprocess.run if runner is None else runner
     steps = install_plan(args, env=env, which=which, runner=runner, platform=platform)
+    if dry_run:
+        emit(install_plan_report(steps))
+        return EXIT_OK
     if not steps:
         emit("tpm-highlights-video: nothing to install")
     for step in steps:
@@ -1786,7 +1810,7 @@ def main(argv=None, *, env=None, out=None) -> int:
     try:
         args = parser.parse_args(argv)
         if args.install:
-            return run_install(args, env=env, emit=emit)
+            return run_install(args, env=env, emit=emit, dry_run=args.dry_run)
         if args.list_clips:
             clips = list_clip_files(args.list_clips)
             if not clips:

@@ -10,9 +10,9 @@ Checks:
 - Every installable skill is listed exactly once. CI-only skills (marked with
   `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
 
-The manifest is parsed line by line against the fixed shape above rather than
-with PyYAML: CI runners here only ship the standard library, and anything that
-does not match the expected shape is reported instead of silently ignored.
+The manifest is parsed with a real YAML parser (the `yaml` npm package, via
+scripts/yaml_bridge.py) and then checked against the fixed shape above: unknown
+keys and wrong types are reported instead of silently ignored.
 
 Exit codes:
   0 — manifest is valid
@@ -25,79 +25,73 @@ import re
 import sys
 from pathlib import Path
 
+import yaml_bridge
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = REPO_ROOT / "marketplace.yaml"
 SKILLS = REPO_ROOT / "skills"
 
 SUPPORTED_VERSION = 1
 
-VERSION_RE = re.compile(r"^version:\s*(\d+)$")
-PLUGIN_ID_RE = re.compile(r"^ {2}([a-z0-9][a-z0-9-]*):$")
-PLUGIN_FIELD_RE = re.compile(r"^ {4}(name|description|logo|skills):(.*)$")
-SKILL_ITEM_RE = re.compile(r"^ {6}- (\S+)$")
+TOP_LEVEL_KEYS = ("version", "plugins")
+PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+PLUGIN_STRING_FIELDS = ("name", "description", "logo")
+PLUGIN_KEYS = (*PLUGIN_STRING_FIELDS, "skills")
 
 
 def parse_manifest(text: str) -> tuple[dict, list[str]]:
-    """Parse the manifest into {version, plugins} and collect syntax errors."""
+    """Parse the manifest into {version, plugins} and collect shape errors."""
     errors: list[str] = []
     version: int | None = None
     plugins: dict[str, dict] = {}
-    current: dict | None = None
-    in_plugins = False
-    in_skills = False
 
-    for lineno, raw in enumerate(text.splitlines(), start=1):
-        line = raw.rstrip()
-        if not line.strip() or line.lstrip().startswith("#"):
+    value, yaml_error = yaml_bridge.load(text)
+    if yaml_error:
+        return {"version": None, "plugins": {}}, [f"marketplace.yaml is not valid YAML: {yaml_error}"]
+    if not isinstance(value, dict):
+        return {"version": None, "plugins": {}}, ["marketplace.yaml must be a YAML mapping"]
+
+    for key in value:
+        if key not in TOP_LEVEL_KEYS:
+            errors.append(f"unexpected top-level key {key!r}")
+
+    raw_version = value.get("version")
+    if isinstance(raw_version, int) and not isinstance(raw_version, bool):
+        version = raw_version
+    elif raw_version is not None:
+        errors.append(f"version must be an integer (got {raw_version!r})")
+
+    raw_plugins = value.get("plugins")
+    if raw_plugins is not None and not isinstance(raw_plugins, dict):
+        errors.append("plugins must be a mapping of plugin id to plugin")
+        raw_plugins = None
+
+    for plugin_id, raw_plugin in (raw_plugins or {}).items():
+        if not isinstance(plugin_id, str) or not PLUGIN_ID_RE.match(plugin_id):
+            errors.append(f"plugin id {plugin_id!r} must be lowercase kebab-case")
+        if not isinstance(raw_plugin, dict):
+            errors.append(f"[{plugin_id}] plugin must be a mapping")
             continue
-
-        version_match = VERSION_RE.match(line)
-        if version_match:
-            version = int(version_match.group(1))
-            in_plugins = in_skills = False
-            continue
-
-        if line == "plugins:":
-            in_plugins = True
-            in_skills = False
-            current = None
-            continue
-
-        if in_plugins:
-            plugin_match = PLUGIN_ID_RE.match(line)
-            if plugin_match:
-                plugin_id = plugin_match.group(1)
-                if plugin_id in plugins:
-                    errors.append(f"line {lineno}: duplicate plugin id {plugin_id!r}")
-                current = {"name": "", "description": "", "logo": "", "skills": []}
-                plugins[plugin_id] = current
-                in_skills = False
-                continue
-
-            field_match = PLUGIN_FIELD_RE.match(line)
-            if field_match and current is not None:
-                key, value = field_match.group(1), field_match.group(2).strip()
-                if key == "skills":
-                    if value:
-                        errors.append(f"line {lineno}: skills must be a block list")
-                    in_skills = True
+        plugin = {"name": "", "description": "", "logo": "", "skills": []}
+        for key, field in raw_plugin.items():
+            if key not in PLUGIN_KEYS:
+                errors.append(f"[{plugin_id}] unexpected plugin key {key!r}")
+            elif key == "skills":
+                if not isinstance(field, list) or not all(isinstance(i, str) for i in field):
+                    errors.append(f"[{plugin_id}] skills must be a list of skill paths")
                 else:
-                    current[key] = value.strip("\"'")
-                    in_skills = False
-                continue
-
-            item_match = SKILL_ITEM_RE.match(line)
-            if item_match and in_skills and current is not None:
-                current["skills"].append(item_match.group(1))
-                continue
-
-        errors.append(f"line {lineno}: unexpected content {line.strip()!r}")
+                    plugin["skills"] = field
+            elif field is not None and not isinstance(field, str):
+                errors.append(f"[{plugin_id}] {key} must be a string")
+            else:
+                plugin[key] = (field or "").strip()
+        plugins[str(plugin_id)] = plugin
 
     return {"version": version, "plugins": plugins}, errors
 
 
 def installable_skills(skills_root: Path) -> list[str]:
-    """Skill folders the installer ships (CI-only skills carry the exempt marker)."""
+    """Skill folders the marketplace tarball ships (CI-only skills carry the exempt marker)."""
     if not skills_root.is_dir():
         return []
     return sorted(

@@ -1,8 +1,16 @@
 ---
 name: tpm-raid-log
-description: Create, populate, triage, or summarize a RAID log for a technical program. Use when starting a new program, running a weekly program sync, preparing a status report, or closing out a program. Triggers on "create a RAID log", "update RAID log", "triage risks", "review our RAID", "what risks should I log", "summarize RAID for status report", or any request to manage program risks, assumptions, issues, or decisions.
-version: 1.2.2
-updated: 2026-09-22
+description: >-
+  Create, populate, triage, or summarize a RAID log for a technical program. Use
+  when starting a new program, running a weekly program sync, preparing a status
+  report, or closing out a program, or for any request to manage program risks,
+  assumptions, issues, or decisions. Triggers: "create a RAID log",
+  "update RAID log", "triage risks", "review our RAID", "what risks should I log",
+  "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
+  weekly status report (use tpm-status-report) or voice-only edits to RAID wording
+  (use tpm-ai-writing).
+version: 1.3.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -33,9 +41,9 @@ If the user's intent is unclear, ask one clarifying question: **"Are you startin
 
 Detailed definitions, full entry schemas, the priority matrix, escalation criteria, operationalizing guidance, and common failure modes are in:
 
-> `references/raid_references.md`
+> [`references/raid_references.md`](references/raid_references.md)
 
-Load that file when you need field-level schema detail, acceptable values, or the full priority derivation matrix.
+It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
 
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
@@ -80,7 +88,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 **Instructions:**
 
 1. If the preferred artifact format was not included in the initial request, ask: **"Where would you like this RAID log saved? Options: (1) Confluence wiki page, (2) Google Doc, or (3) Markdown file."** Wait for the response before proceeding.
-2. Generate 5–8 Risks spanning Schedule, Scope, Technical, Dependency, and Resource categories. For each: assign Probability, Impact, and a specific mitigation approach.
+2. Generate 5–8 Risks spanning Schedule, Scope, Technical, Dependency, and Resource categories. For each: assign Probability, Impact, priority from the **Risk Priority Matrix** in `references/raid_references.md`, and a specific mitigation approach.
 3. Generate 3–5 Assumptions embedded in the plan that require validation. For each: suggest a validation method and a target validation date relative to the program timeline.
 4. Log any Decisions already described in the context.
 5. Produce four RAID tables — one per category — using the schema in `references/raid_references.md`.
@@ -100,12 +108,12 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 **Instructions:**
 
-1. **Escalation review:** Identify any items meeting escalation criteria. Flag them explicitly.
+1. **Escalation review:** Identify any items meeting the **Escalation Criteria** in `references/raid_references.md`. Flag them explicitly.
 2. **Completeness check:** Identify any items missing an owner, target date, or mitigation plan. List them.
 3. **Stale item check:** Flag any open items with no update in 2+ weeks.
 4. **Risk → Issue promotion:** Identify any risks that appear to have already materialized based on context. Recommend promotion to Issue.
 5. **Assumption validation check:** Identify any assumptions past their validation date that remain Unvalidated.
-6. **Priority re-assessment:** If a program context update was provided, identify any risks whose probability may have increased.
+6. **Priority re-assessment:** If a program context update was provided, identify any risks whose probability may have increased, and re-derive their priority from the **Risk Priority Matrix**.
 7. Output a triage summary with each finding categorized, followed by a prioritized action list with suggested owners.
 
 ---
@@ -122,7 +130,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 2. Define a contingency plan for if the risk materializes despite mitigation.
 3. Recommend a specific escalation trigger (the condition that should prompt escalation).
 4. Suggest a target resolution date based on the program timeline.
-5. Format the output as a complete RAID Risk entry using the schema above, ready to paste into the log.
+5. Format the output as a complete RAID Risk entry using the **Risk entry** schema in `references/raid_references.md` (load it if you have not), with priority derived from the **Risk Priority Matrix**, ready to paste into the log.
 
 ---
 
@@ -161,9 +169,10 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 ## Related Skills
 
-- **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning
-- **`tpm-status-report`** — RAID items feed into status report risk summaries
+- **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-status-report`** — RAID items feed into status report risk summaries; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-ai-writing`** — tighten RAID summaries and escalation wording without changing the facts; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — promote debate open questions to Issues/Assumptions and disagreements to pending Decisions; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-visualize`** — presents RAID items in an interactive visual page for non-technical stakeholders
+- **`tpm-visualize`** — presents RAID items in an interactive visual page for non-technical stakeholders; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
 - **`tpm-monday-board-launch-report`** — past-due or stuck launch-board items may become RAID risks or actions; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)

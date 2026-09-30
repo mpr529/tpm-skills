@@ -42,4 +42,20 @@ export const VENDOR_MANIFEST_SKILLS = [
       'skills/tpm-initiative-report/references/third_party_notices.md',
     ],
   },
+  {
+    skill: 'tpm-highlights-video',
+    vendorScript: 'scripts/vendor-tpm-highlights-video-gsap.mjs',
+    rebuildCommand: 'pnpm run vendor:tpm-highlights-video-gsap',
+    vendorRoot: 'references/vendor',
+    matchPackageNames: ['gsap', '@fontsource/source-sans-3'],
+    gitDiffPaths: [
+      'skills/tpm-highlights-video/vendor-manifest.json',
+      'skills/tpm-highlights-video/references/vendor',
+      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2',
+      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2',
+      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2',
+      'skills/tpm-highlights-video/references/brand/fonts/OFL.txt',
+      'skills/tpm-highlights-video/references/third_party_notices.md',
+    ],
+  },
 ];

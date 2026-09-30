@@ -2,9 +2,9 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor agent skill version, see `SKILL.md`.
-> This repository package is the source of truth; update installed copies through the Workiva AI Marketplace in Cursor.
+> This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
@@ -42,8 +42,8 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 | **In progress (subitem)** | The subitem status meaning active execution (often `Working on it`—**confirm per board**).                                                                                                                                                                                                           |
 | **Past due**              | Parent: parsed **timeline end date** is **strictly before** the reporting **today** date. Subitem: **target date** (or timeline end if present) is strictly before **today**. Terminal rows excluded.                                                                                                |
 | **Upcoming**              | Not in progress; scheduling window is **still in the future** (timeline end ≥ today, or equivalent for a single date); and the **start** of the window (or the single date used as the anchor) falls in the **calendar week that contains today**, **including today** (Monday–Sunday of that week). |
-| **Today**                 | The calendar date used for all comparisons. Prefer explicit user message; else **`<user_info>` Today’s date** in Cursor; else confirm with the TPM.                                                                                                                                                  |
-| **MCP `user-monday`**     | Cursor (or compatible) MCP server exposing Monday tools (`search`, `get_board_info`, `get_board_items_page`, etc.).                                                                                                                                                                                  |
+| **Today**                 | The calendar date used for all comparisons. Prefer explicit user message; else the host's current date in context (Claude Code environment context or Cursor user info); else confirm with the TPM.                                                                                                  |
+| **Monday MCP**            | MCP server exposing Monday tools (`search`, `get_board_info`, `get_board_items_page`, etc.). Claude Code names them `mcp__monday__search` and so on; Cursor serves them from the `user-monday` server.                                                                                               |
 
 ---
 
@@ -166,7 +166,7 @@ Each standard is **pass/fail** for a reviewer.
 
 ## AI usage guide
 
-### 1. Full launch-board report (Cursor + Monday MCP)
+### 1. Full launch-board report (Monday MCP)
 
 **When:** TPM wants the standard assignee-grouped report for a named or approximate board.
 
@@ -174,7 +174,7 @@ Each standard is **pass/fail** for a reviewer.
 
 ```
 You are a technical program manager. Run the Monday Board Launch Report workflow
-using the user-monday MCP (read tool schemas first).
+using the Monday MCP (read tool schemas first).
 
 Inputs:
 - Board (approximate title ok): [BOARD_TITLE_OR_FRAGMENT]
@@ -205,7 +205,7 @@ Tone: concise, operational. Audience: TPM pasting sections to owners.
 **Prompt template:**
 
 ```
-You are a TPM preparing for a Monday board review. Using user-monday MCP, for board
+You are a TPM preparing for a Monday board review. Using the Monday MCP, for board
 title fragment [FRAGMENT]:
 1) Resolve board id.
 2) Call get_board_info and output a compact table: column id, title, type; list
@@ -291,5 +291,6 @@ footer so recipients understand the delta.
 
 | Version | Date       | Author                | Changes                                                                                                                  |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Changelog row for 1.0.1; related skills link in-repo packages by id                                                      |
-| 1.0.0   | 2026-04-28 | —                     | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
+| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present        |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                               |
+| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |

@@ -6,6 +6,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+import validate_marketplace
 import validate_skills
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -90,6 +91,66 @@ class GuidedReviewProfileTests(unittest.TestCase):
                 lowered = text.lower()
                 for banned in self.DENYLIST:
                     self.assertNotIn(banned.lower(), lowered, banned)
+
+
+class LeftoverReferenceTests(unittest.TestCase):
+    """Shipped skills and top-level docs must not point at the retired installer workflow."""
+
+    DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md")
+    DENYLIST = (
+        "install.sh",
+        "sync.sh",
+        "~/.cursor/skills",
+        "~/.claude/skills",
+        "the installer",
+        "tpm-skill-dashboard",
+    )
+    # term -> path prefixes where the phrase means something else.
+    ALLOWED = {
+        # tpm-highlights-video's own FFmpeg/Node dependency installer, not the retired skill installer.
+        "the installer": ("skills/tpm-highlights-video/",),
+    }
+
+    @staticmethod
+    def _without_changelog(text: str) -> str:
+        """Drop `## Changelog` sections: history may name retired tooling."""
+        heading = validate_skills.CHANGELOG_HEADING_RE
+        while match := heading.search(text):
+            nxt = validate_skills.NEXT_H2_RE.search(text, match.end())
+            text = text[: match.start()] + (text[nxt.start() :] if nxt else "")
+        return text
+
+    def _scanned_files(self) -> list[Path]:
+        files = [REPO_ROOT / name for name in self.DOCS]
+        for skill in validate_marketplace.installable_skills(SKILLS):
+            for path in sorted((SKILLS / skill).rglob("*")):
+                rel = path.relative_to(SKILLS / skill)
+                if not path.is_file() or rel.parts[0] == "test" or "__pycache__" in rel.parts:
+                    continue
+                files.append(path)
+        return files
+
+    def test_no_retired_install_references(self) -> None:
+        hits: list[str] = []
+        for path in self._scanned_files():
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            lowered = self._without_changelog(text).lower()
+            for term in self.DENYLIST:
+                if rel.startswith(self.ALLOWED.get(term, ())):
+                    continue
+                if term.lower() in lowered:
+                    hits.append(f"{rel}: {term}")
+        self.assertEqual(hits, [], "\n".join(hits))
+
+    def test_changelog_sections_are_excluded(self) -> None:
+        text = "Intro\n\n## Changelog\n\n| 1.0.0 | removed install.sh |\n\n## After\n\nkept\n"
+        stripped = self._without_changelog(text)
+        self.assertNotIn("install.sh", stripped)
+        self.assertIn("kept", stripped)
 
 
 if __name__ == "__main__":

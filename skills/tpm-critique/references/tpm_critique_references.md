@@ -8,7 +8,7 @@ Load this file when you need persona prompt templates, the rating scale, output 
 
 ## Persona Prompt Templates
 
-Use these verbatim when spawning sub-agents. Insert `[ARTIFACT]`, `[AUDIENCE]`, `[PURPOSE]`, and `[CONCERNS]` values before dispatching. Substitute `"not specified"` for any optional field not provided by the user.
+Use these verbatim when spawning subagents. Insert `[ARTIFACT]`, `[AUDIENCE]`, `[PURPOSE]`, and `[CONCERNS]` values before dispatching. Substitute `"not specified"` for any optional field not provided by the user.
 
 ---
 
@@ -428,7 +428,7 @@ Signals: structured R/A/I/D entries; tabular format; operational tracking docume
 
 ```
 SCORING CALIBRATION — RAID Log:
-This artifact is a RAID (Risks, Assumptions, Issues, Dependencies) log. Calibrate:
+This artifact is a RAID (Risks, Assumptions, Issues, Decisions) log. Calibrate:
 - RAID logs are structured operational documents. They are NOT expected to tell a
   narrative, articulate product strategy, or frame business value.
 - What matters most: completeness (are items captured?), ownership (is every item
@@ -697,7 +697,7 @@ without adjustment.
 
 ## Cross-Persona Synthesis Format
 
-After collecting all five persona reviews, generate this table. Each row is a theme (a cross-cutting issue or strength) identified across one or more reviews.
+After collecting the completed persona reviews (at least 2 of 5), generate this table. Each row is a theme (a cross-cutting issue or strength) identified across one or more reviews.
 
 ```markdown
 ## Cross-Persona Synthesis
@@ -712,6 +712,7 @@ After collecting all five persona reviews, generate this table. Each row is a th
 - 🔴 Flagged as a material issue by this persona
 - 🟡 Minor concern noted by this persona
 - ✅ Not flagged by this persona
+- — Persona did not complete; name the missing personas in one line under the table
 
 **Priority derivation rules:**
 

@@ -6,15 +6,40 @@ Supporting detail for [`../SKILL.md`](../SKILL.md). Load when running gap audits
 
 ## Default configuration (Workiva PMO)
 
-Values are **defaults**; your site may rename issue types or link labels. Confirm in Jira **Issue linking** admin before first use.
+Values are **defaults**; your site may rename issue types or link labels. Confirm with `jira_get_link_types` at the start of every run.
 
-| Key                       | Default      | Notes                                                                                                       |
-| ------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `projects.initiative`     | `TPMO`       | **All L1 Initiatives** expected here                                                                        |
-| `issue_types.initiative`  | `Initiative` | Adjust if custom type name                                                                                  |
-| `issue_types.capability`  | `Epic`       | L2 semantic: Capability                                                                                     |
-| `issue_types.feature`     | `Epic`       | L3 semantic: Feature                                                                                        |
-| `link_type_is_made_up_of` | _(discover)_ | Record **outward** and **inward** names from Jira; many sites use "is made up of" / "is part of" or similar |
+| Key                      | Default             | Notes                                                    |
+| ------------------------ | ------------------- | -------------------------------------------------------- |
+| `projects.initiative`    | `TPMO`              | **All L1 Initiatives** expected here                     |
+| `issue_types.initiative` | `Initiative`        | Adjust if custom type name                               |
+| `issue_types.capability` | `Epic`              | L2 semantic: Capability                                  |
+| `issue_types.feature`    | `Epic`              | L3 semantic: Feature                                     |
+| `link_type.name`         | `Contents`          | PMO composition link (verified live on the Workiva site) |
+| `link_type.id`           | `10071`             |                                                          |
+| `link_type.inward`       | `"is made up of"`   | Shown on the **parent**, next to each child              |
+| `link_type.outward`      | `"partly makes up"` | Shown on the **child**, next to its parent               |
+
+If `jira_get_link_types` returns different names, use the live values and surface the mismatch in the output.
+
+---
+
+## Composition link (Contents)
+
+`jira_get_link_types` on the Workiva site returns name **`Contents`**, id **`10071`**, inward **"is made up of"**, outward **"partly makes up"**. Every other skill that walks the PMO hierarchy (for example `tpm-jira-orphan-epics`) uses these defaults from this section.
+
+**Reading links (issue `issuelinks` payload):**
+
+- On a **child** epic, the parent link is `type.name == "Contents"` with `outwardIssue` set. `outwardIssue` is the **parent**: the child "partly makes up" the parent.
+- On a **parent**, each child appears as `type.name == "Contents"` with `inwardIssue` set. `inwardIssue` is the **child**: the parent "is made up of" the child.
+- Ignore every other link type (`Related`, `Incorporates`, `Depends`, and so on) for hierarchy purposes.
+
+**Creating links (Task 3):** the Atlassian MCP `jira_create_issue_link` documentation contradicts itself about which side gets which description. Never assume the orientation.
+
+1. Create the **first** link of the batch on its own.
+2. Read the child back with `jira_get_issue_links` or `jira_batch_get_issues` (`issuelinks`). It must show "partly makes up {parent}", that is, a `Contents` link with `outwardIssue` = parent.
+3. If it is inverted, delete the link with `jira_delete_issue_link`, swap `inward_issue` / `outward_issue` (or whatever the schema names them), recreate, and read back again.
+4. Only then create the rest of the batch, using the verified orientation.
+5. Record the verified orientation in the run output (which parameter took the parent).
 
 **L2/L3 project targets:** Often a **delivery team project**—set `projects.default_l2` and `projects.default_l3` when your PMO standardizes them; otherwise take **explicit project key** from the user for every create operation.
 
@@ -25,7 +50,7 @@ Values are **defaults**; your site may rename issue types or link labels. Confir
 When the agent must discover scope:
 
 1. **Prompt** the user: either supply keys in **`projects.initiative`** (default **`TPMO`**) or confirm **all** Initiative-type issues in that project.
-2. **MCP:** Read the **`jira_search_issues`** descriptor; run JQL **`project = {projects.initiative} AND issuetype = {issue_types.initiative} ORDER BY key ASC`**, quoting **`issuetype`** if the name contains spaces (see `jira_get_jql_help` if needed).
+2. **MCP:** Read the **`jira_search_issues`** schema; run JQL **`project = {projects.initiative} AND issuetype = {issue_types.initiative} ORDER BY key ASC`**, quoting **`issuetype`** if the name contains spaces (see `jira_get_jql_help` if needed).
 3. **Pagination:** Use `max_results` (up to API limit) and advance **`start_at`** until the result set is exhausted. Report the **total count** before running heavy traversals.
 4. Pass the resulting keys into the traversal algorithm (repeat per key for Task 1 / Task 2). For **Task 1** with **two or more** keys, default to **one combined HTML** (collapsed Initiative `<details>`, expand/collapse-all toolbar) unless the user requests **separate files per Initiative**.
 
@@ -36,7 +61,7 @@ When the agent must discover scope:
 1. **Input:** One or more Initiative keys `K0`…`Kn` (user-supplied or from **Listing L1 Initiatives**). For each `K0`, fetch issue; confirm `fields.project.key == projects.initiative` and issue type matches `issue_types.initiative`.
 2. **Queue:** BFS starting at `K0`, level tag `L1`.
 3. For each issue, fetch **issue links** via MCP (paginate as required).
-4. For each link where the type matches `**is made up of`** in the **correct direction** (child is "part of" parent—map using your site's outward/inward names):
+4. For each link where `type.name` is the composition link (`Contents`) **and** `inwardIssue` is set (the current issue "is made up of" `inwardIssue`), treat `inwardIssue` as a child:
 
 - If current is **L1**, linked child should be treated as **L2 candidate**.
 - If current is **L2**, linked child should be treated as **L3 candidate**.
@@ -65,14 +90,14 @@ Assign **severity** using the rubric below. Every finding must cite **at least o
 
 ### P2 — likely causes confusion or reporting drift
 
-| ID      | Check                | Condition                                                                                                                                                                                                                                                                        |
-| ------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G-P2-01 | Zero L2              | Initiative has no outgoing `is made up of` to valid L2 types                                                                                                                                                                                                                     |
-| G-P2-02 | Orphan L2            | L2 has no parent link back to Initiative                                                                                                                                                                                                                                         |
-| G-P2-03 | Type mismatch        | Child level expected type ≠ actual `issuetype.name`                                                                                                                                                                                                                              |
-| G-P2-04 | Duplicate semantics  | Same summary on multiple L2 or L3 under one parent                                                                                                                                                                                                                               |
-| G-P2-05 | Multi-parent (L3)    | L3 linked as child to **more than one** L2 for same hierarchy                                                                                                                                                                                                                    |
-| G-P2-06 | L2 with no linked L3 | A **Capability** (L2) has **zero** children via the configured L2→L3 link (`is made up of` / site equivalent). **Not** a P1 by itself—see **L2 with no linked L3 — evaluation criteria** below; list **every** affected L2 key so the user can judge expected vs. missing links. |
+| ID      | Check                | Condition                                                                                                                                                                                                                                                                    |
+| ------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G-P2-01 | Zero L2              | Initiative has no `Contents` child links (`inwardIssue`) to valid L2 types                                                                                                                                                                                                   |
+| G-P2-02 | Orphan L2            | L2 has no parent link back to Initiative                                                                                                                                                                                                                                     |
+| G-P2-03 | Type mismatch        | Child level expected type ≠ actual `issuetype.name`                                                                                                                                                                                                                          |
+| G-P2-04 | Duplicate semantics  | Same summary on multiple L2 or L3 under one parent                                                                                                                                                                                                                           |
+| G-P2-05 | Multi-parent (L3)    | L3 linked as child to **more than one** L2 for same hierarchy                                                                                                                                                                                                                |
+| G-P2-06 | L2 with no linked L3 | A **Capability** (L2) has **zero** children via the L2→L3 `Contents` link (or the site's live equivalent). **Not** a P1 by itself—see **L2 with no linked L3 — evaluation criteria** below; list **every** affected L2 key so the user can judge expected vs. missing links. |
 
 ### P3 — hygiene / scale warnings
 
@@ -112,9 +137,9 @@ When **G-P2-06** applies, the hierarchy is **thin at L3** for that Capability. T
 
 ## MCP operational rules
 
-1. **Before any call:** List and read the relevant **Atlassian MCP** tool JSON descriptors (search workspace `.cursor` / MCP config paths as used for other Workiva MCP servers).
+1. **Before any call:** Read each Atlassian MCP tool's schema from the host's tool list (Claude Code: `mcp__atlassian__jira_*`; Cursor: the same `jira_*` names on the Atlassian MCP server).
 2. **Reads:** Prefer minimal payloads first (metadata + links), expand only when building HTML.
-3. **Writes:** Always **dry-run** in Markdown **before** `createIssue` / link APIs; mirror field names from descriptors exactly.
+3. **Writes:** Always **dry-run** in Markdown **before** issue-create or `jira_create_issue_link` calls; mirror field names from the schemas exactly. Follow **Composition link (Contents)** → _Creating links_ for the first-link read-back.
 4. **Errors:** Surface HTTP / permission errors verbatim; suggest project admin or scheme check.
 
 ---
@@ -128,17 +153,18 @@ When **G-P2-06** applies, the hierarchy is **thin at L3** for that Capability. T
 - **PMO labels in `.node-meta`:** Show **Initiative** (L1), **Capability** (L2), **Feature** (L3) explicitly, plus Jira type, project, status — e.g. `Capability · Jira: Epic · DOC · In Progress`.
 - **Gaps / audit embed:** Use `.banner`, `.content-panel`, `.gap-table`, `.severity-P1` | `.severity-P2` | `.severity-P3` as appropriate. Panel title: `Structure gaps — {INITIATIVE_KEY}`; lead text must state findings apply **only** to that Initiative and this export's linked subgraph (not portfolio-wide unless requested). For **G-P2-06**, group rows and include a **Review** hint (expected vs. investigate) per _L2 with no linked L3 — evaluation criteria_.
 - **Not a gap (HTML):** PMO labels **Capability** / **Feature** in the tree while Jira `issuetype.name` is **Epic** is intentional—do not add a table row that only restates that contrast.
-- **Links:** `href="{JIRA_BASE}/browse/{KEY}"` with `rel="noopener noreferrer"`.
+- **Links:** `href="{JIRA_BASE}/browse/{KEY}"` with `rel="noopener noreferrer"`. Resolve `{JIRA_BASE}` from the scheme and host of a fetched issue's `self` URL (or ask the user); never ship the placeholder.
 - **Meta line:** Initiative key, generation time (UTC), `projects.initiative`, disclaimer: "Generated from live Jira; verify before executive use."
 
 ---
 
 ## Write operation checklist (post-approval only)
 
-- New **L1** (if ever created via skill) → project `**projects.initiative` only**
+- New **L1** (if ever created via skill) → project **`projects.initiative` only**
 - L2/L3 → project from user or `default_l2` / `default_l3`
 - Issue types match `issue_types.capability` / `issue_types.feature`
-- **Link** created with correct inward/outward for `**is made up of`**
+- **First link** read back and verified ("{child} partly makes up {parent}") before the rest of the batch; verified orientation recorded
+- Every **`Contents`** link created with that verified orientation
 - User received back **all new keys** in chat
 
 ---

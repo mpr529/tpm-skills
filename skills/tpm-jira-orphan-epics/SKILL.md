@@ -1,14 +1,15 @@
 ---
 name: tpm-jira-orphan-epics
 description: >-
-  Find Jira epics that are NOT in any TPMO hierarchy. Traverses
-  "partly makes up" / "is part of" links upward; an epic is in a hierarchy only
-  if traversal reaches an Initiative-type issue in the TPMO project. Produces a
-  self-contained HTML report (single project) or CSV file (multi-project).
-  Triggers: orphan epics, epics not in hierarchy, epics without initiative,
-  unlinked epics audit, TPMO orphan audit, find epics missing initiative link.
-version: 1.0.0
-updated: 2026-09-13
+  Find Jira epics that are NOT in any TPMO hierarchy, bottom-up across whole projects. Walks
+  Contents ("partly makes up") links upward; an epic is in a hierarchy only if traversal reaches
+  an Initiative-type issue in the TPMO project. Produces a self-contained HTML report (single
+  project) or CSV file (multi-project). Triggers: "orphan epics", "epics not in hierarchy",
+  "epics without initiative", "unlinked epics audit", "TPMO orphan audit",
+  "find epics missing initiative link", "/tpm-jira-orphan-epics". Not for: drawing or auditing
+  the tree under a named Initiative, or creating links (use tpm-jira-program-hierarchy).
+version: 1.1.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 ---
@@ -22,11 +23,11 @@ Styling lives under `references/`:
 
 # Orphan epics (no TPMO hierarchy)
 
-You find **Epic-type** Jira issues that are **not** in any TPMO hierarchy, i.e. there is **no upward path** via the `is made up of` link type (child side: `partly makes up` / `is part of`) that eventually reaches an **Initiative**-type issue in the **`TPMO`** project — at any number of intermediate hops.
+You find **Epic-type** Jira issues that are **not** in any TPMO hierarchy, i.e. there is **no upward path** via the `Contents` link type (child side: "partly makes up") that eventually reaches an **Initiative**-type issue in the **`TPMO`** project — at any number of intermediate hops.
 
-This skill is the **inverse** of `tpm-jira-program-hierarchy`: that one starts at a TPMO Initiative and walks down; this one starts at an Epic and walks up.
+This skill is the **inverse** of `tpm-jira-program-hierarchy`: that one starts at a TPMO Initiative and walks down; this one starts at an Epic and walks up. Use that skill to draw or audit the tree under a named Initiative, or to create links.
 
-**Primary integration:** Atlassian / Jira MCP. Do **not** guess MCP tool names or parameters — read the descriptor JSON before any call.
+**Primary integration:** Atlassian / Jira MCP. Do **not** guess MCP tool names or parameters — read each tool's schema before any call.
 
 ---
 
@@ -43,8 +44,8 @@ An epic is **orphan** when no upward traversal from it lands on a `TPMO` Initiat
 ## Prerequisites
 
 1. **Atlassian (Jira) MCP** enabled with read access to the projects to be scanned **and** to `TPMO`.
-2. **Before any MCP call:** Read the descriptor JSON for each tool you'll use (`jira_search_issues`, `jira_get_issue_links`, `jira_batch_get_issues`, `jira_get_link_types`). Paginate every search until exhausted.
-3. **Shared defaults** (project keys, issue types, link-type names) come from the sibling skill's reference file: [`../tpm-jira-program-hierarchy/references/jira_program_hierarchy_references.md`](../tpm-jira-program-hierarchy/references/jira_program_hierarchy_references.md). Treat its **Default configuration** table as the source of truth; confirm link-type direction names live via MCP.
+2. **Before any MCP call:** Read the schema of each tool you'll use from the host's tool list: `jira_search_issues`, `jira_get_issue_links`, `jira_batch_get_issues`, `jira_get_link_types` (Claude Code: `mcp__atlassian__jira_search_issues` and so on; Cursor: the same names on the Atlassian MCP server). Paginate every search until exhausted.
+3. **Shared defaults** (project keys, issue types, link-type names) come from the sibling skill's reference file: [`../tpm-jira-program-hierarchy/references/jira_program_hierarchy_references.md`](../tpm-jira-program-hierarchy/references/jira_program_hierarchy_references.md). Treat its **Default configuration** table and **Composition link (Contents)** section as the source of truth; confirm link-type names live via MCP.
 
 ---
 
@@ -78,7 +79,7 @@ Copy this checklist and track progress:
 
 ```
 Orphan-epics audit progress:
-- [ ] Step 1: Confirm link-type names via MCP
+- [ ] Step 1: Confirm link-type names and Jira base URL via MCP
 - [ ] Step 2: List all Epic-type issues in scoped projects (paginate)
 - [ ] Step 3: For each epic, traverse upward; classify in-hierarchy vs orphan
 - [ ] Step 4: Decide output mode (single → HTML, multi → CSV)
@@ -88,7 +89,9 @@ Orphan-epics audit progress:
 
 ### Step 1 — Confirm link-type names
 
-Read `jira_get_link_types` descriptor, call it, and identify the link type that represents PMO composition (typical names: outward `is made up of`, inward `partly makes up` or `is part of`). Record the **exact inward and outward strings** before traversal. If the site uses a non-default name, surface that in the report meta.
+Call `jira_get_link_types` and identify the PMO composition link. Default on the Workiva site: name **`Contents`**, id **`10071`**, inward **"is made up of"**, outward **"partly makes up"**. Record the **exact name, inward, and outward strings** before traversal. If the site returns anything else, use the live values and surface the mismatch in the report meta.
+
+**Resolve `{JIRA_BASE}`:** take the scheme and host from the `self` URL of the first issue returned in Step 2 (for example `https://jira.atl.workiva.net`). If no `self` URL is present, ask the user. Every `{JIRA_BASE}` below must be replaced before any file is written.
 
 ### Step 2 — List candidate epics
 
@@ -108,7 +111,7 @@ For each candidate epic `E`:
 
 1. Initialize `current = E`, `path = [E.key]`, `depth = 0`, `visited = { E.key }`.
 2. Fetch `current`'s links via `jira_get_issue_links` — or, for bulk efficiency, request `fields=["issuelinks"]` via `jira_batch_get_issues` for many candidates at once and parse the inline `issuelinks` array.
-3. Find the **single** link whose type matches the configured composition link **and** whose direction marks `current` as the **child** (i.e. the link reads "`current` partly makes up / is part of `parent`"). For `jira_batch_get_issues`, this means: `link.type.name === "Contents"` AND `link.outwardIssue` is set — `outwardIssue` is the parent. If multiple parent links exist, traverse each branch independently (any branch reaching TPMO Initiative makes the epic **in-hierarchy**).
+3. Find the **single** link whose type matches the configured composition link **and** whose direction marks `current` as the **child** (i.e. the link reads "`current` partly makes up `parent`"). For `jira_batch_get_issues`, this means: `link.type.name === "Contents"` AND `link.outwardIssue` is set — `outwardIssue` is the parent. If multiple parent links exist, traverse each branch independently (any branch reaching TPMO Initiative makes the epic **in-hierarchy**).
 4. For each candidate parent:
    - If `parent.project = TPMO` **and** `parent.issuetype = Initiative` → mark `E` **in-hierarchy**, stop branch.
    - If `parent.key` already in `visited` → cycle; record as **P1 anomaly** but continue evaluating other branches.
@@ -152,7 +155,7 @@ Write a self-contained file to `/tmp/tpm-jira-orphan-epics-{PROJECT}-{timestamp}
    - `Status`
    - `Assignee`
    - `Highest ancestor reached` — last issue on the deepest upward branch, or `—` if the epic has zero composition links
-   - `Reason` — `No upward 'is made up of' link` | `Ancestor not in TPMO` | `Cycle detected` | `Depth exceeded ({n})`
+   - `Reason` — `No upward 'partly makes up' link` | `Ancestor not in TPMO` | `Cycle detected` | `Depth exceeded ({n})`
 
    Above the table, include an **"Export CSV"** button (`.copy-btn` class is fine for styling) wired to an inline `<script>` at the end of `<body>`. The script must:
    - Read rows directly from the rendered table (so the export always matches what the user sees).
@@ -219,6 +222,6 @@ Write a single CSV to `/tmp/tpm-jira-orphan-epics-{LABEL}-{timestamp}.csv` where
 
 ## Related skills
 
-- **`tpm-jira-program-hierarchy`** — inverse direction (top-down from Initiative). Source of shared defaults and link-type config.
+- **`tpm-jira-program-hierarchy`** — inverse direction: top-down from named Initiatives (HTML tree, gap audit, create/link). This skill is the bottom-up portfolio scan and is read-only. That skill is the source of shared defaults and link-type config. See [`../tpm-jira-program-hierarchy/SKILL.md`](../tpm-jira-program-hierarchy/SKILL.md)
 - **`tpm-raid-log`** — log "orphan epic backlog" as a program risk once orphans are quantified.
 - **`tpm-status-report`** — surface orphan count as a hygiene metric in weekly reporting.

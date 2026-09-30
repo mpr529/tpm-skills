@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -225,6 +225,9 @@ For the full list of related skills and integration descriptions, see `SKILL.md`
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                             |
-| ------- | ---------- | --------------------- | ----------------------------------- |
-| 1.1.0   | 2026-09-20 | TPM Skills Repository | Catalog changelog for version 1.1.0 |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                    |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1   | 2026-09-29 | TPM Skills Repository | Triggers are quoted phrases and include `/tpm-visualize`; a Not for: line sends video reels to tpm-highlights-video. Changelog history recovered from git                                                  |
+| 1.1.0   | 2026-09-20 | TPM Skills Repository | Mermaid is vendored under `references/vendor/mermaid/` and copied beside the HTML file instead of loading from a CDN; third-party notices added; the browser opens on macOS, Linux, or Windows when it can |
+| 1.0.1   | 2026-09-10 | TPM Skills Repository | Related skill: tpm-highlights-video                                                                                                                                                                        |
+| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version: turn ideas or GitHub repos into branded interactive HTML pages with collapsible sections and Mermaid diagrams                                                                             |

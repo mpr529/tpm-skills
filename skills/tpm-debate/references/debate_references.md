@@ -7,7 +7,7 @@
 
 ## Personas (default set)
 
-Use **up to five** distinct personas in order for the canonical five-agent room. If **N > 5**, personas repeat with disambiguated labels. If **N < 5**, use the first **N** rows only.
+Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edge-case finder). N is capped at 5 because the table has five personas; do not repeat personas.
 
 | Order | `agent_id`         | Label            | Directive                                                                              |
 | ----: | ------------------ | ---------------- | -------------------------------------------------------------------------------------- |
@@ -23,7 +23,7 @@ Use **up to five** distinct personas in order for the canonical five-agent room.
 
 ## Transcript rules
 
-1. **Single history** — After every round, append **all** agent messages in that round to the transcript before any next round begins.
+1. **Single history** — Each persona in round _k_ reads the transcript through round *k*−1 plus steering, never another persona's round-_k_ output. After every persona in round _k_ has spoken, append **all** round-_k_ messages to the transcript, in persona table order, before round _k_+1 begins. This rule is the same for parallel and sequential runs.
 2. **User steering** — If present, insert as a dedicated `user_steering` block with the round index it follows; all agents in later rounds must treat it as authoritative user input (but may still disagree on implications).
 3. **Citation discipline** — Agents reference each other by **label**, not by invented names.
 4. **Length** — Default target 150–400 words per agent per round unless the topic demands more.
@@ -32,12 +32,13 @@ Use **up to five** distinct personas in order for the canonical five-agent room.
 
 ## Sequential fallback pattern (no parallel tooling)
 
-When the host environment cannot spawn parallel sub-agents, run N sequential passes per round:
+When the host cannot spawn parallel subagents, run the same N and R as a parallel run (defaults N=3, R=3), with N sequential passes per round:
 
-- Before pass 1: state "New analyst; begin fresh."
-- Between every subsequent pass: output a hard separator (`---`), then: "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the transcript above."
+- Before each pass: output a hard separator (`---`), then: "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the input given to this pass."
+- The input for every pass in round _k_ is the transcript through round *k*−1 plus steering. Ignore the same-round passes printed above it.
 - Assign personas in order (first N rows of the table above).
-- Append all N outputs to the transcript before starting the next round.
+- Append all N round-_k_ outputs to the transcript after the last pass of round _k_ (Transcript rule 1).
+- Sequential runs above the defaults fill the context window quickly; the cost confirmation in `SKILL.md` Quality rule 4 applies here too.
 
 ---
 
@@ -52,15 +53,17 @@ The synthesizer markdown must follow this order:
 5. `# Open questions / validation items`
 6. `# Interesting moments` — 2–5 bullets
 
+An **agreement** is a position held by a strict majority of the N personas (more than N/2: 2 of 2, 2 of 3, 3 of 4, 3 of 5) by the end of the debate. Anything less goes under Disagreements.
+
 ---
 
 ## Tooling hints
 
-| Capability                | Typical tools                              |
-| ------------------------- | ------------------------------------------ |
-| Parallel agents per round | `task` / sub-agents (environment-specific) |
-| Read prior artifacts      | `read`, `grep`, `glob`                     |
-| Persist synthesis         | `write` / editor patch                     |
+| Capability                | Typical tools                                                   |
+| ------------------------- | --------------------------------------------------------------- |
+| Parallel agents per round | Claude Code **Agent** tool; Cursor **Task** tool (omit `model`) |
+| Read prior artifacts      | `read`, `grep`, `glob`                                          |
+| Persist synthesis         | `write` / editor patch                                          |
 
 ---
 
@@ -73,11 +76,3 @@ The synthesizer markdown must follow this order:
 | **Dominant agent**           | One voice is far longer than others                      | Add per-agent max words; truncate in orchestration if needed                     |
 | **Sequential contamination** | Pass 2 reuses phrasing from pass 1                       | Use hard separators; "New analyst; do not reuse prior wording"                   |
 | **False consensus**          | Synthesizer merges contested points into vague agreement | Require a dedicated Disagreements section; enforce it in the synthesizer prompt  |
-
----
-
-## Changelog
-
-| Version | Date       | Changes         |
-| ------- | ---------- | --------------- |
-| 1.0.0   | 2026-05-11 | Initial release |

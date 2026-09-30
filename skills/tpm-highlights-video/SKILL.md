@@ -5,13 +5,15 @@ description: >-
   reel: animated title card with the Workiva wordmark, colour section cards,
   sliding lower-third attribution, brand-colour wipes, a recap wall, and an
   optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
-  light or dark theme. Triggers on "highlights reel", "make a demo reel",
-  "stitch my screen recordings", "turn these recordings into a video",
-  "assemble a reel from clips", "sprint demo video", "rebuild the reel", or any
-  request to combine several local video clips into a single branded video with
-  titles and credits.
-version: 2.0.0
-updated: 2026-09-27
+  light or dark theme. Use for any request to combine several local screen
+  recordings into one Workiva-branded video with titles and credits. Triggers:
+  "highlights reel", "workiva highlights reel", "make a demo reel", "stitch my
+  screen recordings", "turn these screen recordings into a reel", "assemble a
+  reel from clips", "sprint demo video", "rebuild the reel",
+  "/tpm-highlights-video". Not for: a video from a website, a pull request, a
+  topic, or a single clip (use a general video skill).
+version: 2.1.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -64,14 +66,27 @@ python3 <path-to-this-skill>/references/assemble.py --check
 
 If it exits `0`, report the toolchain lines and move on.
 
-If it exits `2`, run the installer straight away. It installs only what is
-missing (Node.js 22+, FFmpeg, HyperFrames' Chrome) and never uses `sudo`:
+If it exits `2`, do not install anything yet. Print the plan first; it runs nothing:
+
+```
+python3 <path-to-this-skill>/references/assemble.py --install --dry-run
+```
+
+Show the user what `--check` reported missing and every command the plan lists
+(Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say
+plainly that the `winget` commands pass `--accept-package-agreements` and
+`--accept-source-agreements`, which accept those agreements on their behalf. Ask:
+
+> "These are the installs I'd run. Go ahead?"
+
+Run the installer only after an explicit yes. It never uses `sudo`:
 
 ```
 python3 <path-to-this-skill>/references/assemble.py --install
 ```
 
-Then tell the user exactly what was installed. If `--install` stops because a step
+If they say no, stop and leave the commands with them. After an install, tell the
+user exactly what was installed. If `--install` stops because a step
 needs `sudo` (Linux), show them the printed command, ask them to run it with
 `! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
 
@@ -257,6 +272,7 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
   --snapshots            write key frames to <output-dir>/snapshots/ for review
   --check                report toolchain status and exit
   --install              install whatever is missing (never sudo) and exit
+                         (with --dry-run: print the install plan, run nothing)
   --list-clips DIR       print video files in DIR (non-recursive) and exit
   --validate-only        validate the manifest and exit
   --dry-run              print the plan and every command, render nothing
@@ -272,7 +288,8 @@ python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
 
 ## Exit Codes
 
-- **2** — run `--install`; if a step needs sudo, hand the printed command to the user
+- **2** — show the `--install --dry-run` plan, get a yes, then run `--install`; if a
+  step needs sudo, hand the printed command to the user
 - **3** — fix every listed item; re-interview if attribution is missing
 - **4** — show the failing step and the log tail from `build-log.txt`; for a
   `hyperframes check` failure, the listed findings name the element at fault
@@ -302,6 +319,7 @@ Geometry, timing, and the brand tables live in
 - Never render a clip whose creator or `about` line is missing or invented.
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
+- Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.
 - Never run `sudo`. Hand sudo commands to the user.
 - Never build an FFmpeg or HyperFrames command by hand, even to "just check something".
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.

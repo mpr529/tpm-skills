@@ -26,16 +26,33 @@ Place **supplementary reference material** (definitions, quality standards, prom
 | Process reference | Always `process-reference.md` | `process-reference.md` |
 | Reference files   | `lowercase_snake_case.md`     | `raid_references.md`   |
 
-## Authoring sequence
+## What makes a good SKILL.md candidate
 
-Always author in this order:
+Before authoring, validate that the skill meets the following criteria:
 
-1. **Process reference first** — write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content.
-2. **Agent skill second** — write `SKILL.md`: imperative instructions for the IDE agent; frontmatter with `name` (matching the folder), `description` aligned with triggers, `version`, `updated`, `author`, and `tags`; task detection that is specific enough to auto-invoke. Keep the agent layer scannable — move heavy tables and schemas to `references/`.
-3. **Reference files third (when needed)** — populate `references/*.md` with heavy content removed from SKILL.md: full schemas, detailed criteria tables, tooling field mappings, extended examples.
-4. **Cross-link** — `process-reference.md` should reference `SKILL.md`. `SKILL.md` should reference `process-reference.md` and every supporting file it depends on under `references/`.
-5. **Agent personas** — if the skill needs multi-agent persona prompts, keep them in `skills/<skill-name>/references/`. These are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
-6. **Marketplace entry last** — add `skills/<skill-name>` to a plugin's `skills:` list in [`marketplace.yaml`](marketplace.yaml) so the release tarball ships it. `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor.
+| Dimension                | Question to ask                                             | Low fit                                    | High fit                                      |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
+| **Repeatability**        | Is this skill exercised the same way across programs?       | One-off or highly contextual               | Performed consistently on every program       |
+| **Structured output**    | Does the skill produce a clear deliverable?                 | Outcome is a conversation or decision      | Outcome is a document, log, plan, or report   |
+| **Knowledge-intensity**  | Does doing this well require broad best-practice knowledge? | Mostly mechanical execution                | Requires pattern recognition and expertise    |
+| **Context-independence** | Can Claude be useful with only the inputs the TPM provides? | Requires deep org history or relationships | Can operate on program-supplied context alone |
+
+## Adding a skill
+
+This is the one checklist for a new skill. Check the idea against [What makes a good SKILL.md candidate](#what-makes-a-good-skillmd-candidate) first; if you are not building it yourself, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) instead.
+
+1. **Scaffold.** From the repo root, run `pnpm run new:skill -- <name>` with a `lowercase-kebab-case` name of up to 64 characters (product skills use the `tpm-` prefix); it refuses a name that already exists. It copies [`templates/skill/`](templates/skill/) to `skills/<name>/` with the name and today's date filled in (`version: 1.0.0`, a `Triggers:` and `Not for:` stub, and an `Initial release.` changelog row), adds `skills/<name>` to [`marketplace.yaml`](marketplace.yaml), and adds a README Skills-table row with `TODO` text. Every `TODO` it leaves must be replaced before the PR.
+2. **Process reference first.** Write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
+3. **Agent skill second.** Write `SKILL.md`: imperative instructions for the agent and complete frontmatter, including a `description` whose `Triggers:` list no other skill uses. See [SKILL.md requirements](#skillmd-requirements) and [Skill discovery at scale](#skill-discovery-at-scale).
+4. **Reference files third (when needed).** Move heavy content out of `SKILL.md` into `references/*.md`: full schemas, detailed criteria tables, tooling field mappings, extended examples. Multi-agent persona prompts also go here; they are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
+5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and every file it depends on under `references/`.
+6. **Code or vendored bundles (when needed).** Executable logic goes in `skills/<name>/scripts/` with tests in `skills/<name>/test/` (the runners pick up `test_*.py` and `*.test.js` automatically). A committed browser/runtime bundle follows [Vendored npm inside a skill](#vendored-npm-inside-a-skill).
+7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
+8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
+9. **Related skills.** Link related skills both ways (human review rule).
+10. **Validate.** Run `pnpm run format` and `pnpm validate:skills`, then `pnpm run ci` before opening the PR.
+
+`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor.
 
 ### Content split between SKILL.md and references/
 
@@ -49,22 +66,23 @@ Always author in this order:
 | Quality rules                              | Extended examples and sample outputs                    |
 | Reference pointer (`> references/FILE.md`) | Checklists                                              |
 
-## What makes a good SKILL.md candidate
-
-Before authoring, validate that the skill meets the following criteria:
-
-| Dimension                | Question to ask                                             | Low fit                                    | High fit                                      |
-| ------------------------ | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
-| **Repeatability**        | Is this skill exercised the same way across programs?       | One-off or highly contextual               | Performed consistently on every program       |
-| **Structured output**    | Does the skill produce a clear deliverable?                 | Outcome is a conversation or decision      | Outcome is a document, log, plan, or report   |
-| **Knowledge-intensity**  | Does doing this well require broad best-practice knowledge? | Mostly mechanical execution                | Requires pattern recognition and expertise    |
-| **Context-independence** | Can Claude be useful with only the inputs the TPM provides? | Requires deep org history or relationships | Can operate on program-supplied context alone |
-
 ## SKILL.md requirements
 
 - YAML frontmatter with:
-  - **Required:** `name` (matching folder), `description` (specific enough for auto-invocation; hard limit 1024 characters for Cursor compatibility), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
+  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
+  - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** `skills/ci-review/` may omit `updated`/`author`/`tags` and use `allowed-tools` instead (see `.no-process-reference` marker)
+- A `description` written as a `>-` folded scalar, at most 1024 characters (Cursor's limit), with no `<` or `>` characters. Lead with one or two sentences on what the skill does, then:
+  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
+  - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
+
+  ```yaml
+  description: >-
+    Build a launch-readiness checklist for a program going to GA.
+    Triggers: "launch readiness checklist", "are we ready to launch", "/tpm-launch-checklist".
+    Not for: milestone and RACI planning (use tpm-program-plan).
+  ```
+
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
 - As long as needed for reliable agent execution; move schemas, criteria tables, and long examples to `references/` so the agent layer stays scannable
 - Every prompt template in the process reference has been tested with realistic input
@@ -75,9 +93,27 @@ Before authoring, validate that the skill meets the following criteria:
 ## process-reference.md requirements
 
 - Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
-- Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog. The changelog must use a `## Changelog` section with a Markdown **pipe table**; the validator reads semver versions from the first column (`| X.Y.Z |`). Bullet lists are not accepted. The table must include a row for the current `version`.
+- Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog.
+- Keep a `**Version:**` line that matches `SKILL.md` frontmatter.
 - Link to the co-located `SKILL.md`.
 - Treat it as the human-oriented source of truth; avoid duplicating detailed tables across both files.
+
+### Changelog format
+
+Each skill has exactly one changelog: a `## Changelog` section in `process-reference.md` holding a pipe table. Do not keep a second changelog in `references/`.
+
+```markdown
+| Version | Date       | Author                | Changes                                         |
+| ------- | ---------- | --------------------- | ----------------------------------------------- |
+| 1.4.1   | 2026-09-29 | TPM Skills Repository | Clarified which Jira link type marks a parent. |
+| 1.4.0   | 2026-08-12 | TPM Skills Repository | Added a CSV export for multi-project runs.      |
+```
+
+- The header is exactly `| Version | Date | Author | Changes |`. Bullet lists are not accepted.
+- Rows are sorted newest version first (descending semver); add each new version at the top.
+- `Date` is `YYYY-MM-DD`. The row for the current `version` has the same date as frontmatter `updated`.
+- `Author` is never blank. New rows use `TPM Skills Repository`.
+- `Changes` says what changed for someone using the skill, not "catalog changelog for version X".
 
 ## references/ requirements
 
@@ -88,14 +124,27 @@ Before authoring, validate that the skill meets the following criteria:
 
 ## Proposing a change
 
-1. Open an issue or discuss with PMO owners for net-new skills or large rewrites.
+1. For net-new skills or large rewrites, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) issue or discuss with PMO owners first. Report a broken skill with the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) form.
 2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
-3. Implement the full skill package (`SKILL.md` + `process-reference.md`, plus `references/` when needed), and cross-link paths.
+3. For a new skill, follow [Adding a skill](#adding-a-skill). For a change to an existing skill, follow [Versioning a skill change](#versioning-a-skill-change).
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
 
 When a pull request is opened without a Jira key in the title, the **`ticket`** job in [`.github/workflows/jira.yml`](.github/workflows/jira.yml) (check name `Jira / checks / ticket`) creates a TPMO Task, transitions it to **In Progress**, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). The job lives outside `ci.yml` so workflow-level `cancel-in-progress: true` on CI cannot abort ticket creation mid-script. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the workflow does nothing.
 
+### Versioning a skill change
+
+Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/` do not need a bump.
+
+- **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
+- Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)).
+
+On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `version` did not go up or whose `updated` did not change. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
+
+### Releases
+
 **Marketplace release version:** do not edit `version` in root [`package.json`](package.json) in a feature PR. Rosie (`rmconsole-readonly-wk`) bumps it on `master` after every merge and tags that release. See [AGENTS.md — Releases](AGENTS.md#releases-packagejson-version).
+
+To see which skills a release changed, run `pnpm run release-notes [-- <from> [<to>]]`. `<to>` defaults to `HEAD` and `<from>` to the newest tag before `<to>`. It prints one line per installable skill whose `version` changed (`tpm-x: 1.0.0 → 1.1.0`), plus skills added or removed, or `- none`.
 
 ## Review expectations
 
@@ -106,7 +155,7 @@ Before opening a PR, run from the repository root:
 ```bash
 corepack enable                              # once, if pnpm is not already on PATH
 pnpm install
-pnpm run ci                                  # format gate, lint, tests, validate:skills (same spirit as CI)
+pnpm run ci                                  # frozen install, Oxfmt gate, then ci:verify
 ```
 
 Or run the individual steps:
@@ -118,9 +167,20 @@ pnpm test                                    # Python unittests and skill suites
 pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
+`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `depcheck` (Knip), `typecheck` (a no-op; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, `check:vendor`, and the `node --test` suites under `scripts/` (`renovate-config`, `vendor-manifest-lib`, `skill-release-notes`). `pnpm test` includes `test:github`, which needs `uv` and Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). CI's `checks / github-python-tests` job also lints workflows with zizmor (`uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows`); `pnpm run ci` does not.
+
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
-CI runs the same checks. The validator enforces frontmatter (including `version` semver and `updated` YYYY-MM-DD), process-reference pairing, a changelog pipe-table row matching the current version, portable relative links within skill packages, reference naming/linkage, and **blocks** duplicate quoted trigger phrases (`--strict-duplicate-triggers`). `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
+
+- required keys, semver `version`, and `YYYY-MM-DD` `updated`;
+- a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
+- trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
+- process-reference pairing, portable relative links within skill packages, and reference naming and linkage;
+- the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
+- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill.
+
+`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
@@ -150,21 +210,22 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 ### Vendored npm inside a skill
 
-When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (today: Mermaid for `tpm-visualize`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
+When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (Mermaid for `tpm-visualize`, PptxGenJS for `tpm-initiative-report`, GSAP for `tpm-highlights-video`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
 
 1. A vendor script under `scripts/` and a `package.json` script `vendor:<skill>-<package>` that runs it.
 2. A `renovate.json` `packageRule` whose `matchPackageNames` and `postUpgradeTasks.commands` match the registry (`pnpm install --frozen-lockfile` plus the rebuild command), with `fileFilters` covering `vendor-manifest.json`, `references/vendor/**`, and `third_party_notices.md`.
 3. That rebuild command in [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) `allowed-commands`.
 
-`scripts/renovate-config.test.mjs` fails if any of those drift. Today that covers Mermaid for `tpm-visualize` and PptxGenJS for `tpm-initiative-report`.
+`scripts/renovate-config.test.mjs` fails if any of those drift, for every registered skill. Each vendored file is pinned by sha256 in the skill's `vendor-manifest.json`; `pnpm run check:vendor` rebuilds the bundles and fails if the result does not match (see [SECURITY.md — Supply chain](SECURITY.md#supply-chain)).
 
 ### Skill discovery at scale
 
 With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
 
-- Use quoted phrases for multi-word triggers the agent should match literally (e.g. `"write status report"`).
-- Do not reuse the same quoted phrase in two skills — CI fails on duplicates.
-- Prefer skill-specific nouns over generic TPM verbs shared across the library.
+- Every installable skill lists its triggers as `Triggers: "phrase one", "phrase two".` inside `description` — double-quoted, comma-separated, ending with a period.
+- A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
+- Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
+- Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
 - List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
 
 ## Quality standards
@@ -180,4 +241,4 @@ A skill package meets the bar when:
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
 - **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
 - **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a human review rule only.
-- **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and a changelog row for that version.
+- **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and the top changelog row, whose date matches `updated`.

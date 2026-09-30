@@ -19,8 +19,8 @@
 | **In progress (subitem)** | The subitem status meaning active execution (often `Working on it`—**confirm per board**).                                                                                                                                                                                                           |
 | **Past due**              | Parent: parsed **timeline end date** is **strictly before** the reporting **today** date. Subitem: **target date** (or timeline end if present) is strictly before **today**. Terminal rows excluded.                                                                                                |
 | **Upcoming**              | Not in progress; scheduling window is **still in the future** (timeline end ≥ today, or equivalent for a single date); and the **start** of the window (or the single date used as the anchor) falls in the **calendar week that contains today**, **including today** (Monday–Sunday of that week). |
-| **Today**                 | The calendar date used for all comparisons. Prefer explicit user message; else **`<user_info>` Today's date** in Cursor; else confirm with the TPM.                                                                                                                                                  |
-| **MCP `user-monday`**     | Cursor (or compatible) MCP server exposing Monday tools (`search`, `get_board_info`, `get_board_items_page`, etc.).                                                                                                                                                                                  |
+| **Today**                 | The calendar date used for all comparisons. Prefer explicit user message; else the host's current date in context (Claude Code environment context or Cursor user info); else confirm with the TPM.                                                                                                  |
+| **Monday MCP**            | MCP server exposing Monday tools (`search`, `get_board_info`, `get_board_items_page`, etc.). Claude Code names them `mcp__monday__search` and so on; Cursor serves them from the `user-monday` server.                                                                                               |
 
 ---
 
@@ -81,13 +81,13 @@ Each standard is **pass/fail** for a reviewer.
 
 ## AI prompt templates
 
-### 1. Full launch-board report (Cursor + Monday MCP)
+### 1. Full launch-board report (Monday MCP)
 
 **When:** TPM wants the standard assignee-grouped report for a named or approximate board.
 
 ```
 You are a technical program manager. Run the Monday Board Launch Report workflow
-using the user-monday MCP (read tool schemas first).
+using the Monday MCP (read tool schemas first).
 
 Inputs:
 - Board (approximate title ok): [BOARD_TITLE_OR_FRAGMENT]
@@ -112,7 +112,7 @@ Tone: concise, operational. Audience: TPM pasting sections to owners.
 ### 2. Board structure only (before a big board meeting)
 
 ```
-You are a TPM preparing for a Monday board review. Using user-monday MCP, for board
+You are a TPM preparing for a Monday board review. Using the Monday MCP, for board
 title fragment [FRAGMENT]:
 1) Resolve board id.
 2) Call get_board_info and output a compact table: column id, title, type; list

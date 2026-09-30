@@ -3,13 +3,14 @@ name: tpm-visualize
 description: >-
   Transform complex ideas or GitHub repos into interactive HTML pages for
   non-technical audiences with diagrams, collapsible sections, and Workiva
-  branding. Triggers on "visualize this", "make an interactive page",
-  "explain this for non-technical", "create a visual explainer",
-  "generate a diagram page", "visualize this repo", "make this visual",
-  or any request to turn technical content into a stakeholder-friendly
-  HTML page.
-version: 1.1.0
-updated: 2026-09-20
+  branding. Use for any request to turn technical content into a
+  stakeholder-friendly HTML page. Triggers: "visualize this",
+  "make an interactive page", "explain this for non-technical",
+  "create a visual explainer", "generate a diagram page", "visualize this repo",
+  "make this visual", "/tpm-visualize". Not for: a video highlights reel (use
+  tpm-highlights-video).
+version: 1.1.1
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, visualization, html, architecture, explainer, non-technical, stakeholder-communication]
 ---

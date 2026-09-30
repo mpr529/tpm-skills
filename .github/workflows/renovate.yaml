@@ -21,3 +21,4 @@ jobs:
         ^pnpm run sync:nvmrc$
         ^pnpm run vendor:tpm-visualize-mermaid$
         ^pnpm run vendor:tpm-initiative-report-pptxgenjs$
+        ^pnpm run vendor:tpm-highlights-video-gsap$

@@ -1,7 +1,8 @@
 ---
 name: ci-review
 description: Non-interactive CI code review for pull requests. Runs automatically in CI against tpm-skills repository standards and outputs a markdown report. No user interaction.
-version: 1.1.0
+version: 1.1.1
+updated: 2026-09-29
 allowed-tools: Bash(git:*), Read, Grep, Glob
 ---
 
@@ -37,22 +38,25 @@ Authors are TPMs maintaining agent skills, not production-service engineers. Mat
 | `gha-ai-code-review` pins **without** `v` vs other `gha-*` pins **with** `v` | Two different tag schemes                       |
 | Format-only Oxfmt churn                                                      | CI format gate                                  |
 | Validator pairing / README-row / changelog-table / marketplace listing       | `pnpm validate:skills`                          |
+| `Triggers:` format (quoted phrases, period, no duplicates across skills)     | `pnpm validate:skills`                          |
+| Missing version bump or `updated` date on a changed skill                    | `pnpm validate:skills`                          |
+| Changelog header, row order, dates, or author values                         | `pnpm validate:skills`                          |
 | Missing `process-reference.md` on `skills/ci-review`                         | `.no-process-reference`; CI-only                |
 | `ci-review` omitted from `marketplace.yaml`                                  | Marketplace skips CI-only on purpose            |
 | Missing `.github/workflows/skill-scan.yml`                                   | PTAI-688; CONTRIBUTING says do not add it yet   |
 | Unsigned commits or Rosie “all commits reviewed”                             | Other bots own those                            |
 | Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`             | Intentional ignores                             |
 | Vendored Mermaid / `skills/**/references/vendor/**`                          | Required artifacts; oxlint already ignores them |
-| Byte-identical `tpm_html_theme.css` copies when all three stay in lockstep   | `test_skill_packages.py` owns drift             |
+| Byte-identical `tpm_html_theme.css` copies when both stay in lockstep        | `test_skill_packages.py` owns drift             |
 | Absence of `CLAUDE.md`                                                       | This repo’s only agent guide is `AGENTS.md`     |
 
 ## Always-on risk checks
 
 **Secrets.** No tokens, PATs, or private URLs. Auth _names_ in skill references are fine (see [SECURITY.md](../../SECURITY.md)). `.env.example` under `.github/scripts/` is documentation, not a leak.
 
-**New skill.** Both package files (or `.no-process-reference`), README Skills-table row with literal `skills/<name>/SKILL.md`, `marketplace.yaml` entry **unless** CI-only. Reciprocal related-skill links are a human review rule — flag missing ones.
+**New skill.** The checklist is [CONTRIBUTING.md — Adding a skill](../../CONTRIBUTING.md#adding-a-skill); point at it rather than restating it. The validator covers the mechanical items. Reciprocal related-skill links are a human review rule — flag missing ones.
 
-**Triggers.** Vague `description` / task-detection is a defect even when the duplicate-phrase gate is green.
+**Triggers.** Vague `description` / task-detection is a defect even when the duplicate-phrase gate is green. The validator checks the `Triggers:` format; you judge whether the phrases are specific enough. `ci-review` itself is CI-only and has no `Triggers:` list.
 
 **Split.** Heavy tables/schemas in `SKILL.md` belong in `references/`. Runtime content used at install time must live inside the skill folder (shallow-install).
 
@@ -79,7 +83,7 @@ Keyed off path prefix. Point at the live AGENTS.md change map for placement; do 
 | `.github/scripts/`                      | Matching `test_*.py`; `uv.lock` if `.github/pyproject.toml` changes (do not demand reviewing the lockfile body)                                              |
 | `.github/workflows/`                    | Pins, explicit `secrets:` map, recursive `file-patterns`, `skill-path: skills/ci-review/SKILL.md`, `claude-md-path: AGENTS.md`; `ticket` stays in `jira.yml` |
 | `marketplace.yaml`                      | Must not list CI-only skills                                                                                                                                 |
-| `README.md`                             | Marketplace distribution only; keep in sync with the dashboard update prompt when that changes                                                               |
+| `README.md`                             | Marketplace distribution only                                                                                                                                |
 
 ## Workflows
 

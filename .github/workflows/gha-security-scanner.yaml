@@ -17,4 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Workiva/gha-security-scanner@master
+        with:
+          persist-credentials: false
+      # Upstream's newest release (v0.1.1, 2024) is 500 commits behind master, so pin the
+      # master commit rather than regress to that tag.
+      - uses: Workiva/gha-security-scanner@cd38018983484ae8be3ba3916ca7f6979190850d # master 2026-09-28

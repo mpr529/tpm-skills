@@ -1,14 +1,14 @@
 ---
 name: tpm-monday-board-launch-report
 description: >-
-  Produces a grouped Monday.com board status report via MCP user-monday: fuzzy board
+  Produces a grouped Monday.com board status report via the Monday MCP: fuzzy board
   lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links.
-  Handles parent/subitem hierarchy (containers, Done parents). Triggers on
-  "launch board report", "board health report", "Monday board status",
-  "backlog by owner", "overdue vs upcoming", "scan Monday board",
-  "what's past due on Monday".
-version: 1.0.1
-updated: 2026-05-01
+  Handles parent/subitem hierarchy (containers, Done parents). Triggers: "launch board report",
+  "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
+  "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
+  Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
+version: 1.0.2
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, program-management, monday, launch, reporting]
 ---
@@ -22,12 +22,12 @@ tags: [tpm, program-management, monday, launch, reporting]
 
 ## Prerequisites
 
-1. **`user-monday` MCP enabled** with credentials configured (survives restarts independently of chat).
-2. Before calling MCP tools: **find and read tool descriptors** under the Cursor MCP folder for `search`, `get_board_info`, `get_board_items_page` so arguments match the schema (pagination, `cursor`, column IDs, complexity limits).
+1. **Monday MCP enabled** with credentials configured (survives restarts independently of chat). Tools used: Monday MCP `search`, `get_board_info`, `get_board_items_page` (Claude Code: `mcp__monday__search`, `mcp__monday__get_board_info`, `mcp__monday__get_board_items_page`; Cursor: the same names on the `user-monday` server).
+2. Before calling MCP tools: **read each tool's schema** from the host's tool list so arguments match (pagination, `cursor`, column IDs, complexity limits).
 
 ## Anchoring “today”
 
-Use the **conversation “today” date** when the user provides one; otherwise infer from **`Today's date`** in `<user_info>` when present (authoritative). Parse timelines and dates as **calendar dates** (`YYYY-MM-DD`). Apply comparisons in **that** timezone unless the user specifies another.
+Use the **conversation “today” date** when the user provides one; otherwise use the current date the host puts in context (Claude Code: `Today's date` in the environment context; Cursor: `Today's date` in the user info block). Treat that as authoritative. Parse timelines and dates as **calendar dates** (`YYYY-MM-DD`). Apply comparisons in **that** timezone unless the user specifies another.
 
 ---
 

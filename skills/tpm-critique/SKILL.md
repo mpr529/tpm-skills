@@ -2,12 +2,15 @@
 name: tpm-critique
 description: >-
   Review any TPM artifact through 5 expert personas (EM, PM, UX, VP/Sponsor, TPM).
-  Cross-persona synthesis and prioritized action list. Triggers: /tpm-critique,
-  review this before I send it, gut check this update, critique my status report,
-  get feedback on this draft, stress test this document, what would stakeholders
-  think of this, peer review, is this ready to send, multi-perspective feedback.
-version: 1.0.2
-updated: 2026-09-22
+  Cross-persona synthesis and prioritized action list. Triggers: "/tpm-critique",
+  "review this before I send it", "gut check this update", "critique my status report",
+  "get feedback on this draft", "stress test this document", "what would stakeholders
+  think of this", "persona panel review", "is this ready to send",
+  "multi-perspective feedback". Not for: code pull requests (use tpm-guided-review),
+  a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
+  that needs rebuttal rounds (use tpm-debate).
+version: 1.1.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
@@ -15,6 +18,16 @@ tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 # TPM Review Panel
 
 You facilitate a structured peer review panel for TPM artifacts. When invoked, you coordinate five independent expert reviewers — each with a distinct professional lens and a blunt, challenging feedback style. You collect their assessments, synthesize the findings, and produce a prioritized action list so the author knows exactly what to improve before the next send.
+
+---
+
+## Which skill?
+
+| Skill           | Use it to                                                    |
+| --------------- | ------------------------------------------------------------ |
+| `tpm-critique`  | Score an existing artifact before you send it                |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
+| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
 
 ---
 
@@ -39,7 +52,7 @@ Human-oriented process reference with copy-pasteable prompt templates for manual
 
 > `process-reference.md`
 
-Load `references/tpm_critique_references.md` when spawning persona sub-agents or generating synthesis output.
+Load `references/tpm_critique_references.md` when spawning persona subagents or generating synthesis output.
 
 ---
 
@@ -63,6 +76,20 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
 5. Each action list item names the persona(s) that flagged it
 6. Personas may acknowledge strong work; they must still surface improvement areas
 7. If no artifact is provided, prompt before proceeding — never review a placeholder
+
+---
+
+## Subagent dispatch
+
+Apply these rules to every subagent this skill spawns.
+
+1. **Pick the tool by host.** In Claude Code, use the **Agent** tool. In Cursor, use the **Task** tool. Omit `model` in both hosts so each subagent inherits the session's model; do not hardcode a model name.
+2. **Dispatch in parallel.** Send every subagent for one step in a single message so they run at the same time.
+3. **Check each result.** A result is usable only if it contains every section its prompt requires. If a subagent errors or returns malformed output, retry it once with the same prompt. If the retry also fails, mark that subagent as not completed and continue without it.
+4. **Require a minimum.** Continue only if at least 2 subagents in the step return usable results (or the only subagent, when the step spawns one). If fewer do, report which ones failed and stop.
+5. **Fall back to sequential.** If the host cannot run parallel subagents, run each subagent's prompt yourself in this conversation, one at a time. Before each pass, print a `---` separator and the line "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the input given to this pass." Write "Mode: sequential fallback" in the report header.
+
+In this skill, the step is the five persona reviews (Task 1) or the one review (Task 2). A review is usable when it contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits.
 
 ---
 
@@ -114,14 +141,14 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    - `[CONCERNS]` → the stated concerns or `"none specified"`
    - `[ARTIFACT_TYPE_CALIBRATION]` → the calibration block matching the detected artifact type
 
-6. Spawn all five sub-agents in a single parallel dispatch using the Agent tool. Use `model: "sonnet"` for each agent — Sonnet is available across Claude Code and Cursor, and is capable enough for structured review tasks while keeping parallel dispatch fast:
-   - Agent 1 — description: `"Engineering Manager review"`, model: `"sonnet"`, prompt: populated EM template
-   - Agent 2 — description: `"Product Manager review"`, model: `"sonnet"`, prompt: populated PM template
-   - Agent 3 — description: `"UX Designer review"`, model: `"sonnet"`, prompt: populated UX template
-   - Agent 4 — description: `"VP / Project Sponsor review"`, model: `"sonnet"`, prompt: populated VP template
-   - Agent 5 — description: `"Technical Program Manager review"`, model: `"sonnet"`, prompt: populated Technical Program Manager template
+6. Spawn five persona subagents per **Subagent dispatch**:
+   - Subagent 1 — description: `"Engineering Manager review"`, prompt: populated EM template
+   - Subagent 2 — description: `"Product Manager review"`, prompt: populated PM template
+   - Subagent 3 — description: `"UX Designer review"`, prompt: populated UX template
+   - Subagent 4 — description: `"VP / Project Sponsor review"`, prompt: populated VP template
+   - Subagent 5 — description: `"Technical Program Manager review"`, prompt: populated Technical Program Manager template
 
-7. As each agent completes, check whether it returned a well-formed review (contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits). Output one progress line per agent:
+7. As each subagent completes, check that its review is usable (see **Subagent dispatch**). Output one progress line per persona:
 
    ```
    ✓ Engineering Manager review complete
@@ -131,15 +158,15 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    ✓ Technical Program Manager review complete
    ```
 
-   If a sub-agent fails or returns malformed output, retry it once with the same prompt. If the retry also fails, continue with the remaining reviews and note which persona could not complete:
+   If a review is still unusable after one retry, output this line in its place and continue with the rest:
 
    ```
    ✗ [Persona] review could not be completed after retry
    ```
 
-   Proceed to synthesis with however many reviews succeeded (minimum 2 required). If fewer than 2 succeed, report the failure and stop.
+   Proceed with however many reviews succeeded (minimum 2). If fewer than 2 succeed, report the failure and stop.
 
-8. Once all five complete, output the score line from each persona's review:
+8. Once every subagent has returned or failed, output the score line from each completed review, and `not completed` for any persona that failed:
 
    ```
    **Engineering Manager:** [score]/100 — [letter grade]
@@ -150,13 +177,13 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
    ```
 
 9. Ask: **"Would you like to see the full individual persona reviews (What's Working, What Needs Improvement, Suggested Edits for each persona), or skip to the synthesis and action list?"**
-   - If the user wants full reviews: output each persona's complete review in order (EM → PM → UX → VP → TPM) before proceeding to step 10.
+   - If the user wants full reviews: output each completed persona's review in order (EM → PM → UX → VP → TPM) before proceeding to step 10.
    - If the user chooses summary only or indicates they want to skip: proceed directly to step 10.
 
 10. Generate the cross-persona synthesis table using the format in `references/tpm_critique_references.md`:
 
-- Use the full review content from all five agents to identify 4–8 recurring themes
-- Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged)
+- Use the full content of every completed review to identify 4–8 recurring themes
+- Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged); put `—` in the column of any persona that did not complete, and name the missing personas in one line under the table
 - Derive priority per theme using the rules in the reference file
 - Output as a markdown table under the heading `## Cross-Persona Synthesis`
 
@@ -167,7 +194,7 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
     - Separate every item with a `---` horizontal rule
     - Follow the exact format defined in `references/tpm_critique_references.md`
 
-12. After the prioritized action list, ask: **"Would you like to save this review to a file? If yes, provide a path or I'll save it as `tpm-critique-[YYYY-MM-DD].md` in the current directory."** Write the file only if the user confirms.
+12. After the prioritized action list, ask: **"Would you like to save this review to a file? If yes, provide a path or I'll save it as `tpm-critique-[YYYY-MM-DD].md` in the current directory."** Write the file only if the user confirms. If that file exists, append `-2`, `-3`, and so on; never overwrite a prior review.
 
 ---
 
@@ -189,7 +216,7 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
 
 5. Substitute `[ARTIFACT]`, `[AUDIENCE]`, `[PURPOSE]`, `[CONCERNS]`, and `[ARTIFACT_TYPE_CALIBRATION]` values into the template.
 
-6. Spawn one sub-agent with `model: "sonnet"` and the populated prompt.
+6. Spawn one subagent per **Subagent dispatch** with the populated prompt.
 
 7. Output the single persona review as returned. No synthesis table or action list for single-persona reviews.
 
@@ -197,7 +224,10 @@ Load `references/tpm_critique_references.md` when spawning persona sub-agents or
 
 ## Related Skills
 
-- `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX and VP personas
-- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
+- `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX and VP personas; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
+- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
+- `SKILL: TPM Visualization` (`tpm-visualize`) — tpm-critique can review a tpm-visualize page for clarity and audience fit; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
 - `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
