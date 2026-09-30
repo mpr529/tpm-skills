@@ -4,10 +4,8 @@ rules:
   unpinned-uses:
     config:
       policies:
-        # GitHub-owned and Workiva-owned actions use version tags (Workiva standard;
-        # Renovate via github>Workiva/gha-renovate bumps them), or @master where the
-        # org rollout sets it (gha-security-scanner). Third-party actions must be
-        # hash-pinned.
-        actions/*: ref-pin
-        Workiva/*: ref-pin
-        '*': hash-pin
+        # Every action uses a version tag (Workiva standard; Renovate via
+        # github>Workiva/gha-renovate bumps them) or @master where the org rollout
+        # sets it (gha-security-scanner). No commit-SHA pins; test_repo_scripts.py
+        # enforces that.
+        '*': ref-pin

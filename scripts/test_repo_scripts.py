@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -187,6 +188,16 @@ class CiWorkflowTests(unittest.TestCase):
                     if step.get("uses", "").startswith("actions/checkout@"):
                         with self.subTest(workflow=path.name, job=job_name):
                             self.assertIs(step.get("with", {}).get("persist-credentials"), False)
+
+    def test_actions_use_tags_or_branches_not_commit_shas(self) -> None:
+        sha_ref = re.compile(r"@[0-9a-f]{40}\b")
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            workflow = load_workflow(path)
+            for job_name, job in workflow["jobs"].items():
+                refs = [job.get("uses", "")] + [s.get("uses", "") for s in job.get("steps", [])]
+                for ref in filter(None, refs):
+                    with self.subTest(workflow=path.name, job=job_name, uses=ref):
+                        self.assertIsNone(sha_ref.search(ref))
 
     def test_ci_lints_workflows_with_zizmor(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
