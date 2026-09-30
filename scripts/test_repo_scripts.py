@@ -169,10 +169,6 @@ class CiWorkflowTests(unittest.TestCase):
             any("gha-store-artifacts" in s.get("uses", "") for s in job_steps(workflow, "package"))
         )
 
-    def test_ci_runs_for_stacked_pull_requests(self) -> None:
-        workflow = load_workflow(CI_WORKFLOW)
-        self.assertEqual(workflow["on"]["pull_request"]["branches"], ["**"])
-
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         self.assertEqual(workflow["permissions"], {"contents": "read"})

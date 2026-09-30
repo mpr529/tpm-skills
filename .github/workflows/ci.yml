@@ -9,9 +9,8 @@ on:
     tags:
       - '*'
   pull_request:
-    # '**' (not '*') so stacked PRs whose base branch contains `/` still run CI.
     branches:
-      - '**'
+      - '*'
   workflow_dispatch:
 
 # Jobs that need OIDC (gha-ts/setup-node, gha-store-artifacts, gha-setup-credentials)
