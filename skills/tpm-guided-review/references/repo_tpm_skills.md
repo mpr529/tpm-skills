@@ -12,7 +12,7 @@ Markdown skill packages that ship to Cursor and Claude Code through the Workiva 
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `CONTRIBUTING.md`                     | Package layout, authoring order, naming, the quality bar, review expectations                     |
 | `scripts/validate_skills.py`          | What CI mechanically enforces. Read the source when a claim is about the gate                     |
-| `scripts/validate_skills.config.json` | Description length cap and duplicate-phrase threshold                                             |
+| `scripts/validate_skills.config.json` | Description length cap                                                                            |
 | `package.json`                        | The scripts this repo actually runs (`format`, `lint`, `test`, `validate:skills`)                 |
 | `AGENTS.md`                           | Agent-facing conventions for Cursor, Claude Code, and similar tools. This repo has no `CLAUDE.md` |
 | `README.md`                           | Skills table every installable skill needs a row in; marketplace distribution                     |
