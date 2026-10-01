@@ -21,10 +21,12 @@ from create_jira_pr_ticket import (
     pr_tracking_label,
     repo_slug,
     report_transition_failure,
+    report_unresolved_assignee,
     resolve_jira_base_url,
     title_has_jira_key,
     title_update_for_ticket,
     transition_jira_issue_to_in_progress,
+    work_emails_from_commits,
 )
 
 
@@ -122,6 +124,46 @@ class JiraAssigneeSearchQueriesTests(unittest.TestCase):
     def test_login_only_when_no_display_name(self) -> None:
         self.assertEqual(jira_assignee_search_queries("bradknox-wk", None), ["bradknox-wk"])
 
+    def test_commit_emails_and_usernames_come_first(self) -> None:
+        self.assertEqual(
+            jira_assignee_search_queries(
+                "jasonerickson-wf", None, ["jason.erickson@workiva.com"]
+            ),
+            ["jason.erickson@workiva.com", "jason.erickson", "jasonerickson-wf"],
+        )
+
+
+def _commit(login: str | None, email: str) -> dict:
+    return {
+        "author": {"login": login} if login else None,
+        "commit": {"author": {"email": email}},
+    }
+
+
+class WorkEmailsFromCommitsTests(unittest.TestCase):
+    def test_keeps_author_work_emails_most_frequent_first(self) -> None:
+        commits = [
+            _commit("rickmaples-wf", "rick.maples@webfilings.com"),
+            _commit("rickmaples-wf", "Rick.Maples@workiva.com"),
+            _commit("rickmaples-wf", "rick.maples@workiva.com"),
+        ]
+        self.assertEqual(
+            work_emails_from_commits(commits, "RickMaples-wf"),
+            ["rick.maples@workiva.com", "rick.maples@webfilings.com"],
+        )
+
+    def test_ignores_other_authors_bots_and_personal_email(self) -> None:
+        commits = [
+            _commit("jasonerickson-wf", "jason@example.com"),
+            _commit("cursoragent", "cursoragent@cursor.com"),
+            _commit(None, "someone.else@workiva.com"),
+            _commit("bradknox-wk", "brad.knox@workiva.com"),
+        ]
+        self.assertEqual(work_emails_from_commits(commits, "jasonerickson-wf"), [])
+
+    def test_non_list_response_is_empty(self) -> None:
+        self.assertEqual(work_emails_from_commits({"message": "x"}, "a"), [])
+
 
 class EnvFlagTests(unittest.TestCase):
     def test_truthy_values(self) -> None:
@@ -151,6 +193,26 @@ class PickJiraUsernameTests(unittest.TestCase):
     def test_single_result_without_display_name(self) -> None:
         users = [{"name": "brad.knox", "displayName": "Brad Knox"}]
         self.assertEqual(pick_jira_username(users, display_name=None), "brad.knox")
+
+    def test_exact_username_query_beats_prefix_matches(self) -> None:
+        users = [
+            {"name": "jason.erickson", "displayName": "Jason Erickson"},
+            {"name": "jason.erickson2", "displayName": "Jason Erickson"},
+        ]
+        self.assertEqual(
+            pick_jira_username(users, display_name=None, query="jason.erickson"),
+            "jason.erickson",
+        )
+
+    def test_exact_email_query_match(self) -> None:
+        users = [
+            {"name": "jacob.moss", "emailAddress": "Jacob.Moss@workiva.com"},
+            {"name": "jacob.mossman", "emailAddress": "jacob.mossman@workiva.com"},
+        ]
+        self.assertEqual(
+            pick_jira_username(users, display_name=None, query="jacob.moss@workiva.com"),
+            "jacob.moss",
+        )
 
     def test_ambiguous_results_return_none(self) -> None:
         users = [
@@ -277,6 +339,17 @@ class ReportTransitionFailureTests(unittest.TestCase):
         self.assertIn("::warning::", text)
         self.assertIn("TPMO-947", text)
         self.assertIn("In Progress", text)
+
+
+class ReportUnresolvedAssigneeTests(unittest.TestCase):
+    def test_emits_github_actions_warning_with_queries(self) -> None:
+        stdout = io.StringIO()
+        with mock.patch("sys.stdout", stdout):
+            report_unresolved_assignee("jacobmoss-wf", ["jacobmoss-wf"])
+        text = stdout.getvalue()
+        self.assertIn("::warning title=Jira assignee::", text)
+        self.assertIn("'jacobmoss-wf'", text)
+        self.assertIn("unassigned", text)
 
 
 class MainTransitionTests(unittest.TestCase):

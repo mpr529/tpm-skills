@@ -5,7 +5,9 @@ RMConsole / Rosie reads Jira keys from the pull request title for merge
 requirements. When a PR is opened without a ticket in the title, this script
 creates a TPMO Task and prepends the new key via the GitHub API. It also
 assigns the GitHub pull request to its author and assigns the Jira task when
-the author can be resolved in TPMO.
+the author can be resolved in TPMO: first by the work email on the author's
+commits in the PR, then by GitHub display name, then by GitHub login. When none
+resolve, the job emits a warning annotation and creates the task unassigned.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
 Jira Data Center REST v2. Newly created and reused TPMO tickets are
@@ -32,6 +34,8 @@ TPMO_ISSUE_TYPE = "Task"
 GITHUB_PR_LABEL_PREFIX = "gh-pr-"
 IN_PROGRESS_STATUS = "In Progress"
 REQUEST_TIMEOUT_SECONDS = 30
+# Commit email domains that map to a Jira account (local part = Jira username).
+WORK_EMAIL_DOMAINS = ("workiva.com", "webfilings.com")
 
 
 def title_has_jira_key(title: str) -> bool:
@@ -150,6 +154,66 @@ def resolve_github_display_name(token: str, login: str) -> str | None:
     return str(profile.get("name") or "").strip() or None
 
 
+def work_emails_from_commits(
+    commits: Any, author_login: str
+) -> list[str]:
+    """Work emails on the PR author's commits, most frequent first.
+
+    GitHub profiles often have no display name and a login like
+    ``jasonerickson-wf``, neither of which finds the Jira user. The commit
+    author email (``jason.erickson@workiva.com``) does. Only commits GitHub
+    links to the PR author count, so a co-author or bot commit cannot pick
+    the assignee.
+    """
+    if not isinstance(commits, list):
+        return []
+    counts: dict[str, int] = {}
+    for commit in commits:
+        if not isinstance(commit, dict):
+            continue
+        login = str((commit.get("author") or {}).get("login", ""))
+        if login.casefold() != author_login.casefold():
+            continue
+        email = str(
+            ((commit.get("commit") or {}).get("author") or {}).get("email", "")
+        ).strip().lower()
+        domain = email.rpartition("@")[2]
+        if domain in WORK_EMAIL_DOMAINS:
+            counts[email] = counts.get(email, 0) + 1
+    return sorted(counts, key=lambda email: (-counts[email], email))
+
+
+def fetch_author_work_emails(
+    token: str, owner: str, repo: str, pr_number: str, author_login: str
+) -> list[str]:
+    """Best-effort work emails for the PR author from the PR's commits."""
+    try:
+        commits = _github_request(
+            "GET",
+            f"/repos/{owner}/{repo}/pulls/{pr_number}/commits?per_page=100",
+            token,
+        )
+    except requests.HTTPError as exc:
+        print(
+            f"Could not load commits for PR #{pr_number} ({exc}); "
+            "continuing without commit emails.",
+            file=sys.stderr,
+        )
+        return []
+    return work_emails_from_commits(commits, author_login)
+
+
+def report_unresolved_assignee(author_login: str, queries: list[str]) -> None:
+    """Warn on the PR checks page that the Jira task will be unassigned."""
+    tried = ", ".join(repr(query) for query in queries) or "nothing"
+    message = (
+        f"Could not resolve a unique Jira assignee for GitHub user {author_login!r} "
+        f"(tried {tried}); creating the TPMO ticket unassigned. Commit with your "
+        "@workiva.com email or set your GitHub profile name to your Jira display name."
+    )
+    print(f"::warning title=Jira assignee::{message}")
+
+
 def title_update_for_ticket(current_title: str, ticket: str) -> str | None:
     """Return a prepended PR title when needed, else None."""
     if title_has_jira_key(current_title):
@@ -164,10 +228,30 @@ def pick_jira_username(
     users: list[dict[str, Any]],
     *,
     display_name: str | None,
+    query: str | None = None,
 ) -> str | None:
-    """Pick a Jira username when search results uniquely match the PR author."""
+    """Pick a Jira username when search results uniquely match the PR author.
+
+    A result whose username or email equals the query wins outright, so a
+    ``jason.erickson`` search is not ambiguous because ``jason.erickson2``
+    also matched.
+    """
     if not users:
         return None
+    if query:
+        wanted = query.strip().casefold()
+        exact = [
+            user
+            for user in users
+            if wanted
+            in (
+                str(user.get("name", "")).casefold(),
+                str(user.get("emailAddress", "")).casefold(),
+            )
+        ]
+        if len(exact) == 1:
+            name = str(exact[0].get("name", "")).strip()
+            return name or None
     if display_name:
         normalized = display_name.strip().casefold()
         exact = [
@@ -185,15 +269,27 @@ def pick_jira_username(
 
 
 def jira_assignee_search_queries(
-    github_login: str, github_display_name: str | None
+    github_login: str,
+    github_display_name: str | None,
+    work_emails: list[str] | tuple[str, ...] = (),
 ) -> list[str]:
-    """Ordered Jira user-search queries for a GitHub PR author."""
+    """Ordered Jira user-search queries for a GitHub PR author.
+
+    Commit work emails come first (and their ``first.last`` local part, which
+    is the Jira username), then the GitHub display name, then the login.
+    """
+    candidates: list[str] = []
+    for email in work_emails:
+        candidates.append(email)
+        candidates.append(email.partition("@")[0])
+    if github_display_name:
+        candidates.append(github_display_name)
+    candidates.append(github_login)
     queries: list[str] = []
-    if github_display_name and github_display_name.strip():
-        queries.append(github_display_name.strip())
-    login = github_login.strip()
-    if login and login not in queries:
-        queries.append(login)
+    for candidate in candidates:
+        value = candidate.strip()
+        if value and value not in queries:
+            queries.append(value)
     return queries
 
 
@@ -203,9 +299,12 @@ def find_jira_assignee(
     *,
     github_login: str,
     github_display_name: str | None,
+    work_emails: list[str] | tuple[str, ...] = (),
 ) -> str | None:
     """Resolve a TPMO-assignable Jira username for the GitHub PR author."""
-    for query in jira_assignee_search_queries(github_login, github_display_name):
+    for query in jira_assignee_search_queries(
+        github_login, github_display_name, work_emails
+    ):
         try:
             users = _jira_request(
                 "GET",
@@ -225,6 +324,7 @@ def find_jira_assignee(
         username = pick_jira_username(
             users,
             display_name=github_display_name,
+            query=query,
         )
         if username:
             return username
@@ -535,18 +635,22 @@ def main() -> int:
         return 0
 
     label = pr_tracking_label(repository, pr_number)
+    work_emails = fetch_author_work_emails(
+        github_token, owner, repo, pr_number, author
+    )
     jira_assignee = find_jira_assignee(
         jira_base_url,
         jira_token,
         github_login=author,
         github_display_name=author_display_name,
+        work_emails=work_emails,
     )
     if jira_assignee:
         print(f"Resolved Jira assignee {jira_assignee!r} for GitHub user {author!r}.")
     else:
-        print(
-            f"Could not resolve a unique Jira assignee for GitHub user {author!r}; "
-            "creating ticket unassigned.",
+        report_unresolved_assignee(
+            author,
+            jira_assignee_search_queries(author, author_display_name, work_emails),
         )
 
     ticket = find_existing_ticket(jira_base_url, jira_token, label)
