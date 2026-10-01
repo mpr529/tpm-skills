@@ -12,15 +12,15 @@ WCAG 2.1 AA is platform-agnostic. What differs is the _mechanism_: React exposes
 
 - `.tsx`/`.ts`/`.jsx`/`.js` with `@workiva/unify*` imports → React/TypeScript. Audit against ARIA/HTML semantics.
 - `.dart` files → Flutter/Dart. Audit against `Semantics`/focus-traversal semantics.
-- Google Apps Script HTML/JS (`Stylesheet.html`, `JavaScript.html`, `Client.html`, `Index.html`, `apps/*/src/` markup emitters such as `cells.js`, `detail-html.js`, `timeline.js`, `html.js`, `display.js`) → **HTML (Apps Script)**. Audit against native HTML, ARIA, keyboard, and contrast. Unify MCP does **not** apply; say so in the PR comment.
+- Google Apps Script HTML/JS (`.html` files that render the app, and JS modules that build markup or styles as strings; a repo profile from the lead session names that repo's files) → **HTML (Apps Script)**. Audit against native HTML, ARIA, keyboard, and contrast. Unify MCP does **not** apply; say so in the PR comment.
 - Mixed diffs: audit each file against its platform.
 - If genuinely unclear, return that to the lead session rather than assuming React.
 
 ## Unify MCP (preferred)
 
-Use **user-unify** when it is available **and the diff contains Unify/React/Flutter components**. Same class of integration as Atlassian/Jira MCP, but **do not skip the audit if it is missing**. For **HTML (Apps Script)** diffs, skip Unify calls entirely and state in the PR comment that Unify does not apply.
+Use the **Unify MCP** (Claude Code: `mcp__unify__*` tools; Cursor: the `user-unify` server) when it is available **and the diff contains Unify/React/Flutter components**. Same class of integration as Atlassian/Jira MCP, but **do not skip the audit if it is missing**. For **HTML (Apps Script)** diffs, skip Unify calls entirely and state in the PR comment that Unify does not apply.
 
-1. Confirm `user-unify` is available (not `needsAuth`, `error`, or `loading`).
+1. Confirm the Unify MCP is available (Claude Code: `mcp__unify__*` tools are listed; Cursor: `user-unify` is not `needsAuth`, `error`, or `loading`).
 2. If it is **not** available: continue the full WCAG 2.1 AA checklist below. In the PR comment, state clearly that Unify MCP was unavailable and Unify component behavior was **not** verified against live docs.
 3. If it **is** available: **before any Unify call**, discover the tool schema. Do **not** guess tool names or parameters.
 4. For Unify components in the diff (or components that should be Unify), call `getComponentDocs(componentIds, language: "typescript"|"dart", docKinds: ["accessibility"])` to confirm what the component provides out of the box.

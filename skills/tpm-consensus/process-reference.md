@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 **Category:** Leadership & Influence
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -13,11 +13,11 @@
 
 ## Purpose
 
-This skill describes how to use **stochastic multi-agent consensus**: run the same program question through **N** independent analyses (default **3**, maximum **5**), each with identical context and **slightly different framing**, then **aggregate** results into consensus (mode), genuine **splits** (judgment disagreements), and **outliers** (ideas only one agent surfaced).
+This skill describes how to use **stochastic multi-agent consensus**: run the same program question through **N** independent analyses (default **3**, maximum **5**), each with identical context and **slightly different framing**, then **aggregate** results into consensus (strict majority), genuine **splits** (no majority), and **outliers** (ideas only one agent surfaced).
 
 Why it matters for TPM work: a single LLM pass can overfit to one narrative. Parallel runs exploit sampling variation—similar to polling multiple reviewers. **Mode** dampens one-off hallucinations and idiosyncratic bias. **Splits** flag where experts would disagree and where you need a human decision. **Outliers** capture creative or tail risks a single run often drops.
 
-**Primary deliverable:** A structured **consensus report** (markdown) suitable for attaching to a decision log, RAID discussion, or leadership brief, with an optional save to `consensus_report.md` in the working directory.
+**Primary deliverable:** A structured **consensus report** (markdown) suitable for attaching to a decision log, RAID discussion, or leadership brief, with an optional save to a dated file, `tpm-consensus-[YYYY-MM-DD].md`, in the working directory.
 
 ---
 
@@ -29,18 +29,20 @@ Why it matters for TPM work: a single LLM pass can overfit to one narrative. Par
 - Situations where you explicitly want **high-variance ideas** before converging
 - After initial analysis, when you want a **second line of defense** before committing in status or RAID
 
+Use `tpm-critique` instead to score a finished artifact before you send it, and `tpm-debate` when the decision is contested enough to need rebuttal rounds. The routing table is in [`SKILL.md`](SKILL.md) § Which skill?
+
 ---
 
 ## Definitions
 
-| Term                 | Definition                                                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Agent run**        | One independent end-to-end analysis of the same problem, produced under one framing variant                                             |
-| **Framing variant**  | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical |
-| **Consensus (mode)** | The recommendation, ranking, or conclusion that **≥2 of N** agent runs align on after normalizing wording                               |
-| **Split**            | A dimension where agent runs **materially disagree** (not wording-only); signals a judgment call or missing data                        |
-| **Outlier**          | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated                                         |
-| **Raw idea**         | A bullet-level claim from an agent; used for deduplication counts before aggregation                                                    |
+| Term                 | Definition                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Agent run**        | One independent end-to-end analysis of the same problem, produced under one framing variant                                                |
+| **Framing variant**  | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical    |
+| **Consensus (mode)** | The recommendation, ranking, or conclusion that a **strict majority** (more than N/2) of completed runs align on after normalizing wording |
+| **Split**            | A decision-relevant dimension with **no strict majority**, including ties; signals a judgment call or missing data                         |
+| **Outlier**          | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated                                            |
+| **Raw idea**         | A bullet-level claim from an agent; used for deduplication counts before aggregation                                                       |
 
 ---
 
@@ -48,10 +50,10 @@ Why it matters for TPM work: a single LLM pass can overfit to one narrative. Par
 
 1. **Parse the request** — problem statement, **N** (default 3, cap 5), desired output shape (ranking, recommendation, pros/cons, go/no-go, etc.), and any hard constraints or evidence the agents must use.
 2. **Freeze shared context** — one canonical context block (facts, links, dates, scope). All N runs consume the **same** block; only the framing paragraph differs.
-3. **Run N independent analyses** — in agent-capable environments, use parallel sub-agents; in chat-only environments, run N sequential passes with explicit “forget prior numbering; fresh analysis” instructions and different framings.
+3. **Run N independent analyses** — in agent-capable environments, use parallel subagents (Claude Code **Agent** tool; Cursor **Task** tool); in chat-only environments, run N sequential passes with explicit “new analyst” reset language and different framings. Retry, minimum-success, and fallback rules: `SKILL.md` § Subagent dispatch.
 4. **Normalize** — map each run’s key outputs to a common schema (see reference file) before comparing.
 5. **Aggregate** — identify mode, splits, outliers; count raw ideas and **deduplicated** themes.
-6. **Report** — produce the consensus report structure; offer to write `consensus_report.md`.
+6. **Report** — produce the consensus report structure; offer to write `tpm-consensus-[YYYY-MM-DD].md`.
 
 Full field schemas, framing presets, and failure modes: see `references/consensus_references.md` (supporting reference for the agent skill).
 
@@ -61,17 +63,17 @@ Full field schemas, framing presets, and failure modes: see `references/consensu
 
 The final document should include:
 
-| Section                    | Purpose                                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Header**                 | Program or topic, date, N agents polled, shared context version (one line)                                 |
-| **Executive synthesis**    | 3–6 sentences: what most agents agree on, what is contested, what surprised you                            |
-| **Consensus (mode)**       | Bullet list of stable conclusions or top-ranked options with **agreement count** (e.g. 5/5, 4/5, 3/3, 2/3) |
-| **Splits**                 | Table or bullets: topic / Agent positions / What would resolve it (data, exec call, spike)                 |
-| **Outliers**               | Ideas from a single agent worth validation or explicit rejection                                           |
-| **Metrics line**           | e.g. `Agents polled: N                                                                                     | Raw ideas: [n] | Deduplicated themes: [m]` |
-| **Recommended next steps** | Owners and timeboxes where possible                                                                        |
+| Section                    | Purpose                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Header**                 | Program or topic, date, N agents polled, shared context version (one line)                              |
+| **Executive synthesis**    | 3–6 sentences: what most agents agree on, what is contested, what surprised you                         |
+| **Consensus (mode)**       | Bullet list of majority conclusions or top-ranked options with **agreement count** (e.g. 5/5, 3/5, 2/3) |
+| **Splits**                 | Table or bullets: topic / Agent positions / What would resolve it (data, exec call, spike)              |
+| **Outliers**               | Ideas from a single agent worth validation or explicit rejection                                        |
+| **Metrics line**           | e.g. `Agents polled: N                                                                                  | Raw ideas: [n] | Deduplicated themes: [m]` |
+| **Recommended next steps** | Owners and timeboxes where possible                                                                     |
 
-Optional file: **`consensus_report.md`** in the project root or path the user specifies.
+Optional file: **`tpm-consensus-[YYYY-MM-DD].md`** in the project root or path the user specifies (add `-2`, `-3` if that name is taken).
 
 ---
 
@@ -93,7 +95,7 @@ A consensus exercise meets the bar when:
 
 ### Task A — Full stochastic consensus (agent-capable IDE)
 
-**When:** You use Claude Code, Cursor, or another environment that can spawn parallel sub-agents with the **Task** tool (or equivalent).
+**When:** You use Claude Code (**Agent** tool), Cursor (**Task** tool), or another environment that can spawn parallel subagents.
 
 **Prompt template:**
 
@@ -119,8 +121,8 @@ Instructions:
    - Agent 5: You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment.
    (If N=2, use Agent 1 and Agent 2 only; if N=3, use 1–3; if N=4, use 1–4.)
 2. Require each agent to output ONLY the structured sections defined in the tpm-consensus reference schema.
-3. Merge: consensus (mode), splits, outliers; add metrics line (agents polled, raw ideas, deduplicated themes).
-4. Offer to save the full report as consensus_report.md in [path or project root].
+3. Merge: consensus (strict majority, more than N/2), splits (no majority, including ties), outliers (one run); add metrics line (agents polled, raw ideas, deduplicated themes).
+4. Offer to save the full report as tpm-consensus-[YYYY-MM-DD].md in [path or project root].
 ```
 
 ---
@@ -146,7 +148,7 @@ For EACH pass 1…N:
 - Apply framing in order: Pass 1 — skeptical | Pass 2 — constructive | Pass 3 — neutral | Pass 4 — stakeholder-centric | Pass 5 — execution-focused
 (For N=2, run Pass 1 and Pass 2 only; for N=3, through Pass 3; stop after Pass N.)
 
-After all N structured outputs, aggregate: mode, splits, outliers, and the metrics line.
+After all N structured outputs, aggregate: consensus (more than N/2 passes agree), splits (no majority, including ties), outliers (one pass only), and the metrics line.
 End with a one-page consensus report. Use the same section headings each pass.
 ```
 
@@ -202,13 +204,16 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 - `SKILL: Status Reporting & Program Health` — consensus output can tighten exec summaries and RAG rationale; see `../tpm-status-report/process-reference.md`
 - `SKILL: RAID Log Management` — splits and outliers seed Risks, Issues, or Decisions; see `../tpm-raid-log/process-reference.md`
 - `SKILL: Build a Program Plan` — use consensus for milestone sequencing or dependency calls; see `../tpm-program-plan/process-reference.md`
+- `SKILL: TPM Multi-Agent Debate` — when consensus returns a split, deliberate on that dimension with rebuttal rounds; see `../tpm-debate/process-reference.md`
+- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas instead of polling a question; see `../tpm-critique/process-reference.md`
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author | Changes                                                                                                            |
-| ------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| 1.2.0   | 2026-05-06 | —      | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
-| 1.1.0   | 2026-05-06 | —      | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended                      |
-| 1.0.0   | 2026-05-05 | —      | Initial publication                                                                                                |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.0   | 2026-09-29 | TPM Skills Repository | Consensus now needs a strict majority (more than N/2); ties and sub-majority positions are splits. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry, a 2-run minimum, and a sequential fallback. Report saves to a dated `tpm-consensus-[YYYY-MM-DD].md` instead of overwriting `consensus_report.md`. Added a Which skill? table, specific trigger phrases, and links to tpm-debate and tpm-critique |
+| 1.2.0   | 2026-05-06 | TPM Skills Repository | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed                                                                                                                                                                                                                                                                                                                             |
+| 1.1.0   | 2026-05-06 | TPM Skills Repository | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended                                                                                                                                                                                                                                                                                                                                                  |
+| 1.0.0   | 2026-05-05 | TPM Skills Repository | Initial publication                                                                                                                                                                                                                                                                                                                                                                                                                            |

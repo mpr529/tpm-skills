@@ -1,5 +1,3 @@
 {
-  "cursor_description_max": 1024,
-  "duplicate_quote_min_length": 8,
-  "extra_frontmatter_skip_keys": []
+  "cursor_description_max": 1024
 }

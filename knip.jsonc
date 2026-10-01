@@ -2,14 +2,20 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
   // The repo's only JavaScript. `pptxgenjs` resolves as used from
-  // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs.
-  "entry": ["skills/*/scripts/*.js", "scripts/check-vendor-manifest.mjs"],
+  // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs. scripts/yaml-to-json.mjs
+  // is spawned by scripts/yaml_bridge.py (the Python validators), not by a package.json script.
+  "entry": [
+    "skills/*/scripts/*.js",
+    "scripts/check-vendor-manifest.mjs",
+    "scripts/yaml-to-json.mjs"
+  ],
   "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
   // CI runs this via node --test; not imported from repo entry points.
   "ignoreFiles": [
     "scripts/renovate-config.test.mjs",
     "scripts/vendor-manifest-lib.test.mjs",
+    "scripts/skill-release-notes.test.mjs",
     "skills/tpm-initiative-report/test/generate-lib.test.js"
   ]
 
@@ -17,4 +23,6 @@
   // lint-staged config. `pptxgenjs` is required from
   // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs.
   // `mermaid` is required from scripts/vendor-tpm-visualize-mermaid.mjs.
+  // `gsap` and `@fontsource/source-sans-3` are resolved from
+  // scripts/vendor-tpm-highlights-video-gsap.mjs.
 }

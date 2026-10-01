@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.0.2
+**Version:** 1.1.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -25,6 +25,8 @@ This skill gives a TPM on-demand, multi-perspective review of any artifact they 
 - When you want to stress-test a document before a high-stakes review meeting
 - When you suspect a document is unclear but can't pinpoint why
 - When you want to anticipate the hard questions before they come from real stakeholders
+
+Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use `tpm-guided-review`. The routing table is in [`SKILL.md`](SKILL.md) § Which skill?
 
 ---
 
@@ -136,9 +138,9 @@ A panel review meets the bar when:
 
 ### 6. Cross-persona synthesis and prioritized action list
 
-**When:** After running all five persona prompts, to consolidate findings and identify the highest-leverage improvements.
+**When:** After running the persona prompts (at least two), to consolidate findings and identify the highest-leverage improvements.
 
-**Prompt:** Copy the synthesis format and priority derivation rules from `references/tpm_critique_references.md` (sections "Cross-Persona Synthesis Format" and "Prioritized Action List Format"). Paste all five persona reviews into the prompt and ask the model to produce both outputs.
+**Prompt:** Copy the synthesis format and priority derivation rules from `references/tpm_critique_references.md` (sections "Cross-Persona Synthesis Format" and "Prioritized Action List Format"). Paste every persona review you have into the prompt and ask the model to produce both outputs; mark any persona you skipped with `—` in the table.
 
 ---
 
@@ -146,6 +148,9 @@ A panel review meets the bar when:
 
 - `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX Designer and VP personas
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
+- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see `../tpm-consensus/process-reference.md`
+- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see `../tpm-debate/process-reference.md`
+- `SKILL: TPM Visualization` (`tpm-visualize`) — review a tpm-visualize page for clarity and audience fit; see `../tpm-visualize/process-reference.md`
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see `../tpm-dev-team/SKILL.md`
 - `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
 
@@ -153,8 +158,9 @@ A panel review meets the bar when:
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                          |
-| ------- | ---------- | --------------------- | -------------------------------- |
-| 1.0.2   | 2026-09-11 | TPM Skills Repository | Related skill: tpm-guided-review |
-| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team      |
-| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version                  |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-09-29 | TPM Skills Repository | Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) without a hardcoded model, with one retry, a 2-review minimum, and a sequential fallback. Scores, full reviews, and the synthesis table now handle a persona that did not complete. RAID calibration expands RAID as Risks, Assumptions, Issues, Decisions. Replaced the "peer review" trigger with "persona panel review"; added a Which skill? table and links to tpm-consensus, tpm-debate, and tpm-visualize |
+| 1.0.2   | 2026-09-11 | TPM Skills Repository | Related skill: tpm-guided-review                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 1.0.0   | 2026-05-02 | TPM Skills Repository | Initial version                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

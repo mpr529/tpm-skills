@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: frontmatter (semver version, YYYY-MM-DD updated),
-changelog row matching the current version, portable references, package pairing,
-and duplicate quoted trigger phrases across descriptions.
+Validate TPM agent skills: YAML frontmatter (name, description, semver version,
+YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
+table, portable references, package pairing, and duplicate trigger phrases
+across descriptions.
 
-On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that
-README.md references every newly added skills/<name>/SKILL.md (same rule
-as the former Readme Reminder workflow).
+Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
+scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
+fails here too.
+
+On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
+- README.md references every newly added skills/<name>/SKILL.md.
+- Every skill whose shipped files changed raises `version` and changes `updated`
+  (skip one skill with a `Skill-Version-Skip: <skill>` commit-message trailer).
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain a `process-reference.md` co-located with
@@ -23,6 +29,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -31,10 +38,12 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import yaml_bridge
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS = REPO_ROOT / "skills"
 CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
-DUPLICATE_PHRASE_WARNING_PREFIX = "Duplicate quoted phrase"
+DUPLICATE_PHRASE_WARNING_PREFIX = "Duplicate trigger phrase"
 
 # Structural patterns (repo layout contract — change only if layout changes).
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
@@ -42,20 +51,23 @@ MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
 PROCESS_VERSION_RE = re.compile(r"^\*\*Version:\*\*\s*(\S+)", re.MULTILINE)
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
+NAME_PATTERN = re.compile(r"^[a-z0-9-]{1,64}$")
 NEXT_H2_RE = re.compile(r"^##[ \t]+", re.MULTILINE)
 CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.MULTILINE)
-CHANGELOG_VERSION_RE = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|", re.MULTILINE)
-
-_DEFAULT_SKIP = frozenset(
-    {"tags", "author", "updated", "allowed-tools"},
+CHANGELOG_HEADER = ["Version", "Date", "Author", "Changes"]
+TABLE_SEPARATOR_CELL_RE = re.compile(r"^:?-{3,}:?$")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+TRIGGERS_LABEL = "Triggers:"
+NOT_FOR_LABEL = "Not for:"
+_UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VERSION_SKIP_TRAILER_RE = re.compile(
+    r"^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$", re.IGNORECASE | re.MULTILINE
 )
 
 
 def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
-        "duplicate_quote_min_length": 8,
-        "extra_frontmatter_skip_keys": [],
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -65,46 +77,13 @@ def load_validate_config() -> dict:
                 continue
             if k not in cfg:
                 continue
-            if k == "extra_frontmatter_skip_keys" and not isinstance(v, list):
-                continue
             cfg[k] = v
-    extra = cfg.get("extra_frontmatter_skip_keys") or []
-    cfg["_frontmatter_skip"] = _DEFAULT_SKIP | frozenset(str(x) for x in extra)
     return cfg
 
 
 def dual_format_exempt(skill_dir: str) -> bool:
     """Single-format skills ship `skills/<name>/.no-process-reference` (empty marker)."""
     return (SKILLS / skill_dir / ".no-process-reference").is_file()
-
-
-_FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:", re.MULTILINE)
-_UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-
-
-def frontmatter_has_key(fm_text: str, key: str) -> bool:
-    """Return True when raw frontmatter declares a top-level YAML key."""
-    return any(m.group(1) == key for m in _FRONTMATTER_KEY_RE.finditer(fm_text))
-
-
-def frontmatter_author_value(fm_text: str) -> str | None:
-    match = re.search(r"^author:\s*(.+)$", fm_text, re.MULTILINE)
-    if not match:
-        return None
-    return match.group(1).strip().strip("\"'")
-
-
-def frontmatter_tag_count(fm_text: str) -> int:
-    bracket = re.search(r"^tags:\s*\[([^\]]*)\]", fm_text, re.MULTILINE)
-    if bracket:
-        inner = bracket.group(1).strip()
-        if not inner:
-            return 0
-        return len([part for part in re.split(r",\s*", inner) if part.strip()])
-    block = re.search(r"^tags:\s*\n((?:\s+-\s+.+\n?)+)", fm_text, re.MULTILINE)
-    if block:
-        return len(re.findall(r"^\s+-\s+", block.group(1), re.MULTILINE))
-    return 0
 
 
 def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
@@ -119,69 +98,78 @@ def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
     return None, text
 
 
-def _parse_simple_frontmatter(fm_text: str, skip_keys: frozenset[str]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    lines = fm_text.splitlines()
-    i = 0
-    while i < len(lines):
-        raw = lines[i]
-        if not raw.strip() or raw.lstrip().startswith("#"):
-            i += 1
-            continue
-        if ":" not in raw:
-            i += 1
-            continue
-        key, _, rhs = raw.partition(":")
-        key = key.strip()
-        rhs = rhs.strip()
-        if key in skip_keys:
-            i += 1
-            continue
-        if key == "name":
-            out["name"] = rhs.strip().strip("\"'")
-            i += 1
-            continue
-        if key == "version":
-            out["version"] = rhs.strip().strip("\"'")
-            i += 1
-            continue
-        if key == "description":
-            if rhs in (">-", ">|", ">", "|"):
-                i += 1
-                block: list[str] = []
-                while i < len(lines):
-                    ln = lines[i]
-                    if ln.startswith("  ") or ln == "":
-                        if ln.startswith("  "):
-                            block.append(ln[2:])
-                        i += 1
-                        continue
-                    if not ln.strip():
-                        i += 1
-                        continue
-                    break
-                if rhs == "|":
-                    joined = "\n".join(block).strip()
-                else:
-                    joined = " ".join(b.strip() for b in block if b.strip())
-                out["description"] = joined
-                continue
-            out["description"] = rhs.strip().strip("\"'")
-            i += 1
-            continue
-        i += 1
-    return out
+def _frontmatter_from_parse(value: object, error: str | None) -> dict:
+    if error:
+        raise ValueError(f"Frontmatter is not valid YAML: {error}")
+    if not isinstance(value, dict):
+        raise ValueError("Frontmatter must be a YAML mapping of keys to values")
+    return value
 
 
-def split_frontmatter(text: str, skip_keys: frozenset[str]) -> tuple[dict | None, str]:
+def split_frontmatter(text: str) -> tuple[dict | None, str]:
+    """Return (parsed frontmatter, body). Raises ValueError when the YAML is invalid."""
     fm_text, body = _split_frontmatter_raw(text)
     if fm_text is None:
         return None, text
-    try:
-        fm = _parse_simple_frontmatter(fm_text, skip_keys)
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"Could not parse frontmatter: {e}") from e
-    return fm, body
+    value, error = yaml_bridge.load(fm_text)
+    return _frontmatter_from_parse(value, error), body
+
+
+def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]:
+    """
+    Parse `Triggers: "a", "b". Not for: ...` out of a description.
+
+    Returns (phrases, not_for_sentence, error). The list must be double-quoted
+    phrases separated by commas and closed with a period; only an optional
+    `Not for:` sentence may follow it.
+    """
+    count = description.count(TRIGGERS_LABEL)
+    if count == 0:
+        return [], None, (
+            'description must include a `Triggers: "phrase one", "phrase two".` list'
+        )
+    if count > 1:
+        return [], None, f"description has {count} `Triggers:` labels; use exactly one"
+
+    malformed = (
+        "`Triggers:` must be followed by comma-separated double-quoted phrases "
+        'ending with a period, e.g. Triggers: "phrase one", "phrase two".'
+    )
+    text = description.split(TRIGGERS_LABEL, 1)[1]
+    phrases: list[str] = []
+    i = 0
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i >= len(text) or text[i] != '"':
+            return [], None, malformed
+        end = text.find('"', i + 1)
+        if end == -1:
+            return [], None, malformed
+        phrase = text[i + 1 : end].strip()
+        if not phrase:
+            return [], None, "`Triggers:` contains an empty phrase"
+        phrases.append(phrase)
+        i = end + 1
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i < len(text) and text[i] == ",":
+            i += 1
+            continue
+        if i < len(text) and text[i] == ".":
+            i += 1
+            break
+        return [], None, malformed
+
+    rest = text[i:].strip()
+    if not rest:
+        return phrases, None, None
+    if not rest.startswith(NOT_FOR_LABEL):
+        return [], None, (
+            "only an optional `Not for:` sentence may follow the Triggers list "
+            f"(found {rest[:40]!r})"
+        )
+    return phrases, rest, None
 
 
 def skill_body_links_process(body: str) -> bool:
@@ -205,14 +193,114 @@ def process_links_skill(process_text: str) -> bool:
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
-def changelog_versions(process_text: str) -> set[str] | None:
-    """Versions listed in the Changelog table, or None if the section is missing."""
-    match = CHANGELOG_HEADING_RE.search(process_text)
-    if not match:
+def _without_fenced_code(text: str) -> str:
+    """Blank out fenced code blocks so example headings inside them are ignored."""
+    out: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if fence is None and match:
+            fence = match.group(1)
+            out.append("")
+            continue
+        if fence is not None:
+            if line.strip().startswith(fence):
+                fence = None
+            out.append("")
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def count_changelog_headings(text: str) -> int:
+    return len(CHANGELOG_HEADING_RE.findall(_without_fenced_code(text)))
+
+
+def _split_table_row(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if not (stripped.startswith("|") and stripped.endswith("|") and len(stripped) >= 2):
         return None
-    nxt = NEXT_H2_RE.search(process_text, match.end())
-    end = nxt.start() if nxt else len(process_text)
-    return set(CHANGELOG_VERSION_RE.findall(process_text[match.end() : end]))
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", stripped[1:-1])]
+
+
+def _semver_key(version: str) -> tuple[int, int, int]:
+    major, minor, patch = (int(part) for part in version.split("."))
+    return major, minor, patch
+
+
+def _is_iso_date(value: str) -> bool:
+    if not _UPDATED_PATTERN.match(value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, list[str]]:
+    """
+    Parse the `## Changelog` pipe table.
+
+    Returns (rows, errors); rows is None when the section or table is missing.
+    Each row is {"version", "date", "author", "changes"}.
+    """
+    text = _without_fenced_code(process_text)
+    match = CHANGELOG_HEADING_RE.search(text)
+    if not match:
+        return None, ["process-reference.md must include a `## Changelog` section"]
+    nxt = NEXT_H2_RE.search(text, match.end())
+    section = text[match.end() : nxt.start() if nxt else len(text)]
+
+    table: list[str] = []
+    for line in section.splitlines():
+        if line.strip().startswith("|"):
+            table.append(line)
+        elif table:
+            break
+    if len(table) < 2:
+        return None, ["`## Changelog` must contain a pipe table (header, separator, rows)"]
+
+    errors: list[str] = []
+    header = _split_table_row(table[0])
+    if header != CHANGELOG_HEADER:
+        errors.append(
+            "Changelog header must be exactly `| Version | Date | Author | Changes |` "
+            f"(got {table[0].strip()!r})"
+        )
+    separator = _split_table_row(table[1]) or []
+    if not separator or not all(TABLE_SEPARATOR_CELL_RE.match(cell) for cell in separator):
+        errors.append("Changelog table is missing its `| --- | --- | --- | --- |` separator row")
+
+    rows: list[dict[str, str]] = []
+    for line in table[2:]:
+        cells = _split_table_row(line) or []
+        if len(cells) != len(CHANGELOG_HEADER):
+            errors.append(f"Changelog row must have 4 cells: {line.strip()!r}")
+            continue
+        version, date, author, changes = cells
+        if not VERSION_PATTERN.match(version):
+            errors.append(f"Changelog version {version!r} is not semver X.Y.Z")
+            continue
+        if not _is_iso_date(date):
+            errors.append(f"Changelog row {version}: Date must be YYYY-MM-DD (got {date!r})")
+        if author in ("", "—", "-", "–"):
+            errors.append(
+                f"Changelog row {version}: Author is empty (use TPM Skills Repository)"
+            )
+        if not changes:
+            errors.append(f"Changelog row {version}: Changes is empty")
+        rows.append({"version": version, "date": date, "author": author, "changes": changes})
+
+    if not rows:
+        errors.append("Changelog table has no version rows")
+    for prev, cur in zip(rows, rows[1:]):
+        if _semver_key(cur["version"]) >= _semver_key(prev["version"]):
+            errors.append(
+                "Changelog rows must be newest version first (strictly descending): "
+                f"{prev['version']} is followed by {cur['version']}"
+            )
+    return rows, errors
 
 
 def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
@@ -264,16 +352,92 @@ def discover_skills_with_process(
     return has_process
 
 
+def _validate_description(
+    prefix: str,
+    desc: object,
+    desc_max: int,
+    require_triggers: bool,
+    errors: list[str],
+) -> list[str]:
+    """Check description rules; return its trigger phrases."""
+    if not isinstance(desc, str) or not desc.strip():
+        errors.append(f"{prefix} description must be a non-empty string")
+        return []
+    if len(desc) > desc_max:
+        errors.append(
+            f"{prefix} description length {len(desc)} exceeds "
+            f"{desc_max} (see scripts/validate_skills.config.json: cursor_description_max)"
+        )
+    if "<" in desc or ">" in desc:
+        errors.append(f"{prefix} description must not contain `<` or `>`")
+    if not require_triggers:
+        return []
+    phrases, _not_for, trigger_error = parse_triggers(desc)
+    if trigger_error:
+        errors.append(f"{prefix} {trigger_error}")
+        return []
+    seen: set[str] = set()
+    for phrase in phrases:
+        key = phrase.lower()
+        if key in seen:
+            errors.append(f"{prefix} Trigger phrase {phrase!r} is listed twice")
+        seen.add(key)
+    return phrases
+
+
+def _validate_changelog(
+    prefix: str,
+    skill_dir: str,
+    proc_text: str,
+    skill_version: str | None,
+    updated: str | None,
+    errors: list[str],
+) -> None:
+    package = SKILLS / skill_dir
+    heading_files: list[str] = []
+    for path in sorted(package.rglob("*.md")):
+        rel = path.relative_to(package)
+        if "test" not in rel.parts:
+            heading_files += [rel.as_posix()] * count_changelog_headings(
+                path.read_text(encoding="utf-8")
+            )
+    if len(heading_files) > 1:
+        errors.append(
+            f"{prefix} Skill package has {len(heading_files)} `## Changelog` sections "
+            f"({', '.join(heading_files)}); keep exactly one, in process-reference.md"
+        )
+
+    rows, changelog_errors = parse_changelog(proc_text)
+    if rows is None and skill_version:
+        changelog_errors = [f"{err}, with a row for version {skill_version}" for err in changelog_errors]
+    errors.extend(f"{prefix} {err}" for err in changelog_errors)
+    if rows is None or not skill_version or not VERSION_PATTERN.match(skill_version):
+        return
+    current = next((row for row in rows if row["version"] == skill_version), None)
+    if current is None:
+        errors.append(
+            f"{prefix} process-reference.md Changelog has no row for version {skill_version}"
+        )
+        return
+    if rows[0]["version"] != skill_version:
+        errors.append(
+            f"{prefix} Changelog top row is {rows[0]['version']}; the newest row must be "
+            f"the current version {skill_version}"
+        )
+    if updated and current["date"] != updated:
+        errors.append(
+            f"{prefix} Changelog row {skill_version} Date {current['date']} must equal "
+            f"frontmatter updated {updated}"
+        )
+
+
 def collect_errors_and_warnings(
     strict_duplicate_triggers: bool = False,
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     cfg = load_validate_config()
-    skip_keys: frozenset[str] = cfg["_frontmatter_skip"]
     desc_max = int(cfg["cursor_description_max"])
-    dup_min = int(cfg["duplicate_quote_min_length"])
-    quoted_re = re.compile(rf'"([^"]{{{dup_min},}})"')
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -287,93 +451,89 @@ def collect_errors_and_warnings(
 
     skills_with_process = discover_skills_with_process(errors)
 
-    quoted_phrase_to_skills: dict[str, list[str]] = defaultdict(list)
+    texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
+    raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}
+    with_fm = [d for d in skill_dirs if raw[d][0] is not None]
+    parsed = dict(zip(with_fm, yaml_bridge.load_many([raw[d][0] for d in with_fm])))
+
+    trigger_to_skills: dict[str, list[str]] = defaultdict(list)
 
     for skill_dir in skill_dirs:
-        skill_path = SKILLS / skill_dir / "SKILL.md"
-        text = skill_path.read_text(encoding="utf-8")
+        text = texts[skill_dir]
         prefix = f"[{skill_dir}]"
+        exempt = dual_format_exempt(skill_dir)
         validate_relative_markdown_links(skill_dir, errors)
 
+        if skill_dir not in parsed:
+            errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")
+            continue
         try:
-            fm, body = split_frontmatter(text, skip_keys)
+            fm = _frontmatter_from_parse(*parsed[skill_dir])
         except ValueError as e:
             errors.append(f"{prefix} {e}")
             continue
+        body = raw[skill_dir][1]
 
-        if fm is None:
-            errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")
-            continue
-
-        fm_text, _ = _split_frontmatter_raw(text)
-        fm_raw = fm_text or ""
-
-        if "name" not in fm:
+        name = fm.get("name")
+        if name is None:
             errors.append(f"{prefix} Frontmatter missing required key: name")
-        elif fm["name"] != skill_dir:
+        elif not isinstance(name, str) or not NAME_PATTERN.match(name):
             errors.append(
-                f"{prefix} Frontmatter name={fm['name']!r} must match directory {skill_dir!r}"
+                f"{prefix} Frontmatter name={name!r} must match ^[a-z0-9-]{{1,64}}$"
+            )
+        elif name != skill_dir:
+            errors.append(
+                f"{prefix} Frontmatter name={name!r} must match directory {skill_dir!r}"
             )
 
         if "description" not in fm:
             errors.append(f"{prefix} Frontmatter missing required key: description")
         else:
-            desc = fm["description"]
-            if not isinstance(desc, str) or not desc.strip():
-                errors.append(f"{prefix} description must be a non-empty string")
-            else:
-                if len(desc) > desc_max:
-                    errors.append(
-                        f"{prefix} description length {len(desc)} exceeds "
-                        f"{desc_max} (see scripts/validate_skills.config.json: cursor_description_max)"
-                    )
-                for m in quoted_re.finditer(desc):
-                    phrase = m.group(1).strip()
-                    if len(phrase) >= dup_min:
-                        quoted_phrase_to_skills[phrase.lower()].append(skill_dir)
+            for phrase in _validate_description(
+                prefix, fm["description"], desc_max, not exempt, errors
+            ):
+                trigger_to_skills[phrase.lower()].append(skill_dir)
 
         skill_version: str | None = None
-        if "version" not in fm or fm["version"] is None or not str(fm["version"]).strip():
+        if fm.get("version") is None or not str(fm["version"]).strip():
             errors.append(f"{prefix} Frontmatter missing required key: version")
         else:
             skill_version = str(fm["version"]).strip()
-            if not VERSION_PATTERN.match(skill_version):
+            if not isinstance(fm["version"], str) or not VERSION_PATTERN.match(skill_version):
                 errors.append(
                     f"{prefix} version {skill_version!r} does not match semver X.Y.Z"
                 )
 
-        if not dual_format_exempt(skill_dir):
-            author_value = frontmatter_author_value(fm_raw)
-            if not frontmatter_has_key(fm_raw, "author"):
+        updated: str | None = None
+        if not exempt:
+            author = fm.get("author")
+            if "author" not in fm:
                 errors.append(
                     f"{prefix} Frontmatter missing required key: author "
                     "(use author: TPM Skills Repository for product skills)"
                 )
-            elif not author_value:
+            elif not isinstance(author, str) or not author.strip():
                 errors.append(f"{prefix} Frontmatter author must be a non-empty string")
-            if not frontmatter_has_key(fm_raw, "tags"):
+            tags = fm.get("tags")
+            if "tags" not in fm:
                 errors.append(
                     f"{prefix} Frontmatter missing required key: tags "
                     "(YAML list of discovery keywords)"
                 )
-            elif frontmatter_tag_count(fm_raw) < 1:
+            elif not isinstance(tags, list) or not tags:
                 errors.append(
                     f"{prefix} Frontmatter tags must include at least one keyword"
                 )
-            if not frontmatter_has_key(fm_raw, "updated"):
+            elif not all(isinstance(tag, str) and tag.strip() for tag in tags):
+                errors.append(f"{prefix} Frontmatter tags must be non-empty strings")
+            if "updated" not in fm:
                 errors.append(f"{prefix} Frontmatter missing required key: updated")
+            elif not isinstance(fm["updated"], str) or not _is_iso_date(fm["updated"]):
+                errors.append(
+                    f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})"
+                )
             else:
-                updated_match = re.search(
-                    r"^updated:\s*(\S+)", fm_raw, re.MULTILINE
-                )
-                updated_value = (
-                    updated_match.group(1).strip().strip("\"'") if updated_match else ""
-                )
-                if not _UPDATED_PATTERN.match(updated_value):
-                    shown = updated_match.group(1) if updated_match else updated_value
-                    errors.append(
-                        f"{prefix} updated should use YYYY-MM-DD (got {shown!r})"
-                    )
+                updated = fm["updated"]
 
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
@@ -395,7 +555,7 @@ def collect_errors_and_warnings(
             if not target.is_file():
                 errors.append(f"{prefix} Broken reference link: {rel} (expected file {target})")
 
-        if dual_format_exempt(skill_dir):
+        if exempt:
             continue
 
         if skill_dir not in skills_with_process:
@@ -406,9 +566,8 @@ def collect_errors_and_warnings(
         process_version_match = PROCESS_VERSION_RE.search(proc_text)
         if not process_version_match:
             errors.append(f"{prefix} process-reference.md must declare **Version:** X.Y.Z")
-        elif "version" in fm and fm["version"] is not None:
+        elif skill_version is not None:
             process_version = process_version_match.group(1)
-            skill_version = str(fm["version"]).strip()
             if process_version != skill_version:
                 errors.append(
                     f"{prefix} Version mismatch: SKILL.md={skill_version}, "
@@ -427,19 +586,9 @@ def collect_errors_and_warnings(
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
 
-        if skill_version and VERSION_PATTERN.match(skill_version):
-            listed = changelog_versions(proc_text)
-            if listed is None:
-                errors.append(
-                    f"{prefix} process-reference.md must include a ## Changelog "
-                    f"table row for {skill_version}"
-                )
-            elif skill_version not in listed:
-                errors.append(
-                    f"{prefix} process-reference.md Changelog has no row for version {skill_version}"
-                )
+        _validate_changelog(prefix, skill_dir, proc_text, skill_version, updated, errors)
 
-    for phrase, owners in sorted(quoted_phrase_to_skills.items()):
+    for phrase, owners in sorted(trigger_to_skills.items()):
         unique = sorted(set(owners))
         if len(unique) >= 2:
             warnings.append(
@@ -499,12 +648,99 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
+def _git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    )
+
+
+def shipped_skill_changes(paths: list[str]) -> set[str]:
+    """Skill folders with changed files that ship in the tarball (not test/ or bytecode)."""
+    skills: set[str] = set()
+    for path in paths:
+        parts = path.strip().split("/")
+        if len(parts) < 3 or parts[0] != "skills":
+            continue
+        inner = parts[2:]
+        if inner[0] == "test" or "__pycache__" in inner or path.endswith(".pyc"):
+            continue
+        skills.add(parts[1])
+    return skills
+
+
+def version_skip_trailers(messages: str) -> set[str]:
+    """Skill names from `Skill-Version-Skip: <skill>` commit-message trailers."""
+    return {m.group(1).lower() for m in VERSION_SKIP_TRAILER_RE.finditer(messages)}
+
+
+def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
+    """
+    Require a version bump for every skill whose shipped files changed in the PR.
+
+    Compares against the merge base so commits that landed on the base branch
+    after the PR branched do not count as PR changes. New, deleted, and CI-only
+    (`.no-process-reference`) skills are skipped.
+    """
+    merge_base = _git("merge-base", base_sha, head_sha)
+    base = merge_base.stdout.strip() if merge_base.returncode == 0 else base_sha
+    diff = _git("diff", "--name-only", base, head_sha, "--", "skills/")
+    if diff.returncode != 0:
+        err = (diff.stderr or diff.stdout or "").strip() or "no output"
+        return [
+            "Version-bump check: `git diff` failed "
+            f"(exit {diff.returncode}, base={base}, head={head_sha}): {err}"
+        ]
+    changed = shipped_skill_changes(diff.stdout.splitlines())
+    skips = version_skip_trailers(_git("log", "--format=%B", f"{base}..{head_sha}").stdout)
+
+    pairs: list[tuple[str, str, str]] = []
+    for skill in sorted(changed):
+        if skill in skips:
+            continue
+        if _git("cat-file", "-e", f"{head_sha}:skills/{skill}/.no-process-reference").returncode == 0:
+            continue
+        old = _git("show", f"{base}:skills/{skill}/SKILL.md")
+        new = _git("show", f"{head_sha}:skills/{skill}/SKILL.md")
+        if old.returncode != 0 or new.returncode != 0:
+            continue
+        old_fm, _ = _split_frontmatter_raw(old.stdout)
+        new_fm, _ = _split_frontmatter_raw(new.stdout)
+        pairs.append((skill, old_fm or "", new_fm or ""))
+
+    parsed = yaml_bridge.load_many([text for pair in pairs for text in pair[1:]])
+    errors: list[str] = []
+    for index, (skill, _old, _new) in enumerate(pairs):
+        old_value, _ = parsed[2 * index]
+        new_value, _ = parsed[2 * index + 1]
+        old_fm = old_value if isinstance(old_value, dict) else {}
+        new_fm = new_value if isinstance(new_value, dict) else {}
+        old_version = str(old_fm.get("version", ""))
+        new_version = str(new_fm.get("version", ""))
+        hint = (
+            "Bump `version`, set `updated`, and add a changelog row — or, for a "
+            f"typo-only edit, add a `Skill-Version-Skip: {skill}` trailer to a commit "
+            "message in this PR."
+        )
+        if VERSION_PATTERN.match(old_version) and VERSION_PATTERN.match(new_version):
+            if _semver_key(new_version) <= _semver_key(old_version):
+                errors.append(
+                    f"[{skill}] Shipped files changed but version did not increase "
+                    f"({old_version} → {new_version}). {hint}"
+                )
+        if old_fm.get("updated") is not None and old_fm.get("updated") == new_fm.get("updated"):
+            errors.append(
+                f"[{skill}] Shipped files changed but `updated` is still "
+                f"{new_fm.get('updated')}. {hint}"
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--strict-duplicate-triggers",
         action="store_true",
-        help="Treat duplicate quoted trigger phrases across descriptions as errors (CI default).",
+        help="Treat duplicate trigger phrases across descriptions as errors (CI default).",
     )
     args = parser.parse_args()
 
@@ -516,6 +752,7 @@ def main() -> int:
     head = os.environ.get("PR_HEAD_SHA", "").strip()
     if base and head:
         errors.extend(readme_errors_for_new_skills(base, head))
+        errors.extend(version_bump_errors(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)

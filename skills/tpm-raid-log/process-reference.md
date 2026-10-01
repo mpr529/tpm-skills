@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.2
+**Version:** 1.3.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -45,21 +45,21 @@ Each entry must include the following fields:
 
 ### Risk & Issue fields
 
-| Field                          | Description                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| `ID`                           | Unique identifier, e.g. `R-001`, `I-004`                                                  |
-| `Title`                        | Short, plain-language summary (one sentence)                                              |
-| `Description`                  | What is the risk/issue, and why does it matter to the program?                            |
-| `Category`                     | Schedule · Scope · Resource · Technical · Dependency · Compliance                         |
-| `Probability`                  | (Risks only) Low / Medium / High                                                          |
-| `Impact`                       | Low / Medium / High                                                                       |
-| `Priority`                     | Derived: Probability × Impact. P1 = High/High, P2 = High/Med or Med/High, P3 = all others |
-| `Owner`                        | Named individual responsible for mitigation or resolution                                 |
-| `Mitigation / Resolution plan` | Specific actions being taken, not just intent                                             |
-| `Target resolution date`       | Concrete date, not "TBD"                                                                  |
-| `Status`                       | Open · In progress · Resolved · Accepted                                                  |
-| `Last updated`                 | Date of last meaningful change                                                            |
-| `Escalation flag`              | Yes / No — should this appear in the executive status report?                             |
+| Field                          | Description                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `ID`                           | Unique identifier, e.g. `R-001`, `I-004`                                                                         |
+| `Title`                        | Short, plain-language summary (one sentence)                                                                     |
+| `Description`                  | What is the risk/issue, and why does it matter to the program?                                                   |
+| `Category`                     | Schedule · Scope · Resource · Technical · Dependency · Compliance                                                |
+| `Probability`                  | (Risks only) Low / Medium / High                                                                                 |
+| `Impact`                       | Low / Medium / High                                                                                              |
+| `Priority`                     | Derived from the Probability × Impact matrix in [`references/raid_references.md`](references/raid_references.md) |
+| `Owner`                        | Named individual responsible for mitigation or resolution                                                        |
+| `Mitigation / Resolution plan` | Specific actions being taken, not just intent                                                                    |
+| `Target resolution date`       | Concrete date, not "TBD"                                                                                         |
+| `Status`                       | Open · In progress · Resolved · Accepted                                                                         |
+| `Last updated`                 | Date of last meaningful change                                                                                   |
+| `Escalation flag`              | Yes / No — should this appear in the executive status report?                                                    |
 
 ### Assumption fields
 
@@ -95,7 +95,7 @@ A RAID log entry meets the bar when:
 - **Risks and issues are specific.** "Resource risk" is not an entry. "Q3 API integration blocked by Platform team's current sprint freeze, no capacity committed until week of Oct 14" is an entry.
 - **Every open item has a named owner.** Not a team. A person.
 - **Every open item has a concrete target date.** "TBD" is not acceptable after kickoff.
-- **Priority is derived, not gut-feel.** Use the Probability × Impact matrix consistently.
+- **Priority is derived, not gut-feel.** Use the Probability × Impact matrix in [`references/raid_references.md`](references/raid_references.md) consistently.
 - **Decisions capture the rationale, not just the choice.** Future TPMs and stakeholders need to understand _why_, not just _what_.
 - **The log is reviewed and updated weekly.** Stale entries (>2 weeks without an update) should be flagged.
 - **Escalation flags are used sparingly.** Reserve for items that require executive awareness or action. Over-flagging dilutes signal.
@@ -158,7 +158,7 @@ Program context:
 
 ```
 Review the RAID log below and do the following:
-1. Flag any items that should be escalated based on these criteria: [paste escalation criteria from this SKILL]
+1. Flag any items that should be escalated based on these criteria: [paste the Escalation Criteria from references/raid_references.md]
 2. Identify any items missing an owner or target date
 3. Identify any risks that may have increased in probability based on the program context update below
 4. Suggest whether any open risks should be promoted to issues
@@ -240,15 +240,19 @@ Program summary: [paste]
 - [`tpm-consensus`](../tpm-consensus/process-reference.md) — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
 - [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — past-due or stuck launch-board items may become RAID risks or actions
+- [`tpm-debate`](../tpm-debate/process-reference.md) — debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
+- [`tpm-visualize`](../tpm-visualize/process-reference.md) — present RAID items in an interactive page for non-technical stakeholders
+- [`tpm-ai-writing`](../tpm-ai-writing/process-reference.md) — tighten RAID summaries and escalation wording without changing the facts
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                      |
-| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------- |
-| 1.2.2   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                   |
-| 1.2.1   | 2026-09-22 | TPM Skills Repository | Related skills: drop unpublished ghost skills; link in-repo packages by id   |
-| 1.0.0   | 2026-04-20 | —                     | Initial version                                                              |
-| 1.1.0   | 2026-04-22 | —                     | Related skills: link to Build a Program Plan; fix agent skill path in banner |
-| 1.2.0   | 2026-05-05 | —                     | Related skills: Stochastic Multi-Agent Consensus (TPM)                       |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.0   | 2026-09-29 | TPM Skills Repository | Priority now comes from one place: the Probability × Impact matrix in `references/raid_references.md`. The process reference no longer states a conflicting shortcut (it put High/Low and Low/High at P3; the matrix makes them P2). Tasks 1–3 load that reference for the schema, matrix, and escalation criteria; Task 3 no longer points at a schema that was not in the skill. Triggers are quoted phrases with a Not for: line; related skills link tpm-ai-writing, tpm-debate, and tpm-visualize both ways |
+| 1.2.2   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 1.2.1   | 2026-09-22 | TPM Skills Repository | Related skills: drop unpublished ghost skills; link in-repo packages by id                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 1.2.0   | 2026-05-05 | TPM Skills Repository | Related skills: Stochastic Multi-Agent Consensus (TPM)                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 1.1.0   | 2026-04-22 | TPM Skills Repository | Related skills: link to Build a Program Plan; fix agent skill path in banner                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.0.0   | 2026-04-20 | TPM Skills Repository | Initial version                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 2.0.0
+**Version:** 2.1.0
 
 ## Overview
 
@@ -38,13 +38,21 @@ Poor fits:
 
 ## Prerequisites
 
-The reel needs three things. The assembler checks them and installs whatever is
-missing:
+The reel needs three things. The assembler checks them and, once you agree,
+installs whatever is missing:
 
 ```bash
-python3 <path-to-this-skill>/references/assemble.py --check     # report
-python3 <path-to-this-skill>/references/assemble.py --install   # install only what is missing
+python3 <path-to-this-skill>/references/assemble.py --check                # report
+python3 <path-to-this-skill>/references/assemble.py --install --dry-run    # print the install plan, run nothing
+python3 <path-to-this-skill>/references/assemble.py --install              # install only what is missing
 ```
+
+The agent never installs without asking. When `--check` exits 2 it shows you what is
+missing and every command from `--install --dry-run`, and runs `--install` only
+after you say yes. On Windows the `winget` commands pass
+`--accept-package-agreements --accept-source-agreements`, which accepts the winget
+package and source agreements on your behalf; the agent tells you that before you
+answer.
 
 | Tool                       | Why                                            | Installed by `--install`                                                       |
 | -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -217,18 +225,19 @@ Each of these is pass/fail on the rendered file:
 
 ## Exit Codes
 
-| Exit | Meaning                    | What to do                                                              |
-| ---- | -------------------------- | ----------------------------------------------------------------------- |
-| 0    | success                    | the last line of stdout is the path to the reel                         |
-| 1    | unexpected internal error  | read the traceback; do not retry blindly                                |
-| 2    | toolchain unusable         | run `--install`; a sudo step is handed to you to run                    |
-| 3    | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing           |
-| 4    | a render step failed       | read the failing step and the log tail; check findings name the element |
+| Exit | Meaning                    | What to do                                                                                                 |
+| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 0    | success                    | the last line of stdout is the path to the reel                                                            |
+| 1    | unexpected internal error  | read the traceback; do not retry blindly                                                                   |
+| 2    | toolchain unusable         | review the `--install --dry-run` plan, say yes, then `--install` runs; a sudo step is handed to you to run |
+| 3    | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing                                              |
+| 4    | a render step failed       | read the failing step and the log tail; check findings name the element                                    |
 
 ## Failure Modes
 
 **Node, FFmpeg, or HyperFrames' Chrome missing.** Exit 2 names what is missing.
-`--install` fixes it without sudo on macOS and Windows.
+`--install` fixes it without sudo on macOS and Windows, after you approve the
+`--install --dry-run` plan.
 
 **npm can't log in.** Corporate npm registries sometimes reject an expired login.
 Exit 2 says so and suggests `--npm-registry https://registry.npmjs.org`. The agent
@@ -287,9 +296,10 @@ two synthetic clips through HyperFrames and runs only when
 
 ## Changelog
 
-| Version | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.0.0   | Rebuilt on HyperFrames + GSAP: animated title with Workiva wordmark, colour section cards, sliding lower-thirds, brand-colour wipes, recap wall, poster frame; 2026 toolkit colours in light and dark themes; Source Sans 3 as the Adelle Sans stand-in; optional music bed synthesized in Node; per-clip `in` / `out` trims; draft render with review snapshots; `--install` installs only what is missing and never sudo; schema 1 manifests still load and keep the v1 card lengths when `timing` is omitted |
-| 1.1.0   | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only; source `manifest.json` is kept; warnings print to stdout                                                                                                                                                                                  |
-| 1.0.1   | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither                                                                                                                                                                                                                                                                                                                              |
-| 1.0.0   | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching                                                                                                                                                                                                                                                                                                                                             |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1.0   | 2026-09-29 | TPM Skills Repository | The agent shows what is missing and the `--install --dry-run` plan (including that `winget` accepts package and source agreements for you) and installs only after an explicit yes; new `--install --dry-run` prints the install plan without running it; GSAP bundle now pinned in the vendor manifest; triggers made specific to Workiva highlights reels                                                                                                                                                     |
+| 2.0.0   | 2026-09-27 | TPM Skills Repository | Rebuilt on HyperFrames + GSAP: animated title with Workiva wordmark, colour section cards, sliding lower-thirds, brand-colour wipes, recap wall, poster frame; 2026 toolkit colours in light and dark themes; Source Sans 3 as the Adelle Sans stand-in; optional music bed synthesized in Node; per-clip `in` / `out` trims; draft render with review snapshots; `--install` installs only what is missing and never sudo; schema 1 manifests still load and keep the v1 card lengths when `timing` is omitted |
+| 1.1.0   | 2026-09-11 | TPM Skills Repository | Title card always renders with numbered section pills; section cards and lower-thirds carry an X / Y counter; section cards now independently optional (`section_cards`); ask for output location and filename (`--output-name`); output is a single video file only; source `manifest.json` is kept; warnings print to stdout                                                                                                                                                                                  |
+| 1.0.1   | 2026-09-11 | TPM Skills Repository | Offer `--install` (`ffmpeg-full` on macOS) when FFmpeg is missing; `--list-clips` for a folder of recordings; `title_card` / `lower_thirds` so chrome can be one, both, or neither                                                                                                                                                                                                                                                                                                                              |
+| 1.0.0   | 2026-09-10 | TPM Skills Repository | Initial release: interview, manifest schema, capability-gated FFmpeg preflight, branded cards and callouts, two-pass loudness normalization, dip-to-black stitching                                                                                                                                                                                                                                                                                                                                             |

@@ -13,9 +13,10 @@ on:
       - '*'
   workflow_dispatch:
 
+# Jobs that need OIDC (gha-ts/setup-node, gha-store-artifacts, gha-setup-credentials)
+# request id-token: write themselves.
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -32,8 +33,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row rule.
+          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row and
+          # version-bump rules, and reads PR commit messages for Skill-Version-Skip trailers.
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: Workiva/gha-ts/setup-node@v1.6.0
         with:
@@ -57,6 +60,8 @@ jobs:
       id-token: write # gha-store-artifacts authenticates to Artifactory via OIDC
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: Workiva/gha-ts/setup-node@v1.6.0
         with:
@@ -77,11 +82,15 @@ jobs:
 
   checks:
     uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.0
+    # checks.yaml declares these at its workflow level; a caller must grant them.
+    permissions:
+      contents: read
+      id-token: write
     with:
       additional-checks: |
         test ! -f package-lock.json
         pnpm run check:vendor
-        node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs
+        node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs scripts/skill-release-notes.test.mjs
         python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
         python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
@@ -97,15 +106,17 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write
+      id-token: write # gha-setup-credentials fetches Artifactory credentials over OIDC
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@a8ebf097be1f9308ae33aa1a576aa0fbb1e67066 # v3.0.5
+      - uses: Workiva/gha-setup-credentials/python@v3.0.5
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: astral-sh/setup-uv@v10.2.0
 
       - name: Unittest .github/scripts
         env:
@@ -113,13 +124,23 @@ jobs:
           UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
         run: bash scripts/run-github-python-tests.sh
 
+      # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
+      # Policy and allowlist: .github/zizmor.yml.
+      - name: Lint workflows (zizmor)
+        run: uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows
+
   ci-extras:
     name: checks / ci-extras
     needs: checks
     runs-on: small-al2023
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # gha-ts/setup-node fetches registry credentials over OIDC
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: Workiva/gha-ts/setup-node@v1.6.0
         with:

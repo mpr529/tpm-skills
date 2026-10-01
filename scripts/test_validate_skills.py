@@ -20,13 +20,20 @@ from validate_skills import (
     discover_skills_with_process,
     load_validate_config,
     main,
+    parse_changelog,
+    parse_triggers,
     process_links_skill,
     readme_errors_for_new_skills,
+    shipped_skill_changes,
     skill_body_links_process,
     split_frontmatter,
     validate_relative_markdown_links,
+    version_bump_errors,
+    version_skip_trailers,
 )
-from validate_skills import _parse_simple_frontmatter, _split_frontmatter_raw
+from validate_skills import _split_frontmatter_raw
+
+DEFAULT_DESCRIPTION = "__default__"
 
 
 @contextlib.contextmanager
@@ -52,7 +59,7 @@ def write_skill(
     name: str,
     *,
     dir_name: str | None = None,
-    description: str | None = "A sufficiently descriptive skill summary for tests.",
+    description: str | None = DEFAULT_DESCRIPTION,
     include_name: bool = True,
     name_override: str | None = None,
     version: str | None = "1.0.0",
@@ -79,8 +86,13 @@ def write_skill(
     fm_lines = ["---"]
     if include_name:
         fm_lines.append(f"name: {name_override if name_override is not None else name}")
+    if description == DEFAULT_DESCRIPTION:
+        description = (
+            f"A sufficiently descriptive skill summary for tests. "
+            f'Triggers: "run the {name} fixture".'
+        )
     if description is not None:
-        fm_lines.append(f"description: {description}")
+        fm_lines.append(f"description: {json.dumps(description)}")
     if version is not None:
         fm_lines.append(f"version: {version}")
     if updated is not None:
@@ -135,7 +147,8 @@ def write_skill(
                     "",
                     "| Version | Date | Author | Changes |",
                     "| ------- | ---- | ------ | ------- |",
-                    f"| {resolved_process_version} | 2026-01-01 | — | Test fixture |",
+                    f"| {resolved_process_version} | {updated or '2026-01-01'} "
+                    "| TPM Skills Repository | Test fixture |",
                 ]
             )
         if process_extra:
@@ -153,9 +166,7 @@ class ConfigTests(unittest.TestCase):
             missing = Path(tmp) / "does-not-exist.json"
             with mock.patch.object(validate_skills, "CONFIG_PATH", missing):
                 cfg = load_validate_config()
-        self.assertEqual(cfg["cursor_description_max"], 1024)
-        self.assertEqual(cfg["duplicate_quote_min_length"], 8)
-        self.assertEqual(cfg["_frontmatter_skip"], validate_skills._DEFAULT_SKIP)
+        self.assertEqual(cfg, {"cursor_description_max": 1024})
 
     def test_merges_partial_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -164,7 +175,6 @@ class ConfigTests(unittest.TestCase):
             with mock.patch.object(validate_skills, "CONFIG_PATH", path):
                 cfg = load_validate_config()
         self.assertEqual(cfg["cursor_description_max"], 500)
-        self.assertEqual(cfg["duplicate_quote_min_length"], 8)
 
     def test_ignores_unknown_and_underscore_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -177,17 +187,6 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn("unknown_key", cfg)
         self.assertNotIn("_comment", cfg)
         self.assertEqual(cfg["cursor_description_max"], 1024)
-
-    def test_non_list_extra_skip_keys_falls_back_to_default(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cfg.json"
-            path.write_text(
-                '{"extra_frontmatter_skip_keys": "not-a-list"}', encoding="utf-8"
-            )
-            with mock.patch.object(validate_skills, "CONFIG_PATH", path):
-                cfg = load_validate_config()
-        self.assertEqual(cfg["extra_frontmatter_skip_keys"], [])
-        self.assertEqual(cfg["_frontmatter_skip"], validate_skills._DEFAULT_SKIP)
 
 
 class FrontmatterParsingTests(unittest.TestCase):
@@ -206,36 +205,31 @@ class FrontmatterParsingTests(unittest.TestCase):
         self.assertEqual(fm, "name: x")
         self.assertEqual(body, "")
 
-    def test_parse_simple_frontmatter_plain_description(self) -> None:
-        out = _parse_simple_frontmatter('description: "Hello world"', frozenset())
-        self.assertEqual(out["description"], "Hello world")
+    def test_split_frontmatter_parses_folded_description(self) -> None:
+        fm, body = split_frontmatter("---\nname: x\ndescription: >-\n  Line one\n  line two\n---\nbody")
+        self.assertEqual(fm, {"name": "x", "description": "Line one line two"})
+        self.assertEqual(body, "body")
 
-    def test_parse_simple_frontmatter_folded_block_gt_dash(self) -> None:
-        fm_text = "description: >-\n  Line one\n  line two"
-        out = _parse_simple_frontmatter(fm_text, frozenset())
-        self.assertEqual(out["description"], "Line one line two")
+    def test_split_frontmatter_keeps_updated_as_string(self) -> None:
+        fm, _body = split_frontmatter("---\nupdated: 2026-01-01\nversion: 1.2.3\n---\n")
+        self.assertEqual(fm, {"updated": "2026-01-01", "version": "1.2.3"})
 
-    def test_parse_simple_frontmatter_literal_block_pipe(self) -> None:
-        fm_text = "description: |\n  Line one\n  line two"
-        out = _parse_simple_frontmatter(fm_text, frozenset())
-        self.assertEqual(out["description"], "Line one\nline two")
+    def test_split_frontmatter_rejects_unquoted_colon_in_plain_description(self) -> None:
+        with self.assertRaisesRegex(ValueError, "not valid YAML"):
+            split_frontmatter(
+                "---\nname: x\ndescription: Build a plan. Triggers: program plan, kickoff\n---\n"
+            )
 
-    def test_parse_simple_frontmatter_skips_comments_and_blank_lines(self) -> None:
-        fm_text = "# a comment\n\nname: sample\n"
-        out = _parse_simple_frontmatter(fm_text, frozenset())
-        self.assertEqual(out, {"name": "sample"})
+    def test_split_frontmatter_rejects_duplicate_keys(self) -> None:
+        with self.assertRaisesRegex(ValueError, "not valid YAML"):
+            split_frontmatter("---\nname: x\nname: y\n---\n")
 
-    def test_parse_simple_frontmatter_respects_skip_keys(self) -> None:
-        fm_text = "tags: foo\nname: bar"
-        out = _parse_simple_frontmatter(fm_text, frozenset({"tags"}))
-        self.assertEqual(out, {"name": "bar"})
-
-    def test_parse_simple_frontmatter_captures_version(self) -> None:
-        out = _parse_simple_frontmatter("version: 1.2.3", frozenset())
-        self.assertEqual(out["version"], "1.2.3")
+    def test_split_frontmatter_rejects_non_mapping(self) -> None:
+        with self.assertRaisesRegex(ValueError, "YAML mapping"):
+            split_frontmatter("---\n- a\n- b\n---\n")
 
     def test_split_frontmatter_returns_none_fm_without_delimiter(self) -> None:
-        fm, body = split_frontmatter("no frontmatter here", frozenset())
+        fm, body = split_frontmatter("no frontmatter here")
         self.assertIsNone(fm)
         self.assertEqual(body, "no frontmatter here")
 
@@ -491,17 +485,17 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses "shared trigger phrase" for testing.',
+            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses "shared trigger phrase" elsewhere.',
+            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
         )
         errors, warnings = collect_errors_and_warnings(
             strict_duplicate_triggers=True,
         )
-        self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
+        self.assertTrue(any("Duplicate trigger phrase" in e for e in errors))
         self.assertEqual(warnings, [])
 
     def test_description_empty_string(self) -> None:
@@ -518,31 +512,31 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses "shared trigger phrase" for testing.',
+            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses "shared trigger phrase" elsewhere.',
+            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
         )
         errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
-        self.assertTrue(any("Duplicate quoted phrase" in w for w in warnings))
+        self.assertTrue(any("Duplicate trigger phrase" in w for w in warnings))
 
     def test_strict_duplicate_triggers_promotes_duplicate_phrase_to_error(self) -> None:
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses "shared trigger phrase" for testing.',
+            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses "shared trigger phrase" elsewhere.',
+            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
         )
         errors, warnings = collect_errors_and_warnings(strict_duplicate_triggers=True)
         self.assertEqual(warnings, [])
-        self.assertTrue(any("Duplicate quoted phrase" in e for e in errors))
+        self.assertTrue(any("Duplicate trigger phrase" in e for e in errors))
 
     def test_non_semver_version_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", version="1.0")
@@ -694,6 +688,379 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         )
 
 
+class TriggerParsingTests(unittest.TestCase):
+    def test_parses_quoted_list_and_not_for(self) -> None:
+        phrases, not_for, error = parse_triggers(
+            'Does a thing. Triggers: "first phrase", "/tpm-x". '
+            "Not for: other work (use tpm-y)."
+        )
+        self.assertIsNone(error)
+        self.assertEqual(phrases, ["first phrase", "/tpm-x"])
+        self.assertEqual(not_for, "Not for: other work (use tpm-y).")
+
+    def test_not_for_is_not_counted_as_triggers(self) -> None:
+        phrases, _not_for, error = parse_triggers(
+            'Lead. Triggers: "only one". Not for: "quoted aside" work.'
+        )
+        self.assertIsNone(error)
+        self.assertEqual(phrases, ["only one"])
+
+    def test_missing_label(self) -> None:
+        _phrases, _nf, error = parse_triggers('Mentions "a phrase" but no label.')
+        self.assertIn("must include", error)
+
+    def test_unquoted_list_rejected(self) -> None:
+        _phrases, _nf, error = parse_triggers("Lead. Triggers: program plan, kickoff.")
+        self.assertIn("double-quoted", error)
+
+    def test_missing_period_rejected(self) -> None:
+        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase", "b phrase"')
+        self.assertIn("double-quoted", error)
+
+    def test_trailing_text_other_than_not_for_rejected(self) -> None:
+        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase". More prose.')
+        self.assertIn("Not for:", error)
+
+    def test_two_labels_rejected(self) -> None:
+        _phrases, _nf, error = parse_triggers('Triggers: "a". Triggers: "b".')
+        self.assertIn("exactly one", error)
+
+    def test_empty_phrase_rejected(self) -> None:
+        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a", "  ".')
+        self.assertIn("empty phrase", error)
+
+
+def changelog(rows: list[str], header: str = "| Version | Date | Author | Changes |") -> str:
+    return "\n".join(
+        ["# Doc", "", "**Version:** 1.0.0", "", "## Changelog", "", header, "| --- | --- | --- | --- |"]
+        + rows
+        + ["", "## Next section", "", "| 9.9.9 | not | a | changelog |"]
+    )
+
+
+class ChangelogParsingTests(unittest.TestCase):
+    def test_valid_table(self) -> None:
+        rows, errors = parse_changelog(
+            changelog(
+                [
+                    "| 1.1.0 | 2026-02-01 | TPM Skills Repository | Added a step |",
+                    "| 1.0.0 | 2026-01-01 | Jane Doe | Initial |",
+                ]
+            )
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual([r["version"] for r in rows], ["1.1.0", "1.0.0"])
+
+    def test_padded_header_accepted(self) -> None:
+        _rows, errors = parse_changelog(
+            changelog(
+                ["| 1.0.0   | 2026-01-01 | TPM Skills Repository | Initial |"],
+                header="| Version | Date       | Author                | Changes |",
+            )
+        )
+        self.assertEqual(errors, [])
+
+    def test_wrong_header(self) -> None:
+        _rows, errors = parse_changelog(
+            changelog(["| 1.0.0 | 2026-01-01 | TPM | Initial |"], header="| Version | Date | Changes | Author |")
+        )
+        self.assertTrue(any("header must be exactly" in e for e in errors))
+
+    def test_ascending_rows_rejected(self) -> None:
+        _rows, errors = parse_changelog(
+            changelog(
+                [
+                    "| 1.0.0 | 2026-01-01 | TPM | Initial |",
+                    "| 1.1.0 | 2026-02-01 | TPM | Later |",
+                ]
+            )
+        )
+        self.assertTrue(any("newest version first" in e for e in errors))
+
+    def test_duplicate_version_rejected(self) -> None:
+        _rows, errors = parse_changelog(
+            changelog(
+                [
+                    "| 1.0.0 | 2026-01-02 | TPM | Again |",
+                    "| 1.0.0 | 2026-01-01 | TPM | Initial |",
+                ]
+            )
+        )
+        self.assertTrue(any("strictly descending" in e for e in errors))
+
+    def test_bad_date_rejected(self) -> None:
+        for date in ("", "Sep 2026", "2026-13-01"):
+            with self.subTest(date=date):
+                _rows, errors = parse_changelog(changelog([f"| 1.0.0 | {date} | TPM | Initial |"]))
+                self.assertTrue(any("Date must be YYYY-MM-DD" in e for e in errors))
+
+    def test_blank_or_dash_author_rejected(self) -> None:
+        for author in ("", "—"):
+            with self.subTest(author=author):
+                _rows, errors = parse_changelog(
+                    changelog([f"| 1.0.0 | 2026-01-01 | {author} | Initial |"])
+                )
+                self.assertTrue(any("Author is empty" in e for e in errors))
+
+    def test_escaped_pipe_in_changes_is_one_cell(self) -> None:
+        rows, errors = parse_changelog(
+            changelog([r"| 1.0.0 | 2026-01-01 | TPM | Uses `a \| b` |"])
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(rows[0]["changes"], r"Uses `a \| b`")
+
+    def test_non_semver_version_rejected(self) -> None:
+        _rows, errors = parse_changelog(changelog(["| 1.2 | 2026-01-01 | TPM | Old |"]))
+        self.assertTrue(any("not semver" in e for e in errors))
+
+    def test_missing_section(self) -> None:
+        rows, errors = parse_changelog("# Doc\n\nNo changelog.\n")
+        self.assertIsNone(rows)
+        self.assertTrue(errors)
+
+
+class NewCatalogRuleTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def errors(self) -> list[str]:
+        errors, _warnings = collect_errors_and_warnings(strict_duplicate_triggers=True)
+        return errors
+
+    def test_invalid_yaml_frontmatter_is_an_error(self) -> None:
+        skill_dir = write_skill(self.skills_root, "sample-skill")
+        path = skill_dir / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        start = text.index("description:")
+        end = text.index("\n", start)
+        path.write_text(
+            text[:start] + "description: Build a plan. Triggers: program plan, kickoff" + text[end:],
+            encoding="utf-8",
+        )
+        self.assertTrue(any("not valid YAML" in e for e in self.errors()))
+
+    def test_name_pattern_enforced(self) -> None:
+        write_skill(self.skills_root, "Sample_Skill")
+        self.assertTrue(any("must match ^[a-z0-9-]{1,64}$" in e for e in self.errors()))
+
+    def test_name_too_long(self) -> None:
+        write_skill(self.skills_root, "a" * 65)
+        self.assertTrue(any("must match ^[a-z0-9-]{1,64}$" in e for e in self.errors()))
+
+    def test_angle_brackets_in_description(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            description='Use for <thing>. Triggers: "sample angle phrase".',
+        )
+        self.assertTrue(any("`<` or `>`" in e for e in self.errors()))
+
+    def test_description_at_limit_passes(self) -> None:
+        lead = 'Triggers: "sample limit phrase".'
+        write_skill(self.skills_root, "sample-skill", description="x" * (1024 - len(lead) - 1) + " " + lead)
+        self.assertEqual(self.errors(), [])
+
+    def test_installable_skill_requires_triggers(self) -> None:
+        write_skill(self.skills_root, "sample-skill", description="No trigger list here.")
+        self.assertTrue(any("must include a `Triggers:" in e for e in self.errors()))
+
+    def test_unquoted_triggers_rejected(self) -> None:
+        write_skill(
+            self.skills_root, "sample-skill", description="Lead. Triggers: plan it, kick it."
+        )
+        self.assertTrue(any("double-quoted" in e for e in self.errors()))
+
+    def test_ci_only_skill_needs_no_triggers(self) -> None:
+        write_skill(
+            self.skills_root,
+            "ci-only",
+            description="CI-only reviewer.",
+            with_process_reference=False,
+            no_process_reference_marker=True,
+        )
+        self.assertEqual(self.errors(), [])
+
+    def test_duplicate_trigger_within_one_skill(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            description='Lead. Triggers: "same phrase", "Same Phrase".',
+        )
+        self.assertTrue(any("listed twice" in e for e in self.errors()))
+
+    def test_duplicate_short_unquoted_era_trigger_is_caught(self) -> None:
+        write_skill(self.skills_root, "skill-a", description='A. Triggers: "kickoff".')
+        write_skill(self.skills_root, "skill-b", description='B. Triggers: "Kickoff".')
+        errors = self.errors()
+        self.assertTrue(any("Duplicate trigger phrase" in e and "'kickoff'" in e for e in errors))
+
+    def test_current_version_row_date_must_equal_updated(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            include_changelog=False,
+            process_extra=(
+                "## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n"
+                "| 1.0.0 | 2025-12-31 | TPM Skills Repository | Initial |\n"
+            ),
+        )
+        self.assertTrue(any("must equal frontmatter updated 2026-01-01" in e for e in self.errors()))
+
+    def test_top_row_must_be_current_version(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            include_changelog=False,
+            process_extra=(
+                "## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n"
+                "| 1.1.0 | 2026-02-01 | TPM Skills Repository | Unreleased |\n"
+                "| 1.0.0 | 2026-01-01 | TPM Skills Repository | Initial |\n"
+            ),
+        )
+        self.assertTrue(any("newest row must be the current version" in e for e in self.errors()))
+
+    def test_second_changelog_in_references_rejected(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            references={"extra_notes.md": "# Notes\n\n## Changelog\n\n- old\n"},
+        )
+        self.assertTrue(any("2 `## Changelog` sections" in e for e in self.errors()))
+
+    def test_changelog_heading_inside_code_fence_ignored(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            references={"template_notes.md": "# Template\n\n```markdown\n## Changelog\n```\n"},
+        )
+        self.assertEqual(self.errors(), [])
+
+
+class VersionBumpGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name).resolve()
+        self.skills_root = self.repo / "skills"
+        self.git("init", "-q", "-b", "master")
+        self.git("config", "user.email", "test@example.com")
+        self.git("config", "user.name", "Test User")
+        self.git("config", "commit.gpgsign", "false")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.0", updated="2026-01-01")
+        write_skill(
+            self.skills_root,
+            "ci-only",
+            with_process_reference=False,
+            no_process_reference_marker=True,
+        )
+        self.commit("base")
+        self.base = self.git("rev-parse", "HEAD")
+        patcher = mock.patch.object(validate_skills, "REPO_ROOT", self.repo)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=self.repo, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    def commit(self, message: str) -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def edit(self, rel: str, extra: str = "\nEdited.\n") -> None:
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(extra)
+
+    def test_changed_skill_without_bump_fails(self) -> None:
+        self.edit("skills/tpm-sample/process-reference.md")
+        head = self.commit("edit")
+        errors = version_bump_errors(self.base, head)
+        self.assertTrue(any("version did not increase (1.0.0 → 1.0.0)" in e for e in errors))
+        self.assertTrue(any("`updated` is still 2026-01-01" in e for e in errors))
+        self.assertTrue(all("Skill-Version-Skip: tpm-sample" in e for e in errors))
+
+    def test_bumped_skill_passes(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-02-01")
+        head = self.commit("bump")
+        self.assertEqual(version_bump_errors(self.base, head), [])
+
+    def test_version_decrease_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="0.9.0", updated="2026-02-01")
+        head = self.commit("downgrade")
+        errors = version_bump_errors(self.base, head)
+        self.assertTrue(any("1.0.0 → 0.9.0" in e for e in errors))
+
+    def test_bump_without_updated_change_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-01-01")
+        head = self.commit("bump only version")
+        errors = version_bump_errors(self.base, head)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`updated` is still", errors[0])
+
+    def test_skip_trailer_waives_named_skill(self) -> None:
+        self.edit("skills/tpm-sample/SKILL.md")
+        self.commit("fix typo\n\nSkill-Version-Skip: tpm-sample")
+        head = self.commit("unrelated follow-up")
+        self.assertEqual(version_bump_errors(self.base, head), [])
+
+    def test_skip_trailer_for_other_skill_does_not_waive(self) -> None:
+        self.edit("skills/tpm-sample/SKILL.md")
+        head = self.commit("fix typo\n\nSkill-Version-Skip: tpm-other")
+        self.assertTrue(version_bump_errors(self.base, head))
+
+    def test_test_only_and_bytecode_changes_ignored(self) -> None:
+        self.edit("skills/tpm-sample/test/test_x.py", "x = 1\n")
+        self.edit("skills/tpm-sample/references/__pycache__/x.cpython-314.pyc", "junk")
+        head = self.commit("tests")
+        self.assertEqual(version_bump_errors(self.base, head), [])
+
+    def test_new_and_ci_only_skills_ignored(self) -> None:
+        write_skill(self.skills_root, "tpm-new")
+        self.edit("skills/ci-only/SKILL.md")
+        head = self.commit("add")
+        self.assertEqual(version_bump_errors(self.base, head), [])
+
+    def test_base_branch_commits_after_branch_point_are_ignored(self) -> None:
+        self.git("checkout", "-q", "-b", "feature")
+        write_skill(self.skills_root, "tpm-other")
+        head = self.commit("feature adds a skill")
+        self.git("checkout", "-q", "master")
+        self.edit("skills/tpm-sample/SKILL.md")
+        master_tip = self.commit("master edits a skill without bump")
+        self.assertEqual(version_bump_errors(master_tip, head), [])
+
+    def test_shipped_skill_changes_filters_paths(self) -> None:
+        self.assertEqual(
+            shipped_skill_changes(
+                [
+                    "skills/a/SKILL.md",
+                    "skills/b/test/test_b.py",
+                    "skills/c/references/__pycache__/c.pyc",
+                    "skills/d/references/x.pyc",
+                    "README.md",
+                    "skills/e",
+                ]
+            ),
+            {"a"},
+        )
+
+    def test_version_skip_trailers_parses_multiple(self) -> None:
+        self.assertEqual(
+            version_skip_trailers(
+                "msg\n\nSkill-Version-Skip: tpm-a\nskill-version-skip:  tpm-b \nnot a trailer"
+            ),
+            {"tpm-a", "tpm-b"},
+        )
+
+
 class ReadmeNewSkillCheckTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -793,12 +1160,12 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Uses "shared trigger phrase" for testing.',
+                    description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Also uses "shared trigger phrase" elsewhere.',
+                    description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
                 )
                 rc_default, _out, _err = self._run_main(["validate_skills.py"])
                 rc_strict, _out2, err_strict = self._run_main(
@@ -814,18 +1181,18 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Uses "shared trigger phrase" for testing.',
+                    description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Also uses "shared trigger phrase" elsewhere.',
+                    description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
                 )
                 rc_strict, _out, err_strict = self._run_main(
                     ["validate_skills.py", "--strict-duplicate-triggers"]
                 )
         self.assertEqual(rc_strict, 1)
-        self.assertIn("Duplicate quoted phrase", err_strict)
+        self.assertIn("Duplicate trigger phrase", err_strict)
 
     def test_pr_base_and_head_env_vars_surface_readme_errors(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

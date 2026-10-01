@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 **Category:** Delivery Governance
 **PDLC Phases:** Development & Execution
 **Skill tier:** Foundational
@@ -22,8 +22,9 @@ standing `Async Stand Up 🥁` lane posted first that isn't tied to Jira at all.
 message is its own top-level post, so it becomes its own thread — people reply in
 that thread with their update for that lane.
 
-This skill is **Claude Code only** until Slack MCP is available in Cursor. The
-installer skips it for `~/.cursor/skills/` even on `--all`.
+This skill needs a **Slack MCP** in the host. It ships to every client, but if no
+Slack post tool is available (Cursor usually has none today), the agent stops before
+touching Jira and says so.
 
 This was built and validated against a live sprint (Workiva's `AIEI` project, 11 epic
 lanes plus the standing lane, tested first in a private Slack test channel before any
@@ -63,14 +64,16 @@ channel.
 
 ### Input
 
-| Field         | Type                     | Default                             | Notes                                                                                                                                                                                                                               |
-| ------------- | ------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project_key` | Jira project key         | none — required                     | e.g. `AIEI`. Ask if not given.                                                                                                                                                                                                      |
-| `channel`     | Slack channel ID or name | none — required                     | Ask if not given; always confirm explicitly before the first real (non-test) send.                                                                                                                                                  |
-| `sprint_id`   | Jira sprint id           | discovered — required before search | Pin JQL to `sprint = {id}`. If the user gives a board instead, resolve that board's open sprint. Never `sprint in openSprints()` (mixes every open sprint on every board in the project). If more than one open sprint exists, ask. |
-| `lead_lane`   | string                   | `"Async Stand Up"`                  | Set to none if the user says to skip it.                                                                                                                                                                                            |
-| `lead_emoji`  | string                   | 🥁                                  |                                                                                                                                                                                                                                     |
-| `epic_emoji`  | string                   | 🧵                                  | Applied to every epic-derived lane.                                                                                                                                                                                                 |
+| Field         | Type                        | Default                             | Notes                                                                                                                                                                                                                               |
+| ------------- | --------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project_key` | Jira project key            | none — required                     | e.g. `AIEI`. Ask if not given.                                                                                                                                                                                                      |
+| `channel`     | Slack channel ID or name    | none — required                     | Ask if not given; always confirm explicitly before the first real (non-test) send.                                                                                                                                                  |
+| `sprint_id`   | Jira sprint id              | discovered — required before search | Pin JQL to `sprint = {id}`. If the user gives a board instead, resolve that board's open sprint. Never `sprint in openSprints()` (mixes every open sprint on every board in the project). If more than one open sprint exists, ask. |
+| `board_id`    | Jira board id               | none                                | Required in scheduled mode instead of `sprint_id`; the run resolves the board's single open sprint each time and aborts if there are zero or several.                                                                               |
+| `mode`        | `interactive` / `scheduled` | `interactive`                       | `scheduled` only when a recurring task's prompt declares it. See Scheduled mode below.                                                                                                                                              |
+| `lead_lane`   | string                      | `"Async Stand Up"`                  | Set to none if the user says to skip it.                                                                                                                                                                                            |
+| `lead_emoji`  | string                      | 🥁                                  |                                                                                                                                                                                                                                     |
+| `epic_emoji`  | string                      | 🧵                                  | Applied to every epic-derived lane.                                                                                                                                                                                                 |
 
 ### Per-lane output
 
@@ -113,6 +116,31 @@ path still has the full page on disk; this path never received the remaining iss
 
 ---
 
+## Scheduled mode
+
+A recurring task (e.g. every Friday at 9am) has nobody to answer a question, so the
+skill has a **scheduled mode** with fixed rules:
+
+- **The prompt names a board id, not a sprint id.** Each run lists the board's open
+  sprints and pins the one it finds. A fixed sprint id would go stale when the sprint
+  closes.
+- **More than one open sprint, or none: the run aborts** without posting and reports
+  what it found. It never guesses and never falls back to `openSprints()`.
+- **The prompt pre-authorizes one channel ID.** That pre-authorization stands in for
+  the channel confirmation. A run that is not pre-authorized for its channel aborts.
+- **The explicit go after the lane preview is skipped.** This is the one gate
+  scheduled mode drops. The preview is still built and written to the run output, so
+  you can see what posted and why.
+- **Incomplete data aborts.** If Jira pagination cannot reach the last page, the run
+  posts nothing.
+- Everything else — Slack tool check, live field IDs, sub-task grouping, sequential
+  posts, read-back verification — runs unchanged.
+
+Scheduled mode applies only when the task's prompt says `mode: scheduled`. In a live
+conversation every gate applies, even if you say "just post".
+
+---
+
 ## Known limitation: board swimlane order is not API-derivable
 
 A Jira board's manual swimlane display order (when swimlanes are configured "by Epic")
@@ -142,9 +170,10 @@ An engagement meets the bar when:
 - **Jira search was paginated to exhaustion** (or truncation was stated explicitly).
 - **Sub-tasks without Epic Link were grouped via parent → epic**, not dropped.
 - **The channel was confirmed explicitly** before the first real (non-test) send to
-  that channel.
+  that channel (scheduled mode: pre-authorized by channel ID in the prompt).
 - **The ordered lane list (names + ticket counts) was shown and an explicit go was
-  given** before any Slack post.
+  given** before any Slack post (scheduled mode: the preview was recorded in the run
+  output instead).
 - **Re-run duplicate-thread warning was given** — new top-level messages; old threads
   stay.
 - **Every lane is a bare thread-starter** — lane name + emoji only, no pulled-in ticket
@@ -197,15 +226,20 @@ Epic emoji: 🧵 (default) | [other]
 ```
 The async-standup-threads test in [test channel] looked good. Now:
 
-1. Confirm the REAL target channel with me explicitly (not the test channel).
+1. Confirm the REAL target channel with me explicitly (not the test channel), and
+   use its channel ID.
 2. Set up a recurring task (using whatever scheduled/recurring-task feature this
-   environment provides) that re-runs the full Async Standup Threads flow every
-   [cadence, e.g. "Friday at 9am"].
-3. The scheduled prompt must be self-contained: project key, real channel, sprint
-   id, lead lane/emoji choices — it will run with no memory of this conversation.
-   Include: each run posts a new top-level set; previous threads are not closed or
-   reused.
-4. Also make it runnable ad hoc (on-demand), not only on the cron schedule.
+   environment provides) that re-runs the Async Standup Threads flow in scheduled
+   mode every [cadence, e.g. "Friday at 9am"].
+3. The scheduled prompt must be self-contained, since it runs with no memory of this
+   conversation: `mode: scheduled`, project key, BOARD id [id] (not a sprint id —
+   resolve the open sprint each run and abort if there are zero or several), the
+   real channel ID with a line pre-authorizing posts to it, and lead lane/emoji
+   choices. Include: each run posts a new top-level set; previous threads are not
+   closed or reused.
+4. Tell me which confirmation the scheduled runs skip (the go after the preview)
+   and what makes them abort.
+5. Also make it runnable ad hoc (on-demand), not only on the cron schedule.
 ```
 
 ### 3. Mid-sprint refresh
@@ -230,7 +264,7 @@ not reused.
 
 | Failure mode                                          | Signs                                                                      | Corrective action                                                                                                                                                                          |
 | ----------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **No Slack post tool**                                | Agent starts Jira fetch, then improvises Slack or fails                    | Abort in Step 0. This skill needs Slack MCP (Claude Code). Cursor installs omit the package.                                                                                               |
+| **No Slack post tool**                                | Agent starts Jira fetch, then improvises Slack or fails                    | Abort in Step 0. This skill needs a Slack MCP in the host; say none is connected here.                                                                                                     |
 | **Hardcoded Epic Link field ID from a prior project** | Grouping silently returns zero epics, or groups everything under "no epic" | Re-resolve the field ID live for the current Jira site/project via the field-lookup tool; field IDs are per-instance, not universal.                                                       |
 | **Jira search page limit (silent drop)**              | Fewer tickets/lanes than Jira UI; issue count is a round 50 or 100         | Paginate `start_at` / `max_results` until a short page. A full page is truncation, not completion. Distinct from the file-dump path below.                                                 |
 | **Large sprint search saved to a file**               | Inline result looks tiny vs the board; a dump file exists on disk          | The search result likely got saved to a file instead of returned inline. Read the full file via shell + Python rather than assuming the inline (possibly truncated) response was complete. |
@@ -241,6 +275,8 @@ not reused.
 | **Posted to the wrong channel**                       | Real team channel receives test content, or vice versa                     | Channel was not explicitly confirmed before the first real send. Always confirm channel by name/ID in chat before any non-test post.                                                       |
 | **Posted without a lane preview**                     | A dozen messages hit the channel on first send                             | Require names + ticket counts and an explicit go (Step 3b) before Step 4.                                                                                                                  |
 | **Thread-starters arrive out of order**               | Channel shows lanes in a different order than intended                     | Posts were sent in parallel instead of sequential calls; message ordering across concurrent Slack API calls isn't guaranteed. Always post sequentially.                                    |
+| **Scheduled prompt pinned to an old sprint**          | Scheduled run posts last sprint's lanes                                    | Scheduled prompts carry a board id, not a sprint id; the run resolves the open sprint each time.                                                                                           |
+| **Scheduled run finds several open sprints**          | Run ends with no posts and lists the open sprints                          | Expected: scheduled mode aborts rather than guess. Close the stale sprint on the board, or run interactively and pick one.                                                                 |
 | **Message includes ticket details**                   | Thread-starter text is longer than "lane name + emoji"                     | Default behavior was not followed. Bare thread-starters only unless the user explicitly asked for ticket content.                                                                          |
 
 ---
@@ -255,7 +291,8 @@ not reused.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                      |
-| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.1   | 2026-09-14 | TPM Skills Repository | Claude-only install; Slack-MCP abort; lane preview + go; pagination; pin one sprint; sub-task parent epic; duplicate-thread warning.                                                                         |
-| 1.0.0   | 2026-09-11 | Sarah Palumbo         | Initial release: swim lanes derived from active-sprint Epic Link grouping, bare thread-starters, standing Async Stand Up lead lane, ticket-count-descending ordering with documented board-order limitation. |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                             |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-09-29 | TPM Skills Repository | Scheduled mode for recurring runs: resolves the open sprint from a board id each run, posts only to a pre-authorized channel ID, aborts on zero or several open sprints or incomplete Jira data, and skips only the go after the lane preview. Needs a Slack MCP in the host and stops if none is connected (no installer claims). Quoted triggers. |
+| 1.0.1   | 2026-09-14 | TPM Skills Repository | Claude-only install; Slack-MCP abort; lane preview + go; pagination; pin one sprint; sub-task parent epic; duplicate-thread warning.                                                                                                                                                                                                                |
+| 1.0.0   | 2026-09-11 | Sarah Palumbo         | Initial release: swim lanes derived from active-sprint Epic Link grouping, bare thread-starters, standing Async Stand Up lead lane, ticket-count-descending ordering with documented board-order limitation.                                                                                                                                        |

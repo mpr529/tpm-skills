@@ -72,7 +72,7 @@ class ParseManifestTests(unittest.TestCase):
     def test_reports_unexpected_content(self) -> None:
         _, errors = parse_manifest("version: 1\nrogue: value\n")
         self.assertEqual(len(errors), 1)
-        self.assertIn("line 2", errors[0])
+        self.assertIn("unexpected top-level key", errors[0])
         self.assertIn("rogue", errors[0])
 
     def test_reports_duplicate_plugin_id(self) -> None:
@@ -91,7 +91,7 @@ class ParseManifestTests(unittest.TestCase):
             "      - skills/b\n"
         )
         _, errors = parse_manifest(text)
-        self.assertTrue(any("duplicate plugin id" in e for e in errors), errors)
+        self.assertTrue(any("keys must be unique" in e for e in errors), errors)
 
     def test_inline_skills_value_is_rejected(self) -> None:
         text = (
@@ -103,18 +103,37 @@ class ParseManifestTests(unittest.TestCase):
             "    skills: skills/a\n"
         )
         _, errors = parse_manifest(text)
-        self.assertTrue(any("must be a block list" in e for e in errors), errors)
+        self.assertTrue(any("skills must be a list" in e for e in errors), errors)
 
-    def test_skill_item_outside_skills_block_is_unexpected(self) -> None:
+    def test_unknown_plugin_key_is_unexpected(self) -> None:
         text = (
             "version: 1\n"
             "plugins:\n"
             "  p:\n"
             "    name: P\n"
+            "    description: D.\n"
+            "    icon: x.png\n"
+            "    skills:\n"
             "      - skills/a\n"
         )
         _, errors = parse_manifest(text)
-        self.assertTrue(any("unexpected content" in e for e in errors), errors)
+        self.assertTrue(any("unexpected plugin key 'icon'" in e for e in errors), errors)
+
+    def test_invalid_yaml_is_reported(self) -> None:
+        _, errors = parse_manifest("version: 1\nplugins:\n  p: [unclosed\n")
+        self.assertTrue(any("not valid YAML" in e for e in errors), errors)
+
+    def test_non_integer_version_is_reported(self) -> None:
+        _, errors = parse_manifest("version: one\nplugins: {}\n")
+        self.assertTrue(any("version must be an integer" in e for e in errors), errors)
+
+    def test_quoted_and_flow_style_manifest_parses(self) -> None:
+        parsed, errors = parse_manifest(
+            'version: 1\nplugins:\n  p: {name: "P", description: "D: colon ok", skills: [skills/a]}\n'
+        )
+        self.assertEqual(errors, [])
+        self.assertEqual(parsed["plugins"]["p"]["description"], "D: colon ok")
+        self.assertEqual(parsed["plugins"]["p"]["skills"], ["skills/a"])
 
 
 class InstallableSkillsTests(unittest.TestCase):

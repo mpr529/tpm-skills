@@ -10,5 +10,8 @@
 HyperFrames itself is not bundled. The assembler runs a pinned version through
 `npx` (`HYPERFRAMES_VERSION` in [`assemble.py`](assemble.py)).
 
-To update GSAP or the fonts, copy the new files from the npm packages over these,
-update the versions above, and re-run the render tests.
+These files are copied from the pinned root `package.json` devDependencies and
+checked against `vendor-manifest.json` by `pnpm run check:vendor`. Regenerate
+them after `gsap` or `@fontsource/source-sans-3` bumps:
+`pnpm run vendor:tpm-highlights-video-gsap` (Renovate runs this automatically),
+then re-run the render tests.

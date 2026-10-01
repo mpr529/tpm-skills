@@ -7,10 +7,13 @@ description: >-
   checked and cleared. Loads a repo checklist for Workiva/tpm-skills or
   Workiva/tpm-utility-apps. Code review by default; QA and security opt-in with
   cost quoted. Nothing posts until you walk every finding.
-  Triggers: /tpm-guided-review, review this PR, guided review, curate my PR review,
-  pre-flight my PR before review, re-review this PR.
-version: 1.1.0
-updated: 2026-09-23
+  Triggers: "/tpm-guided-review", "guided PR review", "curate my PR review",
+  "pre-flight my PR before review", "guided re-review of this PR",
+  "walk me through reviewing this PR". Not for: a quick automated code review of
+  the current diff (use the host's code-review command), or reviewing a document
+  that is not a pull request (use tpm-critique).
+version: 1.2.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -39,13 +42,15 @@ Human-oriented companion doc, for context and examples rather than execution: [`
 
 On-demand detail lives under `references/`. Each read trigger below is evaluated **without** reading the file it gates:
 
-| File                                                                         | Read when                                                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md)             | the PR's repository is `Workiva/tpm-skills`                                                                                                                                                                                   |
-| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps`                                                                                                                                                                             |
-| [`references/repo_generic.md`](references/repo_generic.md)                   | the PR's repository is anything else                                                                                                                                                                                          |
-| [`references/finding_contract.md`](references/finding_contract.md)           | before drafting the first finding, and handed verbatim to every aspect subagent                                                                                                                                               |
-| [`references/posting_format.md`](references/posting_format.md)               | in Phase 1, immediately after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned — conversation listing, the `-R` invariant, and the posting sequence all live here. Already loaded before Gate 2; in Task 3, before anything posts |
+| File                                                                         | Read when                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`references/repo_tpm_skills.md`](references/repo_tpm_skills.md)             | the PR's repository is `Workiva/tpm-skills`                                                                                                                                                            |
+| [`references/repo_tpm_utility_apps.md`](references/repo_tpm_utility_apps.md) | the PR's repository is `Workiva/tpm-utility-apps`                                                                                                                                                      |
+| [`references/repo_generic.md`](references/repo_generic.md)                   | the PR's repository is anything else                                                                                                                                                                   |
+| [`references/finding_contract.md`](references/finding_contract.md)           | before drafting the first finding, and handed verbatim to every aspect subagent                                                                                                                        |
+| [`references/pr_reading.md`](references/pr_reading.md)                       | in Phase 1 of every task, immediately after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned — the `-R` invariant, read commands without `gh`, reading a red check, and conversation listing all live here |
+| [`references/merge_state.md`](references/merge_state.md)                     | in Phase 1, item 5, right after the merge-state call, in every task                                                                                                                                    |
+| [`references/posting_format.md`](references/posting_format.md)               | Tasks 1 and 3 only, at the start of Phase 5 (Task 3's cheap-artifact path: before Gate 2) — body order, sign-off wording, identifiers, the posting sequence, and thread actions. Task 2 never reads it |
 
 Read exactly one `repo_*.md` per run. Hand `finding_contract.md` to every aspect subagent. For `qa` and `security`, also paste the loaded profile's checklist and gate into the brief — those requirements live in `repo_*.md`, not in the contract. Do not tell the subagent to open another file.
 
@@ -112,7 +117,7 @@ Gather all of this before selecting aspects:
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
 
-   If `gh` is not installed, use the `mcp__github__*` tools for this and every other call in this run — see [`references/posting_format.md`](references/posting_format.md#when-gh-is-not-installed) for the full mapping, including the posting-sequence pitfall.
+   If `gh` is not installed, use the `mcp__github__*` tools for this and every other call in this run — see [`references/pr_reading.md`](references/pr_reading.md#when-gh-is-not-installed) for the read mapping, and [`references/posting_format.md`](references/posting_format.md#posting-without-gh) for the write mapping, including the posting-sequence pitfall.
 
    **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
 
@@ -120,53 +125,11 @@ Gather all of this before selecting aspects:
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
-4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing. That means reading the log when one exists. `get_check_runs` does not return one. Without `gh`, call `get_job_logs` only when `details_url` or `html_url` matches a GitHub Actions job (`.../actions/runs/<run_id>/job/<job_id>`). Parse both ids from that URL. The check run's own `id` is not the workflow job id; do not pass it as `run_id` or `job_id`. For Rosie, Semgrep, and other non-Actions checks, read `details_url` or the check output and say no workflow log was available. When you do call `get_job_logs`, pass `run_id`, `failed_only: true`, and `return_content: true`, and leave `tail_lines` at its default. A short tail returns runner cleanup rather than the error, and reads like a green check. Detail in [`references/posting_format.md`](references/posting_format.md#reading-a-red-check). Name which red checks you actually opened; do not generalize one confirmed flake to a second you did not read.
+4. **CI state.** `gh pr checks <n> -R "$GH_REPO"`, or `pull_request_read` method `get_check_runs` without `gh`. For each red check, determine whether it is this change's fault, a flake, or pre-existing. That means reading the log when one exists. `get_check_runs` does not return one. Without `gh`, call `get_job_logs` only when `details_url` or `html_url` matches a GitHub Actions job (`.../actions/runs/<run_id>/job/<job_id>`). Parse both ids from that URL. The check run's own `id` is not the workflow job id; do not pass it as `run_id` or `job_id`. For Rosie, Semgrep, and other non-Actions checks, read `details_url` or the check output and say no workflow log was available. When you do call `get_job_logs`, pass `run_id`, `failed_only: true`, and `return_content: true`, and leave `tail_lines` at its default. A short tail returns runner cleanup rather than the error, and reads like a green check. Detail in [`references/pr_reading.md`](references/pr_reading.md#reading-a-red-check). Name which red checks you actually opened; do not generalize one confirmed flake to a second you did not read.
 
-5. **Merge state.** `gh pr view "$N" -R "$GH_REPO" --json mergeable,mergeStateStatus,draft`, or `pull_request_read` method `get` without `gh`. GitHub computes mergeability lazily: `UNKNOWN` on the first call means _not computed yet_, not _fine_. Re-read once. If the second read is still `UNKNOWN`, report merge state as uncomputed and say conflicts were not checked. Never let an absent conflict signal stand in for a clean one.
+5. **Merge state.** `gh pr view "$N" -R "$GH_REPO" --json mergeable,mergeStateStatus,draft`, or `pull_request_read` method `get` without `gh`. Then read [`references/merge_state.md`](references/merge_state.md) and follow it: the `UNKNOWN` re-read, the field table, the `draft` and `blocked` rules, the one merge-state line every setup summary carries, the conflict callout that leads it, and the dependency-bot note. Report a conflict only from `mergeable: CONFLICTING` or a `dirty` state; never call `BLOCKED` a conflict.
 
-   These values come from two different fields and get mixed up at a glance, so name the field as well as the value that fired, and what it means:
-
-   | Field                                  | Value                   | Means                                                               | Does not mean                          |
-   | -------------------------------------- | ----------------------- | ------------------------------------------------------------------- | -------------------------------------- |
-   | `mergeable`                            | `CONFLICTING`           | Real conflicts with the base. The authoritative signal              |                                        |
-   | `mergeable`                            | `MERGEABLE`             | No conflicts                                                        | Nothing about checks or reviews        |
-   | `mergeable`                            | `UNKNOWN`               | Not computed yet; re-read once                                      | Not "no conflicts"                     |
-   | `mergeStateStatus` / `mergeable_state` | `DIRTY` / `dirty`       | Conflicts; agrees with `CONFLICTING`                                |                                        |
-   | `mergeStateStatus` / `mergeable_state` | `BLOCKED` / `blocked`   | Required checks, reviews, or a branch rule are unmet                | **Not a conflict**                     |
-   | `mergeStateStatus` / `mergeable_state` | `BEHIND` / `behind`     | Base moved; needs an update or rebase                               | Not a conflict                         |
-   | `mergeStateStatus` / `mergeable_state` | `UNSTABLE` / `unstable` | A non-required check is failing                                     | Not a conflict                         |
-   | `mergeStateStatus` / `mergeable_state` | `DRAFT` / `draft`       | The PR is a draft                                                   | Not a conflict                         |
-   | `mergeStateStatus` / `mergeable_state` | `UNKNOWN` / `unknown`   | On an open PR, not computed yet; expected on a closed or merged one | Not a conflict, and not "no conflicts" |
-
-   `mergeStateStatus` is the GraphQL name `gh --json` returns; `mergeable_state` is the REST name the MCP tools return. Same field, same values, different case.
-
-   **Report a conflict only from `mergeable: CONFLICTING` or a `dirty` state.** Never call `BLOCKED` a conflict.
-
-   **Draft status comes from the separate `draft` boolean, not from this field.** In a repo with required checks, a draft reports `blocked` rather than `draft`, because being a draft is enough to block on its own. Verified across three PRs in these repos: two drafts and one non-draft all returned `blocked`. So `blocked` on a draft tells you nothing about conflicts, and nothing about reviews either. Read `draft` and say so. A draft is usually a Task 2 situation rather than a review.
-
-   The `DRAFT` / `draft` row applies only when the field actually returns that value. GitHub uses it when the PR is a draft and no other requirement stands in the way. These repos always have a required check, so a draft comes back `blocked` and that row does not apply. The `draft` boolean is what says it is a draft.
-
-   **When the value is `blocked`, name the unmet requirement.** `blocked` only says something required is missing. A PR can be `blocked` with every check green because Rosie wants every commit reviewed. Name it from what you already gathered:
-
-   - A red required check from item 4 — name the check.
-   - Otherwise the `merge-requirements` context, or Rosie's pull-request comment, which names the rule (for example "All commits reviewed").
-   - If neither names it, say the requirement was not identified. Do not guess.
-
-   Every setup summary has one merge-state line. A conflict uses the warning below and leads. Any other state is one line that names the field, the value, and `draft`:
-
-   > **Merge state:** `mergeStateStatus: BLOCKED` — unmet requirements, not a conflict. Unmet: all commits reviewed. `draft: false`.
-
-   Without `gh` the signal is thinner: `pull_request_read` method `get` returns `mergeable_state` and **no `mergeable` field**, so `dirty` is the only conflict evidence you have, and `unknown` is the only uncomputed signal. On a closed or merged PR `unknown` is expected and means nothing. On an **open** PR it is the same lazy-computation case as `mergeable: UNKNOWN`: re-read once, and if it is still `unknown`, report merge state as uncomputed. The absence of `dirty` is not evidence of no conflicts.
-
-   When the PR is conflicted, the conflict leads the setup summary, ahead of CI and the ticket:
-
-   > ⚠️ **Conflicted with `<base>`.** The diff changes when this is resolved, so part of a deep pass is spent on code that is about to move. Recommend waiting for the author to resolve it, or scoping this pass to the files the conflict does not touch.
-
-   Recommend; do not decide. Phase 1 already stops, and the invoker chooses continue, scope down, or abort.
-
-   On a dependency-bot PR (Renovate or Dependabot), a conflict is worse than a wasted pass: those bots rebase the branch to resolve it, which moves `headRefOid`. `$REVIEWED` goes stale and an approval already granted no longer covers the head commits. Say so at setup when the PR is bot-authored and conflicted.
-
-6. **The existing conversation.** Read [`references/posting_format.md`](references/posting_format.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
+6. **The existing conversation.** Read [`references/pr_reading.md`](references/pr_reading.md) now and run its conversation-listing commands (issue comments, review verdicts, paginated `reviewThreads`). `gh pr view --comments` does not return inline threads — do not use it for this. Without `gh`, the three calls are `pull_request_read` methods `get_comments`, `get_reviews`, and `get_review_comments`, and `get_review_comments` paginates on `after`. Pass the thread list into every aspect brief. Both target repos commonly have an AI reviewer already on the PR.
 
 7. **Scope sanity.** If the diff is too large to review properly, say so and offer to scope down rather than producing a shallow pass over everything.
 
@@ -204,6 +167,8 @@ Aspects execute their agendas. Verify every candidate before drafting it, and re
 
 ### Phase 5 — reconcile and prune (silent)
 
+**Tasks 1 and 3:** read [`references/posting_format.md`](references/posting_format.md) now, before anything below. Task 2 does not read it.
+
 Reconcile **only when two or more aspects ran**: merge duplicates, keep the highest severity of the merged inputs, and surface contradictions for the invoker to resolve at Gate 2 rather than posting either side.
 
 Then prune, in this order:
@@ -215,7 +180,7 @@ Then prune, in this order:
 
 Retain the pre-prune count; it is half of the closing counter. Assign identifiers now (`<initials>-NNN` from the invoker); replace every `<ID>` in drafts before Gate 2.
 
-[`references/posting_format.md`](references/posting_format.md) was read in Phase 1. If this run skipped that (a bug), read it now, before Gate 2 opens.
+[`references/posting_format.md`](references/posting_format.md) was read at the start of this phase. If this run skipped that (a bug), read it now, before Gate 2 opens.
 
 ### Phase 6 — Gate 2: the walk (interactive)
 
@@ -270,7 +235,7 @@ End with a readiness line covering the author-side half of the job:
 
 ## Task 3: Re-review
 
-**Runs Task 1's Phases 1–8 with the modifications below** — same provenance check, same setup, same discovery, same gates, and the same publication confirmation. Compute the new delta against the SHA you last reviewed. `posting_format.md` was read in Phase 1; if this cheap-artifact path skipped Phase 1, read it before anything posts.
+**Runs Task 1's Phases 1–8 with the modifications below** — same provenance check, same setup, same discovery, same gates, and the same publication confirmation. Compute the new delta against the SHA you last reviewed. `posting_format.md` is read at the start of Phase 5; the cheap-artifact path skips Phase 5, so read it before Gate 2 opens there, and in any case before anything posts.
 
 1. **Cheap artifact.** If the delta touches nothing you reviewed — a rebase, a changelog line, a formatting pass — skip Phases 2 through 5, not Gate 2. Show the one line, then ask whether to **refresh** the prior `APPROVE` or **withhold**. Refresh posts that line as an `APPROVE` review with no inline comments. Withhold posts it as one issue comment and no review. Never both. It posts only on the invoker's explicit yes.
 2. **Ratchet.** Report a finding only if it is 🔴, or it sits inside the new delta. Anything sub-blocking in code you already reviewed and did not flag stays unflagged.

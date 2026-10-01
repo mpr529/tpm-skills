@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -266,4 +266,17 @@ test('package.json exposes a rebuild script for every VENDOR_MANIFEST_SKILLS ent
       `${entry.skill}: package.json scripts.${scriptName} must run ${entry.vendorScript}`
     );
   }
+});
+
+test('every skills/*/references/vendor directory is registered in VENDOR_MANIFEST_SKILLS', () => {
+  const skillsDir = join(root, 'skills');
+  const vendored = readdirSync(skillsDir)
+    .filter((skill) => existsSync(join(skillsDir, skill, 'references', 'vendor')))
+    .sort();
+  const registered = VENDOR_MANIFEST_SKILLS.filter(
+    (entry) => entry.vendorRoot === 'references/vendor'
+  )
+    .map((entry) => entry.skill)
+    .sort();
+  assert.deepEqual(vendored, registered);
 });

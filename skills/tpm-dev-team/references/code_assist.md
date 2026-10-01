@@ -7,7 +7,7 @@
 >
 > **tpm-dev-team modifications (these override the SOP below):**
 >
-> 1. **Do push** to origin and open a PR (`git push -u`, `gh pr create`).
+> 1. **Do push** to origin and open a draft PR (`git push -u`, `gh pr create --draft`).
 > 2. Skip RED-GREEN-REFACTOR when the repo has no test command (docs-only is OK).
 > 3. Do not commit `.agents/` scratch files.
 

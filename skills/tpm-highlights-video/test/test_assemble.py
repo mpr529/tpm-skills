@@ -412,6 +412,70 @@ class InstallTests(unittest.TestCase):
         self.assertIn("sudo apt-get install -y ffmpeg", str(ctx.exception))
         self.assertEqual(runner.calls, [])
 
+    def test_dry_run_prints_the_plan_and_runs_nothing(self):
+        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None  # noqa: E731
+        runner = FakeRunner()
+        out: list[str] = []
+        code = ASM.run_install(
+            cli_args(), env={}, emit=out.append, runner=runner, platform="darwin", which=which, dry_run=True
+        )
+        self.assertEqual(code, ASM.EXIT_OK)
+        report = "\n".join(out)
+        self.assertIn("nothing has been run", report)
+        self.assertIn("/opt/homebrew/bin/brew install ffmpeg", report)
+        self.assertIn("/opt/homebrew/bin/brew install node", report)
+        self.assertIn("hyperframes@", report)
+        self.assertFalse(any("install" in call for call in runner.calls))
+
+    def test_dry_run_names_the_winget_agreements(self):
+        which = lambda name: "C:/winget.exe" if name == "winget" else None  # noqa: E731
+        runner = FakeRunner()
+        out: list[str] = []
+        ASM.run_install(cli_args(), env={}, emit=out.append, runner=runner, platform="win32", which=which, dry_run=True)
+        report = "\n".join(out)
+        self.assertIn("--accept-package-agreements --accept-source-agreements", report)
+        self.assertIn("accepts the winget package and source agreements", report)
+        self.assertFalse(any("install" in call for call in runner.calls))
+
+    def test_dry_run_flags_sudo_steps_without_raising(self):
+        which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None  # noqa: E731
+        runner = FakeRunner()
+        out: list[str] = []
+        code = ASM.run_install(
+            cli_args(), env={}, emit=out.append, runner=runner, platform="linux", which=which, dry_run=True
+        )
+        self.assertEqual(code, ASM.EXIT_OK)
+        report = "\n".join(out)
+        self.assertIn("sudo apt-get install -y ffmpeg", report)
+        self.assertIn("needs sudo", report)
+        self.assertFalse(any("install" in call for call in runner.calls))
+
+    def test_dry_run_with_nothing_missing_says_so(self):
+        out: list[str] = []
+        ASM.run_install(
+            cli_args(),
+            env=self.ready_env(),
+            emit=out.append,
+            runner=FakeRunner(),
+            platform="darwin",
+            which=no_which,
+            dry_run=True,
+        )
+        self.assertEqual(out, ["tpm-highlights-video: nothing to install"])
+
+    def test_cli_install_dry_run_reaches_the_plan_only(self):
+        seen = {}
+
+        def fake_run_install(args, **kwargs):
+            seen.update(kwargs)
+            return ASM.EXIT_OK
+
+        original = ASM.run_install
+        ASM.run_install = fake_run_install
+        self.addCleanup(setattr, ASM, "run_install", original)
+        self.assertEqual(ASM.main(["--install", "--dry-run"], out=lambda _line: None), ASM.EXIT_OK)
+        self.assertTrue(seen["dry_run"])
+
     def test_macos_without_brew_explains_what_is_needed(self):
         with self.assertRaises(ASM.ToolchainError) as ctx:
             ASM.install_plan(cli_args(), env={}, which=no_which, runner=FakeRunner(), platform="darwin")

@@ -1,0 +1,33 @@
+# {{name}} — process reference
+
+> For the agent skill, see [SKILL.md](SKILL.md).
+
+**Version:** 1.0.0
+
+---
+
+## Purpose
+
+TODO: what TPM workflow this supports and the deliverable it produces.
+
+## When to use this skill
+
+- TODO
+
+## Quality standards
+
+- TODO: testable pass/fail standards.
+
+## Common failure modes
+
+- TODO: failure modes specific to this skill.
+
+## Related skills
+
+- TODO
+
+## Changelog
+
+| Version | Date     | Author                | Changes          |
+| ------- | -------- | --------------------- | ---------------- |
+| 1.0.0   | {{date}} | TPM Skills Repository | Initial release. |

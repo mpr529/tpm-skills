@@ -1,8 +1,19 @@
 ---
 name: tpm-status-report
-description: Draft, update, or analyze a program status report for a SaaS technical program. Use when preparing a weekly status report, assigning RAG health scores, summarizing JIRA Epic progress, synthesizing Monday.com board data, writing an executive summary, or analyzing health trends across reporting periods. Triggers on "write status report", "update program health", "what's our RAG status", "draft the weekly update", "summarize program status", "executive summary", or any request to communicate program health to stakeholders.
-version: 1.2.4
-updated: 2026-09-22
+description: >-
+  Draft, update, or analyze a program status report for a SaaS technical program.
+  Use when preparing a weekly status report, assigning RAG health scores,
+  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the
+  executive summary variant, or analyzing health trends across reporting periods.
+  Triggers: "write status report", "update program health", "what's our RAG status",
+  "draft the weekly update", "summarize program status",
+  "write the executive status summary", "/tpm-status-report". Not for: the TPMO
+  initiative report deck (use tpm-initiative-report), voice-only edits to a finished
+  draft (use tpm-ai-writing), reviewing a draft before sending (use tpm-critique),
+  a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
+  creating and triaging the RAID log (use tpm-raid-log).
+version: 1.3.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -34,9 +45,9 @@ If the user's intent is unclear, ask: **"Are you drafting the full weekly report
 
 Full RAG criteria tables, complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, the pre-distribution quality checklist, and common failure modes are in:
 
-> `references/status_references.md`
+> [`references/status_references.md`](references/status_references.md)
 
-Load that file when you need field-level schema detail, exact RAG thresholds, or tooling mapping guidance.
+It is the canonical source for the RAG thresholds and the overall RAG derivation rule. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 
 Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
@@ -57,7 +68,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 Apply these rules to every output you produce:
 
-1. Overall RAG is **derived**, never assigned top-down — if any dimension is Red, overall must be Red
+1. Overall RAG is **derived**, never assigned top-down — the worst dimension wins: any Red → Red; otherwise any Amber → Amber; otherwise Green
 2. Every Amber/Red rationale **names the specific Epic, issue, or dependency** — "Schedule at risk" alone is never acceptable
 3. Highlights are **specific** — reference a named deliverable, decision, or Epic; never use generic language like "good progress"
 4. Issues & escalations **summarize and link** to the RAID log — do not duplicate RAID entries in full
@@ -84,11 +95,11 @@ Apply these rules to every output you produce:
 
 **Instructions:**
 
-1. Assign RAG status for each of the six dimensions using the criteria above. Apply the derivation rule to set overall RAG.
+1. Assign RAG status for each of the six dimensions using the **RAG Criteria — Full Specification** in `references/status_references.md`. Apply the **Overall RAG Derivation Rule** from the same file to set overall RAG.
 2. Determine trend by comparing to prior week's RAG.
 3. Build each schema section in order.
 4. For every Amber or Red dimension, write a rationale that names the specific Epic, issue, or dependency.
-5. Flag any items in Issues & escalations that meet escalation criteria from the RAID skill.
+5. Flag any items in Issues & escalations that meet the escalation criteria in `../tpm-raid-log/references/raid_references.md`.
 6. Output the complete report as a formatted markdown document ready for distribution.
 
 ---
@@ -101,9 +112,9 @@ Apply these rules to every output you produce:
 
 **Instructions:**
 
-1. For each dimension, compare the proposed status against the RAG criteria above.
+1. For each dimension, compare the proposed status against the **RAG Criteria — Full Specification** in `references/status_references.md`.
 2. Where the proposed status does not match the criteria, state the correct status and explain the discrepancy in one sentence.
-3. Apply the overall RAG derivation rule and flag if the proposed overall is more optimistic than the worst dimension.
+3. Apply the **Overall RAG Derivation Rule** from the same file and flag if the proposed overall is more optimistic than the worst dimension.
 4. Output a validation table: Dimension / Proposed / Validated / Rationale.
 
 ---
@@ -117,7 +128,7 @@ Apply these rules to every output you produce:
 **Instructions:**
 
 1. For each Epic, calculate % complete from story points (done ÷ total).
-2. Assign status using these rules:
+2. Assign status using the **Epic status assignment rules** in `references/status_references.md`:
    - 🟢 On track — >80% of planned story points complete for current sprint, no blockers
    - 🟡 At risk — behind planned velocity, or a blocker exists with a mitigation plan
    - 🔴 Blocked — a blocker with no resolution path or named owner
@@ -137,7 +148,7 @@ Apply these rules to every output you produce:
 1. Write a one-paragraph summary of overall workstream health across non-engineering tracks (QA, ops, marketing, legal, support readiness, etc.).
 2. Produce a workstream table: Workstream / Owner / % tasks complete / RAG status / Notes (Amber/Red only).
 3. List any items that are overdue, unassigned, or blocked as a bulleted list.
-4. Apply the same RAG criteria thresholds as engineering — do not use softer standards for non-engineering tracks.
+4. Apply the same RAG thresholds from `references/status_references.md` as engineering — do not use softer standards for non-engineering tracks.
 
 ---
 
@@ -176,12 +187,13 @@ Apply these rules to every output you produce:
 
 ## Related Skills
 
-- **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans
-- **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log
+- **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
+- **`tpm-ai-writing`** — tighten the prose of a finished report for voice and clarity without changing facts; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — run a pre-distribution adversarial debate to surface fragile claims in the exec narrative before sending; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders
-- **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across four expert perspectives
+- **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
+- **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across five expert perspectives; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
 - **`tpm-dev-team`** — include PRs from the virtual implementation pipeline in engineering/status updates; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
 - **`tpm-async-standup-threads`** — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md)
 - **`tpm-monday-board-launch-report`** — launch-board per-person reminders that can feed status sections; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)

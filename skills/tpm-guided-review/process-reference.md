@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference
 > For the Claude Code / Cursor agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -272,6 +272,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.0   | 2026-09-29 | TPM Skills Repository | Pre-flight (Task 2) loads less: the PR-reading commands moved to `references/pr_reading.md` and merge-state rules to `references/merge_state.md`, so posting format loads only in Tasks 1 and 3; the tpm-skills repo profile points at the canonical new-skill checklist; triggers made specific so a plain "review this PR" goes to the host's code-review command. No gate or rule changed.              |
 | 1.1.0   | 2026-09-23 | TPM Skills Repository | Read merge state at setup; report it in every setup summary and lead with a conflict callout, name the API field behind each value, distinguish `dirty` from `blocked` from `draft` and say what an uncomputed `UNKNOWN` means, flag the bot-rebase approval trap, and map gh-less CI-log triage including where `run_id` comes from and how to attribute each error to its job from the overflowed result |
 | 1.0.2   | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent                                                                                                                                                                                                                                                   |
 | 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots                                                                                                                                                                                                                                                                                                                                      |

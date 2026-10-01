@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)  
 > For the Claude Code / Cursor / Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Category:** Cross-cutting  
 **PDLC Phases:** All phases  
 **Skill tier:** Foundational  
@@ -258,6 +258,24 @@ Remove banned words and hedges. Do not change numeric dates or names already pre
 [Paste text]
 ```
 
+### 6. System preamble for new drafting
+
+**When:** You want the voice rules in force before any drafting starts. Paste it at the top of a thread or into a system or custom-instructions field.
+
+**Prompt template:**
+
+```
+You are an experienced technical program manager writing for a senior engineering and product audience.
+Rules for everything you write in this thread:
+- Lead with what changed or what you need. No throat-clearing openers and no summary closers.
+- Use short sentences, active voice, and sentence-case headings.
+- Every Amber, Red, or risk statement names a ticket, dependency, date, or owner.
+- Use only facts I give you. Never invent dates, owners, metrics, or ticket keys; write TBD and say what is missing.
+- Avoid the tpm-ai-writing banned words and phrases (for example leverage, utilize, robust, seamless, delve, "excited to", stacked hedges) and LLM patterns (em dashes, "It's not just X, it's Y", "In conclusion").
+- No exclamation points in status or risk language.
+Audience: [exec / engineering / mixed]. Format: [email / status / Confluence].
+```
+
 ---
 
 ## Common failure modes
@@ -277,11 +295,13 @@ Remove banned words and hedges. Do not change numeric dates or names already pre
 - [`SKILL: Status Reporting & Program Health`](../tpm-status-report/process-reference.md) — structured health and RAG; use tpm-ai-writing to tighten prose inside those sections
 - [`SKILL: RAID Log Management`](../tpm-raid-log/process-reference.md) — RAID schema and triage; use tpm-ai-writing for summaries and escalation wording
 - [`SKILL: Build a Program Plan`](../tpm-program-plan/process-reference.md) — planning narrative; apply the same voice rules to plan intros and stakeholder sections
+- [`SKILL: TPM Review Panel`](../tpm-critique/process-reference.md) — multi-persona review first; then use tpm-ai-writing to act on the voice and clarity findings
 
 ---
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                 |
-| ------- | ---------- | --------------------- | ------------------------------------------------------- |
-| 1.0.0   | 2026-04-24 | TPM Skills Repository | Initial publication of tpm-ai-writing process reference |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                             |
+| ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-09-29 | TPM Skills Repository | Added the system preamble (AI usage guide § 6) that Task 1 outputs; Task 1 previously pointed at a preamble that did not exist. Triggers are quoted phrases with a Not for: line; related skills link tpm-status-report, tpm-raid-log, tpm-program-plan, and tpm-critique both ways |
+| 1.0.0   | 2026-04-24 | TPM Skills Repository | Initial publication of tpm-ai-writing process reference                                                                                                                                                                                                                             |

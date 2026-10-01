@@ -61,7 +61,8 @@ Apply these thresholds consistently across all programs. Never assign RAG status
 
 > **Overall = worst of all six dimension RAGs.**
 > If any dimension is Red → Overall is Red.
-> If two or more dimensions are Amber with no Red → Overall is Amber.
+> If no dimension is Red and at least one is Amber → Overall is Amber.
+> Only if all six dimensions are Green → Overall is Green.
 > Never assign an overall status more optimistic than the worst-performing dimension.
 
 ---
@@ -190,6 +191,6 @@ Before distributing any status report, verify:
 | JIRA and Monday.com not reconciled          | Engineering Green in JIRA but blocked QA tasks in Monday.com                         | Cross-reference both sources before finalizing; surface discrepancies in the report                          |
 | Issues section duplicates RAID log          | Full risk descriptions copied into the status report                                 | Summarize in one sentence and link to the RAID log entry                                                     |
 | Report distributed late                     | Status reports arriving Thursday/Friday for a Monday sync                            | Set a hard SLA (e.g. EOD Tuesday for a Monday sync); use agent skill to compress authoring time              |
-| Overall RAG more optimistic than dimensions | Overall is Green but two dimensions are Amber                                        | Apply the derivation rule — enforce in every report review                                                   |
+| Overall RAG more optimistic than dimensions | Overall is Green while any dimension is Amber, or Amber while any is Red             | Apply the derivation rule — enforce in every report review                                                   |
 | Highlights are generic                      | "Good progress across all workstreams this week"                                     | Each highlight must reference a specific deliverable, decision, or completion with an Epic or milestone name |
 | Executive audience receives full report     | Executives forwarding the report asking for a summary                                | Maintain two distribution variants per the distribution matrix above                                         |

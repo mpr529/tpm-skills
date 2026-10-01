@@ -243,6 +243,9 @@ the lower third when that callout is on.
 
 ## 8. Troubleshooting
 
+Every `--install` fix below runs only after the user approves the plan printed by
+`--install --dry-run`.
+
 | Symptom                                          | Cause                                           | Fix                                                                           |
 | ------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | Exit 2, "Node.js is missing" / "too old"         | no Node 22+                                     | `--install`                                                                   |

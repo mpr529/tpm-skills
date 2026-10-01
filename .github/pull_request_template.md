@@ -13,9 +13,9 @@ What does this PR change and why?
 - [ ] I did not commit secrets (see [SECURITY.md](../SECURITY.md)).
 - [ ] `pnpm run format` and `pnpm run lint` pass from the repo root.
 - [ ] `pnpm test` passes from the repo root.
-- [ ] `python3 scripts/validate_skills.py --strict-duplicate-triggers` passes (or `pnpm validate:skills`).
-- [ ] If this adds a skill: `SKILL.md` and `process-reference.md` both exist (or `.no-process-reference` for CI-only), the README Skills table includes the literal path `skills/<name>/SKILL.md`, and related skills are linked both ways.
-- [ ] If this is a user-visible change to an existing skill: version bumped in SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and a changelog row.
+- [ ] `pnpm validate:skills` passes.
+- [ ] If this adds a skill: I followed every step in [CONTRIBUTING.md — Adding a skill](../CONTRIBUTING.md#adding-a-skill).
+- [ ] Bumped version + changelog row for every changed skill (CI enforces): SKILL.md `version` and `updated`, the `**Version:**` line in `process-reference.md`, and a new top row in its changelog.
 
 ## Testing
 

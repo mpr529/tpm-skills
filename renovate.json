@@ -36,6 +36,14 @@
       "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the zizmor version CI runs through uvx",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
+      "depNameTemplate": "zizmor",
+      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [
@@ -91,6 +99,24 @@
           "skills/tpm-initiative-report/vendor-manifest.json",
           "skills/tpm-initiative-report/references/vendor/**",
           "skills/tpm-initiative-report/references/third_party_notices.md"
+        ],
+        "executionMode": "update"
+      }
+    },
+    {
+      "description": "Regenerate tpm-highlights-video committed GSAP and Source Sans 3 vendor after gsap or font bumps",
+      "matchPackageNames": ["gsap", "@fontsource/source-sans-3"],
+      "matchFileNames": ["package.json"],
+      "postUpgradeTasks": {
+        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor:tpm-highlights-video-gsap"],
+        "fileFilters": [
+          "skills/tpm-highlights-video/vendor-manifest.json",
+          "skills/tpm-highlights-video/references/vendor/**",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
+          "skills/tpm-highlights-video/references/third_party_notices.md"
         ],
         "executionMode": "update"
       }

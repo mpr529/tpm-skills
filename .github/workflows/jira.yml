@@ -25,12 +25,14 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@a8ebf097be1f9308ae33aa1a576aa0fbb1e67066 # v3.0.5
+      - uses: Workiva/gha-setup-credentials/python@v3.0.5
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: astral-sh/setup-uv@v10.2.0
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:

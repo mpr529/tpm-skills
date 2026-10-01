@@ -10,7 +10,10 @@
     "assets",
     "marketplace.yaml",
     "skills",
-    "!skills/ci-review"
+    "!skills/ci-review",
+    "!skills/*/test",
+    "!**/__pycache__",
+    "!**/*.pyc"
   ],
   "scripts": {
     "prepare": "husky",
@@ -30,19 +33,25 @@
     "sync:nvmrc": "node scripts/sync-nvmrc.mjs",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
+    "vendor:tpm-highlights-video-gsap": "node scripts/vendor-tpm-highlights-video-gsap.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs",
-    "ci:verify": "pnpm run lint && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor && node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs",
+    "new:skill": "node scripts/new-skill.mjs",
+    "release-notes": "node scripts/skill-release-notes.mjs",
+    "ci:verify": "pnpm run lint && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor && node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs scripts/skill-release-notes.test.mjs",
     "ci": "pnpm install --frozen-lockfile && node scripts/ci-format.mjs && pnpm run ci:verify"
   },
   "devDependencies": {
+    "@fontsource/source-sans-3": "5.3.0",
     "@workiva/oxlint-config": "^0.2.1",
+    "gsap": "3.15.0",
     "husky": "^9.1.7",
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "mermaid": "12.0.0",
     "oxfmt": "^0.70.0",
     "oxlint": "^1.83.0",
-    "pptxgenjs": "^4.0.1"
+    "pptxgenjs": "^4.0.1",
+    "yaml": "^2.9.1"
   },
   "devEngines": {
     "packageManager": {

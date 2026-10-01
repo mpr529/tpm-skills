@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.4
+**Version:** 1.3.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -44,55 +44,9 @@ This skill defines how to produce, maintain, and continuously improve program st
 
 ## RAG Status Criteria
 
-RAG status must be assigned against explicit criteria, not intuition. Apply the following thresholds consistently.
+RAG status must be assigned against explicit criteria, not intuition. The thresholds for all six dimensions (Schedule, Scope, Quality, Resources, Dependencies, Risks) and the overall RAG derivation rule live in one place: [`references/status_references.md`](references/status_references.md) § RAG Criteria — Full Specification. Apply them consistently; do not copy them into reports or other docs, so they cannot drift.
 
-### Schedule
-
-| Status   | Criteria                                                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🟢 Green | All milestones on track. No Epic more than 3 days behind planned completion.                                                                    |
-| 🟡 Amber | 1–2 Epics at risk of slipping. Overall milestone impact is contained within current sprint. No committed delivery date at risk.                 |
-| 🔴 Red   | A committed milestone has slipped or is at high risk of slipping within the next sprint. Delivery date impact likely without corrective action. |
-
-### Scope
-
-| Status   | Criteria                                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------------- |
-| 🟢 Green | Scope is stable. Any changes are additive with no timeline impact, or are approved reductions.             |
-| 🟡 Amber | Scope change request in flight. Impact assessment in progress. No committed deliverable yet affected.      |
-| 🔴 Red   | Unapproved scope added, or approved scope change has created timeline or resource impact not yet resolved. |
-
-### Quality
-
-| Status   | Criteria                                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 🟢 Green | Defect counts within target. Test coverage on track. No open P1/P2 bugs older than SLA.                                  |
-| 🟡 Amber | Defect count trending above target, or 1–2 P2 bugs approaching SLA breach. Test plan execution behind schedule.          |
-| 🔴 Red   | Open P1 bug(s) in scope. Test execution significantly behind. Exit criteria at risk of not being met for next milestone. |
-
-### Resources
-
-| Status   | Criteria                                                                                             |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| 🟢 Green | All planned resources available and allocated. No unplanned attrition or capacity gaps.              |
-| 🟡 Amber | A resource gap exists but is covered by a mitigation plan (backfill, reallocation, scope reduction). |
-| 🔴 Red   | Resource gap with no mitigation plan. Critical-path work at risk due to capacity.                    |
-
-### Dependencies
-
-| Status   | Criteria                                                                                       |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| 🟢 Green | All dependencies on track or resolved. No unblocked critical-path items.                       |
-| 🟡 Amber | 1–2 dependencies at risk. Owners engaged and mitigation in progress. Not yet on critical path. |
-| 🔴 Red   | A critical-path dependency is blocked with no resolution timeline. Program delivery at risk.   |
-
-### Risks
-
-| Status   | Criteria                                                                               |
-| -------- | -------------------------------------------------------------------------------------- |
-| 🟢 Green | No P1 risks open. P2 risks have active mitigation plans.                               |
-| 🟡 Amber | 1–2 P2 risks with incomplete or at-risk mitigation plans.                              |
-| 🔴 Red   | P1 risk open with no mitigation plan, or a risk has materialized into an active issue. |
+The overall rule in one line: the worst dimension wins. Any Red → Red; otherwise any Amber → Amber; otherwise Green.
 
 ---
 
@@ -174,7 +128,7 @@ Actions or decisions required from stakeholders before the next reporting period
 
 A status report meets the bar when:
 
-- **Overall RAG is derived from dimension RAGs, not assigned top-down.** If any dimension is Red, overall must be Red. If two or more are Amber with no Red, overall is Amber.
+- **Overall RAG is derived from dimension RAGs, not assigned top-down.** The worst dimension wins: if any dimension is Red, overall is Red; if none is Red and any is Amber, overall is Amber.
 - **Every Amber or Red dimension has a one-line rationale that names the specific Epic, issue, or dependency driving the status.** "Schedule at risk" is not sufficient. "PROJ-42 (Payments integration) is 4 days behind planned sprint completion" is.
 - **Milestone tracker reflects current actuals from JIRA and Monday.com, not last week's copy-paste.** Each report is a fresh pull, not an update to a stale table.
 - **Issues & escalations section links to RAID log entries, not duplicates them.** The status report is a summary; the RAID log is the source of truth.
@@ -207,7 +161,7 @@ Using the inputs below, produce a complete status report following this structur
 8. Next period plan (3–5 bullets)
 
 RAG assignment rules:
-- Overall RAG = worst of all dimension RAGs. If any dimension is Red, overall is Red.
+- Overall RAG = worst of all dimension RAGs. If any dimension is Red, overall is Red; otherwise, if any is Amber, overall is Amber.
 - Every Amber/Red rationale must name the specific Epic, issue, or dependency driving the status.
 - Trend vs. prior week: [paste prior week's overall RAG and key dimension statuses]
 
@@ -235,7 +189,7 @@ You are a technical program manager reviewing RAG status assignments for a weekl
 Using the RAG criteria below and the program data provided, validate the proposed RAG status for each dimension. For any dimension where you disagree with the proposed status, explain why and recommend the correct status with rationale.
 
 RAG criteria:
-[paste the RAG criteria tables from this SKILL]
+[paste the RAG criteria tables from references/status_references.md]
 
 Program data:
 [paste JIRA Epic summary, milestone tracker, RAID log items, and any other relevant context]
@@ -351,7 +305,7 @@ Status reports (oldest first):
 | **JIRA and Monday.com data not reconciled**         | Engineering workstreams say Green in JIRA but Monday.com shows blocked QA tasks                         | Cross-reference both sources before finalizing; surface any discrepancies in the report                                    |
 | **Issues section duplicates the RAID log**          | Full risk descriptions copied into the status report                                                    | Summarize in one sentence and link to the RAID log entry; the status report is a pointer, not a source of truth            |
 | **Report distributed late**                         | Status reports arriving Thursday/Friday for a Monday sync                                               | Set a hard distribution SLA (e.g. by EOD Tuesday for a Monday sync); use the AI draft templates to compress authoring time |
-| **Overall RAG more optimistic than dimension RAGs** | Overall is Green but two dimensions are Amber                                                           | Apply the derivation rule strictly: overall = worst dimension                                                              |
+| **Overall RAG more optimistic than dimension RAGs** | Overall is Green while any dimension is Amber, or Amber while any is Red                                | Apply the derivation rule strictly: overall = worst dimension                                                              |
 | **Highlights are generic**                          | "Good progress across all workstreams this week"                                                        | Each highlight must reference a specific deliverable, decision, or completion with an Epic or milestone name               |
 | **Executive audience receives full report**         | Executives forwarding the full report asking for a summary                                              | Maintain two distribution variants: full report for program team, executive summary for leadership                         |
 
@@ -361,6 +315,10 @@ Status reports (oldest first):
 
 - [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
 - [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test RAG rationale or exec narrative with parallel analyses
+- [`tpm-debate`](../tpm-debate/process-reference.md) — argue out a contested claim in the exec narrative before distribution
+- [`tpm-critique`](../tpm-critique/process-reference.md) — five-persona review of a drafted report before distribution
+- [`tpm-ai-writing`](../tpm-ai-writing/process-reference.md) — tighten the prose of a finished report without changing facts
+- [`tpm-visualize`](../tpm-visualize/process-reference.md) — render a status report as an interactive page for non-technical stakeholders
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — milestones in the status report are defined in the program plan
 - [`tpm-dev-team`](../tpm-dev-team/SKILL.md) — include PRs from the virtual implementation pipeline in status updates
 - [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
@@ -370,12 +328,13 @@ Status reports (oldest first):
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                       |
-| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------- |
-| 1.2.4   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                                    |
-| 1.2.3   | 2026-09-22 | TPM Skills Repository | Related skills: drop unpublished ghost skills; link in-repo packages by id                    |
-| 1.0.0   | 2026-04-20 | —                     | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources. |
-| 1.1.0   | 2026-04-22 | —                     | Agent skill path in banner; related skill Build a Program Plan now published                  |
-| 1.2.0   | 2026-05-05 | —                     | Related skills: Stochastic Multi-Agent Consensus (TPM)                                        |
-| 1.2.1   | 2026-08-19 | —                     | Related skill: tpm-dev-team                                                                   |
-| 1.2.2   | 2026-09-14 | —                     | Related skill: tpm-async-standup-threads                                                      |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.0   | 2026-09-29 | TPM Skills Repository | One overall RAG rule: the worst dimension wins, so a single Amber with no Red makes overall Amber (the old wording left one Amber undefined). RAG thresholds now live only in `references/status_references.md`; the process reference links to them instead of repeating tables, which also fixes Dependencies Green to read "no blocked critical-path items". Tasks 1–4 load that reference instead of pointing at "criteria above". Related skills: tpm-critique uses five perspectives, not four; added tpm-ai-writing, tpm-debate, tpm-critique, and tpm-visualize both ways. Replaced the bare "executive summary" trigger with "write the executive status summary" and added a Not for: line |
+| 1.2.4   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 1.2.3   | 2026-09-22 | TPM Skills Repository | Related skills: drop unpublished ghost skills; link in-repo packages by id                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 1.2.2   | 2026-09-14 | TPM Skills Repository | Related skill: tpm-async-standup-threads                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 1.2.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 1.2.0   | 2026-05-05 | TPM Skills Repository | Related skills: Stochastic Multi-Agent Consensus (TPM)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 1.1.0   | 2026-04-22 | TPM Skills Repository | Agent skill path in banner; related skill Build a Program Plan now published                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 1.0.0   | 2026-04-20 | TPM Skills Repository | Initial version. JIRA Initiative/Epic hierarchy and Monday.com board as primary data sources.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

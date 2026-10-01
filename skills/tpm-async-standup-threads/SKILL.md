@@ -7,11 +7,13 @@ description: >-
   (not a literal Jira field), plus a standing "Async Stand Up" lane posted first that
   isn't tied to Jira. Each message is bare (e.g. "Global Companion GA 🧵") — no
   pulled-in ticket lists. Needs a Jira project key and a target Slack channel; asks
-  for both if not given. Claude Code only until Slack MCP exists in Cursor. Triggers:
-  post async standup threads, generate swim lane threads, start today's standup
-  threads in Slack, post the sprint swim lanes to Slack, standup thread starters.
-version: 1.0.1
-updated: 2026-09-22
+  for both if not given. Requires a Slack MCP in the host and stops if none is
+  connected (Cursor usually has none today). Supports a scheduled mode for
+  recurring runs. Triggers: "post async standup threads", "generate swim lane
+  threads", "start today's standup threads in Slack", "post the sprint swim lanes
+  to Slack", "standup thread starters", "/tpm-async-standup-threads".
+version: 1.1.0
+updated: 2026-09-29
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
@@ -25,9 +27,10 @@ You post one Slack thread-starter message per **swim lane** in a Jira project's 
 sprint — a bare message like `Global Companion GA 🧵` that people reply to in-thread
 with their update for that lane — plus a standing **Async Stand Up** lane posted first.
 
-**Claude Code only.** The installer does not copy this skill to `~/.cursor/skills/`
-until Slack MCP is available there. If you are running in Cursor anyway, stop and
-tell the user to run this from Claude Code.
+**Requires a Slack MCP.** This skill ships to every client, but it can only post
+through a Slack MCP. If no Slack post tool is available in this host, stop and say
+so (Step 0). Today that usually means Claude Code; Cursor has no Slack MCP unless the
+user has connected one.
 
 **Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket
 currently in the project's pinned active sprint. This mirrors how Jira boards visually
@@ -54,7 +57,8 @@ Optional:
 - **Sprint id or board id** — pin the query to one sprint. If omitted, discover open
   sprints for the project and pin to a single `sprint = {id}` (do not use
   `sprint in openSprints()`, which mixes every open sprint on every board in that
-  project). If more than one open sprint exists, ask which one.
+  project). If more than one open sprint exists, ask which one. Scheduled mode takes
+  a board id, never a sprint id (see **Scheduled mode**).
 - **Lead lane:** `Async Stand Up` posted first with 🥁, before the epic lanes. Skip it
   only if the user says not to include it.
 - **Epic lane emoji:** 🧵 for every epic-derived lane.
@@ -82,9 +86,8 @@ Async standup threads progress:
 (commonly `post_message` / `chat_postMessage` / similar) and confirm its parameters
 from the descriptor.
 
-If no such tool exists, **stop**. Do not fetch Jira. Tell the user this skill needs
-Slack MCP (Claude Code today) and that Cursor installs omit this package until that
-MCP is available.
+If no such tool exists, **stop**. Do not fetch Jira. Tell the user this skill needs a
+Slack MCP connected in this host and none is available here.
 
 ### Step 1 — Resolve the Epic Link / Epic Name field IDs
 
@@ -165,7 +168,9 @@ order instead.
    with the same names in this channel are **not** reused; old threads stay. If channel
    history already has matching starters, say so.
 
-Wait for an explicit go (same bar as the channel confirm) before Step 4.
+Wait for an explicit go (same bar as the channel confirm) before Step 4. In
+scheduled mode there is no one to answer: record the preview in the run output and
+continue (see **Scheduled mode**).
 
 ### Step 4 — Post the threads
 
@@ -193,9 +198,11 @@ text, emoji, and order. Show the user the final list.
 1. **Abort without a Slack post tool** before any Jira fetch (Step 0).
 2. **Confirm the channel before the first real send.** A test channel run doesn't
    need re-confirmation on repeat test runs, but the first send to any new
-   (non-test) channel does.
+   (non-test) channel does. In scheduled mode, the prompt's pre-authorization of
+   that exact channel ID is the confirmation.
 3. **Require a lane preview (names + ticket counts) and an explicit go** before
-   Step 4 — same bar as the channel confirm.
+   Step 4 — same bar as the channel confirm. Scheduled mode skips only the go; it
+   still builds the preview and records it in the run output.
 4. **Never hardcode Epic Link/Epic Name field IDs.** Always resolve them live per
    Jira site (Step 1).
 5. **Pin one sprint.** Do not query `sprint in openSprints()`.
@@ -210,18 +217,56 @@ text, emoji, and order. Show the user the final list.
 11. **State the ordering limitation** (Step 3) when it's relevant — don't imply the
     posted order is guaranteed to match the live board's visual swimlane order.
 12. **Warn that re-runs duplicate threads** — old top-level messages stay.
+13. **Scheduled mode only when the prompt declares it.** An interactive session never
+    skips a gate, even if the user says "just post".
 
 ---
 
-## Recurring / ad hoc use
+## Scheduled mode
 
-This skill only covers generating and posting the threads once per invocation. For a
-recurring cadence (e.g. every Friday) or on-demand ad hoc runs, wrap a call to this
-skill in whatever recurring-task feature your environment provides (e.g. Claude Code
-scheduled tasks). The scheduled prompt must be fully self-contained — project key,
-channel, sprint id, lead lane/emoji choices — since scheduled runs start with no
-memory of the conversation that set them up. Include the duplicate-thread warning in
-that prompt: each run posts a new set; previous threads are not closed or reused.
+For a recurring cadence (e.g. every Friday), wrap this skill in whatever
+recurring-task feature the host provides (e.g. Claude Code scheduled tasks). A
+scheduled run has no one to answer a question, so it runs in **scheduled mode**. Use
+it only when the run's prompt says `mode: scheduled`; never enter it from an
+interactive session.
+
+**Set it up interactively first.** Do a normal run (ideally to a test channel), then
+confirm the real channel with the user. Write the scheduled prompt with everything
+the run needs, because it starts with no memory of this conversation:
+
+- `mode: scheduled`
+- Jira project key
+- **Board id**, not a sprint id. A sprint id goes stale when the sprint closes; the
+  board id finds the current sprint each run.
+- Slack **channel ID** (not a name), plus a line that pre-authorizes it, e.g.
+  `Pre-authorized: post the lane threads to channel C0123ABCD without asking.`
+- Lead lane and emoji choices
+- The duplicate-thread note: each run posts a new top-level set; previous threads
+  are not closed or reused.
+
+**Each scheduled run:**
+
+1. Step 0 as usual. No Slack post tool → abort.
+2. Resolve the sprint from the board every run: list the board's **open** sprints
+   with the Jira MCP's sprint tool (read its descriptor). Exactly one → pin
+   `sprint = {id}`. **Zero or more than one → abort without posting** and report the
+   open sprints found. If the Jira MCP has no sprint tool, abort and say so; never
+   fall back to `sprint in openSprints()`.
+3. Steps 1–3 as usual. If pagination cannot reach the last page, **abort without
+   posting** rather than post an incomplete lane list.
+4. Post only to the pre-authorized channel ID. If the prompt names a channel without
+   pre-authorizing it, or names more than one, abort.
+5. Steps 4–5 as usual, then report the pinned sprint, the lane preview, what posted,
+   and the duplicate-thread note in the run output.
+
+**Gates in scheduled mode:**
+
+| Gate                                   | Scheduled mode                                                     |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| Channel confirm (rule 2)               | Satisfied by the prompt's pre-authorization of that channel ID     |
+| Explicit go after the preview (rule 3) | **Skipped.** The preview is still built and recorded in the output |
+| Which sprint, if several are open      | Not asked; the run aborts                                          |
+| Every other rule                       | Applies unchanged                                                  |
 
 ---
 
