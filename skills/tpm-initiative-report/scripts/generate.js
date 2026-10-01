@@ -757,7 +757,11 @@ function buildGroups(curated, live) {
 function parseArgs(argv) {
   const i = argv.indexOf('--data');
   if (i === -1 || !argv[i + 1] || argv[i + 1].startsWith('--'))
-    throw new Error(`missing --data <file>. ${USAGE}`);
+    throw new Error(
+      `missing --data <file>. ${USAGE}\n` +
+        'Since skill version 2.2.0 the generator reads live Jira data from a JSON file instead of ' +
+        'inline edits; see references/live_data_format.md for the shape.'
+    );
   return { dataPath: argv[i + 1] };
 }
 

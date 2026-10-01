@@ -118,6 +118,7 @@ test('CLI exits 1 without --data', () => {
   const res = run([]);
   assert.equal(res.status, 1);
   assert.match(res.stderr, /missing --data/);
+  assert.match(res.stderr, /references\/live_data_format\.md/);
   assert.equal(res.wrote, false);
 });
 
