@@ -2,8 +2,11 @@
 """Post a Slack digest of open PRs grouped by urgency.
 
 Three sections in priority order: merge conflicts, PRs needing first review,
-and approved PRs that are not yet merge-ready. Exits 0 without posting when the
-bot token is unset or all queues are empty. Never prints the Slack bot token.
+and approved PRs that are not yet merge-ready. Drafts are skipped; bot-authored
+PRs are included. A PR whose base branch is another open PR's head branch is
+nested under that PR when both land in the same section. Exits 0 without
+posting when the bot token is unset or all queues are empty. Never prints the
+Slack bot token.
 """
 
 from __future__ import annotations
@@ -19,8 +22,7 @@ from typing import Any
 
 import requests
 
-# ``cursor[bot]`` stays in this set so reviewer filtering treats Cursor as automation;
-# author filtering carves it back in via ``_is_digest_excluded_author``.
+# Approvals from these accounts do not count as human review.
 BOT_LOGINS = frozenset(
     {
         "dependabot[bot]",
@@ -40,6 +42,8 @@ MAX_APPROVERS_SHOWN = 2
 UNKNOWN_MERGEABLE_RETRY_SECONDS = 2
 UNKNOWN_MERGEABLE_MAX_ATTEMPTS = 4
 _ZWSP = "\u200b"
+_CHILD_INDENT = "      "
+STACK_LEGEND = "_\u2514 = stacked on the PR above \u00b7 merge top to bottom_"
 
 
 def _neutralize_slack_broadcasts(value: str) -> str:
@@ -122,6 +126,8 @@ query ($owner: String!, $name: String!, $cursor: String) {
         title
         url
         isDraft
+        baseRefName
+        headRefName
         createdAt
         mergeable
         reviewDecision
@@ -151,24 +157,8 @@ def _age_label(created_at: str) -> str:
     return f"{hours // 24}d ago"
 
 
-def _is_cursor_bot_author(actor: dict[str, Any] | None) -> bool:
-    """Whether the PR author is Cursor Automation (included in the digest)."""
-    actor = actor or {}
-    login = (actor.get("login") or "").strip().lower()
-    if login == "cursor[bot]":
-        return True
-    return login == "cursor" and actor.get("__typename") == "Bot"
-
-
-def _is_digest_excluded_author(actor: dict[str, Any] | None) -> bool:
-    """Whether a PR author should be omitted from the digest entirely."""
-    if _is_cursor_bot_author(actor):
-        return False
-    return _is_bot_actor(actor)
-
-
 def _is_bot_actor(actor: dict[str, Any] | None) -> bool:
-    """Whether a PR author or reviewer is an automation account."""
+    """Whether a reviewer is an automation account."""
     actor = actor or {}
     typename = actor.get("__typename") or ""
     if typename == "Bot":
@@ -222,8 +212,6 @@ def _human_approvers(pr: dict[str, Any]) -> list[str]:
 def _needs_review(pr: dict[str, Any]) -> bool:
     if pr.get("isDraft"):
         return False
-    if _is_digest_excluded_author(pr.get("author")):
-        return False
     decision = pr.get("reviewDecision")
     return decision in (None, "REVIEW_REQUIRED")
 
@@ -231,8 +219,6 @@ def _needs_review(pr: dict[str, Any]) -> bool:
 def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
     """Approved by at least one human, but Rosie still blocks the merge."""
     if pr.get("isDraft"):
-        return False
-    if _is_digest_excluded_author(pr.get("author")):
         return False
     if _has_merge_conflicts(pr):
         return False
@@ -244,10 +230,55 @@ def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
 
 
 def _is_actionable(pr: dict[str, Any]) -> bool:
-    """Whether a PR should appear in the digest (not draft; excludes automation authors except Cursor)."""
-    if pr.get("isDraft"):
-        return False
-    return not _is_digest_excluded_author(pr.get("author"))
+    """Whether a PR should appear in the digest. Only drafts are left out."""
+    return not pr.get("isDraft")
+
+
+def _stack_parents(prs: Sequence[dict[str, Any]]) -> dict[int, dict[str, Any]]:
+    """Map each PR number to the open PR whose head branch it targets."""
+    by_head = {pr.get("headRefName"): pr for pr in prs if pr.get("headRefName")}
+    parents: dict[int, dict[str, Any]] = {}
+    for pr in prs:
+        parent = by_head.get(pr.get("baseRefName"))
+        if parent is not None and parent is not pr:
+            parents[pr["number"]] = parent
+    return parents
+
+
+def _order_with_stacks(
+    prs: Sequence[dict[str, Any]],
+    parents: dict[int, dict[str, Any]],
+) -> list[tuple[dict[str, Any], int]]:
+    """Order a section so each stacked PR follows its parent; returns (pr, depth).
+
+    Depth is 0 for a PR whose parent is not in this section, otherwise 1.
+    """
+    in_section = {pr["number"] for pr in prs}
+    children: dict[int, list[dict[str, Any]]] = {}
+    roots: list[dict[str, Any]] = []
+    for pr in prs:
+        parent = parents.get(pr["number"])
+        if parent is not None and parent["number"] in in_section:
+            children.setdefault(parent["number"], []).append(pr)
+        else:
+            roots.append(pr)
+
+    ordered: list[tuple[dict[str, Any], int]] = []
+    seen: set[int] = set()
+
+    def visit(pr: dict[str, Any], depth: int) -> None:
+        if pr["number"] in seen:
+            return
+        seen.add(pr["number"])
+        ordered.append((pr, depth))
+        for child in children.get(pr["number"], []):
+            visit(child, 1)
+
+    for root in roots:
+        visit(root, 0)
+    for pr in prs:
+        visit(pr, 0)
+    return ordered
 
 
 def _partition_prs(
@@ -347,7 +378,7 @@ def _fetch_prs(
     return prs
 
 
-def _approver_line(pr: dict[str, Any]) -> str:
+def _approver_line(pr: dict[str, Any], indent: str = "") -> str:
     """Third-level indent with approval attribution."""
     approvers = _human_approvers(pr)
     if not approvers:
@@ -357,18 +388,38 @@ def _approver_line(pr: dict[str, Any]) -> str:
     extra = len(approvers) - len(shown)
     suffix = f" +{extra}" if extra > 0 else ""
     if len(approvers) == 1:
-        return f"    {line}{suffix} — needs 1 more approval"
-    return f"    {line}{suffix}"
+        return f"{indent}    {line}{suffix} — needs 1 more approval"
+    return f"{indent}    {line}{suffix}"
 
 
-def _format_pr_line(pr: dict[str, Any]) -> str:
-    author = (pr.get("author") or {}).get("login") or "unknown"
+def _author_login(pr: dict[str, Any]) -> str:
+    return (pr.get("author") or {}).get("login") or "unknown"
+
+
+def _pr_link(pr: dict[str, Any]) -> str:
+    return f"<{pr['url']}|#{pr['number']}>"
+
+
+def _format_pr_line(
+    pr: dict[str, Any],
+    *,
+    depth: int = 0,
+    show_author: bool = True,
+    stacked_on: dict[str, Any] | None = None,
+    first_label: str = "",
+) -> str:
     title = _format_pr_title(str(pr.get("title") or ""))
-    author = _escape_slack_backtick_value(author)
-    return (
-        f"• <{pr['url']}|#{pr['number']}> — {title}"
-        f" — `{author}` — {_age_label(pr['createdAt'])}"
-    )
+    parts = [f"{_pr_link(pr)} — {title}"]
+    if show_author:
+        parts.append(f"`{_escape_slack_backtick_value(_author_login(pr))}`")
+    parts.append(_age_label(pr["createdAt"]))
+    if stacked_on is not None:
+        parts.append(f"stacked on {_pr_link(stacked_on)}")
+    line = " — ".join(parts)
+    if first_label:
+        line += f"  ⬅️ *{first_label}*"
+    prefix = f"{_CHILD_INDENT}└ " if depth else "• "
+    return prefix + line
 
 
 def _build_section(
@@ -377,18 +428,45 @@ def _build_section(
     prs: list[dict[str, Any]],
     *,
     with_approvers: bool = False,
+    parents: dict[int, dict[str, Any]] | None = None,
+    first_label: str = "",
 ) -> str:
-    shown = prs[:MAX_PRS]
-    extra = len(prs) - len(shown)
+    parents = parents or {}
+    ordered = _order_with_stacks(prs, parents)
+    shown = ordered[:MAX_PRS]
+    extra = len(ordered) - len(shown)
     lines = [f"{emoji} *{heading}* ({len(prs)})"]
-    for pr in shown:
-        lines.append(_format_pr_line(pr))
+    root: dict[str, Any] | None = None
+    previous: dict[str, Any] | None = None
+    nested = False
+    for index, (pr, depth) in enumerate(shown):
+        parent = parents.get(pr["number"])
+        if depth == 0:
+            root = pr
+            has_children = index + 1 < len(shown) and shown[index + 1][1] == 1
+            line = _format_pr_line(
+                pr,
+                stacked_on=parent,
+                first_label=first_label if has_children else "",
+            )
+        else:
+            nested = True
+            line = _format_pr_line(
+                pr,
+                depth=1,
+                show_author=root is None or _author_login(pr) != _author_login(root),
+                stacked_on=parent if parent is not previous else None,
+            )
+        lines.append(line)
         if with_approvers:
-            extra_line = _approver_line(pr)
+            extra_line = _approver_line(pr, _CHILD_INDENT if depth else "")
             if extra_line:
                 lines.append(extra_line)
+        previous = pr
     if extra > 0:
         lines.append(f"_…and {extra} more_")
+    if nested:
+        lines.append(STACK_LEGEND)
     return "\n".join(lines)
 
 
@@ -405,6 +483,7 @@ def _build_text(
     conflicts: Sequence[dict[str, Any]] = (),
     needs_review: Sequence[dict[str, Any]] = (),
     approved_not_mergeable: Sequence[dict[str, Any]] = (),
+    parents: dict[int, dict[str, Any]] | None = None,
 ) -> str:
     name = repo.split("/", 1)[-1] if "/" in repo else repo
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -412,11 +491,23 @@ def _build_text(
     sections: list[str] = [header]
     if conflicts:
         sections.append(
-            _build_section("⚠️", "Has Merge Conflicts", list(conflicts))
+            _build_section(
+                "⚠️",
+                "Has Merge Conflicts",
+                list(conflicts),
+                parents=parents,
+                first_label="fix first",
+            )
         )
     if needs_review:
         sections.append(
-            _build_section("\U0001f50d", "Could Use a Review", list(needs_review))
+            _build_section(
+                "\U0001f50d",
+                "Could Use a Review",
+                list(needs_review),
+                parents=parents,
+                first_label="review first",
+            )
         )
     if approved_not_mergeable:
         sections.append(
@@ -425,6 +516,8 @@ def _build_text(
                 "Approved — not merge-ready",
                 list(approved_not_mergeable),
                 with_approvers=True,
+                parents=parents,
+                first_label="merge first",
             )
         )
     if len(sections) == 1:
@@ -474,14 +567,19 @@ def main() -> None:
         _die("GITHUB_REPOSITORY must be owner/name")
     owner, name = repo.split("/", 1)
 
-    conflicts, needs_review, approved_not_mergeable = _partition_prs(
-        _fetch_prs(gh_token, owner, name)
-    )
+    prs = _fetch_prs(gh_token, owner, name)
+    conflicts, needs_review, approved_not_mergeable = _partition_prs(prs)
     if not _should_post_digest(conflicts, needs_review, approved_not_mergeable):
         print("No PRs need attention; skipping Slack post")
         return
 
-    text = _build_text(repo, conflicts, needs_review, approved_not_mergeable)
+    text = _build_text(
+        repo,
+        conflicts,
+        needs_review,
+        approved_not_mergeable,
+        parents=_stack_parents(prs),
+    )
     if os.environ.get("PR_DIGEST_DRY_RUN") == "1":
         print(text)
         return
