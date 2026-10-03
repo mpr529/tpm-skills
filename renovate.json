@@ -53,6 +53,16 @@
       "groupName": "pnpm"
     },
     {
+      "description": "Refresh pnpm-lock.yaml pnpmfileChecksum after @workiva/pnpm-plugin-config bumps. Frozen install cannot rewrite the checksum; Workiva/tpm-utility-apps#605 broke master CI until the lockfile was regenerated.",
+      "matchPackageNames": ["@workiva/pnpm-plugin-config"],
+      "matchFileNames": ["pnpm-workspace.yaml"],
+      "postUpgradeTasks": {
+        "commands": ["pnpm run renovate:lockfile"],
+        "fileFilters": ["pnpm-lock.yaml"],
+        "executionMode": "update"
+      }
+    },
+    {
       "description": "One PR for devEngines.runtime + engines.node bumps",
       "matchPackageNames": ["node"],
       "groupName": "node",
