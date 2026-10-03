@@ -10,10 +10,12 @@ commits in the PR, then by GitHub display name, then by GitHub login. When none
 resolve, the job emits a warning annotation and creates the task unassigned.
 
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
-Jira Data Center REST v2. Newly created and reused TPMO tickets are
-transitioned to In Progress when that workflow transition exists.
-Network or HTTP failures during transition are logged and do not block
-the PR title update.
+Jira Data Center REST v2 and the Agile sprint API. Newly created and
+reused TPMO tickets are transitioned to In Progress when that workflow
+transition exists, added to the active sprint on TPMO board 25565, and
+tagged with the tpm-skills Jira component. Network or
+HTTP failures during transition, sprint placement, or component tagging
+are logged and do not block the PR title update.
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ TPMO_PROJECT_KEY = "TPMO"
 TPMO_ISSUE_TYPE = "Task"
 GITHUB_PR_LABEL_PREFIX = "gh-pr-"
 IN_PROGRESS_STATUS = "In Progress"
+TPMO_BOARD_ID = 25565
+SKILLS_COMPONENT = "tpm-skills"
 REQUEST_TIMEOUT_SECONDS = 30
 # Commit email domains that map to a Jira account (local part = Jira username).
 WORK_EMAIL_DOMAINS = ("workiva.com", "webfilings.com")
@@ -96,12 +100,15 @@ def _github_request(
     path: str,
     token: str,
     payload: dict[str, Any] | None = None,
+    *,
+    params: dict[str, str] | None = None,
 ) -> Any:
     url = f"{GITHUB_API_BASE_URL}{path}"
     response = requests.request(
         method,
         url,
         headers=_github_headers(token),
+        params=params,
         json=payload,
         timeout=REQUEST_TIMEOUT_SECONDS,
     )
@@ -443,6 +450,231 @@ def assign_jira_issue(
     print(f"Assigned Jira issue {issue_key} to {jira_username}.")
 
 
+def resolve_board_id(raw: str | None = None) -> int:
+    """Board id for the active-sprint lookup. JIRA_BOARD_ID overrides the default."""
+    if raw is None:
+        raw = os.environ.get("JIRA_BOARD_ID")
+    value = (raw or "").strip()
+    if not value:
+        return TPMO_BOARD_ID
+    try:
+        board_id = int(value)
+    except ValueError as exc:
+        raise ValueError(f"JIRA_BOARD_ID must be an integer: {value!r}") from exc
+    if board_id < 1:
+        raise ValueError(f"JIRA_BOARD_ID must be a positive integer: {value!r}")
+    return board_id
+
+
+def pick_active_sprint(sprints: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Choose the active sprint with the latest start date."""
+    if not sprints:
+        return None
+
+    def sort_key(sprint: dict[str, Any]) -> tuple[str, int]:
+        start = str(sprint.get("startDate") or "")
+        try:
+            sprint_id = int(sprint.get("id") or 0)
+        except (TypeError, ValueError):
+            sprint_id = 0
+        return (start, sprint_id)
+
+    return max(sprints, key=sort_key)
+
+
+def list_active_sprints(
+    jira_base_url: str,
+    jira_token: str,
+    board_id: int,
+) -> list[dict[str, Any]]:
+    """Every sprint in state=active on the board."""
+    start_at = 0
+    sprints: list[dict[str, Any]] = []
+    while True:
+        payload = _jira_request(
+            "GET",
+            f"/rest/agile/1.0/board/{board_id}/sprint",
+            jira_token,
+            jira_base_url,
+            params={"state": "active", "startAt": str(start_at), "maxResults": "50"},
+        )
+        values = (payload or {}).get("values") or []
+        if not isinstance(values, list) or not values:
+            break
+        sprints.extend(item for item in values if isinstance(item, dict))
+        if (payload or {}).get("isLast", True):
+            break
+        start_at += len(values)
+    return sprints
+
+
+def issue_already_in_sprint(exc: requests.HTTPError) -> bool:
+    """True when Jira rejected the move because the issue is already in the sprint."""
+    response = getattr(exc, "response", None)
+    if response is None or response.status_code != 400:
+        return False
+    try:
+        body = response.text or ""
+    except Exception:
+        body = ""
+    return "already" in body.casefold()
+
+
+def report_sprint_warning(issue_key: str, detail: object) -> None:
+    """Log a sprint-placement failure without failing the ticket job."""
+    message = (
+        f"Failed to add Jira issue {issue_key} to the active TPMO sprint: {detail}"
+    )
+    print(f"::warning::{message}", file=sys.stderr)
+    print(message, file=sys.stderr)
+
+
+def add_issue_to_active_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> None:
+    """Move an issue onto the board's active sprint."""
+    board_id = resolve_board_id()
+    chosen = pick_active_sprint(list_active_sprints(jira_base_url, jira_token, board_id))
+    if not chosen or chosen.get("id") in (None, ""):
+        raise RuntimeError(f"no active sprint on board {board_id}")
+    sprint_id = chosen["id"]
+    try:
+        _jira_request(
+            "POST",
+            f"/rest/agile/1.0/sprint/{sprint_id}/issue",
+            jira_token,
+            jira_base_url,
+            payload={"issues": [issue_key]},
+        )
+    except requests.HTTPError as exc:
+        if issue_already_in_sprint(exc):
+            print(f"Jira issue {issue_key} is already in sprint {sprint_id}.")
+            return
+        raise
+    label = chosen.get("name") or sprint_id
+    print(f"Added Jira issue {issue_key} to sprint {label} ({sprint_id}).")
+
+
+def try_add_issue_to_active_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> None:
+    """Best-effort sprint placement; HTTP and lookup errors are non-fatal."""
+    try:
+        add_issue_to_active_sprint(jira_base_url, jira_token, issue_key)
+    except (requests.RequestException, RuntimeError, ValueError) as exc:
+        report_sprint_warning(issue_key, exc)
+
+
+def report_component_warning(detail: str) -> None:
+    """Log a component-tagging problem without failing the ticket job."""
+    message = f"Jira components: {detail}"
+    print(f"::warning::{message}", file=sys.stderr)
+    print(message, file=sys.stderr)
+
+
+def list_project_component_names(jira_base_url: str, jira_token: str) -> set[str]:
+    """Component names that exist on the TPMO project."""
+    payload = _jira_request(
+        "GET",
+        f"/rest/api/2/project/{TPMO_PROJECT_KEY}/components",
+        jira_token,
+        jira_base_url,
+    )
+    if not isinstance(payload, list):
+        return set()
+    return {
+        str(item.get("name"))
+        for item in payload
+        if isinstance(item, dict) and item.get("name")
+    }
+
+
+def component_names_for_repository(known_names: set[str] | None = None) -> list[str]:
+    """The tpm-skills component, or none when Jira does not have it."""
+    if known_names is not None and SKILLS_COMPONENT not in known_names:
+        report_component_warning(
+            f"{SKILLS_COMPONENT!r} is not a TPMO component; leaving components unset."
+        )
+        return []
+    return [SKILLS_COMPONENT]
+
+
+def resolve_issue_components(
+    *,
+    github_token: str,
+    owner: str,
+    repo: str,
+    pr_number: str,
+    jira_base_url: str,
+    jira_token: str,
+) -> list[str]:
+    """Components to set on the TPMO task for this pull request."""
+    del github_token, owner, repo, pr_number
+    known_names: set[str] | None = None
+    try:
+        known_names = list_project_component_names(jira_base_url, jira_token)
+    except requests.RequestException as exc:
+        report_component_warning(
+            f"could not list TPMO components ({exc}); using {SKILLS_COMPONENT}."
+        )
+    return component_names_for_repository(known_names)
+
+
+def component_field(names: list[str]) -> list[dict[str, str]]:
+    """Jira create/update payload for a list of component names."""
+    return [{"name": name} for name in names]
+
+
+def set_issue_components_if_empty(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    component_names: list[str],
+) -> None:
+    """Set components when the issue has none."""
+    if not component_names:
+        print(f"No Jira components to set on {issue_key}.")
+        return
+    issue = _jira_request(
+        "GET",
+        f"/rest/api/2/issue/{issue_key}",
+        jira_token,
+        jira_base_url,
+        params={"fields": "components"},
+    )
+    existing = ((issue or {}).get("fields") or {}).get("components") or []
+    if existing:
+        print(f"Jira issue {issue_key} already has components; leaving unchanged.")
+        return
+    _jira_request(
+        "PUT",
+        f"/rest/api/2/issue/{issue_key}",
+        jira_token,
+        jira_base_url,
+        payload={"fields": {"components": component_field(component_names)}},
+    )
+    print(f"Set Jira components on {issue_key}: {', '.join(component_names)}.")
+
+
+def try_set_issue_components_if_empty(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    component_names: list[str],
+) -> None:
+    """Best-effort component update; HTTP errors are non-fatal."""
+    try:
+        set_issue_components_if_empty(
+            jira_base_url, jira_token, issue_key, component_names
+        )
+    except requests.RequestException as exc:
+        report_component_warning(f"failed to set components on {issue_key}: {exc}")
+
+
 def assign_github_pull_request(
     token: str,
     owner: str,
@@ -493,6 +725,7 @@ def create_tpmo_task(
     label: str,
     repository: str,
     assignee_name: str | None = None,
+    component_names: list[str] | None = None,
 ) -> str:
     """Create a TPMO Task and return its issue key."""
     fields: dict[str, Any] = {
@@ -504,6 +737,8 @@ def create_tpmo_task(
     }
     if assignee_name:
         fields["assignee"] = {"name": assignee_name}
+    if component_names:
+        fields["components"] = component_field(component_names)
     payload = {"fields": fields}
     result = _jira_request(
         "POST",
@@ -653,6 +888,15 @@ def main() -> int:
             jira_assignee_search_queries(author, author_display_name, work_emails),
         )
 
+    component_names = resolve_issue_components(
+        github_token=github_token,
+        owner=owner,
+        repo=repo,
+        pr_number=pr_number,
+        jira_base_url=jira_base_url,
+        jira_token=jira_token,
+    )
+
     ticket = find_existing_ticket(jira_base_url, jira_token, label)
     if ticket:
         print(f"Reusing existing Jira issue {ticket} for label {label!r}.")
@@ -667,6 +911,9 @@ def main() -> int:
                     file=sys.stderr,
                 )
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
+        try_set_issue_components_if_empty(
+            jira_base_url, jira_token, ticket, component_names
+        )
     else:
         try:
             title = fetch_pull_request_title(github_token, owner, repo, pr_number)
@@ -696,6 +943,7 @@ def main() -> int:
                 label=label,
                 repository=repository,
                 assignee_name=jira_assignee,
+                component_names=component_names,
             )
         except requests.HTTPError as exc:
             print(f"Failed to create Jira issue: {exc}", file=sys.stderr)
@@ -708,6 +956,8 @@ def main() -> int:
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
+
+    try_add_issue_to_active_sprint(jira_base_url, jira_token, ticket)
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)

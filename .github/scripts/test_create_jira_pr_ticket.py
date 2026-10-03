@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
 import unittest
@@ -11,21 +12,31 @@ from unittest import mock
 import requests
 
 from create_jira_pr_ticket import (
+    SKILLS_COMPONENT,
+    TPMO_BOARD_ID,
+    add_issue_to_active_sprint,
     build_issue_summary,
     build_prepended_title,
+    component_names_for_repository,
+    create_tpmo_task,
     env_flag,
+    issue_already_in_sprint,
     jira_assignee_search_queries,
     main,
+    pick_active_sprint,
     pick_in_progress_transition_id,
     pick_jira_username,
     pr_tracking_label,
     repo_slug,
     report_transition_failure,
     report_unresolved_assignee,
+    resolve_board_id,
     resolve_jira_base_url,
+    set_issue_components_if_empty,
     title_has_jira_key,
     title_update_for_ticket,
     transition_jira_issue_to_in_progress,
+    try_add_issue_to_active_sprint,
     work_emails_from_commits,
 )
 
@@ -316,6 +327,20 @@ class TransitionJiraIssueToInProgressTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[0], "GET")
 
 
+@contextlib.contextmanager
+def _board_patches():
+    """Keep main() tests off the sprint and component APIs."""
+    with (
+        mock.patch(
+            "create_jira_pr_ticket.resolve_issue_components",
+            return_value=[SKILLS_COMPONENT],
+        ),
+        mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint"),
+        mock.patch("create_jira_pr_ticket.try_set_issue_components_if_empty"),
+    ):
+        yield
+
+
 def _main_env() -> mock._patch:
     return mock.patch.dict(
         os.environ,
@@ -360,7 +385,7 @@ class MainTransitionTests(unittest.TestCase):
             "user": {"login": "bradknox-wk"},
             "assignees": [],
         }
-        with _main_env():
+        with _main_env(), _board_patches():
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 return_value=pr,
@@ -403,7 +428,7 @@ class MainTransitionTests(unittest.TestCase):
             "user": {"login": "bradknox-wk"},
             "assignees": [],
         }
-        with _main_env():
+        with _main_env(), _board_patches():
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 return_value=pr,
@@ -444,7 +469,7 @@ class MainTransitionTests(unittest.TestCase):
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
-        with _main_env():
+        with _main_env(), _board_patches():
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 github,
@@ -494,7 +519,7 @@ class MainTransitionTests(unittest.TestCase):
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
-        with _main_env():
+        with _main_env(), _board_patches():
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 github,
@@ -534,6 +559,149 @@ class MainTransitionTests(unittest.TestCase):
         self.assertEqual(
             patch_calls[0].args[3],
             {"title": "TPMO-947 chore: foo"},
+        )
+
+
+def _http_error(status: int, text: str) -> requests.HTTPError:
+    response = mock.Mock()
+    response.status_code = status
+    response.text = text
+    error = requests.HTTPError(text)
+    error.response = response
+    return error
+
+
+class ActiveSprintTests(unittest.TestCase):
+    def test_board_id_defaults_and_honors_override(self) -> None:
+        self.assertEqual(resolve_board_id(""), TPMO_BOARD_ID)
+        self.assertEqual(resolve_board_id("99"), 99)
+        with self.assertRaises(ValueError):
+            resolve_board_id("nope")
+
+    def test_pick_active_sprint_uses_latest_start(self) -> None:
+        self.assertIsNone(pick_active_sprint([]))
+        only = {"id": 1, "name": "only", "startDate": "2026-09-01T00:00:00.000Z"}
+        self.assertEqual(pick_active_sprint([only]), only)
+        older = {"id": 2, "name": "older", "startDate": "2026-09-01T00:00:00.000Z"}
+        newer = {"id": 3, "name": "newer", "startDate": "2026-10-01T00:00:00.000Z"}
+        self.assertEqual(pick_active_sprint([older, newer]), newer)
+
+    def test_already_in_sprint_is_a_400_that_says_already(self) -> None:
+        self.assertTrue(issue_already_in_sprint(_http_error(400, "Issue is already in sprint")))
+        self.assertFalse(issue_already_in_sprint(_http_error(400, "sprint closed")))
+        self.assertFalse(issue_already_in_sprint(_http_error(500, "already")))
+
+    def test_add_posts_the_issue_to_the_chosen_sprint(self) -> None:
+        pages = [
+            {
+                "isLast": False,
+                "values": [{"id": 1, "name": "old", "startDate": "2026-09-01"}],
+            },
+            {
+                "isLast": True,
+                "values": [{"id": 2, "name": "current", "startDate": "2026-10-01"}],
+            },
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            if pages:
+                return pages.pop(0)
+            return None
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira) as request:
+            add_issue_to_active_sprint("https://jira.atl.workiva.net", "token", "TPMO-1")
+        post = request.call_args
+        self.assertEqual(post.args[0], "POST")
+        self.assertIn("/sprint/2/issue", post.args[1])
+        self.assertEqual(post.kwargs["payload"], {"issues": ["TPMO-1"]})
+
+    def test_add_treats_already_in_sprint_as_success(self) -> None:
+        def fake_jira(method: str, *_args: object, **_kwargs: object) -> object:
+            if method == "POST":
+                raise _http_error(400, "TPMO-1 is already in the sprint")
+            return {"isLast": True, "values": [{"id": 2, "startDate": "2026-10-01"}]}
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
+            add_issue_to_active_sprint("https://jira.atl.workiva.net", "token", "TPMO-1")
+
+    def test_try_add_warns_when_no_sprint_is_active(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"isLast": True, "values": []},
+        ):
+            stderr = io.StringIO()
+            with mock.patch("sys.stderr", stderr):
+                try_add_issue_to_active_sprint(
+                    "https://jira.atl.workiva.net", "token", "TPMO-1"
+                )
+        self.assertIn("::warning::", stderr.getvalue())
+        self.assertIn("no active sprint", stderr.getvalue())
+
+
+class ComponentSelectionTests(unittest.TestCase):
+    def test_always_uses_tpm_skills(self) -> None:
+        self.assertEqual(component_names_for_repository(), [SKILLS_COMPONENT])
+        self.assertEqual(
+            component_names_for_repository({SKILLS_COMPONENT, "tpm-utility-apps"}),
+            [SKILLS_COMPONENT],
+        )
+
+    def test_missing_component_leaves_components_unset(self) -> None:
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            names = component_names_for_repository({"tpm-utility-apps"})
+        self.assertEqual(names, [])
+        self.assertIn(SKILLS_COMPONENT, stderr.getvalue())
+
+    def test_create_sends_the_skills_component(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"key": "TPMO-1"},
+        ) as request:
+            create_tpmo_task(
+                "https://jira.atl.workiva.net",
+                "token",
+                summary="summary",
+                description="description",
+                label="gh-pr-Workiva-tpm-skills-1",
+                repository="Workiva/tpm-skills",
+                component_names=[SKILLS_COMPONENT],
+            )
+        fields = request.call_args.kwargs["payload"]["fields"]
+        self.assertEqual(fields["components"], [{"name": SKILLS_COMPONENT}])
+
+    def test_reuse_sets_components_only_when_empty(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"fields": {"components": [{"name": SKILLS_COMPONENT}]}},
+        ) as request:
+            set_issue_components_if_empty(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-1",
+                [SKILLS_COMPONENT],
+            )
+        self.assertEqual(request.call_count, 1)
+
+        responses = [
+            {"fields": {"components": []}},
+            None,
+        ]
+
+        def fake_jira(*_args: object, **_kwargs: object) -> object:
+            return responses.pop(0)
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira) as request:
+            set_issue_components_if_empty(
+                "https://jira.atl.workiva.net",
+                "token",
+                "TPMO-1",
+                [SKILLS_COMPONENT],
+            )
+        self.assertEqual(request.call_args.args[0], "PUT")
+        self.assertEqual(
+            request.call_args.kwargs["payload"],
+            {"fields": {"components": [{"name": SKILLS_COMPONENT}]}},
         )
 
 
