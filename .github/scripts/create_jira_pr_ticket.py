@@ -605,15 +605,10 @@ def component_names_for_repository(known_names: set[str] | None = None) -> list[
 
 def resolve_issue_components(
     *,
-    github_token: str,
-    owner: str,
-    repo: str,
-    pr_number: str,
     jira_base_url: str,
     jira_token: str,
 ) -> list[str]:
     """Components to set on the TPMO task for this pull request."""
-    del github_token, owner, repo, pr_number
     known_names: set[str] | None = None
     try:
         known_names = list_project_component_names(jira_base_url, jira_token)
@@ -889,10 +884,6 @@ def main() -> int:
         )
 
     component_names = resolve_issue_components(
-        github_token=github_token,
-        owner=owner,
-        repo=repo,
-        pr_number=pr_number,
         jira_base_url=jira_base_url,
         jira_token=jira_token,
     )
