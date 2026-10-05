@@ -20,6 +20,7 @@ from create_jira_pr_ticket import (
     changelog_mentions_sprint,
     component_names_for_repository,
     create_tpmo_task,
+    describe_request_error,
     env_flag,
     issue_already_in_sprint,
     issue_changelog_mentions_sprint,
@@ -32,6 +33,7 @@ from create_jira_pr_ticket import (
     place_issue_on_active_sprint,
     pr_tracking_label,
     repo_slug,
+    report_sprint_warning,
     report_transition_failure,
     report_unresolved_assignee,
     resolve_board_id,
@@ -371,14 +373,67 @@ class ReportTransitionFailureTests(unittest.TestCase):
 
 
 class ReportUnresolvedAssigneeTests(unittest.TestCase):
-    def test_emits_github_actions_warning_with_queries(self) -> None:
+    def test_emits_github_actions_warning_with_search_count(self) -> None:
         stdout = io.StringIO()
         with mock.patch("sys.stdout", stdout):
             report_unresolved_assignee("jacobmoss-wf", ["jacobmoss-wf"])
         text = stdout.getvalue()
         self.assertIn("::warning title=Jira assignee::", text)
         self.assertIn("'jacobmoss-wf'", text)
+        self.assertIn("tried 1 Jira user search)", text)
         self.assertIn("unassigned", text)
+
+    def test_never_puts_commit_emails_in_the_public_annotation(self) -> None:
+        stdout = io.StringIO()
+        queries = [
+            "jacob.moss@workiva.com",
+            "jacob.moss",
+            "Jacob Moss",
+            "jacobmoss-wf",
+        ]
+        with mock.patch("sys.stdout", stdout):
+            report_unresolved_assignee("jacobmoss-wf", queries)
+        text = stdout.getvalue()
+        self.assertNotIn("jacob.moss@workiva.com", text)
+        self.assertNotIn("jacob.moss", text)
+        self.assertNotIn("Jacob Moss", text)
+        self.assertIn("tried 4 Jira user searches, 1 from commit email", text)
+
+
+class DescribeRequestErrorTests(unittest.TestCase):
+    URL = "https://jira.example.net/rest/api/2/user/search?username=jacob.moss%40workiva.com"
+
+    def test_http_error_keeps_status_and_reason_and_drops_the_url(self) -> None:
+        response = mock.Mock(status_code=404, reason="Not Found")
+        error = requests.HTTPError(
+            f"404 Client Error: Not Found for url: {self.URL}", response=response
+        )
+        self.assertEqual(describe_request_error(error), "HTTP 404 Not Found")
+
+    def test_http_error_without_a_reason(self) -> None:
+        response = mock.Mock(status_code=502, reason="")
+        error = requests.HTTPError(self.URL, response=response)
+        self.assertEqual(describe_request_error(error), "HTTP 502")
+
+    def test_other_request_errors_report_only_their_type(self) -> None:
+        error = requests.ConnectionError(f"Max retries exceeded with url: {self.URL}")
+        self.assertEqual(describe_request_error(error), "ConnectionError")
+        self.assertEqual(describe_request_error(requests.HTTPError(self.URL)), "HTTPError")
+
+    def test_non_request_errors_keep_their_message(self) -> None:
+        self.assertEqual(describe_request_error(ValueError("no active sprint")), "no active sprint")
+
+    def test_sprint_and_transition_warnings_drop_the_url(self) -> None:
+        response = mock.Mock(status_code=403, reason="Forbidden")
+        error = requests.HTTPError(f"403 for url: {self.URL}", response=response)
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            report_transition_failure("TPMO-947", error)
+            report_sprint_warning("TPMO-947", error)
+        text = stderr.getvalue()
+        self.assertNotIn("jira.example.net", text)
+        self.assertNotIn("workiva.com", text)
+        self.assertIn("HTTP 403 Forbidden", text)
 
 
 class MainTransitionTests(unittest.TestCase):

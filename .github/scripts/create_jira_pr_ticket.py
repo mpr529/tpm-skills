@@ -151,13 +151,28 @@ def fetch_github_user_profile(token: str, login: str) -> dict[str, Any]:
     return _github_request("GET", f"/users/{login}", token)
 
 
+def describe_request_error(exc: BaseException) -> str:
+    """A loggable summary of a failed request, without its URL.
+
+    ``str()`` of a ``requests`` exception quotes the request URL, which can carry
+    Jira user-search queries (usernames and work emails) and the Jira host. The
+    status line is enough to debug from the Actions log.
+    """
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        reason = str(getattr(exc.response, "reason", "") or "").strip()
+        return f"HTTP {exc.response.status_code}{f' {reason}' if reason else ''}"
+    if isinstance(exc, requests.RequestException):
+        return type(exc).__name__
+    return str(exc)
+
+
 def resolve_github_display_name(token: str, login: str) -> str | None:
     """Best-effort GitHub display name for Jira assignee lookup."""
     try:
         profile = fetch_github_user_profile(token, login)
     except requests.HTTPError as exc:
         print(
-            f"Could not load GitHub profile for {login} ({exc}); "
+            f"Could not load GitHub profile for {login} ({describe_request_error(exc)}); "
             "continuing without display name.",
             file=sys.stderr,
         )
@@ -206,7 +221,7 @@ def fetch_author_work_emails(
         )
     except requests.HTTPError as exc:
         print(
-            f"Could not load commits for PR #{pr_number} ({exc}); "
+            f"Could not load commits for PR #{pr_number} ({describe_request_error(exc)}); "
             "continuing without commit emails.",
             file=sys.stderr,
         )
@@ -215,8 +230,15 @@ def fetch_author_work_emails(
 
 
 def report_unresolved_assignee(author_login: str, queries: list[str]) -> None:
-    """Warn on the PR checks page that the Jira task will be unassigned."""
-    tried = ", ".join(repr(query) for query in queries) or "nothing"
+    """Warn on the PR checks page that the Jira task will be unassigned.
+
+    The annotation is public to everyone with repo access, so it says how many
+    searches ran, not what they were: the queries include commit work emails.
+    """
+    emails = sum(1 for query in queries if "@" in query)
+    tried = f"{len(queries)} Jira user search{'' if len(queries) == 1 else 'es'}"
+    if emails:
+        tried += f", {emails} from commit email{'' if emails == 1 else 's'}"
     message = (
         f"Could not resolve a unique Jira assignee for GitHub user {author_login!r} "
         f"(tried {tried}); creating the TPMO ticket unassigned. Commit with your "
@@ -409,7 +431,8 @@ def transition_jira_issue_to_in_progress(
 def report_transition_failure(issue_key: str, exc: BaseException) -> None:
     """Log a transition failure and emit a GitHub Actions warning annotation."""
     message = (
-        f"Failed to transition Jira issue {issue_key} to {IN_PROGRESS_STATUS}: {exc}"
+        f"Failed to transition Jira issue {issue_key} to {IN_PROGRESS_STATUS}: "
+        f"{describe_request_error(exc)}"
     )
     print(f"::warning::{message}", file=sys.stderr)
     print(message, file=sys.stderr)
@@ -526,6 +549,8 @@ def issue_already_in_sprint(exc: requests.HTTPError) -> bool:
 
 def report_sprint_warning(issue_key: str, detail: object) -> None:
     """Log a sprint-placement failure without failing the ticket job."""
+    if isinstance(detail, BaseException):
+        detail = describe_request_error(detail)
     message = (
         f"Failed to add Jira issue {issue_key} to the active TPMO sprint: {detail}"
     )
@@ -742,7 +767,8 @@ def resolve_issue_components(
         known_names = list_project_component_names(jira_base_url, jira_token)
     except requests.RequestException as exc:
         report_component_warning(
-            f"could not list TPMO components ({exc}); using {SKILLS_COMPONENT}."
+            f"could not list TPMO components ({describe_request_error(exc)}); "
+            f"using {SKILLS_COMPONENT}."
         )
     return component_names_for_repository(known_names)
 
@@ -795,7 +821,9 @@ def try_set_issue_components_if_empty(
             jira_base_url, jira_token, issue_key, component_names
         )
     except requests.RequestException as exc:
-        report_component_warning(f"failed to set components on {issue_key}: {exc}")
+        report_component_warning(
+            f"failed to set components on {issue_key}: {describe_request_error(exc)}"
+        )
 
 
 def retry_ticket_setup(jira_base_url: str, jira_token: str, label: str) -> None:
@@ -984,7 +1012,10 @@ def main() -> int:
     try:
         pr = _github_request("GET", pr_path, github_token)
     except requests.HTTPError as exc:
-        print(f"Failed to load pull request #{pr_number}: {exc}", file=sys.stderr)
+        print(
+            f"Failed to load pull request #{pr_number}: {describe_request_error(exc)}",
+            file=sys.stderr,
+        )
         return 1
 
     title = str(pr.get("title", ""))
@@ -1008,7 +1039,7 @@ def main() -> int:
         )
     except requests.HTTPError as exc:
         print(
-            f"Failed to assign PR #{pr_number} to {author}: {exc}",
+            f"Failed to assign PR #{pr_number} to {author}: {describe_request_error(exc)}",
             file=sys.stderr,
         )
 
@@ -1057,7 +1088,7 @@ def main() -> int:
                 )
             except requests.HTTPError as exc:
                 print(
-                    f"Failed to assign Jira issue {ticket}: {exc}",
+                    f"Failed to assign Jira issue {ticket}: {describe_request_error(exc)}",
                     file=sys.stderr,
                 )
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
@@ -1069,7 +1100,8 @@ def main() -> int:
             title = fetch_pull_request_title(github_token, owner, repo, pr_number)
         except requests.HTTPError as exc:
             print(
-                f"Failed to reload PR #{pr_number} title before Jira create: {exc}",
+                f"Failed to reload PR #{pr_number} title before Jira create: "
+                f"{describe_request_error(exc)}",
                 file=sys.stderr,
             )
             return 1
@@ -1095,7 +1127,7 @@ def main() -> int:
                 assignee_name=jira_assignee,
             )
         except requests.HTTPError as exc:
-            print(f"Failed to create Jira issue: {exc}", file=sys.stderr)
+            print(f"Failed to create Jira issue: {describe_request_error(exc)}", file=sys.stderr)
             return 1
         except RuntimeError as exc:
             print(str(exc), file=sys.stderr)
@@ -1117,7 +1149,8 @@ def main() -> int:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)
     except requests.HTTPError as exc:
         print(
-            f"Created {ticket} but failed to reload PR #{pr_number} title: {exc}",
+            f"Created {ticket} but failed to reload PR #{pr_number} title: "
+            f"{describe_request_error(exc)}",
             file=sys.stderr,
         )
         return 1
@@ -1131,7 +1164,7 @@ def main() -> int:
         _github_request("PATCH", pr_path, github_token, {"title": new_title})
     except requests.HTTPError as exc:
         print(
-            f"Created {ticket} but failed to update PR title: {exc}",
+            f"Created {ticket} but failed to update PR title: {describe_request_error(exc)}",
             file=sys.stderr,
         )
         return 1

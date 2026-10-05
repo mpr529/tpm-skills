@@ -184,6 +184,14 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
+**Cursor Bugbot** also reviews every PR diff and leaves inline comments with suggested fixes. Its main job here is catching sensitive data (tokens, request bodies, emails) on its way into a log, an Actions annotation, or a skill's chat and Slack output. Its rules live in [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md); `.cursor/rules/*.mdc` files do not apply to it. Keep that file and `skills/ci-review/SKILL.md` in step: `BugbotRulesTests` in [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails when a workflow uses a GitHub secret BUGBOT.md does not list, when a ci-review "Do not flag" pattern is missing from it, or when it passes Bugbot's 30,000-character limit.
+
+| To                     | Do                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| Re-run a review        | Comment `cursor review` or `bugbot run`; add `verbose=true` for the rules table and a request id |
+| Teach it a rule        | Comment `@cursor remember <fact>`, and add lasting repo facts to `.cursor/BUGBOT.md` too         |
+| Review before you push | `/review-bugbot` or `/review` in Cursor 3.7+, Agents, or the CLI                                 |
+
 Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 
 ## GitHub Python helpers (uv)
