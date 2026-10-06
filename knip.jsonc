@@ -7,7 +7,7 @@
   "entry": [
     "skills/*/scripts/*.js",
     "scripts/check-vendor-manifest.mjs",
-    "scripts/yaml-to-json.mjs"
+    "scripts/yaml-to-json.mjs",
   ],
   "project": ["skills/*/scripts/*.js", "scripts/*.mjs"],
 
@@ -16,8 +16,9 @@
     "scripts/renovate-config.test.mjs",
     "scripts/vendor-manifest-lib.test.mjs",
     "scripts/skill-release-notes.test.mjs",
-    "skills/tpm-initiative-report/test/generate-lib.test.js"
-  ]
+    "scripts/bump-skill-release.test.mjs",
+    "skills/tpm-initiative-report/test/generate-lib.test.js",
+  ],
 
   // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
   // lint-staged config. `pptxgenjs` is required from

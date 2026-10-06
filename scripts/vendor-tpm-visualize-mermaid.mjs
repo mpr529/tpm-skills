@@ -7,11 +7,11 @@
  * diagram types tpm-visualize generates (flowchart, sequence, mindmap, etc.).
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.mjs';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
 
 const require = createRequire(import.meta.url);
@@ -31,12 +31,15 @@ const { replaceVendorManifest } = createVendorManifestApi({
 
 const version = mermaidPkg.version;
 const source = join(dirname(mermaidPkgPath), 'dist', 'mermaid.min.js');
+const vendorBundle = join(vendorDir, 'mermaid.min.js');
+const watch = [vendorBundle, join(skillRoot, 'vendor-manifest.json'), noticesPath];
+const before = fingerprintFiles(watch);
 
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
-cpSync(source, join(vendorDir, 'mermaid.min.js'));
+cpSync(source, vendorBundle);
 
-const content = readFileSync(join(vendorDir, 'mermaid.min.js'), 'utf8');
+const content = readFileSync(vendorBundle, 'utf8');
 replaceVendorManifest(skillRoot, [
   {
     file: vendorFile,
@@ -59,13 +62,14 @@ Regenerate this bundle after \`mermaid\` bumps: \`pnpm run vendor:tpm-visualize-
 `;
 
 writeFileSync(noticesPath, notice, 'utf8');
+formatRepoFiles(repoRoot, [noticesPath]);
 
-const format = spawnSync('pnpm', ['exec', 'oxfmt', noticesPath], {
-  cwd: repoRoot,
-  stdio: 'inherit',
+const release = maybeBumpSkillRelease({
+  skillRoot,
+  watchPaths: watch,
+  before,
+  summary: `Vendor mermaid ${version}.`,
 });
-if (format.status !== 0) {
-  process.exit(format.status ?? 1);
-}
+if (release) formatRepoFiles(repoRoot, release.files);
 
 console.log(`Vendored mermaid@${version} to ${vendorFile}`);

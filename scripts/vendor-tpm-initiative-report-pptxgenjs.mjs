@@ -6,11 +6,11 @@
  * Rewrite that require to a sibling jszip.min.js so the installed skill runs without NODE_PATH.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.mjs';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
 
 const require = createRequire(import.meta.url);
@@ -51,6 +51,14 @@ if (!pptxContent.includes(JSZIP_REQUIRE)) {
 pptxContent = pptxContent.replace(JSZIP_REQUIRE, JSZIP_LOCAL);
 const jszipContent = readFileSync(jszipMin, 'utf8');
 
+const watch = [
+  join(skillRoot, pptxVendorFile),
+  join(skillRoot, jszipVendorFile),
+  join(skillRoot, 'vendor-manifest.json'),
+  noticesPath,
+];
+const before = fingerprintFiles(watch);
+
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
 writeFileSync(join(skillRoot, pptxVendorFile), pptxContent, 'utf8');
@@ -86,13 +94,14 @@ Regenerate these bundles after \`pptxgenjs\` bumps: \`pnpm run vendor:tpm-initia
 `;
 
 writeFileSync(noticesPath, notice, 'utf8');
+formatRepoFiles(repoRoot, [noticesPath]);
 
-const format = spawnSync('pnpm', ['exec', 'oxfmt', noticesPath], {
-  cwd: repoRoot,
-  stdio: 'inherit',
+const release = maybeBumpSkillRelease({
+  skillRoot,
+  watchPaths: watch,
+  before,
+  summary: `Vendor pptxgenjs ${pptxPkg.version} and jszip ${jszipPkg.version}.`,
 });
-if (format.status !== 0) {
-  process.exit(format.status ?? 1);
-}
+if (release) formatRepoFiles(repoRoot, release.files);
 
 console.log(`Vendored pptxgenjs@${pptxPkg.version} and jszip@${jszipPkg.version} to ${vendorDir}`);

@@ -28,6 +28,8 @@ export const VENDOR_MANIFEST_SKILLS = [
       'skills/tpm-visualize/vendor-manifest.json',
       'skills/tpm-visualize/references/vendor',
       'skills/tpm-visualize/references/third_party_notices.md',
+      'skills/tpm-visualize/SKILL.md',
+      'skills/tpm-visualize/process-reference.md',
     ],
   },
   {
@@ -40,6 +42,8 @@ export const VENDOR_MANIFEST_SKILLS = [
       'skills/tpm-initiative-report/vendor-manifest.json',
       'skills/tpm-initiative-report/references/vendor',
       'skills/tpm-initiative-report/references/third_party_notices.md',
+      'skills/tpm-initiative-report/SKILL.md',
+      'skills/tpm-initiative-report/process-reference.md',
     ],
   },
   {
@@ -56,6 +60,8 @@ export const VENDOR_MANIFEST_SKILLS = [
       'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2',
       'skills/tpm-highlights-video/references/brand/fonts/OFL.txt',
       'skills/tpm-highlights-video/references/third_party_notices.md',
+      'skills/tpm-highlights-video/SKILL.md',
+      'skills/tpm-highlights-video/process-reference.md',
     ],
   },
 ];

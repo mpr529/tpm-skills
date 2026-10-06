@@ -49,6 +49,7 @@ function expectedAllowedCommands() {
   return [
     ...STATIC_ALLOWED_COMMANDS,
     ...VENDOR_MANIFEST_SKILLS.map((entry) => `^${entry.rebuildCommand}$`),
+    '^pnpm run bump:hyperframes-skill$',
   ];
 }
 
@@ -274,6 +275,24 @@ test('renovate refreshes pnpm-lock.yaml after @workiva/pnpm-plugin-config bumps'
     fileFilters: ['pnpm-lock.yaml'],
     executionMode: 'update',
   });
+});
+
+test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes', () => {
+  const renovate = readRenovateConfig();
+  const rule = renovate.packageRules.find((candidate) =>
+    candidate.matchPackageNames?.includes('hyperframes')
+  );
+  assert.ok(rule, 'expected a hyperframes packageRule in renovate.json');
+  assert.deepEqual(rule.postUpgradeTasks, {
+    commands: ['pnpm run bump:hyperframes-skill'],
+    fileFilters: [
+      'skills/tpm-highlights-video/SKILL.md',
+      'skills/tpm-highlights-video/process-reference.md',
+    ],
+    executionMode: 'update',
+  });
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.mjs');
 });
 
 test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {

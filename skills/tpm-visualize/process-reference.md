@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.1.2
+**Version:** 1.1.3
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -227,6 +227,7 @@ For the full list of related skills and integration descriptions, see `SKILL.md`
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                    |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.3   | 2026-10-07 | TPM Skills Repository | Vendor mermaid 12.1.0.                                                                                                                                                                                     |
 | 1.1.2   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                           |
 | 1.1.1   | 2026-09-29 | TPM Skills Repository | Triggers are quoted phrases and include `/tpm-visualize`; a Not for: line sends video reels to tpm-highlights-video. Changelog history recovered from git                                                  |
 | 1.1.0   | 2026-09-20 | TPM Skills Repository | Mermaid is vendored under `references/vendor/mermaid/` and copied beside the HTML file instead of loading from a CDN; third-party notices added; the browser opens on macOS, Linux, or Windows when it can |
