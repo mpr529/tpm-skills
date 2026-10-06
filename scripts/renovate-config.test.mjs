@@ -40,6 +40,7 @@ function readRenovateConfig() {
 /** Static commands plus one rebuild per vendored skill — must match renovate.yaml allowed-commands. */
 const STATIC_ALLOWED_COMMANDS = [
   '^pnpm install --frozen-lockfile$',
+  '^pnpm run renovate:lockfile$',
   '^pnpm run format$',
   '^pnpm run sync:nvmrc$',
 ];
@@ -251,9 +252,38 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   assert.match(ci, /run-github-python-tests\.sh/);
 });
 
+test('pnpm-workspace.yaml pins configDependencies as a plain semver (ADR 18)', () => {
+  const yaml = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
+  assert.match(
+    yaml,
+    /^ {2}'@workiva\/pnpm-plugin-config': \d+\.\d+\.\d+$/m,
+    'gha-renovate jsonata manager expects an inline version, not a +sha512 suffix'
+  );
+  assert.doesNotMatch(yaml, /\+sha512-/);
+});
+
+test('renovate refreshes pnpm-lock.yaml after @workiva/pnpm-plugin-config bumps', () => {
+  const renovate = readRenovateConfig();
+  const rule = renovate.packageRules.find((candidate) =>
+    candidate.matchPackageNames?.includes('@workiva/pnpm-plugin-config')
+  );
+  assert.ok(rule, 'expected a @workiva/pnpm-plugin-config packageRule in renovate.json');
+  assert.deepEqual(rule.matchFileNames, ['pnpm-workspace.yaml']);
+  assert.deepEqual(rule.postUpgradeTasks, {
+    commands: ['pnpm run renovate:lockfile'],
+    fileFilters: ['pnpm-lock.yaml'],
+    executionMode: 'update',
+  });
+});
+
 test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.mjs');
+});
+
+test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () => {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
 test('package.json exposes a rebuild script for every VENDOR_MANIFEST_SKILLS entry', () => {

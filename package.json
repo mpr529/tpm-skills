@@ -31,6 +31,7 @@
     "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",
     "sync:nvmrc": "node scripts/sync-nvmrc.mjs",
+    "renovate:lockfile": "pnpm install --no-frozen-lockfile",
     "vendor:tpm-visualize-mermaid": "node scripts/vendor-tpm-visualize-mermaid.mjs",
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "vendor:tpm-highlights-video-gsap": "node scripts/vendor-tpm-highlights-video-gsap.mjs",

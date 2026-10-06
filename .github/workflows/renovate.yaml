@@ -17,6 +17,7 @@ jobs:
     with:
       allowed-commands: |
         ^pnpm install --frozen-lockfile$
+        ^pnpm run renovate:lockfile$
         ^pnpm run format$
         ^pnpm run sync:nvmrc$
         ^pnpm run vendor:tpm-visualize-mermaid$
