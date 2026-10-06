@@ -119,6 +119,7 @@ def _format_pr_title(title: str) -> str:
 GQL = """
 query ($owner: String!, $name: String!, $cursor: String) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequests(first: 50, states: OPEN, after: $cursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
@@ -126,6 +127,7 @@ query ($owner: String!, $name: String!, $cursor: String) {
         title
         url
         isDraft
+        isCrossRepository
         baseRefName
         headRefName
         createdAt
@@ -234,9 +236,23 @@ def _is_actionable(pr: dict[str, Any]) -> bool:
     return not pr.get("isDraft")
 
 
-def _stack_parents(prs: Sequence[dict[str, Any]]) -> dict[int, dict[str, Any]]:
-    """Map each PR number to the open PR whose head branch it targets."""
-    by_head = {pr.get("headRefName"): pr for pr in prs if pr.get("headRefName")}
+def _stack_parents(
+    prs: Sequence[dict[str, Any]],
+    default_branch: str = "master",
+) -> dict[int, dict[str, Any]]:
+    """Map each PR number to the open PR whose head branch it targets.
+
+    A head that is the default branch, or that lives on a fork, is not a stack
+    parent. Those names collide with real stacks: a back-merge from the default
+    branch, or a fork PR that reuses a branch name.
+    """
+    by_head = {
+        pr.get("headRefName"): pr
+        for pr in prs
+        if pr.get("headRefName")
+        and pr.get("headRefName") != default_branch
+        and not pr.get("isCrossRepository")
+    }
     parents: dict[int, dict[str, Any]] = {}
     for pr in prs:
         parent = by_head.get(pr.get("baseRefName"))
@@ -306,8 +322,14 @@ def _partition_prs(
     return conflicts, needs_review, approved_not_mergeable
 
 
-def _graphql(token: str, owner: str, name: str) -> list[dict[str, Any]]:
-    nodes: list[dict[str, Any]] = []
+class _OpenPulls(list):
+    """Open PRs from one fetch, plus the repository default branch name."""
+
+    default_branch = "master"
+
+
+def _graphql(token: str, owner: str, name: str) -> _OpenPulls:
+    nodes = _OpenPulls()
     cursor = None
     while True:
         payload = json.dumps(
@@ -332,7 +354,11 @@ def _graphql(token: str, owner: str, name: str) -> list[dict[str, Any]]:
         body = response.json()
         if body.get("errors"):
             _die(f"GitHub GraphQL errors: {body['errors']}", 1)
-        page = body["data"]["repository"]["pullRequests"]
+        repo = body["data"]["repository"]
+        ref = repo.get("defaultBranchRef") or {}
+        if ref.get("name"):
+            nodes.default_branch = ref["name"]
+        page = repo["pullRequests"]
         nodes.extend(page["nodes"] or [])
         if not page["pageInfo"]["hasNextPage"]:
             break
@@ -578,7 +604,7 @@ def main() -> None:
         conflicts,
         needs_review,
         approved_not_mergeable,
-        parents=_stack_parents(prs),
+        parents=_stack_parents(prs, getattr(prs, "default_branch", "master")),
     )
     if os.environ.get("PR_DIGEST_DRY_RUN") == "1":
         print(text)

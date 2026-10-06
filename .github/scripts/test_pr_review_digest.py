@@ -472,6 +472,8 @@ class GraphqlQueryTests(unittest.TestCase):
     def test_requests_base_and_head_branches(self) -> None:
         self.assertIn("baseRefName", GQL)
         self.assertIn("headRefName", GQL)
+        self.assertIn("isCrossRepository", GQL)
+        self.assertIn("defaultBranchRef", GQL)
 
 
 class PartitionPrsTests(unittest.TestCase):
@@ -582,6 +584,24 @@ class StackParentsTests(unittest.TestCase):
 
     def test_ignores_missing_branch_names(self) -> None:
         self.assertEqual(_stack_parents([_pr(number=1), _pr(number=2)]), {})
+
+    def test_default_branch_head_is_not_a_stack_parent(self) -> None:
+        back_merge = _stacked(5, "feat/x", "master")
+        children = [_stacked(number, "master", f"b{number}") for number in (6, 7, 8)]
+        self.assertEqual(_stack_parents([back_merge, *children]), {})
+
+    def test_named_default_branch_is_not_a_stack_parent(self) -> None:
+        back_merge = _stacked(5, "feat/x", "main")
+        child = _stacked(6, "main", "b6")
+        self.assertEqual(_stack_parents([back_merge, child], default_branch="main"), {})
+        self.assertEqual(_stack_parents([back_merge, child])[6]["number"], 5)
+
+    def test_fork_head_is_not_a_stack_parent(self) -> None:
+        fork = _stacked(5, "master", "feat/shared", isCrossRepository=True)
+        real = _stacked(4, "master", "feat/shared")
+        child = _stacked(6, "feat/shared", "feat/child")
+        self.assertEqual(_stack_parents([fork, child]), {})
+        self.assertEqual(_stack_parents([fork, real, child])[6]["number"], 4)
 
     def test_draft_parent_still_counts(self) -> None:
         prs = [_stacked(10, "master", "b10", isDraft=True), _stacked(11, "b10", "b11")]
