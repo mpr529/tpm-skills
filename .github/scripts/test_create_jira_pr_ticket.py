@@ -17,15 +17,19 @@ from create_jira_pr_ticket import (
     add_issue_to_active_sprint,
     build_issue_summary,
     build_prepended_title,
+    changelog_mentions_sprint,
     component_names_for_repository,
     create_tpmo_task,
     env_flag,
     issue_already_in_sprint,
+    issue_changelog_mentions_sprint,
+    issue_has_been_in_a_sprint,
     jira_assignee_search_queries,
     main,
     pick_active_sprint,
     pick_in_progress_transition_id,
     pick_jira_username,
+    place_issue_on_active_sprint,
     pr_tracking_label,
     repo_slug,
     report_transition_failure,
@@ -335,10 +339,10 @@ def _board_patches():
             "create_jira_pr_ticket.resolve_issue_components",
             return_value=[SKILLS_COMPONENT],
         ),
-        mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint"),
+        mock.patch("create_jira_pr_ticket.place_issue_on_active_sprint") as place_sprint,
         mock.patch("create_jira_pr_ticket.try_set_issue_components_if_empty"),
     ):
-        yield
+        yield place_sprint
 
 
 def _main_env() -> mock._patch:
@@ -385,7 +389,7 @@ class MainTransitionTests(unittest.TestCase):
             "user": {"login": "bradknox-wk"},
             "assignees": [],
         }
-        with _main_env(), _board_patches():
+        with _main_env(), _board_patches() as place_sprint:
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 return_value=pr,
@@ -420,6 +424,12 @@ class MainTransitionTests(unittest.TestCase):
             "j",
             "TPMO-947",
         )
+        place_sprint.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+            created=True,
+        )
 
     def test_transitions_when_reusing_ticket(self) -> None:
         pr = {
@@ -428,7 +438,7 @@ class MainTransitionTests(unittest.TestCase):
             "user": {"login": "bradknox-wk"},
             "assignees": [],
         }
-        with _main_env(), _board_patches():
+        with _main_env(), _board_patches() as place_sprint:
             with mock.patch(
                 "create_jira_pr_ticket._github_request",
                 return_value=pr,
@@ -459,6 +469,12 @@ class MainTransitionTests(unittest.TestCase):
             "https://jira.atl.workiva.net",
             "j",
             "TPMO-947",
+        )
+        place_sprint.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+            created=False,
         )
 
     def test_title_still_updates_when_transition_fails(self) -> None:
@@ -636,6 +652,135 @@ class ActiveSprintTests(unittest.TestCase):
                 )
         self.assertIn("::warning::", stderr.getvalue())
         self.assertIn("no active sprint", stderr.getvalue())
+
+    def test_changelog_sprint_field_is_case_insensitive(self) -> None:
+        self.assertFalse(changelog_mentions_sprint([]))
+        self.assertFalse(changelog_mentions_sprint([{"items": [{"field": "status"}]}]))
+        self.assertTrue(
+            changelog_mentions_sprint([{"items": [{"field": "Sprint", "fromString": "S1"}]}])
+        )
+
+    def test_current_sprint_counts_without_reading_history(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"issues": [{"key": "TPMO-1"}]},
+        ) as request:
+            self.assertTrue(
+                issue_has_been_in_a_sprint("https://jira.atl.workiva.net", "token", "TPMO-1")
+            )
+        self.assertEqual(request.call_count, 1)
+        self.assertIn("sprint is not EMPTY", request.call_args.kwargs["params"]["jql"])
+
+    def test_backlog_move_still_counts_as_planned(self) -> None:
+        pages = {
+            "0": {
+                "total": 2,
+                "histories": [{"items": [{"field": "status"}]}],
+            },
+            "1": {
+                "total": 2,
+                "histories": [
+                    {"items": [{"field": "Sprint", "fromString": "Sprint 1", "toString": ""}]}
+                ],
+            },
+        }
+
+        def fake_jira(_method: str, path: str, *_args: object, **kwargs: object) -> object:
+            if path == "/rest/api/2/search":
+                return {"issues": []}
+            return pages[kwargs["params"]["startAt"]]
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
+            self.assertTrue(
+                issue_changelog_mentions_sprint(
+                    "https://jira.atl.workiva.net",
+                    "token",
+                    "tpmo-1",
+                    page_size=1,
+                    max_pages=5,
+                )
+            )
+
+    def test_never_sprinted_ticket_is_not_planned(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"issues": [], "histories": [], "total": 0},
+        ):
+            self.assertFalse(
+                issue_has_been_in_a_sprint("https://jira.atl.workiva.net", "token", "TPMO-1")
+            )
+
+    def test_unfinished_history_is_left_alone(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"total": 50, "histories": [{"items": [{"field": "status"}]}]},
+        ):
+            self.assertTrue(
+                issue_changelog_mentions_sprint(
+                    "https://jira.atl.workiva.net",
+                    "token",
+                    "TPMO-1",
+                    page_size=1,
+                    max_pages=1,
+                )
+            )
+
+    def test_new_ticket_is_placed_without_a_history_lookup(self) -> None:
+        with mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint") as add:
+            with mock.patch("create_jira_pr_ticket.issue_has_been_in_a_sprint") as planned:
+                place_issue_on_active_sprint(
+                    "https://jira.atl.workiva.net",
+                    "token",
+                    "TPMO-1",
+                    created=True,
+                )
+        planned.assert_not_called()
+        add.assert_called_once()
+
+    def test_reused_planned_ticket_is_not_moved(self) -> None:
+        with mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint") as add:
+            with mock.patch(
+                "create_jira_pr_ticket.issue_has_been_in_a_sprint",
+                return_value=True,
+            ):
+                place_issue_on_active_sprint(
+                    "https://jira.atl.workiva.net",
+                    "token",
+                    "TPMO-1",
+                    created=False,
+                )
+        add.assert_not_called()
+
+    def test_reused_unsprinted_ticket_is_placed(self) -> None:
+        with mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint") as add:
+            with mock.patch(
+                "create_jira_pr_ticket.issue_has_been_in_a_sprint",
+                return_value=False,
+            ):
+                place_issue_on_active_sprint(
+                    "https://jira.atl.workiva.net",
+                    "token",
+                    "TPMO-1",
+                    created=False,
+                )
+        add.assert_called_once()
+
+    def test_sprint_lookup_failure_does_not_move_a_reused_ticket(self) -> None:
+        with mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint") as add:
+            with mock.patch(
+                "create_jira_pr_ticket.issue_has_been_in_a_sprint",
+                side_effect=requests.HTTPError("403"),
+            ):
+                stderr = io.StringIO()
+                with mock.patch("sys.stderr", stderr):
+                    place_issue_on_active_sprint(
+                        "https://jira.atl.workiva.net",
+                        "token",
+                        "TPMO-1",
+                        created=False,
+                    )
+        add.assert_not_called()
+        self.assertIn("::warning::", stderr.getvalue())
 
 
 class ComponentSelectionTests(unittest.TestCase):

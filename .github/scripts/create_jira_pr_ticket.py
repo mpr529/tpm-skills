@@ -12,10 +12,12 @@ resolve, the job emits a warning annotation and creates the task unassigned.
 Exits 0 when no change is needed. Uses JIRA_API_TOKEN (Bearer) against
 Jira Data Center REST v2 and the Agile sprint API. Newly created and
 reused TPMO tickets are transitioned to In Progress when that workflow
-transition exists, added to the active sprint on TPMO board 25565, and
-tagged with the tpm-skills Jira component. Network or
-HTTP failures during transition, sprint placement, or component tagging
-are logged and do not block the PR title update.
+transition exists, and tagged with the tpm-skills Jira component. A
+ticket is added to the active sprint on TPMO board 25565 when this run
+creates it, or when a reused ticket has never been on a sprint. A later
+push leaves a ticket on another sprint, a newer sprint, or the backlog.
+Network or HTTP failures during transition, sprint placement, or
+component tagging are logged and do not block the PR title update.
 """
 
 from __future__ import annotations
@@ -569,6 +571,135 @@ def try_add_issue_to_active_sprint(
         report_sprint_warning(issue_key, exc)
 
 
+def _issue_key(issue_key: str) -> str:
+    """Return a Jira key safe to interpolate into JQL and REST paths."""
+    key = issue_key.strip().upper()
+    if not JIRA_TICKET_RE.fullmatch(key):
+        raise ValueError(f"invalid Jira issue key: {issue_key!r}")
+    return key
+
+
+def changelog_mentions_sprint(histories: Any) -> bool:
+    """True when a changelog page records a Sprint field change."""
+    if not isinstance(histories, list):
+        return False
+    for history in histories:
+        if not isinstance(history, dict):
+            continue
+        items = history.get("items") or []
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if isinstance(item, dict) and str(item.get("field") or "").casefold() == "sprint":
+                return True
+    return False
+
+
+def issue_is_in_a_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> bool:
+    """True when the issue's sprint field is set, including a closed sprint."""
+    key = _issue_key(issue_key)
+    result = _jira_request(
+        "GET",
+        "/rest/api/2/search",
+        jira_token,
+        jira_base_url,
+        params={
+            "jql": f"key = {key} AND sprint is not EMPTY",
+            "maxResults": "1",
+            "fields": "key",
+        },
+    )
+    return bool((result or {}).get("issues"))
+
+
+def issue_changelog_mentions_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    *,
+    page_size: int = 100,
+    max_pages: int = 20,
+) -> bool:
+    """True when Sprint appears in the issue history.
+
+    Moving a ticket to the backlog clears the open sprint, so an empty
+    sprint field does not mean the ticket was never planned. An unfinished
+    history counts as planned so a later push does not move a ticket whose
+    sprint change sits past the pages we read.
+    """
+    key = _issue_key(issue_key)
+    start_at = 0
+    for _ in range(max_pages):
+        payload = (
+            _jira_request(
+                "GET",
+                f"/rest/api/2/issue/{key}/changelog",
+                jira_token,
+                jira_base_url,
+                params={"startAt": str(start_at), "maxResults": str(page_size)},
+            )
+            or {}
+        )
+        histories = payload.get("histories")
+        if not isinstance(histories, list):
+            return True
+        if changelog_mentions_sprint(histories):
+            return True
+        try:
+            total = int(payload.get("total"))
+        except (TypeError, ValueError):
+            total = None
+        start_at += len(histories)
+        if not histories or (total is not None and start_at >= total):
+            return False
+        if total is None and len(histories) < page_size:
+            return False
+    return True
+
+
+def issue_has_been_in_a_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+) -> bool:
+    """True when the issue is on a sprint or was removed from one."""
+    if issue_is_in_a_sprint(jira_base_url, jira_token, issue_key):
+        return True
+    return issue_changelog_mentions_sprint(jira_base_url, jira_token, issue_key)
+
+
+def place_issue_on_active_sprint(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    *,
+    created: bool,
+) -> None:
+    """Add a new ticket to the active sprint.
+
+    The ticket job also runs on every push. A reused ticket is added only
+    when it has never been on a sprint, so a later push cannot put it back
+    on the latest active sprint after someone moved it.
+    """
+    if not created:
+        try:
+            planned = issue_has_been_in_a_sprint(jira_base_url, jira_token, issue_key)
+        except (requests.RequestException, ValueError) as exc:
+            report_sprint_warning(issue_key, exc)
+            return
+        if planned:
+            print(
+                f"Jira issue {issue_key} is already on a sprint or was moved off one; "
+                "leaving sprint unchanged."
+            )
+            return
+    try_add_issue_to_active_sprint(jira_base_url, jira_token, issue_key)
+
+
 def report_component_warning(detail: str) -> None:
     """Log a component-tagging problem without failing the ticket job."""
     message = f"Jira components: {detail}"
@@ -889,6 +1020,7 @@ def main() -> int:
     )
 
     ticket = find_existing_ticket(jira_base_url, jira_token, label)
+    created = ticket is None
     if ticket:
         print(f"Reusing existing Jira issue {ticket} for label {label!r}.")
         if jira_assignee:
@@ -948,7 +1080,9 @@ def main() -> int:
         print(f"Created Jira issue {ticket}{assignee_note}.")
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
 
-    try_add_issue_to_active_sprint(jira_base_url, jira_token, ticket)
+    place_issue_on_active_sprint(
+        jira_base_url, jira_token, ticket, created=created
+    )
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)
