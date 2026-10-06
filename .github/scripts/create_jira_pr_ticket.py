@@ -620,45 +620,40 @@ def issue_changelog_mentions_sprint(
     jira_base_url: str,
     jira_token: str,
     issue_key: str,
-    *,
-    page_size: int = 100,
-    max_pages: int = 20,
 ) -> bool:
     """True when Sprint appears in the issue history.
 
     Moving a ticket to the backlog clears the open sprint, so an empty
-    sprint field does not mean the ticket was never planned. An unfinished
-    history counts as planned so a later push does not move a ticket whose
-    sprint change sits past the pages we read.
+    sprint field does not mean the ticket was never planned. Jira Data
+    Center has no /issue/{key}/changelog route; the history comes from the
+    issue itself with expand=changelog. A history Jira did not return in
+    full counts as planned, so a later push does not move a ticket whose
+    sprint change sits past what we read.
     """
     key = _issue_key(issue_key)
-    start_at = 0
-    for _ in range(max_pages):
-        payload = (
-            _jira_request(
-                "GET",
-                f"/rest/api/2/issue/{key}/changelog",
-                jira_token,
-                jira_base_url,
-                params={"startAt": str(start_at), "maxResults": str(page_size)},
-            )
-            or {}
+    issue = (
+        _jira_request(
+            "GET",
+            f"/rest/api/2/issue/{key}",
+            jira_token,
+            jira_base_url,
+            params={"expand": "changelog", "fields": "summary"},
         )
-        histories = payload.get("histories")
-        if not isinstance(histories, list):
-            return True
-        if changelog_mentions_sprint(histories):
-            return True
-        try:
-            total = int(payload.get("total"))
-        except (TypeError, ValueError):
-            total = None
-        start_at += len(histories)
-        if not histories or (total is not None and start_at >= total):
-            return False
-        if total is None and len(histories) < page_size:
-            return False
-    return True
+        or {}
+    )
+    changelog = issue.get("changelog")
+    if not isinstance(changelog, dict):
+        return True
+    histories = changelog.get("histories")
+    if not isinstance(histories, list):
+        return True
+    if changelog_mentions_sprint(histories):
+        return True
+    try:
+        total = int(changelog.get("total"))
+    except (TypeError, ValueError):
+        return False
+    return total > len(histories)
 
 
 def issue_has_been_in_a_sprint(

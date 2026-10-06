@@ -672,15 +672,13 @@ class ActiveSprintTests(unittest.TestCase):
         self.assertIn("sprint is not EMPTY", request.call_args.kwargs["params"]["jql"])
 
     def test_backlog_move_still_counts_as_planned(self) -> None:
-        pages = {
-            "0": {
-                "total": 2,
-                "histories": [{"items": [{"field": "status"}]}],
-            },
-            "1": {
+        issue = {
+            "key": "TPMO-1",
+            "changelog": {
                 "total": 2,
                 "histories": [
-                    {"items": [{"field": "Sprint", "fromString": "Sprint 1", "toString": ""}]}
+                    {"items": [{"field": "status"}]},
+                    {"items": [{"field": "Sprint", "fromString": "Sprint 1", "toString": ""}]},
                 ],
             },
         }
@@ -688,42 +686,38 @@ class ActiveSprintTests(unittest.TestCase):
         def fake_jira(_method: str, path: str, *_args: object, **kwargs: object) -> object:
             if path == "/rest/api/2/search":
                 return {"issues": []}
-            return pages[kwargs["params"]["startAt"]]
+            self.assertEqual(path, "/rest/api/2/issue/TPMO-1")
+            self.assertEqual(kwargs["params"]["expand"], "changelog")
+            return issue
 
         with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
             self.assertTrue(
-                issue_changelog_mentions_sprint(
-                    "https://jira.atl.workiva.net",
-                    "token",
-                    "tpmo-1",
-                    page_size=1,
-                    max_pages=5,
-                )
+                issue_has_been_in_a_sprint("https://jira.atl.workiva.net", "token", "tpmo-1")
             )
 
     def test_never_sprinted_ticket_is_not_planned(self) -> None:
-        with mock.patch(
-            "create_jira_pr_ticket._jira_request",
-            return_value={"issues": [], "histories": [], "total": 0},
-        ):
+        def fake_jira(_method: str, path: str, *_args: object, **_kwargs: object) -> object:
+            if path == "/rest/api/2/search":
+                return {"issues": []}
+            return {"changelog": {"total": 1, "histories": [{"items": [{"field": "status"}]}]}}
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
             self.assertFalse(
                 issue_has_been_in_a_sprint("https://jira.atl.workiva.net", "token", "TPMO-1")
             )
 
-    def test_unfinished_history_is_left_alone(self) -> None:
-        with mock.patch(
-            "create_jira_pr_ticket._jira_request",
-            return_value={"total": 50, "histories": [{"items": [{"field": "status"}]}]},
+    def test_partial_or_missing_history_is_left_alone(self) -> None:
+        for issue in (
+            {"changelog": {"total": 50, "histories": [{"items": [{"field": "status"}]}]}},
+            {"key": "TPMO-1"},
         ):
-            self.assertTrue(
-                issue_changelog_mentions_sprint(
-                    "https://jira.atl.workiva.net",
-                    "token",
-                    "TPMO-1",
-                    page_size=1,
-                    max_pages=1,
+            with mock.patch("create_jira_pr_ticket._jira_request", return_value=issue):
+                self.assertTrue(
+                    issue_changelog_mentions_sprint(
+                        "https://jira.atl.workiva.net", "token", "TPMO-1"
+                    ),
+                    issue,
                 )
-            )
 
     def test_new_ticket_is_placed_without_a_history_lookup(self) -> None:
         with mock.patch("create_jira_pr_ticket.try_add_issue_to_active_sprint") as add:
