@@ -69,9 +69,33 @@ function bumpPatchVersion(version) {
   return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
 }
 
+// Literals only. Semgrep flags `new RegExp(key)` (javascript.lang.security.audit.detect-non-literal-regexp).
+const FRONTMATTER_READ = {
+  version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+};
+
+const FRONTMATTER_WRITE = {
+  version: /^(version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+};
+
+/**
+ * @param {'version' | 'updated'} key
+ * @returns {{ read: RegExp, write: RegExp }}
+ */
+function frontmatterPatterns(key) {
+  const read = FRONTMATTER_READ[key];
+  const write = FRONTMATTER_WRITE[key];
+  if (!read || !write) {
+    throw new Error(`unsupported SKILL.md frontmatter key: ${key}`);
+  }
+  return { read, write };
+}
+
 /**
  * @param {string} text
- * @param {string} key
+ * @param {'version' | 'updated'} key
  * @returns {string}
  */
 function frontmatterField(text, key) {
@@ -79,7 +103,7 @@ function frontmatterField(text, key) {
   if (!frontmatter) {
     throw new Error('SKILL.md is missing frontmatter');
   }
-  const field = frontmatter[1].match(new RegExp(`^${key}:\\s*['"]?([^\\n'"]+?)['"]?\\s*$`, 'm'));
+  const field = frontmatter[1].match(frontmatterPatterns(key).read);
   if (!field) {
     throw new Error(`SKILL.md frontmatter has no ${key}`);
   }
@@ -88,7 +112,7 @@ function frontmatterField(text, key) {
 
 /**
  * @param {string} text
- * @param {string} key
+ * @param {'version' | 'updated'} key
  * @param {string} value
  * @returns {string}
  */
@@ -97,11 +121,11 @@ function replaceFrontmatterField(text, key, value) {
   if (!frontmatter) {
     throw new Error('SKILL.md is missing frontmatter');
   }
-  const field = new RegExp(`^(${key}:\\s*)(['"]?)[^\\n'"]+\\2\\s*$`, 'm');
-  if (!field.test(frontmatter[1])) {
+  const { write } = frontmatterPatterns(key);
+  if (!write.test(frontmatter[1])) {
     throw new Error(`SKILL.md frontmatter has no ${key}`);
   }
-  const nextBlock = frontmatter[1].replace(field, `$1$2${value}$2`);
+  const nextBlock = frontmatter[1].replace(write, `$1$2${value}$2`);
   return text.replace(frontmatter[0], frontmatter[0].replace(frontmatter[1], nextBlock));
 }
 
