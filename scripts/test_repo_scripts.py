@@ -263,14 +263,38 @@ class BugbotRulesTests(unittest.TestCase):
         missing = sorted(name for name in used if f"`{name}`" not in inventory)
         self.assertEqual(missing, [], 'add these to "Secret inventory" in .cursor/BUGBOT.md')
 
-    def test_keeps_every_ci_review_do_not_flag_pattern(self) -> None:
-        skill = first_column_code_spans(
-            markdown_section(CI_REVIEW_SKILL.read_text(encoding="utf-8"), "Do not flag")
+    def test_keeps_do_not_flag_patterns_in_step(self) -> None:
+        skill_section = markdown_section(
+            CI_REVIEW_SKILL.read_text(encoding="utf-8"), "Do not flag"
         )
+        rules_section = markdown_section(self.rules, "Do not flag")
+        skill = first_column_code_spans(skill_section)
+        rules = first_column_code_spans(rules_section)
         self.assertTrue(skill, 'skills/ci-review/SKILL.md has a "Do not flag" table')
-        rules = markdown_section(self.rules, "Do not flag")
-        missing = sorted({span for span in skill if f"`{span}`" not in rules})
-        self.assertEqual(missing, [], 'copy these ci-review rows into "Do not flag" in BUGBOT.md')
+        self.assertTrue(rules, '.cursor/BUGBOT.md has a "Do not flag" table')
+        missing_from_bugbot = sorted({span for span in skill if f"`{span}`" not in rules_section})
+        missing_from_skill = sorted({span for span in rules if f"`{span}`" not in skill_section})
+        self.assertEqual(
+            missing_from_bugbot,
+            [],
+            'copy these ci-review rows into "Do not flag" in BUGBOT.md',
+        )
+        self.assertEqual(
+            missing_from_skill,
+            [],
+            'copy these Bugbot rows into "Do not flag" in skills/ci-review/SKILL.md',
+        )
+
+    def test_ci_review_repeats_log_and_workflow_secret_rules(self) -> None:
+        skill = CI_REVIEW_SKILL.read_text(encoding="utf-8")
+        for phrase in (
+            "sensitive data in logs",
+            "describe_request_error",
+            "toJSON(secrets)",
+            "Authorization",
+        ):
+            self.assertIn(phrase, self.rules, f".cursor/BUGBOT.md is missing {phrase}")
+            self.assertIn(phrase, skill, f"skills/ci-review/SKILL.md is missing {phrase}")
 
 
 class NewSkillScaffoldTests(unittest.TestCase):
