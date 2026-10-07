@@ -20,6 +20,7 @@ from pr_review_digest import (
     _escape_slack_mrkdwn,
     _escape_slack_plain_text,
     _fetch_prs,
+    _format_pr_line,
     _format_pr_title,
     _has_merge_conflicts,
     _human_approvers,
@@ -268,8 +269,8 @@ class NeedsReviewTests(unittest.TestCase):
             )
         )
 
-    def test_excludes_changes_requested(self) -> None:
-        self.assertFalse(
+    def test_includes_changes_requested(self) -> None:
+        self.assertTrue(
             _needs_review(
                 {
                     "isDraft": False,
@@ -278,6 +279,12 @@ class NeedsReviewTests(unittest.TestCase):
                 }
             )
         )
+
+    def test_includes_a_bot_only_approval_but_not_merge_ready(self) -> None:
+        self.assertTrue(
+            _needs_review({"isDraft": False, "author": {"login": "human"}, "reviewDecision": "APPROVED"})
+        )
+        self.assertFalse(_needs_review(_pr_352_merge_ready()))
 
     def test_includes_review_required_and_undecided(self) -> None:
         self.assertTrue(
@@ -489,7 +496,8 @@ class PartitionPrsTests(unittest.TestCase):
         ]
         conflicts, needs_review, approved_not_mergeable = _partition_prs(prs)
         self.assertEqual(conflicts, [])
-        self.assertEqual([pr["number"] for pr in needs_review], [350, 360])
+        # Drafts (342, 363) and the merge-ready PR (352) stay out; changes requested (365) is in.
+        self.assertEqual([pr["number"] for pr in needs_review], [350, 360, 365])
         self.assertEqual([pr["number"] for pr in approved_not_mergeable], [364])
 
     def test_overlapping_pr_lands_only_in_approved_bucket(self) -> None:
@@ -531,6 +539,15 @@ class PartitionPrsTests(unittest.TestCase):
 
     def test_empty_input(self) -> None:
         self.assertEqual(_partition_prs([]), ([], [], []))
+
+    def test_changes_requested_lands_in_needs_review(self) -> None:
+        pr = _pr_365_changes_requested()
+        conflicts, needs_review, approved_not_mergeable = _partition_prs([pr])
+        self.assertEqual(conflicts, [])
+        self.assertEqual([item["number"] for item in needs_review], [pr["number"]])
+        self.assertEqual(approved_not_mergeable, [])
+        self.assertIn(" — changes requested", _format_pr_line(pr))
+        self.assertNotIn("changes requested", _format_pr_line(_pr_360_commented()))
 
     def test_bot_authored_pr_lands_in_needs_review(self) -> None:
         pr = _pr(number=91, author={"login": "renovate[bot]", "__typename": "Bot"})

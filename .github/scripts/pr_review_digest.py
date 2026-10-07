@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Post a Slack digest of open PRs grouped by urgency.
 
-Three sections in priority order: merge conflicts, PRs needing first review,
-and approved PRs that are not yet merge-ready. Drafts are skipped; bot-authored
-PRs are included. A PR whose base branch is another open PR's head branch is
+Three sections in priority order: merge conflicts, approved PRs that are not
+yet merge-ready, and every other open PR (including changes requested), which
+lands in "Could Use a Review". Drafts are skipped, and so are approved PRs that
+are already merge-ready, since Rosie merges those. Bot-authored PRs are
+included. A PR whose base branch is another open PR's head branch is
 nested under that PR when both land in the same section. Exits 0 without
 posting when the bot token is unset or all queues are empty. Never prints the
 Slack bot token.
@@ -212,10 +214,16 @@ def _human_approvers(pr: dict[str, Any]) -> list[str]:
 
 
 def _needs_review(pr: dict[str, Any]) -> bool:
+    """Any open, non-draft PR that is not already merge-ready.
+
+    _partition_prs checks conflicts and approved-but-blocked first, so this is
+    the catch-all: changes requested, an approval from a bot only, or no
+    decision yet. A changes-requested PR still needs a re-review once the
+    author pushes, so it stays in the digest.
+    """
     if pr.get("isDraft"):
         return False
-    decision = pr.get("reviewDecision")
-    return decision in (None, "REVIEW_REQUIRED")
+    return not _is_merge_ready(pr)
 
 
 def _is_approved_not_mergeable(pr: dict[str, Any]) -> bool:
@@ -461,6 +469,8 @@ def _format_pr_line(
     if show_author:
         parts.append(f"`{_escape_slack_backtick_value(_author_login(pr))}`")
     parts.append(_age_label(pr["createdAt"]))
+    if pr.get("reviewDecision") == "CHANGES_REQUESTED":
+        parts.append("changes requested")
     if stacked_on is not None:
         parts.append(f"stacked on {_pr_link(stacked_on)}")
     line = " — ".join(parts)
