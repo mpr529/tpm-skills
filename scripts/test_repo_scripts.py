@@ -212,6 +212,91 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("install.sh", text)
 
 
+BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
+CI_REVIEW_SKILL = REPO_ROOT / "skills/ci-review/SKILL.md"
+# Bugbot truncates each rules file at 30,000 characters (cursor.com/docs/bugbot).
+BUGBOT_RULE_LIMIT = 30_000
+
+
+def markdown_section(markdown: str, heading: str) -> str:
+    """Body of the first `## heading` section, up to the next heading at that level or above."""
+    lines = markdown.split("\n")
+    for start, line in enumerate(lines):
+        match = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if match and match.group(2) == heading:
+            level = len(match.group(1))
+            body = []
+            for following in lines[start + 1 :]:
+                deeper = re.match(r"^(#{1,6})\s", following)
+                if deeper and len(deeper.group(1)) <= level:
+                    break
+                body.append(following)
+            return "\n".join(body)
+    return ""
+
+
+def first_column_code_spans(section: str) -> list[str]:
+    rows = [
+        line
+        for line in section.split("\n")
+        if line.startswith("|") and not re.match(r"^\|\s*-", line)
+    ][1:]
+    return [span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[1])]
+
+
+class BugbotRulesTests(unittest.TestCase):
+    """`.cursor/BUGBOT.md` must stay in step with the workflows and the ci-review skill."""
+
+    def setUp(self) -> None:
+        self.rules = BUGBOT_RULES.read_text(encoding="utf-8")
+
+    def test_fits_in_one_bugbot_rule(self) -> None:
+        self.assertLessEqual(len(self.rules), BUGBOT_RULE_LIMIT)
+
+    def test_lists_every_github_secret_a_workflow_uses(self) -> None:
+        used = {
+            match
+            for path in WORKFLOWS.glob("*.y*ml")
+            for match in re.findall(r"secrets\.([A-Z0-9_]+)", path.read_text(encoding="utf-8"))
+        }
+        inventory = markdown_section(self.rules, "Secret inventory")
+        missing = sorted(name for name in used if f"`{name}`" not in inventory)
+        self.assertEqual(missing, [], 'add these to "Secret inventory" in .cursor/BUGBOT.md')
+
+    def test_keeps_do_not_flag_patterns_in_step(self) -> None:
+        skill_section = markdown_section(
+            CI_REVIEW_SKILL.read_text(encoding="utf-8"), "Do not flag"
+        )
+        rules_section = markdown_section(self.rules, "Do not flag")
+        skill = first_column_code_spans(skill_section)
+        rules = first_column_code_spans(rules_section)
+        self.assertTrue(skill, 'skills/ci-review/SKILL.md has a "Do not flag" table')
+        self.assertTrue(rules, '.cursor/BUGBOT.md has a "Do not flag" table')
+        missing_from_bugbot = sorted({span for span in skill if f"`{span}`" not in rules_section})
+        missing_from_skill = sorted({span for span in rules if f"`{span}`" not in skill_section})
+        self.assertEqual(
+            missing_from_bugbot,
+            [],
+            'copy these ci-review rows into "Do not flag" in BUGBOT.md',
+        )
+        self.assertEqual(
+            missing_from_skill,
+            [],
+            'copy these Bugbot rows into "Do not flag" in skills/ci-review/SKILL.md',
+        )
+
+    def test_ci_review_repeats_log_and_workflow_secret_rules(self) -> None:
+        skill = CI_REVIEW_SKILL.read_text(encoding="utf-8")
+        for phrase in (
+            "sensitive data in logs",
+            "describe_request_error",
+            "toJSON(secrets)",
+            "Authorization",
+        ):
+            self.assertIn(phrase, self.rules, f".cursor/BUGBOT.md is missing {phrase}")
+            self.assertIn(phrase, skill, f"skills/ci-review/SKILL.md is missing {phrase}")
+
+
 class NewSkillScaffoldTests(unittest.TestCase):
     NAME = "tpm-sample-scaffold"
 

@@ -49,6 +49,8 @@ Authors are TPMs maintaining agent skills, not production-service engineers. Mat
 | Vendored Mermaid / `skills/**/references/vendor/**`                          | Required artifacts; oxlint already ignores them |
 | Byte-identical `tpm_html_theme.css` copies when both stay in lockstep        | `test_skill_packages.py` owns drift             |
 | Absence of `CLAUDE.md`                                                       | This repo’s only agent guide is `AGENTS.md`     |
+| `.github/scripts/.env.example`                                               | Documentation of env var names, not a leak      |
+| Executable code under `skills/tpm-highlights-video/references/`              | Known exception to the `scripts/` rule          |
 
 ## Always-on risk checks
 
@@ -69,6 +71,17 @@ Authors are TPMs maintaining agent skills, not production-service engineers. Mat
 **`package.json` `version` bump in a feature PR** is always a finding. Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` after every merge; a PR bump double-increments the release (see AGENTS.md — Releases).
 
 **New behavior** in `scripts/` or `skills/*/scripts/` needs a test in the matching suite (`scripts/test_*.py`, `skills/*/test/test_*.py`, or `skills/*/test/*.test.js`).
+
+## Sensitive data in logs
+
+GitHub Actions `run:` output, `::warning::` / `::error::` annotations, and `$GITHUB_STEP_SUMMARY` are visible to everyone with repo access. Skill files also tell an agent what to print, paste into chat, or post to Slack, Jira, or Confluence. Flag a blocking "sensitive data in logs" finding when a changed line sends any of these to one of those sinks:
+
+- A secret, an `Authorization` header, or a whole HTTP body (`response.text`, `response.json()`, a GraphQL payload that echoes query variables).
+- A raw `requests` exception. `str(exc)` quotes the request URL, and Jira user-search URLs carry usernames and emails. Use `describe_request_error` in `.github/scripts/create_jira_pr_ticket.py`, which keeps the status line and drops the URL.
+- An email or other personal data, including commit author emails and Jira or Slack profile fields. Report a count or the GitHub login.
+- A skill step that tells the agent to echo or print a token, put it in a shared command transcript or a URL, or paste it into a message. Naming the env var is an auth contract; showing the value is not.
+
+`PR_DIGEST_DRY_RUN=1` printing the digest (logins and PR titles) is intended for local runs. Do not flag it.
 
 ## Per-path triggers
 
@@ -92,7 +105,10 @@ The blocking gate (`checks`, `validate`, `package`, `github-python-tests`, `ci-e
 - Follow existing patterns: `permissions` blocks, `Workiva/gha-*` action pins, workflow-level concurrency.
 - `ticket` stays in `jira.yml`.
 - When touching workflows that call `Workiva/gha-ai-code-review`, pin to a **semver tag without a `v` prefix** (for example `@0.1.69`, not `@v0.1.69`). **This no-v-prefix rule applies only to `gha-ai-code-review`.** Other Workiva actions (e.g. `gha-renovate`, `gha-setup-credentials`) publish v-prefixed tags and must stay `@v…`.
-- Pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`); see `.github/workflows/ai-review.yml`.
+- Pass an explicit `secrets:` map for the keys declared in `gha-ai-code-review`'s `workflow_call.secrets` (not `secrets: inherit`); see `.github/workflows/ai-review.yml`. The same rule applies to every reusable-workflow call.
+- Do not use `toJSON(secrets)`, echo a secret (`echo`, `printf`, `cat`, `env`, `printenv`, `set -x`), or pass a secret as a command-line argument. Put it in `env:`.
+- Do not interpolate `${{ secrets.* }}` or untrusted `${{ github.event.* }}` text (PR titles, bodies, branch names) directly into `run:`.
+- Keep the top-level `permissions:` at `contents: read`. Every `actions/checkout` sets `persist-credentials: false`. Pin actions to version tags, never commit SHAs.
 - Use **recursive** `file-patterns` (for example `**/*.md`, `**/*.mjs`) — bare `*.md` only matches the repository root.
 - Keep `skill-path` aligned with this file (`skills/ci-review/SKILL.md`). This repo’s review workflows set `claude-md-path` to `AGENTS.md`. Set `style-prompt` in `ai-review.yml` to match the Comment tone section above; `ai-review-scheduled.yml` cannot pass it until `gha-ai-code-review` exposes the input on the scheduled reusable workflow.
 
