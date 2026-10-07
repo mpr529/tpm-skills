@@ -13,6 +13,7 @@ from pr_review_digest import (
     MAX_PRS,
     UNKNOWN_MERGEABLE_MAX_ATTEMPTS,
     UNKNOWN_MERGEABLE_RETRY_SECONDS,
+    STACK_LEGEND,
     _age_label,
     _build_text,
     _escape_slack_backtick_value,
@@ -24,14 +25,15 @@ from pr_review_digest import (
     _human_approvers,
     _is_actionable,
     _is_bot_actor,
-    _is_digest_excluded_author,
     _is_merge_ready,
     _strip_jira_prefix,
     _is_approved_not_mergeable,
     _neutralize_slack_gs_autolinks,
     _needs_review,
+    _order_with_stacks,
     _partition_prs,
     _should_post_digest,
+    _stack_parents,
 )
 
 MERGE_UNMET = "Merge Requirements Unmet"
@@ -226,17 +228,17 @@ class NeedsReviewTests(unittest.TestCase):
     def test_excludes_draft_prs(self) -> None:
         self.assertFalse(_needs_review({"isDraft": True, "reviewDecision": None}))
 
-    def test_excludes_bot_authors(self) -> None:
-        self.assertFalse(
+    def test_includes_bot_authors(self) -> None:
+        self.assertTrue(
             _needs_review(
                 {
                     "isDraft": False,
-                    "author": {"login": "dependabot[bot]"},
+                    "author": {"login": "renovate[bot]", "__typename": "Bot"},
                     "reviewDecision": "REVIEW_REQUIRED",
                 }
             )
         )
-        self.assertFalse(
+        self.assertTrue(
             _needs_review(
                 {
                     "isDraft": False,
@@ -298,24 +300,6 @@ class NeedsReviewTests(unittest.TestCase):
         )
 
 
-class IsDigestExcludedAuthorTests(unittest.TestCase):
-    def test_includes_cursor_bot_authors(self) -> None:
-        self.assertFalse(
-            _is_digest_excluded_author({"login": "cursor[bot]", "__typename": "Bot"})
-        )
-        self.assertFalse(
-            _is_digest_excluded_author({"login": "cursor", "__typename": "Bot"})
-        )
-
-    def test_excludes_other_bot_authors(self) -> None:
-        self.assertTrue(
-            _is_digest_excluded_author({"login": "dependabot[bot]", "__typename": "Bot"})
-        )
-        self.assertTrue(
-            _is_digest_excluded_author({"login": "custom-bot[bot]"})
-        )
-
-
 class IsActionableTests(unittest.TestCase):
     def test_excludes_drafts(self) -> None:
         self.assertFalse(_is_actionable({"isDraft": True, "author": {"login": "human"}}))
@@ -338,8 +322,8 @@ class IsActionableTests(unittest.TestCase):
             )
         )
 
-    def test_excludes_other_bot_authors(self) -> None:
-        self.assertFalse(
+    def test_includes_other_bot_authors(self) -> None:
+        self.assertTrue(
             _is_actionable(
                 {
                     "isDraft": False,
@@ -441,10 +425,10 @@ class IsApprovedNotMergeableTests(unittest.TestCase):
         pr["isDraft"] = True
         self.assertFalse(_is_approved_not_mergeable(pr))
 
-    def test_excludes_bot_authored_prs_with_an_approval(self) -> None:
+    def test_includes_bot_authored_prs_with_an_approval(self) -> None:
         pr = _pr_364_approved_not_mergeable()
         pr["author"] = {"login": "dependabot", "__typename": "Bot"}
-        self.assertFalse(_is_approved_not_mergeable(pr))
+        self.assertTrue(_is_approved_not_mergeable(pr))
 
     def test_includes_cursor_bot_authored_prs_with_human_approval(self) -> None:
         pr = _pr_364_approved_not_mergeable()
@@ -484,6 +468,12 @@ class GraphqlQueryTests(unittest.TestCase):
 
     def test_requests_mergeable(self) -> None:
         self.assertIn("mergeable", GQL)
+
+    def test_requests_base_and_head_branches(self) -> None:
+        self.assertIn("baseRefName", GQL)
+        self.assertIn("headRefName", GQL)
+        self.assertIn("isCrossRepository", GQL)
+        self.assertIn("defaultBranchRef", GQL)
 
 
 class PartitionPrsTests(unittest.TestCase):
@@ -542,6 +532,11 @@ class PartitionPrsTests(unittest.TestCase):
     def test_empty_input(self) -> None:
         self.assertEqual(_partition_prs([]), ([], [], []))
 
+    def test_bot_authored_pr_lands_in_needs_review(self) -> None:
+        pr = _pr(number=91, author={"login": "renovate[bot]", "__typename": "Bot"})
+        _, needs_review, _ = _partition_prs([pr])
+        self.assertEqual([item["number"] for item in needs_review], [91])
+
     def test_unknown_mergeable_lands_in_needs_review(self) -> None:
         pr = _pr(number=90, mergeable="UNKNOWN")
         conflicts, needs_review, approved_not_mergeable = _partition_prs([pr])
@@ -556,6 +551,90 @@ class PartitionPrsTests(unittest.TestCase):
         self.assertEqual(conflicts, [])
         self.assertEqual(needs_review, [])
         self.assertEqual([item["number"] for item in approved_not_mergeable], [364])
+
+
+def _stacked(number: int, base: str, head: str, **overrides: Any) -> dict[str, Any]:
+    fields: dict[str, Any] = {
+        "number": number,
+        "baseRefName": base,
+        "headRefName": head,
+        "url": f"https://github.com/Workiva/tpm-skills/pull/{number}",
+        "author": {"login": "bradknox-wk", "__typename": "User"},
+    }
+    fields.update(overrides)
+    return _pr(**fields)
+
+
+def _stack_of_three() -> list[dict[str, Any]]:
+    """master <- #10 <- #11 <- #12, listed newest first like GitHub returns them."""
+    return [
+        _stacked(12, "b11", "b12"),
+        _stacked(11, "b10", "b11"),
+        _stacked(10, "master", "b10"),
+    ]
+
+
+class StackParentsTests(unittest.TestCase):
+    def test_maps_each_pr_to_the_pr_owning_its_base_branch(self) -> None:
+        parents = _stack_parents(_stack_of_three())
+        self.assertEqual({k: v["number"] for k, v in parents.items()}, {12: 11, 11: 10})
+
+    def test_pr_on_master_has_no_parent(self) -> None:
+        self.assertEqual(_stack_parents([_stacked(10, "master", "b10")]), {})
+
+    def test_ignores_missing_branch_names(self) -> None:
+        self.assertEqual(_stack_parents([_pr(number=1), _pr(number=2)]), {})
+
+    def test_default_branch_head_is_not_a_stack_parent(self) -> None:
+        back_merge = _stacked(5, "feat/x", "master")
+        children = [_stacked(number, "master", f"b{number}") for number in (6, 7, 8)]
+        self.assertEqual(_stack_parents([back_merge, *children]), {})
+
+    def test_named_default_branch_is_not_a_stack_parent(self) -> None:
+        back_merge = _stacked(5, "feat/x", "main")
+        child = _stacked(6, "main", "b6")
+        self.assertEqual(_stack_parents([back_merge, child], default_branch="main"), {})
+        self.assertEqual(_stack_parents([back_merge, child])[6]["number"], 5)
+
+    def test_fork_head_is_not_a_stack_parent(self) -> None:
+        fork = _stacked(5, "master", "feat/shared", isCrossRepository=True)
+        real = _stacked(4, "master", "feat/shared")
+        child = _stacked(6, "feat/shared", "feat/child")
+        self.assertEqual(_stack_parents([fork, child]), {})
+        self.assertEqual(_stack_parents([fork, real, child])[6]["number"], 4)
+
+    def test_draft_parent_still_counts(self) -> None:
+        prs = [_stacked(10, "master", "b10", isDraft=True), _stacked(11, "b10", "b11")]
+        self.assertEqual(_stack_parents(prs)[11]["number"], 10)
+
+
+class OrderWithStacksTests(unittest.TestCase):
+    def test_parent_first_then_children_in_chain_order(self) -> None:
+        prs = _stack_of_three()
+        ordered = _order_with_stacks(prs, _stack_parents(prs))
+        self.assertEqual([(pr["number"], depth) for pr, depth in ordered], [(10, 0), (11, 1), (12, 1)])
+
+    def test_child_whose_parent_is_elsewhere_is_a_root(self) -> None:
+        prs = _stack_of_three()
+        parents = _stack_parents(prs)
+        ordered = _order_with_stacks(prs[:2], parents)
+        self.assertEqual([(pr["number"], depth) for pr, depth in ordered], [(11, 0), (12, 1)])
+
+    def test_tip_nests_under_base_when_the_middle_pr_is_elsewhere(self) -> None:
+        prs = _stack_of_three()
+        parents = _stack_parents(prs)
+        ordered = _order_with_stacks([prs[0], prs[2]], parents)
+        self.assertEqual([(pr["number"], depth) for pr, depth in ordered], [(10, 0), (12, 1)])
+
+    def test_unrelated_prs_keep_their_order(self) -> None:
+        prs = [_pr(number=1), _pr(number=2)]
+        ordered = _order_with_stacks(prs, {})
+        self.assertEqual([pr["number"] for pr, _ in ordered], [1, 2])
+
+    def test_cycle_does_not_loop_or_drop_prs(self) -> None:
+        prs = [_stacked(1, "b2", "b1"), _stacked(2, "b1", "b2")]
+        ordered = _order_with_stacks(prs, _stack_parents(prs))
+        self.assertEqual(sorted(pr["number"] for pr, _ in ordered), [1, 2])
 
 
 class AgeLabelTests(unittest.TestCase):
@@ -740,6 +819,168 @@ class BuildTextTests(unittest.TestCase):
         self.assertNotIn("`Workiva/tpm-skills`", text)
 
 
+    @patch("pr_review_digest.datetime")
+    def test_stack_renders_as_tree_under_its_base_pr(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        prs = _stack_of_three()
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        lines = text.splitlines()
+        base = next(i for i, line in enumerate(lines) if "|#10>" in line)
+        self.assertTrue(lines[base].startswith("• "))
+        self.assertIn("⬅️ *review first*", lines[base])
+        self.assertIn("`bradknox-wk`", lines[base])
+        self.assertTrue(lines[base + 1].lstrip().startswith("└ <") and "|#11>" in lines[base + 1])
+        self.assertTrue(lines[base + 2].lstrip().startswith("└ <") and "|#12>" in lines[base + 2])
+        self.assertNotIn("bradknox-wk", lines[base + 1])
+        self.assertNotIn("— stacked on", text)
+        self.assertIn(STACK_LEGEND, text)
+        self.assertIn("*Could Use a Review* (3)", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_stack_marker_names_the_section_action(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        prs = [
+            _stacked(10, "master", "b10", mergeable="CONFLICTING"),
+            _stacked(11, "b10", "b11", mergeable="CONFLICTING"),
+        ]
+        text = _build_text("tpm-skills", conflicts=prs, parents=_stack_parents(prs))
+        self.assertIn("⬅️ *fix first*", text)
+        self.assertNotIn("review first", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_split_stack_points_at_parent_in_other_section(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        base = _stacked(10, "master", "b10", mergeable="CONFLICTING")
+        child = _stacked(11, "b10", "b11")
+        parents = _stack_parents([base, child])
+        text = _build_text(
+            "tpm-skills", conflicts=[base], needs_review=[child], parents=parents
+        )
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/10|#10>", text)
+        self.assertNotIn("└", text)
+        self.assertNotIn(STACK_LEGEND, text)
+        self.assertNotIn("⬅️", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_stack_with_middle_pr_elsewhere_keeps_base_first(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        tip, middle, base = _stack_of_three()
+        parents = _stack_parents([tip, middle, base])
+        text = _build_text(
+            "tpm-skills",
+            needs_review=[tip, base],
+            approved_not_mergeable=[middle],
+            parents=parents,
+        )
+        lines = text.splitlines()
+        base_index = next(i for i, line in enumerate(lines) if "|#10>" in line)
+        tip_line = lines[base_index + 1]
+        self.assertIn("⬅️ *review first*", lines[base_index])
+        self.assertTrue(tip_line.lstrip().startswith("└ <") and "|#12>" in tip_line)
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/11|#11>", tip_line)
+
+    @patch("pr_review_digest.datetime")
+    def test_child_by_another_author_shows_author(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        prs = [
+            _stacked(10, "master", "b10"),
+            _stacked(11, "b10", "b11", author={"login": "jacobmoss-wf", "__typename": "User"}),
+        ]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        child_line = next(line for line in text.splitlines() if "|#11>" in line)
+        self.assertIn("`jacobmoss-wf`", child_line)
+
+    @patch("pr_review_digest.datetime")
+    def test_sibling_branches_name_their_parent(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        prs = [
+            _stacked(10, "master", "b10"),
+            _stacked(11, "b10", "b11"),
+            _stacked(12, "b10", "b12"),
+        ]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        first = next(line for line in text.splitlines() if "|#11>" in line)
+        second = next(line for line in text.splitlines() if "|#12>" in line)
+        self.assertNotIn("stacked on", first)
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/10|#10>", second)
+
+    @patch("pr_review_digest.datetime")
+    def test_cap_keeps_newer_child_when_parent_is_past_the_window(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        # Newest first, like GitHub. The child is in the top window; its parent is not.
+        child = _stacked(200, "base", "child-branch")
+        fillers = [_pr(number=100 + i) for i in range(MAX_PRS - 1)]
+        parent = _stacked(1, "master", "base")
+        prs = [child, *fillers, parent]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        self.assertIn("|#200>", text)
+        self.assertNotIn("• <https://github.com/Workiva/tpm-skills/pull/1|#1>", text)
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/1|#1>", text)
+        self.assertNotIn("⬅️", text)
+        self.assertIn("…and 1 more_", text)
+        self.assertIn(f"*Could Use a Review* ({len(prs)})", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_cap_still_nests_when_parent_is_last_in_the_window(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        child = _stacked(200, "base", "child-branch")
+        fillers = [_pr(number=100 + i) for i in range(MAX_PRS - 2)]
+        parent = _stacked(1, "master", "base")
+        older = _pr(number=2)
+        prs = [child, *fillers, parent, older]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        lines = text.splitlines()
+        parent_line = next(line for line in lines if "|#1>" in line)
+        child_line = next(line for line in lines if "|#200>" in line)
+        self.assertIn("⬅️ *review first*", parent_line)
+        self.assertTrue(child_line.lstrip().startswith("└ "))
+        self.assertNotIn("stacked on", child_line)
+        self.assertNotIn("|#2>", text)
+        self.assertIn("…and 1 more_", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_approver_line_indents_under_stacked_child(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        approval = _reviews(_review("APPROVED", "jacobmoss-wf"))
+        prs = [
+            _stacked(10, "master", "b10", latestReviews=approval),
+            _stacked(11, "b10", "b11", latestReviews=approval),
+        ]
+        text = _build_text(
+            "tpm-skills", approved_not_mergeable=prs, parents=_stack_parents(prs)
+        )
+        lines = text.splitlines()
+        child = next(i for i, line in enumerate(lines) if "|#11>" in line)
+        self.assertTrue(lines[child + 1].startswith("          ✅ approved by"))
+        self.assertIn("⬅️ *merge first*", text)
+
 class FetchPrsTests(unittest.TestCase):
     @patch("pr_review_digest._graphql")
     def test_retries_once_when_actionable_pr_is_unknown(self, mock_gql: Any) -> None:
@@ -769,6 +1010,7 @@ class FetchPrsTests(unittest.TestCase):
         slept: list[float] = []
         self.assertEqual(_fetch_prs("t", "o", "n", _sleep=slept.append), [draft])
         self.assertEqual(slept, [])
+        self.assertEqual(mock_gql.call_count, 1)
 
     @patch("pr_review_digest._graphql")
     def test_retries_until_max_attempts_when_still_unknown(
