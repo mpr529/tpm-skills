@@ -39,7 +39,9 @@ from create_jira_pr_ticket import (
     resolve_board_id,
     resolve_jira_base_url,
     set_issue_components_if_empty,
+    assign_titled_ticket_if_unassigned,
     title_has_jira_key,
+    tpmo_key_in_title,
     title_update_for_ticket,
     transition_jira_issue_to_in_progress,
     try_add_issue_to_active_sprint,
@@ -361,6 +363,93 @@ def _main_env() -> mock._patch:
     )
 
 
+class TitledTicketAssigneeTests(unittest.TestCase):
+    def test_tpmo_key_in_title_skips_other_projects(self) -> None:
+        self.assertEqual(tpmo_key_in_title("FEDX-12 TPMO-933 fix"), "TPMO-933")
+        self.assertIsNone(tpmo_key_in_title("FEDX-12 fix"))
+        self.assertIsNone(tpmo_key_in_title("no key here"))
+
+    def test_assigned_ticket_is_left_alone_without_an_author_lookup(self) -> None:
+        resolve = mock.Mock(return_value="brad.knox")
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"fields": {"assignee": {"name": "someone"}}},
+        ) as request:
+            assign_titled_ticket_if_unassigned("https://jira", "j", "TPMO-1", resolve)
+        resolve.assert_not_called()
+        self.assertEqual(request.call_count, 1)
+
+    def test_unassigned_ticket_gets_the_author(self) -> None:
+        calls: list[tuple[str, str, object]] = []
+
+        def fake_jira(method: str, path: str, *_args: object, **kwargs: object) -> object:
+            calls.append((method, path, kwargs.get("payload")))
+            return {"fields": {"assignee": None}} if method == "GET" else None
+
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
+            assign_titled_ticket_if_unassigned(
+                "https://jira", "j", "TPMO-1", lambda: "brad.knox"
+            )
+        self.assertEqual(
+            calls[-1], ("PUT", "/rest/api/2/issue/TPMO-1/assignee", {"name": "brad.knox"})
+        )
+
+    def test_unresolved_author_or_no_key_assigns_nobody(self) -> None:
+        with mock.patch(
+            "create_jira_pr_ticket._jira_request",
+            return_value={"fields": {"assignee": None}},
+        ) as request:
+            assign_titled_ticket_if_unassigned("https://jira", "j", "TPMO-1", lambda: None)
+            assign_titled_ticket_if_unassigned("https://jira", "j", None, lambda: "x")
+        self.assertEqual([c.args[0] for c in request.call_args_list], ["GET"])
+
+    def test_jira_failure_warns_without_the_request_url(self) -> None:
+        stderr = io.StringIO()
+        url = "https://jira.example.net/rest/api/2/user/search?username=jacob.moss%40workiva.com"
+        error = requests.HTTPError(
+            f"403 Client Error: Forbidden for url: {url}",
+            response=mock.Mock(status_code=403, reason="Forbidden"),
+        )
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=error):
+            with mock.patch("sys.stderr", stderr):
+                assign_titled_ticket_if_unassigned("https://jira", "j", "TPMO-1", lambda: "x")
+        text = stderr.getvalue()
+        self.assertIn("::warning::Could not assign Jira issue TPMO-1: HTTP 403 Forbidden", text)
+        self.assertNotIn("jira.example.net", text)
+        self.assertNotIn("jacob.moss", text)
+
+    def test_main_checks_the_titled_ticket_and_keeps_the_title(self) -> None:
+        pr = {
+            "title": "TPMO-777 chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        with _main_env():
+            with mock.patch("create_jira_pr_ticket._github_request", return_value=pr):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.assign_titled_ticket_if_unassigned"
+                        ) as assign:
+                            with mock.patch("create_jira_pr_ticket.retry_ticket_setup") as retry:
+                                self.assertEqual(main(), 0)
+        self.assertEqual(assign.call_args.args[2], "TPMO-777")
+        retry.assert_called_once_with(
+            "https://jira.atl.workiva.net", "j", "gh-pr-Workiva-tpm-skills-112"
+        )
+        stdout = io.StringIO()
+        with mock.patch("create_jira_pr_ticket.fetch_author_work_emails", return_value=[]):
+            with mock.patch("create_jira_pr_ticket.find_jira_assignee", return_value=None):
+                with mock.patch("sys.stdout", stdout):
+                    self.assertIsNone(assign.call_args.args[3]())
+        self.assertIn("leaving TPMO-777 unassigned", stdout.getvalue())
+        self.assertNotIn("creating the TPMO ticket", stdout.getvalue())
+
+
 class ReportTransitionFailureTests(unittest.TestCase):
     def test_emits_github_actions_warning(self) -> None:
         stderr = io.StringIO()
@@ -381,7 +470,15 @@ class ReportUnresolvedAssigneeTests(unittest.TestCase):
         self.assertIn("::warning title=Jira assignee::", text)
         self.assertIn("'jacobmoss-wf'", text)
         self.assertIn("tried 1 Jira user search)", text)
-        self.assertIn("unassigned", text)
+        self.assertIn("creating the TPMO ticket unassigned", text)
+
+    def test_names_the_outcome_it_is_given(self) -> None:
+        stdout = io.StringIO()
+        with mock.patch("sys.stdout", stdout):
+            report_unresolved_assignee("jacobmoss-wf", [], "leaving TPMO-7 unassigned")
+        text = stdout.getvalue()
+        self.assertIn("leaving TPMO-7 unassigned", text)
+        self.assertNotIn("creating", text)
 
     def test_never_puts_commit_emails_in_the_public_annotation(self) -> None:
         stdout = io.StringIO()
@@ -721,6 +818,7 @@ class MainKeyedTitleTests(unittest.TestCase):
                 return_value="Brad Knox",
             ),
             mock.patch("create_jira_pr_ticket.assign_github_pull_request"),
+            mock.patch("create_jira_pr_ticket.assign_titled_ticket_if_unassigned"),
             mock.patch("create_jira_pr_ticket.find_existing_ticket", find),
             mock.patch(
                 "create_jira_pr_ticket.resolve_issue_components",
