@@ -52,7 +52,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 9. **Related skills.** Link related skills both ways (human review rule).
 10. **Validate.** Run `pnpm run format` and `pnpm validate:skills`, then `pnpm run ci` before opening the PR.
 
-`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor.
+`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) keeps `skills/*/test/`, any `evals/` directory, and Python bytecode out of the tarball, and `pnpm run test:pack` fails if any of them leak.
 
 ### Content split between SKILL.md and references/
 

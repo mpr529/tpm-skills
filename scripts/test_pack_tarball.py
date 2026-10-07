@@ -43,9 +43,15 @@ class PackageFilesTests(unittest.TestCase):
         }
         self.assertEqual(excluded, marked)
 
-    def test_files_exclude_tests_and_bytecode(self) -> None:
+    def test_files_exclude_tests_evals_and_bytecode(self) -> None:
         files = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["files"]
-        for entry in ("!skills/*/test", "!**/__pycache__", "!**/*.pyc"):
+        for entry in (
+            "!skills/*/test",
+            "!**/evals",
+            "!**/evals/**",
+            "!**/__pycache__",
+            "!**/*.pyc",
+        ):
             self.assertIn(entry, files)
         self.assertNotIn("templates", files)
 
@@ -98,11 +104,12 @@ class PackTarballTests(unittest.TestCase):
             if member.startswith("package/skills/")
             and (
                 member.split("/")[3] == "test"
+                or "/evals/" in member
                 or "/__pycache__/" in member
                 or member.endswith(".pyc")
             )
         )
-        self.assertEqual(leaked, [], "tests and bytecode must not ship")
+        self.assertEqual(leaked, [], "tests, evals, and bytecode must not ship")
         self.assertFalse(any(m.startswith("package/templates/") for m in members))
 
         packed_manifest = subprocess.run(
