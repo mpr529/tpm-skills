@@ -458,9 +458,12 @@ def _build_section(
     first_label: str = "",
 ) -> str:
     parents = parents or {}
-    ordered = _order_with_stacks(prs, parents)
-    shown = ordered[:MAX_PRS]
-    extra = len(ordered) - len(shown)
+    # Cap the newest-first list before stacking. Ordering moves a child under
+    # its older parent, so slicing afterward hides that child past MAX_PRS and
+    # can show the parent with no first-action marker.
+    capped = list(prs[:MAX_PRS])
+    extra = len(prs) - len(capped)
+    shown = _order_with_stacks(capped, parents)
     lines = [f"{emoji} *{heading}* ({len(prs)})"]
     root: dict[str, Any] | None = None
     previous: dict[str, Any] | None = None

@@ -896,6 +896,46 @@ class BuildTextTests(unittest.TestCase):
         self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/10|#10>", second)
 
     @patch("pr_review_digest.datetime")
+    def test_cap_keeps_newer_child_when_parent_is_past_the_window(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        # Newest first, like GitHub. The child is in the top window; its parent is not.
+        child = _stacked(200, "base", "child-branch")
+        fillers = [_pr(number=100 + i) for i in range(MAX_PRS - 1)]
+        parent = _stacked(1, "master", "base")
+        prs = [child, *fillers, parent]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        self.assertIn("|#200>", text)
+        self.assertNotIn("• <https://github.com/Workiva/tpm-skills/pull/1|#1>", text)
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/1|#1>", text)
+        self.assertNotIn("⬅️", text)
+        self.assertIn("…and 1 more_", text)
+        self.assertIn(f"*Could Use a Review* ({len(prs)})", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_cap_still_nests_when_parent_is_last_in_the_window(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        child = _stacked(200, "base", "child-branch")
+        fillers = [_pr(number=100 + i) for i in range(MAX_PRS - 2)]
+        parent = _stacked(1, "master", "base")
+        older = _pr(number=2)
+        prs = [child, *fillers, parent, older]
+        text = _build_text("tpm-skills", needs_review=prs, parents=_stack_parents(prs))
+        lines = text.splitlines()
+        parent_line = next(line for line in lines if "|#1>" in line)
+        child_line = next(line for line in lines if "|#200>" in line)
+        self.assertIn("⬅️ *review first*", parent_line)
+        self.assertTrue(child_line.lstrip().startswith("└ "))
+        self.assertNotIn("stacked on", child_line)
+        self.assertNotIn("|#2>", text)
+        self.assertIn("…and 1 more_", text)
+
+    @patch("pr_review_digest.datetime")
     def test_approver_line_indents_under_stacked_child(self, mock_dt: Any) -> None:
         from datetime import datetime as real_dt, timezone as real_tz
 
