@@ -846,9 +846,12 @@ def create_tpmo_task(
     label: str,
     repository: str,
     assignee_name: str | None = None,
-    component_names: list[str] | None = None,
 ) -> str:
-    """Create a TPMO Task and return its issue key."""
+    """Create a TPMO Task and return its issue key.
+
+    Components are applied afterward so a rejected component field does not
+    fail issue creation or the pull-request title update.
+    """
     fields: dict[str, Any] = {
         "project": {"key": TPMO_PROJECT_KEY},
         "issuetype": {"name": TPMO_ISSUE_TYPE},
@@ -858,8 +861,6 @@ def create_tpmo_task(
     }
     if assignee_name:
         fields["assignee"] = {"name": assignee_name}
-    if component_names:
-        fields["components"] = component_field(component_names)
     payload = {"fields": fields}
     result = _jira_request(
         "POST",
@@ -1061,7 +1062,6 @@ def main() -> int:
                 label=label,
                 repository=repository,
                 assignee_name=jira_assignee,
-                component_names=component_names,
             )
         except requests.HTTPError as exc:
             print(f"Failed to create Jira issue: {exc}", file=sys.stderr)
@@ -1074,6 +1074,9 @@ def main() -> int:
         )
         print(f"Created Jira issue {ticket}{assignee_note}.")
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
+        try_set_issue_components_if_empty(
+            jira_base_url, jira_token, ticket, component_names
+        )
 
     place_issue_on_active_sprint(
         jira_base_url, jira_token, ticket, created=created

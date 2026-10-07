@@ -577,6 +577,70 @@ class MainTransitionTests(unittest.TestCase):
             {"title": "TPMO-947 chore: foo"},
         )
 
+    def test_title_still_updates_when_component_set_fails(self) -> None:
+        pr = {
+            "title": "chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        github = mock.Mock(return_value=pr)
+        created = mock.Mock(return_value="TPMO-947")
+        stderr = io.StringIO()
+        with _main_env(), mock.patch("sys.stderr", stderr):
+            with mock.patch(
+                "create_jira_pr_ticket._github_request",
+                github,
+            ):
+                with mock.patch(
+                    "create_jira_pr_ticket.resolve_github_display_name",
+                    return_value="Brad Knox",
+                ):
+                    with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
+                        with mock.patch(
+                            "create_jira_pr_ticket.find_jira_assignee",
+                            return_value="brad.knox",
+                        ):
+                            with mock.patch(
+                                "create_jira_pr_ticket.resolve_issue_components",
+                                return_value=[SKILLS_COMPONENT],
+                            ):
+                                with mock.patch(
+                                    "create_jira_pr_ticket.place_issue_on_active_sprint"
+                                ):
+                                    with mock.patch(
+                                        "create_jira_pr_ticket.find_existing_ticket",
+                                        return_value=None,
+                                    ):
+                                        with mock.patch(
+                                            "create_jira_pr_ticket.create_tpmo_task",
+                                            created,
+                                        ):
+                                            with mock.patch(
+                                                "create_jira_pr_ticket.set_issue_components_if_empty",
+                                                side_effect=requests.HTTPError("400"),
+                                            ):
+                                                with mock.patch(
+                                                    "create_jira_pr_ticket.transition_jira_issue_to_in_progress"
+                                                ):
+                                                    with mock.patch(
+                                                        "create_jira_pr_ticket.fetch_pull_request_title",
+                                                        return_value="chore: foo",
+                                                    ):
+                                                        self.assertEqual(main(), 0)
+        self.assertNotIn("component_names", created.call_args.kwargs)
+        self.assertIn("::warning::", stderr.getvalue())
+        patch_calls = [
+            call
+            for call in github.call_args_list
+            if call.args and call.args[0] == "PATCH"
+        ]
+        self.assertEqual(len(patch_calls), 1)
+        self.assertEqual(
+            patch_calls[0].args[3],
+            {"title": "TPMO-947 chore: foo"},
+        )
+
 
 def _http_error(status: int, text: str) -> requests.HTTPError:
     response = mock.Mock()
@@ -792,7 +856,7 @@ class ComponentSelectionTests(unittest.TestCase):
         self.assertEqual(names, [])
         self.assertIn(SKILLS_COMPONENT, stderr.getvalue())
 
-    def test_create_sends_the_skills_component(self) -> None:
+    def test_create_omits_components(self) -> None:
         with mock.patch(
             "create_jira_pr_ticket._jira_request",
             return_value={"key": "TPMO-1"},
@@ -804,10 +868,9 @@ class ComponentSelectionTests(unittest.TestCase):
                 description="description",
                 label="gh-pr-Workiva-tpm-skills-1",
                 repository="Workiva/tpm-skills",
-                component_names=[SKILLS_COMPONENT],
             )
         fields = request.call_args.kwargs["payload"]["fields"]
-        self.assertEqual(fields["components"], [{"name": SKILLS_COMPONENT}])
+        self.assertNotIn("components", fields)
 
     def test_reuse_sets_components_only_when_empty(self) -> None:
         with mock.patch(
