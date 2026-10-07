@@ -8,11 +8,11 @@
  * package's LICENSE.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.mjs';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
 
 const require = createRequire(import.meta.url);
@@ -52,6 +52,13 @@ const copies = [
   },
 ];
 
+const watch = [
+  ...copies.map(({ file }) => join(skillRoot, file)),
+  join(skillRoot, 'vendor-manifest.json'),
+  noticesPath,
+];
+const before = fingerprintFiles(watch);
+
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
 for (const { file, source } of copies) {
@@ -88,13 +95,14 @@ then re-run the render tests.
 `;
 
 writeFileSync(noticesPath, notice, 'utf8');
+formatRepoFiles(repoRoot, [noticesPath]);
 
-const format = spawnSync('pnpm', ['exec', 'oxfmt', noticesPath], {
-  cwd: repoRoot,
-  stdio: 'inherit',
+const release = maybeBumpSkillRelease({
+  skillRoot,
+  watchPaths: watch,
+  before,
+  summary: `Vendor gsap ${gsapPkg.version} and @fontsource/source-sans-3 ${fontPkg.version}.`,
 });
-if (format.status !== 0) {
-  process.exit(format.status ?? 1);
-}
+if (release) formatRepoFiles(repoRoot, release.files);
 
 console.log(`Vendored ${gsap} and ${font} into ${skillRoot}`);

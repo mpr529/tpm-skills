@@ -9,8 +9,8 @@ description: >-
   "create a visual explainer", "generate a diagram page", "visualize this repo",
   "make this visual", "/tpm-visualize". Not for: a video highlights reel (use
   tpm-highlights-video).
-version: 1.1.2
-updated: 2026-10-06
+version: 1.1.3
+updated: 2026-10-07
 author: TPM Skills Repository
 tags: [tpm, visualization, html, architecture, explainer, non-technical, stakeholder-communication]
 ---

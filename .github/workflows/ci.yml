@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.6.2
+      - uses: Workiva/gha-ts/setup-node@v1.6.3
         with:
           run-install: true
 
@@ -63,7 +63,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.6.2
+      - uses: Workiva/gha-ts/setup-node@v1.6.3
         with:
           run-install: true
 
@@ -81,7 +81,7 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.2
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.3
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -142,7 +142,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.6.2
+      - uses: Workiva/gha-ts/setup-node@v1.6.3
         with:
           run-install: true
 
