@@ -789,6 +789,27 @@ class MainKeyedTitleTests(unittest.TestCase):
         place_sprint.assert_not_called()
         self.assertIn("::warning::", stderr.getvalue())
 
+    def test_ticket_lookup_failure_drops_request_urls(self) -> None:
+        url = (
+            "https://jira.atl.workiva.net/rest/api/2/search?"
+            "jql=labels+%3D+%22gh-pr-Workiva-tpm-skills-112%22"
+        )
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            self._run_main(
+                mock.Mock(
+                    side_effect=requests.HTTPError(
+                        f"403 Client Error: Forbidden for url: {url}",
+                        response=mock.Mock(status_code=403, reason="Forbidden"),
+                    )
+                )
+            )
+        text = stderr.getvalue()
+        self.assertIn("::warning::", text)
+        self.assertIn("HTTP 403 Forbidden", text)
+        self.assertNotIn("jira.atl.workiva.net", text)
+        self.assertNotIn("workiva.com", text)
+
 
 def _http_error(status: int, text: str) -> requests.HTTPError:
     response = mock.Mock()
