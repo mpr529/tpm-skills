@@ -642,6 +642,66 @@ class MainTransitionTests(unittest.TestCase):
         )
 
 
+class MainKeyedTitleTests(unittest.TestCase):
+    """A title that already has a key still retries sprint placement."""
+
+    def _run_main(self, find: mock.Mock) -> tuple[int, mock.Mock, mock.Mock]:
+        pr = {
+            "title": "TPMO-947 chore: foo",
+            "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
+            "user": {"login": "bradknox-wk"},
+            "assignees": [],
+        }
+        github = mock.Mock(return_value=pr)
+        with (
+            _main_env(),
+            _board_patches() as place_sprint,
+            mock.patch("create_jira_pr_ticket._github_request", github),
+            mock.patch(
+                "create_jira_pr_ticket.resolve_github_display_name",
+                return_value="Brad Knox",
+            ),
+            mock.patch("create_jira_pr_ticket.assign_github_pull_request"),
+            mock.patch("create_jira_pr_ticket.find_existing_ticket", find),
+            mock.patch("create_jira_pr_ticket.create_tpmo_task") as create,
+        ):
+            code = main()
+        create.assert_not_called()
+        self.assertEqual(
+            [call for call in github.call_args_list if call.args[0] == "PATCH"],
+            [],
+        )
+        return code, place_sprint, find
+
+    def test_retries_sprint_for_the_tracked_ticket(self) -> None:
+        code, place_sprint, find = self._run_main(mock.Mock(return_value="TPMO-947"))
+        self.assertEqual(code, 0)
+        find.assert_called_once_with(
+            "https://jira.atl.workiva.net", "j", "gh-pr-Workiva-tpm-skills-112"
+        )
+        place_sprint.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+            created=False,
+        )
+
+    def test_no_tracked_ticket_leaves_sprints_alone(self) -> None:
+        code, place_sprint, _ = self._run_main(mock.Mock(return_value=None))
+        self.assertEqual(code, 0)
+        place_sprint.assert_not_called()
+
+    def test_ticket_lookup_failure_is_a_warning(self) -> None:
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            code, place_sprint, _ = self._run_main(
+                mock.Mock(side_effect=requests.ConnectionError("down"))
+            )
+        self.assertEqual(code, 0)
+        place_sprint.assert_not_called()
+        self.assertIn("::warning::", stderr.getvalue())
+
+
 def _http_error(status: int, text: str) -> requests.HTTPError:
     response = mock.Mock()
     response.status_code = status
