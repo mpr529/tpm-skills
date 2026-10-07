@@ -773,6 +773,9 @@ class ActiveSprintTests(unittest.TestCase):
     def test_partial_or_missing_history_is_left_alone(self) -> None:
         for issue in (
             {"changelog": {"total": 50, "histories": [{"items": [{"field": "status"}]}]}},
+            {"changelog": {"histories": [{"items": [{"field": "status"}]}]}},
+            {"changelog": {"total": None, "histories": [{"items": [{"field": "status"}]}]}},
+            {"changelog": {"total": "n/a", "histories": [{"items": [{"field": "status"}]}]}},
             {"key": "TPMO-1"},
         ):
             with mock.patch("create_jira_pr_ticket._jira_request", return_value=issue):

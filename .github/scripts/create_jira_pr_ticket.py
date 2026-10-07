@@ -652,7 +652,7 @@ def issue_changelog_mentions_sprint(
     try:
         total = int(changelog.get("total"))
     except (TypeError, ValueError):
-        return False
+        return True
     return total > len(histories)
 
 
