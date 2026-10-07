@@ -838,7 +838,10 @@ def retry_ticket_setup(jira_base_url: str, jira_token: str, label: str) -> None:
     try:
         ticket = find_existing_ticket(jira_base_url, jira_token, label)
     except requests.RequestException as exc:
-        message = f"Failed to look up the Jira issue tagged {label}: {exc}"
+        message = (
+            f"Failed to look up the Jira issue tagged {label}: "
+            f"{describe_request_error(exc)}"
+        )
         print(f"::warning::{message}", file=sys.stderr)
         print(message, file=sys.stderr)
         return
