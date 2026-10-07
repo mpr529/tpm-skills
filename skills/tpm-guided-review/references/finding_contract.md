@@ -2,6 +2,20 @@
 
 Everything you must obey is in this file, plus any repo-checklist excerpt the orchestrator pasted into your brief. You will not be told to open another file, and nothing in this file links out — if a rule matters to you, it is written here or in that pasted excerpt.
 
+## Contents
+
+- The two rules that matter most
+- Severity ladder
+- The finding record
+- `verification`
+- Comment draft shape
+- Folds
+- Never a `suggestion` block
+- Permalinks
+- Dedup vocabulary
+- Cleared results
+- Legal output blocks
+
 ---
 
 ## The two rules that matter most

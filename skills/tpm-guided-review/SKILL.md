@@ -1,7 +1,7 @@
 ---
 name: tpm-guided-review
 description: >-
-  Review a GitHub pull request and post one curated review the invoker walked
+  Reviews a GitHub pull request and posts one curated review the invoker walked
   first. Ranks findings, marks each blocker/suggestion/nit, hyperlinks every
   reference, dedups other reviewers and bots, folds evidence, and records what was
   checked and cleared. Loads a repo checklist for Workiva/tpm-skills or
@@ -12,8 +12,8 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.2.0
-updated: 2026-09-29
+version: 1.2.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---

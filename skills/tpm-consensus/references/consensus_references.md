@@ -3,6 +3,18 @@
 > Supporting reference for `tpm-consensus` agent skill.  
 > Load when you need per-agent output schemas, framing presets, aggregation rules, tool hints, or extended failure modes.
 
+## Contents
+
+- Recommended tooling (when available)
+- Parse rules (from user message)
+- Framing variants (fixed set)
+- Required structured output (each agent)
+- Normalization before aggregation
+- Aggregation definitions
+- Final report checklist
+- Extended failure modes
+- Related skills (agent paths)
+
 ---
 
 ## Recommended tooling (when available)

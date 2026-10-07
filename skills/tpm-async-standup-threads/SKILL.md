@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.1.0
-updated: 2026-09-29
+version: 1.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
@@ -29,8 +29,7 @@ with their update for that lane — plus a standing **Async Stand Up** lane post
 
 **Requires a Slack MCP.** This skill ships to every client, but it can only post
 through a Slack MCP. If no Slack post tool is available in this host, stop and say
-so (Step 0). Today that usually means Claude Code; Cursor has no Slack MCP unless the
-user has connected one.
+so (Step 0). Cursor has no Slack MCP unless the user has connected one.
 
 **Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket
 currently in the project's pinned active sprint. This mirrors how Jira boards visually
@@ -38,7 +37,10 @@ group sprint tickets by epic swim lane, but is derived from the Epic Link field 
 parent epic for sub-tasks), not the board's own (API-inaccessible) swimlane config.
 
 **Primary integrations:** Atlassian/Jira MCP and a Slack MCP. Do **not** guess MCP tool
-names or parameters — read each tool's descriptor before calling it.
+names or parameters — read each tool's descriptor before calling it. Jira tools are named
+with the server prefix on Claude Code (`mcp__atlassian__jira_get_fields`,
+`mcp__atlassian__jira_search_issues`) and as bare `jira_*` names on the Atlassian server in
+Cursor; this file uses the bare names below.
 
 ---
 

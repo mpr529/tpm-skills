@@ -3,6 +3,17 @@
 Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure
 modes live in [`../process-reference.md`](../process-reference.md).
 
+## Contents
+
+- 1. Edit grammar
+- 2. Themes and brand tokens
+- 3. Layout geometry (1920×1080)
+- 4. Motion
+- 5. Audio
+- 6. Render pipeline
+- 7. Manifest field reference
+- 8. Troubleshooting
+
 ---
 
 ## 1. Edit grammar

@@ -1,15 +1,15 @@
 ---
 name: tpm-jira-orphan-epics
 description: >-
-  Find Jira epics that are NOT in any TPMO hierarchy, bottom-up across whole projects. Walks
+  Finds Jira epics that are NOT in any TPMO hierarchy, bottom-up across whole projects. Walks
   Contents ("partly makes up") links upward; an epic is in a hierarchy only if traversal reaches
   an Initiative-type issue in the TPMO project. Produces a self-contained HTML report (single
   project) or CSV file (multi-project). Triggers: "orphan epics", "epics not in hierarchy",
   "epics without initiative", "unlinked epics audit", "TPMO orphan audit",
   "find epics missing initiative link", "/tpm-jira-orphan-epics". Not for: drawing or auditing
   the tree under a named Initiative, or creating links (use tpm-jira-program-hierarchy).
-version: 1.1.0
-updated: 2026-09-29
+version: 1.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, orphans, audit]
 ---

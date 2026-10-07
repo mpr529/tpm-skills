@@ -11,6 +11,15 @@
 > 2. Skip RED-GREEN-REFACTOR when the repo has no test command (docs-only is OK).
 > 3. Do not commit `.agents/` scratch files.
 
+## Contents
+
+- Overview
+- Parameters
+- Mode Behavior
+- Steps
+- Build Output Management
+- Artifacts
+
 ---
 
 ## Overview

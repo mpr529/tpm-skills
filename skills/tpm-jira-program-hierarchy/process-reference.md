@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -222,6 +222,7 @@ Intent: [e.g. add Capability "API hardening" with Features A, B under it; or ful
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                 |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                        |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Composition link documented as `Contents` (inward "is made up of", outward "partly makes up"). Task 3 creates the first link alone and reads it back to verify orientation before the batch. `{JIRA_BASE}` resolved from issue data. Host-neutral MCP tool names. Portfolio orphan scans point to tpm-jira-orphan-epics |
 | 1.0.6   | 2026-05-06 | TPM Skills Repository | Related skills: link to tpm-consensus (process + agent skill) for parity with agent SKILL.md                                                                                                                                                                                                                            |
 | 1.0.5   | 2026-05-04 | TPM Skills Repository | Gap audit: **G-P2-06** L2 with no linked L3; evaluation criteria for expected vs. missing decomposition (reference + Task 2)                                                                                                                                                                                            |

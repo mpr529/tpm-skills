@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Category:** Delivery Governance
 **PDLC Phases:** Development & Execution
 **Skill tier:** Foundational
@@ -293,6 +293,7 @@ not reused.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                             |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1   | 2026-10-06 | TPM Skills Repository | Jira MCP tools named for both hosts (Claude Code `mcp__atlassian__jira_*`, Cursor bare `jira_*`); dropped a dated "today" note about which host has Slack.                                                                                                                                                                                          |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Scheduled mode for recurring runs: resolves the open sprint from a board id each run, posts only to a pre-authorized channel ID, aborts on zero or several open sprints or incomplete Jira data, and skips only the go after the lane preview. Needs a Slack MCP in the host and stops if none is connected (no installer claims). Quoted triggers. |
 | 1.0.1   | 2026-09-14 | TPM Skills Repository | Claude-only install; Slack-MCP abort; lane preview + go; pagination; pin one sprint; sub-task parent epic; duplicate-thread warning.                                                                                                                                                                                                                |
 | 1.0.0   | 2026-09-11 | Sarah Palumbo         | Initial release: swim lanes derived from active-sprint Epic Link grouping, bare thread-starters, standing Async Stand Up lead lane, ticket-count-descending ordering with documented board-order limitation.                                                                                                                                        |

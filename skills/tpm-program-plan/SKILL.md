@@ -1,14 +1,14 @@
 ---
 name: tpm-program-plan
 description: >-
-  Build or refine a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
+  Builds or refines a program plan: milestones, RACI, dependencies, JIRA Initiative/Epic
   mapping, Monday.com CSV import. Triggers: "draft a program plan",
   "build a program plan", "program kickoff plan", "program plan from product brief",
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: walking, auditing, or linking an existing Jira Initiative hierarchy (use
   tpm-jira-program-hierarchy).
-version: 1.4.0
-updated: 2026-09-29
+version: 1.4.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---

@@ -2,6 +2,19 @@
 
 Supporting detail for [`../SKILL.md`](../SKILL.md). Load when running gap audits, parsing link types, or planning create/link operations.
 
+## Contents
+
+- Default configuration (Workiva PMO)
+- Composition link (Contents)
+- Listing L1 Initiatives when the user gives no key
+- Traversal algorithm
+- Gap analysis checklist
+- MCP operational rules
+- HTML output conventions
+- Write operation checklist (post-approval only)
+- Common failure modes (extended)
+- Related files
+
 ---
 
 ## Default configuration (Workiva PMO)

@@ -1,15 +1,15 @@
 ---
 name: tpm-debate
 description: >-
-  Multi-round TPM persona debate (default 3 personas for 3 rounds, up to 5
+  Runs a multi-round TPM persona debate (default 3 personas for 3 rounds, up to 5
   personas), parallel per round, then a neutral synthesis. Sequential fallback
   included for non-parallel environments.
   Triggers: "tpm debate", "agent debate", "multi-round debate", "spawn a chat room",
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.1.0
-updated: 2026-09-29
+version: 1.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---

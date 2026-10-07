@@ -9,6 +9,12 @@
 > the user between clarifying questions. Answer them yourself from the task,
 > codebase, and documented rationale. The lead session is the only human loop.
 
+## Contents
+
+- Overview
+- Parameters
+- Steps
+
 ---
 
 ## Overview
