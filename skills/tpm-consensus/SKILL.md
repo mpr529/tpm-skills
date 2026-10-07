@@ -1,14 +1,14 @@
 ---
 name: tpm-consensus
 description: >-
-  Parallel TPM analyses (default 3, max 5) of one judgment question with varied
+  Runs parallel TPM analyses (default 3, max 5) of one judgment question with varied
   framing, aggregated into majority consensus, splits, and outliers.
   Triggers: "run tpm consensus", "poll agents on this", "stochastic consensus",
   "multi-agent vote", "get multiple opinions on this call", "poll on topic",
   "/tpm-consensus". Not for: scoring a finished artifact (use tpm-critique) or a
   contested decision that needs rebuttal rounds (use tpm-debate).
-version: 1.3.0
-updated: 2026-09-29
+version: 1.3.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
 ---

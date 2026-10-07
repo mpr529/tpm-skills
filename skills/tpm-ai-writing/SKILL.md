@@ -1,13 +1,13 @@
 ---
 name: tpm-ai-writing
 description: >-
-  Revise TPM comms for a natural voice (status, RAID, email).
+  Revises TPM comms for a natural voice (status, RAID, email).
   Triggers: "humanize draft", "remove AI voice", "cut banned words",
   "tighten exec updates", "anti-slop editing", "/tpm-ai-writing". Not for: drafting
   or RAG-scoring a status report from program data (use tpm-status-report) or a
   multi-persona review of an artifact before sending (use tpm-critique).
-version: 1.1.0
-updated: 2026-09-29
+version: 1.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, writing, editing, communication, voice, quality]
 ---

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)  
 > For the Claude Code / Cursor / Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.1.0  
+**Version:** 1.1.1  
 **Category:** Cross-cutting  
 **PDLC Phases:** All phases  
 **Skill tier:** Foundational  
@@ -303,5 +303,6 @@ Audience: [exec / engineering / mixed]. Format: [email / status / Confluence].
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                             |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills.                                                                                                                                                                                                |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Added the system preamble (AI usage guide § 6) that Task 1 outputs; Task 1 previously pointed at a preamble that did not exist. Triggers are quoted phrases with a Not for: line; related skills link tpm-status-report, tpm-raid-log, tpm-program-plan, and tpm-critique both ways |
 | 1.0.0   | 2026-04-24 | TPM Skills Repository | Initial publication of tpm-ai-writing process reference                                                                                                                                                                                                                             |

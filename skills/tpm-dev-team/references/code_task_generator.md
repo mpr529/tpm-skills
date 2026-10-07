@@ -5,6 +5,13 @@
 > Source: [strands-agents/agent-sop](https://github.com/strands-agents/agent-sop) (code-task-generator.sop.md)
 > License: Apache 2.0 — see `references/third_party_notices.md`.
 
+## Contents
+
+- Overview
+- Parameters
+- Steps
+- Code Task Format
+
 ---
 
 ## Overview

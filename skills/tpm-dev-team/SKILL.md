@@ -6,12 +6,13 @@ description: >-
   to design, implement, and review a task end-to-end. Input is a JIRA ticket key,
   task description, or both, plus an optional review cycle count. Uses PDD for
   design and code-assist for TDD. Optional security and accessibility auditors.
-  Review skills are optional with git-diff fallback. You approve the design
+  Review skills are optional with git-diff fallback. The reviewer also answers
+  Cursor Bugbot and AI Code Review findings on the PR. You approve the design
   before any code is written; the PR opens as a draft.
   Triggers: "/tpm-dev-team", "spawn tpm-dev-team", "run tpm-dev-team on this ticket".
   Not for: reviewing someone else's pull request (use tpm-guided-review).
-version: 1.1.0
-updated: 2026-09-29
+version: 1.2.0
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -63,7 +64,8 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 - **Dev team** — Role prompts: architect, implementor, reviewer, accessibility-auditor, security-reviewer.
 - **Lead session** — This chat. It spawns every role and owns pipeline order; see Step 5.
 - **Plan approval** — The user's explicit yes to the architect's design. No implementation starts without it.
-- **Review cycle** — One round of: reviewer posts findings → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings.
+- **Bot reviewer** — An automated reviewer that posts findings on the PR: Cursor Bugbot (`cursor[bot]`) and Workiva AI Code Review (`github-actions[bot]`, review titled `🤖 AI Code Review`). Rosie, rmconsole, and codecov status comments are not findings.
+- **Review cycle** — One round of: reviewer posts findings and answers every bot finding → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings and no unanswered bot findings.
 - **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
 - **TDD** — Test-Driven Development; implementor methodology (`references/code_assist.md`) with **tpm-dev-team overrides**.
 
@@ -81,6 +83,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 8. **Draft PRs only** — the implementor opens the PR with `gh pr create --draft`. A human marks it ready.
 9. **Nothing lands unreviewed** — any fix pushed after the reviewer's last pass gets one final reviewer pass.
 10. **Keep scratch files out of the target repo's history** — exclude `.agents/` in `.git/info/exclude`; never edit the target repo's `.gitignore` for it.
+11. **Every bot finding gets an answer** — the reviewer verifies each bot finding against the code, then fixes it (via the implementor), rejects it with evidence, or marks it a duplicate, and replies on the bot's thread. Never agree with a bot claim without checking it, and never resolve a thread without a reply. Only the reviewer replies to or resolves bot threads.
 
 ---
 
@@ -168,10 +171,10 @@ Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's a
   - Architect: design via PDD
   - You: approve the design before any code is written
   - Implementor: TDD (when tests exist), branch, push, open a draft PR
-  - Reviewer: comment findings on the PR ({review_cycles} max cycles; stop if no BLOCKING)
+  - Reviewer: comment findings on the PR and answer Bugbot / AI Code Review findings ({review_cycles} max cycles; stop when no BLOCKING and no unanswered bot finding)
   - Accessibility Auditor: WCAG 2.1 AA + Unify, only if the diff includes UI
   - Security Reviewer: only if the diff is security-relevant
-  - Reviewer (final pass): only if a fix landed after the last review
+  - Reviewer (final pass): only if a fix landed or a bot posted after the last review
 
 A human must mark the draft ready and approve the GitHub PR. This team will not self-approve.
 ```
@@ -209,10 +212,10 @@ Common to both:
    Wait for an explicit answer. **Approve** → spawn the implementor. **Change** → re-spawn the architect with the user's feedback, then ask again. **Stop** → end the run; nothing has been pushed. Never treat silence or an ambiguous reply as approval.
 
 3. **Implementor** — implement, push, `gh pr create --draft`. Code-assist SOP **overrides** apply: **do push**; skip TDD when there is no test harness.
-4. **Reviewer** — up to `review_cycles` times. After a cycle with **no BLOCKING** findings, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`. Keep the `REVIEWED_SHA` from its last pass.
+4. **Reviewer** — up to `review_cycles` times. Each pass reviews the diff, then triages bot reviews (wait for running bot checks, verify every bot finding, reply and resolve; see "Triage bot reviews" in `references/dev_team_agents.md`). Accepted BLOCKING bot findings go to the implementor with the reviewer's own. After a cycle with **no BLOCKING** findings and **no untriaged bot findings**, **stop** the loop (do not burn remaining cycles). Post with `gh pr comment`, not `--approve`. Keep the `REVIEWED_SHA` and `BOT_TRIAGE_AT` timestamp from its last pass.
 5. **Accessibility auditor** — only if **When to spawn the accessibility auditor** matches. Prefer the Unify MCP (see Prerequisites) for Unify/React/Flutter components. If Unify is missing, or the UI is Apps Script HTML/JS, **still run** the WCAG 2.1 AA audit and say Unify was not verified when it does not apply. Same comment-only rule. Critical/Major findings are BLOCKING: re-spawn implementor, then re-run the auditor once.
 6. **Security reviewer** — spawn if **either** the reviewer flagged security-relevant files **or** the lead-session path heuristic below matches. Same comment-only rule. Do not skip this pass only because the reviewer did not mention security. CRITICAL/HIGH findings are BLOCKING: re-spawn the implementor.
-7. **Final reviewer pass** — if the implementor pushed anything after `REVIEWED_SHA` (accessibility or security fixes), spawn the reviewer once more on `git diff {REVIEWED_SHA}..origin/{BRANCH}`. Run it even when `review_cycles` is spent. If it returns BLOCKING, it comments on the PR and you report those findings to the user; do not start another fix loop.
+7. **Final reviewer pass** — spawn the reviewer once more if the implementor pushed anything after `REVIEWED_SHA` (accessibility or security fixes) **or** a bot posted findings after `BOT_TRIAGE_AT` (check with the bot listing in `references/dev_team_agents.md`). It reviews `git diff {REVIEWED_SHA}..origin/{BRANCH}` and triages the new bot findings. Run it even when `review_cycles` is spent. If it returns BLOCKING, it comments on the PR and you report those findings to the user; do not start another fix loop.
 
 **Lead-session security path heuristic (backstop):** after the review loop, run:
 
@@ -252,6 +255,7 @@ Relay:
 - PR URL
 - Status: **draft PR ready for a human to mark ready and review** / **cycles exhausted with BLOCKING remaining** / **final pass found BLOCKING**
 - Key design decisions
+- Bot findings: counts fixed, rejected, duplicate, and left open for the human, plus any bot check still running when the reviewer stopped waiting
 - Remaining issues
 - Recommended next steps (including that the PR is a draft and a human must mark it ready and approve on GitHub)
 
@@ -314,6 +318,7 @@ License: `references/third_party_notices.md`
 - User does not approve the design: re-spawn the architect with their feedback, or stop; never start implementation
 - Cycles exhausted with BLOCKING remaining: comment on the PR and report to the user
 - Final reviewer pass finds BLOCKING: it comments on the PR; report to the user without another fix loop
+- Bot check still running after the reviewer's wait limit: continue the pipeline; the final pass picks up anything it posts, and the completion report names the bot that had not finished
 - Human review of the final PR is always required
 
 ---

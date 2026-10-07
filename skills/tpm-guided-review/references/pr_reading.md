@@ -2,6 +2,12 @@
 
 Read in Phase 1 of every task, after `$GH_REPO`, `$N`, and `$REVIEWED` are pinned. The bind-to-PR invariant, the read commands without `gh`, reading a red check, and conversation listing all live here. Posting lives in [`posting_format.md`](posting_format.md), which Task 2 never reads.
 
+## Contents
+
+- Bind every GitHub call to the PR, not the working copy
+- When `gh` is not installed
+- Conversation listing (Phase 1)
+
 ---
 
 ## Bind every GitHub call to the PR, not the working copy

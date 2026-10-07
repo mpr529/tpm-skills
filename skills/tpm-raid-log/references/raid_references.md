@@ -3,6 +3,15 @@
 > Supporting reference for `tpm-raid-log` agent skill.
 > Loaded on demand when detailed definitions, schema, or escalation criteria are needed.
 
+## Contents
+
+- RAID Category Definitions
+- Risk Priority Matrix
+- Full Entry Schema
+- Escalation Criteria
+- Operationalizing the RAID Log
+- Common Failure Modes
+
 ---
 
 ## RAID Category Definitions

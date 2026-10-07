@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 **Category:** Leadership & Influence
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -213,6 +213,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                               |
 | 1.3.0   | 2026-09-29 | TPM Skills Repository | Consensus now needs a strict majority (more than N/2); ties and sub-majority positions are splits. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry, a 2-run minimum, and a sequential fallback. Report saves to a dated `tpm-consensus-[YYYY-MM-DD].md` instead of overwriting `consensus_report.md`. Added a Which skill? table, specific trigger phrases, and links to tpm-debate and tpm-critique |
 | 1.2.0   | 2026-05-06 | TPM Skills Repository | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed                                                                                                                                                                                                                                                                                                                             |
 | 1.1.0   | 2026-05-06 | TPM Skills Repository | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended                                                                                                                                                                                                                                                                                                                                                  |

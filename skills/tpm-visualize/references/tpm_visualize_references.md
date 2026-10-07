@@ -4,6 +4,19 @@ Companion to [`SKILL.md`](../SKILL.md) and [`../process-reference.md`](../proces
 
 Load this file when generating HTML pages. It contains the complete HTML template, Workiva brand colors, Mermaid diagram patterns, section templates, audience adaptation rules, and quality criteria.
 
+## Contents
+
+- HTML Template Skeleton
+- Workiva Brand Color Palette
+- Mermaid Diagram Patterns
+- Mermaid Syntax Guidelines
+- Audience Adaptation Rules
+- Section Templates by Mode
+- Dependency Manifest Detection
+- Large Repo Detection
+- File Delivery
+- Common Failure Modes
+
 ---
 
 ## HTML Template Skeleton

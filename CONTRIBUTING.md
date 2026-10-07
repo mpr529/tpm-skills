@@ -72,13 +72,13 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
   - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** `skills/ci-review/` may omit `updated`/`author`/`tags` and use `allowed-tools` instead (see `.no-process-reference` marker)
-- A `description` written as a `>-` folded scalar, at most 1024 characters (Cursor's limit), with no `<` or `>` characters. Lead with one or two sentences on what the skill does, then:
+- A `description` written as a `>-` folded scalar, at most 1024 characters (Cursor's limit), with no `<` or `>` characters. Lead with one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then:
   - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
   - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
 
   ```yaml
   description: >-
-    Build a launch-readiness checklist for a program going to GA.
+    Builds a launch-readiness checklist for a program going to GA.
     Triggers: "launch readiness checklist", "are we ready to launch", "/tpm-launch-checklist".
     Not for: milestone and RACI planning (use tpm-program-plan).
   ```

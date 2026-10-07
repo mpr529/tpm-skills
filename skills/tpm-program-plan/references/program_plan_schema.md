@@ -4,6 +4,22 @@ Supporting reference for [`../SKILL.md`](../SKILL.md). This is the canonical pro
 
 The program plan must include **all** sections below. Optional subsections are marked.
 
+## Contents
+
+- 1. Document control
+- 2. Program overview
+- 3. Scope
+- 4. Stakeholders & governance
+- 5. Workstreams & Epic mapping
+- 6. Milestone plan
+- 6a. Monday.com milestone import companion
+- 7. Dependency register
+- 8. Resourcing & capacity
+- 9. Tooling & sources of truth
+- 10. Communication cadence
+- 11. Planning assumptions & risks (seed for RAID)
+- 12. Revision history (optional for v1.0)
+
 ---
 
 ## 1. Document control

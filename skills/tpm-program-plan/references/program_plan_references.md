@@ -2,6 +2,21 @@
 
 Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in [`program_plan_schema.md`](program_plan_schema.md).
 
+## Contents
+
+- Product Brief → Program Plan mapping
+- Launch stage layering rule
+- JIRA mapping (L1 Initiative → L2 Capability → L3 Feature)
+- Monday.com mapping
+- Monday.com milestone import (operational)
+- Milestone granularity guide
+- RACI template (program decisions)
+- Critical path identification
+- Dependency types (register)
+- Quality checklist (pre sign-off)
+- Common failure modes (extended)
+- Related files
+
 ---
 
 ## Product Brief → Program Plan mapping

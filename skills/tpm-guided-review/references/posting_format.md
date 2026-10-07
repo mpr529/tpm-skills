@@ -2,6 +2,18 @@
 
 Read in Tasks 1 and 3 at the start of Phase 5, before Gate 2 opens — in Task 3's cheap-artifact path, before Gate 2 as well. Task 2 never reads this file. The walk shows every comment exactly as it will post, so the format has to be settled before the invoker sees the first item. `$GH_REPO`, `$N`, `$REVIEWED`, and the bind-to-PR invariant come from [`pr_reading.md`](pr_reading.md), read in Phase 1; every command below follows that invariant.
 
+## Contents
+
+- Posting without `gh`
+- Body order
+- Sign-off wording
+- Identifiers
+- The posting sequence
+- One review per pass
+- Thread actions
+- The closing message
+- Task 2 never reads this file
+
 ---
 
 ## Posting without `gh`

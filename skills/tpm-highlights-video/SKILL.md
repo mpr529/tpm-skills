@@ -1,7 +1,7 @@
 ---
 name: tpm-highlights-video
 description: >-
-  Assemble local screen recordings into one Workiva-branded motion highlights
+  Assembles local screen recordings into one Workiva-branded motion highlights
   reel: animated title card with the Workiva wordmark, colour section cards,
   sliding lower-third attribution, brand-colour wipes, a recap wall, and an
   optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.1.0
-updated: 2026-09-29
+version: 2.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---

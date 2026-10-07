@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning · Development & Execution
 **Skill tier:** Foundational
@@ -264,5 +264,6 @@ Switch to the `tpm-jira-program-hierarchy` skill, Task 3 (Build or extend hierar
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                      |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills.                                                                                                                                                                         |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Link-type names corrected: `Contents` inward "is made up of", outward "partly makes up" (the wrong alias is removed). Orphan reason reads `No upward 'partly makes up' link`. Jira base URL resolved before any file is written. Host-neutral MCP tool names |
 | 1.0.0   | 2026-05-15 | Ryan King             | Initial release: strict TPMO Initiative anchor, preset 85-project scan list, dual output mode (single-project HTML with CSV export buttons, multi-project CSV-only), bulk-link fetch via `jira_batch_get_issues`.                                            |

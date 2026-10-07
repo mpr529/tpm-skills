@@ -4,6 +4,14 @@
 > Loaded on demand when detailed definitions, output schema, quality standards, prompt templates, or failure modes are needed.
 > For the full human-oriented process doc, see `../process-reference.md` in the **tpm-skills** repo.
 
+## Contents
+
+- Definitions
+- Report output schema
+- Quality standards
+- AI prompt templates
+- Common failure modes
+
 ---
 
 ## Definitions

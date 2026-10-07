@@ -4,6 +4,15 @@ Companion to [`SKILL.md`](../SKILL.md) and [`process-reference.md`](../process-r
 
 Load this file when you need persona prompt templates, the rating scale, output format definitions, or failure mode guidance.
 
+## Contents
+
+- Persona Prompt Templates
+- Rating Scale
+- Artifact Type Calibrations
+- Cross-Persona Synthesis Format
+- Prioritized Action List Format
+- Common Failure Modes
+
 ---
 
 ## Persona Prompt Templates

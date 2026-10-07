@@ -1,15 +1,15 @@
 ---
 name: tpm-jira-program-hierarchy
 description: >-
-  Jira PMO hierarchy via MCP, top-down from a TPMO Initiative: Capability/Feature epics joined by
+  Builds the Jira PMO hierarchy via MCP, top-down from a TPMO Initiative: Capability/Feature epics joined by
   Contents ("is made up of") links. HTML tree, gap audit, create/link after confirm. If no
-  Initiative key given, prompt for keys or all TPMO Initiatives (JQL via MCP). Multi-initiative: one
+  Initiative key is given, prompts for keys or all TPMO Initiatives (JQL via MCP). Multi-initiative: one
   collapsible HTML page. Triggers: "jira program hierarchy", "TPMO initiative tree",
   "show the hierarchy for TPMO", "initiative hierarchy gap audit", "link epics under an initiative",
   "/tpm-jira-program-hierarchy". Not for: a portfolio-wide scan for epics with no Initiative above
   them (use tpm-jira-orphan-epics).
-version: 1.1.0
-updated: 2026-09-29
+version: 1.1.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, jira, atlassian, mcp, hierarchy, tpmo, program-management]
 ---

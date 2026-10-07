@@ -1,7 +1,7 @@
 ---
 name: {{name}}
 description: >-
-  TODO: one or two sentences on what {{name}} produces and when to use it.
+  TODO: one or two third-person sentences on what {{name}} produces ("Builds...", not "Build...").
   Triggers: "/{{name}}", "TODO replace with a {{name}} trigger phrase".
   Not for: TODO the nearest sibling case (use tpm-other-skill).
 version: 1.0.0

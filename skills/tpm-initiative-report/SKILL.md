@@ -1,14 +1,14 @@
 ---
 name: tpm-initiative-report
 description: >-
-  Generate or refresh the TPMO initiative report deck (PPTX + PDF) from live Jira:
+  Generates or refreshes the TPMO initiative report deck (PPTX + PDF) from live Jira:
   status updates, epics, and grouped summaries for the curated TPMO initiatives.
   Triggers: "generate TPMO initiative report", "refresh initiative deck",
   "run initiative report", "update program status deck", "pull latest initiative data",
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
   program (use tpm-status-report).
-version: 2.2.0
-updated: 2026-09-29
+version: 2.2.1
+updated: 2026-10-06
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---

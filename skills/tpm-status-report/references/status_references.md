@@ -3,6 +3,16 @@
 > Supporting reference for `tpm-status-report` agent skill.
 > Loaded on demand when detailed RAG criteria, schema, tooling guidance, or failure modes are needed.
 
+## Contents
+
+- RAG Criteria — Full Specification
+- Full Status Report Schema
+- JIRA Data Mapping
+- Monday.com Data Mapping
+- Distribution Matrix
+- Quality Checklist
+- Common Failure Modes
+
 ---
 
 ## RAG Criteria — Full Specification
