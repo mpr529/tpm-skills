@@ -27,6 +27,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
 
@@ -450,13 +451,8 @@ def try_transition_jira_issue_to_in_progress(
         report_transition_failure(issue_key, exc)
 
 
-def assign_jira_issue(
-    jira_base_url: str,
-    jira_token: str,
-    issue_key: str,
-    jira_username: str,
-) -> None:
-    """Assign a Jira issue when it has no assignee yet."""
+def issue_has_assignee(jira_base_url: str, jira_token: str, issue_key: str) -> bool:
+    """True when the Jira issue already has an assignee."""
     issue = _jira_request(
         "GET",
         f"/rest/api/2/issue/{issue_key}",
@@ -464,7 +460,25 @@ def assign_jira_issue(
         jira_base_url,
         params={"fields": "assignee"},
     )
-    if issue.get("fields", {}).get("assignee"):
+    return bool((issue or {}).get("fields", {}).get("assignee"))
+
+
+def tpmo_key_in_title(title: str) -> str | None:
+    """The first TPMO key in a PR title, or None. Other projects' keys are left alone."""
+    for key in JIRA_TICKET_RE.findall(title):
+        if key.startswith(f"{TPMO_PROJECT_KEY}-"):
+            return key
+    return None
+
+
+def assign_jira_issue(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str,
+    jira_username: str,
+) -> None:
+    """Assign a Jira issue when it has no assignee yet."""
+    if issue_has_assignee(jira_base_url, jira_token, issue_key):
         print(f"Jira issue {issue_key} already has an assignee; leaving unchanged.")
         return
     _jira_request(
@@ -967,6 +981,38 @@ def build_issue_description(
     return "\n".join(lines)
 
 
+def assign_titled_ticket_if_unassigned(
+    jira_base_url: str,
+    jira_token: str,
+    issue_key: str | None,
+    resolve_assignee: Callable[[], str | None],
+) -> None:
+    """Assign the TPMO ticket already in the PR title when it has no assignee.
+
+    The author is looked up only when the ticket is unassigned, so a later push
+    costs one Jira read. Failures are logged and never fail the job.
+    """
+    if not issue_key:
+        return
+    try:
+        if issue_has_assignee(jira_base_url, jira_token, issue_key):
+            print(f"Jira issue {issue_key} already has an assignee; leaving unchanged.")
+            return
+        jira_assignee = resolve_assignee()
+        if not jira_assignee:
+            return
+        _jira_request(
+            "PUT",
+            f"/rest/api/2/issue/{issue_key}/assignee",
+            jira_token,
+            jira_base_url,
+            payload={"name": jira_assignee},
+        )
+        print(f"Assigned Jira issue {issue_key} to {jira_assignee}.")
+    except requests.RequestException as exc:
+        print(f"::warning::Could not assign Jira issue {issue_key}: {exc}", file=sys.stderr)
+
+
 def env_flag(name: str) -> bool:
     """True when an environment variable is a common truthy string."""
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes")
@@ -1051,29 +1097,36 @@ def main() -> int:
         print("Draft pull request; assigned on GitHub and skipping Jira ticket creation.")
         return 0
 
+    def resolve_assignee() -> str | None:
+        work_emails = fetch_author_work_emails(
+            github_token, owner, repo, pr_number, author
+        )
+        found = find_jira_assignee(
+            jira_base_url,
+            jira_token,
+            github_login=author,
+            github_display_name=author_display_name,
+            work_emails=work_emails,
+        )
+        if found:
+            print(f"Resolved Jira assignee {found!r} for GitHub user {author!r}.")
+        else:
+            report_unresolved_assignee(
+                author,
+                jira_assignee_search_queries(author, author_display_name, work_emails),
+            )
+        return found
+
     label = pr_tracking_label(repository, pr_number)
     if title_has_jira_key(title):
         print("PR title already includes a Jira key; leaving title unchanged.")
+        assign_titled_ticket_if_unassigned(
+            jira_base_url, jira_token, tpmo_key_in_title(title), resolve_assignee
+        )
         retry_ticket_setup(jira_base_url, jira_token, label)
         return 0
 
-    work_emails = fetch_author_work_emails(
-        github_token, owner, repo, pr_number, author
-    )
-    jira_assignee = find_jira_assignee(
-        jira_base_url,
-        jira_token,
-        github_login=author,
-        github_display_name=author_display_name,
-        work_emails=work_emails,
-    )
-    if jira_assignee:
-        print(f"Resolved Jira assignee {jira_assignee!r} for GitHub user {author!r}.")
-    else:
-        report_unresolved_assignee(
-            author,
-            jira_assignee_search_queries(author, author_display_name, work_emails),
-        )
+    jira_assignee = resolve_assignee()
 
     component_names = resolve_issue_components(
         jira_base_url=jira_base_url,
