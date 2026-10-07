@@ -47,7 +47,7 @@ Lead session ──spawn──► Implementor (returns draft PR URL)
 Lead session ──spawn──► Reviewer (comments on PR; answers Bugbot / AI Code Review; returns findings)
     │     └─ BLOCKING? → lead re-spawns Implementor with findings
     │        Implementor fixes, pushes, returns to lead → re-spawn Reviewer
-    │        (repeat up to review_cycles; stop when BLOCKING = 0)
+    │        (repeat up to review_cycles; stop when BLOCKING = 0 and every bot finding is answered)
     ▼
 Lead session ──spawn──► Accessibility Auditor (if user-visible UI, including GAS HTML/JS dashboards)
     │

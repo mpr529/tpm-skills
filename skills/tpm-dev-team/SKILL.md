@@ -171,7 +171,7 @@ Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's a
   - Architect: design via PDD
   - You: approve the design before any code is written
   - Implementor: TDD (when tests exist), branch, push, open a draft PR
-  - Reviewer: comment findings on the PR and answer Bugbot / AI Code Review findings ({review_cycles} max cycles; stop if no BLOCKING)
+  - Reviewer: comment findings on the PR and answer Bugbot / AI Code Review findings ({review_cycles} max cycles; stop when no BLOCKING and no unanswered bot finding)
   - Accessibility Auditor: WCAG 2.1 AA + Unify, only if the diff includes UI
   - Security Reviewer: only if the diff is security-relevant
   - Reviewer (final pass): only if a fix landed or a bot posted after the last review
