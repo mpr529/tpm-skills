@@ -230,7 +230,11 @@ def fetch_author_work_emails(
     return work_emails_from_commits(commits, author_login)
 
 
-def report_unresolved_assignee(author_login: str, queries: list[str]) -> None:
+def report_unresolved_assignee(
+    author_login: str,
+    queries: list[str],
+    outcome: str = "creating the TPMO ticket unassigned",
+) -> None:
     """Warn on the PR checks page that the Jira task will be unassigned.
 
     The annotation is public to everyone with repo access, so it says how many
@@ -242,7 +246,7 @@ def report_unresolved_assignee(author_login: str, queries: list[str]) -> None:
         tried += f", {emails} from commit email{'' if emails == 1 else 's'}"
     message = (
         f"Could not resolve a unique Jira assignee for GitHub user {author_login!r} "
-        f"(tried {tried}); creating the TPMO ticket unassigned. Commit with your "
+        f"(tried {tried}); {outcome}. Commit with your "
         "@workiva.com email or set your GitHub profile name to your Jira display name."
     )
     print(f"::warning title=Jira assignee::{message}")
@@ -1010,7 +1014,11 @@ def assign_titled_ticket_if_unassigned(
         )
         print(f"Assigned Jira issue {issue_key} to {jira_assignee}.")
     except requests.RequestException as exc:
-        print(f"::warning::Could not assign Jira issue {issue_key}: {exc}", file=sys.stderr)
+        print(
+            f"::warning::Could not assign Jira issue {issue_key}: "
+            f"{describe_request_error(exc)}",
+            file=sys.stderr,
+        )
 
 
 def env_flag(name: str) -> bool:
@@ -1097,7 +1105,9 @@ def main() -> int:
         print("Draft pull request; assigned on GitHub and skipping Jira ticket creation.")
         return 0
 
-    def resolve_assignee() -> str | None:
+    def resolve_assignee(
+        unresolved_outcome: str = "creating the TPMO ticket unassigned",
+    ) -> str | None:
         work_emails = fetch_author_work_emails(
             github_token, owner, repo, pr_number, author
         )
@@ -1114,14 +1124,19 @@ def main() -> int:
             report_unresolved_assignee(
                 author,
                 jira_assignee_search_queries(author, author_display_name, work_emails),
+                unresolved_outcome,
             )
         return found
 
     label = pr_tracking_label(repository, pr_number)
     if title_has_jira_key(title):
         print("PR title already includes a Jira key; leaving title unchanged.")
+        titled_key = tpmo_key_in_title(title)
         assign_titled_ticket_if_unassigned(
-            jira_base_url, jira_token, tpmo_key_in_title(title), resolve_assignee
+            jira_base_url,
+            jira_token,
+            titled_key,
+            lambda: resolve_assignee(f"leaving {titled_key} unassigned"),
         )
         retry_ticket_setup(jira_base_url, jira_token, label)
         return 0

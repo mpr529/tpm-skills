@@ -403,15 +403,20 @@ class TitledTicketAssigneeTests(unittest.TestCase):
             assign_titled_ticket_if_unassigned("https://jira", "j", None, lambda: "x")
         self.assertEqual([c.args[0] for c in request.call_args_list], ["GET"])
 
-    def test_jira_failure_warns_and_does_not_raise(self) -> None:
+    def test_jira_failure_warns_without_the_request_url(self) -> None:
         stderr = io.StringIO()
-        with mock.patch(
-            "create_jira_pr_ticket._jira_request",
-            side_effect=requests.HTTPError("403"),
-        ):
+        url = "https://jira.example.net/rest/api/2/user/search?username=jacob.moss%40workiva.com"
+        error = requests.HTTPError(
+            f"403 Client Error: Forbidden for url: {url}",
+            response=mock.Mock(status_code=403, reason="Forbidden"),
+        )
+        with mock.patch("create_jira_pr_ticket._jira_request", side_effect=error):
             with mock.patch("sys.stderr", stderr):
                 assign_titled_ticket_if_unassigned("https://jira", "j", "TPMO-1", lambda: "x")
-        self.assertIn("::warning::", stderr.getvalue())
+        text = stderr.getvalue()
+        self.assertIn("::warning::Could not assign Jira issue TPMO-1: HTTP 403 Forbidden", text)
+        self.assertNotIn("jira.example.net", text)
+        self.assertNotIn("jacob.moss", text)
 
     def test_main_checks_the_titled_ticket_and_keeps_the_title(self) -> None:
         pr = {
@@ -436,6 +441,13 @@ class TitledTicketAssigneeTests(unittest.TestCase):
         retry.assert_called_once_with(
             "https://jira.atl.workiva.net", "j", "gh-pr-Workiva-tpm-skills-112"
         )
+        stdout = io.StringIO()
+        with mock.patch("create_jira_pr_ticket.fetch_author_work_emails", return_value=[]):
+            with mock.patch("create_jira_pr_ticket.find_jira_assignee", return_value=None):
+                with mock.patch("sys.stdout", stdout):
+                    self.assertIsNone(assign.call_args.args[3]())
+        self.assertIn("leaving TPMO-777 unassigned", stdout.getvalue())
+        self.assertNotIn("creating the TPMO ticket", stdout.getvalue())
 
 
 class ReportTransitionFailureTests(unittest.TestCase):
@@ -458,7 +470,15 @@ class ReportUnresolvedAssigneeTests(unittest.TestCase):
         self.assertIn("::warning title=Jira assignee::", text)
         self.assertIn("'jacobmoss-wf'", text)
         self.assertIn("tried 1 Jira user search)", text)
-        self.assertIn("unassigned", text)
+        self.assertIn("creating the TPMO ticket unassigned", text)
+
+    def test_names_the_outcome_it_is_given(self) -> None:
+        stdout = io.StringIO()
+        with mock.patch("sys.stdout", stdout):
+            report_unresolved_assignee("jacobmoss-wf", [], "leaving TPMO-7 unassigned")
+        text = stdout.getvalue()
+        self.assertIn("leaving TPMO-7 unassigned", text)
+        self.assertNotIn("creating", text)
 
     def test_never_puts_commit_emails_in_the_public_annotation(self) -> None:
         stdout = io.StringIO()
