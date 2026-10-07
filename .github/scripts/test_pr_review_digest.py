@@ -620,6 +620,12 @@ class OrderWithStacksTests(unittest.TestCase):
         ordered = _order_with_stacks(prs[:2], parents)
         self.assertEqual([(pr["number"], depth) for pr, depth in ordered], [(11, 0), (12, 1)])
 
+    def test_tip_nests_under_base_when_the_middle_pr_is_elsewhere(self) -> None:
+        prs = _stack_of_three()
+        parents = _stack_parents(prs)
+        ordered = _order_with_stacks([prs[0], prs[2]], parents)
+        self.assertEqual([(pr["number"], depth) for pr, depth in ordered], [(10, 0), (12, 1)])
+
     def test_unrelated_prs_keep_their_order(self) -> None:
         prs = [_pr(number=1), _pr(number=2)]
         ordered = _order_with_stacks(prs, {})
@@ -863,6 +869,27 @@ class BuildTextTests(unittest.TestCase):
         self.assertNotIn("└", text)
         self.assertNotIn(STACK_LEGEND, text)
         self.assertNotIn("⬅️", text)
+
+    @patch("pr_review_digest.datetime")
+    def test_stack_with_middle_pr_elsewhere_keeps_base_first(self, mock_dt: Any) -> None:
+        from datetime import datetime as real_dt, timezone as real_tz
+
+        mock_dt.now.return_value = real_dt(2026, 9, 10, 12, 0, tzinfo=real_tz.utc)
+        mock_dt.fromisoformat = real_dt.fromisoformat
+        tip, middle, base = _stack_of_three()
+        parents = _stack_parents([tip, middle, base])
+        text = _build_text(
+            "tpm-skills",
+            needs_review=[tip, base],
+            approved_not_mergeable=[middle],
+            parents=parents,
+        )
+        lines = text.splitlines()
+        base_index = next(i for i, line in enumerate(lines) if "|#10>" in line)
+        tip_line = lines[base_index + 1]
+        self.assertIn("⬅️ *review first*", lines[base_index])
+        self.assertTrue(tip_line.lstrip().startswith("└ <") and "|#12>" in tip_line)
+        self.assertIn("stacked on <https://github.com/Workiva/tpm-skills/pull/11|#11>", tip_line)
 
     @patch("pr_review_digest.datetime")
     def test_child_by_another_author_shows_author(self, mock_dt: Any) -> None:

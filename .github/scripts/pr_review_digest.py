@@ -261,21 +261,43 @@ def _stack_parents(
     return parents
 
 
+def _nearest_ancestor_in(
+    pr: dict[str, Any],
+    parents: dict[int, dict[str, Any]],
+    in_section: set[int],
+) -> dict[str, Any] | None:
+    """The closest PR down the stack that is in this section, if any.
+
+    A middle PR can sit in another section, be merge-ready, or be a draft.
+    Skipping it keeps the tip under the stack base instead of above it.
+    """
+    visited = {pr["number"]}
+    parent = parents.get(pr["number"])
+    while parent is not None and parent["number"] not in visited:
+        if parent["number"] in in_section:
+            return parent
+        visited.add(parent["number"])
+        parent = parents.get(parent["number"])
+    return None
+
+
 def _order_with_stacks(
     prs: Sequence[dict[str, Any]],
     parents: dict[int, dict[str, Any]],
 ) -> list[tuple[dict[str, Any], int]]:
     """Order a section so each stacked PR follows its parent; returns (pr, depth).
 
-    Depth is 0 for a PR whose parent is not in this section, otherwise 1.
+    Depth is 0 for a PR with no ancestor in this section, otherwise 1. A PR
+    whose parent is missing from the section nests under the nearest ancestor
+    that is present.
     """
     in_section = {pr["number"] for pr in prs}
     children: dict[int, list[dict[str, Any]]] = {}
     roots: list[dict[str, Any]] = []
     for pr in prs:
-        parent = parents.get(pr["number"])
-        if parent is not None and parent["number"] in in_section:
-            children.setdefault(parent["number"], []).append(pr)
+        ancestor = _nearest_ancestor_in(pr, parents, in_section)
+        if ancestor is not None:
+            children.setdefault(ancestor["number"], []).append(pr)
         else:
             roots.append(pr)
 
