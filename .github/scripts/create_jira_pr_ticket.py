@@ -14,10 +14,10 @@ Jira Data Center REST v2 and the Agile sprint API. Newly created and
 reused TPMO tickets are transitioned to In Progress when that workflow
 transition exists, and tagged with the tpm-skills Jira component. A
 ticket is added to the active sprint on TPMO board 25565 when this run
-creates it, or when a reused ticket has never been on a sprint. That
-check also runs after the key is in the title, so a failed first add is
-retried on the next push. A later push leaves a ticket on another
-sprint, a newer sprint, or the backlog.
+creates it, or when a reused ticket has never been on a sprint. Both
+the component and sprint checks also run after the key is in the title,
+so a failed first attempt is retried on the next push. A later push
+leaves a ticket on another sprint, a newer sprint, or the backlog.
 Network or HTTP failures during transition, sprint placement, or
 component tagging are logged and do not block the PR title update.
 """
@@ -697,24 +697,6 @@ def place_issue_on_active_sprint(
     try_add_issue_to_active_sprint(jira_base_url, jira_token, issue_key)
 
 
-def retry_sprint_placement(jira_base_url: str, jira_token: str, label: str) -> None:
-    """Place this PR's ticket on the active sprint after its key is in the title.
-
-    Once the title has a key, later runs skip ticket creation. Without this
-    step, a sprint add that failed on the first run, or ran before a sprint
-    was active, would never be tried again. A ticket that has been on a
-    sprint is still left where it is.
-    """
-    try:
-        ticket = find_existing_ticket(jira_base_url, jira_token, label)
-    except requests.RequestException as exc:
-        report_sprint_warning(f"tagged {label}", exc)
-        return
-    if not ticket:
-        return
-    place_issue_on_active_sprint(jira_base_url, jira_token, ticket, created=False)
-
-
 def report_component_warning(detail: str) -> None:
     """Log a component-tagging problem without failing the ticket job."""
     message = f"Jira components: {detail}"
@@ -814,6 +796,34 @@ def try_set_issue_components_if_empty(
         )
     except requests.RequestException as exc:
         report_component_warning(f"failed to set components on {issue_key}: {exc}")
+
+
+def retry_ticket_setup(jira_base_url: str, jira_token: str, label: str) -> None:
+    """Finish component and sprint setup after this PR's key is in the title.
+
+    Once the title has a key, later runs skip ticket creation. Without this
+    step, a component update or sprint add that failed on the first run, or
+    a sprint add that ran before a sprint was active, would never be tried
+    again. Components are set only when the ticket has none, and a ticket
+    that has been on a sprint is left where it is.
+    """
+    try:
+        ticket = find_existing_ticket(jira_base_url, jira_token, label)
+    except requests.RequestException as exc:
+        message = f"Failed to look up the Jira issue tagged {label}: {exc}"
+        print(f"::warning::{message}", file=sys.stderr)
+        print(message, file=sys.stderr)
+        return
+    if not ticket:
+        return
+    component_names = resolve_issue_components(
+        jira_base_url=jira_base_url,
+        jira_token=jira_token,
+    )
+    try_set_issue_components_if_empty(
+        jira_base_url, jira_token, ticket, component_names
+    )
+    place_issue_on_active_sprint(jira_base_url, jira_token, ticket, created=False)
 
 
 def assign_github_pull_request(
@@ -1010,7 +1020,7 @@ def main() -> int:
     label = pr_tracking_label(repository, pr_number)
     if title_has_jira_key(title):
         print("PR title already includes a Jira key; leaving title unchanged.")
-        retry_sprint_placement(jira_base_url, jira_token, label)
+        retry_ticket_setup(jira_base_url, jira_token, label)
         return 0
 
     work_emails = fetch_author_work_emails(

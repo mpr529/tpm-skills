@@ -643,9 +643,13 @@ class MainTransitionTests(unittest.TestCase):
 
 
 class MainKeyedTitleTests(unittest.TestCase):
-    """A title that already has a key still retries sprint placement."""
+    """A title that already has a key still retries components and sprint."""
 
-    def _run_main(self, find: mock.Mock) -> tuple[int, mock.Mock, mock.Mock]:
+    def _run_main(
+        self,
+        find: mock.Mock,
+        set_components: mock.Mock | None = None,
+    ) -> tuple[int, mock.Mock, mock.Mock]:
         pr = {
             "title": "TPMO-947 chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
@@ -653,9 +657,9 @@ class MainKeyedTitleTests(unittest.TestCase):
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
+        set_components = set_components or mock.Mock()
         with (
             _main_env(),
-            _board_patches() as place_sprint,
             mock.patch("create_jira_pr_ticket._github_request", github),
             mock.patch(
                 "create_jira_pr_ticket.resolve_github_display_name",
@@ -663,6 +667,15 @@ class MainKeyedTitleTests(unittest.TestCase):
             ),
             mock.patch("create_jira_pr_ticket.assign_github_pull_request"),
             mock.patch("create_jira_pr_ticket.find_existing_ticket", find),
+            mock.patch(
+                "create_jira_pr_ticket.resolve_issue_components",
+                return_value=[SKILLS_COMPONENT],
+            ),
+            mock.patch(
+                "create_jira_pr_ticket.set_issue_components_if_empty",
+                set_components,
+            ),
+            mock.patch("create_jira_pr_ticket.place_issue_on_active_sprint") as place_sprint,
             mock.patch("create_jira_pr_ticket.create_tpmo_task") as create,
         ):
             code = main()
@@ -671,13 +684,20 @@ class MainKeyedTitleTests(unittest.TestCase):
             [call for call in github.call_args_list if call.args[0] == "PATCH"],
             [],
         )
-        return code, place_sprint, find
+        return code, set_components, place_sprint
 
-    def test_retries_sprint_for_the_tracked_ticket(self) -> None:
-        code, place_sprint, find = self._run_main(mock.Mock(return_value="TPMO-947"))
+    def test_retries_components_and_sprint_for_the_tracked_ticket(self) -> None:
+        find = mock.Mock(return_value="TPMO-947")
+        code, set_components, place_sprint = self._run_main(find)
         self.assertEqual(code, 0)
         find.assert_called_once_with(
             "https://jira.atl.workiva.net", "j", "gh-pr-Workiva-tpm-skills-112"
+        )
+        set_components.assert_called_once_with(
+            "https://jira.atl.workiva.net",
+            "j",
+            "TPMO-947",
+            [SKILLS_COMPONENT],
         )
         place_sprint.assert_called_once_with(
             "https://jira.atl.workiva.net",
@@ -686,18 +706,31 @@ class MainKeyedTitleTests(unittest.TestCase):
             created=False,
         )
 
-    def test_no_tracked_ticket_leaves_sprints_alone(self) -> None:
-        code, place_sprint, _ = self._run_main(mock.Mock(return_value=None))
+    def test_component_failure_still_retries_sprint(self) -> None:
+        stderr = io.StringIO()
+        with mock.patch("sys.stderr", stderr):
+            code, _, place_sprint = self._run_main(
+                mock.Mock(return_value="TPMO-947"),
+                mock.Mock(side_effect=requests.HTTPError("400")),
+            )
         self.assertEqual(code, 0)
+        self.assertIn("::warning::Jira components:", stderr.getvalue())
+        place_sprint.assert_called_once()
+
+    def test_no_tracked_ticket_leaves_the_ticket_alone(self) -> None:
+        code, set_components, place_sprint = self._run_main(mock.Mock(return_value=None))
+        self.assertEqual(code, 0)
+        set_components.assert_not_called()
         place_sprint.assert_not_called()
 
     def test_ticket_lookup_failure_is_a_warning(self) -> None:
         stderr = io.StringIO()
         with mock.patch("sys.stderr", stderr):
-            code, place_sprint, _ = self._run_main(
+            code, set_components, place_sprint = self._run_main(
                 mock.Mock(side_effect=requests.ConnectionError("down"))
             )
         self.assertEqual(code, 0)
+        set_components.assert_not_called()
         place_sprint.assert_not_called()
         self.assertIn("::warning::", stderr.getvalue())
 
