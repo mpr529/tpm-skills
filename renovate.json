@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
+  "timezone": "UTC",
   "lockFileMaintenance": {
     "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; pnpm minimumReleaseAge and uv exclude-newer still gate new releases.",
     "enabled": true,

@@ -184,6 +184,8 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
   // The workflow only runs Saturdays; Renovate's default Monday schedule would never fire.
   assert.match(workflow, /cron: '0 0 \* \* 6'/);
+  // Pin UTC so Saturday 00:00 UTC is not Friday evening in a preset timezone.
+  assert.equal(renovate.timezone, 'UTC');
   assert.deepEqual(renovate.lockFileMaintenance.schedule, ['* * * * 6']);
 
   const rule = renovate.packageRules.find((candidate) =>
