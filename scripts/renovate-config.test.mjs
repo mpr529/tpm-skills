@@ -91,8 +91,9 @@ test('renovate vendor postUpgradeTasks cover every VENDOR_MANIFEST_SKILLS entry'
       `${entry.skill}: registry entry must declare matchPackageNames for Renovate`
     );
 
-    const vendorRule = renovate.packageRules.find((rule) =>
-      rule.postUpgradeTasks?.commands?.includes(entry.rebuildCommand)
+    const vendorRule = renovate.packageRules.find(
+      (rule) =>
+        rule.matchPackageNames && rule.postUpgradeTasks?.commands?.includes(entry.rebuildCommand)
     );
     assert.ok(
       vendorRule,
@@ -173,6 +174,28 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(nodeGroup.postUpgradeTasks, {
     commands: ['pnpm run sync:nvmrc'],
     fileFilters: ['.nvmrc', 'package.json'],
+    executionMode: 'update',
+  });
+});
+
+test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
+  const renovate = readRenovateConfig();
+  assert.equal(renovate.lockFileMaintenance?.enabled, true);
+  const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
+  // The workflow only runs Saturdays; Renovate's default Monday schedule would never fire.
+  assert.match(workflow, /cron: '0 0 \* \* 6'/);
+  assert.deepEqual(renovate.lockFileMaintenance.schedule, ['* * * * 6']);
+
+  const rule = renovate.packageRules.find((candidate) =>
+    candidate.matchUpdateTypes?.includes('lockFileMaintenance')
+  );
+  assert.ok(rule, 'expected a lockFileMaintenance packageRule in renovate.json');
+  assert.deepEqual(rule.postUpgradeTasks, {
+    commands: [
+      'pnpm install --frozen-lockfile',
+      ...VENDOR_MANIFEST_SKILLS.map((entry) => entry.rebuildCommand),
+    ],
+    fileFilters: VENDOR_MANIFEST_SKILLS.flatMap(renovateFileFilters),
     executionMode: 'update',
   });
 });
