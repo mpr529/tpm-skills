@@ -1,6 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
+  "timezone": "UTC",
+  "lockFileMaintenance": {
+    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; pnpm minimumReleaseAge and uv exclude-newer still gate new releases.",
+    "enabled": true,
+    "schedule": ["* * * * 6"]
+  },
   "customManagers": [
     {
       "customType": "jsonata",
@@ -47,6 +53,40 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Rebuild every committed vendor bundle after lock file maintenance: transitive bumps under pinned vendor libs (mermaid, pptxgenjs) change the bundles.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "postUpgradeTasks": {
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm run vendor:tpm-visualize-mermaid",
+          "pnpm run vendor:tpm-initiative-report-pptxgenjs",
+          "pnpm run vendor:tpm-highlights-video-gsap"
+        ],
+        "fileFilters": [
+          "skills/tpm-visualize/vendor-manifest.json",
+          "skills/tpm-visualize/references/vendor/**",
+          "skills/tpm-visualize/references/third_party_notices.md",
+          "skills/tpm-visualize/SKILL.md",
+          "skills/tpm-visualize/process-reference.md",
+          "skills/tpm-initiative-report/vendor-manifest.json",
+          "skills/tpm-initiative-report/references/vendor/**",
+          "skills/tpm-initiative-report/references/third_party_notices.md",
+          "skills/tpm-initiative-report/SKILL.md",
+          "skills/tpm-initiative-report/process-reference.md",
+          "skills/tpm-highlights-video/vendor-manifest.json",
+          "skills/tpm-highlights-video/references/vendor/**",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
+          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
+          "skills/tpm-highlights-video/references/third_party_notices.md",
+          "skills/tpm-highlights-video/SKILL.md",
+          "skills/tpm-highlights-video/process-reference.md"
+        ],
+        "executionMode": "update"
+      }
+    },
     {
       "description": "One PR for Corepack packageManager + devEngines pnpm",
       "matchPackageNames": ["pnpm"],
