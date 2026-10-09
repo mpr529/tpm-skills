@@ -111,8 +111,9 @@ and the logo instead.
 `y=150…930`: wordmark (210 px), a 180 × 10 Zesty rule, the title (fit 104 → 56 px,
 ≤ 360 px tall), and the date (40 px, 600 weight). Four rounded brand bars bleed off
 the right edge. Pills sit along the bottom (`bottom: 88px`), 54 px tall, number
-badge in the section colour, description ≤ 30 characters cut on a word boundary.
-Twelve pills at most, then `+N more`.
+badge in the section colour, label ≤ 30 characters. The label is the clip's `pill`,
+or its `about` line when that fits; nothing is cut at render time, because
+validation rejects a longer label. Twelve pills at most, then `+N more`.
 
 **Section card.** Full-bleed section colour. Copy column at `x=150`: a 200 px
 counter numeral with `/ NN`, the `about` line (fit 76 → 44 px, ≤ 260 px tall),
@@ -231,6 +232,7 @@ The pin is `HYPERFRAMES_VERSION` in `assemble.py`.
 | `clips[].file`              | string | —                    | path inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv`         |
 | `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                       |
 | `clips[].about`             | string | —                    | required, ≤ 240 characters                                                      |
+| `clips[].pill`              | string | the `about` line     | title-card pill label, ≤ 30 characters; required when `about` is over 30        |
 | `clips[].in`                | float  | start of file        | seconds into the recording to start playing                                     |
 | `clips[].out`               | float  | end of file          | seconds into the recording to stop; must be after `in` and within the recording |
 | `timing.title_seconds`      | float  | `5.0`                | title card                                                                      |
@@ -266,6 +268,7 @@ Every `--install` fix below runs only after the user approves the plan printed b
 | `--install` stops with "needs sudo"              | Linux package install                           | the user runs the printed command, then `--check`                             |
 | Exit 3, `created_by is required`                 | the interview skipped attribution               | ask; do not invent a name                                                     |
 | Exit 3, `out … is past the end of the recording` | trim beyond the clip                            | ask for the right time                                                        |
+| Exit 3, `too long for its title-card pill`       | `about` over 30 characters and no `pill`        | ask for a `pill` label of 30 characters or fewer; do not cut one yourself     |
 | Exit 3, `already exists`                         | a finished reel is in the output folder         | `--force`, or a different `--output-dir` / `--output-name`                    |
 | Exit 4, `hyperframes check found … error(s)`     | text overlaps, overflows, or fails contrast     | the findings name the element; usually an over-long `about` line — shorten it |
 | Exit 4 on `render.mp4`                           | the render itself failed                        | `build-log.txt` holds the command; re-run with `--keep-intermediates -v`      |
