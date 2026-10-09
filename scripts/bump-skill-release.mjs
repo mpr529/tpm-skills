@@ -43,6 +43,25 @@ export function hyperframesPin(text) {
 }
 
 /**
+ * Skill folders with changed files that ship in the tarball (not test/ or bytecode).
+ * Mirrors shipped_skill_changes in scripts/validate_skills.py.
+ *
+ * @param {string[]} paths repo-relative paths
+ * @returns {string[]}
+ */
+export function shippedSkillChanges(paths) {
+  const skills = new Set();
+  for (const path of paths) {
+    const parts = path.trim().split('/');
+    if (parts.length < 3 || parts[0] !== 'skills') continue;
+    const inner = parts.slice(2);
+    if (inner[0] === 'test' || inner.includes('__pycache__') || path.endsWith('.pyc')) continue;
+    skills.add(parts[1]);
+  }
+  return [...skills].sort();
+}
+
+/**
  * @param {string} repoRoot
  * @param {string[]} paths
  */
