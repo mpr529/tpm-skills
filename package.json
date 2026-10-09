@@ -12,6 +12,8 @@
     "skills",
     "!skills/ci-review",
     "!skills/*/test",
+    "!**/evals",
+    "!**/evals/**",
     "!**/__pycache__",
     "!**/*.pyc"
   ],

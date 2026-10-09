@@ -1052,6 +1052,19 @@ class VersionBumpGateTests(unittest.TestCase):
             {"a"},
         )
 
+    def test_shipped_skill_changes_ignores_evals(self) -> None:
+        self.assertEqual(
+            shipped_skill_changes(
+                [
+                    "skills/a/evals/evals.json",
+                    "skills/b/evals/files/input.md",
+                    "skills/c/references/evals/nested.md",
+                    "skills/d/references/evals.md",
+                ]
+            ),
+            {"d"},
+        )
+
     def test_version_skip_trailers_parses_multiple(self) -> None:
         self.assertEqual(
             version_skip_trailers(

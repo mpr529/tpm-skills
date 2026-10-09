@@ -655,14 +655,19 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
-    """Skill folders with changed files that ship in the tarball (not test/ or bytecode)."""
+    """Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode)."""
     skills: set[str] = set()
     for path in paths:
         parts = path.strip().split("/")
         if len(parts) < 3 or parts[0] != "skills":
             continue
         inner = parts[2:]
-        if inner[0] == "test" or "__pycache__" in inner or path.endswith(".pyc"):
+        if (
+            inner[0] == "test"
+            or "evals" in inner
+            or "__pycache__" in inner
+            or path.endswith(".pyc")
+        ):
             continue
         skills.add(parts[1])
     return skills
