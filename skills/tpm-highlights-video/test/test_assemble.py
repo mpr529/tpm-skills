@@ -1474,6 +1474,49 @@ class MediaPrepTests(unittest.TestCase):
         self.assertIn("0:a?", cmd.argv)
         self.assertEqual(cmd.argv[-1], "/o/h.mp4")
 
+    def test_frame_overrun_is_a_duration_that_runs_past_the_next_frame(self):
+        # From a real screen recording: the frame at 15.275 s claims 13.425 s,
+        # the next arrives 25 ms later.
+        listing = "15.241667,0.033333\n15.275000,13.425000\n15.300000,0.016667\n15.316667,0.025000,\n"
+        self.assertEqual(ASM.find_frame_overrun(listing), (15.275, 13.425))
+
+    def test_pauses_and_sub_second_overruns_are_left_alone(self):
+        listing = "1.000,0.016\n1.016,0.750\n1.766,0.016\n3.885000,0.748333\n3.898333,0.016\n"
+        self.assertIsNone(ASM.find_frame_overrun(listing))
+
+    def test_packets_in_decode_order_are_sorted_and_unreadable_rows_skipped(self):
+        listing = "0.100,0.033\nN/A,N/A\n0.000,9.000\n0.033,0.033\n0.066,0.033\n"
+        self.assertEqual(ASM.find_frame_overrun(listing), (0.0, 9.0))
+
+    def test_an_overrun_outside_the_played_span_is_ignored(self):
+        listing = "0.000,9.000\n0.033,0.033\n2.000,0.033\n2.033,0.033\n"
+        self.assertIsNone(ASM.find_frame_overrun(listing, start=2.0, end=10.0))
+
+    def test_check_frame_timing_probes_video_packets_for_the_played_span(self):
+        calls = []
+
+        def runner(argv, **kw):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="1.0,9.0\n1.033,0.033\n5.0,9.0\n5.033,0.033\n", stderr="")
+
+        self.assertEqual(ASM.check_frame_timing(media_tools(), self.segment(), runner=runner), (5.0, 9.0))
+        self.assertEqual(calls[0][0], "/fake/bin/ffprobe")
+        self.assertIn("packet=pts_time,duration_time", calls[0])
+        self.assertEqual(calls[0][-1], "/clips/a b.mp4")
+
+    def test_check_frame_timing_returns_none_when_ffprobe_fails(self):
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="0.0,9.0\n0.1,0.1\n", stderr="")  # noqa: E731
+        self.assertIsNone(ASM.check_frame_timing(media_tools(), self.segment(), runner=runner))
+
+    def test_retime_command_resamples_the_whole_picture_at_the_reel_frame_rate(self):
+        cmd = ASM.retime_video_command(media_tools(), self.segment(), Path("/out/clip01.mp4"))
+        self.assertEqual(cmd.label, "clip01.mp4")
+        self.assertNotIn("-ss", cmd.argv)
+        self.assertEqual(cmd.argv[cmd.argv.index("-map") + 1], "0:v:0")
+        self.assertIn("-an", cmd.argv)
+        self.assertTrue(cmd.argv[cmd.argv.index("-vf") + 1].startswith(f"fps={ASM.FPS},"))
+        self.assertEqual(cmd.argv[-1], "/out/clip01.mp4")
+
     def test_link_or_copy_places_the_recording(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src.mp4"

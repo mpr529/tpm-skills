@@ -1510,6 +1510,72 @@ def still_command(tools, segment: Segment, dest: Path) -> Command:
     return Command(label=dest.name, argv=argv)
 
 
+# A recorder can stamp one frame with a long duration (say 13 s) while the next
+# frame still arrives on time. HyperFrames holds that frame for its whole
+# duration, so the picture freezes while the separately prepared audio plays on.
+# Healthy macOS recordings routinely overrun by up to about 1 s and play fine.
+FRAME_OVERRUN_SECONDS = 2.0
+
+
+def frame_timing_argv(tools, clip: Path) -> list[str]:
+    return [
+        tools.ffprobe, "-hide_banner", "-loglevel", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "packet=pts_time,duration_time",
+        "-of", "csv=p=0",
+        str(clip),
+    ]
+
+
+def find_frame_overrun(listing: str, *, start: float = 0.0, end: float = math.inf) -> tuple[float, float] | None:
+    """First `(pts, duration)` in `[start, end)` that runs past the next frame by more than the threshold."""
+    frames = []
+    for line in listing.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) < 2:
+            continue
+        try:
+            frames.append((float(parts[0]), float(parts[1])))
+        except ValueError:
+            continue
+    frames.sort()
+    for (pts, duration), (next_pts, _) in zip(frames, frames[1:]):
+        if start <= pts < end and pts + duration - next_pts > FRAME_OVERRUN_SECONDS:
+            return pts, duration
+    return None
+
+
+def check_frame_timing(tools, segment: Segment, *, runner=None) -> tuple[float, float] | None:
+    """The first overrunning frame in the played span, or `None` (also when ffprobe fails)."""
+    runner = subprocess.run if runner is None else runner
+    try:
+        proc = runner(frame_timing_argv(tools, segment.clip.file), capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    if proc.returncode != 0:
+        return None
+    return find_frame_overrun(
+        proc.stdout or "", start=segment.media_start, end=segment.media_start + segment.duration
+    )
+
+
+def retime_video_command(tools, segment: Segment, dest: Path) -> Command:
+    """Re-encode the picture at a constant frame rate taken from its timestamps, not its durations."""
+    argv = [
+        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
+        "-i", str(segment.clip.file),
+        "-map", "0:v:0", "-an",
+        "-vf", (
+            f"fps={FPS},scale=w='min({CANVAS_W},iw)':h='min({CANVAS_H},ih)'"
+            ":force_original_aspect_ratio=decrease:force_divisible_by=2"
+        ),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        str(dest),
+    ]
+    return Command(label=dest.name, argv=argv)
+
+
 def link_or_copy(source: Path, dest: Path) -> None:
     """Hard-link the recording into the composition, copying across filesystems."""
     dest.unlink(missing_ok=True)
@@ -2024,8 +2090,17 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         if segment.kind != "clip":
             continue
         n = (segment.clip_index or 0) + 1
-        video_name = f"clip{n:02d}{segment.clip.file.suffix.lower()}"
-        link_or_copy(segment.clip.file, assets_dir / "clips" / video_name)
+        overrun = check_frame_timing(tc.media, segment)
+        if overrun:
+            video_name = f"clip{n:02d}.mp4"
+            log.warn(
+                f"clip {n}: the frame at {overrun[0]:.2f}s claims to last {overrun[1]:.2f}s but the next "
+                f"frame starts sooner — re-timed the picture to {FPS} fps so it stays in step with the audio"
+            )
+            _execute(retime_video_command(tc.media, segment, assets_dir / "clips" / video_name), log, verbose=verbose)
+        else:
+            video_name = f"clip{n:02d}{segment.clip.file.suffix.lower()}"
+            link_or_copy(segment.clip.file, assets_dir / "clips" / video_name)
         audio_rel = None
         if segment.info and segment.info.has_audio:
             measured = measure_loudness(tc.media, segment, manifest.audio)

@@ -197,7 +197,9 @@ target prints a `warning:` line.
    against the real length.
 2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked
    (copied across filesystems), per-clip speech WAVs, recap stills, GSAP, fonts,
-   the template CSS and JS, and `score.wav` when music is on.
+   the template CSS and JS, and `score.wav` when music is on. A recording with a
+   frame that claims to last more than 2 s past the next frame is re-encoded at
+   30 fps instead of linked, so its picture can't freeze while the audio plays on.
 3. **Write `index.html`** from
    [`composition/index.template.html`](composition/index.template.html). The root
    `data-duration` is written in, because HyperFrames reads it before any script runs.
@@ -275,6 +277,7 @@ Every `--install` fix below runs only after the user approves the plan printed b
 | Lower-third missing on a clip                    | clip too short to hold it for 0.8 s             | expected                                                                      |
 | Letterbox bars on a clip                         | source is not 16:9                              | expected; the reel fits the whole picture rather than cropping                |
 | `warning: reel loudness is …`                    | very quiet or very loud source audio            | check the clip; the reel still renders                                        |
+| `warning: clip N: the frame at … re-timed …`     | the recorder stamped one frame with a pause     | none; the assembler re-encoded that clip so picture and audio stay together   |
 
 To inspect the generated composition, run with `--keep-intermediates`, then open
 `build/composition/` with `npx hyperframes preview` or read `build-log.txt`.
