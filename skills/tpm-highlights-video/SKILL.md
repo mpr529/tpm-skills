@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.1.1
-updated: 2026-10-06
+version: 2.2.0
+updated: 2026-10-08
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -135,9 +135,17 @@ For each clip collect:
 1. the local file path (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`)
 2. **who created it**
 3. **what it is about**
-4. optionally, a trim — where to start and stop, in seconds (`in`, `out`)
+4. **its title-card pill label** — only when the `about` line is over 30 characters
+5. optionally, a trim — where to start and stop, in seconds (`in`, `out`)
 
 > "`onboarding.mov` — who created this clip, and what does it show? Should it play whole, or start and stop somewhere?"
+
+The title card lists every clip as a numbered pill, and a pill holds **30
+characters**. An `about` line of 30 characters or fewer is its own pill. For a
+longer one, count the characters as soon as you have it and ask for a short label
+before moving on. Offer a suggestion they can accept or change:
+
+> "On the title card this clip gets a pill that fits 30 characters. 'Row labels column configuration in Data Transformation' is 54. Would 'Row labels column config' work, or what should it say?"
 
 Rules for the interview:
 
@@ -145,8 +153,9 @@ Rules for the interview:
 - Reject `"the team"`, `"us"`, or `"unknown"` as a creator. Ask for a person's name.
 - Reject `"the new feature"` as an `about` line. Ask what the viewer will see.
 - Keep `about` to roughly eight to twelve words; it becomes on-screen text.
+- Never cut an `about` line down to 30 characters yourself to make a pill. Ask; the user picks the words.
 - Only add `in` / `out` when the user gives them. Never guess a trim.
-- Confirm the clip order before writing the manifest.
+- Confirm the clip order, and read back every pill label, before writing the manifest.
 
 Then ask where to save the finished video (default: the clips folder if they gave
 one, else `~/Desktop`) and what to call it (default `highlights.mp4`). Record them
@@ -171,12 +180,14 @@ this file.
     {
       "file": "/Users/you/Desktop/clips/onboarding.mov",
       "created_by": "Dana Reyes",
-      "about": "New tenant onboarding flow, first-run experience"
+      "about": "New tenant onboarding flow, first-run experience",
+      "pill": "Tenant onboarding flow"
     },
     {
       "file": "/Users/you/Desktop/clips/export.mp4",
       "created_by": "Priya Rao",
       "about": "Faster export queue with live progress",
+      "pill": "Faster export queue",
       "in": 4,
       "out": 52.5
     }
@@ -185,7 +196,8 @@ this file.
 ```
 
 Use absolute paths. Write text exactly as typed. The assembler HTML-escapes it, so
-colons, apostrophes, ampersands, and angle brackets are safe.
+colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when
+the `about` line already fits in 30 characters.
 
 ### Step 4 — Validate
 
@@ -196,7 +208,11 @@ python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.j
 Exit `3` lists every problem at once. Fix them all in one pass. If the list includes
 `created_by is required` or `about is required`, go back and ask — do not invent a
 name and do not write "Unknown". A trim past the end of a recording is reported
-here too.
+here too. `too long for its title-card pill` or `the title-card pill holds 30`
+means a clip needs a shorter `pill` label: ask the user for it.
+
+On success, the run prints the text each title-card pill will show. Show that
+list to the user before rendering.
 
 ### Step 5 — Render a draft and review it
 
@@ -252,7 +268,9 @@ No interview. The manifest already carries every answer.
    place. Leave `timing` and `audio` alone unless they asked for a timing change.
    A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light
    theme, no music); set it to `2` only if you add a v2 field.
-3. Validate with `--validate-only`.
+3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with
+   `too long for its title-card pill`; ask the user for a `pill` label for each
+   clip it names.
 4. Render a draft with `--quality draft --snapshots --force`, review the snapshots,
    then render the final with `--force`. `--force` is required because the
    assembler never silently overwrites an existing reel.
@@ -317,6 +335,7 @@ Geometry, timing, and the brand tables live in
 ## Quality Rules
 
 - Never render a clip whose creator or `about` line is missing or invented.
+- Never write a `pill` label the user has not agreed to.
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
 - Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.

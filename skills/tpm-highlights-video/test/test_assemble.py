@@ -605,6 +605,37 @@ class ManifestValidationTests(ClipFixture):
         _, errors = self.validate(good_manifest(files))
         self.assertTrue(any("at most 12" in e for e in errors))
 
+    def test_a_short_about_line_is_its_own_pill(self):
+        manifest = self.manifest()
+        self.assertEqual(manifest.clips[0].pill_label, "Clip 0 walkthrough")
+        self.assertNotIn("pill", manifest.clips[0].to_dict())
+
+    def test_an_about_line_too_long_for_a_pill_needs_a_pill_label(self):
+        raw = good_manifest(self.clips)
+        raw["clips"][1]["about"] = "Row labels column configuration in Data Transformation"
+        _, errors = self.validate(raw)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("clip 2: about is 54 characters, too long for its title-card pill", errors[0])
+        self.assertIn("pill label of 30 characters or fewer", errors[0])
+
+    def test_a_pill_label_replaces_the_about_line_on_the_title_card(self):
+        raw = good_manifest(self.clips)
+        raw["clips"][1]["about"] = "Row labels column configuration in Data Transformation"
+        raw["clips"][1]["pill"] = "  Row labels   column config "
+        manifest, errors = self.validate(raw, infos=[info(), info()])
+        self.assertEqual(errors, [])
+        self.assertEqual(manifest.clips[1].pill_label, "Row labels column config")
+        self.assertEqual(manifest.clips[1].to_dict()["pill"], "Row labels column config")
+
+    def test_a_pill_label_over_the_limit_is_rejected(self):
+        raw = good_manifest(self.clips)
+        raw["clips"][0]["pill"] = "Data Transformation row labels column"
+        _, errors = self.validate(raw)
+        self.assertEqual(
+            errors,
+            ["clip 1: pill is 37 characters; the title-card pill holds 30 (ask for a shorter label)"],
+        )
+
     def test_a_short_clip_cannot_fit_the_lower_third(self):
         _, errors = self.validate(
             good_manifest(self.clips), infos=[info(duration=1.2), info()]
@@ -670,6 +701,7 @@ class ManifestValidationTests(ClipFixture):
         self.assertIn("title must be 120 characters or fewer", joined)
         self.assertIn("about must be 240 characters or fewer", joined)
         self.assertIn("created_by must be 80 characters or fewer", joined)
+        self.assertNotIn("title-card pill", joined)
 
     def test_probed_short_clip_is_rejected(self):
         _, errors = self.validate(good_manifest(self.clips), infos=[info(0.5), info()])
@@ -1041,24 +1073,6 @@ class ProbeAndPlanTests(ClipFixture):
 
 
 class BrandTests(unittest.TestCase):
-    def test_pill_desc_keeps_short_lines(self):
-        self.assertEqual(ASM.pill_desc("Link overlays"), "Link overlays")
-
-    def test_pill_desc_cuts_on_a_word_boundary_and_drops_punctuation(self):
-        desc = ASM.pill_desc("New tenant onboarding flow, first-run experience")
-        self.assertEqual(desc, "New tenant onboarding flow")
-        self.assertLessEqual(len(desc), ASM.PILL_MAX_DESC_CHARS)
-
-    def test_pill_desc_backs_up_to_a_phrase_break(self):
-        self.assertEqual(ASM.pill_desc("Initiative Dashboard with live Jira health"), "Initiative Dashboard")
-        self.assertEqual(ASM.pill_desc("Faster export queue with live progress"), "Faster export queue")
-
-    def test_pill_desc_keeps_words_when_the_phrase_break_is_too_early(self):
-        self.assertEqual(ASM.pill_desc("Cone of Probability delivery forecasts"), "Cone of Probability delivery")
-
-    def test_pill_desc_hard_cuts_a_single_giant_word(self):
-        self.assertEqual(len(ASM.pill_desc("x" * 80)), ASM.PILL_MAX_DESC_CHARS)
-
     def test_display_date(self):
         self.assertEqual(ASM.display_date("2026-09-10"), "September 10, 2026")
         self.assertEqual(ASM.display_date("2026-01-02"), "January 2, 2026")
@@ -1163,12 +1177,14 @@ class _Scan(HTMLParser):
 class CompositionTests(ClipFixture):
     clip_names = ("a.mp4", "b.mov", "c.mp4")
 
-    def build(self, *, music=False, title=None, about=None, theme="light", **overrides):
+    def build(self, *, music=False, title=None, about=None, pill=None, theme="light", **overrides):
         raw = good_manifest(self.clips, music=music, theme=theme, **overrides)
         if title is not None:
             raw["title"] = title
         if about is not None:
             raw["clips"][0]["about"] = about
+        if pill is not None:
+            raw["clips"][0]["pill"] = pill
         raw["clips"][2].update({"in": 1.0, "out": 4.0})
         infos = [info(6.0), info(5.0, has_audio=False, width=1440), info(8.0)]
         manifest, errors = self.validate(raw, infos=infos)
@@ -1269,6 +1285,12 @@ class CompositionTests(ClipFixture):
             self.assertIn(f'id="{dom}"', html)
         self.assertEqual(html.count('class="end-card"'), len(manifest.clips))
         self.assertEqual(html.count('class="pill"'), len(manifest.clips))
+
+    def test_the_title_pill_shows_the_pill_label_and_the_cards_keep_the_about_line(self):
+        about = "Subcell XBRL tagging in Data Transformation"
+        _, _, html, _ = self.build(about=about, pill="Subcell XBRL tagging")
+        self.assertIn("</span>Subcell XBRL tagging</span>", html)
+        self.assertGreaterEqual(html.count(about), 2)
 
     def test_lower_thirds_off_drops_the_callout(self):
         _, _, html, _ = self.build(lower_thirds=False)
@@ -1537,7 +1559,19 @@ class DryRunTests(ClipFixture):
 
     def test_validate_only_accepts_a_good_manifest(self):
         code, report = self.run_main("--validate-only")
-        self.assertEqual((code, report), (ASM.EXIT_OK, "manifest OK"))
+        self.assertEqual(code, ASM.EXIT_OK)
+        self.assertEqual(
+            report.splitlines(),
+            ["manifest OK", "title-card pills:", "  01  Clip 0 walkthrough", "  02  Clip 1 walkthrough"],
+        )
+
+    def test_validate_only_names_the_clip_whose_about_line_needs_a_pill(self):
+        raw = good_manifest(self.clips)
+        raw["clips"][0]["about"] = "Caret toolbars, new layout and controls"
+        self.manifest_path.write_text(json.dumps(raw), encoding="utf-8")
+        code, err = quiet_main(["--manifest", str(self.manifest_path), "--validate-only"], env=self.env)
+        self.assertEqual(code, ASM.EXIT_MANIFEST)
+        self.assertIn("clip 1: about is 39 characters, too long for its title-card pill", err)
 
     def test_validate_only_enforces_the_trim_rules(self):
         raw = good_manifest(self.clips)

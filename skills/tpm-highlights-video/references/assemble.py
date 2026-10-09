@@ -72,7 +72,7 @@ MAX_SLUG_CHARS = 64
 DEFAULT_OUTPUT_NAME = "highlights.mp4"
 
 # Title-card pills and the end-slate recap wall.
-PILL_MAX_DESC_CHARS = 30
+PILL_MAX_CHARS = 30
 MAX_PILLS = 12
 MAX_WALL_CARDS = 12
 
@@ -454,9 +454,17 @@ class Clip:
     about: str
     trim_in: float | None = None
     trim_out: float | None = None
+    pill: str = ""
+
+    @property
+    def pill_label(self) -> str:
+        """Title-card pill text: the `pill` field, else an `about` line short enough to fit."""
+        return self.pill or self.about
 
     def to_dict(self) -> dict:
         out = {"file": str(self.file), "created_by": self.created_by, "about": self.about}
+        if self.pill:
+            out["pill"] = self.pill
         if self.trim_in is not None:
             out["in"] = self.trim_in
         if self.trim_out is not None:
@@ -694,6 +702,17 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
             errors.append(f"{label}: about is required (what is this clip about?)")
         elif len(about) > MAX_ABOUT_CHARS:
             errors.append(f"{label}: about must be {MAX_ABOUT_CHARS} characters or fewer")
+        pill = " ".join(_clean(entry.get("pill")).split())
+        if len(pill) > PILL_MAX_CHARS:
+            errors.append(
+                f"{label}: pill is {len(pill)} characters; the title-card pill holds {PILL_MAX_CHARS} "
+                "(ask for a shorter label)"
+            )
+        elif not pill and PILL_MAX_CHARS < len(about) <= MAX_ABOUT_CHARS:
+            errors.append(
+                f"{label}: about is {len(about)} characters, too long for its title-card pill — "
+                f"ask for a pill label of {PILL_MAX_CHARS} characters or fewer"
+            )
 
         if not raw_file:
             errors.append(f"{label}: file is required (path to the recording)")
@@ -724,7 +743,7 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
             )
             continue
 
-        clip = Clip(file=path, created_by=created_by, about=about, trim_in=trim_in, trim_out=trim_out)
+        clip = Clip(file=path, created_by=created_by, about=about, trim_in=trim_in, trim_out=trim_out, pill=pill)
         if probe is not None:
             try:
                 info = probe(path)
@@ -1034,39 +1053,6 @@ def font_faces(fonts_dir: Path | None = None) -> list[tuple[str, int]]:
     return list(FALLBACK_FACES)
 
 
-PILL_BREAK_WORDS = frozenset(
-    {"a", "an", "the", "and", "or", "with", "for", "in", "on", "to", "from", "via", "across", "within", "using"}
-)
-PILL_MIN_PHRASE_CHARS = 10
-
-
-def pill_desc(about: str) -> str:
-    """The leading words of an `about` line that fit a title-card pill.
-
-    Cuts on a word boundary, and when the line had to be cut, backs up to the
-    last natural phrase break ("with", "and", …) so a pill reads "Initiative
-    Dashboard" rather than "Initiative Dashboard with live".
-    """
-    about = " ".join((about or "").split())
-    if len(about) <= PILL_MAX_DESC_CHARS:
-        return about
-    kept: list[str] = []
-    for word in about.split():
-        candidate = " ".join(kept + [word])
-        if len(candidate) > PILL_MAX_DESC_CHARS:
-            break
-        kept.append(word)
-    if not kept:
-        return about[:PILL_MAX_DESC_CHARS]
-    for index in range(len(kept) - 1, 0, -1):
-        if kept[index].lower().strip(",;:") in PILL_BREAK_WORDS:
-            phrase = " ".join(kept[:index]).rstrip(" ,;:-–—")
-            if len(phrase) >= PILL_MIN_PHRASE_CHARS:
-                return phrase
-            break
-    return " ".join(kept).rstrip(" ,;:-–—")
-
-
 def display_date(date: str) -> str:
     """`2026-09-10` → `September 10, 2026`."""
     try:
@@ -1144,7 +1130,7 @@ def title_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
         colour = section_colour(tokens, index)
         pills.append(
             f'<span class="pill"><span class="pill-num" style="background:{colour["fill"]};color:{colour["text"]}">'
-            f'{index + 1:02d}</span>{_e(pill_desc(clip.about))}</span>'
+            f'{index + 1:02d}</span>{_e(clip.pill_label)}</span>'
         )
     extra = len(manifest.clips) - MAX_PILLS
     if extra > 0:
@@ -1843,7 +1829,7 @@ def run(args, *, env, emit) -> int:
             media = resolve_media_tools(args, env=env)
         except ToolchainError:
             media = None
-        _, errors = validate_manifest(
+        manifest, errors = validate_manifest(
             raw,
             base_dir=manifest_path.parent,
             probe=(lambda path: probe_clip(media, path)) if media else None,
@@ -1855,6 +1841,9 @@ def run(args, *, env, emit) -> int:
             if media
             else "manifest OK (clip durations not checked — no FFmpeg found; wipe-vs-clip rules were skipped)"
         )
+        emit("title-card pills:")
+        for index, clip in enumerate(manifest.clips[:MAX_PILLS], start=1):
+            emit(f"  {index:02d}  {clip.pill_label}")
         return EXIT_OK
 
     media = resolve_media_tools(args, env=env)

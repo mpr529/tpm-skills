@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 2.1.1
+**Version:** 2.2.0
 
 ## Overview
 
@@ -91,7 +91,7 @@ The agent asks, in order:
 3. which per-clip chrome you want — lower-third callouts, section cards, both, or neither
 4. whether you want a music bed (off unless you ask)
 5. the clips — a folder, or files one at a time
-6. for each clip: **who created it**, **what it is about**, and optionally where it should start and stop
+6. for each clip: **who created it**, **what it is about**, a **pill label** when the `about` line is over 30 characters, and optionally where it should start and stop
 7. where to save the video and what to call it
 
 The title card and end slate always render. For each clip it will not move on until
@@ -109,6 +109,13 @@ wall. A reel without them is a pile of clips with a nice font.
 
 Aim for eight to twelve words. Text shrinks to fit its box, but short lines read
 better in motion.
+
+The title-card pills are the exception: each holds 30 characters and does not
+shrink. Earlier versions cut a long `about` line down on a word boundary, which
+produced pills like "Data Transformation — Row". Now the agent asks for a short
+`pill` label as soon as it hears an `about` line over 30 characters, and reads all
+the labels back before writing the manifest. `--validate-only` lists what each pill
+will say.
 
 ## Draft, Review, Final
 
@@ -139,12 +146,14 @@ it. `timing` and `audio` are optional.
     {
       "file": "/Users/you/Desktop/clips/onboarding.mov",
       "created_by": "Dana Reyes",
-      "about": "New tenant onboarding flow, first-run experience"
+      "about": "New tenant onboarding flow, first-run experience",
+      "pill": "Tenant onboarding flow"
     },
     {
       "file": "/Users/you/Desktop/clips/export.mp4",
       "created_by": "Priya Rao",
       "about": "Faster export queue with live progress",
+      "pill": "Faster export queue",
       "in": 4,
       "out": 52.5
     }
@@ -170,6 +179,7 @@ Full field reference, brand tokens, geometry, motion, and music:
 | `clips[].file`       | exists, is a file, extension in `.mp4` `.mov` `.m4v` `.webm` `.mkv`  |
 | `clips[].created_by` | non-empty, ≤ 80 characters                                           |
 | `clips[].about`      | non-empty, ≤ 240 characters                                          |
+| `clips[].pill`       | ≤ 30 characters; required when `about` is over 30 characters         |
 | `clips[].in` / `out` | seconds ≥ 0; `out` after `in`; both inside the recording             |
 | playing length       | ≥ 1.0 s after trimming, measured with `ffprobe`                      |
 | `timing.*`           | positive, and `transition_seconds` shorter than the shortest segment |
@@ -247,6 +257,11 @@ asks before using it.
 with `clip 3: created_by is required (who made this clip?)`. This is deliberate:
 the cards and the callout have nothing to say without it. Re-interview.
 
+**An `about` line too long for its pill.** An `about` line over 30 characters with
+no `pill` label fails validation with `clip 3: about is 54 characters, too long for
+its title-card pill`. The agent asks for a label rather than cutting one. Manifests
+written before 2.2.0 can hit this on a rebuild.
+
 **A trim that doesn't fit.** `in` past the end of the file, `out` past the end, or a
 trimmed span under one second is rejected during validation, before any render.
 
@@ -298,6 +313,7 @@ two synthetic clips through HyperFrames and runs only when
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.2.0   | 2026-10-08 | TPM Skills Repository | Title-card pills no longer cut `about` lines off mid-phrase. New optional per-clip `pill` label (≤ 30 characters); the interview asks for one whenever an `about` line is over 30 characters and reads every label back before writing the manifest. Validation rejects a long `about` with no `pill`, and a `pill` over 30 characters. `--validate-only` lists what each pill will say.                                                                                                                        |
 | 2.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                                                                                                |
 | 2.1.0   | 2026-09-29 | TPM Skills Repository | The agent shows what is missing and the `--install --dry-run` plan (including that `winget` accepts package and source agreements for you) and installs only after an explicit yes; new `--install --dry-run` prints the install plan without running it; GSAP bundle now pinned in the vendor manifest; triggers made specific to Workiva highlights reels                                                                                                                                                     |
 | 2.0.0   | 2026-09-27 | TPM Skills Repository | Rebuilt on HyperFrames + GSAP: animated title with Workiva wordmark, colour section cards, sliding lower-thirds, brand-colour wipes, recap wall, poster frame; 2026 toolkit colours in light and dark themes; Source Sans 3 as the Adelle Sans stand-in; optional music bed synthesized in Node; per-clip `in` / `out` trims; draft render with review snapshots; `--install` installs only what is missing and never sudo; schema 1 manifests still load and keep the v1 card lengths when `timing` is omitted |
