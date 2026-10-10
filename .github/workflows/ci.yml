@@ -20,16 +20,20 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only PR runs cancel: two quick merges to master each store their tarball.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
+  # decides whether a run releases, so package on every ref, after validation
+  # passes. One job keeps that order without paying for a second runner.
   validate:
     name: checks / skills
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-ts/setup-node fetches registry credentials over OIDC
+      id-token: write # gha-ts/setup-node and gha-store-artifacts authenticate over OIDC
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,25 +51,6 @@ jobs:
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
         run: pnpm validate:skills
-
-  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
-  # decides whether a run releases, so package on every ref after validation.
-  package:
-    name: checks / tarball
-    needs: validate
-    runs-on: small-al2023
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      id-token: write # gha-store-artifacts authenticates to Artifactory via OIDC
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: Workiva/gha-ts/setup-node@v1.6.3
-        with:
-          run-install: true
 
       # pnpm pack strips publish lifecycle scripts from the packed manifest (no
       # `prepare`/Husky) unless --skip-manifest-obfuscation is passed.
@@ -87,15 +72,13 @@ jobs:
       contents: read
       id-token: write
     with:
+      # Each line is its own runner with a full install (~20s of setup), so
+      # short checks share a line instead of paying for a runner alone.
       additional-checks: |
-        test ! -f package-lock.json
-        pnpm run check:vendor
-        node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs scripts/skill-release-notes.test.mjs
-        python3 -m unittest discover -s scripts -p 'test_validate_*.py' -v
+        test ! -f package-lock.json && pnpm run check:vendor
+        node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs scripts/skill-release-notes.test.mjs scripts/bump-skill-release.test.mjs
+        python3 -m unittest discover -s scripts -p 'test_*.py' -v
         RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
-        python3 -m unittest discover -s scripts -p 'test_repo_scripts.py' -v
-        python3 -m unittest discover -s scripts -p 'test_skill_packages.py' -v
-        python3 -m unittest discover -s scripts -p 'test_pack_tarball.py' -v
         RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
@@ -129,25 +112,25 @@ jobs:
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows
 
+  # Runs alongside checks with no install: generate.js needs only Node built-ins
+  # and the vendored PptxGenJS bundle, so the runner's Node 24 is enough.
   ci-extras:
     name: checks / ci-extras
-    needs: checks
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-ts/setup-node fetches registry credentials over OIDC
+      id-token: write # gha-upload-test-reports authenticates over OIDC
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.6.3
-        with:
-          run-install: true
-
       - name: Smoke test tpm-initiative-report generator
-        run: bash skills/tpm-initiative-report/scripts/smoke_generate.sh
+        # smoke_generate.sh skips (exit 0) without node; fail here instead.
+        run: |
+          node --version
+          bash skills/tpm-initiative-report/scripts/smoke_generate.sh
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50
