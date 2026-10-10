@@ -187,6 +187,9 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
   // Pin UTC so Saturday 00:00 UTC is not Friday evening in a preset timezone.
   assert.equal(renovate.timezone, 'UTC');
   assert.deepEqual(renovate.lockFileMaintenance.schedule, ['* * * * 6']);
+  // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
+  // pending forever. pnpm minimumReleaseAge and uv exclude-newer enforce the age instead.
+  assert.equal(renovate.lockFileMaintenance.minimumReleaseAge, null);
 
   const rule = renovate.packageRules.find((candidate) =>
     candidate.matchUpdateTypes?.includes('lockFileMaintenance')
