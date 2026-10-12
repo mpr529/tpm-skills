@@ -38,6 +38,7 @@
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "vendor:tpm-highlights-video-gsap": "node scripts/vendor-tpm-highlights-video-gsap.mjs",
     "bump:hyperframes-skill": "node scripts/bump-hyperframes-skill.mjs",
+    "bump:oxfmt-skills": "node scripts/bump-oxfmt-skills.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs",
     "new:skill": "node scripts/new-skill.mjs",
     "release-notes": "node scripts/skill-release-notes.mjs",
@@ -52,7 +53,7 @@
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "mermaid": "12.1.0",
-    "oxfmt": "^0.71.0",
+    "oxfmt": "^0.72.0",
     "oxlint": "^1.83.0",
     "pptxgenjs": "^4.0.1",
     "yaml": "^2.9.1"

@@ -50,6 +50,7 @@ function expectedAllowedCommands() {
     ...STATIC_ALLOWED_COMMANDS,
     ...VENDOR_MANIFEST_SKILLS.map((entry) => `^${entry.rebuildCommand}$`),
     '^pnpm run bump:hyperframes-skill$',
+    '^pnpm run bump:oxfmt-skills$',
   ];
 }
 
@@ -321,6 +322,23 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
   });
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.mjs');
+});
+
+test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () => {
+  const renovate = readRenovateConfig();
+  const rule = renovate.packageRules.find((candidate) =>
+    candidate.matchPackageNames?.includes('oxfmt')
+  );
+  assert.ok(rule, 'expected an oxfmt packageRule in renovate.json');
+  assert.deepEqual(rule.postUpgradeTasks.commands, [
+    'pnpm install --frozen-lockfile',
+    'pnpm run format',
+    'pnpm run bump:oxfmt-skills',
+  ]);
+  // Format and bump outputs (SKILL.md, process-reference.md) must survive the filter.
+  assert.ok(rule.postUpgradeTasks.fileFilters.includes('**/*.{js,mjs,md,yml,yaml}'));
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.mjs');
 });
 
 test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {

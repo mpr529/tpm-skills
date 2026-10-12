@@ -114,11 +114,15 @@
       }
     },
     {
-      "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change)",
+      "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change), then patch-bump every skill the reformat touched",
       "matchPackageNames": ["oxfmt"],
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run format"],
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm run format",
+          "pnpm run bump:oxfmt-skills"
+        ],
         "fileFilters": ["**/*.{js,mjs,md,yml,yaml}"],
         "executionMode": "update"
       }

@@ -9,6 +9,7 @@ import {
   fingerprintFiles,
   hyperframesPin,
   maybeBumpSkillRelease,
+  shippedSkillChanges,
 } from './bump-skill-release.mjs';
 
 function skillFixture() {
@@ -44,6 +45,21 @@ updated: 2026-01-01
 test('hyperframesPin reads the assemble.py assignment', () => {
   assert.equal(hyperframesPin('HYPERFRAMES_VERSION = "0.8.81"\n'), '0.8.81');
   assert.throws(() => hyperframesPin('no pin\n'), /HYPERFRAMES_VERSION/);
+});
+
+test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
+  assert.deepEqual(
+    shippedSkillChanges([
+      'skills/tpm-debate/references/debate_references.md',
+      'skills/tpm-critique/SKILL.md',
+      'skills/tpm-visualize/test/test_x.py',
+      'skills/tpm-highlights-video/references/__pycache__/a.pyc',
+      'skills/README.md',
+      'package.json',
+      '',
+    ]),
+    ['tpm-critique', 'tpm-debate']
+  );
 });
 
 test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', () => {
