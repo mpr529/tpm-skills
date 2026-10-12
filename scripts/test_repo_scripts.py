@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -376,6 +377,167 @@ class NewSkillScaffoldTests(unittest.TestCase):
     def test_templates_are_not_treated_as_skills(self) -> None:
         self.assertFalse((REPO_ROOT / "skills" / "skill").exists())
         self.assertFalse((REPO_ROOT / "templates" / "skill" / ".no-process-reference").exists())
+
+
+class CloudAgentBashrcTests(unittest.TestCase):
+    def test_hook_runs_before_noninteractive_return(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env_file = root / "env.sh"
+            env_file.write_text("export CLOUD_AGENT_HOOK_RAN=1\n", encoding="utf-8")
+            bashrc = root / ".bashrc"
+            # The old installer appended the hook below Ubuntu's non-interactive return.
+            stale_hook = f"[ -f {env_file} ] && . {env_file}\n"
+            bashrc.write_text(
+                "# stock Ubuntu bashrc\n"
+                "case $- in\n"
+                "    *i*) ;;\n"
+                "      *) return;;\n"
+                "esac\n"
+                "echo should_not_run\n"
+                + stale_hook,
+                encoding="utf-8",
+            )
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            env = shlex.quote(str(env_file))
+            rc = shlex.quote(str(bashrc))
+            runner = root / "run.sh"
+            runner.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f". {lib}",
+                        f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
+                        # A second install must not duplicate the hook below the return.
+                        f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
+                        f"bash -c '. {rc}; printf %s \"hook=$CLOUD_AGENT_HOOK_RAN\"'",
+                        "",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                ["bash", str(runner)],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+            self.assertEqual(proc.stdout.strip(), "hook=1")
+            self.assertNotIn("should_not_run", proc.stdout)
+            text = bashrc.read_text(encoding="utf-8")
+        hook = f"[ -f {env_file} ] && . {env_file}"
+        self.assertEqual(text.count(hook), 1)
+        self.assertTrue(text.startswith(hook + "\n"))
+        self.assertLess(text.index(hook), text.index("return"))
+
+    @staticmethod
+    def _prepend(env_file: Path, bashrc: Path) -> subprocess.CompletedProcess[str]:
+        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        script = (
+            f". {lib}; CLOUD_ENV_FILE={shlex.quote(str(env_file))} "
+            f"prepend_cloud_agent_bashrc {shlex.quote(str(bashrc))}"
+        )
+        return subprocess.run(
+            ["bash", "-c", "set -euo pipefail; " + script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_unreadable_bashrc_is_left_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bashrc = root / ".bashrc"
+            # A dangling symlink can't be read, so grep exits 2 rather than 1.
+            bashrc.symlink_to(root / "missing-target")
+            proc = self._prepend(root / "env.sh", bashrc)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("leaving it unchanged", proc.stderr)
+            self.assertTrue(bashrc.is_symlink())
+            self.assertFalse((root / "missing-target").exists())
+
+    def test_bashrc_with_only_the_hook_keeps_one_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env_file = root / "env.sh"
+            hook = f"[ -f {env_file} ] && . {env_file}"
+            bashrc = root / ".bashrc"
+            bashrc.write_text(hook + "\n", encoding="utf-8")
+            proc = self._prepend(env_file, bashrc)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(bashrc.read_text(encoding="utf-8"), hook + "\n")
+
+
+class CloudAgentRegistryAuthTests(unittest.TestCase):
+    @staticmethod
+    def _home(root: Path) -> Path:
+        home = root / "home"
+        (home / ".wk" / "config").mkdir(parents=True)
+        (home / ".wk" / "config" / "npm.toml").write_text("registry = x\n", encoding="utf-8")
+        (home / ".wk" / "profile").write_text(
+            "echo noisy\nexport ARTIFACTORY_PRO_USER=fake-user\n"
+            "export ARTIFACTORY_PRO_PASS=fake-pass\n",
+            encoding="utf-8",
+        )
+        return home
+
+    @staticmethod
+    def _link(home: Path) -> subprocess.CompletedProcess[str]:
+        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        # Inherited values may predate the latest wk login; only the profile counts.
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "ARTIFACTORY_PRO_USER": "inherited-user",
+            "ARTIFACTORY_PRO_PASS": "inherited-pass",
+        }
+        return subprocess.run(
+            ["bash", "-c", f"set -euo pipefail; . {lib}; link_registry_auth; link_registry_auth"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_links_npmrc_and_writes_private_netrc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            proc = self._link(home)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            npmrc = home / ".npmrc"
+            self.assertEqual(os.readlink(npmrc), str(home / ".wk" / "config" / "npm.toml"))
+            netrc = home / ".netrc"
+            managed = home / ".config" / "tpm-skills" / "netrc"
+            self.assertEqual(os.readlink(netrc), str(managed))
+            self.assertEqual(managed.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(
+                managed.read_text(encoding="utf-8"),
+                "machine workivaeast.jfrog.io login fake-user password fake-pass\n",
+            )
+
+    def test_leaves_files_it_did_not_create(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".npmrc").write_text("mine\n", encoding="utf-8")
+            (home / ".netrc").write_text("mine\n", encoding="utf-8")
+            proc = self._link(home)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((home / ".npmrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertEqual((home / ".netrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertIn("not managed by tpm-skills", proc.stderr)
+
+    def test_fails_without_artifactory_credentials(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".wk" / "profile").write_text("", encoding="utf-8")
+            proc = self._link(home)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("uv installs will 401", proc.stderr)
+            self.assertFalse((home / ".netrc").exists())
 
 
 if __name__ == "__main__":
