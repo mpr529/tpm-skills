@@ -52,6 +52,8 @@ pnpm run format          # Oxfmt; CI fails on any diff it leaves
 pnpm validate:skills     # skill contract + marketplace.yaml (release gate)
 ```
 
+In a Cursor cloud agent VM without Artifactory (JFrog) credentials, `pnpm install` and every `pnpm run …` fail with HTTP 401 on `@workiva/pnpm-plugin-config`, because pnpm installs config dependencies first. `@workiva/oxlint-config` and the `uv sync` behind `test:github` (pypi-prod) fail the same way. Treat this as an environment limitation, not a repo bug: do not remove the config dependency or swap registries. To verify locally, install from public npm in a throwaway copy outside the checkout with the `@workiva/*` packages removed, then run `validate:skills`, the Python and Node test suites, and Oxfmt on changed files; never commit that change. GitHub CI, which gets credentials through OIDC, is the authoritative gate. This is temporary until the VMs get JFrog access.
+
 ## Releases (`package.json` version)
 
 **Do not bump `version` in `package.json` in a feature PR.** After every merge to `master`, RMConsole/Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` and tags that release. A version change in the PR double-bumps (for example merge at `0.2.9`, then Rosie lands `0.2.10`).
