@@ -37,7 +37,9 @@ tpm-skills/
 │   ├── validate_skills.config.json
 │   └── validate_marketplace.py
 ├── marketplace.yaml         # Workiva AI Marketplace plugin manifest
-├── .cursor/BUGBOT.md        # Cursor Bugbot PR review rules
+├── .cursor/
+│   ├── BUGBOT.md                 # Cursor Bugbot PR review rules
+│   └── environment.json          # Cloud Agent environment (its install and start scripts sit beside it)
 └── .github/
     ├── workflows/                # CI workflows
     ├── scripts/                  # Jira ticket and Slack digest helpers (uv project: pyproject.toml, uv.lock)
