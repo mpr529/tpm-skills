@@ -4,7 +4,7 @@ This file is the only repo-level guide for coding agents (Cursor, Claude Code, C
 
 ## What this repo is
 
-A shared library of AI skill files for Workiva TPMs — structured markdown that gives an AI agent the context and decision logic to perform TPM work. Skills work in both Claude Code and Cursor.
+A shared library of AI skill files for Workiva TPMs — structured markdown that gives an AI agent the context and decision logic to perform TPM work. Skills work in both Claude Code and Cursor except where noted.
 
 Every user-facing skill ships as a self-contained folder under `skills/<skill-name>/` containing:
 
@@ -20,6 +20,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for authoring rules. Do not copy them her
 
 Use this to decide where a change belongs and which command proves it. Prompt-only skills have no `scripts/` or `test/` directory.
 
+<<<<<<< HEAD
 | Task                                                                                                             | Where                                                                      | Must move together                                                                                                                                                               | Prove it                                                                   |
 | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Edit a skill                                                                                                     | `skills/<name>/`                                                           | `SKILL.md`, `process-reference.md`, any `references/` the skill links, plus a `version` bump, `updated` date, `**Version:**` line, and a new top changelog row                   | `pnpm validate:skills`                                                     |
@@ -27,6 +28,16 @@ Use this to decide where a change belongs and which command proves it. Prompt-on
 | Executable skill logic                                                                                           | Inside that skill: `scripts/` and `test/`                                  | Code and its tests stay in the skill folder. Do not put skill logic under repo `scripts/`. Existing exception: `tpm-highlights-video` keeps its code under `references/` (below) | See the executable table below                                             |
 | Vendor bundle (Mermaid in `tpm-visualize`, PptxGenJS in `tpm-initiative-report`, GSAP in `tpm-highlights-video`) | `scripts/vendor-manifest-skills.mjs` plus the skill's `references/vendor/` | Registry entry, `package.json` `vendor:*` script, `renovate.json` `packageRule`, and `.github/workflows/renovate.yaml` `allowed-commands`                                        | `pnpm run check:vendor` and `node --test scripts/renovate-config.test.mjs` |
 | PR review rules (Cursor Bugbot)                                                                                  | `.cursor/BUGBOT.md`                                                        | A new workflow secret, logging rule, or "Do not flag" pattern goes in this file                                                                                                  | `pnpm run test:repo` (`BugbotRulesTests`)                                  |
+=======
+| Task                                                                                                             | Where                                                                      | Must move together                                                                                                                                                                                                | Prove it                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Edit a skill                                                                                                     | `skills/<name>/`                                                           | `SKILL.md`, `process-reference.md`, any `references/` the skill links, plus a `version` bump, `updated` date, `**Version:**` line, and a new top changelog row (not needed when only `test/` or `evals/` changed) | `pnpm validate:skills`                                                     |
+| Add a skill                                                                                                      | `skills/<name>/`                                                           | Start with `pnpm run new:skill -- <name>`, then follow [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill)                                                                                         | `pnpm validate:skills`                                                     |
+| Executable skill logic                                                                                           | Inside that skill: `scripts/` and `test/`                                  | Code and its tests stay in the skill folder. Do not put skill logic under repo `scripts/`. Existing exception: `tpm-highlights-video` keeps its code under `references/` (below)                                  | See the executable table below                                             |
+| Vendor bundle (Mermaid in `tpm-visualize`, PptxGenJS in `tpm-initiative-report`, GSAP in `tpm-highlights-video`) | `scripts/vendor-manifest-skills.mjs` plus the skill's `references/vendor/` | Registry entry, `package.json` `vendor:*` script, `renovate.json` `packageRule`, and `.github/workflows/renovate.yaml` `allowed-commands`                                                                         | `pnpm run check:vendor` and `node --test scripts/renovate-config.test.mjs` |
+| AI review workflow pins                                                                                          | `.github/workflows/ai-review.yml` and `skills/ci-review/SKILL.md`          | Pin rules live in the ci-review skill. Do not restate them in this file                                                                                                                                           | Workflow still sets `skill-path` and `claude-md-path: AGENTS.md`           |
+| PR review rules (Cursor Bugbot)                                                                                  | `.cursor/BUGBOT.md` and `skills/ci-review/SKILL.md`                        | A new secret, logging rule, or "Do not flag" pattern goes in both files                                                                                                                                           | `pnpm run test:repo` (`BugbotRulesTests`)                                  |
+>>>>>>> b1c8b25 (Fix doc drift in README, AGENTS, and CONTRIBUTING)
 
 Executable skills and how their tests run:
 
@@ -40,7 +51,7 @@ Executable skills and how their tests run:
 
 `pnpm run test:skills` discovers every `skills/*/test/test_*.py`. `pnpm run test:generate` discovers every `skills/*/test/*.test.js`. Both `package.json` scripts set the runner's `*_REQUIRE_SUITES=1` variable (locally and in CI), so they fail when no suites are found, and `test:generate` also fails if `skills/tpm-initiative-report/test/generate-lib.test.js` is missing. A new test file in those shapes runs without a `package.json` edit.
 
-Repo `scripts/` is validation, packaging, scaffolding, and vendor tooling. Leave those paths flat.
+Repo `scripts/` is validation, packaging, scaffolding, release, and vendor tooling. Leave those paths flat.
 
 ## Validation
 
@@ -56,10 +67,10 @@ pnpm validate:skills     # skill contract + marketplace.yaml (release gate)
 
 **Do not bump `version` in `package.json` in a feature PR.** After every merge to `master`, RMConsole/Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` and tags that release. A version change in the PR double-bumps (for example merge at `0.2.9`, then Rosie lands `0.2.10`).
 
-| Version field                                                     | Who bumps it     | When                                          |
-| ----------------------------------------------------------------- | ---------------- | --------------------------------------------- |
-| Root `package.json` `version`                                     | Rosie post-merge | Marketplace npm tarball / Artifactory publish |
-| Skill `SKILL.md` `version` + `process-reference.md` changelog row | Author in the PR | Every change to that skill's folder           |
+| Version field                                                     | Who bumps it     | When                                                                                                                                   |
+| ----------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Root `package.json` `version`                                     | Rosie post-merge | Marketplace npm tarball / Artifactory publish                                                                                          |
+| Skill `SKILL.md` `version` + `process-reference.md` changelog row | Author in the PR | Every change to that skill's shipped files (see [Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change) for exemptions) |
 
 `pnpm run release-notes` prints `skill: old → new` for every skill whose version changed between two refs. CI still runs the `validate` job (validate, then pack and store the tarball) on every push to `master`; Artifactory publish is tag-driven (see `.github/workflows/ci.yml`).
 

@@ -46,7 +46,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 3. **Agent skill second.** Write `SKILL.md`: imperative instructions for the agent and complete frontmatter, including a `description` whose `Triggers:` list no other skill uses. See [SKILL.md requirements](#skillmd-requirements) and [Skill discovery at scale](#skill-discovery-at-scale).
 4. **Reference files third (when needed).** Move heavy content out of `SKILL.md` into `references/*.md`: full schemas, detailed criteria tables, tooling field mappings, extended examples. Multi-agent persona prompts also go here; they are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
 5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and every file it depends on under `references/`.
-6. **Code or vendored bundles (when needed).** Executable logic goes in `skills/<name>/scripts/` with tests in `skills/<name>/test/` (the runners pick up `test_*.py` and `*.test.js` automatically). A committed browser/runtime bundle follows [Vendored npm inside a skill](#vendored-npm-inside-a-skill).
+6. **Code or vendored bundles (when needed).** Executable logic goes in `skills/<name>/scripts/` with tests in `skills/<name>/test/` (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). A committed browser/runtime bundle follows [Vendored npm inside a skill](#vendored-npm-inside-a-skill).
 7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
 8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
 9. **Related skills.** Link related skills both ways (human review rule).
@@ -133,7 +133,7 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 
 ### Versioning a skill change
 
-Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/` do not need a bump.
+Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, an `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
 - Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)).
