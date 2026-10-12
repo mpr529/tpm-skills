@@ -31,17 +31,22 @@ as_root() {
 # install that appended it does not leave a dead duplicate below the return.
 prepend_cloud_agent_bashrc() {
   local bashrc="${1:-$HOME/.bashrc}"
-  local line tmp
+  local line rest="" status=0
   line="[ -f $CLOUD_ENV_FILE ] && . $CLOUD_ENV_FILE"
-  tmp="$(mktemp)"
-  if [ -f "$bashrc" ]; then
-    grep -vxF "$line" "$bashrc" >"$tmp" || true
+  if [ -e "$bashrc" ] || [ -L "$bashrc" ]; then
+    # grep exits 1 when every line was the hook. Anything higher means the file
+    # could not be read, and rewriting it would drop the user's bashrc.
+    rest="$(grep -vxF "$line" "$bashrc")" || status=$?
+    if [ "$status" -gt 1 ]; then
+      echo "could not read $bashrc; leaving it unchanged" >&2
+      return 1
+    fi
   fi
-  {
-    printf '%s\n' "$line"
-    cat "$tmp"
-  } >"$bashrc"
-  rm -f "$tmp"
+  if [ -n "$rest" ]; then
+    printf '%s\n%s\n' "$line" "$rest" >"$bashrc"
+  else
+    printf '%s\n' "$line" >"$bashrc"
+  fi
 }
 
 # `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the live gh

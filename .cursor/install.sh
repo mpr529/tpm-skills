@@ -77,8 +77,10 @@ as_root tee "$CLOUD_ENV_FILE" >/dev/null <<EOF
 # Written by tpm-skills .cursor/install.sh; rewritten on every install.
 export PATH="\$HOME/.wk/bin:${NODE_BIN}:\$HOME/.local/bin:\$PATH"
 # ~/.wk/profile is bash-only. It holds the registry credentials wk login writes.
+# Kept silent: ~/.bashrc runs this for non-interactive shells too (scp, rsync,
+# git over ssh), and any output would break them.
 if [ -n "\${BASH_VERSION:-}" ] && [ -f "\$HOME/.wk/profile" ]; then
-  . "\$HOME/.wk/profile"
+  . "\$HOME/.wk/profile" >/dev/null 2>&1
 fi
 EOF
 prepend_cloud_agent_bashrc

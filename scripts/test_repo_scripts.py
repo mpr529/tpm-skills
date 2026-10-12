@@ -433,6 +433,43 @@ class CloudAgentBashrcTests(unittest.TestCase):
         self.assertTrue(text.startswith(hook + "\n"))
         self.assertLess(text.index(hook), text.index("return"))
 
+    @staticmethod
+    def _prepend(env_file: Path, bashrc: Path) -> subprocess.CompletedProcess[str]:
+        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        script = (
+            f". {lib}; CLOUD_ENV_FILE={shlex.quote(str(env_file))} "
+            f"prepend_cloud_agent_bashrc {shlex.quote(str(bashrc))}"
+        )
+        return subprocess.run(
+            ["bash", "-c", "set -euo pipefail; " + script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_unreadable_bashrc_is_left_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bashrc = root / ".bashrc"
+            # A dangling symlink can't be read, so grep exits 2 rather than 1.
+            bashrc.symlink_to(root / "missing-target")
+            proc = self._prepend(root / "env.sh", bashrc)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("leaving it unchanged", proc.stderr)
+            self.assertTrue(bashrc.is_symlink())
+            self.assertFalse((root / "missing-target").exists())
+
+    def test_bashrc_with_only_the_hook_keeps_one_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env_file = root / "env.sh"
+            hook = f"[ -f {env_file} ] && . {env_file}"
+            bashrc = root / ".bashrc"
+            bashrc.write_text(hook + "\n", encoding="utf-8")
+            proc = self._prepend(env_file, bashrc)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(bashrc.read_text(encoding="utf-8"), hook + "\n")
+
 
 if __name__ == "__main__":
     unittest.main()
