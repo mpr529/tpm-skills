@@ -18,7 +18,7 @@ tags: [tpm, program-management, monday, launch, reporting]
 ## Reference material
 
 - Human context, prompts, quality bar, and failure modes: `process-reference.md`
-- Detailed definitions, output schema, and failure modes: `references/monday_board_launch_report.md`
+- Detailed definitions, output schema, quality standards, and prompt templates: `references/monday_board_launch_report.md`
 
 ## Prerequisites
 

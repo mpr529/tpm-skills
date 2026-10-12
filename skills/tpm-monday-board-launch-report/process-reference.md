@@ -291,10 +291,10 @@ footer so recipients understand the delta.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                  |
-| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.4   | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill points here instead of keeping its own list.          |
-| 1.0.3   | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section.                              |
-| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present        |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                               |
-| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |
+| Version | Date       | Author                | Changes                                                                                                                   |
+| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.4   | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists. |
+| 1.0.3   | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section.                               |
+| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present         |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                                |
+| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template  |
