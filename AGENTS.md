@@ -52,7 +52,7 @@ pnpm run format          # Oxfmt; CI fails on any diff it leaves
 pnpm validate:skills     # skill contract + marketplace.yaml (release gate)
 ```
 
-Cursor cloud agent VMs build from `.cursor/environment.json`. Its `.cursor/install.sh` runs `wk login` for Artifactory (JFrog) credentials, then `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works as it does locally. If a VM still returns HTTP 401 on `@workiva/pnpm-plugin-config` (pnpm installs config dependencies first, so every `pnpm run …` fails), the `wk login` step did not run or its token expired; `.cursor/start.sh` refreshes it on boot. Treat that as an environment problem, not a repo bug: do not remove the config dependency or swap registries. GitHub CI, which gets credentials through OIDC, is the authoritative gate.
+Cursor cloud agent VMs build from `.cursor/environment.json`. Its `install` step runs `wk login` for Artifactory (JFrog) credentials, then `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works as it does locally. If a VM still returns HTTP 401 on `@workiva/pnpm-plugin-config` (pnpm installs config dependencies first, so every `pnpm run …` fails), the `wk login` step did not run or its token expired; `.cursor/start.sh` refreshes it on boot. Treat that as an environment problem, not a repo bug: do not remove the config dependency or swap registries. GitHub CI, which gets credentials through OIDC, is the authoritative gate.
 
 ## Releases (`package.json` version)
 
