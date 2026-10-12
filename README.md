@@ -44,7 +44,7 @@ tpm-skills/
 
 Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`) and a human-readable process reference (`process-reference.md`), plus `references/` when detailed supporting material is needed. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them.
 
-`skills/ci-review/` is CI-only (GitHub Actions) and is not published to the marketplace. `tpm-async-standup-threads` needs a Slack MCP in the host (Claude Code today) and stops if none is available.
+`tpm-async-standup-threads` needs a Slack MCP in the host (Claude Code today) and stops if none is available.
 
 ---
 

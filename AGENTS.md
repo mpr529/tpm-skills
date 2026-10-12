@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file is the only repo-level guide for coding agents (Cursor, Claude Code, Codex, and similar tools). There is no `CLAUDE.md`. Claude Code and CI review both load this file (`claude-md-path: AGENTS.md` in the AI review workflows), so keep it short and specific to this repo.
+This file is the only repo-level guide for coding agents (Cursor, Claude Code, Codex, and similar tools). There is no `CLAUDE.md`. Claude Code loads this file, so keep it short and specific to this repo.
 
 ## What this repo is
 
@@ -14,8 +14,6 @@ Every user-facing skill ships as a self-contained folder under `skills/<skill-na
 
 Persona prompt sets live under the owning skill's `references/` directory. They are skill reference material, not native Claude Code or Cursor subagent definitions.
 
-`skills/ci-review/` is CI-only and is excluded from the marketplace package.
-
 See [CONTRIBUTING.md](CONTRIBUTING.md) for authoring rules. Do not copy them here.
 
 ## Change map
@@ -28,8 +26,7 @@ Use this to decide where a change belongs and which command proves it. Prompt-on
 | Add a skill                                                                                                      | `skills/<name>/`                                                           | Start with `pnpm run new:skill -- <name>`, then follow [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill)                                                        | `pnpm validate:skills`                                                     |
 | Executable skill logic                                                                                           | Inside that skill: `scripts/` and `test/`                                  | Code and its tests stay in the skill folder. Do not put skill logic under repo `scripts/`. Existing exception: `tpm-highlights-video` keeps its code under `references/` (below) | See the executable table below                                             |
 | Vendor bundle (Mermaid in `tpm-visualize`, PptxGenJS in `tpm-initiative-report`, GSAP in `tpm-highlights-video`) | `scripts/vendor-manifest-skills.mjs` plus the skill's `references/vendor/` | Registry entry, `package.json` `vendor:*` script, `renovate.json` `packageRule`, and `.github/workflows/renovate.yaml` `allowed-commands`                                        | `pnpm run check:vendor` and `node --test scripts/renovate-config.test.mjs` |
-| AI review workflow pins                                                                                          | `.github/workflows/ai-review.yml` and `skills/ci-review/SKILL.md`          | Pin rules live in the ci-review skill. Do not restate them in this file                                                                                                          | Workflow still sets `skill-path` and `claude-md-path: AGENTS.md`           |
-| PR review rules (Cursor Bugbot)                                                                                  | `.cursor/BUGBOT.md` and `skills/ci-review/SKILL.md`                        | A new secret, logging rule, or "Do not flag" pattern goes in both files                                                                                                          | `pnpm run test:repo` (`BugbotRulesTests`)                                  |
+| PR review rules (Cursor Bugbot)                                                                                  | `.cursor/BUGBOT.md`                                                        | A new workflow secret, logging rule, or "Do not flag" pattern goes in this file                                                                                                  | `pnpm run test:repo` (`BugbotRulesTests`)                                  |
 
 Executable skills and how their tests run:
 
