@@ -24,19 +24,21 @@ as_root() {
   fi
 }
 
-# `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so exporting the live gh
-# token keeps it off the process list. `--force` mints fresh credentials
-# instead of reusing a cached token that may be close to expiry.
+# `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the live gh
+# token that way keeps it off the process list. It is set for wk alone, and any
+# inherited copy is unset, so later steps (pnpm and uv dependency scripts) never
+# see the GitHub token. `--force` mints fresh credentials instead of reusing a
+# cached token that may be close to expiry.
 wk_login() {
-  local log
+  local log token
   unset HOMEBREW_GITHUB_API_TOKEN
   mkdir -p ~/.docker
-  HOMEBREW_GITHUB_API_TOKEN="$(gh auth token)"
-  export HOMEBREW_GITHUB_API_TOKEN
+  token="$(gh auth token)"
   log="$(mktemp)"
   # wk login exits 0 even when wk-backend rejects the token, so require the
   # line it prints only after minting credentials.
-  if ! wk login --force 2>&1 | tee "$log" || ! grep -q 'Authentication Complete' "$log"; then
+  if ! HOMEBREW_GITHUB_API_TOKEN="$token" wk login --force 2>&1 | tee "$log" \
+    || ! grep -q 'Authentication Complete' "$log"; then
     rm -f "$log"
     echo "wk login failed; Artifactory, Docker, and Dart Pub installs will 401" >&2
     exit 1
