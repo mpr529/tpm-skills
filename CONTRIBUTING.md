@@ -61,10 +61,12 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 | YAML frontmatter                           | Full field-level schema with acceptable values          |
 | Task detection logic                       | Detailed criteria tables (RAG, priority matrices, etc.) |
 | Key definitions (concise)                  | Tooling field mappings (JIRA, Monday.com, etc.)         |
-| Summary-level criteria                     | Common failure modes                                    |
-| Task instructions (imperative)             | Distribution matrices and operationalizing guidance     |
-| Quality rules                              | Extended examples and sample outputs                    |
-| Reference pointer (`> references/FILE.md`) | Checklists                                              |
+| Summary-level criteria                     | Distribution matrices and operationalizing guidance     |
+| Task instructions (imperative)             | Extended examples and sample outputs                    |
+| Quality rules                              | Checklists                                              |
+| Reference pointer (`> references/FILE.md`) |                                                         |
+
+Failure modes belong in neither file; they go in `process-reference.md`.
 
 ## SKILL.md requirements
 

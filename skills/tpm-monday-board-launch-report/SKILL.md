@@ -7,8 +7,8 @@ description: >-
   "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
   "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
   Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.0.3
-updated: 2026-10-06
+version: 1.0.4
+updated: 2026-10-12
 author: TPM Skills Repository
 tags: [tpm, program-management, monday, launch, reporting]
 ---
@@ -17,7 +17,7 @@ tags: [tpm, program-management, monday, launch, reporting]
 
 ## Reference material
 
-- Human context, prompts, and quality bar: `process-reference.md`
+- Human context, prompts, quality bar, and failure modes: `process-reference.md`
 - Detailed definitions, output schema, and failure modes: `references/monday_board_launch_report.md`
 
 ## Prerequisites
@@ -137,11 +137,3 @@ Within each assignee, after the intro, output three sections (omit a subsection 
 Each bullet: **`[Item title](canonical pulse URL)`** plus concise labels (_timeline overdue_, date ranges, **parent context** when duplicate titles exist — link parent pulse once).
 
 Prefer **`url`** returned by the API for pulse links.
-
----
-
-## Failure modes
-
-- **Search capped:** broaden term or ask user to narrow workspace/title.
-- **Complexity exceeded:** fewer columns in `columnIds`, smaller page size, paginate.
-- **Ambiguous statuses:** quote actual labels from **column settings** in the output footnote.
