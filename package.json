@@ -10,7 +10,6 @@
     "assets",
     "marketplace.yaml",
     "skills",
-    "!skills/ci-review",
     "!skills/*/test",
     "!**/evals",
     "!**/evals/**",
