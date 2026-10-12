@@ -70,3 +70,44 @@ wk_login() {
   fi
   rm -f "$log"
 }
+
+# Agent shells replay environment captured when the session started, which can
+# predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG and the
+# ARTIFACTORY_PRO_* values may be missing or stale there. pnpm reads ~/.npmrc
+# and uv reads ~/.netrc on every run, so both follow each wk login. A ~/.npmrc
+# or ~/.netrc this function did not create is left alone.
+link_registry_auth() {
+  local npmrc="$HOME/.npmrc" netrc="$HOME/.netrc"
+  local npm_config="$HOME/.wk/config/npm.toml" managed="$HOME/.config/tpm-skills/netrc"
+  local creds
+  if owned_or_absent "$npmrc" "$npm_config"; then
+    ln -sfn "$npm_config" "$npmrc"
+  else
+    echo "$npmrc is not managed by tpm-skills; leaving it, so pnpm needs NPM_CONFIG_USERCONFIG" >&2
+  fi
+  creds="$(
+    set +u
+    # shellcheck source=/dev/null
+    . "$HOME/.wk/profile" >/dev/null 2>&1
+    if [ -n "${ARTIFACTORY_PRO_USER:-}" ] && [ -n "${ARTIFACTORY_PRO_PASS:-}" ]; then
+      printf 'machine workivaeast.jfrog.io login %s password %s\n' \
+        "$ARTIFACTORY_PRO_USER" "$ARTIFACTORY_PRO_PASS"
+    fi
+  )"
+  if [ -z "$creds" ]; then
+    echo "$HOME/.wk/profile has no ARTIFACTORY_PRO_USER/PASS; uv installs will 401" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$managed")"
+  (umask 077 && printf '%s\n' "$creds" >"$managed.tmp" && mv -f "$managed.tmp" "$managed")
+  if owned_or_absent "$netrc" "$managed"; then
+    ln -sfn "$managed" "$netrc"
+  else
+    echo "$netrc is not managed by tpm-skills; leaving it, so uv needs ARTIFACTORY_PRO_*" >&2
+  fi
+}
+
+# True when $1 does not exist (not even as a dangling link) or links to $2.
+owned_or_absent() {
+  { [ ! -e "$1" ] && [ ! -L "$1" ]; } || [ "$(readlink "$1")" = "$2" ]
+}

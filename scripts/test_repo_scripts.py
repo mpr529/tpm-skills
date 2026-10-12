@@ -471,5 +471,67 @@ class CloudAgentBashrcTests(unittest.TestCase):
             self.assertEqual(bashrc.read_text(encoding="utf-8"), hook + "\n")
 
 
+class CloudAgentRegistryAuthTests(unittest.TestCase):
+    @staticmethod
+    def _home(root: Path) -> Path:
+        home = root / "home"
+        (home / ".wk" / "config").mkdir(parents=True)
+        (home / ".wk" / "config" / "npm.toml").write_text("registry = x\n", encoding="utf-8")
+        (home / ".wk" / "profile").write_text(
+            "echo noisy\nexport ARTIFACTORY_PRO_USER=fake-user\n"
+            "export ARTIFACTORY_PRO_PASS=fake-pass\n",
+            encoding="utf-8",
+        )
+        return home
+
+    @staticmethod
+    def _link(home: Path) -> subprocess.CompletedProcess[str]:
+        lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        return subprocess.run(
+            ["bash", "-c", f"set -euo pipefail; . {lib}; link_registry_auth; link_registry_auth"],
+            env={**os.environ, "HOME": str(home)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_links_npmrc_and_writes_private_netrc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            proc = self._link(home)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            npmrc = home / ".npmrc"
+            self.assertEqual(os.readlink(npmrc), str(home / ".wk" / "config" / "npm.toml"))
+            netrc = home / ".netrc"
+            managed = home / ".config" / "tpm-skills" / "netrc"
+            self.assertEqual(os.readlink(netrc), str(managed))
+            self.assertEqual(managed.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(
+                managed.read_text(encoding="utf-8"),
+                "machine workivaeast.jfrog.io login fake-user password fake-pass\n",
+            )
+
+    def test_leaves_files_it_did_not_create(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".npmrc").write_text("mine\n", encoding="utf-8")
+            (home / ".netrc").write_text("mine\n", encoding="utf-8")
+            proc = self._link(home)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((home / ".npmrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertEqual((home / ".netrc").read_text(encoding="utf-8"), "mine\n")
+            self.assertIn("not managed by tpm-skills", proc.stderr)
+
+    def test_fails_without_artifactory_credentials(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = self._home(Path(tmp))
+            (home / ".wk" / "profile").write_text("", encoding="utf-8")
+            proc = self._link(home)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("uv installs will 401", proc.stderr)
+            self.assertFalse((home / ".netrc").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

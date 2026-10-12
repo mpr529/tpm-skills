@@ -18,3 +18,4 @@ if ! command -v wk >/dev/null 2>&1; then
   exit 1
 fi
 wk_login
+link_registry_auth

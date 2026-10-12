@@ -18,6 +18,7 @@ if ! command -v wk >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.wk/bin:$PATH"
 wk_login
+link_registry_auth
 # shellcheck source=/dev/null
 . "$HOME/.wk/profile"
 
