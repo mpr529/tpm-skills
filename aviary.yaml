@@ -2,7 +2,7 @@
 # See https://github.com/Workiva/gha-security-scanner#excluding-paths
 #
 # tpm-skills stores skills as flat folders under skills/<kebab-case-name>/
-# (e.g. skills/tpm-status-report/). Each contains
+# (e.g. skills/tpm-skill-dashboard/, skills/ci-review/). Each contains
 # SKILL.md, process-reference.md, and optionally references/.
 #
 # There are no evals/ directories or other paths that need to be omitted from
