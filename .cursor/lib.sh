@@ -1,0 +1,47 @@
+# shellcheck shell=bash
+# Shared by .cursor/install.sh and .cursor/start.sh. Source it; do not run it.
+
+# Login shells read this file; ~/.bashrc sources it for interactive shells.
+# shellcheck disable=SC2034
+CLOUD_ENV_FILE=/etc/profile.d/tpm-skills-cloud-agent.sh
+
+# Workiva's Cloud Agent policy requires this guard: Cursor Cloud Agent VMs are
+# Linux with hostname `cursor`, so a developer machine that runs these scripts
+# by mistake is left untouched. Fail loudly so a changed hostname shows up in
+# the build log instead of silently skipping setup.
+require_cloud_agent_vm() {
+  if [ "$(uname -s)" != "Linux" ] || [ "$(hostname)" != "cursor" ]; then
+    echo "refusing: not a Cursor Cloud Agent VM (need Linux with hostname 'cursor')" >&2
+    exit 1
+  fi
+}
+
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+# `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the live gh
+# token that way keeps it off the process list. It is set for wk alone, and any
+# inherited copy is unset, so later steps (pnpm and uv dependency scripts) never
+# see the GitHub token. `--force` mints fresh credentials instead of reusing a
+# cached token that may be close to expiry.
+wk_login() {
+  local log token
+  unset HOMEBREW_GITHUB_API_TOKEN
+  mkdir -p ~/.docker
+  token="$(gh auth token)"
+  log="$(mktemp)"
+  # wk login exits 0 even when wk-backend rejects the token, so require the
+  # line it prints only after minting credentials.
+  if ! HOMEBREW_GITHUB_API_TOKEN="$token" wk login --force 2>&1 | tee "$log" \
+    || ! grep -q 'Authentication Complete' "$log"; then
+    rm -f "$log"
+    echo "wk login failed; Artifactory, Docker, and Dart Pub installs will 401" >&2
+    exit 1
+  fi
+  rm -f "$log"
+}
