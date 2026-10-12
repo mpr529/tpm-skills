@@ -10,9 +10,6 @@ The top priority is **sensitive data reaching a log**. GitHub Actions output, `:
 `::error::` annotations, and the step summary are visible to everyone with repo access, and skills
 run in TPMs' own terminals, chats, and Slack channels.
 
-These rules repeat what `skills/ci-review/SKILL.md` (the CI review skill) says. Keep the two in step;
-`scripts/test_repo_scripts.py` checks the overlap.
-
 ## Blocking: sensitive data in logs
 
 Logging sinks in this repo:
@@ -97,33 +94,27 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 
 ## Do not flag
 
-| Pattern                                                                      | Why                                             |
-| ---------------------------------------------------------------------------- | ----------------------------------------------- |
-| `gha-ai-code-review` pins **without** `v` vs other `gha-*` pins **with** `v` | Two different tag schemes                       |
-| Format-only Oxfmt churn                                                      | CI format gate                                  |
-| Validator pairing / README-row / changelog-table / marketplace listing       | `pnpm validate:skills`                          |
-| `Triggers:` format (quoted phrases, period, no duplicates across skills)     | `pnpm validate:skills`                          |
-| Missing version bump or `updated` date on a changed skill                    | `pnpm validate:skills`                          |
-| Changelog header, row order, dates, or author values                         | `pnpm validate:skills`                          |
-| Missing `process-reference.md` on `skills/ci-review`                         | `.no-process-reference`; CI-only                |
-| `ci-review` omitted from `marketplace.yaml`                                  | Marketplace skips CI-only on purpose            |
-| Missing `.github/workflows/skill-scan.yml`                                   | PTAI-688; CONTRIBUTING says do not add it yet   |
-| Unsigned commits or Rosie “all commits reviewed”                             | Other bots own those                            |
-| Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`             | Intentional ignores                             |
-| Vendored Mermaid / `skills/**/references/vendor/**`                          | Required artifacts; oxlint already ignores them |
-| Byte-identical `tpm_html_theme.css` copies when both stay in lockstep        | `test_skill_packages.py` owns drift             |
-| Absence of `CLAUDE.md`                                                       | This repo’s only agent guide is `AGENTS.md`     |
-| `.github/scripts/.env.example`                                               | Documentation of env var names, not a leak      |
-| Executable code under `skills/tpm-highlights-video/references/`              | Known exception to the `scripts/` rule          |
+| Pattern                                                                  | Why                                             |
+| ------------------------------------------------------------------------ | ----------------------------------------------- |
+| Format-only Oxfmt churn                                                  | CI format gate                                  |
+| Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                          |
+| `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                          |
+| Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                          |
+| Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                          |
+| Missing `.github/workflows/skill-scan.yml`                               | PTAI-688; CONTRIBUTING says do not add it yet   |
+| Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                            |
+| Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`         | Intentional ignores                             |
+| Vendored Mermaid / `skills/**/references/vendor/**`                      | Required artifacts; oxlint already ignores them |
+| Byte-identical `tpm_html_theme.css` copies when both stay in lockstep    | `test_skill_packages.py` owns drift             |
+| Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`     |
+| `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak      |
+| Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule          |
 
 ## Secret inventory
 
 GitHub secrets the workflows use (`scripts/test_repo_scripts.py` fails when a workflow adds one that
 is not listed here):
 
-- `AI_CODE_REVIEW_AWS_ACCESS_KEY`, `AI_CODE_REVIEW_AWS_SECRET_KEY`
-- `AI_CODE_REVIEW_BEDROCK_MODEL_HAIKU`, `AI_CODE_REVIEW_BEDROCK_MODEL_KIMI`,
-  `AI_CODE_REVIEW_BEDROCK_MODEL_OPUS`, `AI_CODE_REVIEW_BEDROCK_MODEL_SONNET`
 - `ENG_OPS_JIRA_TOKEN`, `JIRA_API_TOKEN`, `JIRA_BASE_URL`
 - `SLACK_PR_REVIEW_DIGEST_BOT_TOKEN`
 - `GITHUB_TOKEN`
@@ -137,6 +128,6 @@ Other credentials scripts and skills read from the environment: `ARTIFACTORY_PRO
 - Re-run a review: comment `cursor review` or `bugbot run`. Add `verbose=true` to see the rules
   table and a request id.
 - Teach it a rule from a PR comment: `@cursor remember <fact>`. If the fact is about this repo,
-  also add it to this file and `skills/ci-review/SKILL.md` so it is reviewed like code.
+  also add it to this file so it is reviewed like code.
 - Review before you push: `/review-bugbot` or `/review` in Cursor 3.7+, Agents, and the CLI.
 - `.cursor/rules/*.mdc` files do not apply to Bugbot; only `.cursor/BUGBOT.md` files do.

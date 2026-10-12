@@ -13,7 +13,7 @@ skills/<skill-name>/
 
 Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`.
 
-**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow (for example **`ci-review`**). That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
+**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
 
 Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
 
@@ -71,7 +71,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 - YAML frontmatter with:
   - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
-  - **CI-only exception:** `skills/ci-review/` may omit `updated`/`author`/`tags` and use `allowed-tools` instead (see `.no-process-reference` marker)
+  - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated`/`author`/`tags` and use `allowed-tools` instead
 - A `description` written as a `>-` folded scalar, at most 1024 characters (Cursor's limit), with no `<` or `>` characters. Lead with one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then:
   - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
   - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
@@ -184,7 +184,7 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
-**Cursor Bugbot** also reviews every PR diff and leaves inline comments with suggested fixes. Its main job here is catching sensitive data (tokens, request bodies, emails) on its way into a log, an Actions annotation, or a skill's chat and Slack output. Its rules live in [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md); `.cursor/rules/*.mdc` files do not apply to it. Keep that file and `skills/ci-review/SKILL.md` in step: `BugbotRulesTests` in [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails when a workflow uses a GitHub secret BUGBOT.md does not list, when a "Do not flag" code span is in one file and missing from the other, when either file drops the logging or workflow-secret rules, or when BUGBOT.md passes Bugbot's 30,000-character limit.
+**Cursor Bugbot** also reviews every PR diff and leaves inline comments with suggested fixes. Its main job here is catching sensitive data (tokens, request bodies, emails) on its way into a log, an Actions annotation, or a skill's chat and Slack output. Its rules live in [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md); `.cursor/rules/*.mdc` files do not apply to it. `BugbotRulesTests` in [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails when a workflow uses a GitHub secret BUGBOT.md does not list, when BUGBOT.md loses its "Do not flag" table or drops the logging or workflow-secret rules, or when it passes Bugbot's 30,000-character limit.
 
 | To                     | Do                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------ |

@@ -226,7 +226,6 @@ class CiWorkflowTests(unittest.TestCase):
 
 
 BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
-CI_REVIEW_SKILL = REPO_ROOT / "skills/ci-review/SKILL.md"
 # Bugbot truncates each rules file at 30,000 characters (cursor.com/docs/bugbot).
 BUGBOT_RULE_LIMIT = 30_000
 
@@ -258,7 +257,7 @@ def first_column_code_spans(section: str) -> list[str]:
 
 
 class BugbotRulesTests(unittest.TestCase):
-    """`.cursor/BUGBOT.md` must stay in step with the workflows and the ci-review skill."""
+    """`.cursor/BUGBOT.md` must stay in step with the workflows."""
 
     def setUp(self) -> None:
         self.rules = BUGBOT_RULES.read_text(encoding="utf-8")
@@ -276,30 +275,13 @@ class BugbotRulesTests(unittest.TestCase):
         missing = sorted(name for name in used if f"`{name}`" not in inventory)
         self.assertEqual(missing, [], 'add these to "Secret inventory" in .cursor/BUGBOT.md')
 
-    def test_keeps_do_not_flag_patterns_in_step(self) -> None:
-        skill_section = markdown_section(
-            CI_REVIEW_SKILL.read_text(encoding="utf-8"), "Do not flag"
-        )
+    def test_has_do_not_flag_table(self) -> None:
         rules_section = markdown_section(self.rules, "Do not flag")
-        skill = first_column_code_spans(skill_section)
-        rules = first_column_code_spans(rules_section)
-        self.assertTrue(skill, 'skills/ci-review/SKILL.md has a "Do not flag" table')
-        self.assertTrue(rules, '.cursor/BUGBOT.md has a "Do not flag" table')
-        missing_from_bugbot = sorted({span for span in skill if f"`{span}`" not in rules_section})
-        missing_from_skill = sorted({span for span in rules if f"`{span}`" not in skill_section})
-        self.assertEqual(
-            missing_from_bugbot,
-            [],
-            'copy these ci-review rows into "Do not flag" in BUGBOT.md',
-        )
-        self.assertEqual(
-            missing_from_skill,
-            [],
-            'copy these Bugbot rows into "Do not flag" in skills/ci-review/SKILL.md',
+        self.assertTrue(
+            first_column_code_spans(rules_section), '.cursor/BUGBOT.md has a "Do not flag" table'
         )
 
-    def test_ci_review_repeats_log_and_workflow_secret_rules(self) -> None:
-        skill = CI_REVIEW_SKILL.read_text(encoding="utf-8")
+    def test_keeps_log_and_workflow_secret_rules(self) -> None:
         for phrase in (
             "sensitive data in logs",
             "describe_request_error",
@@ -307,7 +289,6 @@ class BugbotRulesTests(unittest.TestCase):
             "Authorization",
         ):
             self.assertIn(phrase, self.rules, f".cursor/BUGBOT.md is missing {phrase}")
-            self.assertIn(phrase, skill, f"skills/ci-review/SKILL.md is missing {phrase}")
 
 
 class NewSkillScaffoldTests(unittest.TestCase):

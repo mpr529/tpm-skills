@@ -158,10 +158,6 @@ class PackTarballTests(unittest.TestCase):
         self.assertIn("package/marketplace.yaml", members)
         self.assertIn("package/assets/logo.png", members)
         self.assertIn("package/skills/tpm-status-report/SKILL.md", members)
-        self.assertFalse(
-            any(member.startswith("package/skills/ci-review/") for member in members),
-            "ci-review must be excluded from the marketplace tarball",
-        )
         packed_skills = {
             member.split("/")[2]
             for member in members
