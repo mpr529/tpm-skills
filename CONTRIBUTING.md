@@ -240,7 +240,7 @@ With many skills installed, overlapping `description` triggers cause the wrong s
 
 ## Cursor Cloud Agent environment
 
-[`.cursor/`](.cursor/) holds the Cursor Cloud Agent environment next to the Bugbot rules. `environment.json` names the `install` and `start` scripts beside it and the extra egress domains the install reaches. The `install` script runs `wk login`, installs Node from `.nvmrc`, pnpm, and uv, then runs `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works on the VM. The `start` script refreshes the `wk` credentials on every boot and fails the boot when `wk login` does not mint them. `lib.sh` holds what both share. All three refuse to run anywhere but a Cloud Agent VM.
+[`.cursor/`](.cursor/) holds the Cursor Cloud Agent environment next to the Bugbot rules. `environment.json` names the `install` and `start` scripts beside it. The `install` script runs `wk login`, installs Node from `.nvmrc`, pnpm, and uv, then runs `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works on the VM. The `start` script refreshes the `wk` credentials on every boot and fails the boot when `wk login` does not mint them. `lib.sh` holds what both share. All three refuse to run anywhere but a Cloud Agent VM.
 
 Cursor uses this config only through a saved environment build. After a PR that changes `.cursor/environment.json` or its scripts merges, someone with access to the Cloud Agent environment must Save a build of the new config in the Environment panel; merging alone is not enough. Until then, new agents keep booting from the previous build. See [Cloud Agent Environments](https://wiki.atl.workiva.net/spaces/PTAI/pages/530843165/02.+Cloud+Agent+Environments).
 

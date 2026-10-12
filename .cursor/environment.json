@@ -2,16 +2,5 @@
   "name": "Workiva TPM Skills",
   "user": "ubuntu",
   "install": "bash .cursor/install.sh",
-  "start": "bash .cursor/start.sh",
-  "egressAllowlist": [
-    "h.inf.workiva.net",
-    "workivaeast.jfrog.io",
-    "jfrog-prod-use1-dedicated-virginia-main.s3.amazonaws.com",
-    "github.com",
-    "raw.githubusercontent.com",
-    "release-assets.githubusercontent.com",
-    "nodejs.org",
-    "iojs.org",
-    "registry.npmjs.org"
-  ]
+  "start": "bash .cursor/start.sh"
 }
