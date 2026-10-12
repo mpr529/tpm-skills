@@ -2,21 +2,19 @@
 # Refresh Workiva registry credentials on every agent boot (tokens do not survive snapshots).
 set -euo pipefail
 
-[ "$(uname -s)" = "Linux" ] || exit 0
-[ "$(hostname)" = "cursor" ] || exit 0
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=.cursor/lib.sh
+. "$REPO_ROOT/.cursor/lib.sh"
+require_cloud_agent_vm
 
-export PATH="$HOME/.wk/bin:$PATH"
-if ! command -v wk >/dev/null 2>&1; then
-  echo "start: wk not installed — run install first" >&2
-  exit 0
+if [ ! -f "$CLOUD_ENV_FILE" ]; then
+  echo "start: $CLOUD_ENV_FILE is missing; run .cursor/install.sh first" >&2
+  exit 1
 fi
-
-unset HOMEBREW_GITHUB_API_TOKEN 2>/dev/null || true
-mkdir -p ~/.docker
-export HOMEBREW_GITHUB_API_TOKEN="$(gh auth token)"
-wk login --force || {
-  echo "start: wk login failed" >&2
-  exit 0
-}
 # shellcheck source=/dev/null
-[ -f "$HOME/.wk/profile" ] && source "$HOME/.wk/profile"
+. "$CLOUD_ENV_FILE"
+if ! command -v wk >/dev/null 2>&1; then
+  echo "start: wk is not installed; run .cursor/install.sh first" >&2
+  exit 1
+fi
+wk_login
