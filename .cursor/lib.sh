@@ -87,6 +87,7 @@ link_registry_auth() {
   fi
   creds="$(
     set +u
+    unset ARTIFACTORY_PRO_USER ARTIFACTORY_PRO_PASS
     # shellcheck source=/dev/null
     . "$HOME/.wk/profile" >/dev/null 2>&1
     if [ -n "${ARTIFACTORY_PRO_USER:-}" ] && [ -n "${ARTIFACTORY_PRO_PASS:-}" ]; then

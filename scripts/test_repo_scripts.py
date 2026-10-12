@@ -487,9 +487,16 @@ class CloudAgentRegistryAuthTests(unittest.TestCase):
     @staticmethod
     def _link(home: Path) -> subprocess.CompletedProcess[str]:
         lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+        # Inherited values may predate the latest wk login; only the profile counts.
+        env = {
+            **os.environ,
+            "HOME": str(home),
+            "ARTIFACTORY_PRO_USER": "inherited-user",
+            "ARTIFACTORY_PRO_PASS": "inherited-pass",
+        }
         return subprocess.run(
             ["bash", "-c", f"set -euo pipefail; . {lib}; link_registry_auth; link_registry_auth"],
-            env={**os.environ, "HOME": str(home)},
+            env=env,
             capture_output=True,
             text=True,
             check=False,
