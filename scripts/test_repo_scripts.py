@@ -157,6 +157,12 @@ class CiWorkflowTests(unittest.TestCase):
             self.assertNotIn("validate_skills.py", step.get("run", ""))
             self.assertNotIn("gha-store-artifacts", step.get("uses", ""))
 
+    def test_ci_extras_runs_alongside_checks_without_an_install(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        self.assertNotIn("needs", workflow["jobs"]["ci-extras"])
+        for step in job_steps(workflow, "ci-extras"):
+            self.assertNotIn("setup-node", step.get("uses", ""))
+
     def test_ci_validate_job_runs_release_gate_with_pr_env(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         steps = job_steps(workflow, "validate")
@@ -165,14 +171,20 @@ class CiWorkflowTests(unittest.TestCase):
         gate = next(s for s in steps if s.get("run") == "pnpm validate:skills")
         self.assertIn("PR_BASE_SHA", gate["env"])
         self.assertIn("PR_HEAD_SHA", gate["env"])
-        self.assertTrue(
-            any("gha-store-artifacts" in s.get("uses", "") for s in job_steps(workflow, "package"))
-        )
+
+    def test_ci_packages_and_stores_only_after_validation(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "validate")
+        order = [s.get("run") or s.get("uses", "") for s in steps]
+        gate = order.index("pnpm validate:skills")
+        pack = order.index("pnpm pack")
+        store = next(i for i, ref in enumerate(order) if "gha-store-artifacts" in ref)
+        self.assertLess(gate, pack)
+        self.assertLess(pack, store)
 
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         self.assertEqual(workflow["permissions"], {"contents": "read"})
-        for name in ("validate", "package", "checks", "github-python-tests", "ci-extras"):
+        for name in ("validate", "checks", "github-python-tests", "ci-extras"):
             with self.subTest(job=name):
                 self.assertEqual(workflow["jobs"][name]["permissions"].get("id-token"), "write")
 

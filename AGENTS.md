@@ -64,7 +64,7 @@ pnpm validate:skills     # skill contract + marketplace.yaml (release gate)
 | Root `package.json` `version`                                     | Rosie post-merge | Marketplace npm tarball / Artifactory publish |
 | Skill `SKILL.md` `version` + `process-reference.md` changelog row | Author in the PR | Every change to that skill's folder           |
 
-`pnpm run release-notes` prints `skill: old → new` for every skill whose version changed between two refs. CI still runs `validate` + `package` on every push to `master`; Artifactory publish is tag-driven (see `.github/workflows/ci.yml`).
+`pnpm run release-notes` prints `skill: old → new` for every skill whose version changed between two refs. CI still runs the `validate` job (validate, then pack and store the tarball) on every push to `master`; Artifactory publish is tag-driven (see `.github/workflows/ci.yml`).
 
 ## Working rules
 
