@@ -24,6 +24,26 @@ as_root() {
   fi
 }
 
+# Ubuntu's stock ~/.bashrc returns immediately when the shell is not
+# interactive. Agent shells are non-interactive, so a hook appended at the
+# bottom never runs and they keep the image Node plus no wk credentials.
+# The hook has to be the first line. Later copies are removed so a previous
+# install that appended it does not leave a dead duplicate below the return.
+prepend_cloud_agent_bashrc() {
+  local bashrc="${1:-$HOME/.bashrc}"
+  local line tmp
+  line="[ -f $CLOUD_ENV_FILE ] && . $CLOUD_ENV_FILE"
+  tmp="$(mktemp)"
+  if [ -f "$bashrc" ]; then
+    grep -vxF "$line" "$bashrc" >"$tmp" || true
+  fi
+  {
+    printf '%s\n' "$line"
+    cat "$tmp"
+  } >"$bashrc"
+  rm -f "$tmp"
+}
+
 # `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the live gh
 # token that way keeps it off the process list. It is set for wk alone, and any
 # inherited copy is unset, so later steps (pnpm and uv dependency scripts) never

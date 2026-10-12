@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -376,6 +377,61 @@ class NewSkillScaffoldTests(unittest.TestCase):
     def test_templates_are_not_treated_as_skills(self) -> None:
         self.assertFalse((REPO_ROOT / "skills" / "skill").exists())
         self.assertFalse((REPO_ROOT / "templates" / "skill" / ".no-process-reference").exists())
+
+
+class CloudAgentBashrcTests(unittest.TestCase):
+    def test_hook_runs_before_noninteractive_return(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env_file = root / "env.sh"
+            env_file.write_text("export CLOUD_AGENT_HOOK_RAN=1\n", encoding="utf-8")
+            bashrc = root / ".bashrc"
+            # The old installer appended the hook below Ubuntu's non-interactive return.
+            stale_hook = f"[ -f {env_file} ] && . {env_file}\n"
+            bashrc.write_text(
+                "# stock Ubuntu bashrc\n"
+                "case $- in\n"
+                "    *i*) ;;\n"
+                "      *) return;;\n"
+                "esac\n"
+                "echo should_not_run\n"
+                + stale_hook,
+                encoding="utf-8",
+            )
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            env = shlex.quote(str(env_file))
+            rc = shlex.quote(str(bashrc))
+            runner = root / "run.sh"
+            runner.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f". {lib}",
+                        f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
+                        # A second install must not duplicate the hook below the return.
+                        f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
+                        f"bash -c '. {rc}; printf %s \"hook=$CLOUD_AGENT_HOOK_RAN\"'",
+                        "",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                ["bash", str(runner)],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+            self.assertEqual(proc.stdout.strip(), "hook=1")
+            self.assertNotIn("should_not_run", proc.stdout)
+            text = bashrc.read_text(encoding="utf-8")
+        hook = f"[ -f {env_file} ] && . {env_file}"
+        self.assertEqual(text.count(hook), 1)
+        self.assertTrue(text.startswith(hook + "\n"))
+        self.assertLess(text.index(hook), text.index("return"))
 
 
 if __name__ == "__main__":

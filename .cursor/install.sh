@@ -67,11 +67,12 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.local/bin:$PATH"
 
-# Ubuntu's ~/.bashrc returns early for non-interactive shells, so PATH lines
-# appended there never reach `bash -c`. Login shells read /etc/profile.d,
-# interactive shells source the same file from ~/.bashrc, and the tools are
-# linked into /usr/local/bin for shells that read neither. wk is not linked:
-# its installer deletes /usr/local/bin/wk on every update.
+# Login shells read /etc/profile.d. Agent shells are non-interactive and not
+# login shells, and Ubuntu's ~/.bashrc returns before any line appended to it,
+# so the same file is sourced from the first line of ~/.bashrc. That puts Node
+# from .nvmrc ahead of the image node (including /exec-daemon/node) and loads
+# registry credentials. The binaries are also linked into /usr/local/bin. wk is
+# not linked: its installer deletes /usr/local/bin/wk on every update.
 as_root tee "$CLOUD_ENV_FILE" >/dev/null <<EOF
 # Written by tpm-skills .cursor/install.sh; rewritten on every install.
 export PATH="\$HOME/.wk/bin:${NODE_BIN}:\$HOME/.local/bin:\$PATH"
@@ -80,8 +81,7 @@ if [ -n "\${BASH_VERSION:-}" ] && [ -f "\$HOME/.wk/profile" ]; then
   . "\$HOME/.wk/profile"
 fi
 EOF
-BASHRC_LINE="[ -f $CLOUD_ENV_FILE ] && . $CLOUD_ENV_FILE"
-grep -qxF "$BASHRC_LINE" ~/.bashrc 2>/dev/null || echo "$BASHRC_LINE" >> ~/.bashrc
+prepend_cloud_agent_bashrc
 for tool in "$NODE_BIN"/{node,npm,npx,corepack,pnpm,pnpx} "$HOME"/.local/bin/{uv,uvx}; do
   if [ -e "$tool" ]; then
     as_root ln -sfn "$tool" "/usr/local/bin/$(basename "$tool")"
