@@ -23,7 +23,7 @@ Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edg
 
 ## Transcript rules
 
-1. **Single history** — Each persona in round _k_ reads the transcript through round *k*−1 plus steering, never another persona's round-_k_ output. After every persona in round _k_ has spoken, append **all** round-_k_ messages to the transcript, in persona table order, before round _k_+1 begins. This rule is the same for parallel and sequential runs.
+1. **Single history** — Each persona in round _k_ reads the transcript through round _k_−1 plus steering, never another persona's round-_k_ output. After every persona in round _k_ has spoken, append **all** round-_k_ messages to the transcript, in persona table order, before round _k_+1 begins. This rule is the same for parallel and sequential runs.
 2. **User steering** — If present, insert as a dedicated `user_steering` block with the round index it follows; all agents in later rounds must treat it as authoritative user input (but may still disagree on implications).
 3. **Citation discipline** — Agents reference each other by **label**, not by invented names.
 4. **Length** — Default target 150–400 words per agent per round unless the topic demands more.
@@ -35,7 +35,7 @@ Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edg
 When the host cannot spawn parallel subagents, run the same N and R as a parallel run (defaults N=3, R=3), with N sequential passes per round:
 
 - Before each pass: output a hard separator (`---`), then: "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the input given to this pass."
-- The input for every pass in round _k_ is the transcript through round *k*−1 plus steering. Ignore the same-round passes printed above it.
+- The input for every pass in round _k_ is the transcript through round _k_−1 plus steering. Ignore the same-round passes printed above it.
 - Assign personas in order (first N rows of the table above).
 - Append all N round-_k_ outputs to the transcript after the last pass of round _k_ (Transcript rule 1).
 - Sequential runs above the defaults fill the context window quickly; the cost confirmation in `SKILL.md` Quality rule 4 applies here too.

@@ -100,7 +100,7 @@ Keyed off path prefix. Point at the live AGENTS.md change map for placement; do 
 
 ## Workflows
 
-The blocking gate (`checks`, `validate`, `package`, `github-python-tests`, `ci-extras`) lives in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Jira ticket creation (`ticket`) lives in [`.github/workflows/jira.yml`](../../.github/workflows/jira.yml) so `ci.yml` cancellation does not abort ticket scripts.
+The blocking gate (`checks`, `validate` (which also packs and stores the tarball), `github-python-tests`, `ci-extras`) lives in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Jira ticket creation (`ticket`) lives in [`.github/workflows/jira.yml`](../../.github/workflows/jira.yml) so `ci.yml` cancellation does not abort ticket scripts.
 
 - Follow existing patterns: `permissions` blocks, `Workiva/gha-*` action pins, workflow-level concurrency.
 - `ticket` stays in `jira.yml`.

@@ -3,8 +3,9 @@
   "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
   "timezone": "UTC",
   "lockFileMaintenance": {
-    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; pnpm minimumReleaseAge and uv exclude-newer still gate new releases.",
+    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; pnpm minimumReleaseAge and uv exclude-newer gate new releases. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
     "enabled": true,
+    "minimumReleaseAge": null,
     "schedule": ["* * * * 6"]
   },
   "customManagers": [
@@ -113,11 +114,15 @@
       }
     },
     {
-      "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change)",
+      "description": "Reformat markdown/YAML after Oxfmt bumps (pre-1.0 output can change), then patch-bump every skill the reformat touched",
       "matchPackageNames": ["oxfmt"],
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run format"],
+        "commands": [
+          "pnpm install --frozen-lockfile",
+          "pnpm run format",
+          "pnpm run bump:oxfmt-skills"
+        ],
         "fileFilters": ["**/*.{js,mjs,md,yml,yaml}"],
         "executionMode": "update"
       }

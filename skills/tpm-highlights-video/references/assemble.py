@@ -1168,7 +1168,16 @@ def section_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
       </section>"""
 
 
-def clip_markup(manifest: Manifest, segment: Segment, tokens: dict, *, video_src: str, audio_src: str | None) -> str:
+def clip_markup(
+    manifest: Manifest,
+    segment: Segment,
+    tokens: dict,
+    *,
+    video_src: str,
+    audio_src: str | None,
+    video_start: float | None = None,
+) -> str:
+    video_start = segment.media_start if video_start is None else video_start
     index = segment.clip_index or 0
     n = index + 1
     total = len(manifest.clips)
@@ -1203,7 +1212,7 @@ def clip_markup(manifest: Manifest, segment: Segment, tokens: dict, *, video_src
     return f"""
       <section id="s-clip-{n:02d}" class="clip scene clip-bg" {_timed(segment)}><div class="fill"></div></section>
       <div class="vwrap" id="vw-{n:02d}">
-        <video id="v-{n:02d}" src="{_e(video_src)}" {_timed(segment)} data-media-start="{segment.media_start:.3f}" muted playsinline></video>
+        <video id="v-{n:02d}" src="{_e(video_src)}" {_timed(segment)} data-media-start="{video_start:.3f}" muted playsinline></video>
       </div>
       {audio}
       <section id="ov-{n:02d}" class="clip scene overlay" {_timed(segment)}>{lower_third}
@@ -1290,6 +1299,8 @@ class ClipAssets:
     video: str
     audio: str | None
     still: str
+    # Where playback starts inside `video`; `None` means the segment's trim point.
+    video_start: float | None = None
 
 
 def score_volume(card_lufs: float | None, target_i: float) -> float:
@@ -1323,7 +1334,14 @@ def composition_html(
         elif segment.kind == "clip":
             clip_assets = assets[segment.clip_index or 0]
             scenes.append(
-                clip_markup(manifest, segment, tokens, video_src=clip_assets.video, audio_src=clip_assets.audio)
+                clip_markup(
+                    manifest,
+                    segment,
+                    tokens,
+                    video_src=clip_assets.video,
+                    audio_src=clip_assets.audio,
+                    video_start=clip_assets.video_start,
+                )
             )
         else:
             scenes.append(end_markup(manifest, segment, [a.still for a in assets]))
@@ -1505,6 +1523,84 @@ def still_command(tools, segment: Segment, dest: Path) -> Command:
         tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
         "-ss", _secs(at), "-i", str(segment.clip.file),
         "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "3",
+        str(dest),
+    ]
+    return Command(label=dest.name, argv=argv)
+
+
+# A recorder can stamp one frame with a long duration (say 13 s) while the next
+# frame still arrives on time. HyperFrames holds that frame for its whole
+# duration, so the picture freezes while the separately prepared audio plays on.
+# Healthy macOS recordings routinely overrun by up to about 1 s and play fine.
+FRAME_OVERRUN_SECONDS = 2.0
+
+
+def frame_timing_argv(tools, clip: Path) -> list[str]:
+    return [
+        tools.ffprobe, "-hide_banner", "-loglevel", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "packet=pts_time,duration_time",
+        "-of", "csv=p=0",
+        str(clip),
+    ]
+
+
+def find_frame_overrun(listing: str, *, start: float = 0.0, end: float = math.inf) -> tuple[float, float] | None:
+    """First `(pts, duration)` overlapping `[start, end)` that runs past the next frame by more than the threshold."""
+    frames = []
+    for line in listing.splitlines():
+        parts = line.strip().split(",")
+        if len(parts) < 2:
+            continue
+        try:
+            frames.append((float(parts[0]), float(parts[1])))
+        except ValueError:
+            continue
+    frames.sort()
+    for (pts, duration), (next_pts, _) in zip(frames, frames[1:]):
+        if pts < end and pts + duration > start and pts + duration - next_pts > FRAME_OVERRUN_SECONDS:
+            return pts, duration
+    return None
+
+
+class FrameTimingUnknown(Exception):
+    """ffprobe could not list the clip's video packets."""
+
+
+def check_frame_timing(tools, segment: Segment, *, runner=None) -> tuple[float, float] | None:
+    """The first overrunning frame in the played span, or `None`. Raises `FrameTimingUnknown`."""
+    runner = subprocess.run if runner is None else runner
+    try:
+        proc = runner(frame_timing_argv(tools, segment.clip.file), capture_output=True, text=True, check=False)
+    except OSError as exc:
+        raise FrameTimingUnknown(str(exc)) from exc
+    if proc.returncode != 0:
+        raise FrameTimingUnknown((proc.stderr or "").strip() or f"ffprobe exited {proc.returncode}")
+    return find_frame_overrun(
+        proc.stdout or "", start=segment.media_start, end=segment.media_start + segment.duration
+    )
+
+
+def retime_video_command(tools, segment: Segment, dest: Path) -> Command:
+    """Re-encode the played span at a constant frame rate taken from timestamps, not durations.
+
+    The output starts at the trim point, so the composition plays it from 0.
+    """
+    argv = [
+        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
+        "-t", _secs(segment.media_start + segment.duration),
+        "-i", str(segment.clip.file),
+        "-map", "0:v:0", "-an",
+        # Trim after fps: a screen recording can go seconds between frames, and
+        # seeking past the frame on screen at the trim point would drop it.
+        # min() keeps a recording smaller than the canvas from being upscaled.
+        "-vf", (
+            f"fps={FPS},trim=start={_secs(segment.media_start)},setpts=PTS-STARTPTS"
+            f",scale=w='min({CANVAS_W},iw)':h='min({CANVAS_H},ih)'"
+            ":force_original_aspect_ratio=decrease:force_divisible_by=2"
+        ),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
         str(dest),
     ]
     return Command(label=dest.name, argv=argv)
@@ -2024,8 +2120,26 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         if segment.kind != "clip":
             continue
         n = (segment.clip_index or 0) + 1
-        video_name = f"clip{n:02d}{segment.clip.file.suffix.lower()}"
-        link_or_copy(segment.clip.file, assets_dir / "clips" / video_name)
+        try:
+            overrun = check_frame_timing(tc.media, segment)
+        except FrameTimingUnknown as exc:
+            overrun = None
+            log.warn(
+                f"clip {n}: could not check frame timing ({exc}) — used the recording as is; "
+                "if its picture freezes while the audio plays on, re-export the recording"
+            )
+        video_start = segment.media_start
+        if overrun:
+            video_name = f"clip{n:02d}.mp4"
+            video_start = 0.0
+            log.warn(
+                f"clip {n}: the frame at {overrun[0]:.2f}s claims to last {overrun[1]:.2f}s but the next "
+                f"frame starts sooner — re-timed the picture to {FPS} fps so it stays in step with the audio"
+            )
+            _execute(retime_video_command(tc.media, segment, assets_dir / "clips" / video_name), log, verbose=verbose)
+        else:
+            video_name = f"clip{n:02d}{segment.clip.file.suffix.lower()}"
+            link_or_copy(segment.clip.file, assets_dir / "clips" / video_name)
         audio_rel = None
         if segment.info and segment.info.has_audio:
             measured = measure_loudness(tc.media, segment, manifest.audio)
@@ -2039,7 +2153,12 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         still = assets_dir / "stills" / f"clip{n:02d}.jpg"
         _execute(still_command(tc.media, segment, still), log, verbose=verbose)
         assets.append(
-            ClipAssets(video=f"assets/clips/{video_name}", audio=audio_rel, still=f"assets/stills/{still.name}")
+            ClipAssets(
+                video=f"assets/clips/{video_name}",
+                audio=audio_rel,
+                still=f"assets/stills/{still.name}",
+                video_start=video_start,
+            )
         )
 
     score = None

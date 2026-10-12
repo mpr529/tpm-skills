@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest import mock
 
 ASSEMBLE = Path(__file__).resolve().parents[1] / "references" / "assemble.py"
 SPEC = importlib.util.spec_from_file_location("assemble", ASSEMBLE)
@@ -1474,6 +1475,64 @@ class MediaPrepTests(unittest.TestCase):
         self.assertIn("0:a?", cmd.argv)
         self.assertEqual(cmd.argv[-1], "/o/h.mp4")
 
+    def test_frame_overrun_is_a_duration_that_runs_past_the_next_frame(self):
+        # From a real screen recording: the frame at 15.275 s claims 13.425 s,
+        # the next arrives 25 ms later.
+        listing = "15.241667,0.033333\n15.275000,13.425000\n15.300000,0.016667\n15.316667,0.025000,\n"
+        self.assertEqual(ASM.find_frame_overrun(listing), (15.275, 13.425))
+
+    def test_pauses_and_sub_second_overruns_are_left_alone(self):
+        listing = "1.000,0.016\n1.016,0.750\n1.766,0.016\n3.885000,0.748333\n3.898333,0.016\n"
+        self.assertIsNone(ASM.find_frame_overrun(listing))
+
+    def test_packets_in_decode_order_are_sorted_and_unreadable_rows_skipped(self):
+        listing = "0.100,0.033\nN/A,N/A\n0.000,9.000\n0.033,0.033\n0.066,0.033\n"
+        self.assertEqual(ASM.find_frame_overrun(listing), (0.0, 9.0))
+
+    def test_an_overrun_outside_the_played_span_is_ignored(self):
+        listing = "0.000,1.500\n0.033,0.033\n2.000,0.033\n2.033,0.033\n12.000,9.000\n12.033,0.033\n"
+        self.assertIsNone(ASM.find_frame_overrun(listing, start=2.0, end=10.0))
+
+    def test_an_overrun_that_starts_before_the_trim_and_runs_into_it_is_flagged(self):
+        listing = "1.900,9.000\n1.933,0.033\n2.000,0.033\n"
+        self.assertEqual(ASM.find_frame_overrun(listing, start=2.0, end=10.0), (1.9, 9.0))
+
+    def test_check_frame_timing_probes_video_packets_for_the_played_span(self):
+        calls = []
+
+        def runner(argv, **kw):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="11.0,9.0\n11.033,0.033\n5.0,9.0\n5.033,0.033\n", stderr="")
+
+        self.assertEqual(ASM.check_frame_timing(media_tools(), self.segment(), runner=runner), (5.0, 9.0))
+        self.assertEqual(calls[0][0], "/fake/bin/ffprobe")
+        self.assertIn("packet=pts_time,duration_time", calls[0])
+        self.assertEqual(calls[0][-1], "/clips/a b.mp4")
+
+    def test_check_frame_timing_raises_when_ffprobe_fails(self):
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="moov atom not found")  # noqa: E731
+        with self.assertRaisesRegex(ASM.FrameTimingUnknown, "moov atom not found"):
+            ASM.check_frame_timing(media_tools(), self.segment(), runner=runner)
+
+    def test_check_frame_timing_raises_when_ffprobe_cannot_start(self):
+        def runner(argv, **kw):
+            raise FileNotFoundError("ffprobe")
+
+        with self.assertRaises(ASM.FrameTimingUnknown):
+            ASM.check_frame_timing(media_tools(), self.segment(), runner=runner)
+
+    def test_retime_command_resamples_only_the_played_span_at_the_reel_frame_rate(self):
+        cmd = ASM.retime_video_command(media_tools(), self.segment(), Path("/out/clip01.mp4"))
+        self.assertEqual(cmd.label, "clip01.mp4")
+        self.assertEqual(cmd.argv[6:10], ["-t", "10.000", "-i", "/clips/a b.mp4"])
+        self.assertNotIn("-ss", cmd.argv)
+        self.assertEqual(cmd.argv[cmd.argv.index("-map") + 1], "0:v:0")
+        self.assertIn("-an", cmd.argv)
+        self.assertTrue(
+            cmd.argv[cmd.argv.index("-vf") + 1].startswith(f"fps={ASM.FPS},trim=start=2.000,setpts=PTS-STARTPTS,")
+        )
+        self.assertEqual(cmd.argv[-1], "/out/clip01.mp4")
+
     def test_link_or_copy_places_the_recording(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src.mp4"
@@ -1482,6 +1541,53 @@ class MediaPrepTests(unittest.TestCase):
             dest.write_bytes(b"stale")
             ASM.link_or_copy(src, dest)
             self.assertEqual(dest.read_bytes(), b"video")
+
+
+class PrepareCompositionTests(ClipFixture):
+    """`prepare_composition` with every FFmpeg call stubbed out."""
+
+    def prepare(self, timing):
+        raw = good_manifest(self.clips)
+        for clip in raw["clips"]:
+            clip["in"] = 1.0
+        manifest, errors = self.validate(raw, infos=[info(), info()])
+        self.assertEqual(errors, [])
+        plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
+        tc = ASM.Toolchain(media=media_tools(), render=render_tools())
+        log = ASM.BuildLog(self.root / "build-log.txt")
+        executed, linked = [], []
+        with (
+            mock.patch.object(ASM, "check_frame_timing", side_effect=lambda tools, segment: timing(segment.clip.file.name)),
+            mock.patch.object(ASM, "_execute", side_effect=lambda command, log, **kw: executed.append(command)),
+            mock.patch.object(ASM, "link_or_copy", side_effect=lambda src, dest: linked.append((src.name, dest.name))),
+            mock.patch.object(ASM, "measure_loudness", return_value=None),
+        ):
+            ASM.prepare_composition(tc, manifest, plan, self.root / "comp", log, verbose=False)
+        html = (self.root / "comp" / "index.html").read_text(encoding="utf-8")
+        return html, log.warnings(), executed, linked
+
+    def test_an_overrunning_clip_is_retimed_and_played_from_zero(self):
+        def timing(name):
+            return (15.275, 13.425) if name == "a.mp4" else None
+
+        html, warnings, executed, linked = self.prepare(timing)
+        self.assertIn("clip01.mp4", [c.label for c in executed])
+        self.assertEqual(linked, [("b.mov", "clip02.mov")])
+        self.assertRegex(html, r'<video id="v-01" src="assets/clips/clip01\.mp4"[^>]*data-media-start="0\.000"')
+        self.assertRegex(html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"')
+        self.assertTrue(any(w.startswith("clip 1: the frame at 15.28s") for w in warnings))
+
+    def test_a_failed_timing_probe_links_the_clip_and_warns(self):
+        def timing(name):
+            if name == "b.mov":
+                raise ASM.FrameTimingUnknown("ffprobe exited 1")
+            return None
+
+        html, warnings, executed, linked = self.prepare(timing)
+        self.assertEqual(linked, [("a.mp4", "clip01.mp4"), ("b.mov", "clip02.mov")])
+        self.assertNotIn("clip02.mp4", [c.label for c in executed])
+        self.assertRegex(html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"')
+        self.assertTrue(any(w.startswith("clip 2: could not check frame timing (ffprobe exited 1)") for w in warnings))
 
 
 # ---------------------------------------------------------------------------

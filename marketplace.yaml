@@ -9,7 +9,7 @@ version: 1
 
 plugins:
   skills:
-    name: Workiva TPM Skills
+    name: TPM Skills
     description: Program management skills for Workiva TPMs and the PMO — status reports, RAID logs, program plans, Jira hierarchy analysis, and reporting.
     logo: assets/logo.png
     skills:

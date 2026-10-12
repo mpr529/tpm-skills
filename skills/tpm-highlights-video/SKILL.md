@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.2.0
-updated: 2026-10-08
+version: 2.2.1
+updated: 2026-10-09
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -251,7 +251,7 @@ Tell the user:
 
 - the path to the output video, its duration, the theme, and whether music is on
 - the timestamped rundown (clip order, attribution, chapter times)
-- every `warning:` line the assembler printed (silent clip, loudness fallback, check warnings)
+- every `warning:` line the assembler printed (silent clip, loudness fallback, re-timed clip, check warnings)
 - that the brand font is Source Sans 3 standing in for Adelle Sans, if `--check` said so
 
 Offer to open the file. Do not open it without asking.
