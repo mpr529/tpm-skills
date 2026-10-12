@@ -20,6 +20,7 @@ ensure_bashrc_line() {
 }
 
 if ! command -v wk >/dev/null 2>&1; then
+  # Internal installer changes often; Workiva cloud-agent-setup forbids pinning its checksum.
   curl -fsSL https://h.inf.workiva.net/s/wk-backend/install.sh -o /tmp/wk-install.sh
   bash /tmp/wk-install.sh
   rm -f /tmp/wk-install.sh
@@ -30,7 +31,8 @@ ensure_bashrc_line '[ -f "$HOME/.wk/profile" ] && source "$HOME/.wk/profile"'
 export PATH="$HOME/.wk/bin:$PATH"
 unset HOMEBREW_GITHUB_API_TOKEN 2>/dev/null || true
 mkdir -p ~/.docker
-wk login --github "$(gh auth token)" || {
+export HOMEBREW_GITHUB_API_TOKEN="$(gh auth token)"
+wk login --force || {
   echo "wk login failed" >&2
   exit 1
 }
@@ -58,9 +60,18 @@ corepack enable
 pnpm install --frozen-lockfile
 
 if ! command -v uv >/dev/null 2>&1; then
-  curl -fsSL https://astral.sh/uv/install.sh -o /tmp/uv-install.sh
-  bash /tmp/uv-install.sh
-  rm -f /tmp/uv-install.sh
+  UV_VERSION=0.13.0
+  UV_ARCHIVE=uv-x86_64-unknown-linux-gnu.tar.gz
+  UV_SHA256=1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154
+  curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${UV_ARCHIVE}" \
+    -o "/tmp/${UV_ARCHIVE}"
+  echo "${UV_SHA256}  /tmp/${UV_ARCHIVE}" | sha256sum --check -
+  mkdir -p "$HOME/.local/bin"
+  tar -xzf "/tmp/${UV_ARCHIVE}" -C /tmp
+  install -m 755 "/tmp/uv-x86_64-unknown-linux-gnu/uv" "$HOME/.local/bin/uv"
+  install -m 755 "/tmp/uv-x86_64-unknown-linux-gnu/uvx" "$HOME/.local/bin/uvx"
+  rm -f "/tmp/${UV_ARCHIVE}"
+  rm -rf /tmp/uv-x86_64-unknown-linux-gnu
 fi
 ensure_bashrc_line 'export PATH="$HOME/.local/bin:$PATH"'
 export PATH="$HOME/.local/bin:$PATH"

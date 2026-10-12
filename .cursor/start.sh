@@ -13,7 +13,8 @@ fi
 
 unset HOMEBREW_GITHUB_API_TOKEN 2>/dev/null || true
 mkdir -p ~/.docker
-wk login --github "$(gh auth token)" || {
+export HOMEBREW_GITHUB_API_TOKEN="$(gh auth token)"
+wk login --force || {
   echo "start: wk login failed" >&2
   exit 0
 }
