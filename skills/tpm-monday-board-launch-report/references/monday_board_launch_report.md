@@ -1,7 +1,7 @@
 # Monday board launch report — reference material
 
 > Supporting reference for `tpm-monday-board-launch-report` agent skill.
-> Loaded on demand when detailed definitions, output schema, quality standards, prompt templates, or failure modes are needed.
+> Loaded on demand when detailed definitions, output schema, quality standards, or prompt templates are needed.
 > For the full human-oriented process doc, see `../process-reference.md` in the **tpm-skills** repo.
 
 ## Contents
@@ -10,7 +10,6 @@
 - Report output schema
 - Quality standards
 - AI prompt templates
-- Common failure modes
 
 ---
 
@@ -159,18 +158,3 @@ Re-run the full assignee-grouped report for today [DATE] with these definitions;
 keep all other hierarchy and dedupe rules the same. Note the policy change in a
 footer so recipients understand the delta.
 ```
-
----
-
-## Common failure modes
-
-| Failure mode                        | Signs                                                               | Corrective action                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Wrong board picked**              | Report title doesn't match TPM intent; items "from another program" | Re-run `search` with a tighter fragment; disambiguate with user; optionally pass workspace IDs      |
-| **Column IDs from the wrong board** | Odd statuses, empty columns, API errors                             | Always call `get_board_info` for **this** `boardId` before `get_board_items_page`                   |
-| **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP                                     | Reduce `limit`; pass explicit `columnIds`; paginate                                                 |
-| **Container double-count**          | Parent and subitems both listed for same workstream                 | Re-apply hierarchy rules: subitems-only when parent has children and isn't Done                     |
-| **Stale work under Done parent**    | Subitems still "open" but parent marked Done                        | By design, subtree is hidden—if that's wrong, fix Monday parent status, not the report              |
-| **In progress too narrow**          | Many "active" rows missing (e.g. Blocked)                           | TPM defines expanded status list (see prompt #5) and documents in program norms                     |
-| **"Today" ambiguity**               | Off-by-one on week boundary                                         | State `today` explicitly at top of report; align timezone with team                                 |
-| **Signing / paste issues**          | Owners reply "which board?"                                         | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |

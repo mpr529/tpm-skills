@@ -32,12 +32,21 @@ tpm-skills/
 │       └── references/           # Optional: detailed material and persona prompts
 ├── assets/                  # Marketplace plugin assets (e.g. logo.png for Cursor)
 ├── templates/skill/         # Starter package copied by `pnpm run new:skill`
-├── scripts/                 # Validation, packaging, scaffolding, and vendor tooling
+├── scripts/                 # Validation, packaging, scaffolding, release, and vendor tooling
 │   ├── validate_skills.py        # Pre-PR validation
 │   ├── validate_skills.config.json
 │   └── validate_marketplace.py
 ├── marketplace.yaml         # Workiva AI Marketplace plugin manifest
-└── .github/                 # CI workflows
+├── .cursor/
+│   ├── BUGBOT.md                 # Cursor Bugbot PR review rules
+│   └── environment.json          # Cloud Agent environment (its install and start scripts sit beside it)
+└── .github/
+    ├── workflows/                # CI workflows
+    ├── scripts/                  # Jira ticket and Slack digest helpers (uv project: pyproject.toml, uv.lock)
+    ├── ISSUE_TEMPLATE/           # Skill request and bug report forms
+    ├── pull_request_template.md
+    ├── CODEOWNERS
+    └── zizmor.yml                # zizmor workflow-audit config
 ```
 
 ### Self-contained skill packages
@@ -60,10 +69,10 @@ Each folder under `skills/` is a portable package that teaches an AI agent how t
 | [tpm-dev-team](skills/tpm-dev-team/SKILL.md)                                     | Spawns a virtual dev team (architect, implementor, reviewer, accessibility-auditor, security-reviewer) to design, implement, and review a task end-to-end using PDD and TDD                                             | _"/tpm-dev-team PROJ-123"_                                 |
 | [tpm-guided-review](skills/tpm-guided-review/SKILL.md)                           | Reviews a GitHub pull request and posts one curated review you walked first — ranked findings, explicit blocker/suggestion/nit, folded evidence, repo-specific checklists for tpm-skills and tpm-utility-apps           | _"Run a guided review on this PR."_                        |
 | [tpm-highlights-video](skills/tpm-highlights-video/SKILL.md)                     | Assembles local screen recordings into one Workiva-branded motion reel: animated title, colour section cards, sliding attribution callouts, brand wipes, recap wall, optional synthesized music (HyperFrames + GSAP)    | _"Make a highlights reel from these recordings."_          |
-| [tpm-initiative-report](skills/tpm-initiative-report/SKILL.md)                   | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across all active TPMO initiatives                                                                        | _"Generate the TPMO initiative report."_                   |
+| [tpm-initiative-report](skills/tpm-initiative-report/SKILL.md)                   | Generate a live Workiva-branded initiative report deck from Jira — status updates, epics, and group summaries across the curated TPMO initiatives                                                                       | _"Generate the TPMO initiative report."_                   |
 | [tpm-jira-orphan-epics](skills/tpm-jira-orphan-epics/SKILL.md)                   | Find Jira epics that are **not** in any `TPMO` hierarchy by walking **Contents** (`partly makes up`) links upward (MCP); HTML report for single project, CSV for multi-project                                          | _"List orphan epics across the preset projects."_          |
 | [tpm-jira-program-hierarchy](skills/tpm-jira-program-hierarchy/SKILL.md)         | Maps PMO Jira structure: `TPMO` Initiative -> Capability -> Feature using **is made up of** links (when Jira is connected in your editor); can show an HTML tree, flag gaps, and create or link items after you confirm | _"Show the hierarchy for TPMO-123."_                       |
-| [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and turns it into per-person reminders you can send                                                                                                                                     | _"Pull the launch board status."_                          |
+| [tpm-monday-board-launch-report](skills/tpm-monday-board-launch-report/SKILL.md) | Reads a Monday.com launch board and produces a status report grouped by assignee (in progress, past due, and upcoming items with links), with a block you can paste to each owner                                       | _"Pull the launch board status."_                          |
 | [tpm-program-plan](skills/tpm-program-plan/SKILL.md)                             | Builds or refines a program plan: milestones (with M-IDs), Monday.com CSV import, workstreams, RACI, dependencies, and JIRA Initiative/Epic mapping                                                                     | _"Build a program plan from this brief."_                  |
 | [tpm-raid-log](skills/tpm-raid-log/SKILL.md)                                     | Creates, triages, or summarizes a RAID log (risks, assumptions, issues, decisions), including mitigations and snippets you can drop into a status report                                                                | _"Triage the RAID log."_                                   |
 | [tpm-status-report](skills/tpm-status-report/SKILL.md)                           | Drafts or analyzes program status reports: RAG health, executive summary, JIRA Epic progress, Monday.com workstream health                                                                                              | _"Draft this week's status report."_                       |
