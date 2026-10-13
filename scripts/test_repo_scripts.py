@@ -667,5 +667,90 @@ class CloudAgentWkLoginTests(unittest.TestCase):
         self.assertNotIn("retrying", proc.stderr)
 
 
+PNPM_DIGEST = "sha256:" + "ab" * 32
+
+FAKE_DIGEST_GH = """#!/usr/bin/env bash
+echo "$*" >> {state}/gh-args
+if [ "$(cat {state}/gh-mode)" = ok ]; then
+  echo {digest}
+  exit 0
+fi
+echo "gh: Not Found (HTTP 404)" >&2
+exit 1
+"""
+
+FAKE_DIGEST_CURL = """#!/usr/bin/env bash
+echo "$*" >> {state}/curl-args
+cat {state}/release.json
+"""
+
+
+class CloudAgentPnpmDigestTests(unittest.TestCase):
+    """`pnpm_release_digest` must not depend on what the gh token can read."""
+
+    @staticmethod
+    def _digest(gh_mode: str, assets: list[dict]) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / "bin"
+            state = root / "state"
+            bin_dir.mkdir()
+            state.mkdir()
+            (state / "gh-mode").write_text(gh_mode, encoding="utf-8")
+            (state / "release.json").write_text(json.dumps({"assets": assets}), encoding="utf-8")
+            quoted = shlex.quote(str(state))
+            for name, body in (("gh", FAKE_DIGEST_GH), ("curl", FAKE_DIGEST_CURL)):
+                path = bin_dir / name
+                path.write_text(body.format(state=quoted, digest=PNPM_DIGEST), encoding="utf-8")
+                path.chmod(0o755)
+            env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            proc = subprocess.run(
+                [
+                    "bash",
+                    "--noprofile",
+                    "--norc",
+                    "-c",
+                    f"set -euo pipefail; . {lib}; pnpm_release_digest 1.2.3 pnpm-linux-x64.tar.gz",
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            def lines(name: str) -> list[str]:
+                path = state / name
+                return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+            return proc, lines("gh-args"), lines("curl-args")
+
+    def test_uses_gh_when_it_can_read_the_release(self) -> None:
+        proc, gh_args, curl_args = self._digest("ok", [])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), PNPM_DIGEST)
+        self.assertEqual(len(gh_args), 1)
+        self.assertIn("repos/pnpm/pnpm/releases/tags/v1.2.3", gh_args[0])
+        self.assertEqual(curl_args, [])
+
+    def test_reads_the_public_api_without_a_token_when_gh_404s(self) -> None:
+        assets = [
+            {"name": "pnpm-linux-arm64.tar.gz", "digest": "sha256:" + "cd" * 32},
+            {"name": "pnpm-linux-x64.tar.gz", "digest": PNPM_DIGEST},
+        ]
+        proc, _, curl_args = self._digest("404", assets)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), PNPM_DIGEST)
+        self.assertEqual(len(curl_args), 1)
+        self.assertIn("https://api.github.com/repos/pnpm/pnpm/releases/tags/v1.2.3", curl_args[0])
+        self.assertNotIn("Authorization", curl_args[0])
+
+    def test_fails_when_neither_source_lists_the_asset(self) -> None:
+        proc, _, curl_args = self._digest("404", [{"name": "pnpm-linux-arm64.tar.gz", "digest": PNPM_DIGEST}])
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, "")
+        self.assertEqual(len(curl_args), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

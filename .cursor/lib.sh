@@ -59,12 +59,7 @@ install_pnpm_standalone() {
       ;;
   esac
   asset="pnpm-${arch}.tar.gz"
-  # gh, not curl: GitHub rate-limits API calls without a token, and shared
-  # egress IPs run out of that quota.
-  digest="$(
-    gh api "repos/pnpm/pnpm/releases/tags/v${version}" \
-      --jq ".assets[] | select(.name == \"${asset}\") | .digest"
-  )" || digest=""
+  digest="$(pnpm_release_digest "$version" "$asset")" || digest=""
   digest="${digest#sha256:}"
   if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
     echo "could not read the SHA-256 for pnpm ${version} (${asset})" >&2
@@ -90,6 +85,28 @@ install_pnpm_standalone() {
   fi
   rm -f "$node_bin/pnpx"
   ln -sfn "$install_dir/pnpm" "$node_bin/pnpm"
+}
+
+# Prints the digest GitHub publishes for asset $2 of pnpm release v$1. gh goes
+# first because GitHub rate-limits API calls without a token, and shared egress
+# IPs run out of that quota. When gh is logged out or its token cannot read
+# pnpm/pnpm, the same public endpoint is read without a token.
+pnpm_release_digest() {
+  local version="$1" asset="$2" path digest
+  path="repos/pnpm/pnpm/releases/tags/v${version}"
+  if digest="$(gh api "$path" --jq ".assets[] | select(.name == \"${asset}\") | .digest" 2>/dev/null)" &&
+    [ -n "$digest" ]; then
+    printf '%s\n' "$digest"
+    return 0
+  fi
+  echo "gh api could not read the pnpm ${version} release; retrying without a token" >&2
+  curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/${path}" |
+    ASSET="$asset" node -e '
+      const release = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      const found = (release.assets || []).find((a) => a.name === process.env.ASSET);
+      if (!found || !found.digest) process.exit(1);
+      console.log(found.digest);
+    '
 }
 
 # Ubuntu's stock ~/.bashrc returns immediately when the shell is not
