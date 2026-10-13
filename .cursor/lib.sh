@@ -24,6 +24,74 @@ as_root() {
   fi
 }
 
+# Installs the pnpm that package.json `packageManager` names, with its links in
+# $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
+# the repo root. Corepack pulls @pnpm/exe.* from the npm registry, and that
+# tarball is missing on Artifactory: `corepack prepare` can exit 0 while the
+# pnpm it leaves fails. So check the version pnpm reports, and fall back to
+# pnpm's GitHub release.
+ensure_pnpm() {
+  local node_bin="$1" version
+  version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+  if pnpm --version 2>/dev/null | grep -qxF "$version"; then
+    return 0
+  fi
+  corepack enable
+  if corepack prepare "pnpm@${version}" --activate 2>/dev/null &&
+    pnpm --version 2>/dev/null | grep -qxF "$version"; then
+    return 0
+  fi
+  install_pnpm_standalone "$version" "$node_bin"
+  pnpm --version | grep -qxF "$version"
+}
+
+# Installs pnpm $1 from its GitHub release under /usr/local/lib and links it
+# into $2 in place of Corepack's shims. The tarball must match the SHA-256
+# digest GitHub publishes for that release asset.
+install_pnpm_standalone() {
+  local version="$1" node_bin="$2" arch asset digest actual tmp install_dir
+  case "$(uname -m)" in
+    x86_64) arch=linux-x64 ;;
+    aarch64 | arm64) arch=linux-arm64 ;;
+    *)
+      echo "no pnpm build for $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+  asset="pnpm-${arch}.tar.gz"
+  # gh, not curl: GitHub rate-limits API calls without a token, and shared
+  # egress IPs run out of that quota.
+  digest="$(
+    gh api "repos/pnpm/pnpm/releases/tags/v${version}" \
+      --jq ".assets[] | select(.name == \"${asset}\") | .digest"
+  )" || digest=""
+  digest="${digest#sha256:}"
+  if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "could not read the SHA-256 for pnpm ${version} (${asset})" >&2
+    return 1
+  fi
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/$asset" "https://github.com/pnpm/pnpm/releases/download/v${version}/${asset}"
+  actual="$(sha256sum "$tmp/$asset" | awk '{ print $1 }')"
+  if [ "$actual" != "$digest" ]; then
+    rm -rf "$tmp"
+    echo "pnpm ${version} (${asset}) failed its SHA-256 check" >&2
+    return 1
+  fi
+  install_dir="/usr/local/lib/pnpm-${version}"
+  as_root rm -rf "$install_dir"
+  as_root mkdir -p "$install_dir"
+  as_root tar -xzf "$tmp/$asset" -C "$install_dir" --no-same-owner
+  rm -rf "$tmp"
+  if [ ! -x "$install_dir/pnpm" ] || [ ! -d "$install_dir/dist" ]; then
+    as_root rm -rf "$install_dir"
+    echo "pnpm ${version} (${asset}) is missing pnpm or dist/" >&2
+    return 1
+  fi
+  rm -f "$node_bin/pnpx"
+  ln -sfn "$install_dir/pnpm" "$node_bin/pnpm"
+}
+
 # Ubuntu's stock ~/.bashrc returns immediately when the shell is not
 # interactive. Agent shells are non-interactive, so a hook appended at the
 # bottom never runs and they keep the image Node plus no wk credentials.

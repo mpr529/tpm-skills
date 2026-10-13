@@ -38,7 +38,7 @@ nvm alias default "$(tr -d ' \n\r' < .nvmrc)"
 NODE_BIN="$(dirname "$(nvm which default)")"
 export PATH="${NODE_BIN}:$PATH"
 
-corepack enable
+ensure_pnpm "$NODE_BIN"
 pnpm install --frozen-lockfile
 
 if ! command -v uv >/dev/null 2>&1; then
