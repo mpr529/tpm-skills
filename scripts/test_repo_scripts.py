@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import re
 import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -519,6 +522,149 @@ class CloudAgentRegistryAuthTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("uv installs will 401", proc.stderr)
             self.assertFalse((home / ".netrc").exists())
+
+
+def ghs_token(exp: int) -> str:
+    """GitHub App installation token shape: `ghs_` plus a three-segment JWT."""
+
+    def segment(value: dict) -> str:
+        raw = json.dumps(value).encode("utf-8")
+        return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+    return f"ghs_{segment({'alg': 'none'})}.{segment({'iss': 'github', 'exp': exp})}.sig"
+
+
+FAKE_GH = """#!/usr/bin/env bash
+set -euo pipefail
+state={state}
+n=0
+if [ -f "$state/gh-calls" ]; then n=$(cat "$state/gh-calls"); fi
+n=$((n + 1))
+printf '%s\\n' "$n" > "$state/gh-calls"
+total=$(wc -l < "$state/tokens")
+if [ "$n" -gt "$total" ]; then n=$total; fi
+line=$(sed -n "${{n}}p" "$state/tokens")
+if [ "$line" = "FAIL" ]; then
+  echo "no token" >&2
+  exit 1
+fi
+printf '%s\\n' "$line"
+"""
+
+FAKE_WK = """#!/usr/bin/env bash
+set -euo pipefail
+state={state}
+printf '%s\\n' "${{HOMEBREW_GITHUB_API_TOKEN-}}" >> "$state/wk-seen"
+printf '%s\\n' "$*" >> "$state/wk-args"
+n=$(wc -l < "$state/wk-seen")
+if [ "$n" -lt "$(cat "$state/succeed-on")" ]; then
+  echo "Installation token verification failed: Unable to verify installation token"
+  exit 0
+fi
+echo "Cloud Agent Authentication Complete"
+"""
+
+
+class CloudAgentWkLoginTests(unittest.TestCase):
+    """`wk_login` must wait out the snapshot's expired installation token."""
+
+    @staticmethod
+    def _login(
+        tokens: list[str], succeed_on: int = 1, attempts: int = 5, inherited: str = ""
+    ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
+        """Run `wk_login` against fake `gh` and `wk`.
+
+        `tokens[n]` is what the nth `gh auth token` prints; `FAIL` makes it exit 1,
+        and calls past the end repeat the last entry. `succeed_on` is the 1-based
+        `wk login` call that prints Authentication Complete; earlier calls exit 0
+        with the verification-failed line wk-backend prints.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / "bin"
+            state = root / "state"
+            bin_dir.mkdir()
+            state.mkdir()
+            (state / "tokens").write_text("\n".join(tokens) + "\n", encoding="utf-8")
+            (state / "succeed-on").write_text(str(succeed_on), encoding="utf-8")
+            quoted = shlex.quote(str(state))
+            for name, body in (("gh", FAKE_GH), ("wk", FAKE_WK)):
+                path = bin_dir / name
+                path.write_text(body.format(state=quoted), encoding="utf-8")
+                path.chmod(0o755)
+            env = {
+                **os.environ,
+                "HOME": str(root),
+                "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+                "WK_LOGIN_ATTEMPTS": str(attempts),
+                "WK_LOGIN_INTERVAL_SECONDS": "0",
+            }
+            env.pop("HOMEBREW_GITHUB_API_TOKEN", None)
+            if inherited:
+                env["HOMEBREW_GITHUB_API_TOKEN"] = inherited
+            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
+            proc = subprocess.run(
+                ["bash", "--noprofile", "--norc", "-c", f"set -euo pipefail; . {lib}; wk_login"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            def lines(name: str) -> list[str]:
+                path = state / name
+                if not path.exists():
+                    return []
+                return [line for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+            return proc, lines("wk-seen"), lines("wk-args")
+
+    def test_waits_out_expired_snapshot_installation_token(self) -> None:
+        now = int(time.time())
+        expired, fresh = ghs_token(now - 3600), ghs_token(now + 3600)
+        proc, seen, args = self._login([expired, expired, fresh])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(seen, [fresh])
+        self.assertEqual(args, ["login --force"])
+        self.assertIn("retrying", proc.stderr)
+        self.assertNotIn("ghs_", proc.stdout + proc.stderr)
+
+    def test_retries_when_wk_exits_zero_without_authentication_complete(self) -> None:
+        fresh = ghs_token(int(time.time()) + 3600)
+        proc, seen, _ = self._login([fresh], succeed_on=3)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(seen, [fresh, fresh, fresh])
+        self.assertIn("retrying", proc.stderr)
+        self.assertIn("Authentication Complete", proc.stdout)
+
+    def test_never_sends_an_expired_installation_token(self) -> None:
+        expired = ghs_token(int(time.time()) - 60)
+        proc, seen, _ = self._login([expired], attempts=3)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(seen, [])
+        self.assertIn("wk login failed", proc.stderr)
+        self.assertNotIn("ghs_", proc.stderr)
+
+    def test_retries_while_gh_auth_token_is_not_ready(self) -> None:
+        fresh = ghs_token(int(time.time()) + 3600)
+        proc, seen, _ = self._login(["FAIL", "FAIL", fresh])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(seen, [fresh])
+
+    def test_ignores_an_inherited_token(self) -> None:
+        now = int(time.time())
+        fresh = ghs_token(now + 3600)
+        proc, seen, _ = self._login([fresh], inherited=ghs_token(now - 7200))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(seen, [fresh])
+        self.assertNotIn("retrying", proc.stderr)
+
+    def test_sends_a_non_installation_token_on_the_first_attempt(self) -> None:
+        pat = "ghp_not-a-real-token"
+        proc, seen, _ = self._login([pat])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(seen, [pat])
+        self.assertNotIn("retrying", proc.stderr)
 
 
 if __name__ == "__main__":
