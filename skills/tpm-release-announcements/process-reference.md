@@ -37,12 +37,12 @@ It drafts only. A person reviews and posts.
 
 ## Definitions
 
-| Term                     | Definition                                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Coming Soon**          | Heads-up sent about 1 month before release. Approximate timing, readable by all audiences.                                       |
-| **Release Announcement** | Sent when a customer-impacting feature releases. Posted in the Coming Soon thread when one exists.                               |
+| Term                     | Definition                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Coming Soon**          | Heads-up sent about 1 month before release. Approximate timing, readable by all audiences.                                                |
+| **Release Announcement** | Sent when a customer-impacting feature releases. Posted in the Coming Soon thread when one exists.                                        |
 | **PDLC repo**            | `Workiva/wk-ai-product-lifecycle`, branch `context-branch`. One `projects/<slug>/` folder per initiative with `state.yaml` and artifacts. |
-| **Internal-only**        | Guidance in release briefs and FAQs about what not to tell customers or promote (unreleased agents, dates, the engineering driver). |
+| **Internal-only**        | Guidance in release briefs and FAQs about what not to tell customers or promote (unreleased agents, dates, the engineering driver).       |
 
 ---
 
@@ -50,11 +50,11 @@ It drafts only. A person reviews and posts.
 
 ### Input
 
-| Field    | Required | Notes                                                              |
-| -------- | -------- | ------------------------------------------------------------------ |
-| Type     | Yes      | Coming Soon or Release Announcement. Asked if unclear.             |
-| Source   | Yes      | PM release notes, project name or link, or both.                   |
-| Timing   | Yes      | Environments and dates. Never invented.                            |
+| Field  | Required | Notes                                                  |
+| ------ | -------- | ------------------------------------------------------ |
+| Type   | Yes      | Coming Soon or Release Announcement. Asked if unclear. |
+| Source | Yes      | PM release notes, project name or link, or both.       |
+| Timing | Yes      | Environments and dates. Never invented.                |
 
 ### Output
 
@@ -99,14 +99,14 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 
 ## Common failure modes
 
-| Failure                                  | Cause                                                              | Prevention                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Announces "Available Now" for unshipped work | PDLC `current_step` or GA step lags or leads reality           | Cross-check release table and `release_date`; confirm status with the user  |
-| Leaks internal guidance                  | Release brief FAQ lists unreleased agents or the engineering reason | Leave out internal-only content; list omissions under "Things to check"     |
-| Wrong questions channel                  | Channel copied from another feature or example                     | Always ask; offer candidates                                                |
-| Invented links or dates                  | Source missing a value                                             | Placeholder plus open-items list                                            |
-| Long, technical overview                 | PM paragraph pasted through                                        | Cut to 1-2 sentences, plain language                                        |
-| GitHub MCP 401                           | Connector auth in some hosts                                       | Use the `gh` CLI commands in `references/pdlc_sources.md`                   |
+| Failure                                      | Cause                                                               | Prevention                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Announces "Available Now" for unshipped work | PDLC `current_step` or GA step lags or leads reality                | Cross-check release table and `release_date`; confirm status with the user |
+| Leaks internal guidance                      | Release brief FAQ lists unreleased agents or the engineering reason | Leave out internal-only content; list omissions under "Things to check"    |
+| Wrong questions channel                      | Channel copied from another feature or example                      | Always ask; offer candidates                                               |
+| Invented links or dates                      | Source missing a value                                              | Placeholder plus open-items list                                           |
+| Long, technical overview                     | PM paragraph pasted through                                         | Cut to 1-2 sentences, plain language                                       |
+| GitHub MCP 401                               | Connector auth in some hosts                                        | Use the `gh` CLI commands in `references/pdlc_sources.md`                  |
 
 ---
 
@@ -120,6 +120,6 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 
 ## Changelog
 
-| Version | Date       | Author        | Changes                                                                                                                                                                  |
-| ------- | ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version | Date       | Author        | Changes                                                                                                                                                                        |
+| ------- | ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1.0.0   | 2026-10-13 | Sarah Palumbo | Initial release: Coming Soon and Release Announcement drafting from PM notes and the AI PDLC repo; internal-only filtering; channel always asked; Coming Soon lead-time check. |

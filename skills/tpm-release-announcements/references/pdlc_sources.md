@@ -18,12 +18,12 @@ gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/artifacts
 
 ## What to read, in order
 
-| File                                                    | Use it for                                                                                                                              |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `artifacts/release-notes.md`                            | Customer-facing title and wording, how-to-find steps, release sequence table, where the note is filed                                   |
-| `artifacts/release-brief.md`                            | Internal enablement: availability by SKU, dates, links (help article, demo, support), questions channel. Its FAQ may be internal-only    |
-| `state.yaml`                                            | `summary`, `status_summary`, `current_step`, per-step `release_date`, `references` (briefs, demos, docs), Jira keys                     |
-| `artifacts/product-brief.md` / `product-brief-draft.md` | Customer-facing "what and why" when no release docs exist yet                                                                           |
+| File                                                    | Use it for                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `artifacts/release-notes.md`                            | Customer-facing title and wording, how-to-find steps, release sequence table, where the note is filed                                 |
+| `artifacts/release-brief.md`                            | Internal enablement: availability by SKU, dates, links (help article, demo, support), questions channel. Its FAQ may be internal-only |
+| `state.yaml`                                            | `summary`, `status_summary`, `current_step`, per-step `release_date`, `references` (briefs, demos, docs), Jira keys                   |
+| `artifacts/product-brief.md` / `product-brief-draft.md` | Customer-facing "what and why" when no release docs exist yet                                                                         |
 
 ## Pitfalls
 
