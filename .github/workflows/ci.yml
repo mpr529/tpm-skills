@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.6.3
+      - uses: Workiva/gha-ts/setup-node@v1.6.4
         with:
           run-install: true
 
@@ -66,7 +66,7 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.3
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.6.4
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -95,11 +95,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.5
+      - uses: Workiva/gha-setup-credentials/python@v3.0.6
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: astral-sh/setup-uv@v10.3.0
 
       - name: Unittest .github/scripts
         env:
