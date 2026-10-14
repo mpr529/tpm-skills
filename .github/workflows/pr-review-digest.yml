@@ -22,11 +22,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: Workiva/gha-setup-credentials/python@v3.0.5
+      - uses: Workiva/gha-setup-credentials/python@v3.0.6
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: astral-sh/setup-uv@v10.3.0
 
       - name: Post Slack digest of PRs needing review
         env:
