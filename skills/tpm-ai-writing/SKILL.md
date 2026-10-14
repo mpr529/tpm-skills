@@ -6,8 +6,8 @@ description: >-
   "tighten exec updates", "anti-slop editing", "/tpm-ai-writing". Not for: drafting
   or RAG-scoring a status report from program data (use tpm-status-report) or a
   multi-persona review of an artifact before sending (use tpm-critique).
-version: 1.1.1
-updated: 2026-10-06
+version: 1.1.2
+updated: 2026-10-14
 author: TPM Skills Repository
 tags: [tpm, writing, editing, communication, voice, quality]
 ---
@@ -114,6 +114,7 @@ Load those when the user needs long lists or copy-paste blocks verbatim.
 ## Related Skills
 
 - `SKILL: TPM Review Panel` (`tpm-critique`) — run tpm-critique on your artifact first to get multi-persona feedback, then use tpm-ai-writing to polish voice and clarity based on the UX and VP persona findings; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
+- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — drafts the internal release messages; use tpm-ai-writing to tighten the finished draft; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — drafts and RAG-scores the report; use tpm-ai-writing afterward to tighten its prose; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - `SKILL: RAID Log Management` (`tpm-raid-log`) — owns RAID schema and triage; use tpm-ai-writing for summaries and escalation wording; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - `SKILL: Build a Program Plan` (`tpm-program-plan`) — owns plan structure; apply the same voice rules to plan intros and stakeholder sections; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)

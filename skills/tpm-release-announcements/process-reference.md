@@ -72,7 +72,7 @@ Testable pass/fail:
 4. The questions channel was asked about and is a placeholder until answered.
 5. Headers, field names, and icons match the template exactly.
 6. A Coming Soon request with a target under about 3 weeks away or already past is flagged before drafting.
-7. The draft is not posted unless the user asks.
+7. The skill is draft-only. It never posts to Slack; a person always does the posting.
 
 ---
 
@@ -120,6 +120,6 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 
 ## Changelog
 
-| Version | Date       | Author        | Changes                                                                                                                                                                        |
-| ------- | ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1.0.0   | 2026-10-13 | Sarah Palumbo | Initial release: Coming Soon and Release Announcement drafting from PM notes and the AI PDLC repo; internal-only filtering; channel always asked; Coming Soon lead-time check. |
+| Version | Date       | Author                | Changes                                                                                                                                                                        |
+| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.0.0   | 2026-10-13 | TPM Skills Repository | Initial release: Coming Soon and Release Announcement drafting from PM notes and the AI PDLC repo; internal-only filtering; channel always asked; Coming Soon lead-time check. |

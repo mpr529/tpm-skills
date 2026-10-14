@@ -5,9 +5,11 @@ description: >-
   customer-impacting Tech changes, following the Tech PMO Release Communications
   process. Takes PM release notes and/or a project name, pulls project context from
   the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain,
-  non-technical language. Never posts to Slack. Triggers: "draft a release
+  non-technical language. Draft only; a person posts. Triggers: "draft a release
   announcement", "write a coming soon message", "internal launch announcement",
-  "turn these release notes into an announcement", "announce this feature internally".
+  "turn these release notes into an announcement", "announce this feature internally",
+  "/tpm-release-announcements". Not for: customer-facing release notes or help articles
+  (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
 version: 1.0.0
 updated: 2026-10-13
 author: TPM Skills Repository
@@ -68,9 +70,10 @@ Fill the template from [`references/templates.md`](references/templates.md).
 - **Overview** is 1-2 sentences. Tighten PM text; move its "why" into the overview.
 - **How to find it** (optional): add for UI changes that have a click path.
 - **Availability** names customers or environments with dates or target weeks.
-- **Coming Soon** needs an approximate timeframe, not an exact date. **Release Status** is
-  "Available Now" or "Rolling Out [date within 1 week]". If only in Sandbox, say so and
-  give the production target.
+- **Coming Soon** needs an approximate timeframe in the `Release Timing:` line, not an
+  exact date.
+- **Release Announcement** `Status:` is "Available Now" or "Rolling Out [date within
+  1 week]". If only in Sandbox, say so and give the production target.
 - **Leave out internal-only content:** the engineering reason for a change, unreleased
   products or dates, and selling-point guidance from release briefs and FAQs.
 - **Missing links:** use `[Link]`, `TBA`, or `Coming Soon`. Never fabricate URLs.
@@ -88,7 +91,8 @@ Fill the template from [`references/templates.md`](references/templates.md).
    whether to reply in an existing Coming Soon thread.
 3. The `-product-updates` channel to post in (see `references/templates.md`).
 
-Never post to Slack unless the user explicitly asks.
+This skill is draft-only. Never post to Slack, even if asked; a person always does the
+posting.
 
 ## Quality rules
 

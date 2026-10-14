@@ -31,6 +31,7 @@ Coming Soon 🗓️
 
 Chat History
 
+Release Timing: This feature will be released in approximately 1 month.
 Overview: Chat History in the Global Companion lets you organize, rename, and resume your AI conversations and agent workflows from one place. Your sessions are saved automatically, so you can pick up where you left off.
 Availability: Sandbox Sept 9th, GA target week of Sept 21st.
 
