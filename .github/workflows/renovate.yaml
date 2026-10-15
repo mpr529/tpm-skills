@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   run:
-    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.2.4
+    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.2.5
     with:
       allowed-commands: |
         ^pnpm install --frozen-lockfile$
