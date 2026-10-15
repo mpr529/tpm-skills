@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.2.1
-updated: 2026-10-09
+version: 2.2.2
+updated: 2026-10-15
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
