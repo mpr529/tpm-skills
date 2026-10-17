@@ -181,7 +181,7 @@ importers:
         version: 5.3.1
       '@workiva/oxlint-config':
         specifier: ^0.2.1
-        version: 0.2.4(oxlint@1.87.0)
+        version: 0.2.7(oxlint@1.87.0)
       gsap:
         specifier: 3.15.0
         version: 3.15.0
@@ -842,8 +842,8 @@ packages:
   '@upsetjs/venn.js@2.0.0':
     resolution: {integrity: sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==}
 
-  '@workiva/oxlint-config@0.2.4':
-    resolution: {integrity: sha512-5/6XY5DXKoVMvtoRoMHb9X7nOvvdpWCLq9sjPuFAfezkNNkCgSLNPHJwVqCoDxM6ykPX9V5DSO2bhgQcaxDhgQ==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.4.tgz}
+  '@workiva/oxlint-config@0.2.7':
+    resolution: {integrity: sha512-DWfjGR2/ulQHv1J30TZUKZqDLul09VShftdbvPbXmEO1/TwRfbPGQNHQ/BWIUeegGwnOgd//R2Zhbri6SRK9zw==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.7.tgz}
     engines: {node: ^24.0.0}
     peerDependencies:
       eslint-plugin-formatjs: ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -1769,7 +1769,7 @@ snapshots:
       d3-selection: 3.0.0
       d3-transition: 3.0.1(d3-selection@3.0.0)
 
-  '@workiva/oxlint-config@0.2.4(oxlint@1.87.0)':
+  '@workiva/oxlint-config@0.2.7(oxlint@1.87.0)':
     dependencies:
       local-pkg: 1.2.1
       oxlint: 1.87.0
