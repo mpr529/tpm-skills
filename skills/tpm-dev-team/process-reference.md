@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 
 ---
 
@@ -44,7 +44,7 @@ You ──approve / change / stop──► (change: architect revises; stop: not
 Lead session ──spawn──► Implementor (returns draft PR URL)
     │
     ▼
-Lead session ──spawn──► Reviewer (comments on PR; answers Bugbot / AI Code Review; returns findings)
+Lead session ──spawn──► Reviewer (comments on PR; answers Bugbot; returns findings)
     │     └─ BLOCKING? → lead re-spawns Implementor with findings
     │        Implementor fixes, pushes, returns to lead → re-spawn Reviewer
     │        (repeat up to review_cycles; stop when BLOCKING = 0 and every bot finding is answered)
@@ -65,7 +65,7 @@ Draft PR ready for a human to mark ready and approve on GitHub
 
 **Final reviewer pass.** Accessibility and security fixes land after the code-review loop. If either pass caused the implementor to push, the reviewer checks those commits once more. That pass runs even when the review cycles are spent. If it still finds BLOCKING issues, it comments on the PR and the lead reports them to you rather than starting another loop.
 
-**Bot reviews.** Cursor Bugbot and Workiva's AI Code Review can post while the reviewer is working. On every pass the reviewer waits up to 8 minutes for a running bot, then checks each bot finding against the code and replies on its thread:
+**Bot reviews.** Cursor Bugbot can post while the reviewer is working. On every pass the reviewer waits up to 8 minutes for a running Bugbot check, then checks each bot finding against the code and replies on its thread:
 
 | Verdict   | Reply                                       | Thread                                                                                   |
 | --------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Draft PR ready for a human to mark ready and approve on GitHub
 | Reject    | Not changing, with the evidence             | Resolved                                                                                 |
 | Duplicate | Points to the thread that already tracks it | Resolved                                                                                 |
 
-Replies start with `**tpm-dev-team reviewer:**` and post as your GitHub identity. The team never triggers a bot; on a draft PR, AI Code Review usually has not run yet, because it starts when the PR is marked ready. Bot reviews that arrive after you mark the PR ready are yours to triage, or review them with tpm-guided-review from a new session.
+Replies start with `**tpm-dev-team reviewer:**` and post as your GitHub identity. The team never triggers a bot. Bot reviews that arrive after you mark the PR ready are yours to triage, or review them with tpm-guided-review from a new session.
 
 ### Review cycles
 
@@ -199,7 +199,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 | Findings categorized   | Reviewer labels every finding as BLOCKING, SUGGESTION, or NIT                                                                                                                                         |
 | No self-approval       | No `gh pr review --approve` by the PR author                                                                                                                                                          |
 | Early stop             | Review loop stops after a cycle with zero BLOCKING findings and zero unanswered bot findings                                                                                                          |
-| Bot findings answered  | Every Bugbot and AI Code Review finding has a `**tpm-dev-team reviewer:**` reply with a fix, reject, or duplicate verdict; rejected and duplicate threads are resolved                                |
+| Bot findings answered  | Every Bugbot finding has a `**tpm-dev-team reviewer:**` reply with a fix, reject, or duplicate verdict; rejected and duplicate threads are resolved                                                   |
 | Accessibility coverage | User-visible UI diffs (Unify/React/Flutter **or** GAS HTML/JS dashboards) get a WCAG 2.1 AA audit; Unify MCP used when it applies; comment states Unify verified, unavailable, or N/A for Apps Script |
 | Human review required  | Completion report says a human must approve on GitHub                                                                                                                                                 |
 
@@ -218,7 +218,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 | Late fix unreviewed         | Accessibility or security fix pushed after the last review | Final reviewer pass on the commits since `REVIEWED_SHA`               |
 | Target `.gitignore` edited  | Diff adds `.agents/` to the repo's `.gitignore`            | Revert it; exclude `.agents/` in `.git/info/exclude` instead          |
 | Infinite review loop        | Cycles continue after a clean review                       | Stop when BLOCKING count is 0 and no bot finding is unanswered        |
-| Bot finding ignored         | Bugbot or AI Code Review thread has no reply at handoff    | Reviewer answers every bot finding on each pass                       |
+| Bot finding ignored         | Bugbot thread has no reply at handoff                      | Reviewer answers every bot finding on each pass                       |
 | Bot finding rubber-stamped  | A bot claim is fixed or accepted without checking the code | Verify first; reject with evidence when the bot is wrong              |
 | Bot posts after last pass   | New bot thread appears after the reviewer finished         | Final reviewer pass triages bot findings posted since the last pass   |
 | Bot still running           | Bot check pending after the 8-minute wait                  | Continue; final pass picks it up; completion report names the bot     |
@@ -243,6 +243,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.0   | 2026-10-18 | TPM Skills Repository | The reviewer triages Cursor Bugbot only. Workiva's AI Code Review workflow is retired, so the wait loop, bot logins, and failure modes no longer look for it                                                                                                                                                                                                                                                                                    |
 | 1.2.0   | 2026-10-06 | TPM Skills Repository | The reviewer waits for a running Cursor Bugbot or AI Code Review, checks every bot finding against the code, and replies on its thread: fix (through the implementor, then resolve), reject with evidence and resolve, or mark duplicate and resolve. The loop stops only when no bot finding is unanswered; a bot that posts after the last pass triggers the final reviewer pass. Contents list added to the agent reference and bundled SOPs |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | You approve the architect's design before any code is written; the PR opens as a draft; any accessibility or security fix gets a final reviewer pass; `.agents/` is excluded in `.git/info/exclude` instead of the target repo's `.gitignore`; security severity scale defined inline; tpm-utility-apps file paths moved to a repo profile loaded only for that repo; Unify MCP named for both hosts; quoted triggers                           |
 | 1.0.10  | 2026-09-11 | TPM Skills Repository | Related skill: tpm-guided-review — review another author's PR with human-gated posting, never from the session that wrote the code                                                                                                                                                                                                                                                                                                              |

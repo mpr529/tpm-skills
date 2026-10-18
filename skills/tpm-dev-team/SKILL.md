@@ -7,12 +7,12 @@ description: >-
   task description, or both, plus an optional review cycle count. Uses PDD for
   design and code-assist for TDD. Optional security and accessibility auditors.
   Review skills are optional with git-diff fallback. The reviewer also answers
-  Cursor Bugbot and AI Code Review findings on the PR. You approve the design
-  before any code is written; the PR opens as a draft.
+  Cursor Bugbot findings on the PR. You approve the design before any code is
+  written; the PR opens as a draft.
   Triggers: "/tpm-dev-team", "spawn tpm-dev-team", "run tpm-dev-team on this ticket".
   Not for: reviewing someone else's pull request (use tpm-guided-review).
-version: 1.2.0
-updated: 2026-10-06
+version: 1.3.0
+updated: 2026-10-18
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -64,7 +64,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 - **Dev team** — Role prompts: architect, implementor, reviewer, accessibility-auditor, security-reviewer.
 - **Lead session** — This chat. It spawns every role and owns pipeline order; see Step 5.
 - **Plan approval** — The user's explicit yes to the architect's design. No implementation starts without it.
-- **Bot reviewer** — An automated reviewer that posts findings on the PR: Cursor Bugbot (`cursor[bot]`) and Workiva AI Code Review (`github-actions[bot]`, review titled `🤖 AI Code Review`). Rosie, rmconsole, and codecov status comments are not findings.
+- **Bot reviewer** — An automated reviewer that posts findings on the PR: Cursor Bugbot (`cursor[bot]`). Rosie, rmconsole, and codecov status comments are not findings.
 - **Review cycle** — One round of: reviewer posts findings and answers every bot finding → implementor fixes → CI passes. **Stop early** when there are no BLOCKING findings and no unanswered bot findings.
 - **PDD** — Prompt-Driven Development; architect methodology (`references/pdd.md`).
 - **TDD** — Test-Driven Development; implementor methodology (`references/code_assist.md`) with **tpm-dev-team overrides**.
@@ -171,7 +171,7 @@ Roles (spawned one at a time; Claude Code: sonnet; Cursor: inherit this chat's a
   - Architect: design via PDD
   - You: approve the design before any code is written
   - Implementor: TDD (when tests exist), branch, push, open a draft PR
-  - Reviewer: comment findings on the PR and answer Bugbot / AI Code Review findings ({review_cycles} max cycles; stop when no BLOCKING and no unanswered bot finding)
+  - Reviewer: comment findings on the PR and answer Bugbot findings ({review_cycles} max cycles; stop when no BLOCKING and no unanswered bot finding)
   - Accessibility Auditor: WCAG 2.1 AA + Unify, only if the diff includes UI
   - Security Reviewer: only if the diff is security-relevant
   - Reviewer (final pass): only if a fix landed or a bot posted after the last review
