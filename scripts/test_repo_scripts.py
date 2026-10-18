@@ -294,6 +294,38 @@ class BugbotRulesTests(unittest.TestCase):
             self.assertIn(phrase, self.rules, f".cursor/BUGBOT.md is missing {phrase}")
 
 
+REVIEW_GUIDE = REPO_ROOT / "REVIEW.md"
+# H2 headings REVIEW.md shares with Workiva/tpm-utility-apps, so reviewers find the same sections.
+REVIEW_HEADINGS = [
+    "How to use this file",
+    "What matters most",
+    "Before you review",
+    "Review checklist",
+    "Repo-specific gotchas",
+    "Do not flag",
+    "Reporting findings",
+    "Keeping this file current",
+    "Related docs",
+]
+
+
+class ReviewGuideTests(unittest.TestCase):
+    """`REVIEW.md` keeps the shared review skeleton and routes every skill."""
+
+    def setUp(self) -> None:
+        self.guide = REVIEW_GUIDE.read_text(encoding="utf-8")
+
+    def test_keeps_shared_sections(self) -> None:
+        headings = re.findall(r"^## (.+?)\s*$", self.guide, flags=re.MULTILINE)
+        self.assertEqual(headings, REVIEW_HEADINGS, "REVIEW.md sections are shared with tpm-utility-apps")
+
+    def test_routing_clusters_name_every_skill(self) -> None:
+        clusters = markdown_section(self.guide, "Routing clusters")
+        skills = sorted(path.parent.name for path in (REPO_ROOT / "skills").glob("*/SKILL.md"))
+        missing = [name for name in skills if f"`{name}`" not in clusters]
+        self.assertEqual(missing, [], 'add these to "Routing clusters" in REVIEW.md')
+
+
 class NewSkillScaffoldTests(unittest.TestCase):
     NAME = "tpm-sample-scaffold"
 
