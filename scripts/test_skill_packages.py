@@ -97,7 +97,7 @@ class GuidedReviewProfileTests(unittest.TestCase):
 class LeftoverReferenceTests(unittest.TestCase):
     """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots)."""
 
-    DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md")
+    DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md", "REVIEW.md")
     DENYLIST = (
         "install.sh",
         "sync.sh",
