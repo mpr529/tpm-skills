@@ -326,6 +326,70 @@ class ReviewGuideTests(unittest.TestCase):
         self.assertEqual(missing, [], 'add these to "Routing clusters" in REVIEW.md')
 
 
+# Test, fixture, and skill files that hold sample people.
+SAMPLE_DATA_GLOBS = (
+    "skills/**/*",
+    "templates/**/*",
+    "scripts/test_*.py",
+    ".github/scripts/test_*.py",
+)
+SAMPLE_DATA_SUFFIXES = {".md", ".py", ".js", ".mjs", ".json", ".yaml", ".yml", ".html", ".txt"}
+# Corporate domains whose dotted addresses look like real employees.
+CORPORATE_DOMAIN = re.compile(r"^(workiva|webfilings)\.com$", re.IGNORECASE)
+# Dotted placeholders that are obviously invented.
+FICTIONAL_LOCAL_PARTS = {"jane.doe", "john.doe", "first.last", "someone.else"}
+SAMPLE_DATA_IGNORE = "sample-data-ignore:"
+EMAIL = re.compile(r"([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
+
+
+def person_addresses(line: str) -> list[str]:
+    """Person-shaped corporate addresses on one line, unless the line opts out."""
+    if SAMPLE_DATA_IGNORE in line:
+        return []
+    return [
+        match.group(0)
+        for match in EMAIL.finditer(line)
+        if CORPORATE_DOMAIN.match(match.group(2))
+        and "." in match.group(1)
+        and match.group(1).lower() not in FICTIONAL_LOCAL_PARTS
+    ]
+
+
+class SampleDataTests(unittest.TestCase):
+    """Skills, templates, and tests use invented people, not real employee addresses.
+
+    Code that checks the Workiva domain still needs `@workiva.com`, so the rule targets a dotted
+    `first.last` local part on a corporate domain; role addresses such as `owner@` stay allowed.
+    Names without an email are checked in review (REVIEW.md).
+    """
+
+    def test_person_addresses(self) -> None:
+        corp = "work" + "iva.com"
+        self.assertEqual(person_addresses(f"pat.lee@{corp}"), [f"pat.lee@{corp}"])
+        self.assertEqual(person_addresses(f"owner@{corp}"), [])
+        self.assertEqual(person_addresses(f"jane.doe@{corp}"), [])
+        self.assertEqual(person_addresses("pat.lee@example.com"), [])
+        self.assertEqual(person_addresses(f"pat.lee@{corp}  # {SAMPLE_DATA_IGNORE} reason"), [])
+
+    def test_no_real_employee_addresses(self) -> None:
+        problems = []
+        files = {path for pattern in SAMPLE_DATA_GLOBS for path in REPO_ROOT.glob(pattern)}
+        for path in sorted(files):
+            if not path.is_file() or path.suffix not in SAMPLE_DATA_SUFFIXES or "vendor" in path.parts:
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                problems.extend(
+                    f"{path.relative_to(REPO_ROOT)}:{number}: {address}"
+                    for address in person_addresses(line)
+                )
+        self.assertEqual(
+            problems,
+            [],
+            "use an invented name on example.com, a role address such as owner@, "
+            f'or add "{SAMPLE_DATA_IGNORE} <reason>" to the line',
+        )
+
+
 class NewSkillScaffoldTests(unittest.TestCase):
     NAME = "tpm-sample-scaffold"
 
