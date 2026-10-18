@@ -22,7 +22,7 @@ Do not imply coverage you do not have. A review that silently skips the repo's o
 
 Before discovery, look for and read whatever exists:
 
-`README.md` · `CONTRIBUTING.md` · `AGENTS.md` or `CLAUDE.md` · `.github/pull_request_template.md` · the `scripts` block in `package.json`, `Makefile`, `pyproject.toml`, or equivalent · `.github/workflows/` for what CI runs
+`REVIEW.md` (a repo's own review guide; read it first when present) · `README.md` · `CONTRIBUTING.md` · `AGENTS.md` or `CLAUDE.md` · `.github/pull_request_template.md` · the `scripts` block in `package.json`, `Makefile`, `pyproject.toml`, or equivalent · `.github/workflows/` for what CI runs
 
 Findings that cite a rule the repo states are worth posting. Findings that cite a convention you inferred from three files are not — that is how a reviewer flags Prettier in a repo that moved to Oxfmt.
 

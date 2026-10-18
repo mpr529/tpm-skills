@@ -2,7 +2,7 @@
 
 Markdown skill packages that ship to Cursor and Claude Code through the Workiva AI Marketplace (`marketplace.yaml`). No application runtime; tooling is pnpm (Oxfmt, Oxlint, Knip, `node --test`) plus Python validators and tests, and GitHub Actions.
 
-**Read these files at setup. Cite the live file, not this profile.** Commands, job names, and validator severity live in the files below and move; quoting this profile for them is how reviews go stale.
+**Read the repo's root `REVIEW.md` first.** It is the repo's own review guide: what matters most, the checklist, the routing clusters, what not to flag, and how to report. **Cite the live file, not this profile.** Commands, job names, and validator severity live in the files below and move; quoting this profile for them is how reviews go stale.
 
 ---
 
@@ -10,35 +10,25 @@ Markdown skill packages that ship to Cursor and Claude Code through the Workiva 
 
 | File                                  | Authoritative for                                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `CONTRIBUTING.md`                     | Package layout, authoring order, naming, the quality bar, review expectations                     |
+| Root `REVIEW.md`                      | How to review a PR here. Start with it                                                            |
+| `CONTRIBUTING.md`                     | Package layout, authoring order, naming, the quality bar, versioning                              |
 | `scripts/validate_skills.py`          | What CI mechanically enforces. Read the source when a claim is about the gate                     |
 | `scripts/validate_skills.config.json` | Description length cap                                                                            |
 | `package.json`                        | The scripts this repo actually runs (`format`, `lint`, `test`, `validate:skills`)                 |
 | `AGENTS.md`                           | Agent-facing conventions for Cursor, Claude Code, and similar tools. This repo has no `CLAUDE.md` |
-| `README.md`                           | Skills table every installable skill needs a row in; marketplace distribution                     |
+| `.cursor/BUGBOT.md`                   | Blocking rules for secrets and sensitive data in logs and skill text; the "Do not flag" table     |
 | `.github/pull_request_template.md`    | Required PR sections                                                                              |
 | `.github/workflows/`                  | What runs on the PR                                                                               |
 
 ---
 
-## Stable mechanics
+## What this skill adds on top of `REVIEW.md`
 
-### Package and PR
-
-- A new skill follows the one checklist in [`CONTRIBUTING.md` — Adding a skill](https://github.com/Workiva/tpm-skills/blob/master/CONTRIBUTING.md#adding-a-skill). Cite that section; do not restate it
-- Related-skill _reciprocal_ links are a human review rule in `CONTRIBUTING.md` only
-- User-visible skill changes bump version and add a changelog row
-- `.gitignore` excludes `.agents/`. Planning artifacts must never be staged
-- No secrets, tokens, or internal URLs that should not be public
-
-### Merge requirements — named, not granted
-
-- **Rosie enforces all commits reviewed.** Cite the live `merge-requirements` status check (Rosie / RMConsole). A push after approval leaves the new commits unreviewed. Say so in the review body when approving
-- Jira: the ticket job in `.github/workflows/jira.yml` creates a TPMO Task and prepends its key when the PR is ready. Name a missing key on a ready PR; do not invent one
-
-### Bots already on the PR
-
-Read the conversation at setup and dedup. Which bots post is in `.github/workflows/` — do not assume from this file. Their quality is uneven; verify before agreeing with one.
+- **PR description.** Every template section is present and filled, and the **Type of change** and checklist boxes match the paths the diff touches.
+- **New skills.** Cite [`CONTRIBUTING.md` — Adding a skill](https://github.com/Workiva/tpm-skills/blob/master/CONTRIBUTING.md#adding-a-skill); do not restate it.
+- **Planning artifacts.** `.gitignore` excludes `.agents/`; a staged planning file is a finding.
+- **Merge requirements, named not granted.** Cite the live `merge-requirements` status check (Rosie / RMConsole). A push after approval leaves the new commits unreviewed; say so in the review body when approving. The ticket job in `.github/workflows/jira.yml` adds the TPMO key when the PR is marked ready; name a missing key on a ready PR, never invent one.
+- **Bots already on the PR.** Read the conversation at setup and dedup. Which bots post is in `.github/workflows/` and `.cursor/`; do not assume from this file. Verify a bot finding before agreeing with it.
 
 ---
 

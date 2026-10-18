@@ -12,8 +12,8 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.2.1
-updated: 2026-10-06
+version: 1.3.0
+updated: 2026-10-18
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
