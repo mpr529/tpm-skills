@@ -32,6 +32,18 @@ Markdown skill packages that ship to Cursor and Claude Code through the Workiva 
 
 ---
 
+## Checklist and gate
+
+Paste these into every `qa` and `security` brief, verbatim from `REVIEW.md` at `$REVIEWED`, followed by the section above:
+
+- **Checklist:** `REVIEW.md` → "What matters most" and "Review checklist", plus the "Routing clusters" row for each skill the diff touches.
+- **Gate:** the root `ci` and `validate:skills` scripts in `package.json`; the version-bump check runs only in PR CI.
+- **Do not flag:** `REVIEW.md` → "Do not flag".
+
+If the repo has no `REVIEW.md` at `$REVIEWED`, paste the section above and the generic checklist from `repo_generic.md` instead, and say so in the brief.
+
+---
+
 ## Everything else is unchanged
 
 Provenance check, both gates, the twelve-finding cap, the severity ladder, the dedup rules, permalinks at the reviewed SHA, one review per pass, and the closing counter all apply. The GitHub review verdict is still the only sign-off mechanic.

@@ -52,7 +52,7 @@ On-demand detail lives under `references/`. Each read trigger below is evaluated
 | [`references/merge_state.md`](references/merge_state.md)                     | in Phase 1, item 5, right after the merge-state call, in every task                                                                                                                                    |
 | [`references/posting_format.md`](references/posting_format.md)               | Tasks 1 and 3 only, at the start of Phase 5 (Task 3's cheap-artifact path: before Gate 2) — body order, sign-off wording, identifiers, the posting sequence, and thread actions. Task 2 never reads it |
 
-Read exactly one `repo_*.md` per run. Hand `finding_contract.md` to every aspect subagent. For `qa` and `security`, also paste the loaded profile's checklist and gate into the brief — those requirements live in `repo_*.md`, not in the contract. Do not tell the subagent to open another file.
+Read exactly one `repo_*.md` per run. Hand `finding_contract.md` to every aspect subagent. For `qa` and `security`, also paste the repo checklist and gate into the brief: the sections the loaded profile names under **Checklist and gate**, which for a profiled repo come from its root `REVIEW.md`. Those requirements are not in the contract. Do not tell the subagent to open another file.
 
 ---
 
@@ -121,7 +121,7 @@ Gather all of this before selecting aspects:
 
    **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
 
-2. **The repo profile.** Map `$GH_REPO` to exactly one `references/repo_*.md` and read it now. The working directory is not evidence about which repo the PR is in.
+2. **The repo profile.** Map `$GH_REPO` to exactly one `references/repo_*.md` and read it now. The working directory is not evidence about which repo the PR is in. Then read the repo's root `REVIEW.md` at `$REVIEWED` when it has one: `gh api "repos/<owner>/<repo>/contents/REVIEW.md?ref=$REVIEWED" -H "Accept: application/vnd.github.raw"`, or `get_file_contents` with that `ref` without `gh`. A 404 means the repo has none; say so in the setup summary.
 
 3. **The ticket and the description.** Read both in full. A finding that one sentence of the description preempts is dropped before it is drafted, not after.
 
@@ -151,7 +151,7 @@ Quote the estimated cost of each non-default aspect before the invoker agrees to
 
 Run cheap analysis only. Each selected aspect produces an agenda of what it intends to investigate. **No findings yet.**
 
-Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief. For `qa` and `security`, the brief also includes the checklist and gate from the loaded `repo_*.md` (paste them; the subagent does not read that file). A QA or security aspect that returns green without those gates has not run.
+Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief. For `qa` and `security`, the brief also includes the checklist and gate the loaded `repo_*.md` names under **Checklist and gate** (paste the text; the subagent does not read `REVIEW.md` or the profile). A QA or security aspect that returns green without those gates has not run.
 
 ### Phase 3 — Gate 1: approve the plan (interactive)
 
@@ -229,7 +229,7 @@ End with a readiness line covering the author-side half of the job:
 - Self-review done, and unrelated changes not smuggled in
 - CI green at `$REVIEWED`, or each red check explained
 - Description matches the diff, and answers the questions a reviewer would otherwise ask
-- Repo-specific gates from the loaded profile — for `tpm-utility-apps`, format and codegen run in the right order
+- Repo-specific gates from the repo's `REVIEW.md` and the loaded profile — for `tpm-utility-apps`, format and codegen run in the right order
 
 ---
 

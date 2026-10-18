@@ -63,6 +63,12 @@ Findings that cite a rule the repo states are worth posting. Findings that cite 
 
 ---
 
+## Checklist and gate
+
+Paste the generic checklist above into every `qa` and `security` brief. When the repo has a root `REVIEW.md` at `$REVIEWED`, paste its checklist and "do not flag" sections too, and use the gate it names; otherwise the gate is whatever the repo documents.
+
+---
+
 ## Everything else is unchanged
 
 Provenance check, both gates, the twelve-finding cap, the severity ladder, the dedup rules, permalinks at the reviewed SHA, one review per pass, and the closing counter all apply exactly as they do for a profiled repo. The GitHub review verdict is still the only sign-off mechanic; do not adopt a marker convention you saw in the repo's history unless the repo documents it.

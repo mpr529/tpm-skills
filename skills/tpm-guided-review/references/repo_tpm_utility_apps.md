@@ -30,6 +30,18 @@ Google Apps Script and GitHub Pages apps under `apps/`, shared logic under `pack
 
 ---
 
+## Checklist and gate
+
+Paste these into every `qa` and `security` brief, verbatim from `REVIEW.md` at `$REVIEWED`, followed by the section above:
+
+- **Checklist:** `REVIEW.md` → "What matters most" and "Review checklist", plus the "Hot spots by app and package" rows for the apps the diff touches.
+- **Gate:** the root `ci` script in `package.json`, or the change-map "Prove it" command in `AGENTS.md` for each touched area. A Gap Finder change that could move counts also needs the recorded count-accuracy smoke test.
+- **Do not flag:** `REVIEW.md` → "Do not flag".
+
+If the repo has no `REVIEW.md` at `$REVIEWED`, paste the section above and the generic checklist from `repo_generic.md` instead, and say so in the brief.
+
+---
+
 ## Everything else is unchanged
 
 Provenance check, both gates, the twelve-finding cap, the severity ladder, the dedup rules, permalinks at the reviewed SHA, one review per pass, and the closing counter all apply. The GitHub review verdict is still the only sign-off mechanic.
