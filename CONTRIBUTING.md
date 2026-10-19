@@ -150,6 +150,8 @@ To see which skills a release changed, run `pnpm run release-notes [-- <from> [<
 
 ## Review expectations
 
+[REVIEW.md](REVIEW.md) is the review guide for people and agents: what matters most, the checklist, the routing clusters, what not to flag, and how to report findings.
+
 Reviewers should confirm task detection is clear, triggers are specific enough for auto-invocation, quality rules are enforceable, and `references/` paths match actual files.
 
 Before opening a PR, run from the repository root:
