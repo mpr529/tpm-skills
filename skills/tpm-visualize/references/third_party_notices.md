@@ -4,7 +4,7 @@
 
 | Bundled file                               | Upstream package | Version |
 | ------------------------------------------ | ---------------- | ------- |
-| `references/vendor/mermaid/mermaid.min.js` | `mermaid` on npm | 12.1.0  |
+| `references/vendor/mermaid/mermaid.min.js` | `mermaid` on npm | 12.2.0  |
 
 Mermaid is licensed under the **MIT License**. Copyright (c) Mermaid contributors.
 

@@ -138,7 +138,7 @@ class ParseManifestTests(unittest.TestCase):
 
 class InstallableSkillsTests(unittest.TestCase):
     def test_skips_ci_only_and_non_skill_folders(self) -> None:
-        with _repo(VALID_MANIFEST, {"tpm-a": False, "ci-review": True}) as (
+        with _repo(VALID_MANIFEST, {"tpm-a": False, "ci-only-example": True}) as (
             _,
             _,
             skills_root,
@@ -153,7 +153,7 @@ class InstallableSkillsTests(unittest.TestCase):
 
 class CollectErrorsTests(unittest.TestCase):
     def test_valid_manifest_has_no_errors(self) -> None:
-        with _repo(VALID_MANIFEST, {"tpm-status-report": False, "ci-review": True}) as (
+        with _repo(VALID_MANIFEST, {"tpm-status-report": False, "ci-only-example": True}) as (
             manifest,
             root,
             skills_root,

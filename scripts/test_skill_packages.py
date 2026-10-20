@@ -80,6 +80,7 @@ class GuidedReviewProfileTests(unittest.TestCase):
         "no git pre-commit hooks",
         "build:gas",
         "build:help",
+        "generated files are committed",
     )
 
     def test_profiles_point_at_live_files_and_drop_known_rot(self) -> None:
@@ -94,9 +95,9 @@ class GuidedReviewProfileTests(unittest.TestCase):
 
 
 class LeftoverReferenceTests(unittest.TestCase):
-    """Shipped skills and top-level docs must not point at the retired installer workflow."""
+    """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots)."""
 
-    DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md")
+    DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md", "REVIEW.md")
     DENYLIST = (
         "install.sh",
         "sync.sh",
@@ -104,6 +105,8 @@ class LeftoverReferenceTests(unittest.TestCase):
         "~/.claude/skills",
         "the installer",
         "tpm-skill-dashboard",
+        "ci-review",
+        "AI Code Review",
     )
     # term -> path prefixes where the phrase means something else.
     ALLOWED = {

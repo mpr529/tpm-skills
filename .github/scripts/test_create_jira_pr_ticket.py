@@ -48,6 +48,10 @@ from create_jira_pr_ticket import (
     work_emails_from_commits,
 )
 
+# Invented people; the domains are built here so tests read like real commit emails.
+WORK = "workiva.com"
+LEGACY_WORK = "webfilings.com"
+
 
 class TitleHasJiraKeyTests(unittest.TestCase):
     def test_detects_leading_key(self) -> None:
@@ -69,8 +73,8 @@ class TitleHasJiraKeyTests(unittest.TestCase):
 class BuildPrependedTitleTests(unittest.TestCase):
     def test_prepends_when_missing(self) -> None:
         self.assertEqual(
-            build_prepended_title("Add tpm-skill-dashboard search", "TPMO-940"),
-            "TPMO-940 Add tpm-skill-dashboard search",
+            build_prepended_title("Add tpm-visualize search", "TPMO-940"),
+            "TPMO-940 Add tpm-visualize search",
         )
 
     def test_empty_title_becomes_ticket_only(self) -> None:
@@ -136,19 +140,19 @@ class BuildIssueSummaryTests(unittest.TestCase):
 class JiraAssigneeSearchQueriesTests(unittest.TestCase):
     def test_prefers_display_name_before_login(self) -> None:
         self.assertEqual(
-            jira_assignee_search_queries("bradknox-wk", "Brad Knox"),
-            ["Brad Knox", "bradknox-wk"],
+            jira_assignee_search_queries("patquinn-wk", "Pat Quinn"),
+            ["Pat Quinn", "patquinn-wk"],
         )
 
     def test_login_only_when_no_display_name(self) -> None:
-        self.assertEqual(jira_assignee_search_queries("bradknox-wk", None), ["bradknox-wk"])
+        self.assertEqual(jira_assignee_search_queries("patquinn-wk", None), ["patquinn-wk"])
 
     def test_commit_emails_and_usernames_come_first(self) -> None:
         self.assertEqual(
             jira_assignee_search_queries(
-                "jasonerickson-wf", None, ["jason.erickson@workiva.com"]
+                "jamieellis-wf", None, [f"jamie.ellis@{WORK}"]
             ),
-            ["jason.erickson@workiva.com", "jason.erickson", "jasonerickson-wf"],
+            [f"jamie.ellis@{WORK}", "jamie.ellis", "jamieellis-wf"],
         )
 
 
@@ -162,23 +166,23 @@ def _commit(login: str | None, email: str) -> dict:
 class WorkEmailsFromCommitsTests(unittest.TestCase):
     def test_keeps_author_work_emails_most_frequent_first(self) -> None:
         commits = [
-            _commit("rickmaples-wf", "rick.maples@webfilings.com"),
-            _commit("rickmaples-wf", "Rick.Maples@workiva.com"),
-            _commit("rickmaples-wf", "rick.maples@workiva.com"),
+            _commit("robinmayes-wf", f"robin.mayes@{LEGACY_WORK}"),
+            _commit("robinmayes-wf", f"Robin.Mayes@{WORK}"),
+            _commit("robinmayes-wf", f"robin.mayes@{WORK}"),
         ]
         self.assertEqual(
-            work_emails_from_commits(commits, "RickMaples-wf"),
-            ["rick.maples@workiva.com", "rick.maples@webfilings.com"],
+            work_emails_from_commits(commits, "RobinMayes-wf"),
+            [f"robin.mayes@{WORK}", f"robin.mayes@{LEGACY_WORK}"],
         )
 
     def test_ignores_other_authors_bots_and_personal_email(self) -> None:
         commits = [
-            _commit("jasonerickson-wf", "jason@example.com"),
+            _commit("jamieellis-wf", "jamie@example.com"),
             _commit("cursoragent", "cursoragent@cursor.com"),
-            _commit(None, "someone.else@workiva.com"),
-            _commit("bradknox-wk", "brad.knox@workiva.com"),
+            _commit(None, f"someone.else@{WORK}"),
+            _commit("patquinn-wk", f"pat.quinn@{WORK}"),
         ]
-        self.assertEqual(work_emails_from_commits(commits, "jasonerickson-wf"), [])
+        self.assertEqual(work_emails_from_commits(commits, "jamieellis-wf"), [])
 
     def test_non_list_response_is_empty(self) -> None:
         self.assertEqual(work_emails_from_commits({"message": "x"}, "a"), [])
@@ -201,42 +205,42 @@ class EnvFlagTests(unittest.TestCase):
 class PickJiraUsernameTests(unittest.TestCase):
     def test_exact_display_name_match(self) -> None:
         users = [
-            {"name": "brad.knox", "displayName": "Brad Knox"},
+            {"name": "pat.quinn", "displayName": "Pat Quinn"},
             {"name": "other.user", "displayName": "Other User"},
         ]
         self.assertEqual(
-            pick_jira_username(users, display_name="Brad Knox"),
-            "brad.knox",
+            pick_jira_username(users, display_name="Pat Quinn"),
+            "pat.quinn",
         )
 
     def test_single_result_without_display_name(self) -> None:
-        users = [{"name": "brad.knox", "displayName": "Brad Knox"}]
-        self.assertEqual(pick_jira_username(users, display_name=None), "brad.knox")
+        users = [{"name": "pat.quinn", "displayName": "Pat Quinn"}]
+        self.assertEqual(pick_jira_username(users, display_name=None), "pat.quinn")
 
     def test_exact_username_query_beats_prefix_matches(self) -> None:
         users = [
-            {"name": "jason.erickson", "displayName": "Jason Erickson"},
-            {"name": "jason.erickson2", "displayName": "Jason Erickson"},
+            {"name": "jamie.ellis", "displayName": "Jamie Ellis"},
+            {"name": "jamie.ellis2", "displayName": "Jamie Ellis"},
         ]
         self.assertEqual(
-            pick_jira_username(users, display_name=None, query="jason.erickson"),
-            "jason.erickson",
+            pick_jira_username(users, display_name=None, query="jamie.ellis"),
+            "jamie.ellis",
         )
 
     def test_exact_email_query_match(self) -> None:
         users = [
-            {"name": "jacob.moss", "emailAddress": "Jacob.Moss@workiva.com"},
-            {"name": "jacob.mossman", "emailAddress": "jacob.mossman@workiva.com"},
+            {"name": "sam.lee", "emailAddress": f"Sam.Lee@{WORK}"},
+            {"name": "sam.leeman", "emailAddress": f"sam.leeman@{WORK}"},
         ]
         self.assertEqual(
-            pick_jira_username(users, display_name=None, query="jacob.moss@workiva.com"),
-            "jacob.moss",
+            pick_jira_username(users, display_name=None, query=f"sam.lee@{WORK}"),
+            "sam.lee",
         )
 
     def test_ambiguous_results_return_none(self) -> None:
         users = [
-            {"name": "brad.knox", "displayName": "Brad Knox"},
-            {"name": "brad.knox2", "displayName": "Brad Knox Jr."},
+            {"name": "pat.quinn", "displayName": "Pat Quinn"},
+            {"name": "pat.quinn2", "displayName": "Pat Quinn Jr."},
         ]
         self.assertIsNone(pick_jira_username(users, display_name=None))
 
@@ -370,7 +374,7 @@ class TitledTicketAssigneeTests(unittest.TestCase):
         self.assertIsNone(tpmo_key_in_title("no key here"))
 
     def test_assigned_ticket_is_left_alone_without_an_author_lookup(self) -> None:
-        resolve = mock.Mock(return_value="brad.knox")
+        resolve = mock.Mock(return_value="pat.quinn")
         with mock.patch(
             "create_jira_pr_ticket._jira_request",
             return_value={"fields": {"assignee": {"name": "someone"}}},
@@ -388,10 +392,10 @@ class TitledTicketAssigneeTests(unittest.TestCase):
 
         with mock.patch("create_jira_pr_ticket._jira_request", side_effect=fake_jira):
             assign_titled_ticket_if_unassigned(
-                "https://jira", "j", "TPMO-1", lambda: "brad.knox"
+                "https://jira", "j", "TPMO-1", lambda: "pat.quinn"
             )
         self.assertEqual(
-            calls[-1], ("PUT", "/rest/api/2/issue/TPMO-1/assignee", {"name": "brad.knox"})
+            calls[-1], ("PUT", "/rest/api/2/issue/TPMO-1/assignee", {"name": "pat.quinn"})
         )
 
     def test_unresolved_author_or_no_key_assigns_nobody(self) -> None:
@@ -405,7 +409,7 @@ class TitledTicketAssigneeTests(unittest.TestCase):
 
     def test_jira_failure_warns_without_the_request_url(self) -> None:
         stderr = io.StringIO()
-        url = "https://jira.example.net/rest/api/2/user/search?username=jacob.moss%40workiva.com"
+        url = "https://jira.example.net/rest/api/2/user/search?username=sam.lee%40workiva.com"
         error = requests.HTTPError(
             f"403 Client Error: Forbidden for url: {url}",
             response=mock.Mock(status_code=403, reason="Forbidden"),
@@ -416,20 +420,20 @@ class TitledTicketAssigneeTests(unittest.TestCase):
         text = stderr.getvalue()
         self.assertIn("::warning::Could not assign Jira issue TPMO-1: HTTP 403 Forbidden", text)
         self.assertNotIn("jira.example.net", text)
-        self.assertNotIn("jacob.moss", text)
+        self.assertNotIn("sam.lee", text)
 
     def test_main_checks_the_titled_ticket_and_keeps_the_title(self) -> None:
         pr = {
             "title": "TPMO-777 chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         with _main_env():
             with mock.patch("create_jira_pr_ticket._github_request", return_value=pr):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
@@ -465,17 +469,17 @@ class ReportUnresolvedAssigneeTests(unittest.TestCase):
     def test_emits_github_actions_warning_with_search_count(self) -> None:
         stdout = io.StringIO()
         with mock.patch("sys.stdout", stdout):
-            report_unresolved_assignee("jacobmoss-wf", ["jacobmoss-wf"])
+            report_unresolved_assignee("samlee-wf", ["samlee-wf"])
         text = stdout.getvalue()
         self.assertIn("::warning title=Jira assignee::", text)
-        self.assertIn("'jacobmoss-wf'", text)
+        self.assertIn("'samlee-wf'", text)
         self.assertIn("tried 1 Jira user search)", text)
         self.assertIn("creating the TPMO ticket unassigned", text)
 
     def test_names_the_outcome_it_is_given(self) -> None:
         stdout = io.StringIO()
         with mock.patch("sys.stdout", stdout):
-            report_unresolved_assignee("jacobmoss-wf", [], "leaving TPMO-7 unassigned")
+            report_unresolved_assignee("samlee-wf", [], "leaving TPMO-7 unassigned")
         text = stdout.getvalue()
         self.assertIn("leaving TPMO-7 unassigned", text)
         self.assertNotIn("creating", text)
@@ -483,22 +487,22 @@ class ReportUnresolvedAssigneeTests(unittest.TestCase):
     def test_never_puts_commit_emails_in_the_public_annotation(self) -> None:
         stdout = io.StringIO()
         queries = [
-            "jacob.moss@workiva.com",
-            "jacob.moss",
-            "Jacob Moss",
-            "jacobmoss-wf",
+            f"sam.lee@{WORK}",
+            "sam.lee",
+            "Sam Lee",
+            "samlee-wf",
         ]
         with mock.patch("sys.stdout", stdout):
-            report_unresolved_assignee("jacobmoss-wf", queries)
+            report_unresolved_assignee("samlee-wf", queries)
         text = stdout.getvalue()
-        self.assertNotIn("jacob.moss@workiva.com", text)
-        self.assertNotIn("jacob.moss", text)
-        self.assertNotIn("Jacob Moss", text)
+        self.assertNotIn(f"sam.lee@{WORK}", text)
+        self.assertNotIn("sam.lee", text)
+        self.assertNotIn("Sam Lee", text)
         self.assertIn("tried 4 Jira user searches, 1 from commit email", text)
 
 
 class DescribeRequestErrorTests(unittest.TestCase):
-    URL = "https://jira.example.net/rest/api/2/user/search?username=jacob.moss%40workiva.com"
+    URL = "https://jira.example.net/rest/api/2/user/search?username=sam.lee%40workiva.com"
 
     def test_http_error_keeps_status_and_reason_and_drops_the_url(self) -> None:
         response = mock.Mock(status_code=404, reason="Not Found")
@@ -538,7 +542,7 @@ class MainTransitionTests(unittest.TestCase):
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         with _main_env(), _board_patches() as place_sprint:
@@ -548,12 +552,12 @@ class MainTransitionTests(unittest.TestCase):
             ):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
                             "create_jira_pr_ticket.find_jira_assignee",
-                            return_value="brad.knox",
+                            return_value="pat.quinn",
                         ):
                             with mock.patch(
                                 "create_jira_pr_ticket.find_existing_ticket",
@@ -587,7 +591,7 @@ class MainTransitionTests(unittest.TestCase):
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         with _main_env(), _board_patches() as place_sprint:
@@ -597,12 +601,12 @@ class MainTransitionTests(unittest.TestCase):
             ):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
                             "create_jira_pr_ticket.find_jira_assignee",
-                            return_value="brad.knox",
+                            return_value="pat.quinn",
                         ):
                             with mock.patch(
                                 "create_jira_pr_ticket.find_existing_ticket",
@@ -633,7 +637,7 @@ class MainTransitionTests(unittest.TestCase):
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
@@ -644,12 +648,12 @@ class MainTransitionTests(unittest.TestCase):
             ):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
                             "create_jira_pr_ticket.find_jira_assignee",
-                            return_value="brad.knox",
+                            return_value="pat.quinn",
                         ):
                             with mock.patch(
                                 "create_jira_pr_ticket.find_existing_ticket",
@@ -683,7 +687,7 @@ class MainTransitionTests(unittest.TestCase):
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
@@ -694,12 +698,12 @@ class MainTransitionTests(unittest.TestCase):
             ):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
                             "create_jira_pr_ticket.find_jira_assignee",
-                            return_value="brad.knox",
+                            return_value="pat.quinn",
                         ):
                             with mock.patch(
                                 "create_jira_pr_ticket.find_existing_ticket",
@@ -733,7 +737,7 @@ class MainTransitionTests(unittest.TestCase):
         pr = {
             "title": "chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
@@ -746,12 +750,12 @@ class MainTransitionTests(unittest.TestCase):
             ):
                 with mock.patch(
                     "create_jira_pr_ticket.resolve_github_display_name",
-                    return_value="Brad Knox",
+                    return_value="Pat Quinn",
                 ):
                     with mock.patch("create_jira_pr_ticket.assign_github_pull_request"):
                         with mock.patch(
                             "create_jira_pr_ticket.find_jira_assignee",
-                            return_value="brad.knox",
+                            return_value="pat.quinn",
                         ):
                             with mock.patch(
                                 "create_jira_pr_ticket.resolve_issue_components",
@@ -805,7 +809,7 @@ class MainKeyedTitleTests(unittest.TestCase):
         pr = {
             "title": "TPMO-947 chore: foo",
             "html_url": "https://github.com/Workiva/tpm-skills/pull/112",
-            "user": {"login": "bradknox-wk"},
+            "user": {"login": "patquinn-wk"},
             "assignees": [],
         }
         github = mock.Mock(return_value=pr)
@@ -815,7 +819,7 @@ class MainKeyedTitleTests(unittest.TestCase):
             mock.patch("create_jira_pr_ticket._github_request", github),
             mock.patch(
                 "create_jira_pr_ticket.resolve_github_display_name",
-                return_value="Brad Knox",
+                return_value="Pat Quinn",
             ),
             mock.patch("create_jira_pr_ticket.assign_github_pull_request"),
             mock.patch("create_jira_pr_ticket.assign_titled_ticket_if_unassigned"),

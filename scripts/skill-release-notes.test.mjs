@@ -38,13 +38,13 @@ test('lists version changes, added and removed skills since the previous tag', (
   writeSkill('tpm-bumped', '1.0.0');
   writeSkill('tpm-same', '2.0.0');
   writeSkill('tpm-gone', '0.1.0');
-  writeSkill('ci-review', '1.0.0', { ciOnly: true });
+  writeSkill('ci-only-example', '1.0.0', { ciOnly: true });
   commit('release 0.1.0');
   git('tag', 'v0.1.0');
 
   writeSkill('tpm-bumped', '1.1.0');
   writeSkill('tpm-new', '1.0.0');
-  writeSkill('ci-review', '1.1.0', { ciOnly: true });
+  writeSkill('ci-only-example', '1.1.0', { ciOnly: true });
   rmSync(join(repo, 'skills', 'tpm-gone'), { recursive: true });
   commit('changes');
 

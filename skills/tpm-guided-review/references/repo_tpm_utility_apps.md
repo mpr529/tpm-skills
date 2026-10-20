@@ -1,8 +1,8 @@
 # Repo profile — `Workiva/tpm-utility-apps`
 
-Google Apps Script utilities under `apps/`, shared logic under `packages/`, plus one Node CLI.
+Google Apps Script and GitHub Pages apps under `apps/`, shared logic under `packages/`, a Node CLI, and root tooling under `scripts/`.
 
-**Read these files at setup. Cite the live file, not this profile.** Package manager, formatter, hook presence, and codegen command lists live in the repo and move; quoting this profile for them is how reviews go stale.
+**Read the repo's root `REVIEW.md` first.** It is the repo's own review guide: what matters most, the checklist, per-app hot spots, what not to flag, and how to report. **Cite the live file, not this profile.** Package manager, formatter, codegen, coverage floors, and job names live in the repo and move; quoting this profile for them is how reviews go stale.
 
 ---
 
@@ -10,44 +10,35 @@ Google Apps Script utilities under `apps/`, shared logic under `packages/`, plus
 
 | File                               | Authoritative for                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------------ |
-| Root `AGENTS.md`                   | Agent-facing conventions across the monorepo                                   |
-| `CONTRIBUTING.md`                  | Contribution flow and expectations                                             |
-| `.github/pull_request_template.md` | The five required PR sections and the checklist                                |
+| Root `REVIEW.md`                   | How to review a PR here. Start with it                                         |
+| Root `AGENTS.md`                   | The change map: what moves together and the command that proves it             |
+| `.cursor/BUGBOT.md`                | Blocking rules for secrets and sensitive data in logs; the "Do not flag" table |
+| `CONTRIBUTING.md`                  | Local dev, CI jobs, deploy, pull requests                                      |
+| `.github/pull_request_template.md` | The PR description sections and the checklist                                  |
 | Root `package.json` scripts        | **What the gate actually runs.** Trust this over any rule, including this file |
-| Per-app `AGENTS.md`                | App-specific codegen, deploy, and testing rules                                |
-| `scripts/codegen.mjs`              | Per-app codegen step order and output list                                     |
+| Per-app `AGENTS.md`                | App-specific testing, codegen, and deploy rules                                |
 | `.github/workflows/`               | CI jobs on the PR                                                              |
 
 ---
 
-## Stable mechanics
+## What this skill adds on top of `REVIEW.md`
 
-### The PR description
+- **PR description.** Every template section is present and filled, with placeholder text replaced. Ticked boxes match the paths `gh pr diff <n> -R "$GH_REPO" --name-only` shows. `Testing` names the commands that ran or says what is still pending.
+- **Generated files are gitignored.** A committed codegen output (`GeneratedLogic.gs`, `ClientLogic.html`, `Help.html`, `Version.gs`, `GitInfo.gs`, `ScriptConfig.gs`, or the dashboard's bundles) is a 🔴, because the next build overwrites it. Their absence from the diff is expected.
+- **Merge requirements, named not granted.** Rosie enforces all commits reviewed, so a push after approval needs a fresh approval; say so in the review body when approving. CI must be green on the head SHA, not an earlier one. Rosie reads the Jira key from the PR title, and the ticket job in `.github/workflows/jira.yml` adds it when the PR is marked ready; name a missing key on a ready PR, never invent one.
+- **Bots already on the PR.** Read the conversation at setup and dedup against Cursor Bugbot the same way as a human: reply, drop, or position against it on the existing thread.
 
-- All five template sections present and filled: **Summary**, **Type of change**, **Checklist**, **Testing**, **Impact on consumers**
-- Placeholder text replaced, not left in place
-- Checklist boxes consistent with the paths the diff actually touches. Compare `gh pr diff <n> -R "$GH_REPO" --name-only` against the ticked lines
-- `Testing` names commands actually run, or states what is still pending. _Tested locally_ with no command is not testing
-- Jira key in the PR title. Rosie / RMConsole reads it from there. Name a missing key; do not invent one
+---
 
-### Format, codegen, and generated files
+## Checklist and gate
 
-- Format and codegen commands are whatever the root `package.json` / `AGENTS.md` say. Do not quote this profile for the package manager, hook presence, or a per-app `build:*` sequence
-- Generated files are committed. A diff that changes `src/` without the matching generated file is a finding
-- **`GitInfo.gs` is gitignored and must never be committed**
-- Testable logic belongs in `src/`. Generated `.gs` and `.html` are never hand-edited — a hand edit inside a generated file is a 🔴 because the next build silently reverts it
-- UI changes to GAS HTML/JS carry accessibility obligations no linter here catches: keyboard reachability, visible focus, contrast, labelled controls, and announced state changes
-- `CHANGELOG.md` updated for user-visible changes in an app
-- No secrets, script properties, spreadsheet IDs, or deployment IDs in the diff
+Paste these into every `qa` and `security` brief, verbatim from `REVIEW.md` at `$REVIEWED`, followed by the section above:
 
-### Merge requirements — named, not granted
+- **Checklist:** `REVIEW.md` → "What matters most" and "Review checklist", plus the "Hot spots by app and package" rows for the apps the diff touches.
+- **Gate:** the root `ci` script in `package.json`, or the change-map "Prove it" command in `AGENTS.md` for each touched area. A Gap Finder change that could move counts also needs the recorded count-accuracy smoke test.
+- **Do not flag:** `REVIEW.md` → "Do not flag".
 
-- **Rosie enforces all commits reviewed.** A push after approval leaves the new commits unreviewed, so `merge-requirements` goes unmet and a re-review must refresh the approval deliberately. Say this in the review body when approving
-- CI green on the head SHA, not on an earlier one
-
-### Bots already on the PR
-
-Check the conversation at setup before assuming a point is unmade. Dedup against any automated reviewer the same way as a human: reply, drop, or position against it on the existing thread.
+If the repo has no `REVIEW.md` at `$REVIEWED`, paste the section above and the generic checklist from `repo_generic.md` instead, and say so in the brief.
 
 ---
 
