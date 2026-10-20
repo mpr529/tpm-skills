@@ -76,8 +76,11 @@ Fill the template from [`references/templates.md`](references/templates.md).
   1 week]". If only in Sandbox, say so and give the production target.
 - **Leave out internal-only content:** the engineering reason for a change, unreleased
   products or dates, and selling-point guidance from release briefs and FAQs.
-- **Missing links:** use `[Link]`, `TBA`, or `Coming Soon`. Never fabricate URLs.
-- **Support Article** line is Release-only. Omit it if none exists and note that.
+- **Missing values:** a missing link stays `[Link]` and a missing date stays `TBA`, and
+  each goes on the "Things to check" list. Never fabricate URLs or dates, and never drop
+  a template line because its value is missing.
+- **Support Article** line is Release-only. If there is none yet, keep the line as
+  `[Link]` like any other missing link.
 - **Questions & Feedback channel:** always ask the user which channel to use, even when
   the project docs or examples suggest one. Offer the candidates you found. Leave a
   placeholder until answered. Never reuse a channel from another feature.
@@ -89,7 +92,9 @@ Fill the template from [`references/templates.md`](references/templates.md).
 2. A short "Things to check" list: assumed status or dates, missing links, channel,
    wording differences between the PM notes and the repo, items left out on purpose, and
    whether to reply in an existing Coming Soon thread.
-3. The `-product-updates` channel to post in (see `references/templates.md`).
+3. The `-product-updates` channel to post in. Always ask: suggest the likely area and
+   why, list the five channels from `references/templates.md`, and for a cross-area
+   feature ask where to post and where to copy or forward.
 
 This skill is draft-only. Never post to Slack, even if asked; a person always does the
 posting.
@@ -99,10 +104,13 @@ posting.
 - Overview is 1-2 sentences and contains no engineering terms.
 - Every date and link traces to a source or is marked missing.
 - No internal-only guidance appears in the message.
-- The questions channel was asked about, not assumed.
+- The questions channel and the `-product-updates` channel were both asked about, not
+  assumed.
+- Missing links and dates are `[Link]` or `TBA` placeholders; no template line is dropped.
 - Template headers, field names, and icons match `references/templates.md` exactly.
 
 ## Related skills
 
 - [`tpm-ai-writing`](../tpm-ai-writing/SKILL.md): tighten the finished draft's voice.
 - [`tpm-critique`](../tpm-critique/SKILL.md): stakeholder review before posting.
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): releases feed status reporting.

@@ -8,12 +8,12 @@ Use the `gh` CLI. The GitHub MCP may return 401 in some hosts.
 # list projects
 gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects?ref=context-branch" --jq '.[].name'
 
-# project state
-gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/state.yaml?ref=context-branch" --jq .content | base64 -d
+# project state (raw file: works over 1 MB and needs no base64 decoding)
+gh api -H "Accept: application/vnd.github.raw" "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/state.yaml?ref=context-branch"
 
 # artifact list, then one artifact
 gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/artifacts?ref=context-branch" --jq '.[].name'
-gh api "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/artifacts/release-brief.md?ref=context-branch" --jq .content | base64 -d
+gh api -H "Accept: application/vnd.github.raw" "repos/Workiva/wk-ai-product-lifecycle/contents/projects/<slug>/artifacts/release-brief.md?ref=context-branch"
 ```
 
 ## What to read, in order

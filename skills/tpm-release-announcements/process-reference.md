@@ -67,9 +67,9 @@ One Slack-ready message using the template in [`references/templates.md`](refere
 Testable pass/fail:
 
 1. The Overview is 1-2 sentences and contains no engineering terms.
-2. Every date and link traces to a source, or is marked `[Link]`/`TBA`.
+2. Every date and link traces to a source, or is marked `[Link]` (links) or `TBA` (dates). No template line is dropped because its value is missing.
 3. No internal-only guidance appears in the message.
-4. The questions channel was asked about and is a placeholder until answered.
+4. The questions channel and the `-product-updates` channel were both asked about; the questions channel is a placeholder until answered.
 5. Headers, field names, and icons match the template exactly.
 6. A Coming Soon request with a target under about 3 weeks away or already past is flagged before drafting.
 7. The skill is draft-only. It never posts to Slack; a person always does the posting.
@@ -104,6 +104,7 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 | Announces "Available Now" for unshipped work | PDLC `current_step` or GA step lags or leads reality                | Cross-check release table and `release_date`; confirm status with the user |
 | Leaks internal guidance                      | Release brief FAQ lists unreleased agents or the engineering reason | Leave out internal-only content; list omissions under "Things to check"    |
 | Wrong questions channel                      | Channel copied from another feature or example                      | Always ask; offer candidates                                               |
+| Posted in the wrong area                     | `-product-updates` channel guessed for a cross-area feature         | Suggest the likely area, list all five, and ask                            |
 | Invented links or dates                      | Source missing a value                                              | Placeholder plus open-items list                                           |
 | Long, technical overview                     | PM paragraph pasted through                                         | Cut to 1-2 sentences, plain language                                       |
 | GitHub MCP 401                               | Connector auth in some hosts                                        | Use the `gh` CLI commands in `references/pdlc_sources.md`                  |

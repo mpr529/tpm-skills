@@ -10,7 +10,7 @@ Release Announcement 🎉
 Preferred AI Provider Setting Now Lives in Workiva AI
 
 Status: Available Now
-Overview: The setting that lets you choose which AI provider Workiva AI uses has moved from your user profile into Workiva AI itself. It's easier to reach while you work, and it gives us a home for more personalization options later.
+Overview: The setting that lets you choose which AI provider Workiva AI uses has moved from your user profile into Workiva AI itself. It's easier to reach while you work.
 How to find it: Open Workiva AI (the sparkle icon in the top right), click the 3-dot menu, then click Settings. Your Preferred AI Provider appears as a sub-menu with your current choice already selected.
 Availability: All organizations with Workiva AI enabled, in all regions. The providers you can choose from depend on which ones your organization has enabled.
 
@@ -22,7 +22,7 @@ Resources:
 Questions & Feedback? [#channel]
 ```
 
-Notes: the engineering reason for the move was internal-only and is left out. The overview is two sentences.
+Notes: the engineering reason for the move was internal-only and is left out, and so are future plans for the new location. The overview is two sentences.
 
 ## Coming Soon: new capability
 
@@ -36,10 +36,10 @@ Overview: Chat History in the Global Companion lets you organize, rename, and re
 Availability: Sandbox Sept 9th, GA target week of Sept 21st.
 
 Resources:
-📄  Product Documentation: Feature Brief
-🎥  Video Demo: Chat History Demo
+📄  Product Documentation: [Link]
+🎥  Video Demo: [Link]
 
 Questions & Feedback? [#channel]
 ```
 
-Notes: Availability carries environment dates and target weeks. Caveats from the PM notes belong in the documentation, not the overview.
+Notes: Availability carries environment dates and target weeks. Caveats from the PM notes belong in the documentation, not the overview. The source named a Feature Brief and a demo but gave no URLs, so both stay `[Link]` and go on the "Things to check" list.

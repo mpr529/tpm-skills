@@ -14,7 +14,7 @@ Coming Soon 🗓️
 
 [Feature Name]
 
-Release Timing: This feature will be released in approximately 1 month.
+Release Timing: This feature will be released in [approximately N weeks/months].
 Overview: [1-2 sentences: what it is and why it matters]
 Availability: [which customers or environments, with dates or target weeks]
 
@@ -58,4 +58,8 @@ Omit it when the feature has no UI path.
 
 ## Posting channels
 
-Post in the area's `-product-updates` channel: `#platform-product-updates`, `#data-ai-product-updates`, `#grc-product-updates`, `#sus-product-updates`, or `#fr-product-updates`. Copy or forward to others when relevant. The "Questions & Feedback?" channel is separate, and the user chooses it each time.
+Post in the area's `-product-updates` channel: `#platform-product-updates`, `#data-ai-product-updates`, `#grc-product-updates`, `#sus-product-updates`, or `#fr-product-updates`. Copy or forward to others when relevant.
+
+The user chooses the posting channel each time. Suggest the likely area and say why (for example, the product area named in the release notes or PDLC project), list all five, and ask. For a feature that spans areas, such as a Workiva AI change GRC uses, ask which channel to post in and which to copy or forward to.
+
+The "Questions & Feedback?" channel is separate, and the user chooses it each time too.
