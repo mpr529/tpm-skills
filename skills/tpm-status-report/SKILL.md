@@ -12,8 +12,8 @@ description: >-
   draft (use tpm-ai-writing), reviewing a draft before sending (use tpm-critique),
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
   creating and triaging the RAID log (use tpm-raid-log).
-version: 1.3.1
-updated: 2026-10-06
+version: 1.3.2
+updated: 2026-10-14
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -188,6 +188,7 @@ Apply these rules to every output you produce:
 ## Related Skills
 
 - **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-release-announcements`** — releases announced to GTM can feed the status report's accomplishments; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - **`tpm-ai-writing`** — tighten the prose of a finished report for voice and clarity without changing facts; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)

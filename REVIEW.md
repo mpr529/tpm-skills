@@ -138,14 +138,14 @@ For skills that produce HTML, slides, or video (`tpm-visualize`, `tpm-initiative
 Every skill appears in one row with the siblings it is most likely to collide with. When a PR
 changes a description or triggers, compare it against its row; when it adds a skill, add it here.
 
-| Cluster                  | Skills                                                                                                           | Watch for                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Judgment and review      | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                    | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds            |
-| Reporting and writing    | `tpm-status-report`, `tpm-raid-log`, `tpm-ai-writing`, `tpm-initiative-report`, `tpm-monday-board-launch-report` | Drafting vs voice-only edits; one program vs the TPMO deck vs a Monday board |
-| Jira structure and plans | `tpm-jira-program-hierarchy`, `tpm-jira-orphan-epics`, `tpm-program-plan`                                        | One Initiative's tree vs a portfolio scan vs a new plan                      |
-| Code and pull requests   | `tpm-dev-team`, `tpm-guided-review`                                                                              | Building a change vs reviewing someone else's PR vs the host's code review   |
-| Visual output            | `tpm-visualize`, `tpm-highlights-video`                                                                          | An HTML explainer vs a video reel                                            |
-| Team rituals             | `tpm-async-standup-threads`                                                                                      | Posting to Slack vs writing a status report                                  |
+| Cluster                  | Skills                                                                                                                                        | Watch for                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Judgment and review      | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                 | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                      |
+| Reporting and writing    | `tpm-status-report`, `tpm-raid-log`, `tpm-ai-writing`, `tpm-initiative-report`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | Drafting vs voice-only edits; one program vs the TPMO deck vs a Monday board; a status report vs a Coming Soon or Release Announcement |
+| Jira structure and plans | `tpm-jira-program-hierarchy`, `tpm-jira-orphan-epics`, `tpm-program-plan`                                                                     | One Initiative's tree vs a portfolio scan vs a new plan                                                                                |
+| Code and pull requests   | `tpm-dev-team`, `tpm-guided-review`                                                                                                           | Building a change vs reviewing someone else's PR vs the host's code review                                                             |
+| Visual output            | `tpm-visualize`, `tpm-highlights-video`                                                                                                       | An HTML explainer vs a video reel                                                                                                      |
+| Team rituals             | `tpm-async-standup-threads`                                                                                                                   | Posting to Slack vs writing a status report                                                                                            |
 
 ## Do not flag
 
