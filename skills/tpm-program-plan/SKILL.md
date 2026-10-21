@@ -7,7 +7,7 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
   portfolio scan for orphan epics, without plan work.
-version: 1.4.2
+version: 1.4.3
 updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
@@ -98,7 +98,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
    - **L1** — one Initiative in `TPMO`
    - **L2** — one Capability Epic per major workstream, linked with a `Contents` link (Initiative "is made up of" Capability)
    - **L3** — Feature Epics under each Capability, linked the same way (Capability "is made up of" Feature)
-   - Link model and the read-back check for any link you create: `references/program_plan_references.md` § JIRA mapping
+   - This skill documents the structure and does not create or link Jira issues. If the user asks for issues or links to be created, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Link model and the read-back check: `references/program_plan_references.md` § JIRA mapping
    - If **no Initiative key** was provided → document the proposed L1 → L2 → L3 structure in the plan as the structure to create.
    - If an **Initiative key exists** → document how each workstream maps onto the Initiative's existing Capabilities and Features, and name any workstream with no matching Epic, before baselining the plan.
 
@@ -155,7 +155,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check before creating a batch of links). Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys.
+1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check). Do not create or link any Jira issue here without the user's approval of a dry run. Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys.
 2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; state which work is **JIRA-authoritative** vs. **Monday-only**.
 3. **Milestones:** If milestone data exists, output the **§6a** column mapping and **CSV** per `references/program_plan_schema.md` for the **Program milestones** group.
 4. Flag any **mismatch** between plan workstreams and Epic list and resolve in favor of the plan unless user says otherwise.
