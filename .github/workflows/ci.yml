@@ -82,7 +82,7 @@ jobs:
         RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
-  # so the runner cannot bootstrap uv there. setup-uv matches the Jira/digest jobs.
+  # so the runner cannot bootstrap uv there. setup-uv matches the Jira job.
   github-python-tests:
     name: checks / github-python-tests
     runs-on: small-al2023

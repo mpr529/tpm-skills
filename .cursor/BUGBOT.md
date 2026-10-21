@@ -3,7 +3,7 @@
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
 `process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
 `scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
-the Jira PR ticket job and the PR review digest). Authors are mostly Technical Program Managers.
+the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
 
 The top priority is **sensitive data reaching a log**. GitHub Actions output, `::warning::` /
@@ -44,14 +44,9 @@ instead:
 
 Patterns already in the repo to point at:
 
-- `.github/scripts/pr_review_digest.py` never prints the Slack bot token; HTTP failures report only
-  the status code or Slack's `error` field.
 - `describe_request_error` and `report_unresolved_assignee` in
   `.github/scripts/create_jira_pr_ticket.py`, which reports how many Jira user searches ran, not the
   emails it searched for.
-
-`PR_DIGEST_DRY_RUN=1` printing the digest (logins and PR titles) is intended for local runs; do not
-flag it.
 
 ## Blocking: secrets in the diff
 
@@ -116,7 +111,6 @@ GitHub secrets the workflows use (`scripts/test_repo_scripts.py` fails when a wo
 is not listed here):
 
 - `ENG_OPS_JIRA_TOKEN`, `JIRA_API_TOKEN`, `JIRA_BASE_URL`
-- `SLACK_PR_REVIEW_DIGEST_BOT_TOKEN`
 - `GITHUB_TOKEN`
 
 Other credentials scripts and skills read from the environment: `ARTIFACTORY_PRO_USER` /
