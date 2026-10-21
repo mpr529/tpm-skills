@@ -5,6 +5,8 @@ description: >-
   mapping, Monday.com CSV import. Triggers: "draft a program plan",
   "build a program plan", "program kickoff plan", "program plan from product brief",
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
+  Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
+  portfolio scan for orphan epics, without plan work.
 version: 1.4.2
 updated: 2026-10-21
 author: TPM Skills Repository
