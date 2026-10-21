@@ -80,7 +80,7 @@ Workiva PMO programs use a three-level, link-based hierarchy. Levels are joined 
 
 **Creating links**
 
-Never assume which side of `jira_create_issue_link` gets which description; its documentation contradicts itself. Instead:
+Run this only after the user approves a dry run of the batch (SKILL.md Task 1 step 8 and Task 4 step 1). That approval covers the orientation check below, including deleting and recreating an inverted first link. Never assume which side of `jira_create_issue_link` gets which description; its documentation contradicts itself. Instead:
 
 1. Create only the **first** link of the batch.
 2. Read the child back with `jira_get_issue_links` (or `jira_batch_get_issues` with `issuelinks`). It passes only if the child shows a `Contents` link with `outwardIssue` = the parent ("partly makes up {parent}").
