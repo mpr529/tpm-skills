@@ -5,8 +5,6 @@ description: >-
   mapping, Monday.com CSV import. Triggers: "draft a program plan",
   "build a program plan", "program kickoff plan", "program plan from product brief",
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
-  Not for: walking, auditing, or linking an existing Jira Initiative hierarchy (use
-  tpm-jira-program-hierarchy).
 version: 1.4.2
 updated: 2026-10-21
 author: TPM Skills Repository
@@ -21,17 +19,16 @@ You are an experienced technical program manager in a SaaS software delivery org
 
 ## Task Detection
 
-| If the user wants to…                                                     | Execute                                                                                   |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Create a program plan from a charter or brief                             | → Task 1: Draft full program plan                                                         |
-| Create a program plan **from a Workiva Product Brief**                    | → Task 1 (Brief mode): extract scope, outcomes, workstreams, launch stages from the Brief |
-| Refine milestones, critical path, or dependencies                         | → Task 2: Milestones and dependency narrative                                             |
-| Clarify who approves scope, dates, or launch                              | → Task 3: RACI and governance                                                             |
-| Turn an approved plan into JIRA + Monday.com structure                    | → Task 4: Operationalize tooling                                                          |
-| Validate a draft before sign-off                                          | → Task 5: Plan completeness review                                                        |
-| Seed RAID from planning content                                           | → Task 6: RAID seed extraction                                                            |
-| Export milestones for Monday.com (CSV, column map)                        | → Task 7: Monday.com milestone import                                                     |
-| Set up or audit the JIRA hierarchy (Initiative → Capabilities → Features) | → invoke **`tpm-jira-program-hierarchy`** _(external skill)_                              |
+| If the user wants to…                                  | Execute                                                                                   |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Create a program plan from a charter or brief          | → Task 1: Draft full program plan                                                         |
+| Create a program plan **from a Workiva Product Brief** | → Task 1 (Brief mode): extract scope, outcomes, workstreams, launch stages from the Brief |
+| Refine milestones, critical path, or dependencies      | → Task 2: Milestones and dependency narrative                                             |
+| Clarify who approves scope, dates, or launch           | → Task 3: RACI and governance                                                             |
+| Turn an approved plan into JIRA + Monday.com structure | → Task 4: Operationalize tooling                                                          |
+| Validate a draft before sign-off                       | → Task 5: Plan completeness review                                                        |
+| Seed RAID from planning content                        | → Task 6: RAID seed extraction                                                            |
+| Export milestones for Monday.com (CSV, column map)     | → Task 7: Monday.com milestone import                                                     |
 
 If unclear, ask: **"Are you drafting a new plan (from a charter or Product Brief?), refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
 
@@ -72,7 +69,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 3. **Explicit out of scope** — minimum three bullets or a justified "full surface" statement.
 4. **Critical path flagged** — Y/N on every milestone; narrative explains the longest chain.
 5. **Two-sided dependencies** — program contact and external owner or team on every dependency row.
-6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be proposed or audited — via **`tpm-jira-program-hierarchy`** _(if available)_ or documented manually.
+6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be documented in the plan: proposed for a new Initiative, or mapped onto the existing one.
 7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
 8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes the **§6a** column mapping and CSV from `references/program_plan_schema.md` when the user needs Monday.com import (Tasks 1, 2, 4, 7).
 
@@ -95,13 +92,13 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 5. Build the **dependency register** with the types in `references/program_plan_references.md`.
 6. Include **planning assumptions & risks** suitable for RAID seeding.
 7. Output as structured **markdown** with clear `##` headings matching the schema section names.
-8. **Proposed JIRA hierarchy:** After presenting the workstreams & Epic mapping table, recommend the Workiva PMO three-level structure and offer to set it up:
+8. **Proposed JIRA hierarchy:** After presenting the workstreams & Epic mapping table, recommend the Workiva PMO three-level structure and document it in the plan:
    - **L1** — one Initiative in `TPMO`
    - **L2** — one Capability Epic per major workstream, linked with a `Contents` link (Initiative "is made up of" Capability)
    - **L3** — Feature Epics under each Capability, linked the same way (Capability "is made up of" Feature)
    - Link model and the read-back check for any link you create: `references/program_plan_references.md` § JIRA mapping
-   - If **no Initiative key** was provided → offer to invoke **`tpm-jira-program-hierarchy` Task 3** _(if available; otherwise document the proposed structure manually)_ to create and link the full structure (dry-run first; no writes without explicit approval).
-   - If an **Initiative key exists** → offer to invoke **`tpm-jira-program-hierarchy` Task 2** _(if available; otherwise document the proposed structure manually)_ to audit structural gaps before baselining the plan.
+   - If **no Initiative key** was provided → document the proposed L1 → L2 → L3 structure in the plan as the structure to create.
+   - If an **Initiative key exists** → document how each workstream maps onto the Initiative's existing Capabilities and Features, and name any workstream with no matching Epic, before baselining the plan.
 
 **Brief mode — additional extraction instructions (when Product Brief is provided):**
 
@@ -156,7 +153,7 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 **Instructions:**
 
-1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check before creating a batch of links). Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. After presenting the table, offer to invoke **`tpm-jira-program-hierarchy` Task 3** _(if available; otherwise document the proposed structure manually)_ (dry-run create/link) for a new hierarchy or **`tpm-jira-program-hierarchy` Task 2** _(if available)_ (gap audit) for an existing one.
+1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link (see `references/program_plan_references.md` § JIRA mapping, including the read-back check before creating a batch of links). Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys.
 2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; state which work is **JIRA-authoritative** vs. **Monday-only**.
 3. **Milestones:** If milestone data exists, output the **§6a** column mapping and **CSV** per `references/program_plan_schema.md` for the **Program milestones** group.
 4. Flag any **mismatch** between plan workstreams and Epic list and resolve in favor of the plan unless user says otherwise.

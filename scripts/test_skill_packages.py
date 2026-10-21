@@ -91,6 +91,7 @@ class LeftoverReferenceTests(unittest.TestCase):
         "tpm-skill-dashboard",
         "tpm-ai-writing",
         "tpm-jira-orphan-epics",
+        "tpm-jira-program-hierarchy",
         "tpm-visualize",
         "ci-review",
         "AI Code Review",
