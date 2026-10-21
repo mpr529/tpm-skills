@@ -9,7 +9,7 @@
   "ignorePatterns": [
     // pnpm writes this; a formatter must never rewrite a lockfile.
     "pnpm-lock.yaml",
-    // Committed minified vendor bundles (tpm-visualize Mermaid).
+    // Committed minified vendor bundles (PptxGenJS, GSAP).
     "skills/**/references/vendor/**"
   ]
 }

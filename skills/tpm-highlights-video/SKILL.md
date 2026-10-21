@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.2.2
-updated: 2026-10-15
+version: 2.2.3
+updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -345,9 +345,3 @@ Geometry, timing, and the brand tables live in
 - Never pass `--force` over a reel the user made unless they asked to replace it.
 - Always read the output path from the last line of stdout.
 - Always report `warning:` lines from stdout.
-
----
-
-## Related Skills
-
-- **tpm-visualize** — interactive HTML explainers in the same Workiva palette; use it instead of video for anything a viewer should click through

@@ -222,7 +222,7 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 ### Vendored npm inside a skill
 
-When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (Mermaid for `tpm-visualize`, PptxGenJS for `tpm-initiative-report`, GSAP for `tpm-highlights-video`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
+When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (PptxGenJS for `tpm-initiative-report`, GSAP for `tpm-highlights-video`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
 
 1. A vendor script under `scripts/` and a `package.json` script `vendor:<skill>-<package>` that runs it.
 2. A `renovate.json` `packageRule` whose `matchPackageNames` and `postUpgradeTasks.commands` match the registry (`pnpm install --frozen-lockfile` plus the rebuild command), with `fileFilters` covering `vendor-manifest.json`, `references/vendor/**`, `third_party_notices.md`, `SKILL.md`, and `process-reference.md`.

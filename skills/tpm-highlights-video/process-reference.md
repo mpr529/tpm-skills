@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 2.2.2
+**Version:** 2.2.3
 
 ## Overview
 
@@ -305,14 +305,11 @@ two synthetic clips through HyperFrames and runs only when
 `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set
 `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
-## Related Skills
-
-- **tpm-visualize** — interactive HTML explainers in the same Workiva palette; use it for anything a viewer should click through rather than watch
-
 ## Changelog
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.2.3   | 2026-10-21 | TPM Skills Repository | Dropped the Related Skills section; its only entry, tpm-visualize, was removed from the library.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 2.2.2   | 2026-10-15 | TPM Skills Repository | Vendor gsap 3.15.0 and @fontsource/source-sans-3 5.3.1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2.2.1   | 2026-10-09 | TPM Skills Repository | Fixed the picture freezing while the audio played on. Some screen recordings stamp one frame with a long pause as its duration (one real clip claimed 13.4 s) while the next frame arrives on time; HyperFrames held that frame. The assembler now checks every clip's frame timing with `ffprobe`. A clip with a frame that overruns the next by more than 2 s anywhere in its played span has just that span re-encoded at 30 fps, with a warning. Healthy clips are still hard-linked. A failed check warns and uses the clip as is. |
 | 2.2.0   | 2026-10-08 | TPM Skills Repository | Title-card pills no longer cut `about` lines off mid-phrase. New optional per-clip `pill` label (≤ 30 characters); the interview asks for one whenever an `about` line is over 30 characters and reads every label back before writing the manifest. Validation rejects a long `about` with no `pill`, and a `pill` over 30 characters. `--validate-only` lists what each pill will say.                                                                                                                                                |

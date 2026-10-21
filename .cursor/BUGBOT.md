@@ -99,8 +99,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 | Missing `.github/workflows/skill-scan.yml`                               | PTAI-688; CONTRIBUTING says do not add it yet   |
 | Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                            |
 | Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`         | Intentional ignores                             |
-| Vendored Mermaid / `skills/**/references/vendor/**`                      | Required artifacts; oxlint already ignores them |
-| Byte-identical `tpm_html_theme.css` copies when both stay in lockstep    | `test_skill_packages.py` owns drift             |
+| Vendored `skills/**/references/vendor/**` bundles                        | Required artifacts; oxlint already ignores them |
 | Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`     |
 | `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak      |
 | Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule          |

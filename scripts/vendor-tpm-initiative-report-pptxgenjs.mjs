@@ -2,7 +2,7 @@
 /**
  * Copy pinned pptxgenjs CJS + jszip.min.js into tpm-initiative-report's committed vendor dir.
  *
- * pptxgen.cjs.js is not a self-contained IIFE (unlike mermaid.min.js): it require()'s jszip.
+ * pptxgen.cjs.js is not a self-contained IIFE: it require()'s jszip.
  * Rewrite that require to a sibling jszip.min.js so the installed skill runs without NODE_PATH.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

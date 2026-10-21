@@ -19,20 +19,6 @@
 /** @type {VendorSkillEntry[]} */
 export const VENDOR_MANIFEST_SKILLS = [
   {
-    skill: 'tpm-visualize',
-    vendorScript: 'scripts/vendor-tpm-visualize-mermaid.mjs',
-    rebuildCommand: 'pnpm run vendor:tpm-visualize-mermaid',
-    vendorRoot: 'references/vendor',
-    matchPackageNames: ['mermaid'],
-    gitDiffPaths: [
-      'skills/tpm-visualize/vendor-manifest.json',
-      'skills/tpm-visualize/references/vendor',
-      'skills/tpm-visualize/references/third_party_notices.md',
-      'skills/tpm-visualize/SKILL.md',
-      'skills/tpm-visualize/process-reference.md',
-    ],
-  },
-  {
     skill: 'tpm-initiative-report',
     vendorScript: 'scripts/vendor-tpm-initiative-report-pptxgenjs.mjs',
     rebuildCommand: 'pnpm run vendor:tpm-initiative-report-pptxgenjs',
