@@ -23,7 +23,6 @@
   // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
   // lint-staged config. `pptxgenjs` is required from
   // scripts/vendor-tpm-initiative-report-pptxgenjs.mjs.
-  // `mermaid` is required from scripts/vendor-tpm-visualize-mermaid.mjs.
   // `gsap` and `@fontsource/source-sans-3` are resolved from
   // scripts/vendor-tpm-highlights-video-gsap.mjs.
 }

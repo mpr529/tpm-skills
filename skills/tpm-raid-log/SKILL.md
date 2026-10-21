@@ -7,10 +7,9 @@ description: >-
   assumptions, issues, or decisions. Triggers: "create a RAID log",
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
-  weekly status report (use tpm-status-report) or voice-only edits to RAID wording
-  (use tpm-ai-writing).
-version: 1.3.1
-updated: 2026-10-06
+  weekly status report (use tpm-status-report).
+version: 1.3.2
+updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -171,8 +170,6 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 - **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-status-report`** — RAID items feed into status report risk summaries; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
-- **`tpm-ai-writing`** — tighten RAID summaries and escalation wording without changing the facts; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — promote debate open questions to Issues/Assumptions and disagreements to pending Decisions; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-visualize`** — presents RAID items in an interactive visual page for non-technical stakeholders; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
 - **`tpm-monday-board-launch-report`** — past-due or stuck launch-board items may become RAID risks or actions; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)

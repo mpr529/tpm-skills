@@ -9,8 +9,8 @@ description: >-
   "multi-perspective feedback". Not for: code pull requests (use tpm-guided-review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.2
-updated: 2026-10-14
+version: 1.1.3
+updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
@@ -224,11 +224,9 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 
 ## Related Skills
 
-- `SKILL: TPM Writing — Natural Voice` (`tpm-ai-writing`) — use after tpm-critique to polish the artifact based on voice and clarity feedback from the UX and VP personas; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- `SKILL: TPM Visualization` (`tpm-visualize`) — tpm-critique can review a tpm-visualize page for clarity and audience fit; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
 - `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
 - `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)

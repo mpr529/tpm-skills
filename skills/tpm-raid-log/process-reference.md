@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.3.1
+**Version:** 1.3.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -241,8 +241,6 @@ Program summary: [paste]
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
 - [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — past-due or stuck launch-board items may become RAID risks or actions
 - [`tpm-debate`](../tpm-debate/process-reference.md) — debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
-- [`tpm-visualize`](../tpm-visualize/process-reference.md) — present RAID items in an interactive page for non-technical stakeholders
-- [`tpm-ai-writing`](../tpm-ai-writing/process-reference.md) — tighten RAID summaries and escalation wording without changing the facts
 
 ---
 
@@ -250,6 +248,7 @@ Program summary: [paste]
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.2   | 2026-10-21 | TPM Skills Repository | Related skills and the Not for: line no longer point at tpm-ai-writing or tpm-visualize, which were removed from the library.                                                                                                                                                                                                                                                                                                                                                                                    |
 | 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                                                                                                 |
 | 1.3.0   | 2026-09-29 | TPM Skills Repository | Priority now comes from one place: the Probability × Impact matrix in `references/raid_references.md`. The process reference no longer states a conflicting shortcut (it put High/Low and Low/High at P3; the matrix makes them P2). Tasks 1–3 load that reference for the schema, matrix, and escalation criteria; Task 3 no longer points at a schema that was not in the skill. Triggers are quoted phrases with a Not for: line; related skills link tpm-ai-writing, tpm-debate, and tpm-visualize both ways |
 | 1.2.2   | 2026-09-22 | TPM Skills Repository | Related skill: tpm-monday-board-launch-report (reciprocal)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

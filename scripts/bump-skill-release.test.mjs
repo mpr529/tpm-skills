@@ -52,7 +52,7 @@ test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
     shippedSkillChanges([
       'skills/tpm-debate/references/debate_references.md',
       'skills/tpm-critique/SKILL.md',
-      'skills/tpm-visualize/test/test_x.py',
+      'skills/tpm-raid-log/test/test_x.py',
       'skills/tpm-highlights-video/references/__pycache__/a.pyc',
       'skills/README.md',
       'package.json',

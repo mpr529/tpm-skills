@@ -7,8 +7,8 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: walking, auditing, or linking an existing Jira Initiative hierarchy (use
   tpm-jira-program-hierarchy).
-version: 1.4.1
-updated: 2026-10-06
+version: 1.4.2
+updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
@@ -211,9 +211,6 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 - **`tpm-status-report`** — consumes milestones and tooling links produced by this skill; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-raid-log`** — receives assumptions, risks, and decisions seeded in Task 6; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
-- **`tpm-ai-writing`** — apply natural-voice rules to plan intros and stakeholder sections; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
-- **`tpm-jira-program-hierarchy`** — Walk `TPMO` Initiative → Capability → Feature structure in Jira (MCP); HTML tree, gap audit, create/link after confirmation; see [`../tpm-jira-program-hierarchy/SKILL.md`](../tpm-jira-program-hierarchy/SKILL.md)
 - **`tpm-consensus`** — stress-test milestone ordering, dependency calls, or scope trade-offs with parallel agent analyses before baselining; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — run adversarial multi-round debate on contested scope, milestone ordering, or dependency decisions before baselining; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; preferred upstream input when a Brief exists at `In Development` status or with signed approvals; triggers `wk-product-brief`. If that URL breaks, open the **wk-product-skills** repo and locate folder **`product-brief-workiva`** / `SKILL.md`, or search for **`name: wk-product-brief`** in frontmatter.
-- **`tpm-visualize`** — renders program plans as interactive visual pages for non-technical stakeholders; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)

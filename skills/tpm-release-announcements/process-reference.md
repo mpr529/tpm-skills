@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Category:** Communications
 **PDLC Phases:** Release & Launch
 **Skill tier:** Foundational
@@ -113,7 +113,6 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 
 ## Related skills
 
-- `SKILL: AI Writing` (`../tpm-ai-writing/SKILL.md`): tighten voice on the finished draft.
 - `SKILL: Critique` (`../tpm-critique/SKILL.md`): stakeholder review before posting.
 - `SKILL: Status Reporting & Program Health` (`../tpm-status-report/SKILL.md`): releases feed status reporting.
 
@@ -123,4 +122,5 @@ instead. You can still ask for the Coming Soon and it softens the timing line.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                        |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.0.1   | 2026-10-21 | TPM Skills Repository | Related skills: drop tpm-ai-writing, which was removed from the library.                                                                                                       |
 | 1.0.0   | 2026-10-13 | TPM Skills Repository | Initial release: Coming Soon and Release Announcement drafting from PM notes and the AI PDLC repo; internal-only filtering; channel always asked; Coming Soon lead-time check. |

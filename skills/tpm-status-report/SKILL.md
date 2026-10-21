@@ -8,12 +8,12 @@ description: >-
   Triggers: "write status report", "update program health", "what's our RAG status",
   "draft the weekly update", "summarize program status",
   "write the executive status summary", "/tpm-status-report". Not for: the TPMO
-  initiative report deck (use tpm-initiative-report), voice-only edits to a finished
-  draft (use tpm-ai-writing), reviewing a draft before sending (use tpm-critique),
+  initiative report deck (use tpm-initiative-report), reviewing a draft before
+  sending (use tpm-critique),
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
   creating and triaging the RAID log (use tpm-raid-log).
-version: 1.3.2
-updated: 2026-10-14
+version: 1.3.3
+updated: 2026-10-21
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -190,10 +190,8 @@ Apply these rules to every output you produce:
 - **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-release-announcements`** — releases announced to GTM can feed the status report's accomplishments; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
-- **`tpm-ai-writing`** — tighten the prose of a finished report for voice and clarity without changing facts; see [`../tpm-ai-writing/SKILL.md`](../tpm-ai-writing/SKILL.md)
 - **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - **`tpm-debate`** — run a pre-distribution adversarial debate to surface fragile claims in the exec narrative before sending; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- **`tpm-visualize`** — renders status reports as interactive visual dashboards for non-technical stakeholders; see [`../tpm-visualize/SKILL.md`](../tpm-visualize/SKILL.md)
 - **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across five expert perspectives; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
 - **`tpm-dev-team`** — include PRs from the virtual implementation pipeline in engineering/status updates; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
 - **`tpm-async-standup-threads`** — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md)

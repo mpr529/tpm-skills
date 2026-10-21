@@ -73,8 +73,8 @@ class TitleHasJiraKeyTests(unittest.TestCase):
 class BuildPrependedTitleTests(unittest.TestCase):
     def test_prepends_when_missing(self) -> None:
         self.assertEqual(
-            build_prepended_title("Add tpm-visualize search", "TPMO-940"),
-            "TPMO-940 Add tpm-visualize search",
+            build_prepended_title("Add tpm-critique search", "TPMO-940"),
+            "TPMO-940 Add tpm-critique search",
         )
 
     def test_empty_title_becomes_ticket_only(self) -> None:

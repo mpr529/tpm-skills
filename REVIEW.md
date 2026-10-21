@@ -84,21 +84,19 @@ In order:
 ### External APIs & side effects
 
 - Writes to Jira, Slack, GitHub, Monday, or Confluence follow the skill's confirm-first pattern (for
-  example the dry run in `tpm-jira-program-hierarchy` and the channel confirmation in
+  example the publication confirmation in `tpm-guided-review` and the channel confirmation in
   `tpm-async-standup-threads`). Read-only skills stay read-only.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
 
 ### UI & accessibility
 
-For skills that produce HTML, slides, or video (`tpm-visualize`, `tpm-initiative-report`,
-`tpm-highlights-video`, the Jira skills' HTML reports):
+For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-highlights-video`):
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
 - Vendored libraries load from the skill's `references/vendor/`, never a CDN `<script src>`.
-- Workiva branding comes from the skill's brand tokens or theme CSS; shared copies of
-  `tpm_html_theme.css` stay byte-identical.
+- Workiva branding comes from the skill's brand tokens or theme CSS.
 
 ### Docs, changelog & versioning
 
@@ -122,7 +120,7 @@ For skills that produce HTML, slides, or video (`tpm-visualize`, `tpm-initiative
 
 - **Sample data is synthetic.** Examples, references, templates, and tests use invented people on
   `example.com`, invented ticket keys, and no internal URLs. Skills must not invent dates, owners,
-  metrics, or ticket keys when they run (the `tpm-ai-writing` rule). `SampleDataTests` in
+  metrics, or ticket keys when they run. `SampleDataTests` in
   [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails on a person-shaped
   `first.last@workiva.com` address; names without an email are checked by hand.
 - **`tpm-guided-review` repo profiles** (`references/repo_*.md`) defer to each repo's `REVIEW.md`
@@ -138,14 +136,14 @@ For skills that produce HTML, slides, or video (`tpm-visualize`, `tpm-initiative
 Every skill appears in one row with the siblings it is most likely to collide with. When a PR
 changes a description or triggers, compare it against its row; when it adds a skill, add it here.
 
-| Cluster                  | Skills                                                                                                                                        | Watch for                                                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Judgment and review      | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                 | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                      |
-| Reporting and writing    | `tpm-status-report`, `tpm-raid-log`, `tpm-ai-writing`, `tpm-initiative-report`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | Drafting vs voice-only edits; one program vs the TPMO deck vs a Monday board; a status report vs a Coming Soon or Release Announcement |
-| Jira structure and plans | `tpm-jira-program-hierarchy`, `tpm-jira-orphan-epics`, `tpm-program-plan`                                                                     | One Initiative's tree vs a portfolio scan vs a new plan                                                                                |
-| Code and pull requests   | `tpm-dev-team`, `tpm-guided-review`                                                                                                           | Building a change vs reviewing someone else's PR vs the host's code review                                                             |
-| Visual output            | `tpm-visualize`, `tpm-highlights-video`                                                                                                       | An HTML explainer vs a video reel                                                                                                      |
-| Team rituals             | `tpm-async-standup-threads`                                                                                                                   | Posting to Slack vs writing a status report                                                                                            |
+| Cluster                | Skills                                                                                                                      | Watch for                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Judgment and review    | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                               | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                        |
+| Reporting and writing  | `tpm-status-report`, `tpm-raid-log`, `tpm-initiative-report`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | One program vs the TPMO deck vs a Monday board; a status report vs a Coming Soon or Release Announcement |
+| Program plans          | `tpm-program-plan`                                                                                                          | Building or refining a plan vs reporting status against it                                               |
+| Code and pull requests | `tpm-dev-team`, `tpm-guided-review`                                                                                         | Building a change vs reviewing someone else's PR vs the host's code review                               |
+| Visual output          | `tpm-highlights-video`                                                                                                      | A video reel vs the TPMO slide deck                                                                      |
+| Team rituals           | `tpm-async-standup-threads`                                                                                                 | Posting to Slack vs writing a status report                                                              |
 
 ## Do not flag
 
