@@ -436,6 +436,8 @@ class NewSkillScaffoldTests(unittest.TestCase):
 
         with mock.patch.object(validate_skills, "REPO_ROOT", self.root), mock.patch.object(
             validate_skills, "SKILLS", self.root / "skills"
+        ), mock.patch.object(
+            validate_skills, "CONFIG_PATH", self.root / "scripts" / "validate_skills.config.json"
         ):
             errors, warnings = validate_skills.collect_errors_and_warnings(
                 strict_duplicate_triggers=True

@@ -12,8 +12,8 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.3.0
-updated: 2026-10-18
+version: 1.3.1
+updated: 2026-10-22
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -245,9 +245,14 @@ End with a readiness line covering the author-side half of the job:
 
 ---
 
+## Write gate
+
+Writes to **GitHub** under the invoker's account: one review per pass (or, on a Task 3 withhold, one issue comment) plus thread replies. **Nothing posts without an explicit yes** at the publication confirmation, in every task that posts at all. Not a review, not a comment, not a thread reply, not a one-line re-review artifact. Task 3 reaches that confirmation through Gate 2 exactly as Task 1 does. Task 2 never posts.
+
+---
+
 ## Guardrails
 
-- **Nothing posts without an explicit yes** at the publication confirmation, in every task that posts at all. Not a review, not a comment, not a thread reply, not a one-line re-review artifact. Task 3 reaches that confirmation through Gate 2 exactly as Task 1 does.
 - **An aspect returns findings and has no posting step.** An aspect has read-only access to the PR. A post that originates from an aspect is a bug — report it as one.
 - **Name a selected aspect that did not complete**, in the terminal output and in the posted footer. Never claim an aspect ran when it did not, and never imply coverage you do not have.
 - **Task 2 never posts anything.** Stated here and in the task.

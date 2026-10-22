@@ -83,9 +83,12 @@ In order:
 
 ### External APIs & side effects
 
-- Writes to Jira, Slack, GitHub, Monday, or Confluence follow the skill's confirm-first pattern (for
-  example the publication confirmation in `tpm-guided-review` and the channel confirmation in
-  `tpm-async-standup-threads`). Read-only skills stay read-only.
+- Writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive follow the skill's confirm-first
+  pattern, stated in its `## Write gate` section (for example the publication confirmation in
+  `tpm-guided-review` and the channel confirmation in `tpm-async-standup-threads`). Read-only
+  skills stay read-only. A skill that gains a write must also gain a `write_gates` entry in
+  `scripts/validate_skills.config.json`; the validator only warns on unlisted skills, so check
+  new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
 

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.3.0
+**Version:** 1.3.1
 
 ---
 
@@ -243,6 +243,7 @@ Recommended sub-agent model: **sonnet** on Claude Code; **inherit the user's sel
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                                                                 |
 | 1.3.0   | 2026-10-18 | TPM Skills Repository | The reviewer triages Cursor Bugbot only. Workiva's AI Code Review workflow is retired, so the wait loop, bot logins, and failure modes no longer look for it                                                                                                                                                                                                                                                                                    |
 | 1.2.0   | 2026-10-06 | TPM Skills Repository | The reviewer waits for a running Cursor Bugbot or AI Code Review, checks every bot finding against the code, and replies on its thread: fix (through the implementor, then resolve), reject with evidence and resolve, or mark duplicate and resolve. The loop stops only when no bot finding is unanswered; a bot that posts after the last pass triggers the final reviewer pass. Contents list added to the agent reference and bundled SOPs |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | You approve the architect's design before any code is written; the PR opens as a draft; any accessibility or security fix gets a final reviewer pass; `.agents/` is excluded in `.git/info/exclude` instead of the target repo's `.gitignore`; security severity scale defined inline; tpm-utility-apps file paths moved to a repo profile loaded only for that repo; Unify MCP named for both hosts; quoted triggers                           |

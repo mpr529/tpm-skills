@@ -5,6 +5,10 @@ YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
 across descriptions.
 
+Skills listed under `write_gates` in the config must have a `## Write gate`
+section naming each system they write to and the approval they wait for; an
+unlisted skill with a step that looks like a post or create gets a warning.
+
 Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
 scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
 fails here too.
@@ -67,9 +71,31 @@ VERSION_SKIP_TRAILER_RE = re.compile(
 )
 
 
+WRITE_GATE_HEADING_RE = re.compile(r"^##[ \t]+Write gate[ \t]*$", re.IGNORECASE | re.MULTILINE)
+WRITE_TARGET_PATTERNS = {
+    "jira": re.compile(r"\bjira\b", re.IGNORECASE),
+    "slack": re.compile(r"\bslack\b", re.IGNORECASE),
+    "github": re.compile(r"\bgithub\b|\bgh (?:pr|api)\b|\bpull requests?\b", re.IGNORECASE),
+    "monday": re.compile(r"\bmonday(?:\.com)?\b", re.IGNORECASE),
+    "confluence": re.compile(r"\bconfluence\b", re.IGNORECASE),
+    "google-drive": re.compile(r"\bgoogle (?:drive|docs?)\b", re.IGNORECASE),
+}
+WRITE_APPROVAL_RE = re.compile(r"\b(?:approv\w*|confirm\w*|explicit yes|pre-authoriz\w*)", re.IGNORECASE)
+WRITE_VERB_RE = re.compile(
+    r"\b(?:post|posts|posting|create|creates|creating|transition|transitions|publish|publishes|"
+    r"push|pushes|comment on|open a pr|open a draft pr)\b",
+    re.IGNORECASE,
+)
+WRITE_NEGATION_RE = re.compile(
+    r"\b(?:never|do not|don't|not|no|draft-only|read-only|without)\b", re.IGNORECASE
+)
+RELATED_SKILLS_RE = re.compile(r"^##[ \t]+Related skills.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+
+
 def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
+        "write_gates": {},
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -333,6 +359,66 @@ def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
                 )
 
 
+def _h2_section(body: str, heading_re: re.Pattern[str]) -> str | None:
+    match = heading_re.search(body)
+    if not match:
+        return None
+    nxt = NEXT_H2_RE.search(body, match.end())
+    return body[match.end() : nxt.start() if nxt else len(body)]
+
+
+def write_gate_findings(
+    prefix: str, body: str, targets: list[str] | None
+) -> tuple[list[str], list[str]]:
+    """Errors for a declared writer without a `## Write gate`; warnings for an undeclared one."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    section = _h2_section(body, WRITE_GATE_HEADING_RE)
+    config_hint = "scripts/validate_skills.config.json `write_gates`"
+    if targets is None:
+        if section is not None:
+            errors.append(f"{prefix} SKILL.md has a `## Write gate` section but is not listed in {config_hint}")
+            return errors, warnings
+        scanned = RELATED_SKILLS_RE.sub("", _without_fenced_code(body))
+        suspected = sorted(
+            {
+                target
+                for line in scanned.splitlines()
+                if WRITE_VERB_RE.search(line) and not WRITE_NEGATION_RE.search(line)
+                for target, pattern in WRITE_TARGET_PATTERNS.items()
+                if pattern.search(line)
+            }
+        )
+        if suspected:
+            warnings.append(
+                f"{prefix} SKILL.md may write to {', '.join(suspected)}. If it does, list it in "
+                f"{config_hint} and add a `## Write gate` section; if not, reword the step"
+            )
+        return errors, warnings
+    for target in targets:
+        if target not in WRITE_TARGET_PATTERNS:
+            errors.append(
+                f"{prefix} {config_hint} names unknown target {target!r} "
+                f"(use one of: {', '.join(WRITE_TARGET_PATTERNS)})"
+            )
+    if section is None:
+        errors.append(
+            f"{prefix} SKILL.md needs a `## Write gate` section: it writes to {', '.join(targets)} "
+            f"({config_hint}). State what it writes and the dry run or confirmation it waits for"
+        )
+        return errors, warnings
+    for target in targets:
+        pattern = WRITE_TARGET_PATTERNS.get(target)
+        if pattern and not pattern.search(section):
+            errors.append(f"{prefix} `## Write gate` does not name {target}, which {config_hint} lists")
+    if not WRITE_APPROVAL_RE.search(section):
+        errors.append(
+            f"{prefix} `## Write gate` must state the approval step (approve, confirm, explicit yes, "
+            "or pre-authorized) the skill waits for before writing"
+        )
+    return errors, warnings
+
+
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
@@ -453,6 +539,12 @@ def collect_errors_and_warnings(
 
     skills_with_process = discover_skills_with_process(errors)
 
+    for name in sorted(set(cfg["write_gates"]) - set(skill_dirs)):
+        errors.append(
+            f"scripts/validate_skills.config.json `write_gates` lists {name!r}, "
+            "which is not a skill folder; remove the entry"
+        )
+
     texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
     raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}
     with_fm = [d for d in skill_dirs if raw[d][0] is not None]
@@ -559,6 +651,12 @@ def collect_errors_and_warnings(
 
         if exempt:
             continue
+
+        gate_errors, gate_warnings = write_gate_findings(
+            prefix, body, cfg["write_gates"].get(skill_dir)
+        )
+        errors.extend(gate_errors)
+        warnings.extend(gate_warnings)
 
         if skill_dir not in skills_with_process:
             continue
