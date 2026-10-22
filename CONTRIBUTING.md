@@ -1,5 +1,7 @@
 # Contributing to Workiva TPM Skills
 
+Everything from [Skill structure](#skill-structure) through [Review expectations](#review-expectations) is for skill authors. [Repository tooling](#repository-tooling) at the end covers CI and infrastructure.
+
 ## Skill structure
 
 Every user-facing skill ships as a self-contained folder under `skills/`:
@@ -93,6 +95,16 @@ Failure modes belong in neither file; they go in `process-reference.md`.
 - Failure modes are skill-specific, not generic
 - Related skills are linked bidirectionally (human review only; any in-repo or external skill may be named)
 
+### Skill discovery at scale
+
+With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
+
+- Every installable skill lists its triggers as `Triggers: "phrase one", "phrase two".` inside `description` — double-quoted, comma-separated, ending with a period.
+- A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
+- Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
+- Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
+- List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
+
 ## process-reference.md requirements
 
 - Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
@@ -125,14 +137,27 @@ Each skill has exactly one changelog: a `## Changelog` section in `process-refer
 - Keep persona prompt sets here; they are supporting content, not native IDE subagent definitions.
 - Link every reference the skill depends on from `SKILL.md`; do not leave orphan files.
 
+## Quality standards
+
+A skill package meets the bar when:
+
+- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
+- **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
+- **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
+- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `author`, `tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
+- **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
+- **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
+- **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
+- **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
+- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a human review rule only.
+- **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and the top changelog row, whose date matches `updated`.
+
 ## Proposing a change
 
 1. For net-new skills or large rewrites, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) issue or discuss with PMO owners first. Report a broken skill with the [bug report](.github/ISSUE_TEMPLATE/bug_report.yml) form.
 2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
 3. For a new skill, follow [Adding a skill](#adding-a-skill). For a change to an existing skill, follow [Versioning a skill change](#versioning-a-skill-change). To remove a skill, follow the "Remove a skill" row in [AGENTS.md — Change map](AGENTS.md#change-map).
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
-
-When a pull request is opened without a Jira key in the title, the **`ticket`** job in [`.github/workflows/jira.yml`](.github/workflows/jira.yml) (check name `Jira / checks / ticket`) creates a TPMO Task, transitions it to **In Progress**, adds it to the active sprint on TPMO board 25565, sets the `tpm-skills` component, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). Later pushes leave that sprint alone: a reused ticket is added only when it has never been on a sprint, so a move to another sprint, a newer sprint, or the backlog stays put. The job lives outside `ci.yml` so workflow-level `cancel-in-progress: true` on CI cannot abort ticket creation mid-script. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the title is left alone; when it is a TPMO key, the job only assigns that ticket to the PR author if it has no assignee. It still sets the `tpm-skills` component on this PR's TPMO ticket when the ticket has none, and adds the ticket to the active sprint when it has never been on one. A component update or sprint add that failed on the first run is retried on the next push.
 
 ### Versioning a skill change
 
@@ -172,10 +197,6 @@ pnpm test                                    # Python unittests and skill suites
 pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
 ```
 
-`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `depcheck` (Knip), `typecheck` (a no-op; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, `check:vendor`, and the `node --test` suites under `scripts/` (`renovate-config`, `vendor-manifest-lib`, `skill-release-notes`, `bump-skill-release`). `pnpm test` includes `test:github`, which needs `uv` and Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). CI's `checks / github-python-tests` job also lints workflows with zizmor (`uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows`); `pnpm run ci` does not.
-
-After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
-
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
 
 - required keys, semver `version`, and `YYYY-MM-DD` `updated`;
@@ -183,9 +204,26 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing, portable relative links within skill packages, and reference naming and linkage;
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
+- a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
 - on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill.
 
 `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+What `pnpm run ci` runs, the commit hook, and Cursor Bugbot are covered in [CI and review bots](#ci-and-review-bots).
+
+## Repository tooling
+
+None of this is needed to write or edit a skill. It covers the PR ticket job, CI internals, the Python helpers, the package manager, vendored bundles, and the Cloud Agent environment.
+
+### Jira ticket for each PR
+
+When a pull request is opened without a Jira key in the title, the **`ticket`** job in [`.github/workflows/jira.yml`](.github/workflows/jira.yml) (check name `Jira / checks / ticket`) creates a TPMO Task, transitions it to **In Progress**, adds it to the active sprint on TPMO board 25565, sets the `tpm-skills` component, and prepends its key to the title once the PR is ready for review (draft PRs are assigned on GitHub only until marked ready). Later pushes leave that sprint alone: a reused ticket is added only when it has never been on a sprint, so a move to another sprint, a newer sprint, or the backlog stays put. The job lives outside `ci.yml` so workflow-level `cancel-in-progress: true` on CI cannot abort ticket creation mid-script. RMConsole / Rosie reads tickets from the title for merge requirements. If the title already includes a Jira key, the title is left alone; when it is a TPMO key, the job only assigns that ticket to the PR author if it has no assignee. It still sets the `tpm-skills` component on this PR's TPMO ticket when the ticket has none, and adds the ticket to the active sprint when it has never been on one. A component update or sprint add that failed on the first run is retried on the next push.
+
+### CI and review bots
+
+`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `depcheck` (Knip), `typecheck` (a no-op; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, `check:vendor`, and the `node --test` suites under `scripts/` (`renovate-config`, `vendor-manifest-lib`, `skill-release-notes`, `bump-skill-release`). `pnpm test` includes `test:github`, which needs `uv` and Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). CI's `checks / github-python-tests` job also lints workflows with zizmor (`uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows`); `pnpm run ci` does not.
+
+After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
 A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
@@ -199,7 +237,7 @@ A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl
 
 Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) are handled by [Renovate](https://radar.frontend.workiva.dev/tools/renovate/), not Dependabot.
 
-## GitHub Python helpers (uv)
+### GitHub Python helpers (uv)
 
 The Jira PR-ticket script lives under [`.github/scripts/`](.github/scripts/). Its dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The named index `pypi-prod` points at Workiva JFrog; CI sets `UV_DEFAULT_INDEX` via `gha-setup-credentials/python` (do not also mark that index `default = true` in `pyproject.toml`). `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`); locally export `UV_DEFAULT_INDEX` to the same `pypi-prod` URL if you run `uv lock` outside CI (`run-github-python-tests.sh` sets it when unset). CI runs the unittest runner in a dedicated `setup-uv` job because `gha-ts` additional-checks PATH uses Node's `python3` (no pip). `.github/pyproject.toml` sets `exclude-newer = "7 days"` for uv lock resolution; GitHub Security expects a 7-day dependency cooldown here (stricter than gha-renovate's 4-day Renovate gate alone).
 
@@ -233,33 +271,8 @@ The rebuild script patch-bumps that skill (`version`, `updated`, and a changelog
 
 `scripts/renovate-config.test.mjs` fails if any of those drift, for every registered skill. Each vendored file is pinned by sha256 in the skill's `vendor-manifest.json`; `pnpm run check:vendor` rebuilds the bundles and fails if the result does not match (see [SECURITY.md — Supply chain](SECURITY.md#supply-chain)).
 
-### Skill discovery at scale
-
-With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
-
-- Every installable skill lists its triggers as `Triggers: "phrase one", "phrase two".` inside `description` — double-quoted, comma-separated, ending with a period.
-- A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
-- Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
-- Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
-- List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
-
-## Cursor Cloud Agent environment
+### Cursor Cloud Agent environment
 
 [`.cursor/`](.cursor/) holds the Cursor Cloud Agent environment next to the Bugbot rules. `environment.json` names the `install` and `start` scripts beside it. The `install` script runs `wk login`, installs Node from `.nvmrc`, pnpm, and uv, then runs `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works on the VM. pnpm comes from Corepack. Corepack fetches it from Artifactory, which is missing the `@pnpm/exe.*` tarball, so when the installed pnpm does not report the `packageManager` version, `ensure_pnpm` installs pnpm's GitHub release instead, after checking it against the SHA-256 digest GitHub publishes for that asset. It writes PATH and the `wk` profile to `/etc/profile.d` and sources that file from the first line of `~/.bashrc`, before Ubuntu's non-interactive return, so agent shells get Node from `.nvmrc` and registry credentials. After each `wk login`, `~/.npmrc` links to the `wk` npm config and `~/.netrc` holds the Artifactory login for uv, so `pnpm install` and `uv sync` authenticate even in a shell whose environment predates that login. The `start` script refreshes the `wk` credentials on every boot and fails the boot when `wk login` does not mint them. Boot replays the snapshot's `~/.config/gh/hosts.yml`, whose GitHub App installation token has usually expired until Cursor replaces the file a few seconds later, so `wk_login` retries for up to 30 seconds (`WK_LOGIN_ATTEMPTS`, `WK_LOGIN_INTERVAL_SECONDS`) and never sends `wk` an installation token that has already expired. `lib.sh` holds what both share. All three refuse to run anywhere but a Cloud Agent VM.
 
 Cursor uses this config only through a saved environment build. After a PR that changes `.cursor/environment.json` or its scripts merges, someone with access to the Cloud Agent environment must Save a build of the new config in the Environment panel; merging alone is not enough. Until then, new agents keep booting from the previous build. See [Cloud Agent Environments](https://wiki.atl.workiva.net/spaces/PTAI/pages/530843165/02.+Cloud+Agent+Environments).
-
-## Quality standards
-
-A skill package meets the bar when:
-
-- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
-- **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
-- **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
-- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `author`, `tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
-- **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
-- **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
-- **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
-- **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
-- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a human review rule only.
-- **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and the top changelog row, whose date matches `updated`.

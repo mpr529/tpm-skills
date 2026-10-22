@@ -37,8 +37,8 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/`, never under repo `scripts/`. `tpm-highlights-video` keeping code under `references/` is
-   the one known exception.
+   `test/`, never under repo `scripts/`. For the one known exception, see
+   [AGENTS.md — Change map](AGENTS.md#change-map).
 
 ## Before you review
 
