@@ -16,7 +16,7 @@ fails here too.
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
 - README.md references every newly added skills/<name>/SKILL.md.
 - Every skill whose shipped files changed raises `version`, and its `updated`
-  either changes or is already the date of a commit in the PR, so a second bump
+  either changes or is already the UTC date of a commit in the PR, so a second bump
   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
   commit-message trailer).
 It also warns when a newly added SKILL.md has no `## Task detection` or
@@ -754,10 +754,23 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
-def _git(*args: str) -> subprocess.CompletedProcess[str]:
+def _git(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        ["git", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, **env} if env else None,
     )
+
+
+def commit_dates_utc(rev_range: str) -> set[str]:
+    """UTC calendar days of the commits in `rev_range`, the calendar `bump:skill` writes `updated` in."""
+    log = _git(
+        "log", "--date=format-local:%Y-%m-%d", "--format=%cd", rev_range, env={"TZ": "UTC"}
+    )
+    return set(log.stdout.split())
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
@@ -803,7 +816,7 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
         ]
     changed = shipped_skill_changes(diff.stdout.splitlines())
     skips = version_skip_trailers(_git("log", "--format=%B", f"{base}..{head_sha}").stdout)
-    pr_dates = set(_git("log", "--format=%cs", f"{base}..{head_sha}").stdout.split())
+    pr_dates = commit_dates_utc(f"{base}..{head_sha}")
 
     pairs: list[tuple[str, str, str]] = []
     for skill in sorted(changed):
@@ -849,7 +862,7 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
             elif new_updated == old_updated and new_updated not in pr_dates:
                 errors.append(
                     f"[{skill}] Shipped files changed but `updated` is still {new_updated}, "
-                    f"which is not the date of any commit in this PR. {hint}"
+                    f"which is not the UTC date of any commit in this PR. {hint}"
                 )
     return errors
 

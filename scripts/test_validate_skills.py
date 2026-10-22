@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -1059,6 +1060,20 @@ class VersionBumpGateTests(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", message)
         return self.git("rev-parse", "HEAD")
 
+    def commit_at(self, message: str, timestamp: int, offset: str) -> str:
+        """Commit the index with a fixed committer date and UTC offset, built as a raw commit object."""
+        self.git("add", "-A")
+        tree = self.git("write-tree")
+        parent = self.git("rev-parse", "HEAD")
+        stamp = f"Test User <test@example.com> {timestamp} {offset}"
+        obj = f"tree {tree}\nparent {parent}\nauthor {stamp}\ncommitter {stamp}\n\n{message}\n"
+        sha = subprocess.run(
+            ["git", "hash-object", "-w", "-t", "commit", "--stdin"],
+            cwd=self.repo, input=obj, check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        self.git("update-ref", "HEAD", sha)
+        return sha
+
     def edit(self, rel: str, extra: str = "\nEdited.\n") -> None:
         path = self.repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1074,11 +1089,20 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(all("Skill-Version-Skip: tpm-sample" in e for e in errors))
 
     def test_same_day_second_bump_passes(self) -> None:
-        today = self.git("log", "-1", "--format=%cs")
+        today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
         write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated=today)
         first = self.commit("first bump, merged today")
         write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated=today)
         head = self.commit("second bump the same day")
+        self.assertEqual(version_bump_errors(first, head), [])
+
+    def test_same_day_check_uses_the_utc_day_bump_skill_writes(self) -> None:
+        # 2026-10-21 20:30 at UTC-5 is 2026-10-22 01:30 UTC, the day bump:skill writes.
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-10-22")
+        first = self.commit("first bump, merged after UTC midnight")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated="2026-10-22")
+        head = self.commit_at("second bump, US evening", 1792632600, "-0500")
+        self.assertEqual(self.git("log", "-1", "--format=%cs", head), "2026-10-21")
         self.assertEqual(version_bump_errors(first, head), [])
 
     def test_updated_moving_backwards_fails(self) -> None:

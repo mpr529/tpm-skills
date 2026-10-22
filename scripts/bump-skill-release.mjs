@@ -182,6 +182,7 @@ function splitTableRow(line) {
  */
 export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const skillName = basename(skillRoot);
+  // UTC day: validate_skills.py compares `updated` to the UTC dates of the PR's commits.
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
   const processPath = `${skillRoot}/process-reference.md`;
