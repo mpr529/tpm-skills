@@ -11,8 +11,10 @@ fails here too.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
 - README.md references every newly added skills/<name>/SKILL.md.
-- Every skill whose shipped files changed raises `version` and changes `updated`
-  (skip one skill with a `Skill-Version-Skip: <skill>` commit-message trailer).
+- Every skill whose shipped files changed raises `version`, and its `updated`
+  either changes or is already the date of a commit in the PR, so a second bump
+  on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
+  commit-message trailer).
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain a `process-reference.md` co-located with
@@ -697,6 +699,7 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
         ]
     changed = shipped_skill_changes(diff.stdout.splitlines())
     skips = version_skip_trailers(_git("log", "--format=%B", f"{base}..{head_sha}").stdout)
+    pr_dates = set(_git("log", "--format=%cs", f"{base}..{head_sha}").stdout.split())
 
     pairs: list[tuple[str, str, str]] = []
     for skill in sorted(changed):
@@ -732,11 +735,18 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
                     f"[{skill}] Shipped files changed but version did not increase "
                     f"({old_version} → {new_version}). {hint}"
                 )
-        if old_fm.get("updated") is not None and old_fm.get("updated") == new_fm.get("updated"):
-            errors.append(
-                f"[{skill}] Shipped files changed but `updated` is still "
-                f"{new_fm.get('updated')}. {hint}"
-            )
+        old_updated = old_fm.get("updated")
+        new_updated = new_fm.get("updated")
+        if isinstance(old_updated, str) and isinstance(new_updated, str):
+            if new_updated < old_updated:
+                errors.append(
+                    f"[{skill}] `updated` moved backwards ({old_updated} → {new_updated}). {hint}"
+                )
+            elif new_updated == old_updated and new_updated not in pr_dates:
+                errors.append(
+                    f"[{skill}] Shipped files changed but `updated` is still {new_updated}, "
+                    f"which is not the date of any commit in this PR. {hint}"
+                )
     return errors
 
 

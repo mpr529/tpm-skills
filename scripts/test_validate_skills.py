@@ -987,6 +987,21 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(any("`updated` is still 2026-01-01" in e for e in errors))
         self.assertTrue(all("Skill-Version-Skip: tpm-sample" in e for e in errors))
 
+    def test_same_day_second_bump_passes(self) -> None:
+        today = self.git("log", "-1", "--format=%cs")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated=today)
+        first = self.commit("first bump, merged today")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated=today)
+        head = self.commit("second bump the same day")
+        self.assertEqual(version_bump_errors(first, head), [])
+
+    def test_updated_moving_backwards_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2025-12-31")
+        head = self.commit("backdated bump")
+        errors = version_bump_errors(self.base, head)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("moved backwards (2026-01-01 → 2025-12-31)", errors[0])
+
     def test_bumped_skill_passes(self) -> None:
         write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-02-01")
         head = self.commit("bump")
