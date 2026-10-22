@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -20,6 +21,7 @@ from validate_skills import (
     discover_skills_with_process,
     load_validate_config,
     main,
+    new_skill_heading_warnings,
     parse_changelog,
     parse_triggers,
     process_links_skill,
@@ -166,7 +168,7 @@ class ConfigTests(unittest.TestCase):
             missing = Path(tmp) / "does-not-exist.json"
             with mock.patch.object(validate_skills, "CONFIG_PATH", missing):
                 cfg = load_validate_config()
-        self.assertEqual(cfg, {"cursor_description_max": 1024})
+        self.assertEqual(cfg, {"cursor_description_max": 1024, "write_gates": {}})
 
     def test_merges_partial_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -940,6 +942,128 @@ class NewCatalogRuleTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
 
+GATE = (
+    "## Write gate\n\nWrites to **Jira** only on request. Show a dry run and create nothing "
+    "until the user approves it.\n"
+)
+
+
+class WriteGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def configure(self, gates: dict[str, list[str]]) -> None:
+        path = validate_skills.CONFIG_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"write_gates": gates}), encoding="utf-8")
+
+    def run_validator(self) -> tuple[list[str], list[str]]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)
+
+    def test_listed_skill_with_gate_passes(self) -> None:
+        self.configure({"tpm-sample": ["jira"]})
+        write_skill(self.skills_root, "tpm-sample", body_extra=GATE)
+        self.assertEqual(self.run_validator(), ([], []))
+
+    def test_listed_skill_without_gate_fails(self) -> None:
+        self.configure({"tpm-sample": ["jira"]})
+        write_skill(self.skills_root, "tpm-sample")
+        errors, _ = self.run_validator()
+        self.assertTrue(any("needs a `## Write gate` section" in e for e in errors), errors)
+
+    def test_gate_must_name_target_and_approval(self) -> None:
+        self.configure({"tpm-sample": ["slack"]})
+        write_skill(self.skills_root, "tpm-sample", body_extra="## Write gate\n\nWrites to Jira.\n")
+        errors, _ = self.run_validator()
+        self.assertTrue(any("does not name slack" in e for e in errors), errors)
+        self.assertTrue(any("must state the approval step" in e for e in errors), errors)
+
+    def test_gate_text_in_another_section_does_not_count(self) -> None:
+        self.configure({"tpm-sample": ["jira"]})
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="## Write gate\n\nSee below.\n\n## Steps\n\nPost to Jira after the user approves.\n",
+        )
+        errors, _ = self.run_validator()
+        self.assertTrue(any("does not name jira" in e for e in errors), errors)
+
+    def test_unknown_target_fails(self) -> None:
+        self.configure({"tpm-sample": ["email"]})
+        write_skill(self.skills_root, "tpm-sample", body_extra=GATE)
+        errors, _ = self.run_validator()
+        self.assertTrue(any("unknown target 'email'" in e for e in errors), errors)
+
+    def test_entry_for_missing_skill_fails(self) -> None:
+        self.configure({"tpm-retired": ["jira"]})
+        write_skill(self.skills_root, "tpm-sample")
+        errors, _ = self.run_validator()
+        self.assertTrue(any("lists 'tpm-retired', which is not a skill folder" in e for e in errors), errors)
+
+    def test_unlisted_gate_section_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", body_extra=GATE)
+        errors, _ = self.run_validator()
+        self.assertTrue(any("is not listed in" in e for e in errors), errors)
+
+    def test_unlisted_skill_that_posts_warns(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", body_extra="3. Post the summary to the Slack channel.\n")
+        errors, warnings = self.run_validator()
+        self.assertEqual(errors, [])
+        self.assertTrue(any("may write to slack" in w for w in warnings), warnings)
+
+    def test_post_step_in_process_reference_warns(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            process_extra="## Steps\n\n4. Post the summary to the Slack channel the user named.\n",
+        )
+        errors, warnings = self.run_validator()
+        self.assertEqual(errors, [])
+        self.assertTrue(
+            any("may write to slack (steps in process-reference.md)" in w for w in warnings), warnings
+        )
+
+    def test_create_step_in_references_file_warns(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"jira_steps.md": "# Jira steps\n\n1. Create the epics in Jira.\n"},
+        )
+        errors, warnings = self.run_validator()
+        self.assertEqual(errors, [])
+        self.assertTrue(
+            any("may write to jira (steps in references/jira_steps.md)" in w for w in warnings), warnings
+        )
+
+    def test_changelog_rows_and_separate_sentences_do_not_warn(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="Reads Jira epic status. The report creates an auditable record over time.\n",
+        )
+        proc = skill / "process-reference.md"
+        proc.write_text(
+            proc.read_text(encoding="utf-8").replace("Test fixture", "Posts the summary to Slack"),
+            encoding="utf-8",
+        )
+        self.assertEqual(self.run_validator(), ([], []))
+
+    def test_negated_or_related_mentions_do_not_warn(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra=(
+                "This skill is draft-only. Never post to Slack.\n\n"
+                "## Related skills\n\n- tpm-other: posts to Jira.\n"
+            ),
+        )
+        self.assertEqual(self.run_validator(), ([], []))
+
+
 class VersionBumpGateTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -973,6 +1097,20 @@ class VersionBumpGateTests(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", message)
         return self.git("rev-parse", "HEAD")
 
+    def commit_at(self, message: str, timestamp: int, offset: str) -> str:
+        """Commit the index with a fixed committer date and UTC offset, built as a raw commit object."""
+        self.git("add", "-A")
+        tree = self.git("write-tree")
+        parent = self.git("rev-parse", "HEAD")
+        stamp = f"Test User <test@example.com> {timestamp} {offset}"
+        obj = f"tree {tree}\nparent {parent}\nauthor {stamp}\ncommitter {stamp}\n\n{message}\n"
+        sha = subprocess.run(
+            ["git", "hash-object", "-w", "-t", "commit", "--stdin"],
+            cwd=self.repo, input=obj, check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        self.git("update-ref", "HEAD", sha)
+        return sha
+
     def edit(self, rel: str, extra: str = "\nEdited.\n") -> None:
         path = self.repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -986,6 +1124,30 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(any("version did not increase (1.0.0 → 1.0.0)" in e for e in errors))
         self.assertTrue(any("`updated` is still 2026-01-01" in e for e in errors))
         self.assertTrue(all("Skill-Version-Skip: tpm-sample" in e for e in errors))
+
+    def test_same_day_second_bump_passes(self) -> None:
+        today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated=today)
+        first = self.commit("first bump, merged today")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated=today)
+        head = self.commit("second bump the same day")
+        self.assertEqual(version_bump_errors(first, head), [])
+
+    def test_same_day_check_uses_the_utc_day_bump_skill_writes(self) -> None:
+        # 2026-10-21 20:30 at UTC-5 is 2026-10-22 01:30 UTC, the day bump:skill writes.
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-10-22")
+        first = self.commit("first bump, merged after UTC midnight")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated="2026-10-22")
+        head = self.commit_at("second bump, US evening", 1792632600, "-0500")
+        self.assertEqual(self.git("log", "-1", "--format=%cs", head), "2026-10-21")
+        self.assertEqual(version_bump_errors(first, head), [])
+
+    def test_updated_moving_backwards_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2025-12-31")
+        head = self.commit("backdated bump")
+        errors = version_bump_errors(self.base, head)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("moved backwards (2026-01-01 → 2025-12-31)", errors[0])
 
     def test_bumped_skill_passes(self) -> None:
         write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-02-01")
@@ -1074,7 +1236,9 @@ class VersionBumpGateTests(unittest.TestCase):
         )
 
 
-class ReadmeNewSkillCheckTests(unittest.TestCase):
+class NewSkillRepoCase(unittest.TestCase):
+    """A temp git repo whose head commit adds skills/new-skill/SKILL.md."""
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1112,6 +1276,8 @@ class ReadmeNewSkillCheckTests(unittest.TestCase):
             ["git", *args], cwd=self.repo, check=True, capture_output=True, text=True
         ).stdout.strip()
 
+
+class ReadmeNewSkillCheckTests(NewSkillRepoCase):
     def test_readme_references_new_skill_no_error(self) -> None:
         (self.repo / "README.md").write_text(
             "# Repo\n\nSee skills/new-skill/SKILL.md for details.\n", encoding="utf-8"
@@ -1141,6 +1307,41 @@ class ReadmeNewSkillCheckTests(unittest.TestCase):
         self.assertIn("git diff` failed", errors[0])
         self.assertIn("bad-sha-1", errors[0])
 
+
+
+class NewSkillHeadingWarningTests(NewSkillRepoCase):
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(validate_skills, "SKILLS", self.repo / "skills")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write_body(self, body: str) -> None:
+        (self.repo / "skills" / "new-skill" / "SKILL.md").write_text(
+            f"---\nname: new-skill\n---\n{body}", encoding="utf-8"
+        )
+
+    def test_new_skill_without_headings_warns(self) -> None:
+        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("no task-detection or quality-rules heading", warnings[0])
+
+    def test_new_skill_with_both_headings_is_quiet(self) -> None:
+        self.write_body("## Task Detection\n\nx\n\n## Quality rules\n\ny\n")
+        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+
+    def test_heading_inside_code_fence_does_not_count(self) -> None:
+        self.write_body("## Task detection\n\n```\n## Quality rules\n```\n")
+        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("no quality-rules heading", warnings[0])
+
+    def test_ci_only_skill_is_skipped(self) -> None:
+        (self.repo / "skills" / "new-skill" / ".no-process-reference").write_text("", encoding="utf-8")
+        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+
+    def test_existing_skill_is_not_checked(self) -> None:
+        self.assertEqual(new_skill_heading_warnings(self.head_sha, self.head_sha), [])
 
 class MainCliTests(unittest.TestCase):
     def _run_main(self, argv: list[str]) -> tuple[int, str, str]:

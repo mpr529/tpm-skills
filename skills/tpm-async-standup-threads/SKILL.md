@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.1.1
-updated: 2026-10-06
+version: 1.1.2
+updated: 2026-10-22
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
@@ -64,6 +64,15 @@ Optional:
 - **Lead lane:** `Async Stand Up` posted first with 🥁, before the epic lanes. Skip it
   only if the user says not to include it.
 - **Epic lane emoji:** 🧵 for every epic-derived lane.
+
+---
+
+## Write gate
+
+Writes to **Slack**: one thread-starter per lane. Before the first real post, confirm the
+channel (quality rule 2) and get an explicit go after the lane preview (rule 3); post nothing
+without both. Only **Scheduled mode** replaces them, with the prompt's pre-authorization of one
+channel ID.
 
 ---
 

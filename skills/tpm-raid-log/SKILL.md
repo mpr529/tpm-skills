@@ -8,8 +8,8 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.3.2
-updated: 2026-10-21
+version: 1.3.3
+updated: 2026-10-22
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -59,6 +59,12 @@ Apply these rules to every output you produce:
 5. Invalidated assumptions are **immediately converted** to a Risk or Issue
 6. P1 items with no mitigation plan are **automatically escalation-flagged**
 7. Mitigations describe **specific actions** — "monitor closely" is not acceptable
+
+---
+
+## Write gate
+
+Writes to **Google Drive** only when the user accepts the offer: in Task 1 step 7, create the Google Doc through Google Drive MCP tools after the user confirms; otherwise output the content to paste. Confluence and Markdown output are never written by the skill; the user creates or saves them.
 
 ---
 

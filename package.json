@@ -35,6 +35,7 @@
     "renovate:lockfile": "pnpm install --no-frozen-lockfile",
     "vendor:tpm-initiative-report-pptxgenjs": "node scripts/vendor-tpm-initiative-report-pptxgenjs.mjs",
     "vendor:tpm-highlights-video-gsap": "node scripts/vendor-tpm-highlights-video-gsap.mjs",
+    "bump:skill": "node scripts/bump-skill.mjs",
     "bump:hyperframes-skill": "node scripts/bump-hyperframes-skill.mjs",
     "bump:oxfmt-skills": "node scripts/bump-oxfmt-skills.mjs",
     "check:vendor": "node scripts/run-check-vendor.mjs",

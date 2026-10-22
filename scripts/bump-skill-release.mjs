@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -43,7 +43,7 @@ export function hyperframesPin(text) {
 }
 
 /**
- * Skill folders with changed files that ship in the tarball (not test/ or bytecode).
+ * Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode).
  * Mirrors shipped_skill_changes in scripts/validate_skills.py.
  *
  * @param {string[]} paths repo-relative paths
@@ -55,19 +55,34 @@ export function shippedSkillChanges(paths) {
     const parts = path.trim().split('/');
     if (parts.length < 3 || parts[0] !== 'skills') continue;
     const inner = parts.slice(2);
-    if (inner[0] === 'test' || inner.includes('__pycache__') || path.endsWith('.pyc')) continue;
+    if (
+      inner[0] === 'test' ||
+      inner.includes('evals') ||
+      inner.includes('__pycache__') ||
+      path.endsWith('.pyc')
+    ) {
+      continue;
+    }
     skills.add(parts[1]);
   }
   return [...skills].sort();
 }
 
 /**
+ * Runs the installed Oxfmt binary directly. `pnpm exec` would first install pnpm's config
+ * dependencies, which fails without registry credentials after a vendor script has already
+ * rewritten its files, leaving the tree dirty.
+ *
  * @param {string} repoRoot
  * @param {string[]} paths
  */
 export function formatRepoFiles(repoRoot, paths) {
   if (paths.length === 0) return;
-  const format = spawnSync('pnpm', ['exec', 'oxfmt', ...paths], {
+  const oxfmt = join(repoRoot, 'node_modules', '.bin', 'oxfmt');
+  if (!existsSync(oxfmt)) {
+    throw new Error(`${oxfmt} is missing; run pnpm install --frozen-lockfile first`);
+  }
+  const format = spawnSync(oxfmt, ['--no-error-on-unmatched-pattern', ...paths], {
     cwd: repoRoot,
     stdio: 'inherit',
   });
@@ -78,14 +93,17 @@ export function formatRepoFiles(repoRoot, paths) {
 
 /**
  * @param {string} version
+ * @param {'patch' | 'minor'} level
  * @returns {string}
  */
-function bumpPatchVersion(version) {
+function bumpVersion(version, level) {
   const match = SEMVER_RE.exec(version);
   if (!match) {
     throw new Error(`skill version is not semver X.Y.Z: ${version}`);
   }
-  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+  if (level === 'minor') return `${match[1]}.${Number(match[2]) + 1}.0`;
+  if (level === 'patch') return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+  throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
 // Literals only. Semgrep flags `new RegExp(key)` (javascript.lang.security.audit.detect-non-literal-regexp).
@@ -166,17 +184,18 @@ function splitTableRow(line) {
 /**
  * @param {string} skillRoot absolute path to skills/<name>
  * @param {string} summary changelog Changes cell
- * @param {{ today?: string }} [options]
+ * @param {{ today?: string, level?: 'patch' | 'minor' }} [options]
  * @returns {{ version: string, files: string[] } | null}
  */
 export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const skillName = basename(skillRoot);
+  // UTC day: validate_skills.py compares `updated` to the UTC dates of the PR's commits.
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
   const processPath = `${skillRoot}/process-reference.md`;
   const skillText = readFileSync(skillPath, 'utf8');
   const processText = readFileSync(processPath, 'utf8');
-  const nextVersion = bumpPatchVersion(frontmatterField(skillText, 'version'));
+  const nextVersion = bumpVersion(frontmatterField(skillText, 'version'), options.level ?? 'patch');
 
   const headingAt = processText.search(/^## Changelog\s*$/m);
   if (headingAt < 0) {

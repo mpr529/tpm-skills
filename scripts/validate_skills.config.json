@@ -1,3 +1,11 @@
 {
-  "cursor_description_max": 1024
+  "cursor_description_max": 1024,
+  "_write_gates": "Skills that write to a system outside the chat, and which ones. Each needs a `## Write gate` section in SKILL.md that names those systems and the approval it waits for. Targets: jira, slack, github, monday, confluence, google-drive.",
+  "write_gates": {
+    "tpm-async-standup-threads": ["slack"],
+    "tpm-dev-team": ["github"],
+    "tpm-guided-review": ["github"],
+    "tpm-program-plan": ["jira"],
+    "tpm-raid-log": ["google-drive"]
+  }
 }

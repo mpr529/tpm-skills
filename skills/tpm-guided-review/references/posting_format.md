@@ -18,9 +18,9 @@ Read in Tasks 1 and 3 at the start of Phase 5, before Gate 2 opens — in Task 3
 
 ## Posting without `gh`
 
-Without the `gh` CLI, every write below has an `mcp__github__*` equivalent except one. Use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`:
+Without the `gh` CLI, every write below has a GitHub MCP equivalent except one. The table gives bare tool names: Claude Code prefixes them (`mcp__github__add_reply_to_pull_request_comment`), and Cursor lists them under the GitHub MCP server unprefixed. Use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`:
 
-| `gh` command                                            | `mcp__github__*` equivalent                                                                                                                               |
+| `gh` command                                            | GitHub MCP equivalent                                                                                                                                     |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gh api repos/.../pulls/$N/reviews --input review.json` | see **posting sequence, MCP variant** below — this is **not** a single call                                                                               |
 | `gh api repos/.../pulls/$N/comments/<id>/replies`       | `add_reply_to_pull_request_comment`                                                                                                                       |

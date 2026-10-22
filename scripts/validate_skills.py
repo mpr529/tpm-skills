@@ -5,14 +5,23 @@ YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
 across descriptions.
 
+Skills listed under `write_gates` in the config must have a `## Write gate`
+section naming each system they write to and the approval they wait for; an
+unlisted skill with a step that looks like a post or create (in SKILL.md,
+process-reference.md, or a references/ Markdown file) gets a warning.
+
 Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
 scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
 fails here too.
 
 On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
 - README.md references every newly added skills/<name>/SKILL.md.
-- Every skill whose shipped files changed raises `version` and changes `updated`
-  (skip one skill with a `Skill-Version-Skip: <skill>` commit-message trailer).
+- Every skill whose shipped files changed raises `version`, and its `updated`
+  either changes or is already the UTC date of a commit in the PR, so a second bump
+  on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
+  commit-message trailer).
+It also warns when a newly added SKILL.md has no `## Task detection` or
+`## Quality rules` heading (the `new:skill` template has both).
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain a `process-reference.md` co-located with
@@ -65,9 +74,31 @@ VERSION_SKIP_TRAILER_RE = re.compile(
 )
 
 
+WRITE_GATE_HEADING_RE = re.compile(r"^##[ \t]+Write gate[ \t]*$", re.IGNORECASE | re.MULTILINE)
+WRITE_TARGET_PATTERNS = {
+    "jira": re.compile(r"\bjira\b", re.IGNORECASE),
+    "slack": re.compile(r"\bslack\b", re.IGNORECASE),
+    "github": re.compile(r"\bgithub\b|\bgh (?:pr|api)\b|\bpull requests?\b", re.IGNORECASE),
+    "monday": re.compile(r"\bmonday(?:\.com)?\b", re.IGNORECASE),
+    "confluence": re.compile(r"\bconfluence\b", re.IGNORECASE),
+    "google-drive": re.compile(r"\bgoogle (?:drive|docs?)\b", re.IGNORECASE),
+}
+WRITE_APPROVAL_RE = re.compile(r"\b(?:approv\w*|confirm\w*|explicit yes|pre-authoriz\w*)", re.IGNORECASE)
+WRITE_VERB_RE = re.compile(
+    r"\b(?:post|posts|posting|create|creates|creating|transition|transitions|publish|publishes|"
+    r"push|pushes|comment on|open a pr|open a draft pr)\b",
+    re.IGNORECASE,
+)
+WRITE_NEGATION_RE = re.compile(
+    r"\b(?:never|do not|don't|not|no|draft-only|read-only|without)\b", re.IGNORECASE
+)
+RELATED_SKILLS_RE = re.compile(r"^##[ \t]+Related skills.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+
+
 def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
+        "write_gates": {},
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -331,6 +362,97 @@ def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
                 )
 
 
+def _h2_section(body: str, heading_re: re.Pattern[str]) -> str | None:
+    match = heading_re.search(body)
+    if not match:
+        return None
+    nxt = NEXT_H2_RE.search(body, match.end())
+    return body[match.end() : nxt.start() if nxt else len(body)]
+
+
+SENTENCE_BREAK_RE = re.compile(r"(?<=[.!?])\s+|\n")
+
+
+def suspected_write_targets(text: str) -> set[str]:
+    """Targets named in a sentence that also uses a write verb, ignoring code, Related skills, and changelogs."""
+    scanned = _without_fenced_code(text)
+    changelog = CHANGELOG_HEADING_RE.search(scanned)
+    if changelog:
+        nxt = NEXT_H2_RE.search(scanned, changelog.end())
+        scanned = scanned[: changelog.start()] + (scanned[nxt.start() :] if nxt else "")
+    scanned = RELATED_SKILLS_RE.sub("", scanned)
+    return {
+        target
+        for sentence in SENTENCE_BREAK_RE.split(scanned)
+        if WRITE_VERB_RE.search(sentence) and not WRITE_NEGATION_RE.search(sentence)
+        for target, pattern in WRITE_TARGET_PATTERNS.items()
+        if pattern.search(sentence)
+    }
+
+
+def skill_reference_texts(skill_path: Path) -> dict[str, str]:
+    """`process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path."""
+    paths = [skill_path / "process-reference.md"]
+    refs = skill_path / "references"
+    if refs.is_dir():
+        paths.extend(sorted(refs.rglob("*.md")))
+    return {
+        p.relative_to(skill_path).as_posix(): p.read_text(encoding="utf-8")
+        for p in paths
+        if p.is_file()
+    }
+
+
+def write_gate_findings(
+    prefix: str,
+    body: str,
+    targets: list[str] | None,
+    reference_texts: dict[str, str] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Errors for a declared writer without a `## Write gate`; warnings for an undeclared one."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    section = _h2_section(body, WRITE_GATE_HEADING_RE)
+    config_hint = "scripts/validate_skills.config.json `write_gates`"
+    if targets is None:
+        if section is not None:
+            errors.append(f"{prefix} SKILL.md has a `## Write gate` section but is not listed in {config_hint}")
+            return errors, warnings
+        found = {"SKILL.md": suspected_write_targets(body)}
+        for name, text in (reference_texts or {}).items():
+            found[name] = suspected_write_targets(text)
+        suspected = sorted(set().union(*found.values()))
+        if suspected:
+            where = ", ".join(name for name, hits in found.items() if hits)
+            warnings.append(
+                f"{prefix} may write to {', '.join(suspected)} (steps in {where}). If it does, list it "
+                f"in {config_hint} and add a `## Write gate` section to SKILL.md; if not, reword the step"
+            )
+        return errors, warnings
+    for target in targets:
+        if target not in WRITE_TARGET_PATTERNS:
+            errors.append(
+                f"{prefix} {config_hint} names unknown target {target!r} "
+                f"(use one of: {', '.join(WRITE_TARGET_PATTERNS)})"
+            )
+    if section is None:
+        errors.append(
+            f"{prefix} SKILL.md needs a `## Write gate` section: it writes to {', '.join(targets)} "
+            f"({config_hint}). State what it writes and the dry run or confirmation it waits for"
+        )
+        return errors, warnings
+    for target in targets:
+        pattern = WRITE_TARGET_PATTERNS.get(target)
+        if pattern and not pattern.search(section):
+            errors.append(f"{prefix} `## Write gate` does not name {target}, which {config_hint} lists")
+    if not WRITE_APPROVAL_RE.search(section):
+        errors.append(
+            f"{prefix} `## Write gate` must state the approval step (approve, confirm, explicit yes, "
+            "or pre-authorized) the skill waits for before writing"
+        )
+    return errors, warnings
+
+
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
@@ -451,6 +573,12 @@ def collect_errors_and_warnings(
 
     skills_with_process = discover_skills_with_process(errors)
 
+    for name in sorted(set(cfg["write_gates"]) - set(skill_dirs)):
+        errors.append(
+            f"scripts/validate_skills.config.json `write_gates` lists {name!r}, "
+            "which is not a skill folder; remove the entry"
+        )
+
     texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
     raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}
     with_fm = [d for d in skill_dirs if raw[d][0] is not None]
@@ -558,6 +686,12 @@ def collect_errors_and_warnings(
         if exempt:
             continue
 
+        gate_errors, gate_warnings = write_gate_findings(
+            prefix, body, cfg["write_gates"].get(skill_dir), skill_reference_texts(SKILLS / skill_dir)
+        )
+        errors.extend(gate_errors)
+        warnings.extend(gate_warnings)
+
         if skill_dir not in skills_with_process:
             continue
 
@@ -609,6 +743,10 @@ def collect_errors_and_warnings(
 
 
 NEW_SKILL_PATH = re.compile(r"^skills/([^/]+)/SKILL\.md$")
+NEW_SKILL_HEADINGS = (
+    ("task-detection", re.compile(r"^##[ \t]+Task detection\b", re.IGNORECASE | re.MULTILINE)),
+    ("quality-rules", re.compile(r"^##[ \t]+Quality rules\b", re.IGNORECASE | re.MULTILINE)),
+)
 
 
 def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
@@ -648,10 +786,23 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
-def _git(*args: str) -> subprocess.CompletedProcess[str]:
+def _git(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        ["git", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, **env} if env else None,
     )
+
+
+def commit_dates_utc(rev_range: str) -> set[str]:
+    """UTC calendar days of the commits in `rev_range`, the calendar `bump:skill` writes `updated` in."""
+    log = _git(
+        "log", "--date=format-local:%Y-%m-%d", "--format=%cd", rev_range, env={"TZ": "UTC"}
+    )
+    return set(log.stdout.split())
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
@@ -697,6 +848,7 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
         ]
     changed = shipped_skill_changes(diff.stdout.splitlines())
     skips = version_skip_trailers(_git("log", "--format=%B", f"{base}..{head_sha}").stdout)
+    pr_dates = commit_dates_utc(f"{base}..{head_sha}")
 
     pairs: list[tuple[str, str, str]] = []
     for skill in sorted(changed):
@@ -732,12 +884,46 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
                     f"[{skill}] Shipped files changed but version did not increase "
                     f"({old_version} → {new_version}). {hint}"
                 )
-        if old_fm.get("updated") is not None and old_fm.get("updated") == new_fm.get("updated"):
-            errors.append(
-                f"[{skill}] Shipped files changed but `updated` is still "
-                f"{new_fm.get('updated')}. {hint}"
-            )
+        old_updated = old_fm.get("updated")
+        new_updated = new_fm.get("updated")
+        if isinstance(old_updated, str) and isinstance(new_updated, str):
+            if new_updated < old_updated:
+                errors.append(
+                    f"[{skill}] `updated` moved backwards ({old_updated} → {new_updated}). {hint}"
+                )
+            elif new_updated == old_updated and new_updated not in pr_dates:
+                errors.append(
+                    f"[{skill}] Shipped files changed but `updated` is still {new_updated}, "
+                    f"which is not the UTC date of any commit in this PR. {hint}"
+                )
     return errors
+
+
+def new_skill_heading_warnings(base_sha: str, head_sha: str) -> list[str]:
+    """Warn when a skill added in this PR has no task-detection or quality-rules heading."""
+    diff = _git("diff", "--name-only", "--diff-filter=A", base_sha, head_sha)
+    if diff.returncode != 0:
+        return []
+    warnings: list[str] = []
+    for line in diff.stdout.splitlines():
+        m = NEW_SKILL_PATH.match(line.strip())
+        if not m:
+            continue
+        skill = m.group(1)
+        if dual_format_exempt(skill):
+            continue
+        skill_md = SKILLS / skill / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        body = _without_fenced_code(_split_frontmatter_raw(skill_md.read_text(encoding="utf-8"))[1])
+        missing = [label for label, heading_re in NEW_SKILL_HEADINGS if not heading_re.search(body)]
+        if missing:
+            warnings.append(
+                f"[{skill}] New SKILL.md has no {' or '.join(missing)} heading. "
+                "Start from `pnpm run new:skill` (templates/skill/SKILL.md) unless the skill "
+                "has a reason to differ"
+            )
+    return warnings
 
 
 def main() -> int:
@@ -758,6 +944,7 @@ def main() -> int:
     if base and head:
         errors.extend(readme_errors_for_new_skills(base, head))
         errors.extend(version_bump_errors(base, head))
+        warnings.extend(new_skill_heading_warnings(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)

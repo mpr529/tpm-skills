@@ -7,8 +7,8 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
   portfolio scan for orphan epics, without plan work.
-version: 1.4.3
-updated: 2026-10-21
+version: 1.4.4
+updated: 2026-10-22
 author: TPM Skills Repository
 tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
@@ -74,6 +74,12 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be documented in the plan: proposed for a new Initiative, or mapped onto the existing one.
 7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
 8. **Monday-ready milestones** — §6 uses **M-IDs** (`M01`…), **Depends on** as M-IDs, and includes the **§6a** column mapping and CSV from `references/program_plan_schema.md` when the user needs Monday.com import (Tasks 1, 2, 4, 7).
+
+---
+
+## Write gate
+
+Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for issues or links to be created, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Task 1 step 8, Task 4 step 1, and `references/program_plan_references.md` § Creating links all follow this gate.
 
 ---
 

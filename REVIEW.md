@@ -37,8 +37,8 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/`, never under repo `scripts/`. `tpm-highlights-video` keeping code under `references/` is
-   the one known exception.
+   `test/`, never under repo `scripts/`. For the one known exception, see
+   [AGENTS.md — Change map](AGENTS.md#change-map).
 
 ## Before you review
 
@@ -63,6 +63,11 @@ In order:
 - Edge cases a TPM will hit: no results from Jira or Monday, a missing MCP server, a partial run.
   The skill says what to do instead of inventing data.
 - `references/` files the change links exist and say what `SKILL.md` claims they say.
+- `SKILL.md` and `process-reference.md` do not disagree about posting, writes, approval, or quality
+  rules. `SKILL.md` owns them
+  ([CONTRIBUTING.md — Content split](CONTRIBUTING.md#content-split-between-skillmd-and-references)).
+  A contradiction about what the skill writes or what approval it waits for is a 🔴; other drift
+  in a restated copy is a 🟡.
 
 ### Tests & coverage
 
@@ -83,9 +88,12 @@ In order:
 
 ### External APIs & side effects
 
-- Writes to Jira, Slack, GitHub, Monday, or Confluence follow the skill's confirm-first pattern (for
-  example the publication confirmation in `tpm-guided-review` and the channel confirmation in
-  `tpm-async-standup-threads`). Read-only skills stay read-only.
+- Writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive follow the skill's confirm-first
+  pattern, stated in its `## Write gate` section (for example the publication confirmation in
+  `tpm-guided-review` and the channel confirmation in `tpm-async-standup-threads`). Read-only
+  skills stay read-only. A skill that gains a write must also gain a `write_gates` entry in
+  `scripts/validate_skills.config.json`; the validator only warns on unlisted skills, so check
+  new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
 
@@ -127,8 +135,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-hi
   and must keep the phrase "cite the live file, not this profile", which `test_skill_packages.py`
   checks.
 - **Retired names stay retired.** `LeftoverReferenceTests` in
-  [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills or
-  top-level docs mention a retired installer, skill, or bot.
+  [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills,
+  top-level docs, Bugbot rules, or tool configs mention a retired installer or bot, or any `tpm-*`
+  name that has no `skills/<name>/` folder. The README Skills table and the routing clusters below
+  are checked against the skill folders in both directions.
 - **Do not add `skill-scan.yml`** until PTAI-688 lands (CONTRIBUTING.md).
 
 ### Routing clusters
