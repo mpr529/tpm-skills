@@ -12,7 +12,7 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.3.1
+version: 1.3.2
 updated: 2026-10-22
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
@@ -117,7 +117,7 @@ Gather all of this before selecting aspects:
 
    `$REVIEWED` is `.headRefOid`. Never `git rev-parse HEAD`. If the PR moves mid-pass, say so rather than silently reviewing two things.
 
-   If `gh` is not installed, use the `mcp__github__*` tools for this and every other call in this run — see [`references/pr_reading.md`](references/pr_reading.md#when-gh-is-not-installed) for the read mapping, and [`references/posting_format.md`](references/posting_format.md#posting-without-gh) for the write mapping, including the posting-sequence pitfall.
+   If `gh` is not installed, use the GitHub MCP tools (Claude Code: `mcp__github__<tool>`; Cursor: the same tool name on the GitHub MCP server) for this and every other call in this run — see [`references/pr_reading.md`](references/pr_reading.md#when-gh-is-not-installed) for the read mapping, and [`references/posting_format.md`](references/posting_format.md#posting-without-gh) for the write mapping, including the posting-sequence pitfall.
 
    **Invariant for the rest of the run:** every `gh pr` call takes `-R "$GH_REPO"`; every REST path is `repos/<owner>/<repo>/…` with those values substituted. Never `repos/{owner}/{repo}/` — `gh api` fills those braces from cwd.
 

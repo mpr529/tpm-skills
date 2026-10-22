@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference
 > For the Claude Code / Cursor agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.3.1
+**Version:** 1.3.2
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -272,6 +272,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.2   | 2026-10-22 | TPM Skills Repository | GitHub MCP tools are named for both hosts: Claude Code's mcp__github__ prefix and Cursor's unprefixed names on the GitHub server.                                                                                                                                                                                                                                                                          |
 | 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                            |
 | 1.3.0   | 2026-10-18 | TPM Skills Repository | Setup reads the repo's root `REVIEW.md` at the reviewed SHA; repo profiles start from it, keep only this skill's own mechanics, and name the `REVIEW.md` sections to paste into `qa` and `security` briefs; the tpm-utility-apps profile now says generated files are gitignored and drops the stale five-section PR template; the generic profile reads a `REVIEW.md` first when a repo has one           |
 | 1.2.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                           |

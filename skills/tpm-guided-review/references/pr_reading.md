@@ -32,9 +32,9 @@ Rules for the rest of the run:
 
 ## When `gh` is not installed
 
-Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`. Every **read** command in this file has an `mcp__github__*` equivalent — use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`. The write commands, including the one write that has no equivalent, are mapped in [`posting_format.md`](posting_format.md#posting-without-gh), which Tasks 1 and 3 read before Gate 2:
+Not every environment has the `gh` CLI or a `GH_TOKEN`/`GITHUB_TOKEN` for `curl`. Every **read** command in this file has a GitHub MCP equivalent (Claude Code: `mcp__github__<tool>`; Cursor: the same tool name on the GitHub MCP server) — use `owner`, `repo`, and `pullNumber` params instead of `-R "$GH_REPO"`. The write commands, including the one write that has no equivalent, are mapped in [`posting_format.md`](posting_format.md#posting-without-gh), which Tasks 1 and 3 read before Gate 2:
 
-| `gh` command                                  | `mcp__github__*` equivalent                                                                                                                                                                                                     |
+| `gh` command                                  | GitHub MCP equivalent                                                                                                                                                                                                           |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gh pr view $N -R $GH_REPO --json headRefOid` | `pull_request_read` method `get`                                                                                                                                                                                                |
 | `gh pr checks $N -R $GH_REPO`                 | `pull_request_read` method `get_check_runs`                                                                                                                                                                                     |
