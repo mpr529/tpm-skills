@@ -19,6 +19,8 @@ On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
   either changes or is already the date of a commit in the PR, so a second bump
   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
   commit-message trailer).
+It also warns when a newly added SKILL.md has no `## Task detection` or
+`## Quality rules` heading (the `new:skill` template has both).
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain a `process-reference.md` co-located with
@@ -709,6 +711,10 @@ def collect_errors_and_warnings(
 
 
 NEW_SKILL_PATH = re.compile(r"^skills/([^/]+)/SKILL\.md$")
+NEW_SKILL_HEADINGS = (
+    ("task-detection", re.compile(r"^##[ \t]+Task detection\b", re.IGNORECASE | re.MULTILINE)),
+    ("quality-rules", re.compile(r"^##[ \t]+Quality rules\b", re.IGNORECASE | re.MULTILINE)),
+)
 
 
 def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
@@ -848,6 +854,33 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
+def new_skill_heading_warnings(base_sha: str, head_sha: str) -> list[str]:
+    """Warn when a skill added in this PR has no task-detection or quality-rules heading."""
+    diff = _git("diff", "--name-only", "--diff-filter=A", base_sha, head_sha)
+    if diff.returncode != 0:
+        return []
+    warnings: list[str] = []
+    for line in diff.stdout.splitlines():
+        m = NEW_SKILL_PATH.match(line.strip())
+        if not m:
+            continue
+        skill = m.group(1)
+        if dual_format_exempt(skill):
+            continue
+        skill_md = SKILLS / skill / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        body = _without_fenced_code(_split_frontmatter_raw(skill_md.read_text(encoding="utf-8"))[1])
+        missing = [label for label, heading_re in NEW_SKILL_HEADINGS if not heading_re.search(body)]
+        if missing:
+            warnings.append(
+                f"[{skill}] New SKILL.md has no {' or '.join(missing)} heading. "
+                "Start from `pnpm run new:skill` (templates/skill/SKILL.md) unless the skill "
+                "has a reason to differ"
+            )
+    return warnings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -866,6 +899,7 @@ def main() -> int:
     if base and head:
         errors.extend(readme_errors_for_new_skills(base, head))
         errors.extend(version_bump_errors(base, head))
+        warnings.extend(new_skill_heading_warnings(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)

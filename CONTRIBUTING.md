@@ -207,7 +207,7 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - process-reference pairing, portable relative links within skill packages, and reference naming and linkage;
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
-- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill.
+- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.
 
 `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 

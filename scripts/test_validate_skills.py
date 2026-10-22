@@ -20,6 +20,7 @@ from validate_skills import (
     discover_skills_with_process,
     load_validate_config,
     main,
+    new_skill_heading_warnings,
     parse_changelog,
     parse_triggers,
     process_links_skill,
@@ -1174,7 +1175,9 @@ class VersionBumpGateTests(unittest.TestCase):
         )
 
 
-class ReadmeNewSkillCheckTests(unittest.TestCase):
+class NewSkillRepoCase(unittest.TestCase):
+    """A temp git repo whose head commit adds skills/new-skill/SKILL.md."""
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -1212,6 +1215,8 @@ class ReadmeNewSkillCheckTests(unittest.TestCase):
             ["git", *args], cwd=self.repo, check=True, capture_output=True, text=True
         ).stdout.strip()
 
+
+class ReadmeNewSkillCheckTests(NewSkillRepoCase):
     def test_readme_references_new_skill_no_error(self) -> None:
         (self.repo / "README.md").write_text(
             "# Repo\n\nSee skills/new-skill/SKILL.md for details.\n", encoding="utf-8"
@@ -1241,6 +1246,41 @@ class ReadmeNewSkillCheckTests(unittest.TestCase):
         self.assertIn("git diff` failed", errors[0])
         self.assertIn("bad-sha-1", errors[0])
 
+
+
+class NewSkillHeadingWarningTests(NewSkillRepoCase):
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(validate_skills, "SKILLS", self.repo / "skills")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def write_body(self, body: str) -> None:
+        (self.repo / "skills" / "new-skill" / "SKILL.md").write_text(
+            f"---\nname: new-skill\n---\n{body}", encoding="utf-8"
+        )
+
+    def test_new_skill_without_headings_warns(self) -> None:
+        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("no task-detection or quality-rules heading", warnings[0])
+
+    def test_new_skill_with_both_headings_is_quiet(self) -> None:
+        self.write_body("## Task Detection\n\nx\n\n## Quality rules\n\ny\n")
+        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+
+    def test_heading_inside_code_fence_does_not_count(self) -> None:
+        self.write_body("## Task detection\n\n```\n## Quality rules\n```\n")
+        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("no quality-rules heading", warnings[0])
+
+    def test_ci_only_skill_is_skipped(self) -> None:
+        (self.repo / "skills" / "new-skill" / ".no-process-reference").write_text("", encoding="utf-8")
+        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+
+    def test_existing_skill_is_not_checked(self) -> None:
+        self.assertEqual(new_skill_heading_warnings(self.head_sha, self.head_sha), [])
 
 class MainCliTests(unittest.TestCase):
     def _run_main(self, argv: list[str]) -> tuple[int, str, str]:
