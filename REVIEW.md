@@ -63,6 +63,11 @@ In order:
 - Edge cases a TPM will hit: no results from Jira or Monday, a missing MCP server, a partial run.
   The skill says what to do instead of inventing data.
 - `references/` files the change links exist and say what `SKILL.md` claims they say.
+- `SKILL.md` and `process-reference.md` do not disagree about posting, writes, approval, or quality
+  rules. `SKILL.md` owns them
+  ([CONTRIBUTING.md — Content split](CONTRIBUTING.md#content-split-between-skillmd-and-references)).
+  A contradiction about what the skill writes or what approval it waits for is a 🔴; other drift
+  in a restated copy is a 🟡.
 
 ### Tests & coverage
 

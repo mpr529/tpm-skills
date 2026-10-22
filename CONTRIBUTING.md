@@ -70,6 +70,8 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 
 Failure modes belong in neither file; they go in `process-reference.md`.
 
+State each behavior rule once, in `SKILL.md`: what the skill writes or posts and when, its approval steps, and its quality rules. `process-reference.md` links to those sections instead of restating them, so the two files cannot disagree about what the agent may do. Apply this to existing skills when you next edit them.
+
 ## SKILL.md requirements
 
 - YAML frontmatter with:
