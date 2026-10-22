@@ -7,7 +7,8 @@ across descriptions.
 
 Skills listed under `write_gates` in the config must have a `## Write gate`
 section naming each system they write to and the approval they wait for; an
-unlisted skill with a step that looks like a post or create gets a warning.
+unlisted skill with a step that looks like a post or create (in SKILL.md,
+process-reference.md, or a references/ Markdown file) gets a warning.
 
 Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
 scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
@@ -369,8 +370,44 @@ def _h2_section(body: str, heading_re: re.Pattern[str]) -> str | None:
     return body[match.end() : nxt.start() if nxt else len(body)]
 
 
+SENTENCE_BREAK_RE = re.compile(r"(?<=[.!?])\s+|\n")
+
+
+def suspected_write_targets(text: str) -> set[str]:
+    """Targets named in a sentence that also uses a write verb, ignoring code, Related skills, and changelogs."""
+    scanned = _without_fenced_code(text)
+    changelog = CHANGELOG_HEADING_RE.search(scanned)
+    if changelog:
+        nxt = NEXT_H2_RE.search(scanned, changelog.end())
+        scanned = scanned[: changelog.start()] + (scanned[nxt.start() :] if nxt else "")
+    scanned = RELATED_SKILLS_RE.sub("", scanned)
+    return {
+        target
+        for sentence in SENTENCE_BREAK_RE.split(scanned)
+        if WRITE_VERB_RE.search(sentence) and not WRITE_NEGATION_RE.search(sentence)
+        for target, pattern in WRITE_TARGET_PATTERNS.items()
+        if pattern.search(sentence)
+    }
+
+
+def skill_reference_texts(skill_path: Path) -> dict[str, str]:
+    """`process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path."""
+    paths = [skill_path / "process-reference.md"]
+    refs = skill_path / "references"
+    if refs.is_dir():
+        paths.extend(sorted(refs.rglob("*.md")))
+    return {
+        p.relative_to(skill_path).as_posix(): p.read_text(encoding="utf-8")
+        for p in paths
+        if p.is_file()
+    }
+
+
 def write_gate_findings(
-    prefix: str, body: str, targets: list[str] | None
+    prefix: str,
+    body: str,
+    targets: list[str] | None,
+    reference_texts: dict[str, str] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Errors for a declared writer without a `## Write gate`; warnings for an undeclared one."""
     errors: list[str] = []
@@ -381,20 +418,15 @@ def write_gate_findings(
         if section is not None:
             errors.append(f"{prefix} SKILL.md has a `## Write gate` section but is not listed in {config_hint}")
             return errors, warnings
-        scanned = RELATED_SKILLS_RE.sub("", _without_fenced_code(body))
-        suspected = sorted(
-            {
-                target
-                for line in scanned.splitlines()
-                if WRITE_VERB_RE.search(line) and not WRITE_NEGATION_RE.search(line)
-                for target, pattern in WRITE_TARGET_PATTERNS.items()
-                if pattern.search(line)
-            }
-        )
+        found = {"SKILL.md": suspected_write_targets(body)}
+        for name, text in (reference_texts or {}).items():
+            found[name] = suspected_write_targets(text)
+        suspected = sorted(set().union(*found.values()))
         if suspected:
+            where = ", ".join(name for name, hits in found.items() if hits)
             warnings.append(
-                f"{prefix} SKILL.md may write to {', '.join(suspected)}. If it does, list it in "
-                f"{config_hint} and add a `## Write gate` section; if not, reword the step"
+                f"{prefix} may write to {', '.join(suspected)} (steps in {where}). If it does, list it "
+                f"in {config_hint} and add a `## Write gate` section to SKILL.md; if not, reword the step"
             )
         return errors, warnings
     for target in targets:
@@ -655,7 +687,7 @@ def collect_errors_and_warnings(
             continue
 
         gate_errors, gate_warnings = write_gate_findings(
-            prefix, body, cfg["write_gates"].get(skill_dir)
+            prefix, body, cfg["write_gates"].get(skill_dir), skill_reference_texts(SKILLS / skill_dir)
         )
         errors.extend(gate_errors)
         warnings.extend(gate_warnings)

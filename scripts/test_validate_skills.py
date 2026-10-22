@@ -1015,6 +1015,43 @@ class WriteGateTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any("may write to slack" in w for w in warnings), warnings)
 
+    def test_post_step_in_process_reference_warns(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            process_extra="## Steps\n\n4. Post the summary to the Slack channel the user named.\n",
+        )
+        errors, warnings = self.run_validator()
+        self.assertEqual(errors, [])
+        self.assertTrue(
+            any("may write to slack (steps in process-reference.md)" in w for w in warnings), warnings
+        )
+
+    def test_create_step_in_references_file_warns(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"jira_steps.md": "# Jira steps\n\n1. Create the epics in Jira.\n"},
+        )
+        errors, warnings = self.run_validator()
+        self.assertEqual(errors, [])
+        self.assertTrue(
+            any("may write to jira (steps in references/jira_steps.md)" in w for w in warnings), warnings
+        )
+
+    def test_changelog_rows_and_separate_sentences_do_not_warn(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="Reads Jira epic status. The report creates an auditable record over time.\n",
+        )
+        proc = skill / "process-reference.md"
+        proc.write_text(
+            proc.read_text(encoding="utf-8").replace("Test fixture", "Posts the summary to Slack"),
+            encoding="utf-8",
+        )
+        self.assertEqual(self.run_validator(), ([], []))
+
     def test_negated_or_related_mentions_do_not_warn(self) -> None:
         write_skill(
             self.skills_root,
