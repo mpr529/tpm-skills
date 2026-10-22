@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -62,12 +62,20 @@ export function shippedSkillChanges(paths) {
 }
 
 /**
+ * Runs the installed Oxfmt binary directly. `pnpm exec` would first install pnpm's config
+ * dependencies, which fails without registry credentials after a vendor script has already
+ * rewritten its files, leaving the tree dirty.
+ *
  * @param {string} repoRoot
  * @param {string[]} paths
  */
 export function formatRepoFiles(repoRoot, paths) {
   if (paths.length === 0) return;
-  const format = spawnSync('pnpm', ['exec', 'oxfmt', ...paths], {
+  const oxfmt = join(repoRoot, 'node_modules', '.bin', 'oxfmt');
+  if (!existsSync(oxfmt)) {
+    throw new Error(`${oxfmt} is missing; run pnpm install --frozen-lockfile first`);
+  }
+  const format = spawnSync(oxfmt, ['--no-error-on-unmatched-pattern', ...paths], {
     cwd: repoRoot,
     stdio: 'inherit',
   });

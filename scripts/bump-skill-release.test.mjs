@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   bumpSkillRelease,
   fingerprintFiles,
+  formatRepoFiles,
   hyperframesPin,
   maybeBumpSkillRelease,
   shippedSkillChanges,
@@ -76,6 +77,25 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
     /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Vendor mermaid 12\.1\.0\. \|/
   );
   assert.equal(bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-07' }), null);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('formatRepoFiles runs the installed oxfmt, not pnpm', () => {
+  const root = mkdtempSync(join(tmpdir(), 'format-repo-'));
+  const bin = join(root, 'node_modules', '.bin');
+  mkdirSync(bin, { recursive: true });
+  const log = join(root, 'args.txt');
+  writeFileSync(join(bin, 'oxfmt'), `#!/bin/sh\necho "$@" > "${log}"\n`);
+  chmodSync(join(bin, 'oxfmt'), 0o755);
+  formatRepoFiles(root, ['a.md', 'b.md']);
+  assert.equal(readFileSync(log, 'utf8').trim(), '--no-error-on-unmatched-pattern a.md b.md');
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('formatRepoFiles names the missing install instead of shelling out', () => {
+  const root = mkdtempSync(join(tmpdir(), 'format-repo-'));
+  assert.throws(() => formatRepoFiles(root, ['a.md']), /pnpm install --frozen-lockfile/);
+  formatRepoFiles(root, []);
   rmSync(root, { recursive: true, force: true });
 });
 
