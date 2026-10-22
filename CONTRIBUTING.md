@@ -138,7 +138,7 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, an `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
-- Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)).
+- Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes all four edits and formats the files.
 
 On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `version` did not go up, whose `updated` moved backwards, or whose `updated` did not change and is not the date of any commit in the PR (so a second bump on the same day passes). New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
 

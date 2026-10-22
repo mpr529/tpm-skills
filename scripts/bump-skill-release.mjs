@@ -86,14 +86,17 @@ export function formatRepoFiles(repoRoot, paths) {
 
 /**
  * @param {string} version
+ * @param {'patch' | 'minor'} level
  * @returns {string}
  */
-function bumpPatchVersion(version) {
+function bumpVersion(version, level) {
   const match = SEMVER_RE.exec(version);
   if (!match) {
     throw new Error(`skill version is not semver X.Y.Z: ${version}`);
   }
-  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+  if (level === 'minor') return `${match[1]}.${Number(match[2]) + 1}.0`;
+  if (level === 'patch') return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+  throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
 // Literals only. Semgrep flags `new RegExp(key)` (javascript.lang.security.audit.detect-non-literal-regexp).
@@ -174,7 +177,7 @@ function splitTableRow(line) {
 /**
  * @param {string} skillRoot absolute path to skills/<name>
  * @param {string} summary changelog Changes cell
- * @param {{ today?: string }} [options]
+ * @param {{ today?: string, level?: 'patch' | 'minor' }} [options]
  * @returns {{ version: string, files: string[] } | null}
  */
 export function bumpSkillRelease(skillRoot, summary, options = {}) {
@@ -184,7 +187,7 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const processPath = `${skillRoot}/process-reference.md`;
   const skillText = readFileSync(skillPath, 'utf8');
   const processText = readFileSync(processPath, 'utf8');
-  const nextVersion = bumpPatchVersion(frontmatterField(skillText, 'version'));
+  const nextVersion = bumpVersion(frontmatterField(skillText, 'version'), options.level ?? 'patch');
 
   const headingAt = processText.search(/^## Changelog\s*$/m);
   if (headingAt < 0) {

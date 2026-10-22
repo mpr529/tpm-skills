@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   bumpSkillRelease,
@@ -12,6 +23,8 @@ import {
   maybeBumpSkillRelease,
   shippedSkillChanges,
 } from './bump-skill-release.mjs';
+
+const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 
 function skillFixture() {
   const root = mkdtempSync(join(tmpdir(), 'bump-skill-'));
@@ -78,6 +91,81 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   );
   assert.equal(bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-07' }), null);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('bumpSkillRelease minor-bumps and resets the patch number', () => {
+  const root = skillFixture();
+  const release = bumpSkillRelease(root, 'Adds a CSV export.', {
+    today: '2026-10-06',
+    level: 'minor',
+  });
+  assert.equal(release?.version, '1.3.0');
+  assert.match(
+    readFileSync(join(root, 'process-reference.md'), 'utf8'),
+    /^\*\*Version:\*\* 1\.3\.0$/m
+  );
+  assert.throws(() => bumpSkillRelease(root, 'Other.', { level: 'major' }), /patch or minor/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+function bumpCliRepo() {
+  const repo = mkdtempSync(join(tmpdir(), 'bump-cli-'));
+  mkdirSync(join(repo, 'scripts'));
+  for (const file of ['bump-skill.mjs', 'bump-skill-release.mjs']) {
+    copyFileSync(join(SCRIPTS, file), join(repo, 'scripts', file));
+  }
+  mkdirSync(join(repo, 'skills'));
+  renameSync(skillFixture(), join(repo, 'skills', 'tpm-example'));
+  mkdirSync(join(repo, 'node_modules', '.bin'), { recursive: true });
+  writeFileSync(join(repo, 'node_modules', '.bin', 'oxfmt'), '#!/bin/sh\nexit 0\n');
+  chmodSync(join(repo, 'node_modules', '.bin', 'oxfmt'), 0o755);
+  const run = (...args) =>
+    spawnSync('node', [join(repo, 'scripts', 'bump-skill.mjs'), ...args], { encoding: 'utf8' });
+  return { repo, run };
+}
+
+test('bump:skill CLI bumps the named skill', () => {
+  const { repo, run } = bumpCliRepo();
+  const result = run(
+    '--',
+    'tpm-example',
+    'minor',
+    'Adds',
+    'a',
+    'dry',
+    'run.',
+    '--date',
+    '2026-10-22'
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const skill = readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8');
+  assert.match(skill, /^version: 1\.3\.0$/m);
+  assert.match(skill, /^updated: 2026-10-22$/m);
+  assert.match(
+    readFileSync(join(repo, 'skills', 'tpm-example', 'process-reference.md'), 'utf8'),
+    /\| 1\.3\.0 \| 2026-10-22 \| TPM Skills Repository \| Adds a dry run\. \|/
+  );
+  rmSync(repo, { recursive: true, force: true });
+});
+
+test('bump:skill CLI rejects bad input without writing', () => {
+  const { repo, run } = bumpCliRepo();
+  for (const args of [
+    ['tpm-example', 'major', 'Text.'],
+    ['tpm-example', 'patch'],
+    ['tpm-missing', 'patch', 'Text.'],
+    ['tpm-example', 'patch', 'a | b'],
+    ['tpm-example', 'patch', 'Text.', '--date', 'today'],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.match(result.stderr, /usage: pnpm run bump:skill/);
+  }
+  assert.match(
+    readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8'),
+    /^version: 1\.2\.3$/m
+  );
+  rmSync(repo, { recursive: true, force: true });
 });
 
 test('formatRepoFiles runs the installed oxfmt, not pnpm', () => {
