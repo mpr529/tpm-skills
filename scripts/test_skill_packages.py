@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
@@ -39,6 +40,20 @@ class SkillPackageCatalogTests(unittest.TestCase):
         for name in folders:
             with self.subTest(skill=name):
                 self.assertEqual(by_skill[name], [])
+
+    def test_readme_skills_table_matches_installable_skills(self) -> None:
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        match = re.search(r"^## Skills\s*$(.*?)(?=^## |\Z)", readme, flags=re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(match, "README.md needs a `## Skills` section")
+        listed = re.findall(r"^\|\s*\[[^\]]+\]\(skills/([^/)]+)/SKILL\.md\)", match.group(1), re.MULTILINE)
+        installable = validate_marketplace.installable_skills(SKILLS)
+        self.assertEqual(
+            sorted(set(listed) - set(installable)), [], "README rows for skills that do not exist"
+        )
+        self.assertEqual(
+            sorted(set(installable) - set(listed)), [], "installable skills missing a README row"
+        )
+        self.assertEqual(len(listed), len(set(listed)), "README lists a skill twice")
 
     def test_pairing_or_exemption_marker(self) -> None:
         for skill_dir in sorted(p for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()):
@@ -79,7 +94,11 @@ class GuidedReviewProfileTests(unittest.TestCase):
 
 
 class LeftoverReferenceTests(unittest.TestCase):
-    """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots)."""
+    """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots).
+
+    Retired skills need no entry here: `test_no_unknown_skill_names` fails on any `tpm-*` name
+    that is not a skill folder.
+    """
 
     DOCS = ("AGENTS.md", "CONTRIBUTING.md", "README.md", "REVIEW.md")
     DENYLIST = (
@@ -88,14 +107,24 @@ class LeftoverReferenceTests(unittest.TestCase):
         "~/.cursor/skills",
         "~/.claude/skills",
         "the installer",
-        "tpm-skill-dashboard",
-        "tpm-ai-writing",
-        "tpm-jira-orphan-epics",
-        "tpm-jira-program-hierarchy",
-        "tpm-visualize",
         "ci-review",
         "AI Code Review",
     )
+    # Files outside skill packages that name skills: Bugbot rules, tool configs, and workflows.
+    SKILL_NAME_FILES = (
+        ".cursor/BUGBOT.md",
+        ".oxfmtrc.jsonc",
+        "knip.jsonc",
+        "marketplace.yaml",
+        "package.json",
+        "renovate.json",
+        ".github/workflows/*.yml",
+        ".github/workflows/*.yaml",
+        ".github/ISSUE_TEMPLATE/*.yml",
+    )
+    SKILL_NAME_RE = re.compile(r"(?<![\w/.-])tpm-[a-z0-9]+(?:-[a-z0-9]+)*")
+    # `tpm-*` tokens that are not skills: repo names and CONTRIBUTING placeholders.
+    NOT_SKILLS = frozenset({"tpm-skills", "tpm-utility-apps", "tpm-other-skill", "tpm-x"})
     # term -> path prefixes where the phrase means something else.
     ALLOWED = {
         # tpm-highlights-video's own FFmpeg/Node dependency installer, not the retired skill installer.
@@ -136,6 +165,35 @@ class LeftoverReferenceTests(unittest.TestCase):
                 if term.lower() in lowered:
                     hits.append(f"{rel}: {term}")
         self.assertEqual(hits, [], "\n".join(hits))
+
+    def test_no_unknown_skill_names(self) -> None:
+        skills = {p.name for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()}
+
+        def known(name: str) -> bool:
+            # `<skill>-<suffix>` covers vendor script names and compounds like `tpm-consensus-style`.
+            return name in skills or name in self.NOT_SKILLS or any(name.startswith(f"{s}-") for s in skills)
+
+        files = self._scanned_files() + sorted(
+            path for pattern in self.SKILL_NAME_FILES for path in REPO_ROOT.glob(pattern)
+        )
+        hits: list[str] = []
+        for path in files:
+            if "vendor" in path.relative_to(REPO_ROOT).parts:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            for name in sorted(set(self.SKILL_NAME_RE.findall(self._without_changelog(text)))):
+                if not known(name):
+                    hits.append(f"{rel}: {name}")
+        self.assertEqual(
+            hits,
+            [],
+            "these name a skill that has no skills/<name>/ folder; remove or re-route the mention, "
+            "or add a non-skill token to NOT_SKILLS:\n" + "\n".join(hits),
+        )
 
     def test_changelog_sections_are_excluded(self) -> None:
         text = "Intro\n\n## Changelog\n\n| 1.0.0 | removed install.sh |\n\n## After\n\nkept\n"

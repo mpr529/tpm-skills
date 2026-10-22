@@ -325,6 +325,18 @@ class ReviewGuideTests(unittest.TestCase):
         missing = [name for name in skills if f"`{name}`" not in clusters]
         self.assertEqual(missing, [], 'add these to "Routing clusters" in REVIEW.md')
 
+    def test_routing_clusters_name_only_existing_skills(self) -> None:
+        clusters = markdown_section(self.guide, "Routing clusters")
+        rows = [
+            line
+            for line in clusters.split("\n")
+            if line.startswith("|") and not re.match(r"^\|\s*-", line)
+        ][1:]
+        named = {span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[2])}
+        self.assertTrue(named)
+        stale = sorted(name for name in named if not (REPO_ROOT / "skills" / name / "SKILL.md").is_file())
+        self.assertEqual(stale, [], 'remove these from "Routing clusters" in REVIEW.md')
+
 
 # Test, fixture, and skill files that hold sample people.
 SAMPLE_DATA_GLOBS = (

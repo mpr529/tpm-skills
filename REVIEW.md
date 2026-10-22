@@ -127,8 +127,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-hi
   and must keep the phrase "cite the live file, not this profile", which `test_skill_packages.py`
   checks.
 - **Retired names stay retired.** `LeftoverReferenceTests` in
-  [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills or
-  top-level docs mention a retired installer, skill, or bot.
+  [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills,
+  top-level docs, Bugbot rules, or tool configs mention a retired installer or bot, or any `tpm-*`
+  name that has no `skills/<name>/` folder. The README Skills table and the routing clusters below
+  are checked against the skill folders in both directions.
 - **Do not add `skill-scan.yml`** until PTAI-688 lands (CONTRIBUTING.md).
 
 ### Routing clusters
