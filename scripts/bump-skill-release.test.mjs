@@ -68,11 +68,14 @@ test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
       'skills/tpm-critique/SKILL.md',
       'skills/tpm-raid-log/test/test_x.py',
       'skills/tpm-highlights-video/references/__pycache__/a.pyc',
+      'skills/tpm-status-report/evals/evals.json',
+      'skills/tpm-program-plan/references/evals/case.md',
+      'skills/tpm-consensus/references/evals.md',
       'skills/README.md',
       'package.json',
       '',
     ]),
-    ['tpm-critique', 'tpm-debate']
+    ['tpm-consensus', 'tpm-critique', 'tpm-debate']
   );
 });
 
