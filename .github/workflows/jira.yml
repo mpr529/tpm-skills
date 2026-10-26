@@ -32,7 +32,7 @@ jobs:
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@v10.3.2
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:
