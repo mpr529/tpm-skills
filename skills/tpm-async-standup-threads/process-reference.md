@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 1.1.2
+**Version:** 1.1.3
 **Category:** Delivery Governance
 **PDLC Phases:** Development & Execution
 **Skill tier:** Foundational
@@ -286,6 +286,8 @@ not reused.
 - `SKILL: Status Reporting & Program Health` — a natural companion ritual: standup
   threads surface daily/weekly lane-level chatter that can feed into the rolled-up
   status report. See `../tpm-status-report/SKILL.md`.
+- `tpm-sprint-review-slide` — at the end of the same sprint, builds the one-slide review of
+  goals versus results, anchored to the TPMO L1/L2. See `../tpm-sprint-review-slide/SKILL.md`.
 
 ---
 
@@ -293,6 +295,7 @@ not reused.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                             |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.3   | 2026-10-27 | TPM Skills Repository | Links tpm-sprint-review-slide as a related skill for the end of the same sprint.                                                                                                                                                                                                                                                                    |
 | 1.1.2   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                     |
 | 1.1.1   | 2026-10-06 | TPM Skills Repository | Jira MCP tools named for both hosts (Claude Code `mcp__atlassian__jira_*`, Cursor bare `jira_*`); dropped a dated "today" note about which host has Slack.                                                                                                                                                                                          |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Scheduled mode for recurring runs: resolves the open sprint from a board id each run, posts only to a pre-authorized channel ID, aborts on zero or several open sprints or incomplete Jira data, and skips only the go after the lane preview. Needs a Slack MCP in the host and stops if none is connected (no installer claims). Quoted triggers. |
