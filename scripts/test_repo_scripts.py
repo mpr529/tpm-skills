@@ -658,6 +658,7 @@ if [ "$line" = "FAIL" ]; then
   echo "no token" >&2
   exit 1
 fi
+printf '%s\\n' "$line" >> "$state/gh-served"
 printf '%s\\n' "$line"
 """
 
@@ -681,13 +682,15 @@ class CloudAgentWkLoginTests(unittest.TestCase):
     @staticmethod
     def _login(
         tokens: list[str], succeed_on: int = 1, attempts: int = 5, inherited: str = ""
-    ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
+    ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str], list[str]]:
         """Run `wk_login` against fake `gh` and `wk`.
 
         `tokens[n]` is what the nth `gh auth token` prints; `FAIL` makes it exit 1,
         and calls past the end repeat the last entry. `succeed_on` is the 1-based
         `wk login` call that prints Authentication Complete; earlier calls exit 0
-        with the verification-failed line wk-backend prints.
+        with the verification-failed line wk-backend prints. The last list is every
+        token `gh` printed, so a test can tell a token `wk_login` rejected from a
+        stub that printed nothing.
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -727,13 +730,14 @@ class CloudAgentWkLoginTests(unittest.TestCase):
                     return []
                 return [line for line in path.read_text(encoding="utf-8").splitlines() if line]
 
-            return proc, lines("wk-seen"), lines("wk-args")
+            return proc, lines("wk-seen"), lines("wk-args"), lines("gh-served")
 
     def test_waits_out_expired_snapshot_installation_token(self) -> None:
         now = int(time.time())
         expired, fresh = ghs_token(now - 3600), ghs_token(now + 3600)
-        proc, seen, args = self._login([expired, expired, fresh])
+        proc, seen, args, served = self._login([expired, expired, fresh])
         self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(served, [expired, expired, fresh])
         self.assertEqual(seen, [fresh])
         self.assertEqual(args, ["login --force"])
         self.assertIn("retrying", proc.stderr)
@@ -741,7 +745,7 @@ class CloudAgentWkLoginTests(unittest.TestCase):
 
     def test_retries_when_wk_exits_zero_without_authentication_complete(self) -> None:
         fresh = ghs_token(int(time.time()) + 3600)
-        proc, seen, _ = self._login([fresh], succeed_on=3)
+        proc, seen, _, _ = self._login([fresh], succeed_on=3)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(seen, [fresh, fresh, fresh])
         self.assertIn("retrying", proc.stderr)
@@ -749,29 +753,30 @@ class CloudAgentWkLoginTests(unittest.TestCase):
 
     def test_never_sends_an_expired_installation_token(self) -> None:
         expired = ghs_token(int(time.time()) - 60)
-        proc, seen, _ = self._login([expired], attempts=3)
+        proc, seen, _, served = self._login([expired], attempts=3)
         self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(served, [expired] * 3)
         self.assertEqual(seen, [])
         self.assertIn("wk login failed", proc.stderr)
         self.assertNotIn("ghs_", proc.stderr)
 
     def test_retries_while_gh_auth_token_is_not_ready(self) -> None:
         fresh = ghs_token(int(time.time()) + 3600)
-        proc, seen, _ = self._login(["FAIL", "FAIL", fresh])
+        proc, seen, _, _ = self._login(["FAIL", "FAIL", fresh])
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(seen, [fresh])
 
     def test_ignores_an_inherited_token(self) -> None:
         now = int(time.time())
         fresh = ghs_token(now + 3600)
-        proc, seen, _ = self._login([fresh], inherited=ghs_token(now - 7200))
+        proc, seen, _, _ = self._login([fresh], inherited=ghs_token(now - 7200))
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(seen, [fresh])
         self.assertNotIn("retrying", proc.stderr)
 
     def test_sends_a_non_installation_token_on_the_first_attempt(self) -> None:
         pat = "ghp_not-a-real-token"
-        proc, seen, _ = self._login([pat])
+        proc, seen, _, _ = self._login([pat])
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(seen, [pat])
         self.assertNotIn("retrying", proc.stderr)
