@@ -900,10 +900,12 @@ function buildDeck(data, PptxGen) {
 async function writeDeck(data, outPath, PptxGen) {
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+  // outPath is the CLI caller's own --out file (checked to end in .pptx); relative paths are
+  // relative to the working directory, and realpath reports where the deck landed.
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const { pres, plan, trimmed } = buildDeck(data, PptxGen);
-  await pres.writeFile({ fileName: path.resolve(outPath) });
-  return { outPath: path.resolve(outPath), plan, trimmed, warnings: dataWarnings(data) };
+  await pres.writeFile({ fileName: outPath });
+  return { outPath: fs.realpathSync(outPath), plan, trimmed, warnings: dataWarnings(data) };
 }
 
 async function main() {

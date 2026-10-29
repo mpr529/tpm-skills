@@ -363,10 +363,8 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
   const pin = (text) => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(pin(ci));
   assert.equal(pin(policy), pin(ci), '.github/zizmor.yml names the same zizmor as ci.yml');
-  for (const file of ['.github/workflows/ci.yml', '.github/zizmor.yml']) {
-    assert.ok(
-      zizmor.managerFilePatterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file)),
-      `zizmor manager must cover ${file}`
-    );
-  }
+  assert.deepEqual(zizmor.managerFilePatterns, [
+    '/^\\.github/workflows/ci\\.yml$/',
+    '/^\\.github/zizmor\\.yml$/',
+  ]);
 });
