@@ -21,6 +21,7 @@ plugins:
       - skills/tpm-guided-review
       - skills/tpm-highlights-video
       - skills/tpm-initiative-report
+      - skills/tpm-initiative-review
       - skills/tpm-monday-board-launch-report
       - skills/tpm-program-plan
       - skills/tpm-raid-log
