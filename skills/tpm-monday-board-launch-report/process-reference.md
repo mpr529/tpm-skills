@@ -1,10 +1,10 @@
-# SKILL: Monday Board Launch Report
+# tpm-monday-board-launch-report — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor agent skill version, see `SKILL.md`.
+> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 > This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.0.4
+**Version:** 1.1.0
 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
@@ -29,110 +29,10 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 
 ---
 
-## Definitions
+## Definitions, report schema, and classification rules
 
-| Term                      | Definition                                                                                                                                                                                                                                                                                           |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Parent item**           | A row on the main launch board. May own a timeline/owner/status on the parent, or act only as a **container** for subitems.                                                                                                                                                                          |
-| **Subitem**               | A task row stored on the **subitems board** linked from the parent; has its own Owner, Status, and often a **Target completion date** (or timeline) column set.                                                                                                                                      |
-| **Container parent**      | A parent that has **one or more subitems**. For reporting, the parent row is **not** listed as work; only its subitems are evaluated (unless the parent is Done—see hierarchy rules).                                                                                                                |
-| **Leaf parent**           | A parent with **zero** subitems. The parent row itself is evaluated for status and dates.                                                                                                                                                                                                            |
-| **Terminal status**       | A status label meaning **no further action** on that row for this report (e.g. Done, Abandoned, Duplicate on parents; Done, Won’t do on subitems—**exact strings vary by board**; always read column settings from `get_board_info`).                                                                |
-| **In progress (parent)**  | The board’s **active execution** label on the **parent** status column (often `In Progress` or `Working On It`—**confirm per board**).                                                                                                                                                               |
-| **In progress (subitem)** | The subitem status meaning active execution (often `Working on it`—**confirm per board**).                                                                                                                                                                                                           |
-| **Past due**              | Parent: parsed **timeline end date** is **strictly before** the reporting **today** date. Subitem: **target date** (or timeline end if present) is strictly before **today**. Terminal rows excluded.                                                                                                |
-| **Upcoming**              | Not in progress; scheduling window is **still in the future** (timeline end ≥ today, or equivalent for a single date); and the **start** of the window (or the single date used as the anchor) falls in the **calendar week that contains today**, **including today** (Monday–Sunday of that week). |
-| **Today**                 | The calendar date used for all comparisons. Prefer explicit user message; else the host's current date in context (Claude Code environment context or Cursor user info); else confirm with the TPM.                                                                                                  |
-| **Monday MCP**            | MCP server exposing Monday tools (`search`, `get_board_info`, `get_board_items_page`, etc.). Claude Code names them `mcp__monday__search` and so on; Cursor serves them from the `user-monday` server.                                                                                               |
-
----
-
-## Report schema (output structure)
-
-Every run produces **one markdown document** (or equivalent) with the following **global** context, then **one block per assignee** who has at least one qualifying row in **any** section.
-
-### Global header (once per run)
-
-| Field                      | Required | Description                                           |
-| -------------------------- | -------- | ----------------------------------------------------- |
-| Board title                | Yes      | Exact string from `get_board_info` or search result   |
-| Board URL                  | Yes      | Canonical board link when available                   |
-| Reporting date (**today**) | Yes      | ISO date used for past/upcoming logic                 |
-| Rules summary              | Optional | One short paragraph if stakeholders need auditability |
-
-### Per-assignee block (repeat for each person with ≥1 row)
-
-| Section           | Required | Content                                                                                                                           |
-| ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `### {Full Name}` | Yes      | Markdown H3 with assignee display name                                                                                            |
-| **Intro helper**  | Yes      | Exactly one paragraph immediately under the name (see **Per-assignee intro template** below). `{board name}` = exact board title. |
-| **In progress**   | Yes      | Bulleted list of links + short annotations; or `*none*` if empty **and** other sections have rows                                 |
-| **Past due**      | Yes      | Same; deduped so an item never appears here if already listed under In progress with an overdue note                              |
-| **Upcoming**      | Yes      | Same                                                                                                                              |
-
-**Omit entirely** any assignee who has **zero** rows across all three sections (avoids empty paste blocks).
-
-### Per-assignee intro template (verbatim wording)
-
-Use this exact template; only `{board name}` is substituted:
-
-```markdown
-HI! This is a list of your items from the **{board name}** Monday Board. Please follow these links and provide updates for each item. Thank you!
-```
-
-### Each work item row (bullet)
-
-| Element          | Required     | Rule                                                                                   |
-| ---------------- | ------------ | -------------------------------------------------------------------------------------- |
-| Link text        | Yes          | Item title as returned by Monday                                                       |
-| URL              | Yes          | Prefer `url` from API (`…/pulses/{id}`)                                                |
-| Context          | When needed  | If duplicate titles exist, add _Subitem under …_ with parent name or parent pulse link |
-| Status/date note | When helpful | e.g. _timeline overdue_, target date `YYYY-MM-DD`, timeline range                      |
-
----
-
-## Classification rules (framework)
-
-Apply **in order** for every candidate row (after fetching items and subitems with columns).
-
-### Step A — Hierarchy
-
-| #   | Condition                                                            | Action                                                                    |
-| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 1   | Parent status is **Done** (or equivalent terminal on **that** board) | **Drop** parent and **all** its subitems from every section.              |
-| 2   | Parent has **≥1 subitem** and parent is **not** Done                 | **Ignore** the parent row for classification. Classify **subitems** only. |
-| 3   | Parent has **0 subitems**                                            | Classify the **parent** row.                                              |
-
-### Step B — In progress
-
-| Row type      | In progress when                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| Parent (leaf) | Parent status matches the board’s **active execution** label (from column settings).        |
-| Subitem       | Subitem status matches **active execution** label on subitem board (often `Working on it`). |
-
-### Step C — Past due
-
-| Row type      | Past due when                            | Exclusions                |
-| ------------- | ---------------------------------------- | ------------------------- |
-| Parent (leaf) | Parsed **timeline end** `< today`        | Terminal parent statuses  |
-| Subitem       | **Target date** / timeline end `< today` | Terminal subitem statuses |
-
-**Dedup:** If a row is **both** In progress **and** past due, list it **once** under **In progress** with an explicit overdue note. **Do not** list the same pulse again under **Past due**.
-
-### Step D — Upcoming
-
-All must be true:
-
-1. Row is **not** classified as In progress (parent or subitem rule above).
-2. **End** of timeline **≥ today** (parent), or for a **single date** anchor, **date ≥ today** when that column is the scheduling driver.
-3. **Start** of parent timeline falls in the **calendar week containing today** (Mon–Sun), **including today**; for subitems with only a date, that date must fall in the same week window.
-
-Exclude terminal statuses. Exclude rows already counted as In progress.
-
-### Step E — Assignee expansion
-
-- Parse **people** columns as comma-separated display names when the API returns a single string.
-- **Multi-assignee** items: repeat the **same bullet** under **each** assignee’s section (same URL).
+- **Definitions** (parent, subitem, container and leaf parents, terminal status, In progress, Past due, Upcoming, today) and the **report output schema** (global header, per-assignee block, item bullet) are in [`references/monday_board_launch_report.md`](references/monday_board_launch_report.md).
+- The **classification rules** the agent applies (hierarchy, In progress, Past due with the dedup rule, Upcoming week window, assignee expansion) and the verbatim **per-assignee intro** are in [SKILL.md](SKILL.md) under Hierarchy rules, Section definitions, and Output format.
 
 ---
 
@@ -151,16 +51,7 @@ Exclude terminal statuses. Exclude rows already counted as In progress.
 
 ## Quality standards
 
-Each standard is **pass/fail** for a reviewer.
-
-1. **Board identity** — Report header names the same board the TPM asked for (or documents disambiguation when search returned multiple hits).
-2. **No orphan links** — Every bullet uses a valid Monday pulse URL from the API or a correctly constructed board/pulse URL.
-3. **Hierarchy respected** — No subitems listed under a Done parent; no duplicate “container” parent rows when subitems exist (unless parent is leaf).
-4. **No double-listing** — No item appears in both **In progress** and **Past due**; overdue-in-progress appears only under **In progress** with an overdue note.
-5. **Terminal exclusion** — Done / Abandoned / Duplicate (and agreed Won’t do on subitems) do not appear in actionable sections unless the TPM explicitly changed policy for that run.
-6. **Date discipline** — “Today” and week boundaries are stated once and applied consistently (ISO dates).
-7. **Per-assignee intro** — Every included assignee has the **exact** intro template with only `{board name}` substituted.
-8. **Empty assignees omitted** — No section for a person with zero rows across In progress, Past due, and Upcoming.
+The pass/fail rules a report is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
 
 ---
 
@@ -291,10 +182,11 @@ footer so recipients understand the delta.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                   |
-| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.4   | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists. |
-| 1.0.3   | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section.                               |
-| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present         |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                                |
-| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template  |
+| Version | Date       | Author                | Changes                                                                                                                                                                           |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-10-29 | TPM Skills Repository | Adds Task detection, Quality rules and Related skills sections. Stops when the Monday MCP server is missing. Definitions, schema and prompt templates are kept in one place each. |
+| 1.0.4   | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists.                                                         |
+| 1.0.3   | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section.                                                                                       |
+| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present                                                                 |
+| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                                                                                        |
+| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template                                                          |

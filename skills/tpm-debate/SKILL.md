@@ -8,8 +8,8 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.1.2
-updated: 2026-10-09
+version: 1.2.0
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---
@@ -22,6 +22,8 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ---
 
+<!-- shared-block:judgment-skill-chooser -->
+
 ## Which skill?
 
 | Skill           | Use it to                                                    |
@@ -29,6 +31,8 @@ You are an experienced technical program manager. When this skill is invoked, ru
 | `tpm-critique`  | Score an existing artifact before you send it                |
 | `tpm-consensus` | Poll one judgment question N ways in a single shot           |
 | `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+
+<!-- /shared-block:judgment-skill-chooser -->
 
 ---
 
@@ -45,11 +49,11 @@ If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** c
 
 ## Reference material
 
-Persona table, transcript rules (including the sequential fallback), synthesizer sections, and extended failure modes:
+Persona table, transcript rules (including the sequential fallback), and synthesizer sections:
 
 > [`references/debate_references.md`](references/debate_references.md)
 
-Human-oriented copy-paste prompts and wiki context:
+Human-oriented copy-paste prompts, wiki context, and failure modes:
 
 > [`process-reference.md`](process-reference.md)
 
@@ -70,19 +74,27 @@ Human-oriented copy-paste prompts and wiki context:
 2. **Preserve real disagreement** in the synthesis; do not collapse contested points into vague consensus.
 3. **Keep transcript canonical** — every persona in round _k_ sees the identical history: rounds `< k` and any steering, never another persona's round-_k_ output.
 4. **Confirm cost above the defaults.** If N or R is above 3, state the subagent call count before starting (`N × R` persona calls + 1 synthesis call, e.g. `5 × 5 + 1 = 26`) and wait for the user to confirm.
-5. After the merged answer, give a **short** summary of **agreements vs disagreements**, **highlight moments**, and **offer** to save **`tpm-debate-[YYYY-MM-DD].md`** (path the user chooses, or project root). If that file exists, append `-2`, `-3`, and so on; never overwrite a prior synthesis.
+5. **State the run in the synthesis header** — N, R, and whether steering was applied; for each steering block, the round it followed and its text.
+6. **Name the persona behind every position** — each agreement and each disagreement lists the persona labels that held it, not "some agents."
+7. **Make open questions answerable** — each open question names what would answer it: a spike, a data point, or a decision-holder.
+8. **Make interesting moments specific** — each one cites the round and persona label(s) and names what happened: a position reversal, an agreement between personas that disagreed earlier, or a rebuttal that another persona answered. "There was debate" does not count.
+9. After the merged answer, give a **short** summary of **agreements vs disagreements**, **highlight moments**, and **offer** to save **`tpm-debate-[YYYY-MM-DD].md`** (path the user chooses, or project root). If that file exists, append `-2`, `-3`, and so on; never overwrite a prior synthesis.
 
 ---
+
+<!-- shared-block:subagent-dispatch -->
 
 ## Subagent dispatch
 
 Apply these rules to every subagent this skill spawns.
 
-1. **Pick the tool by host.** In Claude Code, use the **Agent** tool. In Cursor, use the **Task** tool. Omit `model` in both hosts so each subagent inherits the session's model; do not hardcode a model name.
+1. **Pick the tool by host.** In Claude Code, use the **Agent** tool. In Cursor, use the **Task** tool. Omit `model` in both hosts so each subagent runs on the host's default model, unless the user names one; never hardcode a model name.
 2. **Dispatch in parallel.** Send every subagent for one step in a single message so they run at the same time.
 3. **Check each result.** A result is usable only if it contains every section its prompt requires. If a subagent errors or returns malformed output, retry it once with the same prompt. If the retry also fails, mark that subagent as not completed and continue without it.
 4. **Require a minimum.** Continue only if at least 2 subagents in the step return usable results (or the only subagent, when the step spawns one). If fewer do, report which ones failed and stop.
 5. **Fall back to sequential.** If the host cannot run parallel subagents, run each subagent's prompt yourself in this conversation, one at a time. Before each pass, print a `---` separator and the line "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the input given to this pass." Write "Mode: sequential fallback" in the report header.
+
+<!-- /shared-block:subagent-dispatch -->
 
 In this skill, each round is one step, and the synthesizer is a step with one subagent. When a persona does not complete a round, add `[Label] did not respond in round k` to the transcript in its place.
 

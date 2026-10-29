@@ -1,0 +1,70 @@
+{
+  "pulledAt": "2026-10-29",
+  "initiatives": [
+    {
+      "key": "TPMO-1001",
+      "name": "Unified Evidence Workspace",
+      "status": "In Progress",
+      "assignee": "Avery Example",
+      "pmoLead": "Jordan Sample",
+      "rag": "Yellow",
+      "vision": "One place where control owners collect, review, and reuse audit evidence across programs.\n* Fewer duplicate requests\n* Faster review cycles",
+      "capabilities": [
+        {
+          "key": "TPMO-1101",
+          "name": "Evidence Request Inbox",
+          "status": "In Progress",
+          "assignee": "Riley Example",
+          "rag": "Green",
+          "statusUpdate": "[10/27/2026] Beta cohort of 12 customers onboarded. *Bulk reassign* shipped behind a flag; next step is the reviewer queue.",
+          "statusUpdateDate": "10/27/2026",
+          "risks": "Search latency above target for workspaces with more than 50k requests.",
+          "blockers": null,
+          "leads": {
+            "engineering": "Casey Example",
+            "product": "Morgan Example",
+            "ux": "Taylor Example"
+          },
+          "milestones": { "eap": "2026-11-16", "ga": "2027-02-01", "next": null },
+          "sharedWith": []
+        },
+        {
+          "key": "TPMO-1102",
+          "name": "Reusable Evidence Library",
+          "status": "Open",
+          "assignee": null,
+          "rag": null,
+          "statusUpdate": null,
+          "statusUpdateDate": null,
+          "risks": "N/A",
+          "blockers": "None",
+          "leads": { "engineering": null, "product": "Morgan Example", "ux": null },
+          "milestones": { "eap": null, "ga": null, "next": null },
+          "sharedWith": ["TPMO-1003"]
+        },
+        {
+          "key": "TPMO-1103",
+          "name": "Reviewer Sign-off Workflow",
+          "status": "Scoping",
+          "assignee": "Quinn Example",
+          "rag": "Red",
+          "statusUpdate": "Design review moved out one sprint while the permission model is settled.",
+          "risks": "Permission model is not agreed between the two platform teams.",
+          "blockers": "Waiting on the shared roles service API (TPMO-1201).",
+          "leads": { "engineering": "Drew Example", "product": "Sam Example" },
+          "milestones": { "next": "Design review 2026-11-20" }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-1002",
+      "name": "Partner Data Connectors",
+      "status": "Backlog",
+      "assignee": null,
+      "pmoLead": "Jordan Sample",
+      "rag": "N/A",
+      "vision": null,
+      "capabilities": []
+    }
+  ]
+}

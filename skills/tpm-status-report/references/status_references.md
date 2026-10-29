@@ -1,7 +1,8 @@
 # Status Reporting Reference
 
 > Supporting reference for `tpm-status-report` agent skill.
-> Loaded on demand when detailed RAG criteria, schema, tooling guidance, or failure modes are needed.
+> Loaded on demand when detailed RAG criteria, schema, tooling guidance, or escalation criteria are needed.
+> Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md); quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules).
 
 ## Contents
 
@@ -10,8 +11,7 @@
 - JIRA Data Mapping
 - Monday.com Data Mapping
 - Distribution Matrix
-- Quality Checklist
-- Common Failure Modes
+- RAID escalation criteria
 
 ---
 
@@ -79,6 +79,21 @@ Apply these thresholds consistently across all programs. Never assign RAG status
 
 ## Full Status Report Schema
 
+Each status report is a single document (page, Confluence doc, or email) covering one reporting period.
+
+### Report sections
+
+Build these sections in this order:
+
+1. **Header** — the header fields below
+2. **RAG dashboard** — status and one-line rationale per dimension
+3. **Milestone tracker** — one row per milestone from the program plan
+4. **Epic progress summary** — one row per Epic linked to the Initiative
+5. **Highlights** — 3–5 bullets: completions, decisions made, wins
+6. **Issues & escalations** — one bullet per item: `**[Issue ID] Issue title** — one sentence on impact and current status. Owner: [Name]. Escalation required: Yes/No.` Summarize and link to the RAID log entry; do not duplicate it
+7. **Key decisions needed** — who needs to decide what, and by when, before the next reporting period
+8. **Next period plan** — 3–5 bullets on what the program expects to accomplish next period
+
 ### Header fields
 
 | Field            | Description                                           |
@@ -102,6 +117,17 @@ Apply these thresholds consistently across all programs. Never assign RAG status
 | Resources    | 🟡 Amber | Backend engineer on leave; capacity covered by reallocation through week 3 |
 | Dependencies | 🟢 Green | Platform API contract confirmed; no blockers                               |
 | Risks        | 🟡 Amber | R-003 (third-party SLA) P2 open; mitigation plan active                    |
+
+### Milestone tracker (example)
+
+| Milestone              | Target date | Status      | Notes                         |
+| ---------------------- | ----------- | ----------- | ----------------------------- |
+| Design review complete | Apr 4       | ✅ Done     |                               |
+| Engineering kickoff    | Apr 7       | ✅ Done     |                               |
+| Feature complete       | May 16      | 🟡 At risk  | PROJ-42 dependency            |
+| QA entry               | May 19      | 🟡 At risk  | Dependent on feature complete |
+| Beta launch            | Jun 2       | 🟢 On track |                               |
+| GA                     | Jun 16      | 🟢 On track |                               |
 
 ### Milestone tracker fields
 
@@ -173,34 +199,20 @@ Monday.com covers non-engineering workstreams not tracked in JIRA: QA coordinati
 | VP / C-suite                               | Executive summary (150–200 words)          | Same day as full report        |
 | Steering committee                         | Executive summary + milestone tracker only | Per steering cadence           |
 
-Maintain two distribution variants. Never send the full report to an executive audience expecting a summary.
+Maintain two distribution variants. Never send the full report to an executive audience expecting a summary. Turnaround times are team targets for the TPM, not checks the skill makes.
 
 ---
 
-## Quality Checklist
+## RAID escalation criteria
 
-Before distributing any status report, verify:
+Flag an item in Issues & escalations as `Escalation required: Yes` when any of the following are true. This list is a copy of the escalation criteria in tpm-raid-log; the copies must stay identical.
 
-- [ ] Overall RAG derived from dimension RAGs using the derivation rule — not assigned top-down
-- [ ] Every Amber or Red dimension has a rationale naming the specific Epic, issue, or dependency
-- [ ] Milestone tracker reflects current actuals pulled from JIRA and Monday.com this week
-- [ ] Issues & escalations section links to RAID log entries — does not duplicate them in full
-- [ ] Highlights reference specific deliverables, decisions, or Epic names — no generic language
-- [ ] Trend compared explicitly to prior week; any status change explained
-- [ ] Report written for senior engineering and product audience — leads with signal
-- [ ] Executive summary produced as a separate document if required by distribution matrix
+<!-- shared-block:raid-escalation-criteria -->
 
----
+1. Priority is P1 and no mitigation plan exists or is not progressing
+2. The item will cause a milestone slip of 1+ sprint if unresolved
+3. Resolution requires a decision or resource commitment from Director level or above
+4. The issue has been open for 2+ weeks with no progress
+5. An assumption has been invalidated and the program plan has not yet been adjusted
 
-## Common Failure Modes
-
-| Failure mode                                | Signs                                                                                | Corrective action                                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| RAG assigned by feel                        | Amber status with no named Epic or issue; status seems optimistic vs. milestone data | Apply RAG criteria tables explicitly; default to the more conservative status when in doubt                  |
-| Copy-paste from last week                   | Milestone dates, Epic percentages, highlights unchanged week-over-week               | Pull fresh data from JIRA and Monday.com before drafting; treat each report as a new document                |
-| JIRA and Monday.com not reconciled          | Engineering Green in JIRA but blocked QA tasks in Monday.com                         | Cross-reference both sources before finalizing; surface discrepancies in the report                          |
-| Issues section duplicates RAID log          | Full risk descriptions copied into the status report                                 | Summarize in one sentence and link to the RAID log entry                                                     |
-| Report distributed late                     | Status reports arriving Thursday/Friday for a Monday sync                            | Set a hard SLA (e.g. EOD Tuesday for a Monday sync); use agent skill to compress authoring time              |
-| Overall RAG more optimistic than dimensions | Overall is Green while any dimension is Amber, or Amber while any is Red             | Apply the derivation rule — enforce in every report review                                                   |
-| Highlights are generic                      | "Good progress across all workstreams this week"                                     | Each highlight must reference a specific deliverable, decision, or completion with an Epic or milestone name |
-| Executive audience receives full report     | Executives forwarding the report asking for a summary                                | Maintain two distribution variants per the distribution matrix above                                         |
+<!-- /shared-block:raid-escalation-criteria -->

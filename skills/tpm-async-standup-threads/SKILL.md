@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.1.2
-updated: 2026-10-22
+version: 1.2.0
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
@@ -36,11 +36,33 @@ currently in the project's pinned active sprint. This mirrors how Jira boards vi
 group sprint tickets by epic swim lane, but is derived from the Epic Link field (and
 parent epic for sub-tasks), not the board's own (API-inaccessible) swimlane config.
 
-**Primary integrations:** Atlassian/Jira MCP and a Slack MCP. Do **not** guess MCP tool
-names or parameters — read each tool's descriptor before calling it. Jira tools are named
-with the server prefix on Claude Code (`mcp__atlassian__jira_get_fields`,
-`mcp__atlassian__jira_search_issues`) and as bare `jira_*` names on the Atlassian server in
-Cursor; this file uses the bare names below.
+**Primary integrations:** the Atlassian MCP server and a Slack MCP server. Do **not**
+guess MCP tool names or parameters — read each tool's descriptor before calling it.
+This file uses bare tool names below.
+
+- **Jira** (Atlassian MCP server): `jira_get_fields`, `jira_search_issues`, and the
+  server's sprint-listing tool. Claude Code: `mcp__atlassian__jira_get_fields`,
+  `mcp__atlassian__jira_search_issues`; Cursor: the same tool names on the Atlassian MCP
+  server. If the Atlassian MCP server is not connected, stop before posting anything and
+  tell the user the lanes cannot be derived without it.
+- **Slack** (Slack MCP server): `post_message` to post and `get_channel_history` to read
+  back. Claude Code: `mcp__slack__post_message`, `mcp__slack__get_channel_history`;
+  Cursor: the same tool names on the Slack MCP server. If the Slack MCP server is not
+  connected, stop at Step 0.
+
+---
+
+## Task detection
+
+| If the user wants to…                                           | Do this                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Post this sprint's swim-lane thread starters to a Slack channel | Run the **Algorithm** (Steps 0–5)                                                  |
+| Post a fresh set mid-sprint after new epics were pulled in      | Run the **Algorithm** from a fresh sprint query; give the duplicate-thread warning |
+| Repeat the post on a cadence (for example every Friday)         | Do one interactive run, then set up **Scheduled mode**                             |
+| Run that a recurring task started with `mode: scheduled`        | Follow **Scheduled mode**                                                          |
+
+Not this skill: posting ticket lists or ticket-level detail into Slack, or the weekly
+rolled-up status report (use tpm-status-report).
 
 ---
 
@@ -93,12 +115,12 @@ Async standup threads progress:
 
 ### Step 0 — Confirm a Slack post tool exists
 
-**Before any Jira call:** find whichever available tool posts a message to a channel
-(commonly `post_message` / `chat_postMessage` / similar) and confirm its parameters
-from the descriptor.
+**Before any Jira call:** confirm the Slack MCP `post_message` tool is available
+(Claude Code: `mcp__slack__post_message`; Cursor: `post_message` on the Slack MCP server)
+and read its parameters from the descriptor.
 
-If no such tool exists, **stop**. Do not fetch Jira. Tell the user this skill needs a
-Slack MCP connected in this host and none is available here.
+If it is not available, **stop**. Do not fetch Jira. Tell the user this skill needs the
+Slack MCP server connected in this host and none is available here.
 
 ### Step 1 — Resolve the Epic Link / Epic Name field IDs
 
@@ -185,7 +207,7 @@ continue (see **Scheduled mode**).
 
 ### Step 4 — Post the threads
 
-For each lane, in order, call the Slack message-posting tool (channel = the confirmed
+For each lane, in order, call `post_message` (channel = the confirmed
 target, no thread/reply parameter set — each is its own top-level message so it
 becomes its own thread anchor):
 
@@ -199,7 +221,7 @@ intended order.
 
 ### Step 5 — Verify
 
-Read back the channel's message history and confirm every lane posted with the right
+Read back the channel's message history with `get_channel_history` and confirm every lane posted with the right
 text, emoji, and order. Show the user the final list.
 
 ---
@@ -220,7 +242,8 @@ text, emoji, and order. Show the user the final list.
 6. **Paginate Jira search to exhaustion.** A page that fills `max_results` is not
    complete; warn if truncated.
 7. **Don't rely on a `fields`-narrowing parameter working.** Handle the full-payload/
-   file-dump path (Step 2) as the expected case, not an edge case.
+   file-dump path (Step 2) as the expected case, not an edge case: a result saved to a
+   file is read in full, not approximated.
 8. **Bare thread-starters only.** No pulled-in ticket lists inside the message text
    unless the user explicitly asks for that instead.
 9. **Full epic names, no shortening**, unless the user asks for shortened labels.
@@ -230,6 +253,9 @@ text, emoji, and order. Show the user the final list.
 12. **Warn that re-runs duplicate threads** — old top-level messages stay.
 13. **Scheduled mode only when the prompt declares it.** An interactive session never
     skips a gate, even if the user says "just post".
+14. **Sub-tasks are not dropped.** A sprint issue with no Epic Link is grouped through
+    its parent (Step 2); only an issue with no epic on itself or its parent is skipped.
+15. **Read back after posting.** Every run ends with Step 5's channel-history check.
 
 ---
 

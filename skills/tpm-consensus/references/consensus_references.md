@@ -1,7 +1,7 @@
 # Consensus reference
 
 > Supporting reference for `tpm-consensus` agent skill.  
-> Load when you need per-agent output schemas, framing presets, aggregation rules, tool hints, or extended failure modes.
+> Load when you need per-agent output schemas, framing presets, aggregation rules, or tool hints. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
 
 ## Contents
 
@@ -12,8 +12,6 @@
 - Normalization before aggregation
 - Aggregation definitions
 - Final report checklist
-- Extended failure modes
-- Related skills (agent paths)
 
 ---
 
@@ -34,12 +32,12 @@ Dispatch, retry, minimum-success, and sequential-fallback rules live in `SKILL.m
 
 ## Parse rules (from user message)
 
-| Input                  | Rule                                                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Problem / question** | Required; quote it verbatim in the report header                                                                                                     |
-| **N**                  | Default **3**. User may say “poll 2 agents”, “N=2”, etc. **Maximum 5** for this skill unless the TPM explicitly documents an exception in the report |
-| **Output format**      | Infer from request: rankings, recommendation + caveats, go/no-go, pros/cons table, risk list, etc. If unclear, ask **one** clarifying question       |
-| **Save path**          | Default offer: `tpm-consensus-[YYYY-MM-DD].md` in workspace root (add `-2`, `-3` if taken); honor user path if given                                 |
+| Input                  | Rule                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Problem / question** | Required; quote it verbatim in the report header                                                                                               |
+| **N**                  | Default **3**. User may say “poll 2 agents”, “N=2”, etc. Cap: [`SKILL.md` Quality rule 1](../SKILL.md#quality-rules)                           |
+| **Output format**      | Infer from request: rankings, recommendation + caveats, go/no-go, pros/cons table, risk list, etc. If unclear, ask **one** clarifying question |
+| **Save path**          | Default offer: `tpm-consensus-[YYYY-MM-DD].md` in workspace root (add `-2`, `-3` if taken); honor user path if given                           |
 
 ---
 
@@ -102,26 +100,5 @@ This schema makes cross-run diffing mechanical.
 - [ ] **Splits** with suggested resolution (data, spike, exec decision)
 - [ ] **Outliers** with validate / adopt / discard next step
 - [ ] **Executive synthesis** (3–6 sentences)
+- [ ] **Recommended next steps** with owners and timeboxes where the shared context names them
 - [ ] Offer **`tpm-consensus-[YYYY-MM-DD].md`** write if user has not declined
-
----
-
-## Extended failure modes
-
-| Failure mode             | Signs                                                | Corrective action                                                                      |
-| ------------------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| **Hollow mode**          | High agreement on vague phrases (“communicate more”) | Demand one concrete artifact per consensus bullet                                      |
-| **Framing drives facts** | Skeptical run invents failures not in context        | Re-ground all runs; forbid new factual claims not in shared context                    |
-| **Outlier spam**         | Single agent lists dozens of micro-points            | Cap outlier list to top 5 by impact; rest as appendix                                  |
-| **Wrong N**              | User asked for **more than 5** agents                | Respond: skill caps at 5; note in report; offer second wave with new context if needed |
-| **Tool mismatch**        | No parallel subagent tool in the host                | Use the sequential fallback in `SKILL.md` § Subagent dispatch                          |
-
----
-
-## Related skills (agent paths)
-
-- [`tpm-status-report`](../../tpm-status-report/SKILL.md) — consume consensus for exec summary or RAG narrative
-- [`tpm-raid-log`](../../tpm-raid-log/SKILL.md) — log splits as decisions/issues, outliers as risks
-- [`tpm-program-plan`](../../tpm-program-plan/SKILL.md) — use consensus for milestone or dependency judgment
-- [`tpm-debate`](../../tpm-debate/SKILL.md) — deliberate on a split with rebuttal rounds
-- [`tpm-critique`](../../tpm-critique/SKILL.md) — score a finished artifact instead of polling a question

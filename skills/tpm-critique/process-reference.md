@@ -1,9 +1,9 @@
-# SKILL: TPM Review Panel
+# tpm-critique — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.1.3
+**Version:** 1.1.4
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -26,7 +26,7 @@ This skill gives a TPM on-demand, multi-perspective review of any artifact they 
 - When you suspect a document is unclear but can't pinpoint why
 - When you want to anticipate the hard questions before they come from real stakeholders
 
-Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use `tpm-guided-review`. The routing table is in [`SKILL.md`](SKILL.md) § Which skill?
+Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use `tpm-guided-review`. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
 
 ---
 
@@ -43,7 +43,7 @@ Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm
 
 ---
 
-## Review Output Schema
+## Review output schema
 
 A complete panel review consists of three parts delivered in sequence:
 
@@ -72,29 +72,21 @@ A numbered list, highest priority first. Each item states the specific action, w
 
 ## Canonical reference
 
-Persona prompt templates, the rating scale, artifact calibrations, synthesis format, action list format, and failure modes are maintained in one source:
+Persona prompt templates, the rating scale, artifact calibrations, synthesis format, and action list format are maintained in one source:
 
-> **`references/tpm_critique_references.md`**
+> **[`references/tpm_critique_references.md`](references/tpm_critique_references.md)**
 
 When using prompts manually, copy them from the canonical reference to ensure you are using the latest version. Do not maintain separate copies.
 
 ---
 
-## Quality Standards
+## Quality standards
 
-A panel review meets the bar when:
-
-1. Every suggested edit references specific content in the artifact — section names, quoted phrases, or named items
-2. The action list is ordered by impact/urgency, not by persona order
-3. Each persona's rating reflects that persona's lens — ratings across personas may differ; no averaging
-4. The synthesis table reflects only themes that appear in at least one persona review — no invented themes
-5. Each action list item names the persona(s) that flagged it
-6. Personas may acknowledge strong work; they still surface at least one improvement area per review
-7. No review section contains generic advice that could apply to any document ("be clearer", "add more detail")
+The pass/fail rules every panel review must meet are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Apply the same rules when you run the persona prompts by hand.
 
 ---
 
-## AI Usage Guide
+## AI usage guide
 
 ### 1. Engineering Manager review
 
@@ -144,7 +136,21 @@ A panel review meets the bar when:
 
 ---
 
-## Related Skills
+## Common failure modes
+
+| Failure mode                              | Signs                                                                                                        | Corrective action                                                                                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Generic feedback**                      | Suggested edits say "be clearer" or "add more detail" without referencing specific content                   | Update the persona prompt template in `references/tpm_critique_references.md` to include: "Every suggested edit must quote or reference a specific section of the artifact"                                      |
+| **Inflated scores**                       | Every persona gives a 90+ with minimal critique                                                              | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
+| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points"                                                                               |
+| **Action list ordered by persona**        | EM items appear first, then PM, then UX, then VP — not by impact                                             | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it"                                                                                              |
+| **Persona bleed**                         | All five personas produce nearly identical feedback                                                          | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona                                                                      |
+| **Context ignored**                       | Reviews don't reference the stated audience or purpose when provided                                         | Move context to the top of the persona prompt above the artifact, not below it                                                                                                                                   |
+| **Overly long synthesis**                 | Synthesis table has 12+ rows duplicating every bullet from every review                                      | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns                                                                                               |
+
+---
+
+## Related skills
 
 - `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted; see `../tpm-release-announcements/process-reference.md`
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
@@ -159,6 +165,7 @@ A panel review meets the bar when:
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.4   | 2026-10-29 | TPM Skills Repository | Sentence-case headings; a shared Which skill? table and subagent dispatch block kept identical across the judgment skills; each review lists at least one improvement area; failure modes moved into the process reference.                                                                                                                                                                                                                                                                 |
 | 1.1.3   | 2026-10-21 | TPM Skills Repository | Related skills: drop tpm-ai-writing and tpm-visualize, which were removed from the library.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 1.1.2   | 2026-10-14 | TPM Skills Repository | Related skills: link tpm-release-announcements both ways.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                                                                            |

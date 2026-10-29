@@ -7,8 +7,8 @@ description: >-
   "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
   "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
   Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.0.4
-updated: 2026-10-12
+version: 1.1.0
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, monday, launch, reporting]
 ---
@@ -17,13 +17,25 @@ tags: [tpm, program-management, monday, launch, reporting]
 
 ## Reference material
 
-- Human context, prompts, quality bar, and failure modes: `process-reference.md`
-- Detailed definitions, output schema, quality standards, and prompt templates: `references/monday_board_launch_report.md`
+- Human context, prompt templates, and failure modes: [`process-reference.md`](process-reference.md)
+- Definitions and the report output schema: [`references/monday_board_launch_report.md`](references/monday_board_launch_report.md)
+
+## Task detection
+
+| If the user wants…                                                   | Do this                                                                                                            |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Who owes what on a launch board: in progress, past due, and upcoming | Run the full **MCP workflow** and **Output format** below                                                          |
+| Only what is past due, or only what starts this week                 | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee               |
+| The board's columns and status labels before a review                | Steps 1–2 only; output column id, title, and type, the parent and subitem status labels, and the subitems board id |
+| Different statuses to count as In progress (for example Blocked)     | Use the user's status lists for this run; keep every other rule; add a footer that names the change                |
+
+Not this skill: a program-level status report, RAG score, or executive summary (use tpm-status-report).
 
 ## Prerequisites
 
-1. **Monday MCP enabled** with credentials configured (survives restarts independently of chat). Tools used: Monday MCP `search`, `get_board_info`, `get_board_items_page` (Claude Code: `mcp__monday__search`, `mcp__monday__get_board_info`, `mcp__monday__get_board_items_page`; Cursor: the same names on the `user-monday` server).
-2. Before calling MCP tools: **read each tool's schema** from the host's tool list so arguments match (pagination, `cursor`, column IDs, complexity limits).
+1. **Monday MCP server connected** with credentials configured. Tools used: `search`, `get_board_info`, `get_board_items_page` (Claude Code: `mcp__monday__search`, `mcp__monday__get_board_info`, `mcp__monday__get_board_items_page`; Cursor: the same tool names on the Monday MCP server, which Cursor may list as `user-monday`).
+2. **If the Monday MCP server is not connected, stop** and tell the user this skill needs it. Do not build a report from pasted guesses or memory.
+3. Before calling MCP tools: **read each tool's schema** from the host's tool list so arguments match (pagination, `cursor`, column IDs, complexity limits).
 
 ## Anchoring “today”
 
@@ -137,3 +149,23 @@ Within each assignee, after the intro, output three sections (omit a subsection 
 Each bullet: **`[Item title](canonical pulse URL)`** plus concise labels (_timeline overdue_, date ranges, **parent context** when duplicate titles exist — link parent pulse once).
 
 Prefer **`url`** returned by the API for pulse links.
+
+---
+
+## Quality rules
+
+1. **Board identity** — the report header names the board the user asked for, or records how a tie between several search hits was resolved.
+2. **No orphan links** — every bullet links a Monday pulse URL returned by the API or built from the board and pulse IDs.
+3. **Hierarchy respected** — no subitem of a Done parent appears; no container parent row appears when it has subitems.
+4. **No double-listing** — no item appears under both **In progress** and **Past due**; an overdue in-progress item appears only under **In progress**, with an overdue note.
+5. **Terminal exclusion** — terminal statuses (Done, Abandoned, Duplicate on parents; Done, Won't do on subitems, or the board's equivalents) do not appear in any section unless the user changed the policy for this run.
+6. **Date discipline** — the report states "today" and the week window (Monday–Sunday) once, as ISO dates, and every comparison uses them.
+7. **Per-assignee intro** — every included assignee has the intro paragraph word for word, with only `{board name}` substituted.
+8. **Empty assignees omitted** — no block for a person with zero rows across In progress, Past due, and Upcoming.
+
+---
+
+## Related skills
+
+- **`tpm-status-report`** — program-level status report; this report can feed its Monday.com workstream section; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- **`tpm-raid-log`** — past-due or stuck launch-board items may become RAID risks or actions; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)

@@ -7,6 +7,7 @@ import argparse
 import contextlib
 import importlib.util
 import io
+import itertools
 import json
 import os
 import shutil
@@ -18,7 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
 
-ASSEMBLE = Path(__file__).resolve().parents[1] / "references" / "assemble.py"
+ASSEMBLE = Path(__file__).resolve().parents[1] / "scripts" / "assemble.py"
 SPEC = importlib.util.spec_from_file_location("assemble", ASSEMBLE)
 assert SPEC and SPEC.loader
 ASM = importlib.util.module_from_spec(SPEC)
@@ -101,19 +102,23 @@ class FakeRunner:
         if argv[-1] == "-v":
             return subprocess.CompletedProcess(argv, 0, stdout=f"{self.node_version}\n", stderr="")
         if "doctor" in argv:
-            return subprocess.CompletedProcess(argv, 0, stdout=self.doctor, stderr=self.doctor_stderr)
+            return subprocess.CompletedProcess(
+                argv, 0, stdout=self.doctor, stderr=self.doctor_stderr
+            )
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
 
-def media_tools() -> "ASM.MediaTools":
+def media_tools() -> ASM.MediaTools:
     return ASM.MediaTools(ffmpeg="/fake/bin/ffmpeg", ffprobe="/fake/bin/ffprobe", version="9.0.2")
 
 
-def render_tools(registry=None) -> "ASM.RenderTools":
-    return ASM.RenderTools(node="/fake/bin/node", node_version="25.9.0", npx="/fake/bin/npx", registry=registry)
+def render_tools(registry=None) -> ASM.RenderTools:
+    return ASM.RenderTools(
+        node="/fake/bin/node", node_version="25.9.0", npx="/fake/bin/npx", registry=registry
+    )
 
 
-def info(duration=6.0, has_audio=True, width=1920, height=1080) -> "ASM.ClipInfo":
+def info(duration=6.0, has_audio=True, width=1920, height=1080) -> ASM.ClipInfo:
     return ASM.ClipInfo(duration=duration, has_audio=has_audio, width=width, height=height)
 
 
@@ -148,8 +153,8 @@ class ClipFixture(unittest.TestCase):
 
     def validate(self, raw, probe=None, infos=None):
         if probe is None and infos is not None:
-            table = {path.resolve(): info for path, info in zip(self.clips, infos)}
-            probe = lambda path: table[path.resolve()]  # noqa: E731
+            table = {path.resolve(): info for path, info in zip(self.clips, infos, strict=True)}
+            probe = lambda path: table[path.resolve()]
         return ASM.validate_manifest(raw, probe=probe, base_dir=self.root)
 
     def manifest(self, infos=None, **overrides):
@@ -231,7 +236,7 @@ class MediaToolTests(unittest.TestCase):
         self.assertIn("ffprobe", str(ctx.exception))
 
     def test_ffmpeg_version_parses_the_banner(self):
-        runner = lambda argv, **kw: subprocess.CompletedProcess(  # noqa: E731
+        runner = lambda argv, **kw: subprocess.CompletedProcess(
             argv, 0, stdout="ffmpeg version 7.1.1 Copyright", stderr=""
         )
         self.assertEqual(ASM.ffmpeg_version("/x/ffmpeg", runner=runner), "7.1.1")
@@ -253,7 +258,9 @@ class RenderToolTests(unittest.TestCase):
         self.assertIsNone(ASM.node_version("node", runner=FakeRunner(node_version="nope")))
 
     def test_current_node_and_a_passing_doctor_resolve(self):
-        render = ASM.resolve_render_tools(cli_args(), env=self.env, which=no_which, runner=FakeRunner())
+        render = ASM.resolve_render_tools(
+            cli_args(), env=self.env, which=no_which, runner=FakeRunner()
+        )
         self.assertEqual(render.node, str(self.node))
         self.assertEqual(render.npx, str(self.npx))
         self.assertEqual(render.node_version, "25.9.0")
@@ -298,7 +305,10 @@ class RenderToolTests(unittest.TestCase):
     def test_registry_flag_and_env_reach_npx(self):
         runner = FakeRunner()
         render = ASM.resolve_render_tools(
-            cli_args(npm_registry="https://registry.npmjs.org"), env=self.env, which=no_which, runner=runner
+            cli_args(npm_registry="https://registry.npmjs.org"),
+            env=self.env,
+            which=no_which,
+            runner=runner,
         )
         self.assertEqual(render.registry, "https://registry.npmjs.org")
         doctor_call = next(call for call in runner.calls if "doctor" in call)
@@ -329,14 +339,21 @@ class DoctorAndArgvTests(unittest.TestCase):
     def test_hyperframes_argv_pins_the_version(self):
         argv = ASM.hyperframes_argv(render_tools(), "check", "--json")
         self.assertEqual(
-            argv, ["/fake/bin/npx", "-y", f"hyperframes@{ASM.HYPERFRAMES_VERSION}", "check", "--json"]
+            argv,
+            ["/fake/bin/npx", "-y", f"hyperframes@{ASM.HYPERFRAMES_VERSION}", "check", "--json"],
         )
 
     def test_hyperframes_argv_with_a_registry(self):
         argv = ASM.hyperframes_argv(render_tools("https://registry.npmjs.org"), "render")
         self.assertEqual(
             argv[:5],
-            ["/fake/bin/npx", "-y", "--registry", "https://registry.npmjs.org", f"hyperframes@{ASM.HYPERFRAMES_VERSION}"],
+            [
+                "/fake/bin/npx",
+                "-y",
+                "--registry",
+                "https://registry.npmjs.org",
+                f"hyperframes@{ASM.HYPERFRAMES_VERSION}",
+            ],
         )
 
     def test_render_argv_draft_vs_delivery(self):
@@ -372,21 +389,25 @@ class InstallTests(unittest.TestCase):
 
     def test_only_chrome_is_installed_when_only_chrome_is_missing(self):
         runner = FakeRunner(doctor=doctor_payload(Chrome=False))
-        steps = ASM.install_plan(cli_args(), env=self.ready_env(), which=no_which, runner=runner, platform="darwin")
+        steps = ASM.install_plan(
+            cli_args(), env=self.ready_env(), which=no_which, runner=runner, platform="darwin"
+        )
         self.assertEqual([s.item for s in steps], ["HyperFrames Chrome"])
         self.assertEqual(steps[0].argv[-2:], ["browser", "ensure"])
         self.assertFalse(steps[0].needs_sudo)
 
     def test_macos_installs_plain_ffmpeg_and_node_with_brew(self):
-        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None  # noqa: E731
-        steps = ASM.install_plan(cli_args(), env={}, which=which, runner=FakeRunner(), platform="darwin")
+        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None
+        steps = ASM.install_plan(
+            cli_args(), env={}, which=which, runner=FakeRunner(), platform="darwin"
+        )
         self.assertEqual([s.item for s in steps], ["FFmpeg", "Node.js", "HyperFrames"])
         self.assertEqual(steps[0].argv, ["/opt/homebrew/bin/brew", "install", "ffmpeg"])
         self.assertEqual(steps[1].argv, ["/opt/homebrew/bin/brew", "install", "node"])
         self.assertTrue(all(not s.needs_sudo for s in steps))
 
     def test_node_install_forwards_the_npm_registry_to_hyperframes(self):
-        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None  # noqa: E731
+        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None
         steps = ASM.install_plan(
             cli_args(npm_registry="https://registry.npmjs.org"),
             env={},
@@ -400,7 +421,7 @@ class InstallTests(unittest.TestCase):
         self.assertIn("https://registry.npmjs.org", hyperframes)
 
     def test_linux_apt_needs_sudo_so_run_install_stops_before_running(self):
-        which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None  # noqa: E731
+        which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None
         runner = FakeRunner()
         steps = ASM.install_plan(cli_args(), env={}, which=which, runner=runner, platform="linux")
         self.assertTrue(steps[0].needs_sudo)
@@ -408,17 +429,25 @@ class InstallTests(unittest.TestCase):
         runner.calls.clear()
         out: list[str] = []
         with self.assertRaises(ASM.ToolchainError) as ctx:
-            ASM.run_install(cli_args(), env={}, emit=out.append, runner=runner, platform="linux", which=which)
+            ASM.run_install(
+                cli_args(), env={}, emit=out.append, runner=runner, platform="linux", which=which
+            )
         self.assertIn("needs sudo", str(ctx.exception))
         self.assertIn("sudo apt-get install -y ffmpeg", str(ctx.exception))
         self.assertEqual(runner.calls, [])
 
     def test_dry_run_prints_the_plan_and_runs_nothing(self):
-        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None  # noqa: E731
+        which = lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None
         runner = FakeRunner()
         out: list[str] = []
         code = ASM.run_install(
-            cli_args(), env={}, emit=out.append, runner=runner, platform="darwin", which=which, dry_run=True
+            cli_args(),
+            env={},
+            emit=out.append,
+            runner=runner,
+            platform="darwin",
+            which=which,
+            dry_run=True,
         )
         self.assertEqual(code, ASM.EXIT_OK)
         report = "\n".join(out)
@@ -429,21 +458,35 @@ class InstallTests(unittest.TestCase):
         self.assertFalse(any("install" in call for call in runner.calls))
 
     def test_dry_run_names_the_winget_agreements(self):
-        which = lambda name: "C:/winget.exe" if name == "winget" else None  # noqa: E731
+        which = lambda name: "C:/winget.exe" if name == "winget" else None
         runner = FakeRunner()
         out: list[str] = []
-        ASM.run_install(cli_args(), env={}, emit=out.append, runner=runner, platform="win32", which=which, dry_run=True)
+        ASM.run_install(
+            cli_args(),
+            env={},
+            emit=out.append,
+            runner=runner,
+            platform="win32",
+            which=which,
+            dry_run=True,
+        )
         report = "\n".join(out)
         self.assertIn("--accept-package-agreements --accept-source-agreements", report)
         self.assertIn("accepts the winget package and source agreements", report)
         self.assertFalse(any("install" in call for call in runner.calls))
 
     def test_dry_run_flags_sudo_steps_without_raising(self):
-        which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None  # noqa: E731
+        which = lambda name: "/usr/bin/apt-get" if name == "apt-get" else None
         runner = FakeRunner()
         out: list[str] = []
         code = ASM.run_install(
-            cli_args(), env={}, emit=out.append, runner=runner, platform="linux", which=which, dry_run=True
+            cli_args(),
+            env={},
+            emit=out.append,
+            runner=runner,
+            platform="linux",
+            which=which,
+            dry_run=True,
         )
         self.assertEqual(code, ASM.EXIT_OK)
         report = "\n".join(out)
@@ -479,7 +522,9 @@ class InstallTests(unittest.TestCase):
 
     def test_macos_without_brew_explains_what_is_needed(self):
         with self.assertRaises(ASM.ToolchainError) as ctx:
-            ASM.install_plan(cli_args(), env={}, which=no_which, runner=FakeRunner(), platform="darwin")
+            ASM.install_plan(
+                cli_args(), env={}, which=no_which, runner=FakeRunner(), platform="darwin"
+            )
         self.assertIn("Homebrew", str(ctx.exception))
 
 
@@ -588,7 +633,9 @@ class ManifestValidationTests(ClipFixture):
         self.addCleanup(lambda: shutil.rmtree(outside, ignore_errors=True))
         secret = outside / "secret.mp4"
         secret.write_bytes(b"x")
-        _, escaped = self.validate(good_manifest([Path("..") / outside.name / "secret.mp4", self.clips[1]]))
+        _, escaped = self.validate(
+            good_manifest([Path("..") / outside.name / "secret.mp4", self.clips[1]])
+        )
         self.assertTrue(any("manifest directory" in e for e in escaped))
         _, absolute = self.validate(good_manifest([secret, self.clips[1]]))
         self.assertTrue(any("manifest directory" in e for e in absolute))
@@ -634,13 +681,13 @@ class ManifestValidationTests(ClipFixture):
         _, errors = self.validate(raw)
         self.assertEqual(
             errors,
-            ["clip 1: pill is 37 characters; the title-card pill holds 30 (ask for a shorter label)"],
+            [
+                "clip 1: pill is 37 characters; the title-card pill holds 30 (ask for a shorter label)"
+            ],
         )
 
     def test_a_short_clip_cannot_fit_the_lower_third(self):
-        _, errors = self.validate(
-            good_manifest(self.clips), infos=[info(duration=1.2), info()]
-        )
+        _, errors = self.validate(good_manifest(self.clips), infos=[info(duration=1.2), info()])
         self.assertTrue(any("too short for the lower third" in e for e in errors))
 
     def test_v1_manifest_upgrades_to_light_theme_without_music(self):
@@ -776,7 +823,9 @@ class ManifestValidationTests(ClipFixture):
     def test_nan_and_infinity_timing_values_are_rejected(self):
         _, errors = self.validate(good_manifest(self.clips, timing={"title_seconds": float("nan")}))
         self.assertIn("timing.title_seconds must be a positive number", errors)
-        _, errors = self.validate(good_manifest(self.clips, timing={"end_slate_seconds": float("inf")}))
+        _, errors = self.validate(
+            good_manifest(self.clips, timing={"end_slate_seconds": float("inf")})
+        )
         self.assertIn("timing.end_slate_seconds must be a positive number", errors)
 
     def test_infinite_audio_targets_are_rejected(self):
@@ -785,7 +834,8 @@ class ManifestValidationTests(ClipFixture):
 
     def test_an_oversized_lower_third_fade_is_rejected(self):
         raw = good_manifest(
-            self.clips, timing={"lower_third_in": 1.0, "lower_third_out": 2.0, "lower_third_fade": 0.6}
+            self.clips,
+            timing={"lower_third_in": 1.0, "lower_third_out": 2.0, "lower_third_fade": 0.6},
         )
         _, errors = self.validate(raw)
         self.assertTrue(any("lower_third_fade must fit twice" in e for e in errors))
@@ -913,13 +963,17 @@ class BuildLogTests(unittest.TestCase):
     def test_reclaim_build_dir_leaves_a_preexisting_directory(self):
         build = self.root / "build"
         build.mkdir()
-        ASM.reclaim_build_dir(build, created=False, keep=False, log=ASM.BuildLog(self.root / "l.txt"))
+        ASM.reclaim_build_dir(
+            build, created=False, keep=False, log=ASM.BuildLog(self.root / "l.txt")
+        )
         self.assertTrue(build.exists())
 
     def test_reclaim_build_dir_removes_a_directory_this_run_created(self):
         build = self.root / "build"
         (build / "composition").mkdir(parents=True)
-        ASM.reclaim_build_dir(build, created=True, keep=False, log=ASM.BuildLog(self.root / "l.txt"))
+        ASM.reclaim_build_dir(
+            build, created=True, keep=False, log=ASM.BuildLog(self.root / "l.txt")
+        )
         self.assertFalse(build.exists())
 
     def test_keep_intermediates_keeps_the_build_dir(self):
@@ -947,23 +1001,35 @@ class ProbeAndPlanTests(ClipFixture):
     def test_parse_probe_payload_reads_duration_audio_and_size(self):
         payload = json.dumps(
             {
-                "streams": [{"codec_type": "video", "width": 1920, "height": 1080}, {"codec_type": "audio"}],
+                "streams": [
+                    {"codec_type": "video", "width": 1920, "height": 1080},
+                    {"codec_type": "audio"},
+                ],
                 "format": {"duration": "6.25"},
             }
         )
         self.assertEqual(
-            ASM.parse_probe_payload(payload), ASM.ClipInfo(duration=6.25, has_audio=True, width=1920, height=1080)
+            ASM.parse_probe_payload(payload),
+            ASM.ClipInfo(duration=6.25, has_audio=True, width=1920, height=1080),
         )
 
     def test_parse_probe_payload_handles_a_video_only_file(self):
         payload = json.dumps(
-            {"streams": [{"codec_type": "video", "width": 1440, "height": 1080}], "format": {"duration": "5"}}
+            {
+                "streams": [{"codec_type": "video", "width": 1440, "height": 1080}],
+                "format": {"duration": "5"},
+            }
         )
         self.assertFalse(ASM.parse_probe_payload(payload).has_audio)
 
     def test_parse_probe_payload_falls_back_to_stream_duration(self):
         payload = json.dumps(
-            {"streams": [{"codec_type": "video", "width": 1280, "height": 720, "duration": "4.5"}], "format": {}}
+            {
+                "streams": [
+                    {"codec_type": "video", "width": 1280, "height": 720, "duration": "4.5"}
+                ],
+                "format": {},
+            }
         )
         self.assertEqual(ASM.parse_probe_payload(payload).duration, 4.5)
 
@@ -979,14 +1045,19 @@ class ProbeAndPlanTests(ClipFixture):
             ASM.parse_probe_payload(audio_only)
         self.assertIn("no video stream", str(ctx.exception))
         flat = json.dumps(
-            {"streams": [{"codec_type": "video", "width": 0, "height": 0}], "format": {"duration": "4"}}
+            {
+                "streams": [{"codec_type": "video", "width": 0, "height": 0}],
+                "format": {"duration": "4"},
+            }
         )
         with self.assertRaises(ASM.RenderError) as ctx:
             ASM.parse_probe_payload(flat)
         self.assertIn("no video dimensions", str(ctx.exception))
 
     def test_probe_clip_reports_ffprobe_failures(self):
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="bad\nworse")  # noqa: E731
+        runner = lambda argv, **kw: subprocess.CompletedProcess(
+            argv, 1, stdout="", stderr="bad\nworse"
+        )
         with self.assertRaises(ASM.RenderError) as ctx:
             ASM.probe_clip(media_tools(), Path("/x.mp4"), runner=runner)
         self.assertIn("worse", str(ctx.exception))
@@ -994,13 +1065,15 @@ class ProbeAndPlanTests(ClipFixture):
     def test_plan_is_title_then_section_clip_pairs_then_end(self):
         manifest = self.manifest(infos=[info(8.0), info(5.0)])
         plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
-        self.assertEqual([s.kind for s in plan], ["title", "section", "clip", "section", "clip", "end"])
+        self.assertEqual(
+            [s.kind for s in plan], ["title", "section", "clip", "section", "clip", "end"]
+        )
 
     def test_starts_are_cumulative_with_no_overlap(self):
         manifest = self.manifest(infos=[info(8.0), info(5.0)])
         plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
         self.assertEqual(plan[0].start, 0.0)
-        for previous, segment in zip(plan, plan[1:]):
+        for previous, segment in itertools.pairwise(plan):
             self.assertAlmostEqual(segment.start, previous.start + previous.duration, places=3)
         self.assertAlmostEqual(ASM.total_duration(plan), 5.0 + 2.5 + 8.0 + 2.5 + 5.0 + 5.0)
         self.assertEqual(ASM.total_duration([]), 0.0)
@@ -1229,7 +1302,7 @@ class CompositionTests(ClipFixture):
         _, plan, _, scan = self.build()
         clips = [s for s in plan if s.kind == "clip"]
         self.assertEqual(len(scan.videos), len(clips))
-        for (attrs, _), segment in zip(scan.videos, clips):
+        for (attrs, _), segment in zip(scan.videos, clips, strict=True):
             self.assertIn("muted", attrs)
             self.assertIn("playsinline", attrs)
             self.assertNotIn("crossorigin", attrs)
@@ -1282,7 +1355,18 @@ class CompositionTests(ClipFixture):
 
     def test_every_scene_is_present(self):
         manifest, _, html, _ = self.build()
-        for dom in ("s-title", "s-sec-01", "s-clip-01", "ov-01", "vw-01", "s-sec-03", "s-end", "wipe-a", "wipe-b", "fade"):
+        for dom in (
+            "s-title",
+            "s-sec-01",
+            "s-clip-01",
+            "ov-01",
+            "vw-01",
+            "s-sec-03",
+            "s-end",
+            "wipe-a",
+            "wipe-b",
+            "fade",
+        ):
             self.assertIn(f'id="{dom}"', html)
         self.assertEqual(html.count('class="end-card"'), len(manifest.clips))
         self.assertEqual(html.count('class="pill"'), len(manifest.clips))
@@ -1308,7 +1392,9 @@ class CompositionTests(ClipFixture):
         self.assertEqual(wipes[4], ("clip", "#8C4CBD"))
         self.assertEqual(wipes[-1], ("end", "#66CC66"))
         clip = reel["segments"][2]
-        self.assertEqual((clip["dom"], clip["wrap"], clip["overlay"]), ("s-clip-01", "vw-01", "ov-01"))
+        self.assertEqual(
+            (clip["dom"], clip["wrap"], clip["overlay"]), ("s-clip-01", "vw-01", "ov-01")
+        )
         self.assertEqual(reel["transition"], manifest.timing.transition_seconds)
 
     def test_cue_sheet_hits_are_sorted_with_a_whoosh_at_every_cut(self):
@@ -1328,7 +1414,7 @@ class CompositionTests(ClipFixture):
         manifest, plan, _, _ = self.build()
         times = ASM.snapshot_times(manifest, plan)
         self.assertEqual(len(times), len(plan))
-        for t, segment in zip(times, plan):
+        for t, segment in zip(times, plan, strict=True):
             self.assertGreaterEqual(t, segment.start)
             self.assertLess(t, segment.start + segment.duration)
 
@@ -1356,7 +1442,13 @@ class ScoreAndCheckTests(unittest.TestCase):
             {
                 "ok": False,
                 "layout": {
-                    "findings": [{"code": "content_overlap", "severity": "error", "message": "Two text blocks overlap"}]
+                    "findings": [
+                        {
+                            "code": "content_overlap",
+                            "severity": "error",
+                            "message": "Two text blocks overlap",
+                        }
+                    ]
                 },
                 "lint": {"findings": [{"severity": "warning", "code": "x", "message": "y"}]},
             }
@@ -1364,11 +1456,23 @@ class ScoreAndCheckTests(unittest.TestCase):
         errors, warnings, messages, parsed = ASM.summarize_check(payload)
         self.assertTrue(parsed)
         self.assertEqual((errors, warnings), (1, 1))
-        self.assertEqual(messages, ["error: content_overlap Two text blocks overlap", "warning: x y"])
+        self.assertEqual(
+            messages, ["error: content_overlap Two text blocks overlap", "warning: x y"]
+        )
 
     def test_summarize_check_ignores_studio_only_advice(self):
         payload = json.dumps(
-            {"lint": {"findings": [{"severity": "warning", "code": "nested_structure_needs_subcomposition", "message": "m"}]}}
+            {
+                "lint": {
+                    "findings": [
+                        {
+                            "severity": "warning",
+                            "code": "nested_structure_needs_subcomposition",
+                            "message": "m",
+                        }
+                    ]
+                }
+            }
         )
         self.assertEqual(ASM.summarize_check(payload), (0, 0, [], True))
 
@@ -1387,12 +1491,14 @@ class ScoreAndCheckTests(unittest.TestCase):
             calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, stdout="", stderr=stderr)
 
-        value = ASM.measure_integrated(media_tools(), Path("/x.wav"), start=1.0, duration=5.0, runner=runner)
+        value = ASM.measure_integrated(
+            media_tools(), Path("/x.wav"), start=1.0, duration=5.0, runner=runner
+        )
         self.assertEqual(value, -16.3)
         self.assertEqual(calls[0][3:7], ["-ss", "1.000", "-t", "5.000"])
 
     def test_measure_integrated_returns_none_on_failure(self):
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="")  # noqa: E731
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="")
         self.assertIsNone(ASM.measure_integrated(media_tools(), Path("/x.wav"), runner=runner))
 
 
@@ -1405,7 +1511,13 @@ class MediaPrepTests(unittest.TestCase):
     def segment(self, media_start=2.0, duration=8.0):
         clip = ASM.Clip(file=Path("/clips/a b.mp4"), created_by="A", about="B")
         return ASM.Segment(
-            kind="clip", start=7.5, duration=duration, clip_index=0, clip=clip, info=info(12.0), media_start=media_start
+            kind="clip",
+            start=7.5,
+            duration=duration,
+            clip_index=0,
+            clip=clip,
+            info=info(12.0),
+            media_start=media_start,
         )
 
     def test_pass_one_argv_is_trimmed_and_asks_for_json(self):
@@ -1426,25 +1538,37 @@ class MediaPrepTests(unittest.TestCase):
         self.assertIsNone(ASM.parse_loudnorm_json("{ nope }"))
 
     def test_measure_loudness_returns_none_when_the_pass_fails(self):
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="")  # noqa: E731
-        self.assertIsNone(ASM.measure_loudness(media_tools(), self.segment(), ASM.AudioSettings(), runner=runner))
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="")
+        self.assertIsNone(
+            ASM.measure_loudness(media_tools(), self.segment(), ASM.AudioSettings(), runner=runner)
+        )
 
     def test_measure_loudness_extracts_the_measurements(self):
         stderr = (
             '{"input_i": "-21", "input_tp": "-16", "input_lra": "1", '
             '"input_thresh": "-31", "target_offset": "0.1"}'
         )
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr=stderr)  # noqa: E731
-        measured = ASM.measure_loudness(media_tools(), self.segment(), ASM.AudioSettings(), runner=runner)
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr=stderr)
+        measured = ASM.measure_loudness(
+            media_tools(), self.segment(), ASM.AudioSettings(), runner=runner
+        )
         self.assertEqual(measured["input_i"], "-21")
 
     def test_partial_measurements_are_discarded(self):
         stderr = '{"input_i": "-20", "input_tp": "-3"}'
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr=stderr)  # noqa: E731
-        self.assertIsNone(ASM.measure_loudness(media_tools(), self.segment(), ASM.AudioSettings(), runner=runner))
+        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr=stderr)
+        self.assertIsNone(
+            ASM.measure_loudness(media_tools(), self.segment(), ASM.AudioSettings(), runner=runner)
+        )
 
     def test_second_pass_folds_in_the_measurements(self):
-        measured = {"input_i": "-21", "input_tp": "-16", "input_lra": "1", "input_thresh": "-31", "target_offset": "0.1"}
+        measured = {
+            "input_i": "-21",
+            "input_tp": "-16",
+            "input_lra": "1",
+            "input_thresh": "-31",
+            "target_offset": "0.1",
+        }
         chain = ASM.clip_audio_filter(self.segment(), ASM.AudioSettings(), measured)
         self.assertIn("measured_I=-21", chain)
         self.assertIn("linear=true", chain)
@@ -1456,11 +1580,15 @@ class MediaPrepTests(unittest.TestCase):
         self.assertTrue(chain.startswith("loudnorm=I=-16"))
 
     def test_fade_out_never_starts_before_zero_on_a_short_clip(self):
-        chain = ASM.clip_audio_filter(self.segment(duration=0.4), ASM.AudioSettings(fade_seconds=0.5), None)
+        chain = ASM.clip_audio_filter(
+            self.segment(duration=0.4), ASM.AudioSettings(fade_seconds=0.5), None
+        )
         self.assertIn("afade=t=out:st=0.300:d=0.100", chain)
 
     def test_clip_audio_command_writes_16_bit_wav(self):
-        cmd = ASM.clip_audio_command(media_tools(), self.segment(), ASM.AudioSettings(), Path("/out/clip01.wav"))
+        cmd = ASM.clip_audio_command(
+            media_tools(), self.segment(), ASM.AudioSettings(), Path("/out/clip01.wav")
+        )
         self.assertEqual(cmd.label, "clip01.wav")
         self.assertEqual(cmd.argv[-3:], ["-c:a", "pcm_s16le", "/out/clip01.wav"])
 
@@ -1469,7 +1597,9 @@ class MediaPrepTests(unittest.TestCase):
         self.assertEqual(cmd.argv[cmd.argv.index("-ss") + 1], "5.200")
 
     def test_poster_command_replaces_only_frame_zero(self):
-        cmd = ASM.poster_command(media_tools(), Path("/b/render.mp4"), Path("/b/poster.png"), Path("/o/h.mp4"))
+        cmd = ASM.poster_command(
+            media_tools(), Path("/b/render.mp4"), Path("/b/poster.png"), Path("/o/h.mp4")
+        )
         graph = cmd.argv[cmd.argv.index("-filter_complex") + 1]
         self.assertIn("enable='eq(n,0)'", graph)
         self.assertIn("0:a?", cmd.argv)
@@ -1478,7 +1608,9 @@ class MediaPrepTests(unittest.TestCase):
     def test_frame_overrun_is_a_duration_that_runs_past_the_next_frame(self):
         # From a real screen recording: the frame at 15.275 s claims 13.425 s,
         # the next arrives 25 ms later.
-        listing = "15.241667,0.033333\n15.275000,13.425000\n15.300000,0.016667\n15.316667,0.025000,\n"
+        listing = (
+            "15.241667,0.033333\n15.275000,13.425000\n15.300000,0.016667\n15.316667,0.025000,\n"
+        )
         self.assertEqual(ASM.find_frame_overrun(listing), (15.275, 13.425))
 
     def test_pauses_and_sub_second_overruns_are_left_alone(self):
@@ -1502,15 +1634,21 @@ class MediaPrepTests(unittest.TestCase):
 
         def runner(argv, **kw):
             calls.append(argv)
-            return subprocess.CompletedProcess(argv, 0, stdout="11.0,9.0\n11.033,0.033\n5.0,9.0\n5.033,0.033\n", stderr="")
+            return subprocess.CompletedProcess(
+                argv, 0, stdout="11.0,9.0\n11.033,0.033\n5.0,9.0\n5.033,0.033\n", stderr=""
+            )
 
-        self.assertEqual(ASM.check_frame_timing(media_tools(), self.segment(), runner=runner), (5.0, 9.0))
+        self.assertEqual(
+            ASM.check_frame_timing(media_tools(), self.segment(), runner=runner), (5.0, 9.0)
+        )
         self.assertEqual(calls[0][0], "/fake/bin/ffprobe")
         self.assertIn("packet=pts_time,duration_time", calls[0])
         self.assertEqual(calls[0][-1], "/clips/a b.mp4")
 
     def test_check_frame_timing_raises_when_ffprobe_fails(self):
-        runner = lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="moov atom not found")  # noqa: E731
+        runner = lambda argv, **kw: subprocess.CompletedProcess(
+            argv, 1, stdout="", stderr="moov atom not found"
+        )
         with self.assertRaisesRegex(ASM.FrameTimingUnknown, "moov atom not found"):
             ASM.check_frame_timing(media_tools(), self.segment(), runner=runner)
 
@@ -1529,7 +1667,9 @@ class MediaPrepTests(unittest.TestCase):
         self.assertEqual(cmd.argv[cmd.argv.index("-map") + 1], "0:v:0")
         self.assertIn("-an", cmd.argv)
         self.assertTrue(
-            cmd.argv[cmd.argv.index("-vf") + 1].startswith(f"fps={ASM.FPS},trim=start=2.000,setpts=PTS-STARTPTS,")
+            cmd.argv[cmd.argv.index("-vf") + 1].startswith(
+                f"fps={ASM.FPS},trim=start=2.000,setpts=PTS-STARTPTS,"
+            )
         )
         self.assertEqual(cmd.argv[-1], "/out/clip01.mp4")
 
@@ -1557,9 +1697,19 @@ class PrepareCompositionTests(ClipFixture):
         log = ASM.BuildLog(self.root / "build-log.txt")
         executed, linked = [], []
         with (
-            mock.patch.object(ASM, "check_frame_timing", side_effect=lambda tools, segment: timing(segment.clip.file.name)),
-            mock.patch.object(ASM, "_execute", side_effect=lambda command, log, **kw: executed.append(command)),
-            mock.patch.object(ASM, "link_or_copy", side_effect=lambda src, dest: linked.append((src.name, dest.name))),
+            mock.patch.object(
+                ASM,
+                "check_frame_timing",
+                side_effect=lambda tools, segment: timing(segment.clip.file.name),
+            ),
+            mock.patch.object(
+                ASM, "_execute", side_effect=lambda command, log, **kw: executed.append(command)
+            ),
+            mock.patch.object(
+                ASM,
+                "link_or_copy",
+                side_effect=lambda src, dest: linked.append((src.name, dest.name)),
+            ),
             mock.patch.object(ASM, "measure_loudness", return_value=None),
         ):
             ASM.prepare_composition(tc, manifest, plan, self.root / "comp", log, verbose=False)
@@ -1573,21 +1723,31 @@ class PrepareCompositionTests(ClipFixture):
         html, warnings, executed, linked = self.prepare(timing)
         self.assertIn("clip01.mp4", [c.label for c in executed])
         self.assertEqual(linked, [("b.mov", "clip02.mov")])
-        self.assertRegex(html, r'<video id="v-01" src="assets/clips/clip01\.mp4"[^>]*data-media-start="0\.000"')
-        self.assertRegex(html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"')
+        self.assertRegex(
+            html, r'<video id="v-01" src="assets/clips/clip01\.mp4"[^>]*data-media-start="0\.000"'
+        )
+        self.assertRegex(
+            html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"'
+        )
         self.assertTrue(any(w.startswith("clip 1: the frame at 15.28s") for w in warnings))
 
     def test_a_failed_timing_probe_links_the_clip_and_warns(self):
         def timing(name):
             if name == "b.mov":
                 raise ASM.FrameTimingUnknown("ffprobe exited 1")
-            return None
 
         html, warnings, executed, linked = self.prepare(timing)
         self.assertEqual(linked, [("a.mp4", "clip01.mp4"), ("b.mov", "clip02.mov")])
         self.assertNotIn("clip02.mp4", [c.label for c in executed])
-        self.assertRegex(html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"')
-        self.assertTrue(any(w.startswith("clip 2: could not check frame timing (ffprobe exited 1)") for w in warnings))
+        self.assertRegex(
+            html, r'<video id="v-02" src="assets/clips/clip02\.mov"[^>]*data-media-start="1\.000"'
+        )
+        self.assertTrue(
+            any(
+                w.startswith("clip 2: could not check frame timing (ffprobe exited 1)")
+                for w in warnings
+            )
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1601,14 +1761,19 @@ class DryRunTests(ClipFixture):
         self.ffmpeg = stub_ffmpeg(self.root / "bin")
         self.output_dir = self.root / "project"
         self.manifest_path = self.root / "manifest.json"
-        self.manifest_path.write_text(json.dumps(good_manifest(self.clips, music=True)), encoding="utf-8")
+        self.manifest_path.write_text(
+            json.dumps(good_manifest(self.clips, music=True)), encoding="utf-8"
+        )
         self.env = {
             "TPM_HIGHLIGHTS_FFMPEG": str(self.ffmpeg),
             "TPM_HIGHLIGHTS_FFPROBE": str(self.ffmpeg.parent / "ffprobe"),
         }
         payload = json.dumps(
             {
-                "streams": [{"codec_type": "video", "width": 1280, "height": 720}, {"codec_type": "audio"}],
+                "streams": [
+                    {"codec_type": "video", "width": 1280, "height": 720},
+                    {"codec_type": "audio"},
+                ],
                 "format": {"duration": "6.0"},
             }
         )
@@ -1668,14 +1833,21 @@ class DryRunTests(ClipFixture):
         self.assertEqual(code, ASM.EXIT_OK)
         self.assertEqual(
             report.splitlines(),
-            ["manifest OK", "title-card pills:", "  01  Clip 0 walkthrough", "  02  Clip 1 walkthrough"],
+            [
+                "manifest OK",
+                "title-card pills:",
+                "  01  Clip 0 walkthrough",
+                "  02  Clip 1 walkthrough",
+            ],
         )
 
     def test_validate_only_names_the_clip_whose_about_line_needs_a_pill(self):
         raw = good_manifest(self.clips)
         raw["clips"][0]["about"] = "Caret toolbars, new layout and controls"
         self.manifest_path.write_text(json.dumps(raw), encoding="utf-8")
-        code, err = quiet_main(["--manifest", str(self.manifest_path), "--validate-only"], env=self.env)
+        code, err = quiet_main(
+            ["--manifest", str(self.manifest_path), "--validate-only"], env=self.env
+        )
         self.assertEqual(code, ASM.EXIT_MANIFEST)
         self.assertIn("clip 1: about is 39 characters, too long for its title-card pill", err)
 
@@ -1683,7 +1855,9 @@ class DryRunTests(ClipFixture):
         raw = good_manifest(self.clips)
         raw["clips"][0]["out"] = 30
         self.manifest_path.write_text(json.dumps(raw), encoding="utf-8")
-        code, err = quiet_main(["--manifest", str(self.manifest_path), "--validate-only"], env=self.env)
+        code, err = quiet_main(
+            ["--manifest", str(self.manifest_path), "--validate-only"], env=self.env
+        )
         self.assertEqual(code, ASM.EXIT_MANIFEST)
         self.assertIn("past the end of the recording", err)
 
@@ -1705,7 +1879,9 @@ class DryRunTests(ClipFixture):
 # ---------------------------------------------------------------------------
 
 
-@unittest.skipUnless(os.environ.get("TPM_HIGHLIGHTS_E2E") == "1", "set TPM_HIGHLIGHTS_E2E=1 to render a real reel")
+@unittest.skipUnless(
+    os.environ.get("TPM_HIGHLIGHTS_E2E") == "1", "set TPM_HIGHLIGHTS_E2E=1 to render a real reel"
+)
 class EndToEndTests(unittest.TestCase):
     def test_two_clips_render_into_a_reel(self):
         ffmpeg = shutil.which("ffmpeg")
@@ -1718,11 +1894,30 @@ class EndToEndTests(unittest.TestCase):
                 path = root / f"clip{index}.mp4"
                 subprocess.run(
                     [
-                        ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-nostdin",
-                        "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=3",
-                        "-f", "lavfi", "-i", f"sine=frequency={330 + index * 110}:duration=3",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
-                        "-c:a", "aac", "-shortest", str(path),
+                        ffmpeg,
+                        "-y",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-nostdin",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "testsrc2=size=1280x720:rate=30:duration=3",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        f"sine=frequency={330 + index * 110}:duration=3",
+                        "-c:v",
+                        "libx264",
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-preset",
+                        "ultrafast",
+                        "-c:a",
+                        "aac",
+                        "-shortest",
+                        str(path),
                     ],
                     check=True,
                     capture_output=True,
@@ -1730,7 +1925,14 @@ class EndToEndTests(unittest.TestCase):
                 clips.append(path)
             manifest_path = root / "manifest.json"
             manifest_path.write_text(json.dumps(good_manifest(clips, music=True)), encoding="utf-8")
-            argv = ["--manifest", str(manifest_path), "--output-dir", str(root / "out"), "--quality", "draft"]
+            argv = [
+                "--manifest",
+                str(manifest_path),
+                "--output-dir",
+                str(root / "out"),
+                "--quality",
+                "draft",
+            ]
             registry = os.environ.get("TPM_HIGHLIGHTS_NPM_REGISTRY")
             if registry:
                 argv += ["--npm-registry", registry]
@@ -1742,7 +1944,16 @@ class EndToEndTests(unittest.TestCase):
             self.assertTrue(output.is_file())
             probe = json.loads(
                 subprocess.run(
-                    [ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(output)],
+                    [
+                        ffprobe,
+                        "-v",
+                        "error",
+                        "-show_streams",
+                        "-show_format",
+                        "-of",
+                        "json",
+                        str(output),
+                    ],
                     check=True,
                     capture_output=True,
                     text=True,

@@ -1,0 +1,973 @@
+// Builds the stakeholder share-out deck from a JSON data file.
+// Spec: references/deck_contract.md. Input shape: references/live_data_format.md.
+// Usage: node scripts/generate.js --data <data.json> --out <deck.pptx>
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const USAGE = 'Usage: node scripts/generate.js --data <data.json> --out <deck.pptx>';
+const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
+
+// ── Layout (inches) ──
+const SW = 13.33;
+const SH = 7.5;
+const MX = 0.6;
+const FONT = 'Roboto';
+
+const C = {
+  background: 'FCF4E8',
+  paper: 'FFFFFF',
+  text: '333333',
+  muted: '6B6B6B',
+  blue: '0074E8',
+  purple: '8C4CBD',
+  rule: 'D9E1EC',
+  green: '3DAA6B',
+  yellow: 'FBAD17',
+  red: 'C0392B',
+  grey: '6E7781',
+  white: 'FFFFFF',
+};
+
+const DIVIDER_ACCENTS = [C.blue, C.purple];
+
+const PILL = { w: 2.1, h: 0.4 };
+const LAYOUT = {
+  bar: { x: 0, y: 0, w: SW, h: 0.12 },
+  kicker: { x: MX, y: 0.4, w: SW - 2 * MX, h: 0.3 },
+  title: { x: MX, y: 0.72, w: SW - 2 * MX - PILL.w - 0.3, h: 0.66 },
+  pill: { x: SW - MX - PILL.w, y: 0.85, w: PILL.w, h: PILL.h },
+  subline: { x: MX, y: 1.4, w: SW - 2 * MX, h: 0.32 },
+  body: { x: MX, y: 1.86, w: SW - 2 * MX, h: 4.74 },
+  wordmark: { x: SW - MX - 1.3, y: 6.82, w: 1.3, h: 0.4 },
+};
+LAYOUT.footer = { x: MX, y: 6.82, w: LAYOUT.wordmark.x - 0.3 - MX, h: 0.4 };
+
+const CARD_GAP = 0.2;
+const CARD_HEADER_H = 0.42;
+const CARD_PAD = 0.18;
+const CARD_FONT = { min: 9, max: 14 };
+const PARA_GAP_PT = 4;
+const VISION_W = 4.0;
+const TABLE_GAP = 0.25;
+const TABLE_ROW_MIN = 0.2;
+const TABLE_ROW_MAX = 0.42;
+const CAPABILITY_COLS = ['Capability', 'Jira status', 'Health', 'Owner'];
+
+const PLACEHOLDERS = {
+  risksEmpty: 'None recorded in Jira.',
+  risksPrompt: '[Add anything the team wants leadership to hear]',
+  blockersEmpty: 'None recorded.',
+  blockersPrompt: '[Add a blocker here if one comes up]',
+  asks: '[Add a decision or support needed from leadership]',
+};
+
+// ── Pure helpers (exported for tests) ──
+
+function isText(v) {
+  return typeof v === 'string' && v.trim() !== '';
+}
+
+// The contract treats `N/A`, `None`, and a blank section as empty.
+function isEmptySection(v) {
+  if (!isText(v)) return true;
+  return /^(n\/a|none)\.?$/i.test(v.trim());
+}
+
+// Strip Jira wiki markup but keep paragraph breaks.
+function clean(text) {
+  if (!isText(text)) return '';
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/\{[^}]+\}/g, '')
+    .replace(/^h[1-6]\.\s*/gm, '')
+    .replace(/\[([^|\]]+)\|[^\]]+\]/g, '$1')
+    .replace(/\[~[^\]]+\]/g, '')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/^[ \t]*[*#-]+[ \t]+/gm, '• ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+const BRACKET_DATE = /^\s*\[(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})\]\s*/;
+
+// Split a Status Update into the bracketed date at its start (or null) and the rest.
+function splitStatusUpdate(text) {
+  if (!isText(text)) return { date: null, text: '' };
+  const m = text.match(BRACKET_DATE);
+  if (!m) return { date: null, text: text.trim() };
+  return { date: m[1], text: text.slice(m[0].length).trim() };
+}
+
+// Health pill: the RAG words on a colored pill. Unset → "Health not set"; N/A → "Not started".
+function healthPill(rag) {
+  if (!isText(rag)) return { text: 'Health not set', fill: C.grey, color: C.white };
+  const value = rag.trim();
+  if (/^n\/?a$/i.test(value)) return { text: 'Not started', fill: C.grey, color: C.white };
+  if (/^green\b/i.test(value)) return { text: value, fill: C.green, color: C.white };
+  if (/^(yellow|amber)\b/i.test(value)) return { text: value, fill: C.yellow, color: C.text };
+  if (/^red\b/i.test(value)) return { text: value, fill: C.red, color: C.white };
+  return { text: value, fill: C.grey, color: C.white };
+}
+
+function ownerOf(initiative) {
+  if (isText(initiative.assignee)) return initiative.assignee.trim();
+  if (isText(initiative.pmoLead)) return initiative.pmoLead.trim();
+  return 'Unassigned';
+}
+
+function l2Owner(capability) {
+  return isText(capability.assignee) ? capability.assignee.trim() : 'Unassigned';
+}
+
+function sharedWith(capability) {
+  return Array.isArray(capability.sharedWith) ? capability.sharedWith : [];
+}
+
+function initiativeKicker(initiative) {
+  return `L1 INITIATIVE · ${initiative.key}`;
+}
+
+function capabilityKicker(initiative, capability) {
+  const base = `L2 CAPABILITY · ${initiative.key} · ${capability.key}`;
+  const others = sharedWith(capability);
+  return others.length ? `${base} · SHARED with ${others.join(', ')}` : base;
+}
+
+function milestoneParts(capability) {
+  const m = capability.milestones || {};
+  const parts = [];
+  if (isText(m.eap)) parts.push(`EAP ${m.eap.trim()}`);
+  if (isText(m.ga)) parts.push(`GA ${m.ga.trim()}`);
+  if (isText(m.next)) parts.push(`Next milestone: ${m.next.trim()}`);
+  return parts;
+}
+
+// Card text per the contract. Each card is { title, lines: [{ text, placeholder }] }.
+function capabilityCards(capability) {
+  const status = splitStatusUpdate(capability.statusUpdate);
+  const date = capability.statusUpdateDate || status.date;
+  const update = clean(status.text);
+  const quick = [{ text: `Jira status: ${capability.status}`, placeholder: false }];
+  if (update) quick.push({ text: date ? `[${date}] ${update}` : update, placeholder: false });
+  else quick.push({ text: 'No Status Update in Jira.', placeholder: false });
+  const milestones = milestoneParts(capability);
+  if (milestones.length) quick.push({ text: milestones.join(' · '), placeholder: false });
+
+  const risks = isEmptySection(capability.risks)
+    ? [
+        { text: PLACEHOLDERS.risksEmpty, placeholder: false },
+        { text: PLACEHOLDERS.risksPrompt, placeholder: true },
+      ]
+    : [{ text: clean(capability.risks), placeholder: false }];
+  const blockers = isEmptySection(capability.blockers)
+    ? [
+        { text: PLACEHOLDERS.blockersEmpty, placeholder: false },
+        { text: PLACEHOLDERS.blockersPrompt, placeholder: true },
+      ]
+    : [{ text: clean(capability.blockers), placeholder: false }];
+
+  return [
+    { title: 'Quick status', lines: quick },
+    { title: 'Risks and concerns', lines: risks },
+    { title: 'Blockers', lines: blockers },
+    { title: 'Asks of leadership', lines: [{ text: PLACEHOLDERS.asks, placeholder: true }] },
+  ];
+}
+
+function capabilityFooter(capability) {
+  const leads = capability.leads || {};
+  const parts = [
+    `Eng lead: ${isText(leads.engineering) ? leads.engineering.trim() : 'not set'}`,
+    `Product lead: ${isText(leads.product) ? leads.product.trim() : 'not set'}`,
+  ];
+  if (isText(leads.ux)) parts.push(`UX lead: ${leads.ux.trim()}`);
+  return parts.concat(milestoneParts(capability)).join('  ·  ');
+}
+
+function tableHeight(dataRows, rowH) {
+  return (dataRows + 1) * rowH;
+}
+
+// Capability table on the L1 overview. null when there are no L2s (no table).
+function capabilityTableLayout(count) {
+  if (count === 0) return null;
+  const x = LAYOUT.body.x + VISION_W + TABLE_GAP;
+  const w = SW - MX - x;
+  const fit = LAYOUT.body.h / (count + 1);
+  const rowH = +Math.min(TABLE_ROW_MAX, Math.max(TABLE_ROW_MIN, fit)).toFixed(3);
+  const h = +tableHeight(count, rowH).toFixed(3);
+  const fontSize = rowH >= 0.36 ? 11 : rowH >= 0.3 ? 10 : rowH >= 0.25 ? 9 : 7;
+  const colW = [w * 0.46, w * 0.15, w * 0.19, w * 0.2].map((c) => +c.toFixed(3));
+  return { x, y: LAYOUT.body.y, w, h, rowH, colW, fontSize, overflows: fit < TABLE_ROW_MIN };
+}
+
+function agendaTableLayout(count) {
+  const fit = LAYOUT.body.h / (count + 1);
+  const rowH = +Math.min(0.5, Math.max(TABLE_ROW_MIN, fit)).toFixed(3);
+  return {
+    x: LAYOUT.body.x,
+    y: LAYOUT.body.y,
+    w: LAYOUT.body.w,
+    h: +tableHeight(count, rowH).toFixed(3),
+    rowH,
+    colW: [1.8, LAYOUT.body.w - 1.8 - 1.8, 1.8],
+    fontSize: rowH >= 0.36 ? 13 : rowH >= 0.28 ? 11 : 8,
+  };
+}
+
+function cardRects() {
+  const { x, y, w, h } = LAYOUT.body;
+  const cw = (w - CARD_GAP) / 2;
+  const ch = (h - CARD_GAP) / 2;
+  return [
+    { x, y, w: cw, h: ch },
+    { x: x + cw + CARD_GAP, y, w: cw, h: ch },
+    { x, y: y + ch + CARD_GAP, w: cw, h: ch },
+    { x: x + cw + CARD_GAP, y: y + ch + CARD_GAP, w: cw, h: ch },
+  ];
+}
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// Slide order: cover, agenda, then per initiative a divider, the overview, and one slide per L2.
+function slidePlan(data) {
+  const plan = [{ type: 'cover' }, { type: 'agenda' }];
+  data.initiatives.forEach((initiative, i) => {
+    plan.push({ type: 'divider', initiative, accent: DIVIDER_ACCENTS[i % 2] });
+    plan.push({ type: 'overview', initiative });
+    initiative.capabilities.forEach((capability) =>
+      plan.push({ type: 'capability', initiative, capability })
+    );
+  });
+  return plan;
+}
+
+function slideLabel(entry) {
+  switch (entry.type) {
+    case 'cover':
+      return 'Cover';
+    case 'agenda':
+      return 'Agenda';
+    case 'divider':
+      return `Section: ${entry.initiative.key} ${entry.initiative.name}`;
+    case 'overview':
+      return `L1 overview: ${entry.initiative.key}`;
+    default:
+      return `L2: ${entry.capability.key} ${entry.capability.name}${
+        sharedWith(entry.capability).length ? ' (SHARED)' : ''
+      }`;
+  }
+}
+
+// Rough text measure: Roboto averages about half an em per character; 0.52 leaves a margin.
+function linesNeeded(text, fontPt, widthIn) {
+  const cpl = Math.max(1, Math.floor((widthIn * 72) / (fontPt * 0.52)));
+  return String(text)
+    .split('\n')
+    .reduce((sum, para) => {
+      let lines = 1;
+      let len = 0;
+      para.split(/\s+/).forEach((word) => {
+        if (!word) return;
+        const add = len ? word.length + 1 : word.length;
+        if (len + add > cpl) {
+          lines += Math.ceil(word.length / cpl);
+          len = word.length % cpl;
+        } else len += add;
+      });
+      return sum + lines;
+    }, 0);
+}
+
+function textHeight(text, fontPt, widthIn) {
+  return (linesNeeded(text, fontPt, widthIn) * fontPt * 1.25) / 72;
+}
+
+function trimWords(text, keep) {
+  return `${String(text).split(' ').slice(0, keep).join(' ')} …`;
+}
+
+// Largest font in [minPt, maxPt] that fits; trims whole words (with " …") at minPt if needed.
+function fitText(text, widthIn, heightIn, minPt, maxPt) {
+  const fitted = fitLines([{ text, placeholder: false }], widthIn, heightIn, minPt, maxPt);
+  return { text: fitted.lines[0].text, fontSize: fitted.fontSize, trimmed: fitted.trimmed };
+}
+
+// Same for card lines ({ text, placeholder }). Each line is a paragraph with PARA_GAP_PT after it.
+// When nothing fits at minPt, only the longest line is cut, so short lines (status, dates) stay.
+function fitLines(lines, widthIn, heightIn, minPt, maxPt) {
+  const height = (ls, pt) =>
+    ls.reduce((h, l) => h + textHeight(l.text, pt, widthIn) + PARA_GAP_PT / 72, 0);
+  for (let pt = maxPt; pt >= minPt; pt--) {
+    if (height(lines, pt) <= heightIn) return { lines, fontSize: pt, trimmed: false };
+  }
+  const longest = lines.reduce(
+    (best, l, i) => (l.text.length > lines[best].text.length ? i : best),
+    0
+  );
+  const words = lines[longest].text.split(' ').length;
+  const withKeep = (keep) =>
+    lines.map((l, i) => (i === longest ? { ...l, text: trimWords(l.text, keep) } : l));
+  let lo = 0;
+  let hi = words;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (height(withKeep(mid), minPt) <= heightIn) lo = mid;
+    else hi = mid - 1;
+  }
+  return { lines: withKeep(lo), fontSize: minPt, trimmed: true };
+}
+
+// Trim to one line on whole words, ending in " …" when cut.
+function oneLine(text, widthIn, fontPt) {
+  const cpl = Math.max(4, Math.floor((widthIn * 72) / (fontPt * 0.5)));
+  const t = String(text).replace(/\s+/g, ' ').trim();
+  if (t.length <= cpl) return t;
+  const cut = t.slice(0, cpl - 2);
+  const space = cut.lastIndexOf(' ');
+  return `${space > cpl / 2 ? cut.slice(0, space) : cut} …`;
+}
+
+function formatPulledAt(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+// ── Validation ──
+
+const KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function checkNullableText(errors, obj, field, at) {
+  const v = obj[field];
+  if (v !== undefined && v !== null && typeof v !== 'string')
+    errors.push(`${at}.${field} must be a string or null`);
+}
+
+function checkObjectOfText(errors, obj, field, keys, at) {
+  const v = obj[field];
+  if (v === undefined || v === null) return;
+  if (typeof v !== 'object' || Array.isArray(v)) {
+    errors.push(`${at}.${field} must be an object or null`);
+    return;
+  }
+  keys.forEach((k) => checkNullableText(errors, v, k, `${at}.${field}`));
+}
+
+function validateCapability(capability, ci, initiative, at0, errors) {
+  const at = `${at0}.capabilities[${ci}]${isText(capability && capability.key) ? ` (${capability.key})` : ''}`;
+  if (!capability || typeof capability !== 'object' || Array.isArray(capability)) {
+    errors.push(`${at} must be an object`);
+    return;
+  }
+  ['key', 'name', 'status'].forEach((f) => {
+    if (!isText(capability[f])) errors.push(`${at}.${f} must be a non-empty string`);
+  });
+  if (isText(capability.key) && !KEY_RE.test(capability.key))
+    errors.push(`${at}.key must look like a Jira key (PROJ-123)`);
+  ['assignee', 'rag', 'statusUpdate', 'statusUpdateDate', 'risks', 'blockers'].forEach((f) =>
+    checkNullableText(errors, capability, f, at)
+  );
+  checkObjectOfText(errors, capability, 'leads', ['engineering', 'product', 'ux'], at);
+  checkObjectOfText(errors, capability, 'milestones', ['eap', 'ga', 'next'], at);
+  if (typeof capability.statusUpdate === 'string' || capability.statusUpdate == null) {
+    const bracketed = splitStatusUpdate(capability.statusUpdate).date;
+    const given = capability.statusUpdateDate;
+    if (typeof given === 'string' && given !== bracketed)
+      errors.push(
+        bracketed
+          ? `${at}.statusUpdateDate must be "${bracketed}", the bracketed date at the start of statusUpdate`
+          : `${at}.statusUpdateDate must be null: statusUpdate does not start with a bracketed date`
+      );
+    if (given === null && bracketed)
+      errors.push(
+        `${at}.statusUpdateDate is null but statusUpdate starts with the date [${bracketed}]`
+      );
+  }
+  const shared = capability.sharedWith;
+  if (shared !== undefined && shared !== null) {
+    if (!Array.isArray(shared)) errors.push(`${at}.sharedWith must be an array of Jira keys`);
+    else
+      shared.forEach((k, i) => {
+        if (!isText(k) || !KEY_RE.test(k)) errors.push(`${at}.sharedWith[${i}] must be a Jira key`);
+        else if (k === initiative.key)
+          errors.push(`${at}.sharedWith[${i}] lists its own initiative ${k}`);
+      });
+  }
+}
+
+// Returns one message per problem; empty when the data is valid.
+function validateData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    return ['data must be a JSON object'];
+  const errors = [];
+  if (!isText(data.pulledAt) || !ISO_DATE.test(data.pulledAt))
+    errors.push('pulledAt must be the date the data was pulled, as YYYY-MM-DD');
+  if (!Array.isArray(data.initiatives) || data.initiatives.length === 0) {
+    errors.push('initiatives must be a non-empty array, in the order the user named them');
+    return errors;
+  }
+  const seen = new Set();
+  data.initiatives.forEach((initiative, ii) => {
+    const at = `initiatives[${ii}]${isText(initiative && initiative.key) ? ` (${initiative.key})` : ''}`;
+    if (!initiative || typeof initiative !== 'object' || Array.isArray(initiative)) {
+      errors.push(`${at} must be an object`);
+      return;
+    }
+    ['key', 'name', 'status'].forEach((f) => {
+      if (!isText(initiative[f])) errors.push(`${at}.${f} must be a non-empty string`);
+    });
+    if (isText(initiative.key)) {
+      if (!KEY_RE.test(initiative.key))
+        errors.push(`${at}.key must look like a Jira key (PROJ-123)`);
+      if (seen.has(initiative.key)) errors.push(`${at}.key is a duplicate`);
+      seen.add(initiative.key);
+    }
+    ['assignee', 'pmoLead', 'rag', 'vision'].forEach((f) =>
+      checkNullableText(errors, initiative, f, at)
+    );
+    if (!Array.isArray(initiative.capabilities)) {
+      errors.push(`${at}.capabilities must be an array (use [] when no L2s are linked)`);
+      return;
+    }
+    const capKeys = new Set();
+    initiative.capabilities.forEach((capability, ci) => {
+      validateCapability(capability, ci, initiative, at, errors);
+      if (capability && isText(capability.key)) {
+        if (capKeys.has(capability.key))
+          errors.push(`${at}.capabilities[${ci}].key ${capability.key} is a duplicate`);
+        capKeys.add(capability.key);
+      }
+    });
+  });
+  return errors;
+}
+
+// Non-fatal notes for the delivery note.
+function dataWarnings(data) {
+  const warnings = [];
+  data.initiatives.forEach((initiative) => {
+    const layout = capabilityTableLayout(initiative.capabilities.length);
+    if (layout && layout.overflows)
+      warnings.push(
+        `${initiative.key} has ${initiative.capabilities.length} capabilities; the overview table runs past the body area`
+      );
+    initiative.capabilities.forEach((capability) => {
+      if (!clean(splitStatusUpdate(capability.statusUpdate).text))
+        warnings.push(`${capability.key} has no Status Update in the data`);
+    });
+  });
+  return warnings;
+}
+
+function parseArgs(argv) {
+  const errors = [];
+  const get = (flag) => {
+    const i = argv.indexOf(flag);
+    if (i === -1 || !argv[i + 1] || argv[i + 1].startsWith('--')) {
+      errors.push(`missing ${flag} <file>. ${USAGE}`);
+      return null;
+    }
+    return argv[i + 1];
+  };
+  const dataPath = get('--data');
+  const outPath = get('--out');
+  if (outPath && !/\.pptx$/i.test(outPath)) errors.push(`--out must end in .pptx: ${outPath}`);
+  return { dataPath, outPath, errors };
+}
+
+function readData(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new Error(`cannot read data file ${file}: ${err.message}`, { cause: err });
+  }
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error(`data file ${file} is not valid JSON: ${err.message}`, { cause: err });
+  }
+}
+
+// ── Rendering ──
+
+function loadPptxGen() {
+  try {
+    return require('../references/vendor/pptxgenjs/pptxgen.cjs.js');
+  } catch (err) {
+    throw new Error(
+      `the vendored PptxGenJS bundle is missing (${VENDOR_REL}); reinstall the skill. Do not npm install pptxgenjs or load it from a CDN.`,
+      { cause: err }
+    );
+  }
+}
+
+function addWordmark(slide, color) {
+  slide.addText('workiva', {
+    ...LAYOUT.wordmark,
+    fontFace: FONT,
+    fontSize: 18,
+    bold: true,
+    color,
+    align: 'right',
+    valign: 'middle',
+    margin: 0,
+  });
+}
+
+function addChrome(pres, slide) {
+  slide.background = { color: C.background };
+  slide.addShape(pres.ShapeType.rect, {
+    ...LAYOUT.bar,
+    fill: { color: C.blue },
+    line: { color: C.blue },
+  });
+  addWordmark(slide, C.text);
+}
+
+function addHeader(pres, slide, { kicker, title, rag, subline }) {
+  slide.addText(oneLine(kicker, LAYOUT.kicker.w, 12), {
+    ...LAYOUT.kicker,
+    fontFace: FONT,
+    fontSize: 12,
+    bold: true,
+    color: C.blue,
+    charSpacing: 1,
+    margin: 0,
+  });
+  const fitted = fitText(title, LAYOUT.title.w, LAYOUT.title.h, 16, 26);
+  slide.addText(fitted.text, {
+    ...LAYOUT.title,
+    fontFace: FONT,
+    fontSize: fitted.fontSize,
+    bold: true,
+    color: C.text,
+    valign: 'middle',
+    margin: 0,
+  });
+  const pill = healthPill(rag);
+  slide.addShape(pres.ShapeType.roundRect, {
+    ...LAYOUT.pill,
+    fill: { color: pill.fill },
+    line: { color: pill.fill },
+    rectRadius: 0.2,
+  });
+  slide.addText(oneLine(pill.text, LAYOUT.pill.w - 0.2, 12), {
+    ...LAYOUT.pill,
+    fontFace: FONT,
+    fontSize: 12,
+    bold: true,
+    color: pill.color,
+    align: 'center',
+    valign: 'middle',
+    margin: 0,
+  });
+  slide.addText(oneLine(subline, LAYOUT.subline.w, 13), {
+    ...LAYOUT.subline,
+    fontFace: FONT,
+    fontSize: 13,
+    color: C.muted,
+    margin: 0,
+  });
+}
+
+function cardBody(rect) {
+  return { w: rect.w - 2 * CARD_PAD, h: rect.h - CARD_HEADER_H - CARD_PAD };
+}
+
+// Draws a card. `fitted` comes from fitLines() for this card's body size.
+function addCard(pres, slide, rect, title, fitted) {
+  slide.addShape(pres.ShapeType.roundRect, {
+    ...rect,
+    fill: { color: C.paper },
+    line: { color: C.rule, width: 1 },
+    rectRadius: 0.08,
+  });
+  slide.addText(title, {
+    x: rect.x + CARD_PAD,
+    y: rect.y + 0.08,
+    w: rect.w - 2 * CARD_PAD,
+    h: CARD_HEADER_H - 0.08,
+    fontFace: FONT,
+    fontSize: 14,
+    bold: true,
+    color: C.blue,
+    valign: 'middle',
+    margin: 0,
+  });
+  const body = cardBody(rect);
+  const runs = fitted.lines.map((l, i) => ({
+    text: l.text,
+    options: {
+      breakLine: i < fitted.lines.length - 1,
+      italic: l.placeholder,
+      color: l.placeholder ? C.muted : C.text,
+    },
+  }));
+  slide.addText(runs, {
+    x: rect.x + CARD_PAD,
+    y: rect.y + CARD_HEADER_H,
+    w: body.w,
+    h: body.h,
+    fontFace: FONT,
+    fontSize: fitted.fontSize,
+    valign: 'top',
+    paraSpaceAfter: PARA_GAP_PT,
+    margin: 0,
+  });
+}
+
+function fitCard(rect, lines, maxPt) {
+  const body = cardBody(rect);
+  return fitLines(lines, body.w, body.h, CARD_FONT.min, maxPt || CARD_FONT.max);
+}
+
+// Cell padding in inches: top, right, bottom, left.
+const CELL_MARGIN = [0, 0.1, 0, 0.1];
+
+function cell(text, fontSize, options) {
+  return { text, options: { fontSize, fontFace: FONT, margin: CELL_MARGIN, ...options } };
+}
+
+function headerCell(text, fontSize) {
+  return cell(text, fontSize, { bold: true, color: C.white, fill: { color: C.blue } });
+}
+
+function bodyCell(text, fontSize, extra) {
+  return cell(text, fontSize, { color: C.text, fill: { color: C.paper }, ...extra });
+}
+
+function addTable(slide, rows, layout) {
+  slide.addTable(rows, {
+    x: layout.x,
+    y: layout.y,
+    w: layout.w,
+    h: layout.h,
+    rowH: layout.rowH,
+    colW: layout.colW,
+    autoPage: false,
+    valign: 'middle',
+    border: { type: 'solid', pt: 0.75, color: C.rule },
+  });
+}
+
+function renderCover(pres, data) {
+  const slide = pres.addSlide();
+  slide.background = { color: C.background };
+  slide.addShape(pres.ShapeType.rect, {
+    x: 0,
+    y: 0,
+    w: 0.25,
+    h: SH,
+    fill: { color: C.blue },
+    line: { color: C.blue },
+  });
+  const capCount = data.initiatives.reduce((n, i) => n + i.capabilities.length, 0);
+  slide.addText('STAKEHOLDER SHARE-OUT', {
+    x: 1.0,
+    y: 1.5,
+    w: 11,
+    h: 0.4,
+    fontFace: FONT,
+    fontSize: 14,
+    bold: true,
+    color: C.blue,
+    charSpacing: 2,
+    margin: 0,
+  });
+  const title = data.initiatives.map((i) => i.name).join(' · ');
+  const fitted = fitText(title, 11, 2.2, 24, 40);
+  slide.addText(fitted.text, {
+    x: 1.0,
+    y: 2.0,
+    w: 11,
+    h: 2.2,
+    fontFace: FONT,
+    fontSize: fitted.fontSize,
+    bold: true,
+    color: C.text,
+    valign: 'top',
+    margin: 0,
+  });
+  const l1 = data.initiatives.length;
+  slide.addText(
+    [
+      {
+        text: `Data pulled from Jira on ${formatPulledAt(data.pulledAt)}`,
+        options: { breakLine: true },
+      },
+      {
+        text: `${l1} initiative${l1 === 1 ? '' : 's'} · ${capCount} capabilit${capCount === 1 ? 'y' : 'ies'}`,
+      },
+    ],
+    {
+      x: 1.0,
+      y: 4.5,
+      w: 11,
+      h: 0.8,
+      fontFace: FONT,
+      fontSize: 16,
+      color: C.muted,
+      valign: 'top',
+      margin: 0,
+    }
+  );
+  addWordmark(slide, C.text);
+}
+
+function renderAgenda(pres, data) {
+  const slide = pres.addSlide();
+  addChrome(pres, slide);
+  slide.addText('Agenda', {
+    ...LAYOUT.title,
+    w: SW - 2 * MX,
+    fontFace: FONT,
+    fontSize: 26,
+    bold: true,
+    color: C.text,
+    valign: 'middle',
+    margin: 0,
+  });
+  const layout = agendaTableLayout(data.initiatives.length);
+  const fs2 = layout.fontSize;
+  const rows = [
+    ['Key', 'Initiative', 'Capabilities'].map((t) => headerCell(t, fs2)),
+    ...data.initiatives.map((i) => [
+      bodyCell(i.key, fs2, { bold: true }),
+      bodyCell(oneLine(i.name, layout.colW[1] - 0.2, fs2), fs2),
+      bodyCell(String(i.capabilities.length), fs2, { align: 'center' }),
+    ]),
+  ];
+  addTable(slide, rows, layout);
+}
+
+function renderDivider(pres, initiative, accent) {
+  const slide = pres.addSlide();
+  slide.background = { color: accent };
+  slide.addText(initiativeKicker(initiative), {
+    x: MX,
+    y: 2.3,
+    w: SW - 2 * MX,
+    h: 0.4,
+    fontFace: FONT,
+    fontSize: 16,
+    bold: true,
+    color: C.white,
+    charSpacing: 2,
+    margin: 0,
+  });
+  const fitted = fitText(initiative.name, SW - 2 * MX, 1.6, 28, 44);
+  slide.addText(fitted.text, {
+    x: MX,
+    y: 2.8,
+    w: SW - 2 * MX,
+    h: 1.6,
+    fontFace: FONT,
+    fontSize: fitted.fontSize,
+    bold: true,
+    color: C.white,
+    valign: 'top',
+    margin: 0,
+  });
+  const n = initiative.capabilities.length;
+  slide.addText(n ? `${n} capabilit${n === 1 ? 'y' : 'ies'}` : 'No capabilities linked', {
+    x: MX,
+    y: 4.55,
+    w: SW - 2 * MX,
+    h: 0.45,
+    fontFace: FONT,
+    fontSize: 18,
+    color: C.white,
+    margin: 0,
+  });
+  addWordmark(slide, C.white);
+}
+
+function renderOverview(pres, initiative) {
+  const slide = pres.addSlide();
+  addChrome(pres, slide);
+  addHeader(pres, slide, {
+    kicker: initiativeKicker(initiative),
+    title: initiative.name,
+    rag: initiative.rag,
+    subline: `Owner: ${ownerOf(initiative)}  ·  Jira status: ${initiative.status}`,
+  });
+  const visionRect = { x: LAYOUT.body.x, y: LAYOUT.body.y, w: VISION_W, h: LAYOUT.body.h };
+  const vision = isEmptySection(initiative.vision)
+    ? [{ text: 'This ticket has no Vision section.', placeholder: true }]
+    : [{ text: clean(initiative.vision), placeholder: false }];
+  const visionFit = fitCard(visionRect, vision);
+  addCard(pres, slide, visionRect, 'Vision', visionFit);
+
+  const n = initiative.capabilities.length;
+  const layout = capabilityTableLayout(n);
+  if (!layout) {
+    const x = LAYOUT.body.x + VISION_W + TABLE_GAP;
+    const rect = { x, y: LAYOUT.body.y, w: SW - MX - x, h: 1.4 };
+    const lines = [
+      { text: 'No L2 capabilities are linked to this initiative in Jira.', placeholder: false },
+    ];
+    addCard(pres, slide, rect, 'Capabilities', fitCard(rect, lines));
+    return visionFit.trimmed;
+  }
+  const fs2 = layout.fontSize;
+  const rows = [
+    CAPABILITY_COLS.map((t) => headerCell(t, fs2)),
+    ...initiative.capabilities.map((cap) => {
+      const pill = healthPill(cap.rag);
+      const shared = sharedWith(cap).length ? ' · SHARED' : '';
+      const nameW = layout.colW[0] - 0.2 - (shared ? (shared.length * fs2 * 0.5) / 72 : 0);
+      return [
+        bodyCell(`${oneLine(`${cap.key} ${cap.name}`, nameW, fs2)}${shared}`, fs2),
+        bodyCell(oneLine(cap.status, layout.colW[1] - 0.2, fs2), fs2),
+        cell(oneLine(pill.text, layout.colW[2] - 0.2, fs2), fs2, {
+          bold: true,
+          color: pill.color,
+          fill: { color: pill.fill },
+          align: 'center',
+        }),
+        bodyCell(oneLine(l2Owner(cap), layout.colW[3] - 0.2, fs2), fs2),
+      ];
+    }),
+  ];
+  addTable(slide, rows, layout);
+  return visionFit.trimmed;
+}
+
+function renderCapability(pres, initiative, capability) {
+  const slide = pres.addSlide();
+  addChrome(pres, slide);
+  addHeader(pres, slide, {
+    kicker: capabilityKicker(initiative, capability),
+    title: capability.name,
+    rag: capability.rag,
+    subline: `Owner: ${l2Owner(capability)}  ·  ${initiative.key} ${initiative.name}`,
+  });
+  // One font size for all four cards: the smallest that any card needs.
+  const rects = cardRects();
+  const cards = capabilityCards(capability);
+  const fontSize = Math.min(...cards.map((card, i) => fitCard(rects[i], card.lines).fontSize));
+  let trimmed = false;
+  cards.forEach((card, i) => {
+    const fitted = fitCard(rects[i], card.lines, fontSize);
+    trimmed = trimmed || fitted.trimmed;
+    addCard(pres, slide, rects[i], card.title, fitted);
+  });
+  slide.addText(oneLine(capabilityFooter(capability), LAYOUT.footer.w, 11), {
+    ...LAYOUT.footer,
+    fontFace: FONT,
+    fontSize: 11,
+    color: C.muted,
+    valign: 'middle',
+    margin: 0,
+  });
+  return trimmed;
+}
+
+// Builds the presentation in memory. Returns { pres, plan, trimmed } where trimmed lists slide labels with cut text.
+function buildDeck(data, PptxGen) {
+  const Ctor = PptxGen || loadPptxGen();
+  const pres = new Ctor();
+  pres.layout = 'LAYOUT_WIDE';
+  pres.author = 'Workiva TPMO';
+  pres.title = `Stakeholder share-out: ${data.initiatives.map((i) => i.key).join(', ')}`;
+  const plan = slidePlan(data);
+  const trimmed = [];
+  plan.forEach((entry) => {
+    let cut = false;
+    if (entry.type === 'cover') renderCover(pres, data);
+    else if (entry.type === 'agenda') renderAgenda(pres, data);
+    else if (entry.type === 'divider') renderDivider(pres, entry.initiative, entry.accent);
+    else if (entry.type === 'overview') cut = renderOverview(pres, entry.initiative);
+    else cut = renderCapability(pres, entry.initiative, entry.capability);
+    if (cut) trimmed.push(slideLabel(entry));
+  });
+  return { pres, plan, trimmed };
+}
+
+async function writeDeck(data, outPath, PptxGen) {
+  const errors = validateData(data);
+  if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
+  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+  const { pres, plan, trimmed } = buildDeck(data, PptxGen);
+  await pres.writeFile({ fileName: path.resolve(outPath) });
+  return { outPath: path.resolve(outPath), plan, trimmed, warnings: dataWarnings(data) };
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const fail = (lines) => {
+    lines.forEach((l) => console.error(`generate: ${l}`));
+    process.exitCode = 1;
+  };
+  if (args.errors.length) return fail(args.errors);
+  let data;
+  try {
+    data = readData(args.dataPath);
+  } catch (err) {
+    return fail([err.message]);
+  }
+  const errors = validateData(data);
+  if (errors.length)
+    return fail(errors.concat('see references/live_data_format.md; no deck was written'));
+  try {
+    loadPptxGen();
+  } catch (err) {
+    return fail([err.message]);
+  }
+  try {
+    const result = await writeDeck(data, args.outPath);
+    result.warnings.forEach((w) => console.warn(`generate: warning — ${w}`));
+    result.trimmed.forEach((t) => console.warn(`generate: warning — text trimmed to fit on ${t}`));
+    console.log(`generate: wrote ${result.outPath} (${result.plan.length} slides)`);
+    result.plan.forEach((entry, i) => console.log(`  ${i + 1}. ${slideLabel(entry)}`));
+  } catch (err) {
+    fail([err.message]);
+  }
+}
+
+if (require.main === module) main();
+
+module.exports = {
+  C,
+  LAYOUT,
+  PLACEHOLDERS,
+  CAPABILITY_COLS,
+  isEmptySection,
+  clean,
+  splitStatusUpdate,
+  healthPill,
+  ownerOf,
+  initiativeKicker,
+  capabilityKicker,
+  capabilityCards,
+  capabilityFooter,
+  tableHeight,
+  capabilityTableLayout,
+  agendaTableLayout,
+  cardRects,
+  rectsOverlap,
+  slidePlan,
+  slideLabel,
+  fitText,
+  fitLines,
+  formatPulledAt,
+  validateData,
+  dataWarnings,
+  parseArgs,
+  readData,
+  buildDeck,
+  writeDeck,
+};

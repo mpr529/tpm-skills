@@ -1,9 +1,9 @@
-# SKILL: Status Reporting & Program Health
+# tpm-status-report — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.4
+**Version:** 1.4.0
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -42,100 +42,25 @@ This skill defines how to produce, maintain, and continuously improve program st
 
 ---
 
-## RAG Status Criteria
+## RAG status criteria
 
-RAG status must be assigned against explicit criteria, not intuition. The thresholds for all six dimensions (Schedule, Scope, Quality, Resources, Dependencies, Risks) and the overall RAG derivation rule live in one place: [`references/status_references.md`](references/status_references.md) § RAG Criteria — Full Specification. Apply them consistently; do not copy them into reports or other docs, so they cannot drift.
-
-The overall rule in one line: the worst dimension wins. Any Red → Red; otherwise any Amber → Amber; otherwise Green.
+RAG status must be assigned against explicit criteria, not intuition. The thresholds for all six dimensions (Schedule, Scope, Quality, Resources, Dependencies, Risks), and the overall RAG derivation rule live in one place: [`references/status_references.md`](references/status_references.md) § RAG Criteria — Full Specification. The Epic status assignment rules are in the same file, under § Full Status Report Schema. Apply them consistently; do not copy them into reports or other docs, so they cannot drift.
 
 ---
 
-## Status Report Schema
+## Status report schema
 
-Each status report is a single document (page, Confluence doc, or email) covering one reporting period. It must include all of the following sections.
+Each status report is a single document covering one reporting period. The sections, their order, the field tables, and worked examples of the RAG dashboard and milestone tracker are in [`references/status_references.md`](references/status_references.md) § Full Status Report Schema. In short: header, RAG dashboard, milestone tracker, Epic progress summary, highlights, issues & escalations, key decisions needed, next period plan.
 
-### Header
-
-| Field            | Description                                                   |
-| ---------------- | ------------------------------------------------------------- |
-| Program name     | Matches the JIRA Initiative ticket name                       |
-| JIRA Initiative  | Initiative ticket key and link (e.g. `PROG-001`)              |
-| Monday.com board | Link to the program board                                     |
-| Report date      | Date of this report                                           |
-| Reporting period | e.g. "Week of April 14–18, 2026"                              |
-| TPM              | Report author                                                 |
-| Overall RAG      | Single RAG status representing the program's composite health |
-| Trend            | ↑ Improving / → Stable / ↓ Declining (vs. prior week)         |
-
-### RAG dashboard
-
-A single table showing RAG status and one-line rationale per dimension:
-
-| Dimension    | Status   | Rationale                                                                          |
-| ------------ | -------- | ---------------------------------------------------------------------------------- |
-| Schedule     | 🟡 Amber | Epic PROJ-42 (Payments integration) at risk; 4 days behind, mitigation in progress |
-| Scope        | 🟢 Green | Scope stable this week                                                             |
-| Quality      | 🟢 Green | 0 open P1/P2 bugs; test execution on track                                         |
-| Resources    | 🟡 Amber | Backend engineer on leave; capacity covered by reallocation through week 3         |
-| Dependencies | 🟢 Green | Platform API contract confirmed; no blockers                                       |
-| Risks        | 🟡 Amber | R-003 (third-party SLA) P2 open; mitigation plan active                            |
-
-### Milestone tracker
-
-| Milestone              | Target date | Status      | Notes                         |
-| ---------------------- | ----------- | ----------- | ----------------------------- |
-| Design review complete | Apr 4       | ✅ Done     |                               |
-| Engineering kickoff    | Apr 7       | ✅ Done     |                               |
-| Feature complete       | May 16      | 🟡 At risk  | PROJ-42 dependency            |
-| QA entry               | May 19      | 🟡 At risk  | Dependent on feature complete |
-| Beta launch            | Jun 2       | 🟢 On track |                               |
-| GA                     | Jun 16      | 🟢 On track |                               |
-
-### Epic progress summary
-
-Derived from JIRA Initiative linked Epics. For each Epic:
-
-| Field             | Description                           |
-| ----------------- | ------------------------------------- |
-| Epic key & name   | e.g. `PROJ-38 — User authentication`  |
-| Owner             | Engineering lead or team              |
-| % complete        | Story points: done / total            |
-| Target completion | Sprint or date                        |
-| Status            | 🟢 On track / 🟡 At risk / 🔴 Blocked |
-| Blocker / notes   | One line if amber or red              |
-
-### Highlights
-
-3–5 bullet points. What went well this week? What was completed? What decisions were made? Keep positive — this section builds stakeholder confidence.
-
-### Issues & escalations
-
-Items requiring stakeholder awareness or action. Link to RAID log for full detail. Do not duplicate the RAID log here — summarize and link. Format:
-
-- **[Issue ID] Issue title** — one sentence on impact and current status. Owner: [Name]. Escalation required: Yes/No.
-
-### Key decisions needed
-
-Actions or decisions required from stakeholders before the next reporting period. Be specific about who needs to decide what, and by when.
-
-### Next period plan
-
-3–5 bullets on what the program expects to accomplish in the next reporting period. Sets expectations and creates accountability.
+Who gets which variant (full report or executive summary) is in the same file's § Distribution Matrix.
 
 ---
 
 ## Quality standards
 
-A status report meets the bar when:
+The pass/fail rules every report is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
 
-- **Overall RAG is derived from dimension RAGs, not assigned top-down.** The worst dimension wins: if any dimension is Red, overall is Red; if none is Red and any is Amber, overall is Amber.
-- **Every Amber or Red dimension has a one-line rationale that names the specific Epic, issue, or dependency driving the status.** "Schedule at risk" is not sufficient. "PROJ-42 (Payments integration) is 4 days behind planned sprint completion" is.
-- **Milestone tracker reflects current actuals from JIRA and Monday.com, not last week's copy-paste.** Each report is a fresh pull, not an update to a stale table.
-- **Issues & escalations section links to RAID log entries, not duplicates them.** The status report is a summary; the RAID log is the source of truth.
-- **Highlights and next period plan are specific.** "Good progress this week" is not a highlight. "PROJ-38 (Auth) feature complete; code merged and in QA" is.
-- **The report is produced and distributed within 24 hours of the weekly program sync.**
-- **Trend is explicitly compared to the prior week.** If status changed, the report explains why.
-- **The report is written for a senior engineering and product audience.** Assume readers are time-constrained. Lead with the signal (RAG), follow with the story.
+**Timing (advice, not a rule).** Aim to distribute the full report within 24 hours of the weekly program sync, and the executive summary the same day. A report that lands days after the sync is old news: see "Report distributed late" under Common failure modes.
 
 ---
 
@@ -161,7 +86,7 @@ Using the inputs below, produce a complete status report following this structur
 8. Next period plan (3–5 bullets)
 
 RAG assignment rules:
-- Overall RAG = worst of all dimension RAGs. If any dimension is Red, overall is Red; otherwise, if any is Amber, overall is Amber.
+- [paste the RAG criteria tables and the Overall RAG Derivation Rule from references/status_references.md]
 - Every Amber/Red rationale must name the specific Epic, issue, or dependency driving the status.
 - Trend vs. prior week: [paste prior week's overall RAG and key dimension statuses]
 
@@ -219,9 +144,7 @@ For each Epic below, produce a table row with these columns:
 - % complete (story points done / total, expressed as percentage)
 - Target completion (sprint name or date)
 - Status (🟢 On track / 🟡 At risk / 🔴 Blocked) — use these rules:
-  - On track: >80% of planned story points complete for this sprint, no blockers
-  - At risk: behind planned velocity for current sprint, or a blocker exists with a mitigation plan
-  - Blocked: a blocker exists with no resolution path or owner
+  [paste the Epic status assignment rules from references/status_references.md]
 - Blocker / notes (one line, only for Amber or Red)
 
 JIRA Epic data:
@@ -322,6 +245,7 @@ Status reports (oldest first):
 - [`tpm-dev-team`](../tpm-dev-team/SKILL.md) — include PRs from the virtual implementation pipeline in status updates
 - [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
 - [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — launch-board per-person reminders that can feed status sections
+- [`tpm-initiative-report`](../tpm-initiative-report/SKILL.md) — the TPMO initiative report deck; use it instead of this skill for that deck
 - [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a slide share-out for named TPMO initiatives and their capabilities
 
 ---
@@ -330,6 +254,7 @@ Status reports (oldest first):
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.4.0   | 2026-10-29 | TPM Skills Repository | Escalation criteria now live in this skill's own reference instead of tpm-raid-log's files. Quality rules have their own section, with lead with signal as a checkable rule. Epic thresholds and the report section order are kept in one place. Related skills add tpm-initiative-report and tpm-initiative-review.                                                                                                                                                                                                                                                                                                                                                                                 |
 | 1.3.4   | 2026-10-29 | TPM Skills Repository | Points a stakeholder share-out deck at tpm-initiative-review.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 1.3.3   | 2026-10-21 | TPM Skills Repository | Related skills and the Not for: line no longer point at tpm-ai-writing or tpm-visualize, which were removed from the library.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 1.3.2   | 2026-10-14 | TPM Skills Repository | Related skills: link tpm-release-announcements both ways.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
