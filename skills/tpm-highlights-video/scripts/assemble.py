@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import html
-import itertools
 import json
 import math
 import os
@@ -859,7 +858,7 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
     segment_seconds = [timing.end_slate_seconds, timing.title_seconds]
     if section_cards:
         segment_seconds.append(timing.section_seconds)
-    segment_seconds += [clip_span(c, i)[1] for c, i in zip(clips, infos, strict=False)]
+    segment_seconds += [clip_span(c, i)[1] for c, i in zip(clips, infos)]
     shortest = min(segment_seconds) if segment_seconds else 0.0
     if segment_seconds and timing.transition_seconds >= shortest:
         errors.append(
@@ -867,7 +866,7 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
             "(the shortest segment it has to wipe across)"
         )
     if lower_thirds and infos:
-        for index, (clip, info) in enumerate(zip(clips, infos, strict=False), start=1):
+        for index, (clip, info) in enumerate(zip(clips, infos), start=1):
             playing = clip_span(clip, info)[1]
             if lower_third_window(playing, timing) is None:
                 errors.append(
@@ -1010,7 +1009,7 @@ def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segmen
         return snap_to_beat(seconds) if manifest.music else seconds
 
     pieces: list[tuple] = [("title", card(timing.title_seconds), None, None, None, 0.0)]
-    for index, (clip, info) in enumerate(zip(manifest.clips, infos, strict=False)):
+    for index, (clip, info) in enumerate(zip(manifest.clips, infos)):
         if manifest.section_cards:
             pieces.append(("section", card(timing.section_seconds), index, clip, info, 0.0))
         media_start, playing = clip_span(clip, info)
@@ -1265,7 +1264,7 @@ def clip_markup(
 
 def end_markup(manifest: Manifest, segment: Segment, stills: list[str]) -> str:
     cards = []
-    for clip, still in list(zip(manifest.clips, stills, strict=False))[:MAX_WALL_CARDS]:
+    for clip, still in list(zip(manifest.clips, stills))[:MAX_WALL_CARDS]:
         cards.append(
             f'<figure class="end-card"><img src="{_e(still)}" alt="" />'
             f'<figcaption class="end-card-copy"><p class="end-card-about">{_e(clip.about)}</p>'
@@ -1644,7 +1643,7 @@ def find_frame_overrun(
         except ValueError:
             continue
     frames.sort()
-    for (pts, duration), (next_pts, _) in itertools.pairwise(frames):
+    for (pts, duration), (next_pts, _) in zip(frames, frames[1:]):
         if (
             pts < end
             and pts + duration > start

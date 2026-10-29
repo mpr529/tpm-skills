@@ -7,7 +7,6 @@ import argparse
 import contextlib
 import importlib.util
 import io
-import itertools
 import json
 import os
 import shutil
@@ -153,7 +152,7 @@ class ClipFixture(unittest.TestCase):
 
     def validate(self, raw, probe=None, infos=None):
         if probe is None and infos is not None:
-            table = {path.resolve(): info for path, info in zip(self.clips, infos, strict=True)}
+            table = {path.resolve(): info for path, info in zip(self.clips, infos)}
             probe = lambda path: table[path.resolve()]
         return ASM.validate_manifest(raw, probe=probe, base_dir=self.root)
 
@@ -1073,7 +1072,7 @@ class ProbeAndPlanTests(ClipFixture):
         manifest = self.manifest(infos=[info(8.0), info(5.0)])
         plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
         self.assertEqual(plan[0].start, 0.0)
-        for previous, segment in itertools.pairwise(plan):
+        for previous, segment in zip(plan, plan[1:]):
             self.assertAlmostEqual(segment.start, previous.start + previous.duration, places=3)
         self.assertAlmostEqual(ASM.total_duration(plan), 5.0 + 2.5 + 8.0 + 2.5 + 5.0 + 5.0)
         self.assertEqual(ASM.total_duration([]), 0.0)
@@ -1302,7 +1301,7 @@ class CompositionTests(ClipFixture):
         _, plan, _, scan = self.build()
         clips = [s for s in plan if s.kind == "clip"]
         self.assertEqual(len(scan.videos), len(clips))
-        for (attrs, _), segment in zip(scan.videos, clips, strict=True):
+        for (attrs, _), segment in zip(scan.videos, clips):
             self.assertIn("muted", attrs)
             self.assertIn("playsinline", attrs)
             self.assertNotIn("crossorigin", attrs)
@@ -1414,7 +1413,7 @@ class CompositionTests(ClipFixture):
         manifest, plan, _, _ = self.build()
         times = ASM.snapshot_times(manifest, plan)
         self.assertEqual(len(times), len(plan))
-        for t, segment in zip(times, plan, strict=True):
+        for t, segment in zip(times, plan):
             self.assertGreaterEqual(t, segment.start)
             self.assertLess(t, segment.start + segment.duration)
 

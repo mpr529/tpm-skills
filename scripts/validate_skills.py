@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import itertools
 import json
 import os
 import re
@@ -330,7 +329,7 @@ def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, lis
 
     if not rows:
         errors.append("Changelog table has no version rows")
-    for prev, cur in itertools.pairwise(rows):
+    for prev, cur in zip(rows, rows[1:]):
         if _semver_key(cur["version"]) >= _semver_key(prev["version"]):
             errors.append(
                 "Changelog rows must be newest version first (strictly descending): "
@@ -633,7 +632,7 @@ def collect_errors_and_warnings(
     texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
     raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}
     with_fm = [d for d in skill_dirs if raw[d][0] is not None]
-    parsed = dict(zip(with_fm, yaml_bridge.load_many([raw[d][0] for d in with_fm]), strict=True))
+    parsed = dict(zip(with_fm, yaml_bridge.load_many([raw[d][0] for d in with_fm])))
 
     trigger_to_skills: dict[str, list[str]] = defaultdict(list)
 
