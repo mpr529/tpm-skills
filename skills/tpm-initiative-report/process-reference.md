@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
 
-**Version:** 2.2.1
+**Version:** 2.2.2
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Specialized
@@ -141,10 +141,16 @@ To update hand-curated fields, edit `references/initiatives.json` and open a PR.
 
 ---
 
+## Related skills
+
+- [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a stakeholder share-out for the initiatives the user names, with one slide per nested capability.
+- [`tpm-status-report`](../tpm-status-report/SKILL.md) — a written program status report. Use that when the output is a document rather than the portfolio deck.
+
 ## Changelog
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.2.2   | 2026-10-29 | TPM Skills Repository | Points a named-initiative stakeholder share-out at tpm-initiative-review.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 2.2.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills.                                                                                                                                                                                                                                                                                                                                                                                          |
 | 2.2.0   | 2026-09-29 | TPM Skills Repository | **Breaking:** `generate.js` now requires `--data <file>`. Automation or saved prompts that ran it bare or edited its inline data must write the live Jira JSON (see `references/live_data_format.md`) and pass it with `--data`. Runs no longer edit `generate.js`. Curated initiatives move to `references/initiatives.json`. Bad data and write failures exit 1. Status Update field resolved by name; epics limited to `Contents` child links; host-neutral PDF conversion |
 | 2.1.0   | 2026-09-24 | TPM Skills Repository | Vendor PptxGenJS + JSZip so generate.js runs without NODE_PATH                                                                                                                                                                                                                                                                                                                                                                                                                |

@@ -6,9 +6,10 @@ description: >-
   Triggers: "generate TPMO initiative report", "refresh initiative deck",
   "run initiative report", "update program status deck", "pull latest initiative data",
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
-  program (use tpm-status-report).
-version: 2.2.1
-updated: 2026-10-06
+  program (use tpm-status-report), or a stakeholder share-out of named initiatives
+  (use tpm-initiative-review).
+version: 2.2.2
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---

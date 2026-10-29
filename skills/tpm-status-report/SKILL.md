@@ -11,9 +11,10 @@ description: >-
   initiative report deck (use tpm-initiative-report), reviewing a draft before
   sending (use tpm-critique),
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
-  creating and triaging the RAID log (use tpm-raid-log).
-version: 1.3.3
-updated: 2026-10-21
+  creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
+  share-out deck for named initiatives (use tpm-initiative-review).
+version: 1.3.4
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
