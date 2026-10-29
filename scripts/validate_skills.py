@@ -421,6 +421,7 @@ CROSS_SKILL_FILE = re.compile(r"\.\./(tpm-[a-z0-9-]+)/(?:references|scripts)/")
 def structure_errors(skill_body: str, proc_text: str) -> list[str]:
     """Sections every paired skill keeps (templates/skill/), in sentence case."""
     body = _without_fenced_code(skill_body)
+    proc = _without_fenced_code(proc_text)
     errors = [
         f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)"
         for label, heading_re in REQUIRED_SKILL_HEADINGS
@@ -429,7 +430,7 @@ def structure_errors(skill_body: str, proc_text: str) -> list[str]:
     errors += [
         f"process-reference.md has no `{label}` section (see templates/skill/process-reference.md)"
         for label, heading_re in REQUIRED_PROCESS_HEADINGS
-        if not heading_re.search(proc_text)
+        if not heading_re.search(proc)
     ]
     return errors
 

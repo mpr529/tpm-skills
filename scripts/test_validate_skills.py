@@ -1345,6 +1345,13 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("`## Quality rules`", errors[0])
 
+    def test_process_heading_inside_code_fence_does_not_count(self) -> None:
+        body = "## Task detection\n\nx\n\n## Quality rules\n\ny\n"
+        proc = "## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n"
+        errors = structure_errors(body, proc)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`## Related skills`", errors[0])
+
     def test_reading_another_skills_files_is_an_error(self) -> None:
         errors = cross_skill_file_errors(
             "tpm-a",
