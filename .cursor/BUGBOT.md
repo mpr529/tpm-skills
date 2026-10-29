@@ -84,7 +84,6 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the
   skill folder.
-- A missing reciprocal related-skill link (human review rule).
 - A `package.json` `version` bump in a feature PR (Rosie bumps it after merge).
 
 ## Do not flag
@@ -96,7 +95,6 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 | `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                          |
 | Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                          |
 | Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                          |
-| Missing `.github/workflows/skill-scan.yml`                               | PTAI-688; CONTRIBUTING says do not add it yet   |
 | Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                            |
 | Knip “unused” husky/oxfmt/pptxgenjs without reading `knip.jsonc`         | Intentional ignores                             |
 | Vendored `skills/**/references/vendor/**` bundles                        | Required artifacts; oxlint already ignores them |

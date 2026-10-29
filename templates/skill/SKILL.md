@@ -14,7 +14,7 @@ tags: [tpm, todo]
 
 Full human context, templates, and failure modes: [process-reference.md](process-reference.md).
 
-## Task Detection
+## Task detection
 
 TODO: the requests that should run this skill, and the ones that should not.
 
@@ -23,6 +23,6 @@ TODO: the requests that should run this skill, and the ones that should not.
 1. TODO: first imperative step.
 2. TODO: next step.
 
-## Quality Rules
+## Quality rules
 
 - TODO: a pass/fail rule a reviewer can check.

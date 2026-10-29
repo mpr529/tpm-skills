@@ -16,7 +16,7 @@ TODO: what TPM workflow this supports and the deliverable it produces.
 
 ## Quality standards
 
-- TODO: testable pass/fail standards.
+Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.md#quality-rules). State each rule once, there.
 
 ## Common failure modes
 

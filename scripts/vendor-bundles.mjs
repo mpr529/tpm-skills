@@ -1,53 +1,70 @@
 /**
- * Skills that commit vendored npm artifacts with vendor-manifest.json sha256 pins.
- * Add an entry here when a skill vendors browser/runtime bundles under references/vendor/.
- * `scripts/renovate-config.test.mjs` requires a matching renovate.json packageRule,
- * package.json rebuild script, and renovate.yaml allowed-command for each entry.
+ * Vendored npm bundles that skills commit with vendor-manifest.json sha256 pins.
+ *
+ * One entry per bundle script. A bundle can ship into several skills, so each skill
+ * stays self-contained (no skill reads another skill's folder at run time).
+ * `pnpm run vendor` runs every bundle script; `pnpm run check:vendor` rebuilds and
+ * fails on drift. `scripts/renovate-config.test.mjs` keeps renovate.json in step.
  */
+
+export const VENDOR_COMMAND = 'pnpm run vendor';
 
 /**
+ * @typedef {{ skill: string, extraPaths?: string[] }} VendorTarget
  * @typedef {{
- *   skill: string,
+ *   bundle: string,
  *   vendorScript: string,
- *   rebuildCommand: string,
- *   vendorRoot: string,
  *   matchPackageNames: string[],
- *   gitDiffPaths: string[],
- * }} VendorSkillEntry
+ *   targets: VendorTarget[],
+ * }} VendorBundle
  */
 
-/** @type {VendorSkillEntry[]} */
-export const VENDOR_MANIFEST_SKILLS = [
+/** @type {VendorBundle[]} */
+export const VENDOR_BUNDLES = [
   {
-    skill: 'tpm-initiative-report',
-    vendorScript: 'scripts/vendor-tpm-initiative-report-pptxgenjs.mjs',
-    rebuildCommand: 'pnpm run vendor:tpm-initiative-report-pptxgenjs',
-    vendorRoot: 'references/vendor',
+    bundle: 'pptxgenjs',
+    vendorScript: 'scripts/vendor-pptxgenjs.mjs',
     matchPackageNames: ['pptxgenjs'],
-    gitDiffPaths: [
-      'skills/tpm-initiative-report/vendor-manifest.json',
-      'skills/tpm-initiative-report/references/vendor',
-      'skills/tpm-initiative-report/references/third_party_notices.md',
-      'skills/tpm-initiative-report/SKILL.md',
-      'skills/tpm-initiative-report/process-reference.md',
-    ],
+    targets: [{ skill: 'tpm-initiative-report' }, { skill: 'tpm-initiative-review' }],
   },
   {
-    skill: 'tpm-highlights-video',
-    vendorScript: 'scripts/vendor-tpm-highlights-video-gsap.mjs',
-    rebuildCommand: 'pnpm run vendor:tpm-highlights-video-gsap',
-    vendorRoot: 'references/vendor',
+    bundle: 'gsap',
+    vendorScript: 'scripts/vendor-gsap.mjs',
     matchPackageNames: ['gsap', '@fontsource/source-sans-3'],
-    gitDiffPaths: [
-      'skills/tpm-highlights-video/vendor-manifest.json',
-      'skills/tpm-highlights-video/references/vendor',
-      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2',
-      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2',
-      'skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2',
-      'skills/tpm-highlights-video/references/brand/fonts/OFL.txt',
-      'skills/tpm-highlights-video/references/third_party_notices.md',
-      'skills/tpm-highlights-video/SKILL.md',
-      'skills/tpm-highlights-video/process-reference.md',
+    targets: [
+      {
+        skill: 'tpm-highlights-video',
+        extraPaths: [
+          'references/brand/fonts/source-sans-3-latin-400-normal.woff2',
+          'references/brand/fonts/source-sans-3-latin-600-normal.woff2',
+          'references/brand/fonts/source-sans-3-latin-900-normal.woff2',
+          'references/brand/fonts/OFL.txt',
+        ],
+      },
     ],
   },
 ];
+
+/** Every vendored skill, with the bundle that writes it. */
+export function vendorTargets() {
+  return VENDOR_BUNDLES.flatMap(({ bundle, targets }) =>
+    targets.map((target) => ({ bundle, ...target }))
+  );
+}
+
+/**
+ * Repo-relative paths a bundle rebuild may change for one skill: its vendor files, manifest,
+ * notices, and the SKILL.md / process-reference.md that a version bump touches.
+ * @param {VendorTarget} target
+ */
+export function targetPaths({ skill, extraPaths = [] }) {
+  const root = `skills/${skill}`;
+  return [
+    `${root}/vendor-manifest.json`,
+    `${root}/references/vendor`,
+    ...extraPaths.map((path) => `${root}/${path}`),
+    `${root}/references/third_party_notices.md`,
+    `${root}/SKILL.md`,
+    `${root}/process-reference.md`,
+  ];
+}

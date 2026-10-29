@@ -95,12 +95,7 @@ class ParseManifestTests(unittest.TestCase):
 
     def test_inline_skills_value_is_rejected(self) -> None:
         text = (
-            "version: 1\n"
-            "plugins:\n"
-            "  p:\n"
-            "    name: P\n"
-            "    description: D.\n"
-            "    skills: skills/a\n"
+            "version: 1\nplugins:\n  p:\n    name: P\n    description: D.\n    skills: skills/a\n"
         )
         _, errors = parse_manifest(text)
         self.assertTrue(any("skills must be a list" in e for e in errors), errors)
@@ -193,14 +188,7 @@ class CollectErrorsTests(unittest.TestCase):
             self.assertTrue(any("at least one plugin" in e for e in errors), errors)
 
     def test_plugin_missing_metadata(self) -> None:
-        text = (
-            "version: 1\n"
-            "plugins:\n"
-            "  tpm-skills:\n"
-            "    name:\n"
-            "    description:\n"
-            "    skills:\n"
-        )
+        text = "version: 1\nplugins:\n  tpm-skills:\n    name:\n    description:\n    skills:\n"
         with _repo(text) as (manifest, root, skills_root):
             errors = collect_errors(manifest, root, skills_root)
             self.assertTrue(any("non-empty name" in e for e in errors), errors)
@@ -210,14 +198,10 @@ class CollectErrorsTests(unittest.TestCase):
     def test_skill_path_must_resolve(self) -> None:
         with _repo(VALID_MANIFEST) as (manifest, root, skills_root):
             errors = collect_errors(manifest, root, skills_root)
-            self.assertTrue(
-                any("does not resolve to a skill package" in e for e in errors), errors
-            )
+            self.assertTrue(any("does not resolve to a skill package" in e for e in errors), errors)
 
     def test_skill_path_outside_skills_directory(self) -> None:
-        text = VALID_MANIFEST.replace(
-            "      - skills/tpm-status-report", "      - shared/assets"
-        )
+        text = VALID_MANIFEST.replace("      - skills/tpm-status-report", "      - shared/assets")
         with _repo(text) as (manifest, root, skills_root):
             errors = collect_errors(manifest, root, skills_root)
             self.assertTrue(any("must start with `skills/`" in e for e in errors), errors)
@@ -268,10 +252,7 @@ class CollectErrorsTests(unittest.TestCase):
             try:
                 errors = collect_errors(manifest, root, skills_root)
                 self.assertTrue(
-                    any(
-                        "logo must be a relative path under the repo root" in e
-                        for e in errors
-                    ),
+                    any("logo must be a relative path under the repo root" in e for e in errors),
                     errors,
                 )
             finally:
@@ -291,9 +272,11 @@ class CollectErrorsTests(unittest.TestCase):
             self.assertTrue(any("logo file not found: assets/missing.png" in e for e in errors))
 
     def test_installable_skill_must_be_listed(self) -> None:
-        with _repo(
-            VALID_MANIFEST, {"tpm-status-report": False, "tpm-raid-log": False}
-        ) as (manifest, root, skills_root):
+        with _repo(VALID_MANIFEST, {"tpm-status-report": False, "tpm-raid-log": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
             errors = collect_errors(manifest, root, skills_root)
             self.assertTrue(
                 any("omits installable skill `skills/tpm-raid-log`" in e for e in errors),

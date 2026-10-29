@@ -3,39 +3,27 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { VENDOR_COMMAND, vendorTargets } from './vendor-bundles.mjs';
 import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
-import { VENDOR_MANIFEST_SKILLS } from './vendor-manifest-skills.mjs';
 
 const repoRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+const targets = vendorTargets();
 
-function usage() {
-  console.error(`Usage: node scripts/check-vendor-manifest.mjs [<skill>|--all]`);
-  console.error(
-    `Registered skills: ${VENDOR_MANIFEST_SKILLS.map((entry) => entry.skill).join(', ')}`
-  );
+const arg = process.argv[2];
+const selected = !arg || arg === '--all' ? targets : targets.filter(({ skill }) => skill === arg);
+if (selected.length === 0) {
+  console.error('Usage: node scripts/check-vendor-manifest.mjs [<skill>|--all]');
+  console.error(`Vendored skills: ${targets.map(({ skill }) => skill).join(', ')}`);
   process.exit(1);
 }
 
-const arg = process.argv[2];
-/** @type {typeof VENDOR_MANIFEST_SKILLS} */
-let skills;
-if (!arg || arg === '--all') {
-  skills = VENDOR_MANIFEST_SKILLS;
-} else {
-  const entry = VENDOR_MANIFEST_SKILLS.find((skillEntry) => skillEntry.skill === arg);
-  if (!entry) {
-    usage();
-  }
-  skills = [entry];
-}
-
-for (const { skill, rebuildCommand, vendorRoot } of skills) {
+for (const { skill, bundle } of selected) {
   const skillRoot = join(repoRoot, 'skills', skill);
   const api = createVendorManifestApi({
     manifestNote: '',
-    rebuildCommand,
+    rebuildCommand: `${VENDOR_COMMAND} -- ${bundle}`,
   });
-  api.assertVendorManifestMatches(skillRoot, { vendorRoot });
+  api.assertVendorManifestMatches(skillRoot, { vendorRoot: 'references/vendor' });
   const bundleCount = (api.readVendorManifest(skillRoot).bundles || []).length;
   console.log(`OK: ${skill} vendor-manifest.json matches ${bundleCount} file(s)`);
 }

@@ -16,7 +16,9 @@ SKILLS = REPO_ROOT / "skills"
 
 class SkillPackageCatalogTests(unittest.TestCase):
     def test_every_skill_folder_meets_catalog_contract(self) -> None:
-        folders = sorted(p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file())
+        folders = sorted(
+            p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
+        )
         self.assertTrue(folders)
         self.assertIn("tpm-initiative-report", folders)
         self.assertNotIn("tpmo-initiative-report", folders)
@@ -45,7 +47,9 @@ class SkillPackageCatalogTests(unittest.TestCase):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         match = re.search(r"^## Skills\s*$(.*?)(?=^## |\Z)", readme, flags=re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(match, "README.md needs a `## Skills` section")
-        listed = re.findall(r"^\|\s*\[[^\]]+\]\(skills/([^/)]+)/SKILL\.md\)", match.group(1), re.MULTILINE)
+        listed = re.findall(
+            r"^\|\s*\[[^\]]+\]\(skills/([^/)]+)/SKILL\.md\)", match.group(1), re.MULTILINE
+        )
         installable = validate_marketplace.installable_skills(SKILLS)
         self.assertEqual(
             sorted(set(listed) - set(installable)), [], "README rows for skills that do not exist"
@@ -56,7 +60,9 @@ class SkillPackageCatalogTests(unittest.TestCase):
         self.assertEqual(len(listed), len(set(listed)), "README lists a skill twice")
 
     def test_pairing_or_exemption_marker(self) -> None:
-        for skill_dir in sorted(p for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()):
+        for skill_dir in sorted(
+            p for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
+        ):
             with self.subTest(skill=skill_dir.name):
                 has_process = (skill_dir / "process-reference.md").is_file()
                 exempt = (skill_dir / ".no-process-reference").is_file()
@@ -68,6 +74,60 @@ class SkillPackageCatalogTests(unittest.TestCase):
                     has_process and exempt,
                     f"{skill_dir.name} must not ship both process-reference.md and the exemption marker",
                 )
+
+
+SHARED_BLOCK = re.compile(
+    r"^<!-- shared-block:(?P<name>[a-z0-9-]+) -->\n(?P<body>.*?)^<!-- /shared-block:(?P=name) -->$",
+    re.MULTILINE | re.DOTALL,
+)
+SHARED_MARKER = re.compile(r"<!-- /?shared-block:([a-z0-9-]+) -->")
+
+
+class SharedBlockTests(unittest.TestCase):
+    """Skills stay self-contained, so text two skills must share is copied into each and
+    wrapped in `<!-- shared-block:NAME -->` markers; every copy of a NAME must match."""
+
+    def test_shared_blocks_are_identical_and_shared(self) -> None:
+        copies: dict[str, dict[str, str]] = {}
+        for path in sorted(SKILLS.glob("*/**/*.md")):
+            text = path.read_text(encoding="utf-8")
+            rel = str(path.relative_to(REPO_ROOT))
+            blocks = list(SHARED_BLOCK.finditer(text))
+            # Every marker belongs to a well-formed open/close pair.
+            self.assertEqual(
+                len(SHARED_MARKER.findall(text)), 2 * len(blocks), f"unpaired marker in {rel}"
+            )
+            for match in blocks:
+                copies.setdefault(match["name"], {})[rel] = match["body"]
+        self.assertTrue(copies, "expected at least one shared block")
+        for name, by_file in copies.items():
+            with self.subTest(block=name):
+                self.assertGreaterEqual(len(by_file), 2, f"{name} appears in only one file")
+                first, *rest = by_file.items()
+                for rel, body in rest:
+                    self.assertEqual(body, first[1], f"{rel} differs from {first[0]}")
+
+
+RELATED_SECTION = re.compile(r"^## Related skills[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+SIBLING_LINK = re.compile(r"\.\./(tpm-[a-z0-9-]+)/SKILL\.md")
+
+
+class RelatedSkillsTests(unittest.TestCase):
+    def test_related_skill_links_go_both_ways(self) -> None:
+        related: dict[str, set[str]] = {}
+        for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
+            skill = skill_md.parent.name
+            links: set[str] = set()
+            for name in ("SKILL.md", "process-reference.md"):
+                path = skill_md.parent / name
+                if path.is_file():
+                    for section in RELATED_SECTION.findall(path.read_text(encoding="utf-8")):
+                        links |= set(SIBLING_LINK.findall(section))
+            related[skill] = links
+        for skill, links in related.items():
+            for other in sorted(links & related.keys()):
+                with self.subTest(skill=skill, links_to=other):
+                    self.assertIn(skill, related[other], f"{other} has no Related link to {skill}")
 
 
 class GuidedReviewProfileTests(unittest.TestCase):
@@ -171,7 +231,11 @@ class LeftoverReferenceTests(unittest.TestCase):
 
         def known(name: str) -> bool:
             # `<skill>-<suffix>` covers vendor script names and compounds like `tpm-consensus-style`.
-            return name in skills or name in self.NOT_SKILLS or any(name.startswith(f"{s}-") for s in skills)
+            return (
+                name in skills
+                or name in self.NOT_SKILLS
+                or any(name.startswith(f"{s}-") for s in skills)
+            )
 
         files = self._scanned_files() + sorted(
             path for pattern in self.SKILL_NAME_FILES for path in REPO_ROOT.glob(pattern)
