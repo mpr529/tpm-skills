@@ -101,6 +101,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 | Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`     |
 | `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak      |
 | Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule          |
+| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`          |
 
 ## Secret inventory
 

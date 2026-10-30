@@ -4,6 +4,8 @@
 line-length = 100
 # CI runs scripts/ and skills/*/test with the AL2023 runner's system python3 (3.9), so code must
 # stay 3.9-compatible: no zip(strict=), itertools.pairwise, or match statements.
+# Parenthesized `with (...)` blocks are fine: CPython 3.9's PEG parser accepts them, and Ruff's
+# formatter writes them for py39.
 target-version = "py39"
 extend-exclude = ["node_modules", "skills/*/references/vendor", ".venv", ".github/.venv"]
 
