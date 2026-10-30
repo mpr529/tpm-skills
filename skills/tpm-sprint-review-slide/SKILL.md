@@ -88,7 +88,8 @@ plus "Other" (any Jira project keys, or a board URL whose `rapidView=<id>` is th
 Epic Link, parent, and the points field. Paginate until a page returns fewer than
 `max_results`. Group tickets by epic: saved file → `sprint_tools.py summarize <files…>`;
 inline → tally the same way. Done = status category Done. Sub-tasks count toward their
-parent's epic; an epic in the sprint is its own group.
+parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic
+in the sprint is its own group.
 
 ### Step 4 — Walk up to the L2 and L1
 
@@ -96,6 +97,8 @@ For each epic, run `jira_search_issues` with
 `issue in linkedIssues("<KEY>", "partly makes up")` (fields summary, issuetype, project)
 and repeat on each parent until it reaches `project = TPMO AND issuetype = Initiative`,
 at most 4 hops. The first TPMO Epic on the way up is the L2; the Initiative is the L1.
+Remember each issue's parent by key: when a walk reaches an issue already resolved for
+another epic, reuse its chain instead of searching again.
 
 - Never batch-get TPMO issues with `issuelinks`. An L2 or L1 can carry 1,000+ links and
   return megabytes.
@@ -119,8 +122,8 @@ keywords and show the mapping for the user to correct.
 
 ### Step 6 — Results and approval
 
-For each goal, compute done / total from its tickets (use points only when most tickets
-have them). Status: `met` = all done, or the stated outcome shipped and the rest are
+For each goal, compute done / total from its ticket counts in Step 3, never from points.
+Status: `met` = all done, or the stated outcome shipped and the rest are
 follow-ups (say which); `partial` = some done; `missed` = none done. Result text ≤ 110
 characters: what shipped, what didn't, and why if known. Ticket keys go in `notes`, not
 on the slide.

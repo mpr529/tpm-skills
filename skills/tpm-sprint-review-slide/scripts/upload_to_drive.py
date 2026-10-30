@@ -5,12 +5,14 @@
 
 rclone does the upload because the Drive MCP takes file content inline as base64,
 which is far too large to pass through a tool call intact. --drive-import-formats pptx
-makes Drive convert on upload. Re-running with the same title replaces the file in
+makes Drive convert on upload, and --drive-export-formats pptx makes rclone list a Slides
+file as "<title>.pptx" whatever the remote's own export settings. Re-running with the same title replaces the file in
 place and keeps its id, so a link already shared keeps working.
 
 Exit codes: 2 bad input, 3 rclone not installed, 4 remote not configured,
 5 uploaded but not converted to Slides, 1 anything else.
 """
+
 import argparse
 import json
 import os
@@ -53,24 +55,33 @@ def main():
         fail(4, f'rclone remote "{args.remote}" is not configured. Sign in once with:\n{setup}')
 
     # The .pptx suffix tells rclone which import format applies; Drive drops it on conversion.
+    # Pinning the export format keeps the converted file listed under the same name, so the
+    # upload replaces it and the check below finds it.
     dest_name = f"{title}.pptx"
-    copy = rclone("copyto", args.pptx, f"{args.remote}:{args.folder}/{dest_name}", "--drive-import-formats", "pptx")
+    formats = ("--drive-import-formats", "pptx", "--drive-export-formats", "pptx")
+    copy = rclone("copyto", args.pptx, f"{args.remote}:{args.folder}/{dest_name}", *formats)
     if copy.returncode != 0:
         fail(1, f"upload failed:\n{copy.stderr}")
     if copy.stderr.strip():
         sys.stderr.write(copy.stderr)
 
-    listing = rclone("lsjson", "-M", "--files-only", f"{args.remote}:{args.folder}")
+    listing = rclone("lsjson", "-M", "--files-only", f"{args.remote}:{args.folder}", *formats[2:])
     if listing.returncode != 0:
         fail(1, f'could not list "{args.folder}" after upload:\n{listing.stderr}')
     matches = [e for e in json.loads(listing.stdout) if e["Name"] == dest_name]
     if not matches:
         fail(5, f'uploaded, but "{dest_name}" is not listed in "{args.folder}"')
     if len(matches) > 1:
-        fail(5, f'"{args.folder}" holds {len(matches)} files named "{title}"; remove the duplicates in Drive and re-run')
+        fail(
+            5,
+            f'"{args.folder}" holds {len(matches)} files named "{title}"; remove the duplicates in Drive and re-run',
+        )
     mime = (matches[0].get("Metadata") or {}).get("content-type")
     if mime != SLIDES_MIME:
-        fail(5, f'"{title}" was uploaded but not converted to Google Slides (content-type: {mime or "unknown"})')
+        fail(
+            5,
+            f'"{title}" was uploaded but not converted to Google Slides (content-type: {mime or "unknown"})',
+        )
 
     file_id = matches[0]["ID"]
     print(f"slides_id: {file_id}")

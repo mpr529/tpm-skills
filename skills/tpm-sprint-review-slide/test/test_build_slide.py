@@ -1,9 +1,13 @@
+import contextlib
 import copy
+import io
 import json
 import os
 import sys
 import tempfile
 import unittest
+import zipfile
+from unittest import mock
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
@@ -33,7 +37,11 @@ class BuildSlideTest(unittest.TestCase):
 
         prs = Presentation(self.out)
         self.assertEqual(len(prs.slides), 1)
-        return [s.text_frame.text for s in prs.slides[0].shapes if s.has_text_frame and s.text_frame.text]
+        return [
+            s.text_frame.text
+            for s in prs.slides[0].shapes
+            if s.has_text_frame and s.text_frame.text
+        ]
 
     def test_example_builds_one_slide_with_every_goal(self):
         self.build_slide.build(self.data, self.out)
@@ -64,6 +72,69 @@ class BuildSlideTest(unittest.TestCase):
         data["goals"][0]["status"] = "green"
         with self.assertRaises(SystemExit):
             self.build_slide.build(data, self.out)
+
+    def assertBuildFails(self, data, message):
+        with self.assertRaises(SystemExit) as ctx:
+            self.build_slide.build(data, self.out)
+        self.assertIn(message, str(ctx.exception.code))
+
+    def test_missing_required_fields_fail_clearly(self):
+        for path, name in (
+            (("team",), "team"),
+            (("sprint", "name"), "sprint.name"),
+            (("anchor", "title"), "anchor.title"),
+            (("goals", 0, "result"), "goals[1].result"),
+        ):
+            data = copy.deepcopy(self.data)
+            target = data
+            for part in path[:-1]:
+                target = target[part]
+            del target[path[-1]]
+            self.assertBuildFails(data, f"{name} is required")
+
+    def test_rejects_unknown_anchor_level(self):
+        data = copy.deepcopy(self.data)
+        data["anchor"]["level"] = "L3"
+        self.assertBuildFails(data, "anchor.level")
+
+    def test_rejects_result_over_110_characters(self):
+        data = copy.deepcopy(self.data)
+        data["goals"][0]["result"] = "x " * 56
+        self.assertBuildFails(data, "keep it to 110")
+
+    def test_rejects_text_that_cannot_fit_its_card(self):
+        data = copy.deepcopy(self.data)
+        data["goals"] = [dict(data["goals"][0]) for _ in range(4)]
+        data["goals"][2]["goal"] = "A very long sprint goal. " * 20
+        self.assertBuildFails(data, "goal 3's goal does not fit")
+
+    def test_theme_link_colour_is_white(self):
+        self.build_slide.build(self.data, self.out)
+        with zipfile.ZipFile(self.out) as z:
+            theme = z.read("ppt/theme/theme1.xml").decode()
+        for tag in ("hlink", "folHlink"):
+            self.assertRegex(theme, rf'<a:{tag}><a:srgbClr val="FFFFFF"/></a:{tag}>')
+
+    def test_l2_chip_is_not_a_link(self):
+        from pptx import Presentation
+
+        data = copy.deepcopy(self.data)
+        data["anchor"]["level"] = "L1"
+        self.build_slide.build(data, self.out)
+        shapes = Presentation(self.out).slides[0].shapes
+        chip = next(
+            s for s in shapes if s.has_text_frame and s.text_frame.text.startswith("TPMO-1401")
+        )
+        self.assertIsNone(chip.text_frame.paragraphs[0].runs[0].hyperlink.address)
+
+    def test_missing_logo_warns(self):
+        err = io.StringIO()
+        with (
+            mock.patch.object(self.build_slide, "LOGO", os.path.join(self.tmp.name, "none.png")),
+            contextlib.redirect_stderr(err),
+        ):
+            self.build_slide.build(self.data, self.out)
+        self.assertIn("logo not found", err.getvalue())
 
     def test_fit_pt_shrinks_long_text(self):
         fit = self.build_slide.fit_pt

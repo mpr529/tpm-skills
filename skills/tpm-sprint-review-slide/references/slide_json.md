@@ -18,11 +18,10 @@ Input to `scripts/build_slide.py`. A complete example is
 | `anchor.parent`      | no       | `{level, key, name}` shown above the title, e.g. the L1 when the anchor is an L2                                |
 | `goals[]`            | yes      | 1–4 goals                                                                                                       |
 | `goals[].goal`       | yes      | The sprint goal as an outcome                                                                                   |
-| `goals[].result`     | yes      | ≤ 110 characters                                                                                                |
+| `goals[].result`     | yes      | ≤ 110 characters; `build_slide.py` rejects longer text                                                          |
 | `goals[].status`     | yes      | `met`, `partial`, or `missed`                                                                                   |
-| `goals[].done`       | no       | Done count                                                                                                      |
-| `goals[].total`      | no       | Total count; with `done`, draws the progress bar                                                                |
-| `goals[].unit`       | no       | `tickets` (default) or `points`                                                                                 |
+| `goals[].done`       | no       | Done ticket count                                                                                               |
+| `goals[].total`      | no       | Total ticket count; with `done`, draws the progress bar                                                         |
 | `goals[].l2`         | no       | `{key, name}`. Shown on the goal card when `anchor.level` is `L1` or `team`; `null` shows "Not linked to an L2" |
 | `goals[].l1`         | no       | `{key, name}`. Prefixed to the card label when `anchor.level` is `team`                                         |
 | `notes`              | no       | Speaker notes, e.g. the ticket keys behind each result                                                          |

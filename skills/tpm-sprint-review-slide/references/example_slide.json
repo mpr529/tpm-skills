@@ -20,7 +20,7 @@
       "goal": "Productionize the Wdata Catalog list and describe APIs for BDH",
       "result": "List API shipped; describe endpoint in code review.",
       "status": "partial",
-      "done": 1, "total": 2, "unit": "tickets",
+      "done": 1, "total": 2,
       "l2": {"key": "TPMO-1401", "name": "Builder Data Hub"},
       "l1": {"key": "TPMO-1270", "name": "Analytics Repositories"}
     },
@@ -28,7 +28,7 @@
       "goal": "Ship the BDH fast follows: upload size messaging, data source block, nav rename",
       "result": "All three shipped.",
       "status": "met",
-      "done": 3, "total": 3, "unit": "tickets",
+      "done": 3, "total": 3,
       "l2": {"key": "TPMO-1401", "name": "Builder Data Hub"},
       "l1": {"key": "TPMO-1270", "name": "Analytics Repositories"}
     },
@@ -36,7 +36,7 @@
       "goal": "Register catalog tables in custom-models and attach them to a cube",
       "result": "Not started; blocked on the describe endpoint. Moves to next sprint.",
       "status": "missed",
-      "done": 0, "total": 3, "unit": "tickets",
+      "done": 0, "total": 3,
       "l2": {"key": "TPMO-1401", "name": "Builder Data Hub"},
       "l1": {"key": "TPMO-1270", "name": "Analytics Repositories"}
     }
