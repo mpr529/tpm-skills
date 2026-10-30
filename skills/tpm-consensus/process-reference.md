@@ -88,7 +88,7 @@ Question to analyze:
 [paste question]
 
 Parameters:
-- N = [2–5; default 3; never more than 5]
+- N = [2–5; default 3; more than 5 only if I explicitly override the cap]
 - Output shape each agent must use: [ranked list | recommendation + caveats | go/no-go + conditions | other]
 
 Instructions:
@@ -98,7 +98,7 @@ Instructions:
    - Agent 3: You are the **neutral** reviewer: make trade-offs explicit; do not optimize for optimism or pessimism.
    - Agent 4: You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment.
    - Agent 5: You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment.
-   (If N=2, use Agent 1 and Agent 2 only; if N=3, use 1–3; if N=4, use 1–4.)
+   (If N=2, use Agent 1 and Agent 2 only; if N=3, use 1–3; if N=4, use 1–4. Above 5, start again at Agent 1: Agent 6 uses Agent 1's line.)
 2. Require each agent to output ONLY the structured sections defined in the tpm-consensus reference schema.
 3. Merge: consensus (strict majority, more than N/2), splits (no majority, including ties), outliers (one run); add metrics line (agents polled, raw ideas, deduplicated themes).
 4. Offer to save the full report as tpm-consensus-[YYYY-MM-DD].md in [path or project root].
@@ -113,7 +113,7 @@ Instructions:
 **Prompt template:**
 
 ```
-You are a technical program manager. Simulate N independent analyses sequentially (N = 2–5; default 3).
+You are a technical program manager. Simulate N independent analyses sequentially (N = 2–5; default 3; more than 5 only if I explicitly override the cap).
 
 Shared context:
 [paste once]
@@ -125,7 +125,7 @@ For EACH pass 1…N:
 - Before Pass 1: state you are a fresh analyst; use only the shared context.
 - Before Pass 2 through Pass N: output a hard separator line, then: "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the shared context above."
 - Apply framing in order: Pass 1 — skeptical | Pass 2 — constructive | Pass 3 — neutral | Pass 4 — stakeholder-centric | Pass 5 — execution-focused
-(For N=2, run Pass 1 and Pass 2 only; for N=3, through Pass 3; stop after Pass N.)
+(For N=2, run Pass 1 and Pass 2 only; for N=3, through Pass 3; stop after Pass N. Above 5, start again at Pass 1's framing.)
 
 After all N structured outputs, aggregate: consensus (more than N/2 passes agree), splits (no majority, including ties), outliers (one pass only), and the metrics line.
 End with a one-page consensus report. Use the same section headings each pass.
@@ -167,18 +167,18 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Common failure modes
 
-| Failure mode                 | Signs                                                              | Corrective action                                                                                               |
-| ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| **Context drift**            | Each “agent” was given different facts                             | Freeze one context block; diff before running                                                                   |
-| **Fake consensus**           | “All agree” but outputs are vague paraphrases                      | Require structured fields; demand disagreement if evidence is thin                                              |
-| **N > 5 without reason**     | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 per [SKILL.md — Quality rules](SKILL.md#quality-rules); offer a second wave with new context if needed |
-| **Outliers ignored**         | Single-agent risks dropped silently                                | Log outliers in RAID or follow-up list with owner                                                               |
-| **Splits buried**            | Report reads like a single opinion                                 | Pull splits to their own section with resolution path                                                           |
-| **Sequential contamination** | Pass 2 copies phrasing from Pass 1                                 | Use hard separators: “New analyst; do not reuse prior wording”                                                  |
-| **Hollow mode**              | High agreement on vague phrases ("communicate more")               | Demand one concrete artifact per consensus bullet                                                               |
-| **Framing drives facts**     | Skeptical run invents failures not in context                      | Re-ground all runs; forbid new factual claims not in shared context                                             |
-| **Outlier spam**             | Single agent lists dozens of micro-points                          | Cap the outlier list to the top 5 by impact; put the rest in an appendix                                        |
-| **Tool mismatch**            | No parallel subagent tool in the host                              | Use the sequential fallback in [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch)                       |
+| Failure mode                 | Signs                                                              | Corrective action                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Context drift**            | Each “agent” was given different facts                             | Freeze one context block; diff before running                                                                                                            |
+| **Fake consensus**           | “All agree” but outputs are vague paraphrases                      | Require structured fields; demand disagreement if evidence is thin                                                                                       |
+| **N > 5 without reason**     | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](SKILL.md#quality-rules); offer a second wave with new context if needed |
+| **Outliers ignored**         | Single-agent risks dropped silently                                | Log outliers in RAID or follow-up list with owner                                                                                                        |
+| **Splits buried**            | Report reads like a single opinion                                 | Pull splits to their own section with resolution path                                                                                                    |
+| **Sequential contamination** | Pass 2 copies phrasing from Pass 1                                 | Use hard separators: “New analyst; do not reuse prior wording”                                                                                           |
+| **Hollow mode**              | High agreement on vague phrases ("communicate more")               | Demand one concrete artifact per consensus bullet                                                                                                        |
+| **Framing drives facts**     | Skeptical run invents failures not in context                      | Re-ground all runs; forbid new factual claims not in shared context                                                                                      |
+| **Outlier spam**             | Single agent lists dozens of micro-points                          | Cap the outlier list to the top 5 by impact; put the rest in an appendix                                                                                 |
+| **Tool mismatch**            | No parallel subagent tool in the host                              | Use the sequential fallback in [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch)                                                                |
 
 ---
 
@@ -196,7 +196,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.0   | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference.                                                                                                                                                                 |
+| 1.4.0   | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header, and the steps and templates allow it; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference.                                                                                                                           |
 | 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                               |
 | 1.3.0   | 2026-09-29 | TPM Skills Repository | Consensus now needs a strict majority (more than N/2); ties and sub-majority positions are splits. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry, a 2-run minimum, and a sequential fallback. Report saves to a dated `tpm-consensus-[YYYY-MM-DD].md` instead of overwriting `consensus_report.md`. Added a Which skill? table, specific trigger phrases, and links to tpm-debate and tpm-critique |
 | 1.2.0   | 2026-05-06 | TPM Skills Repository | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed                                                                                                                                                                                                                                                                                                                             |

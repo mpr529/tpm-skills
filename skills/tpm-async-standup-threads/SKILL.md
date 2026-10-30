@@ -28,8 +28,8 @@ sprint — a bare message like `Global Companion GA 🧵` that people reply to i
 with their update for that lane — plus a standing **Async Stand Up** lane posted first.
 
 **Requires a Slack MCP.** This skill ships to every client, but it can only post
-through a Slack MCP. If no Slack post tool is available in this host, stop and say
-so (Step 0). Cursor has no Slack MCP unless the user has connected one.
+and read back through a Slack MCP. If the Slack post or read tool is missing in this host,
+stop and say so (Step 0). Cursor has no Slack MCP unless the user has connected one.
 
 **Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket
 currently in the project's pinned active sprint. This mirrors how Jira boards visually
@@ -43,8 +43,8 @@ This file uses bare tool names below.
 - **Jira** (Atlassian MCP server): `jira_get_fields`, `jira_search_issues`, and the
   server's sprint-listing tool. Claude Code: `mcp__atlassian__jira_get_fields`,
   `mcp__atlassian__jira_search_issues`; Cursor: the same tool names on the Atlassian MCP
-  server. If the Atlassian MCP server is not connected, stop before posting anything and
-  tell the user the lanes cannot be derived without it.
+  server. If the Atlassian MCP server is not connected, stop at Step 0 and tell the user
+  the lanes cannot be derived without it.
 - **Slack** (Slack MCP server): `post_message` to post and `get_channel_history` to read
   back. Claude Code: `mcp__slack__post_message`, `mcp__slack__get_channel_history`;
   Cursor: the same tool names on the Slack MCP server. If the Slack MCP server is not
@@ -104,7 +104,7 @@ Copy this checklist and track progress:
 
 ```
 Async standup threads progress:
-- [ ] Step 0: Abort if no Slack post tool
+- [ ] Step 0: Abort if a Slack or Jira tool is missing
 - [ ] Step 1: Resolve Epic Link / Epic Name field IDs
 - [ ] Step 2: Pin sprint, paginate issues, group by epic
 - [ ] Step 3: Resolve epic names and order the lanes
@@ -113,14 +113,16 @@ Async standup threads progress:
 - [ ] Step 5: Verify
 ```
 
-### Step 0 — Confirm a Slack post tool exists
+### Step 0 — Confirm the Slack and Jira tools exist
 
-**Before any Jira call:** confirm the Slack MCP `post_message` tool is available
-(Claude Code: `mcp__slack__post_message`; Cursor: `post_message` on the Slack MCP server)
-and read its parameters from the descriptor.
+**Before any Jira call:** confirm these tools are available and read their parameters
+from the descriptors (tool names for each host are under Primary integrations):
 
-If it is not available, **stop**. Do not fetch Jira. Tell the user this skill needs the
-Slack MCP server connected in this host and none is available here.
+- Slack: `post_message` (Step 4) and `get_channel_history` (Step 5).
+- Jira: `jira_get_fields` and `jira_search_issues` (Steps 1–3).
+
+If any of them is missing, **stop**. Do not fetch Jira or post anything. Tell the user
+which MCP server (Slack or Atlassian) this host is missing.
 
 ### Step 1 — Resolve the Epic Link / Epic Name field IDs
 
@@ -228,7 +230,8 @@ text, emoji, and order. Show the user the final list.
 
 ## Quality rules
 
-1. **Abort without a Slack post tool** before any Jira fetch (Step 0).
+1. **Abort without the Slack post and read tools or the Jira tools** before any Jira fetch
+   (Step 0).
 2. **Confirm the channel before the first real send.** A test channel run doesn't
    need re-confirmation on repeat test runs, but the first send to any new
    (non-test) channel does. In scheduled mode, the prompt's pre-authorization of
@@ -283,7 +286,7 @@ the run needs, because it starts with no memory of this conversation:
 
 **Each scheduled run:**
 
-1. Step 0 as usual. No Slack post tool → abort.
+1. Step 0 as usual. A Slack or Jira tool missing → abort.
 2. Resolve the sprint from the board every run: list the board's **open** sprints
    with the Jira MCP's sprint tool (read its descriptor). Exactly one → pin
    `sprint = {id}`. **Zero or more than one → abort without posting** and report the

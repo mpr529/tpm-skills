@@ -110,7 +110,7 @@ In this skill, the step is the set of N analysis runs.
 
 **Instructions:**
 
-1. **Parse** the request into problem, N (2–5), and output format. Build one **shared context** block; keep it identical for every run.
+1. **Parse** the request into problem, N (2–5, or more on an explicit override per Quality rule 1), and output format. Build one **shared context** block; keep it identical for every run.
 2. **Load** `references/consensus_references.md`.
 3. **Spawn N subagents** per **Subagent dispatch**. Each subagent:
    - Receives the same shared context block.

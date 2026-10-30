@@ -53,7 +53,7 @@ Assign exactly one line per agent run, appended **after** the shared context blo
 | 4           | You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment. |
 | 5           | You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment.            |
 
-Use indices **1…N** in order. For **N=2**, use indices 1 and 2 only; for **N=3**, use 1–3; for **N=4**, use 1–4.
+Use indices **1…N** in order. For **N=2**, use indices 1 and 2 only; for **N=3**, use 1–3; for **N=4**, use 1–4. Above **5** (an explicit cap override), start again at index 1: agent 6 uses framing 1, agent 7 framing 2, and so on.
 
 ---
 
