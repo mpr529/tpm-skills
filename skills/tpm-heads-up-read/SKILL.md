@@ -1,0 +1,74 @@
+---
+name: tpm-heads-up-read
+description: >-
+  Reads and summarizes risks in Heads Up, the Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1, materialized, high priority, stale or missing a next step for an initiative or capability. Read-only; it cannot add or change risks. Use only when the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which.
+  Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger", "/tpm-heads-up-read".
+  Not for: adding or changing a Heads Up risk (use tpm-heads-up-write), getting an initiative or capability onto Heads Up (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
+version: 1.0.0
+updated: 2026-11-01
+author: TPM Skills Repository
+tags: [tpm, risk, heads-up, read-only, program-management]
+---
+
+# Heads Up: read risks
+
+Answers questions about the risks in Heads Up (the Initiative Risk Ledger), reading its Google spreadsheet through the Google Sheets MCP. Full context, failure modes, and the changelog: [process-reference.md](process-reference.md).
+
+**Read-only.** This skill never changes Heads Up. See [Rules](#rules).
+
+## Task Detection
+
+Run this skill when the request is about the risks in Heads Up: an initiative's or capability's ledger, what is raised to L1, which risks are stale, materialized, high priority or missing a next step, or a Heads Up link or risk ID such as `R-0042`.
+
+Do not run it, and say which skill to use instead, when the request is to:
+
+- add, change, close or delete a risk: use `tpm-heads-up-write`, which drafts changes for a person to accept;
+- get an initiative or capability onto Heads Up, or find out who can enroll it: use `tpm-heads-up-onboarding`;
+- build or triage a RAID log that is not in Heads Up: use `tpm-raid-log`.
+
+If the request says "risks" or "RAID" but never names Heads Up, an initiative key or a ledger, ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue with this skill only if they say Heads Up.
+
+## Prerequisites
+
+The Google Sheets MCP must be connected. The two tools used are `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server). If they are not available, stop and tell the user to enable the Google Sheets MCP. Do not read the spreadsheet any other way.
+
+The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md). If a value there is a placeholder, stop and tell the user the skill is not configured.
+
+## Steps
+
+1. **Pick the scope** from the request: an initiative (its key or name), a capability, one risk (`R-0042`), or company-wide. Match a name against the Ledgers tab. See [Narrowing](references/data_model.md#narrowing).
+2. **Read Ledgers first** (small), then the Risks tab in one `get_values` call over the whole tab. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
+3. **Filter**: drop soft-deleted rows, rows whose ledger is archived, and `DEMO-` initiatives unless the user asked about them.
+4. **Compute** Priority, stale, no next step and raised-to-L1 exactly as written in [references/computed_rules.md](references/computed_rules.md). These are not stored in the spreadsheet. Today is the current date in America/Chicago.
+5. **Answer** in the format below. Use [references/chat_display.md](references/chat_display.md) for emojis in chat only (never in the spreadsheet). When the user asks what a term means (Impact, Source, Severity), explain it with [references/definitions.md](references/definitions.md).
+
+If the key is not in Ledgers but is in the Jira cache tab, say it exists in Jira but is not enrolled in Heads Up yet. If it is in neither, say you cannot find it.
+
+## Rules
+
+- Use only the read tools above. Do not call any tool that changes the spreadsheet; it is view-only for everyone but its owner, so a change would only fail.
+- Do not read tokens or credentials, and do not call Google's REST API directly.
+- Asked to add, update, close, delete, raise or mark a risk materialized? Say this skill cannot, name `tpm-heads-up-write`, and give the change as text with the risk's link.
+- Show a person's name, never an email address, in an answer. See [People](references/data_model.md#people).
+- Keep answers short and factual. No advice unless asked.
+
+## Answer format
+
+Chat only: priority, impact, and flags use the labels in [references/chat_display.md](references/chat_display.md). Stored sheet values stay plain; you are formatting for the user.
+
+- Lead with the number and what you counted: "3 open risks are ✋ Raised to L1 on TPMO-9001."
+- Each risk is a first line plus bullets, no table. First line: the **risk ID as a markdown link** built from the app URL (see [Links](references/data_model.md#links)), never a bare URL, then `· Title · Status` (add `· 7d over` when past update due). Under it, bullets: first an **unlabeled** line of priority, then any flags, then impact and source; then **Owner**, **Description**, **Next step** (say "none" when blank; label it **Outcome** on a Closed risk).
+- Include the description on every ordinary request ("get the open risks for X"), not only when asked. Keep it to one short line, trimmed if long.
+- State the filter you applied when it is not obvious (open only, not deleted, archived ledgers left out).
+- Nothing matches: say so and what you checked.
+- More than about 10 risks: show the 10 most urgent in the [order](references/computed_rules.md#order) and give the total.
+
+## Quality Rules
+
+- Every count and date comes from rows you read in this run, not from memory or an earlier answer.
+- Columns are found by header name; no position is hard-coded.
+- Deleted rows, archived ledgers and `DEMO-` initiatives are excluded from counts unless the user asked for them, and the answer says so.
+- Stale, no-next-step and Priority follow `references/computed_rules.md` exactly, including the America/Chicago date.
+- No email addresses appear in the answer.
+- No call is made that changes the spreadsheet.
+- Emojis appear only in chat per [references/chat_display.md](references/chat_display.md), never in sheet values.

@@ -1,0 +1,56 @@
+# tpm-heads-up-read — process reference
+
+> For the agent skill, see [SKILL.md](SKILL.md).
+
+**Version:** 1.0.0
+
+---
+
+## Purpose
+
+Heads Up is the Initiative Risk Ledger: a web app where initiative and capability owners log risks, with a Google spreadsheet behind it. This skill lets a TPM ask an agent questions about those risks ("what is raised to L1 on this initiative?", "which risks are stale?") and get an answer computed the same way the app computes it.
+
+The deliverable is a short answer in chat: a count, then one linked line per risk, with priority/impact/flag emojis in chat only ([references/chat_display.md](references/chat_display.md)). Nothing is written anywhere. The spreadsheet is view-only for everyone but its owner, which is why the skill reads it directly instead of going through the app.
+
+## When to use this skill
+
+- Asking about the risks of a Heads Up initiative or capability, or one risk by ID.
+- Finding what needs attention: raised to L1, materialized, high priority, update due, no next step.
+- Explaining a Heads Up term (Impact, Source, Severity, Likelihood) to someone.
+
+Not for adding or changing risks (see `tpm-heads-up-write`), getting an initiative onto Heads Up (see `tpm-heads-up-onboarding`) or a RAID log outside Heads Up (see `tpm-raid-log`). A request that says "risks" or "RAID" without naming Heads Up, an initiative key or a ledger is ambiguous, so the skill asks which one the user means before reading anything. Both this skill and `tpm-raid-log` can answer "what are the risks on this program" when the program has data in both places, and the question settles which.
+
+## Setup
+
+The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and the sibling skill `tpm-heads-up-write` keeps its own copy of the same IDs. When Heads Up is re-created or moved, update both files in the same change.
+
+## Quality standards
+
+- Every number in an answer can be reproduced from the rows read in that run.
+- Stale, no-next-step and Priority match what the Heads Up app shows for the same risk on the same day.
+- Soft-deleted rows, archived ledgers and `DEMO-` initiatives never inflate a count unless the user asked, and the answer says what was left out.
+- No email address appears in any answer.
+- No call is made that changes the spreadsheet.
+
+## Common failure modes
+
+- **Counting by column position.** Heads Up adds columns over time. Always find a column by its header.
+- **Treating a short row as bad data.** The Sheets MCP drops blank cells at the end of a row, so a risk with no links or no deleted stamp is a shorter row, not a broken one.
+- **Wrong "today".** Staleness is counted in whole days in America/Chicago. Counting in UTC makes a risk updated late in the evening look a day older.
+- **Counting Closed or deleted risks as open.** Open, stale and no-next-step exclude both.
+- **Reading a raised risk as a risk on the initiative.** A risk is raised to an initiative only when it is open, flagged, sits on a capability's ledger and that capability belongs to the initiative.
+- **Answering for the wrong program.** A user who says "RAID log" may mean a standalone log. Ask which before reading.
+- **Showing emails.** Owners are stored as emails. Show names derived from them, and never a raw address.
+- **Offering to change a risk.** The skill cannot. Point to `tpm-heads-up-write`, or give the change as text for the person to make in the app.
+
+## Related skills
+
+- [tpm-heads-up-write](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept in Heads Up.
+- [tpm-heads-up-onboarding](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- [tpm-raid-log](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.
+
+## Changelog
+
+| Version | Date       | Author                | Changes          |
+| ------- | ---------- | --------------------- | ---------------- |
+| 1.0.0   | 2026-10-30 | TPM Skills Repository | Initial release. |

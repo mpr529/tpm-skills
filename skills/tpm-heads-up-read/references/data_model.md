@@ -1,0 +1,72 @@
+# Heads Up data model (read side)
+
+Contents: [Tabs](#tabs) · [People](#people) · [Skip these rows](#skip-these-rows) · [Narrowing](#narrowing) · [Stored values](#stored-values) · [Statuses](#statuses) · [Links](#links)
+
+## Tabs
+
+The spreadsheet has these tabs. Find columns by **header name** in row 1, never by position.
+
+| Tab            | One row per                                                             | Use it for                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Risks**      | risk                                                                    | everything about a risk                                                                                                                                                     |
+| **Ledgers**    | ledger: one L1 (the initiative's own risks) and one per L2 (capability) | names, assignees, which L1 an L2 is under. Columns `ledger_key`, `ledger_type` (L1 or L2), `name`, `assignee_name`, `assignee_email`, `l1_key`, `link_state`, `jira_status` |
+| **Jira cache** | TPMO initiative or capability, enrolled or not                          | "is it on Heads Up?", names, assignees. Columns `key`, `type` (Initiative or Capability), `name`, `status_category`, `assignee_name`, `l1_keys`                             |
+| **Sync log**   | sync run, oldest first, one new row a night                             | when Heads Up last checked Jira (the newest `started`). Rarely needed                                                                                                       |
+
+Ignore the Commitments and Commitment links tabs if they exist; they are a beta this skill does not cover.
+
+**Reading tip:** read Ledgers first, then Risks in one `get_values` call over the whole tab (for example `Risks!A1:AH1000`). For a big tab, read in blocks of 1,000 rows. The Sheets MCP drops blank cells at the end of a row, so a row can be shorter than the header row.
+
+## People
+
+There is no People tab. Show an assignee by `assignee_name` from Ledgers. Show an owner who is an email as the part before the `@`, split on `.`, `_` or `-`, each word capitalized (`jordan.avery@example.com` becomes "Jordan Avery"). Anything else in `owners` is free text; show it as written. Do the conversion silently, and do not look names up in any other spreadsheet: a derived name is good enough, and never show the email.
+
+## Skip these rows
+
+- Risks where `deleted_on` is not blank (soft-deleted; they appear in no count or list in the app).
+- Risks whose `tracker_key` is not the `ledger_key` of a Ledgers row whose `link_state` is not `Archived`.
+- Keys starting `DEMO-` (for example `DEMO-24` and its capabilities) are made-up initiatives used for demos and testing. Leave them out of company-wide answers and say so, unless the user asks about them.
+
+## Narrowing
+
+- An initiative: `l1_key` equals its key (for example `TPMO-9001`). This includes the L1's own risks and all its L2s' risks.
+- A capability, or the L1's own list: `tracker_key` equals the capability's key (for example `TPMO-9002`), or the L1 key for L1-level risks.
+- A risk: `risk_id` equals `R-0042`.
+- A name instead of a key ("Customer Trust & Assurance"): match it against Ledgers `name`.
+
+## Stored values
+
+Cells are plain text. Checkboxes are `TRUE` or blank. Dates are `2026-10-03`; `created_on`, `last_updated`, `closed_on` and `deleted_on` are UTC timestamps.
+
+| Column                                | Values and notes                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `impact`                              | stored `Timeline`, `Customer`, `Cost`. In **chat**, use [chat_display.md](chat_display.md) (⏱️ / 💚 / 💸 plus the full names). When explaining terms, use **Timeline & Delivery**, **Customer Value** (short: **Value**), **Cost & Liability** (short: **Cost**) without requiring emojis. |
+| `source`                              | Technical · People & Capacity · Dependency · Security & Compliance · Decisions & Alignment · Customer & Market                                                                                                                                                                             |
+| `severity`                            | Minor · Moderate · Major · Critical (blank = not set)                                                                                                                                                                                                                                      |
+| `likelihood`                          | Unlikely · Possible · Likely · Almost certain (blank = not set)                                                                                                                                                                                                                            |
+| `status`                              | Open · Responding · Monitoring · Closed                                                                                                                                                                                                                                                    |
+| `close_reason`                        | Mitigated · Avoided · Expired · Resolved · Transferred or escalated · Impact accepted (re-baselined) · No longer relevant or duplicate (only when Closed)                                                                                                                                  |
+| `materialized` · `raised_to_l1`       | `TRUE` or blank                                                                                                                                                                                                                                                                            |
+| `owners`                              | comma-separated; emails or free text; blank = Unassigned                                                                                                                                                                                                                                   |
+| `next_step_or_outcome`                | a **Next step** while open, the **Outcome** once Closed                                                                                                                                                                                                                                    |
+| `links`                               | one `display text \| url` per line                                                                                                                                                                                                                                                         |
+| `description`, `next_step_or_outcome` | plain text; a line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold                                                                                                                                                                                                       |
+
+## Statuses
+
+| Status         | Meaning                                                |
+| -------------- | ------------------------------------------------------ |
+| **Open**       | Logged; no response under way yet                      |
+| **Responding** | A response is actively under way                       |
+| **Monitoring** | Response done or risk accepted; watching for a trigger |
+| **Closed**     | Done. A close reason and an outcome are always set     |
+
+Any status can move to any other. **Materialized** is a flag, not a status: the risk happened, so Likelihood is Almost certain. **Raise to L1** is a flag the L2 sets so the L1 sees the risk; it does not apply to L1-level risks. Closing a risk turns both flags off.
+
+## Links
+
+Build a link from `APP_URL` in [heads_up_config.md](heads_up_config.md):
+
+- a risk: `APP_URL?risk=R-0042`
+- a capability: `APP_URL?l2=TPMO-9002`
+- an initiative: `APP_URL?l1=TPMO-9001`
