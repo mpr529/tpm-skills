@@ -23,7 +23,7 @@ Not for reading or summarizing risks (see `tpm-heads-up-read`) or a RAID log out
 
 ## Setup
 
-The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and `tpm-heads-up-read` keeps its own copy of the ledger ID and app URL. When Heads Up is re-created or moved, update both files in the same change. The inbox is shared company-wide so anyone's agent can add a row. Heads Up protects its own columns, so an agent can only write to columns A to S.
+The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and `tpm-heads-up-read` and `tpm-heads-up-onboarding` keep their own copies of the ledger ID and app URL. When Heads Up is re-created or moved, update all three files in the same change. The inbox is shared company-wide so anyone's agent can add a row. Heads Up protects its own columns, so an agent can only write to columns A to S.
 
 ## Quality standards
 

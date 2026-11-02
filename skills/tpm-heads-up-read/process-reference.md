@@ -22,7 +22,7 @@ Not for adding or changing risks (see `tpm-heads-up-write`), getting an initiati
 
 ## Setup
 
-The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and the sibling skill `tpm-heads-up-write` keeps its own copy of the same IDs. When Heads Up is re-created or moved, update both files in the same change.
+The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and the sibling skills `tpm-heads-up-write` and `tpm-heads-up-onboarding` keep their own copies of the same IDs. When Heads Up is re-created or moved, update all three files in the same change.
 
 ## Quality standards
 

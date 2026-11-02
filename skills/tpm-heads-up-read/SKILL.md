@@ -36,9 +36,9 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 
 ## Steps
 
-1. **Pick the scope** from the request: an initiative (its key or name), a capability, one risk (`R-0042`), or company-wide. Match a name against the Ledgers tab. See [Narrowing](references/data_model.md#narrowing).
-2. **Read Ledgers first** (small), then the Risks tab in one `get_values` call over the whole tab. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
-3. **Filter**: drop soft-deleted rows, rows whose ledger is archived, and `DEMO-` initiatives unless the user asked about them.
+1. **Pick the scope** from the request: an initiative (its key or name), a capability, one risk (`R-0042`), or company-wide. Match a name against the Ledgers tab. See [Narrowing](references/data_model.md#narrowing). "The risks for an initiative" means what the app's L1 view shows: the initiative's own risks plus its **raised** capability risks. Say so in the answer, and offer all capability risks if the user wants them.
+2. **Read Ledgers first** (small), then the whole Risks tab. Use the sheet name alone as the range (`Risks`), not a fixed range such as `A1:AH1000`, and compare the rows you got with the tab's row count from `get_spreadsheet`. If the tab is large, read it in blocks of 1,000 rows until you reach the row count. If you could not read all of it, say so in the answer. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
+3. **Filter**: drop soft-deleted rows, rows whose ledger is archived, and `DEMO-` initiatives unless the user asked about them. For a question about more than one initiative, or company-wide, also read the Jira cache tab and list the initiatives and capabilities that have no ledger ("3 initiatives are not enrolled in Heads Up: …"), so they do not look like ledgers with no risks.
 4. **Compute** Priority, stale, no next step and raised-to-L1 exactly as written in [references/computed_rules.md](references/computed_rules.md). These are not stored in the spreadsheet. Today is the current date in America/Chicago.
 5. **Answer** in the format below. Use [references/chat_display.md](references/chat_display.md) for emojis in chat only (never in the spreadsheet). When the user asks what a term means (Impact, Source, Severity), explain it with [references/definitions.md](references/definitions.md).
 
@@ -69,6 +69,7 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - Columns are found by header name; no position is hard-coded.
 - Deleted rows, archived ledgers and `DEMO-` initiatives are excluded from counts unless the user asked for them, and the answer says so.
 - Stale, no-next-step and Priority follow `references/computed_rules.md` exactly, including the America/Chicago date.
+- The answer says so when the Risks tab could not be read in full, and lists initiatives with no ledger in a multi-initiative or company-wide answer.
 - No email addresses appear in the answer.
 - No call is made that changes the spreadsheet.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md), never in sheet values.

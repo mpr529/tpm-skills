@@ -12,7 +12,9 @@ Heads Up reads the inbox whenever someone opens an initiative. A draft shows to 
 
 1. Wait about 5 minutes (tell the user you will check, or offer to check when they ask), then read `Drafts!A:W` and find your rows by `draft_id`.
 2. Read each row's `feedback`:
-   - **Blank**, and no `resolved_on`: it is pending and visible. Nothing to do.
+   - **`withdrawn` is `TRUE`:** withdrawn. It is not shown; report it as withdrawn.
+   - **`resolved_on` blank, `proposed_at` more than 14 days ago:** expired. It is no longer shown; report it as expired and offer to redraft.
+   - **Blank `feedback`, no `resolved_on`, not withdrawn, not expired:** it is pending and visible. Nothing to do.
    - **Has problems listed:** fix them in place (below), and check again in 5 minutes.
    - **`resolved_on` set and `result` set:** accepted. `result` is the Risk ID it became or changed. Link it.
    - **`resolved_on` set, no `result`:** rejected. `feedback` is the reviewer's reason (it may be blank). Report it; **do not redraft** unless the user asks.

@@ -1,6 +1,6 @@
 # Heads Up configuration
 
-These values point the skill at Heads Up. They are identifiers, not credentials: access is controlled by who the spreadsheet is shared with. If the spreadsheet or the app is ever re-created, update this file and the same file in `tpm-heads-up-write`.
+These values point the skill at Heads Up. They are identifiers, not credentials: access is controlled by who the spreadsheet is shared with. If the spreadsheet or the app is ever re-created, update this file and the same file in `tpm-heads-up-write` and `tpm-heads-up-onboarding`.
 
 | Name                                              | Value                                                                                                                            |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

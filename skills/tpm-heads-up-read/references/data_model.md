@@ -15,11 +15,11 @@ The spreadsheet has these tabs. Find columns by **header name** in row 1, never 
 
 Ignore the Commitments and Commitment links tabs if they exist; they are a beta this skill does not cover.
 
-**Reading tip:** read Ledgers first, then Risks in one `get_values` call over the whole tab (for example `Risks!A1:AH1000`). For a big tab, read in blocks of 1,000 rows. The Sheets MCP drops blank cells at the end of a row, so a row can be shorter than the header row.
+**Reading tip:** read Ledgers first, then the whole Risks tab by sheet name (`Risks`), not a fixed range such as `A1:AH1000`: rows past the end of a fixed range and columns added later are dropped without any signal. Check the rows you received against the tab's row count from `get_spreadsheet`; for a big tab read in blocks of 1,000 rows until you reach it, and tell the user if you could not read it all. The Sheets MCP drops blank cells at the end of a row, so a row can be shorter than the header row.
 
 ## People
 
-There is no People tab. Show an assignee by `assignee_name` from Ledgers. Show an owner who is an email as the part before the `@`, split on `.`, `_` or `-`, each word capitalized (`jordan.avery@example.com` becomes "Jordan Avery"). Anything else in `owners` is free text; show it as written. Do the conversion silently, and do not look names up in any other spreadsheet: a derived name is good enough, and never show the email.
+There is no People tab. Show an assignee by `assignee_name` from Ledgers. Show an owner who is an email as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped (`jordan.avery@example.com` becomes "Jordan Avery"; `kaylen.williams-henry@example.com` becomes "Kaylen Williams-Henry"; `jdoe2@example.com` becomes "Jdoe"). Anything else in `owners` is free text; show it as written. Do the conversion silently, and do not look names up in any other spreadsheet: a derived name is good enough, and never show the email. Checked against the 923 people in the headcount directory, this rule gives exactly the directory name for 92% and the same letters for 97%; the misses are nicknames (Mike for Michael), capitals (McNab), and names whose email drops the hyphen. It differs from the Heads Up app only for a hyphen inside a name, which the app shows as a space.
 
 ## Skip these rows
 
@@ -29,7 +29,7 @@ There is no People tab. Show an assignee by `assignee_name` from Ledgers. Show a
 
 ## Narrowing
 
-- An initiative: `l1_key` equals its key (for example `TPMO-9001`). This includes the L1's own risks and all its L2s' risks.
+- An initiative, by default: the **L1 view**, the same as the app. The L1's own risks (`tracker_key` equals the L1 key) plus its **raised** L2 risks (see [computed_rules.md](computed_rules.md#raised-to-l1-on-an-initiative)). If the user asks for all the risks in an initiative or every capability, use every risk whose `l1_key` equals its key (for example `TPMO-9001`), and say so; that can be many times more than the app's L1 view shows.
 - A capability, or the L1's own list: `tracker_key` equals the capability's key (for example `TPMO-9002`), or the L1 key for L1-level risks.
 - A risk: `risk_id` equals `R-0042`.
 - A name instead of a key ("Customer Trust & Assurance"): match it against Ledgers `name`.

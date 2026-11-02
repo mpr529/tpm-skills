@@ -2,7 +2,7 @@
 
 Contents: [Headers](#headers) · [draft_id](#draft_id) · [The 19 columns](#the-19-columns) · [Allowed values](#allowed-values) · [Closing and flags](#closing-and-flags)
 
-Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order.
+Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order. The inbox's columns are formatted as plain text, which keeps dates (`2026-11-02`), `TRUE`/`FALSE`, numbers, and lines starting `- ` or `1. ` as text. One thing still gets through: a cell that **starts with `=` or `+`** is read as a formula (checked 2026-11-02), so never start a cell with either.
 
 ## Headers
 
@@ -14,7 +14,7 @@ Columns T to W (`feedback`, `resolved_on`, `resolved_by`, `result`) belong to He
 
 ## draft_id
 
-Format **`D-YYYYMMDD-xxxx`**: the date, then 4 random lowercase letters or digits, for example `D-20261030-k7q2`. It must be unique on the list: read column A of the tab (`Drafts!A:A`), and if your ID is already there, pick other 4 characters. Never reuse an ID, even from a draft that was rejected.
+Format **`D-YYYYMMDD-xxxx`**: the date, then 4 random lowercase letters or digits, for example `D-20261030-k7q2`. It must be unique on the list: check column A of the `Drafts!A:W` read you already did for pending drafts (do not read it again), and if your ID is already there, pick other 4 characters. Never reuse an ID, even from a draft that was rejected.
 
 ## The 19 columns
 

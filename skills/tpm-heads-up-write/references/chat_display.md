@@ -26,7 +26,7 @@ When proposing or summarizing flags in chat:
 - **🔥 Materialized** when `materialized` is `TRUE` in the plan
 - **✋ Raised** when proposing `raised_to_l1` `TRUE`
 
-In the sheet, write only `TRUE` or leave blank.
+In the sheet, write the stored values from [draft_columns.md](draft_columns.md#allowed-values): `TRUE` to turn a flag on, `FALSE` to turn it off, blank for no change.
 
 ## Impact
 

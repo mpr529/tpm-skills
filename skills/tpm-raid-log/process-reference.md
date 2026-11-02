@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
 
-**Version:** 1.3.3
+**Version:** 1.3.4
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -236,6 +236,7 @@ Program summary: [paste]
 
 ## Related skills
 
+- [`tpm-heads-up-read`](../tpm-heads-up-read/process-reference.md) and [`tpm-heads-up-write`](../tpm-heads-up-write/process-reference.md) — risks that live in Heads Up (the Initiative Risk Ledger) are read and drafted there, not in a standalone log; if a request does not say which, ask once
 - [`tpm-status-report`](../tpm-status-report/process-reference.md) — RAID items feed the status report
 - [`tpm-consensus`](../tpm-consensus/process-reference.md) — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
 - [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
@@ -248,6 +249,7 @@ Program summary: [paste]
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.4   | 2026-11-02 | TPM Skills Repository | Related skills: points to tpm-heads-up-read and tpm-heads-up-write for risks that live in Heads Up, and asks which when a request does not say. Triggers and behavior unchanged.                                                                                                                                                                                                                                                                                                                                 |
 | 1.3.3   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 1.3.2   | 2026-10-21 | TPM Skills Repository | Related skills and the Not for: line no longer point at tpm-ai-writing or tpm-visualize, which were removed from the library.                                                                                                                                                                                                                                                                                                                                                                                    |
 | 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                                                                                                 |

@@ -5,7 +5,7 @@ description: >-
   Triggers: "get started with Heads Up", "is my initiative enrolled in Heads Up", "how do I enroll an initiative in Heads Up", "start a new capability ledger in Heads Up", "move my RAID log into Heads Up", "who can accept Heads Up drafts", "/tpm-heads-up-onboarding".
   Not for: asking what the risks in Heads Up are (use tpm-heads-up-read), drafting or changing Heads Up risks (use tpm-heads-up-write), or a standalone RAID log outside Heads Up (use tpm-raid-log).
 version: 1.0.0
-updated: 2026-10-30
+updated: 2026-11-01
 author: TPM Skills Repository
 tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
 ---

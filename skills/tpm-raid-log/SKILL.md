@@ -8,8 +8,8 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.3.3
-updated: 2026-10-22
+version: 1.3.4
+updated: 2026-11-02
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -174,6 +174,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 ## Related Skills
 
+- **`tpm-heads-up-read`** and **`tpm-heads-up-write`** — if the program's risks live in Heads Up (the Initiative Risk Ledger), use these instead of a standalone log. When a request says "risks" or "RAID" without saying which, ask once: "Heads Up, or a standalone RAID log?"; see [`../tpm-heads-up-read/SKILL.md`](../tpm-heads-up-read/SKILL.md) and [`../tpm-heads-up-write/SKILL.md`](../tpm-heads-up-write/SKILL.md)
 - **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-status-report`** — RAID items feed into status report risk summaries; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
