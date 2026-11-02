@@ -53,4 +53,4 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date       | Author                | Changes          |
 | ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-10-30 | TPM Skills Repository | Initial release. |
+| 1.0.0   | 2026-11-01 | TPM Skills Repository | Initial release. |
