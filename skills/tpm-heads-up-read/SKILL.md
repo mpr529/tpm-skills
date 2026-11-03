@@ -44,12 +44,12 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 
 ### When a key has no ledger
 
-Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is comma-separated), say it in one line, and point to `tpm-heads-up-onboarding` for what to do next:
+Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is comma-separated), checking in this order (the first that matches is the state). Say it in one line, and point to `tpm-heads-up-onboarding` for what to do next:
 
 - **Archived:** a Ledgers row with `link_state` `Archived`. Its risks no longer count.
+- **Done in Jira:** a capability with `status_category` `Done` and no Ledgers row. It does not get a ledger, and Refresh L2 links will not add one.
+- **Missing ledger:** a capability with an enrolled initiative in `l1_keys` and no Ledgers row. It gets one when anyone opens the initiative in Heads Up and chooses **Jira Sync ▾ → Refresh L2 links**, or at the nightly sync.
 - **Not enrolled:** an initiative in Jira cache with no Ledgers row, or a capability none of whose `l1_keys` is enrolled.
-- **Done in Jira:** a capability with `status_category` `Done` and no Ledgers row. It does not get a ledger.
-- **Missing ledger:** any other capability with an enrolled initiative in `l1_keys` and no Ledgers row. It gets one when anyone opens the initiative in Heads Up and chooses **Jira Sync ▾ → Refresh L2 links**, or at the nightly sync.
 - **Not found:** in neither tab. Say you cannot find it, and ask the user to check the key.
 
 ## Rules

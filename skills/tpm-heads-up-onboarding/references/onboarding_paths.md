@@ -15,18 +15,21 @@ Read by header name. Tabs and columns used:
 
 Keys starting `DEMO-` are made-up initiatives used for demos; do not onboard real users onto them.
 
-| State                                                                              | How you see it                                                                          |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| In neither tab                                                                     | Not found. Check the key, or that it is a TPMO initiative or a capability linked to one |
-| In `Jira cache`, not in `Ledgers`                                                  | **Not enrolled** (initiative), or a capability whose initiative is not enrolled         |
-| Initiative in `Ledgers`                                                            | **Enrolled**                                                                            |
-| Capability in `Jira cache` with an enrolled `l1_keys` initiative, no `Ledgers` row | **Missing ledger**: see path C                                                          |
-| `Ledgers` row with `link_state` Archived                                           | **Archived**: its tab is gone and its risks no longer count                             |
-| `jira_status` Done                                                                 | Done in Jira: a Done capability does not get a ledger when its initiative is enrolled   |
+Check these in order; the first that matches is the state.
+
+| State                                                                              | How you see it                                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Ledgers` row with `link_state` Archived                                           | **Archived**: its tab is gone and its risks no longer count                                 |
+| `Ledgers` row with `jira_status` Done                                              | **Enrolled, Done in Jira**: it keeps its ledger and risks, with a Done in Jira notice       |
+| Initiative or capability in `Ledgers`                                              | **Enrolled**                                                                                |
+| Capability in `Jira cache` with `status_category` Done, no `Ledgers` row           | **Done in Jira**: it does not get a ledger, and Refresh L2 links will not add one           |
+| Capability in `Jira cache` with an enrolled `l1_keys` initiative, no `Ledgers` row | **Missing ledger**: see path C                                                              |
+| In `Jira cache`, not in `Ledgers`                                                  | **Not enrolled** (an initiative), or a capability whose initiative is not enrolled (path B) |
+| In neither tab                                                                     | **Not found**. Check the key, or that it is a TPMO initiative or a capability linked to one |
 
 ## Path A: where it stands
 
-Say the state in one line, then the next action: not enrolled (path B), missing ledger (path C), enrolled (point to the initiative's link and, if they came to bring risks in, path D). If the key's assignee is blank in Jira, say it cannot be enrolled until someone is assigned in Jira.
+Say the state in one line, then the next action: not enrolled (path B), missing ledger (path C), Done in Jira with no ledger (it gets no ledger, so there is nothing to set up), enrolled (point to the initiative's link and, if they came to bring risks in, path D). If the key's assignee is blank in Jira, say it cannot be enrolled until someone is assigned in Jira.
 
 ## Path B: enroll an initiative
 
