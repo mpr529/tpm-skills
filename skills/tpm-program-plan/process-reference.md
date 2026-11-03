@@ -1,9 +1,9 @@
-# SKILL: Build a Program Plan
+# tpm-program-plan — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.4
+**Version:** 1.5.0
 **Category:** Discovery & Planning
 **PDLC Phases:** Discovery · Planning
 **Skill tier:** Foundational
@@ -40,24 +40,7 @@ When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/bl
 
 ### What the Brief provides and where it maps
 
-| Product Brief section                                          | Maps to program plan                    | What to extract                                                                                                                                        |
-| -------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Header: **Project Name**, **Product Owner**                    | §1 Document control; §4 Stakeholder map | Align Initiative title to Project Name; Product Owner is Accountable for scope decisions in RACI                                                       |
-| **Section 1: Goal**                                            | §2 Mission / target outcomes            | Use verbatim or lightly adapted as the mission statement; do not invent a separate north star                                                          |
-| **Section 3: Measuring Success** — Objective + GSM             | §2 Target outcomes                      | Pull the primary GSM metric and target range as verifiable outcomes; these become RAG anchors in status reporting                                      |
-| **Section 4: User Stories** — In scope / Out of scope / Future | §3 Scope                                | Copy in-scope stories as capabilities; copy out-of-scope items verbatim as exclusions; Future → Deferred / future phase                                |
-| **Section 5: KPRs** — functional area headings                 | §5 Workstreams & Epic mapping           | Use functional groupings (not individual KPR bullets) as workstream candidates; name Epics as outcomes, not tasks                                      |
-| **Section 6: Launch Plan** — stage table (EAP, Beta, LA, GA)   | §6 Milestone plan                       | Map each customer-facing stage to one or more M-IDs; add internal delivery gates the Brief does not list (feature complete, QA entry, security review) |
-| **Section 10–11: Approvers / Project Team**                    | §4 RACI + §8 Resourcing                 | Align names; TPM extends with engineering-only roles as needed                                                                                         |
-| **Section 9: Resource Links**                                  | §9 Tooling & sources of truth           | Link Opportunity Proposal, Productboard, Figma, Amplitude tracking plan                                                                                |
-| **Section 8: Decision Log**                                    | §12 Revision history + RAID D-* seed    | Reference Brief decisions rather than re-arguing them; import as D-* RAID entries                                                                      |
-
-### What stays in the Brief — do not duplicate
-
-- Full JTBD problem statement and solution summary — quote one sentence in the mission, then link
-- Complete GSM tables, KPR bullets, and instrumentation tracking plan — link to the Brief
-- AI Use & Quality, LLM evaluation, observability requirements — surface as **milestones or planning risks** only (e.g. "Eval framework complete," "Observability dashboard live")
-- FAQ answers — use only if an answer resolves a scope boundary; reflect that boundary in §3
+The section-by-section mapping from the Brief to the program plan, what stays in the Brief, and the launch stage layering rule (internal gates behind each customer-facing stage) are in [`references/program_plan_references.md`](references/program_plan_references.md) § Product Brief → Program Plan mapping. The agent's Brief mode steps are in [SKILL.md](SKILL.md) Task 1.
 
 ---
 
@@ -99,18 +82,9 @@ A program plan has these sections, in order:
 
 ## Quality standards
 
-A program plan meets the bar when:
+The pass/fail rules a plan is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Prompt template 5 below pastes them for a completeness review.
 
-- **Every milestone has binary success criteria** — a reviewer can score pass/fail without judgment calls on "% done."
-- **Out of scope is explicit** — at least three bullets or an explicit "None — full product surface" statement with rationale.
-- **RACI names individuals for Accountable** — not "Leadership" or "PM team."
-- **Every workstream has a named lead and a proposed Epic** — no orphan workstreams.
-- **Critical path is identified** — at least one milestone chain marked; if none, document why (e.g. fixed-date launch with parallelizable work) in one sentence.
-- **Dependencies have owners on both sides** — program contact + external owner or team.
-- **JIRA Initiative and Monday.com sections are not blank** — either populated or explicitly flagged "TBD" with **target creation date** and **owner**.
-- **JIRA hierarchy proposed or audited** — when a JIRA Initiative key exists, the three-level structure (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be documented in the plan — proposed for a new Initiative, or mapped onto the existing one — before baseline sign-off.
-- **Assumptions and planning risks are copied or linked into the RAID log** within one business day of baseline approval.
-- **Milestone M-IDs are unique and valid** — every `Depends on` reference resolves to an M-ID in §6; the **Monday.com** CSV row count matches the milestone table.
+**RAID handoff timing (advice, not a rule).** Copy or link the plan's assumptions and planning risks into the RAID log the same day the baseline is approved, or the next business day at the latest. See "Assumptions never hit RAID" under Common failure modes.
 
 ---
 
@@ -157,14 +131,7 @@ Known constraints (compliance, fixed date, tech stack): [list]
 Existing JIRA Initiative key (if any): [key or none]
 ```
 
-**After the plan is drafted**, recommend the Workiva PMO three-level JIRA structure and document it in the plan:
-
-- **L1** — one Initiative in `TPMO`
-- **L2** — one Capability Epic per major workstream, linked with a `Contents` link (Initiative "is made up of" Capability)
-- **L3** — Feature Epics under each Capability, linked the same way (Capability "is made up of" Feature)
-- No Initiative key → document the proposed L1 → L2 → L3 structure in the plan as the structure to create.
-- Initiative key exists → document how each workstream maps onto the Initiative's existing Capabilities and Features, and name any workstream with no matching Epic, before baselining.
-- The skill documents the structure and does not create or link Jira issues. If the user asks for issues or links to be created, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it.
+**After the plan is drafted**, document the Workiva PMO three-level JIRA structure in the plan: L1 Initiative in `TPMO` → L2 Capability Epics (one per workstream) → L3 Feature Epics, joined by `Contents` links. For a new Initiative it is the structure to create; for an existing one, map each workstream onto its Capabilities and Features. The agent's steps are [SKILL.md](SKILL.md) Task 1 step 8; the link model is in [`references/program_plan_references.md`](references/program_plan_references.md) § JIRA mapping. What the skill may create or link in Jira, and the approval it waits for, is in [SKILL.md — Write gate](SKILL.md#write-gate).
 
 ### 2. Generate milestone set and dependency graph narrative
 
@@ -218,7 +185,7 @@ Key roles: TPM, Product, Engineering, Design, Legal, Security, Support — adjus
 You are a technical program manager aligning a program plan to JIRA and Monday.com.
 
 Given the approved plan excerpt below, produce:
-1. **JIRA**: Proposed Initiative summary (one paragraph). Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link. Produce a table of Epics: Epic title, PMO level (L2/L3), Epic description (one sentence), workstream link, proposed Epic owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys. Do not create or link any Jira issue. If asked to, show a dry run (each issue, link direction, and parent-child pair) and create nothing until it is approved.
+1. **JIRA**: Proposed Initiative summary (one paragraph). Structure Epics using the Workiva PMO three-level model: **L1** TPMO Initiative → **L2** Capability Epics (one per workstream) → **L3** Feature Epics; each parent "is made up of" its children through a `Contents` link. Produce a table of Epics: Epic title, PMO level (L2/L3), Epic description (one sentence), workstream link, proposed Epic owner, parent key. The Epics table is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys. Do not create or link any Jira issue.
 2. **Monday.com**: Proposed board group names (workstreams or phases), 3–5 example tasks per group with owners, and which items are **mirrored** from JIRA vs. Monday-only (e.g. GTM, legal)
 3. **Milestones**: If milestone data is present, add **M-IDs**, a **Program milestones** group recommendation, and the **§6a** column mapping and **CSV** following these rules: [paste §6a from references/program_plan_schema.md]
 
@@ -263,7 +230,7 @@ Review the plan below. Output:
 3. Five specific edits (sentence-level or table row) to strengthen the plan
 
 Quality standards:
-- Binary milestones only; named owners; explicit out-of-scope; RACI with named Accountable; critical path identified; dependencies have two-sided owners; tooling section populated or TBD with owner and date; assumptions suitable for RAID
+[paste the Quality rules from SKILL.md]
 
 Program plan:
 [paste]
@@ -301,15 +268,9 @@ You are a technical program manager drafting a program plan from a Workiva Produ
 Produce a complete program plan using the extraction rules below:
 
 Extraction rules:
-- §2 Mission: use the Brief Goal (Section 1) verbatim or lightly adapted; do not invent a second north star
-- §2 Target outcomes: pull the GSM Objective, primary metric, and target range as verifiable outcomes
-- §3 Scope — In scope: extract from Brief Section 4 User Stories in-scope list or Section 5 KPR functional areas
-- §3 Scope — Out of scope: copy Brief Section 4 "Out of scope / Future" items verbatim as exclusions
-- §5 Workstreams: derive from Brief Section 5 KPR functional area headings, not individual bullets; name Epics as outcomes
-- §6 Milestones: map each Brief Section 6 customer-facing stage (EAP, Beta, LA, GA) to one or more M-IDs; add internal delivery gates (feature complete, QA entry, security review, instrumentation sign-off) the Brief does not list; see launch layering rules in the references file
-- §4 RACI: seed from Brief Approvers (Section 10) and Project Team (Section 11); TPM extends with engineering roles
-- §9 Tooling: populate from Brief Section 9 Resource Links (Opportunity Proposal, Figma, tracking plan, etc.)
-- §11 Assumptions / risks: check Brief AI Use & Quality and observability requirements for planning risks
+[paste "Brief mode — additional extraction instructions" from SKILL.md Task 1]
+Launch stage layering:
+[paste "Launch stage layering rule" from references/program_plan_references.md]
 
 Output all program plan sections in order. Apply M-ID and Monday.com CSV rules as in standard template 1.
 
@@ -335,17 +296,24 @@ Existing JIRA Initiative key (if any): [key or none]
 
 ## Common failure modes
 
-| Failure mode                                   | Signs                                      | Corrective action                                                                                                               |
-| ---------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Milestone soup**                             | 25+ milestones or weekly "milestones"      | Consolidate to phase gates; use Monday.com for granular tasks                                                                   |
-| **Rubber-band dates**                          | Every milestone "TBD" or identical date    | Sequence milestones; use dependency register to derive need-by dates                                                            |
-| **Epic = workstream dumping ground**           | One Epic titled "Program delivery"         | Split along workstreams; each Epic must shippable narrative                                                                     |
-| **RACI with committees as Accountable**        | "Steerco" as A for everything              | Name a single accountable executive per decision type                                                                           |
-| **Critical path not identified**               | All milestones marked N for critical path  | Re-run sequencing; at minimum mark launch gate and its direct prerequisites                                                     |
-| **Plan and JIRA diverge**                      | Epic list doesn't match plan workstreams   | Establish rule: plan change without JIRA update is invalid; reconcile in one session                                            |
-| **Assumptions never hit RAID**                 | Plan has "Key assumptions" but RAID empty  | Run prompt template 6 same day as sign-off                                                                                      |
-| **Status report references orphan milestones** | Milestones in report not in plan           | Update plan first, then status report                                                                                           |
-| **Monday import columns don't match**          | CSV dates or people don't map after import | Recreate Monday columns per §6a in `references/program_plan_schema.md`; re-import with explicit column mapping; use Owner email |
+| Failure mode                                   | Signs                                                                            | Corrective action                                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Milestone soup**                             | 25+ milestones or weekly "milestones"                                            | Consolidate to phase gates; use Monday.com for granular tasks                                                                           |
+| **Rubber-band dates**                          | Every milestone "TBD" or identical date                                          | Sequence milestones; use dependency register to derive need-by dates                                                                    |
+| **Epic = workstream dumping ground**           | One Epic titled "Program delivery"                                               | Split along workstreams; each Epic must be a shippable narrative                                                                        |
+| **RACI with committees as Accountable**        | "Steerco" as A for everything                                                    | Name a single accountable executive per decision type                                                                                   |
+| **Critical path not identified**               | All milestones marked N for critical path                                        | Re-run sequencing; at minimum mark launch gate and its direct prerequisites                                                             |
+| **Plan and JIRA diverge**                      | Epic list doesn't match plan workstreams                                         | Establish rule: plan change without JIRA update is invalid; reconcile in one session                                                    |
+| **Assumptions never hit RAID**                 | Plan has "Key assumptions" but RAID empty                                        | Run prompt template 6 same day as sign-off                                                                                              |
+| **Status report references orphan milestones** | Milestones in report not in plan                                                 | Update plan first, then status report                                                                                                   |
+| **Monday import columns don't match**          | CSV dates or people don't map after import                                       | Recreate Monday columns per §6a in `references/program_plan_schema.md`; re-import with explicit column mapping; use Owner email         |
+| **Plan as wishful fiction**                    | Dates evenly spaced with no dependency basis                                     | Build dependency register first; derive dates second                                                                                    |
+| **Hidden single points of failure**            | One person's name on >6 milestones                                               | Redistribute accountability; flag capacity risk in RAID                                                                                 |
+| **Scope paragraph only**                       | No explicit out of scope                                                         | Run facilitated scope session; document exclusions                                                                                      |
+| **Tooling section generic**                    | "We use JIRA"                                                                    | Initiative key, board links, RAID doc link required or TBD with owner                                                                   |
+| **No revision discipline**                     | v1.0 plan outdated mid-program                                                   | Bump version on baseline change; note changes in §12                                                                                    |
+| **Plan scope contradicts Product Brief**       | §3 includes items the Brief marks out-of-scope, or omits Brief in-scope features | Reconcile with PM before baseline; the Brief's scope perimeter is authoritative — do not override without a signed scope change         |
+| **Launch milestones = Brief stages only**      | §6 milestone list is a copy-paste of Brief Section 6 with no internal gates      | Apply launch stage layering: add feature complete, QA entry, security review, and launch readiness M-IDs for each customer-facing stage |
 
 ---
 
@@ -355,7 +323,7 @@ Existing JIRA Initiative key (if any): [key or none]
 - [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — receives assumptions, risks, and decisions seeded from planning
 - [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test sequencing, dependency, or scope judgments before baselining
 - [`tpm-debate`](../tpm-debate/process-reference.md) — argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
-- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for extraction rules, handoff point, and how to find the skill if the URL changes
+- **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
 
 ---
 
@@ -363,6 +331,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.5.0   | 2026-10-29 | TPM Skills Repository | Names the Atlassian MCP tools for both hosts and what happens when the server is missing. The Jira write gate is stated once. Quality rules add M-ID, CSV and Product Brief checks. Failure modes and the Brief mapping are kept in one place each.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 1.4.4   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 1.4.3   | 2026-10-21 | TPM Skills Repository | Restored the confirm-first gate for Jira writes that the 1.4.2 change dropped with the hand-off: the skill documents the hierarchy and creates or links nothing until the user approves a dry run. The Task 4 prompt template and the link-creation procedure in `references/program_plan_references.md` are now gated on that approval.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 1.4.2   | 2026-10-21 | TPM Skills Repository | Tasks 1 and 4 and the Tooling truth standard now document the L1 Initiative → L2 Capability → L3 Feature structure in the plan directly instead of offering a hand-off to tpm-jira-program-hierarchy, which was removed from the library; the description's Not for: now names a standalone hierarchy walk or audit and a portfolio orphan-epic scan instead of pointing at that skill, and the Which skill? table drops its row. Related skills: drop tpm-ai-writing, tpm-jira-program-hierarchy, and tpm-visualize.                                                                                                                                                                                                                          |

@@ -181,9 +181,7 @@ def resolve_github_display_name(token: str, login: str) -> str | None:
     return str(profile.get("name") or "").strip() or None
 
 
-def work_emails_from_commits(
-    commits: Any, author_login: str
-) -> list[str]:
+def work_emails_from_commits(commits: Any, author_login: str) -> list[str]:
     """Work emails on the PR author's commits, most frequent first.
 
     GitHub profiles often have no display name and a login like
@@ -201,9 +199,9 @@ def work_emails_from_commits(
         login = str((commit.get("author") or {}).get("login", ""))
         if login.casefold() != author_login.casefold():
             continue
-        email = str(
-            ((commit.get("commit") or {}).get("author") or {}).get("email", "")
-        ).strip().lower()
+        email = (
+            str(((commit.get("commit") or {}).get("author") or {}).get("email", "")).strip().lower()
+        )
         domain = email.rpartition("@")[2]
         if domain in WORK_EMAIL_DOMAINS:
             counts[email] = counts.get(email, 0) + 1
@@ -293,9 +291,7 @@ def pick_jira_username(
     if display_name:
         normalized = display_name.strip().casefold()
         exact = [
-            user
-            for user in users
-            if str(user.get("displayName", "")).casefold() == normalized
+            user for user in users if str(user.get("displayName", "")).casefold() == normalized
         ]
         if len(exact) == 1:
             name = str(exact[0].get("name", "")).strip()
@@ -340,9 +336,7 @@ def find_jira_assignee(
     work_emails: list[str] | tuple[str, ...] = (),
 ) -> str | None:
     """Resolve a TPMO-assignable Jira username for the GitHub PR author."""
-    for query in jira_assignee_search_queries(
-        github_login, github_display_name, work_emails
-    ):
+    for query in jira_assignee_search_queries(github_login, github_display_name, work_emails):
         try:
             users = _jira_request(
                 "GET",
@@ -399,8 +393,7 @@ def transition_jira_issue_to_in_progress(
         params={"fields": "status"},
     )
     status_name = str(
-        (((issue or {}).get("fields") or {}).get("status") or {}).get("name")
-        or ""
+        (((issue or {}).get("fields") or {}).get("status") or {}).get("name") or ""
     ).strip()
     if status_name.casefold() == IN_PROGRESS_STATUS.casefold():
         print(f"Jira issue {issue_key} is already {IN_PROGRESS_STATUS}; leaving status unchanged.")
@@ -569,9 +562,7 @@ def report_sprint_warning(issue_key: str, detail: object) -> None:
     """Log a sprint-placement failure without failing the ticket job."""
     if isinstance(detail, BaseException):
         detail = describe_request_error(detail)
-    message = (
-        f"Failed to add Jira issue {issue_key} to the active TPMO sprint: {detail}"
-    )
+    message = f"Failed to add Jira issue {issue_key} to the active TPMO sprint: {detail}"
     print(f"::warning::{message}", file=sys.stderr)
     print(message, file=sys.stderr)
 
@@ -758,9 +749,7 @@ def list_project_component_names(jira_base_url: str, jira_token: str) -> set[str
     if not isinstance(payload, list):
         return set()
     return {
-        str(item.get("name"))
-        for item in payload
-        if isinstance(item, dict) and item.get("name")
+        str(item.get("name")) for item in payload if isinstance(item, dict) and item.get("name")
     }
 
 
@@ -835,9 +824,7 @@ def try_set_issue_components_if_empty(
 ) -> None:
     """Best-effort component update; HTTP errors are non-fatal."""
     try:
-        set_issue_components_if_empty(
-            jira_base_url, jira_token, issue_key, component_names
-        )
+        set_issue_components_if_empty(jira_base_url, jira_token, issue_key, component_names)
     except requests.RequestException as exc:
         report_component_warning(
             f"failed to set components on {issue_key}: {describe_request_error(exc)}"
@@ -856,10 +843,7 @@ def retry_ticket_setup(jira_base_url: str, jira_token: str, label: str) -> None:
     try:
         ticket = find_existing_ticket(jira_base_url, jira_token, label)
     except requests.RequestException as exc:
-        message = (
-            f"Failed to look up the Jira issue tagged {label}: "
-            f"{describe_request_error(exc)}"
-        )
+        message = f"Failed to look up the Jira issue tagged {label}: {describe_request_error(exc)}"
         print(f"::warning::{message}", file=sys.stderr)
         print(message, file=sys.stderr)
         return
@@ -869,9 +853,7 @@ def retry_ticket_setup(jira_base_url: str, jira_token: str, label: str) -> None:
         jira_base_url=jira_base_url,
         jira_token=jira_token,
     )
-    try_set_issue_components_if_empty(
-        jira_base_url, jira_token, ticket, component_names
-    )
+    try_set_issue_components_if_empty(jira_base_url, jira_token, ticket, component_names)
     place_issue_on_active_sprint(jira_base_url, jira_token, ticket, created=False)
 
 
@@ -896,13 +878,9 @@ def assign_github_pull_request(
     print(f"Assigned PR #{pr_number} to {author_login}.")
 
 
-def find_existing_ticket(
-    jira_base_url: str, jira_token: str, label: str
-) -> str | None:
+def find_existing_ticket(jira_base_url: str, jira_token: str, label: str) -> str | None:
     """Return an existing TPMO issue key tagged for this PR, if any."""
-    jql = (
-        f'project = {TPMO_PROJECT_KEY} AND labels = "{label}" ORDER BY created DESC'
-    )
+    jql = f'project = {TPMO_PROJECT_KEY} AND labels = "{label}" ORDER BY created DESC'
     result = _jira_request(
         "GET",
         "/rest/api/2/search",
@@ -1015,8 +993,7 @@ def assign_titled_ticket_if_unassigned(
         print(f"Assigned Jira issue {issue_key} to {jira_assignee}.")
     except requests.RequestException as exc:
         print(
-            f"::warning::Could not assign Jira issue {issue_key}: "
-            f"{describe_request_error(exc)}",
+            f"::warning::Could not assign Jira issue {issue_key}: {describe_request_error(exc)}",
             file=sys.stderr,
         )
 
@@ -1108,9 +1085,7 @@ def main() -> int:
     def resolve_assignee(
         unresolved_outcome: str = "creating the TPMO ticket unassigned",
     ) -> str | None:
-        work_emails = fetch_author_work_emails(
-            github_token, owner, repo, pr_number, author
-        )
+        work_emails = fetch_author_work_emails(github_token, owner, repo, pr_number, author)
         found = find_jira_assignee(
             jira_base_url,
             jira_token,
@@ -1154,18 +1129,14 @@ def main() -> int:
         print(f"Reusing existing Jira issue {ticket} for label {label!r}.")
         if jira_assignee:
             try:
-                assign_jira_issue(
-                    jira_base_url, jira_token, ticket, jira_assignee
-                )
+                assign_jira_issue(jira_base_url, jira_token, ticket, jira_assignee)
             except requests.HTTPError as exc:
                 print(
                     f"Failed to assign Jira issue {ticket}: {describe_request_error(exc)}",
                     file=sys.stderr,
                 )
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
-        try_set_issue_components_if_empty(
-            jira_base_url, jira_token, ticket, component_names
-        )
+        try_set_issue_components_if_empty(jira_base_url, jira_token, ticket, component_names)
     else:
         try:
             title = fetch_pull_request_title(github_token, owner, repo, pr_number)
@@ -1203,18 +1174,12 @@ def main() -> int:
         except RuntimeError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        assignee_note = (
-            f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
-        )
+        assignee_note = f" (assignee: {jira_assignee})" if jira_assignee else " (unassigned)"
         print(f"Created Jira issue {ticket}{assignee_note}.")
         try_transition_jira_issue_to_in_progress(jira_base_url, jira_token, ticket)
-        try_set_issue_components_if_empty(
-            jira_base_url, jira_token, ticket, component_names
-        )
+        try_set_issue_components_if_empty(jira_base_url, jira_token, ticket, component_names)
 
-    place_issue_on_active_sprint(
-        jira_base_url, jira_token, ticket, created=created
-    )
+    place_issue_on_active_sprint(jira_base_url, jira_token, ticket, created=created)
 
     try:
         current_title = fetch_pull_request_title(github_token, owner, repo, pr_number)

@@ -1,7 +1,7 @@
 # TPM Debate reference
 
 > Supporting reference for `tpm-debate` agent skill.  
-> Load when you need persona text, transcript rules, synthesizer sections, or failure-mode detail.
+> Load when you need persona text, transcript rules, or synthesizer sections. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
 
 ---
 
@@ -46,12 +46,12 @@ When the host cannot spawn parallel subagents, run the same N and R as a paralle
 
 The synthesizer markdown must follow this order:
 
-1. `# Executive summary`
-2. `# Agreements (with brief evidence from the debate)`
-3. `# Disagreements and judgment calls`
-4. `# Recommended path (conditional if needed)`
-5. `# Open questions / validation items`
-6. `# Interesting moments` — 2–5 bullets
+1. `# Executive summary` — 3–5 sentences: what was debated, whether convergence or split dominated, and the headline recommendation.
+2. `# Agreements (with brief evidence from the debate)` — positions held by a strict majority (definition below), each with transcript evidence.
+3. `# Disagreements and judgment calls` — each contested dimension with every side stated; do not collapse into a vague middle ground.
+4. `# Recommended path (conditional if needed)` — traceable to transcript content; no synthesizer-invented facts.
+5. `# Open questions / validation items` — unresolved questions the debate surfaced, suitable for RAID Issues or follow-up spikes.
+6. `# Interesting moments` — 2–5 bullets.
 
 An **agreement** is a position held by a strict majority of the N personas (more than N/2: 2 of 2, 2 of 3, 3 of 4, 3 of 5) by the end of the debate. Anything less goes under Disagreements.
 
@@ -64,15 +64,3 @@ An **agreement** is a position held by a strict majority of the N personas (more
 | Parallel agents per round | Claude Code **Agent** tool; Cursor **Task** tool (omit `model`) |
 | Read prior artifacts      | `read`, `grep`, `glob`                                          |
 | Persist synthesis         | `write` / editor patch                                          |
-
----
-
-## Extended failure modes
-
-| Failure mode                 | Signs                                                    | Corrective action                                                                |
-| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Synthesis invention**      | New names, dates, or commitments not in transcript       | Regenerate synthesis with explicit "quote-only facts" instruction                |
-| **Persona hijack**           | Agent ignores TPM framing and answers generically        | Shorten instructions; restate persona directive at the top of every round prompt |
-| **Dominant agent**           | One voice is far longer than others                      | Add per-agent max words; truncate in orchestration if needed                     |
-| **Sequential contamination** | Pass 2 reuses phrasing from pass 1                       | Use hard separators; "New analyst; do not reuse prior wording"                   |
-| **False consensus**          | Synthesizer merges contested points into vague agreement | Require a dedicated Disagreements section; enforce it in the synthesizer prompt  |

@@ -8,19 +8,19 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.3.3
-updated: 2026-10-22
+version: 1.4.0
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
 
 # TPM RAID Log Management
 
-You are an experienced technical program manager operating in a SaaS software delivery organization. When this skill is invoked, determine which RAID task the user needs (see Task Detection below), execute it, and produce a structured output ready for use.
+You are an experienced technical program manager operating in a SaaS software delivery organization. When this skill is invoked, determine which RAID task the user needs (see Task detection below), execute it, and produce a structured output ready for use.
 
 ---
 
-## Task Detection
+## Task detection
 
 Identify the user's intent from their request and execute the matching task:
 
@@ -36,19 +36,19 @@ If the user's intent is unclear, ask one clarifying question: **"Are you startin
 
 ---
 
-## Reference Material
+## Reference material
 
-Detailed definitions, full entry schemas, the priority matrix, escalation criteria, operationalizing guidance, and common failure modes are in:
+Detailed definitions, full entry schemas, the priority matrix, escalation criteria, and operationalizing guidance are in:
 
 > [`references/raid_references.md`](references/raid_references.md)
 
 It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
 
-Human-oriented process reference: [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
 
 ---
 
-## Quality Rules
+## Quality rules
 
 Apply these rules to every output you produce:
 
@@ -59,18 +59,19 @@ Apply these rules to every output you produce:
 5. Invalidated assumptions are **immediately converted** to a Risk or Issue
 6. P1 items with no mitigation plan are **automatically escalation-flagged**
 7. Mitigations describe **specific actions** — "monitor closely" is not acceptable
+8. The escalation flag is `Yes` **only** on items that meet at least one escalation criterion in `references/raid_references.md` — never as a general priority marker
 
 ---
 
 ## Write gate
 
-Writes to **Google Drive** only when the user accepts the offer: in Task 1 step 7, create the Google Doc through Google Drive MCP tools after the user confirms; otherwise output the content to paste. Confluence and Markdown output are never written by the skill; the user creates or saves them.
+Writes to **Google Drive** only when the user accepts the offer: in Task 1 step 7, create the Google Doc with the Google Drive MCP `create_file` tool (Claude Code: `mcp__google-drive__create_file`; Cursor: the same tool name on the Google Drive MCP server) after the user confirms. Take parameter names from the tool schema in the host's tool list. If the Google Drive MCP server is not connected, do not offer; output the content to paste. Confluence and Markdown output are never written by the skill; the user creates or saves them.
 
 ---
 
-## Escalation Criteria
+## Escalation criteria
 
-Refer to `references/raid_references.md` for the full escalation criteria list.
+Refer to `references/raid_references.md` § Escalation Criteria for the full list.
 
 Flag P1 items with no mitigation plan for escalation automatically.
 
@@ -100,7 +101,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 6. After the tables, add a brief **"Top 3 items to act on this week"** section calling out the highest-priority items requiring immediate owner assignment.
 7. Deliver the artifact in the format chosen in step 1:
    - **Confluence wiki page:** Format all tables using Confluence wiki markup (pipe-delimited table syntax). If the Confluence space key or parent page title is not known, ask for them. Output the complete page content in a fenced `confluence-wiki` code block and instruct the user to create a new Confluence page with that content.
-   - **Google Doc:** Format the log with document-style headings (H1 for the RAID log title, H2 for each RAID category). If Google Drive MCP tools are available in the current session, offer to create the Google Doc automatically; otherwise output the full content in a fenced code block for the user to paste into a new Google Doc.
+   - **Google Doc:** Format the log with document-style headings (H1 for the RAID log title, H2 for each RAID category). If the Google Drive MCP `create_file` tool is available in the current session, offer to create the Google Doc (see **Write gate**); otherwise output the full content in a fenced code block for the user to paste into a new Google Doc.
    - **Markdown file:** Output the full RAID log as a single fenced markdown block. Suggest a filename using the convention `raid-log-[program-name]-[YYYY-MM-DD].md`, ready to save locally or commit to a repository.
 
 ---
@@ -172,7 +173,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 ---
 
-## Related Skills
+## Related skills
 
 - **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-status-report`** — RAID items feed into status report risk summaries; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)

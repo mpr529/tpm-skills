@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.2.3
-updated: 2026-10-21
+version: 2.3.0
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -26,42 +26,45 @@ created it and what it shows. Write `manifest.json`. Then run the assembler.
 
 **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the
 generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and
-the build log. Everything goes through `references/assemble.py`.
+the build log. Everything goes through `scripts/assemble.py`.
 
-Human-oriented process reference: [`process-reference.md`](process-reference.md)
+Full human context, prerequisites, and failure modes: [process-reference.md](process-reference.md).
 
-Supporting material under `references/`:
+Scripts and supporting material:
 
-> [`references/assemble.py`](references/assemble.py) — the assembler; the only thing that runs FFmpeg, Node, or HyperFrames
-> [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, both themes, brand tokens, motion, music, manifest field reference, troubleshooting
+> [`scripts/assemble.py`](scripts/assemble.py) — the assembler; the only thing that runs FFmpeg, Node, or HyperFrames
+> [`scripts/synth.mjs`](scripts/synth.mjs) — the music bed, synthesized from scratch in Node
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag
+> [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference
 > [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in
-> [`references/synth.mjs`](references/synth.mjs) — the music bed, synthesized from scratch in Node
 > [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it
 > [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
 
 ---
 
-## Task Detection
+## Task detection
 
 | If the user wants to…                                               | Execute                           |
 | ------------------------------------------------------------------- | --------------------------------- |
-| Combine several local recordings into one branded reel              | → Task 1: Assemble a Reel         |
-| Make a demo, sprint review, or release highlights video             | → Task 1: Assemble a Reel         |
-| Rebuild after editing `manifest.json`, or re-render a past project  | → Task 2: Rebuild From a Manifest |
-| Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild From a Manifest |
+| Combine several local recordings into one branded reel              | → Task 1: Assemble a reel         |
+| Make a demo, sprint review, or release highlights video             | → Task 1: Assemble a reel         |
+| Rebuild after editing `manifest.json`, or re-render a past project  | → Task 2: Rebuild from a manifest |
+| Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild from a manifest |
 
 Output is always full-screen 1920×1080. If they want vertical 9:16, captions, or
 clips from Google Drive or a URL, say those are out of scope and ask them to
-download the files locally.
+download the files locally. If they want a video from a website, a pull request, a
+topic, or a single clip, say this skill does not make those and suggest a general
+video skill.
 
 ---
 
-## Task 1: Assemble a Reel
+## Task 1: Assemble a reel
 
 ### Step 1 — Set up the toolchain (install only what is missing)
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --check
+python3 <path-to-this-skill>/scripts/assemble.py --check
 ```
 
 If it exits `0`, report the toolchain lines and move on.
@@ -69,7 +72,7 @@ If it exits `0`, report the toolchain lines and move on.
 If it exits `2`, do not install anything yet. Print the plan first; it runs nothing:
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --install --dry-run
+python3 <path-to-this-skill>/scripts/assemble.py --install --dry-run
 ```
 
 Show the user what `--check` reported missing and every command the plan lists
@@ -82,7 +85,7 @@ plainly that the `winget` commands pass `--accept-package-agreements` and
 Run the installer only after an explicit yes. It never uses `sudo`:
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --install
+python3 <path-to-this-skill>/scripts/assemble.py --install
 ```
 
 If they say no, stop and leave the commands with them. After an install, tell the
@@ -123,7 +126,7 @@ Then collect clips. Offer a folder **or** one file at a time:
 If they name a folder:
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --list-clips <folder>
+python3 <path-to-this-skill>/scripts/assemble.py --list-clips <folder>
 ```
 
 That prints one absolute path per video in that folder (not nested subfolders),
@@ -152,7 +155,7 @@ Rules for the interview:
 - Do not proceed to the next clip until you have a named creator and an `about` line.
 - Reject `"the team"`, `"us"`, or `"unknown"` as a creator. Ask for a person's name.
 - Reject `"the new feature"` as an `about` line. Ask what the viewer will see.
-- Keep `about` to roughly eight to twelve words; it becomes on-screen text.
+- Suggest eight to twelve words for `about`; it becomes on-screen text and shrinks to fit its box.
 - Never cut an `about` line down to 30 characters yourself to make a pill. Ask; the user picks the words.
 - Only add `in` / `out` when the user gives them. Never guess a trim.
 - Confirm the clip order, and read back every pill label, before writing the manifest.
@@ -195,14 +198,15 @@ this file.
 }
 ```
 
-Use absolute paths. Write text exactly as typed. The assembler HTML-escapes it, so
+Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler
+rejects a clip outside that folder. Write text exactly as typed. The assembler HTML-escapes it, so
 colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when
 the `about` line already fits in 30 characters.
 
 ### Step 4 — Validate
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.json --validate-only
+python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
 ```
 
 Exit `3` lists every problem at once. Fix them all in one pass. If the list includes
@@ -217,7 +221,7 @@ list to the user before rendering.
 ### Step 5 — Render a draft and review it
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
+python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
 ```
 
 The draft renders fast and writes one PNG per key moment to `DIR/snapshots/`
@@ -235,7 +239,7 @@ over a file the user made unless they ask.
 ### Step 6 — Render the final reel
 
 ```
-python3 <path-to-this-skill>/references/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
+python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
 ```
 
 Delivery quality extracts video frames as PNG so small UI text stays crisp, and
@@ -258,7 +262,7 @@ Offer to open the file. Do not open it without asking.
 
 ---
 
-## Task 2: Rebuild From a Manifest
+## Task 2: Rebuild from a manifest
 
 No interview. The manifest already carries every answer.
 
@@ -278,61 +282,21 @@ No interview. The manifest already carries every answer.
 
 ---
 
-## Command Reference
+## Exit codes
 
-```
-python3 <path-to-this-skill>/references/assemble.py --manifest PATH [options]
+| Exit | Meaning                    | What to do                                                                                                                    |
+| ---- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 0    | success                    | Read the output path from the last line of stdout.                                                                            |
+| 1    | unexpected internal error  | Show the user the traceback. Do not retry blindly.                                                                            |
+| 2    | toolchain unusable         | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any sudo step to the user.                         |
+| 3    | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing.                                    |
+| 4    | a render step failed       | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
 
-  --manifest PATH        required (except with --check, --install, or --list-clips)
-  --output-dir DIR       default ~/Desktop
-  --output-name NAME     output filename (default highlights.mp4)
-  --quality Q            draft | delivery (default delivery)
-  --snapshots            write key frames to <output-dir>/snapshots/ for review
-  --check                report toolchain status and exit
-  --install              install whatever is missing (never sudo) and exit
-                         (with --dry-run: print the install plan, run nothing)
-  --list-clips DIR       print video files in DIR (non-recursive) and exit
-  --validate-only        validate the manifest and exit
-  --dry-run              print the plan and every command, render nothing
-  --force                overwrite an existing output file
-  --keep-intermediates   keep build/ (the generated composition) for inspection
-  --npm-registry URL     registry for the npx calls only
-  --ffmpeg PATH          override the ffmpeg binary
-  --ffprobe PATH         override the ffprobe binary
-  -v, --verbose          stream FFmpeg and HyperFrames output
-```
+Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
 
 ---
 
-## Exit Codes
-
-- **2** — show the `--install --dry-run` plan, get a yes, then run `--install`; if a
-  step needs sudo, hand the printed command to the user
-- **3** — fix every listed item; re-interview if attribution is missing
-- **4** — show the failing step and the log tail from `build-log.txt`; for a
-  `hyperframes check` failure, the listed findings name the element at fault
-
-The full table lives in [`process-reference.md`](process-reference.md).
-
----
-
-## What the Reel Looks Like
-
-Title card (wordmark draws on, title words rise in, numbered section pills) →
-for each clip (colour section card? → clip pushed into a rounded frame, with a
-sliding lower-third and a chapter progress strip) → end slate (recap wall of real
-frames from each clip with creator names, then the title and wordmark lockup).
-Every cut is hidden under a two-colour brand wipe. Output is 1920×1080, 30 fps,
-H.264 with AAC stereo.
-
-Section colours rotate through the 2026 primaries — Link Blue, Purple Mountain,
-Presentation Yellow, Zesty Neue — each with the toolkit's text colour for it.
-Geometry, timing, and the brand tables live in
-[`references/highlights_edit.md`](references/highlights_edit.md).
-
----
-
-## Quality Rules
+## Quality rules
 
 - Never render a clip whose creator or `about` line is missing or invented.
 - Never write a `pill` label the user has not agreed to.
@@ -345,3 +309,9 @@ Geometry, timing, and the brand tables live in
 - Never pass `--force` over a reel the user made unless they asked to replace it.
 - Always read the output path from the last line of stdout.
 - Always report `warning:` lines from stdout.
+
+---
+
+## Related skills
+
+- [`tpm-release-announcements`](../tpm-release-announcements/SKILL.md) — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.

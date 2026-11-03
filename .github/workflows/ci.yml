@@ -72,14 +72,14 @@ jobs:
       contents: read
       id-token: write
     with:
-      # Each line is its own runner with a full install (~20s of setup), so
-      # short checks share a line instead of paying for a runner alone.
+      # Each line is its own runner with a full install (~20s of setup). Each line is a
+      # package.json script, so CI and `pnpm test` run the same suites.
       additional-checks: |
         test ! -f package-lock.json && pnpm run check:vendor
-        node --test scripts/renovate-config.test.mjs scripts/vendor-manifest-lib.test.mjs scripts/skill-release-notes.test.mjs scripts/bump-skill-release.test.mjs
-        python3 -m unittest discover -s scripts -p 'test_*.py' -v
-        RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh
-        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh
+        pnpm run test:node
+        pnpm run test:python
+        pnpm run test:skills
+        pnpm run test:generate
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
   # so the runner cannot bootstrap uv there. setup-uv matches the Jira job.
@@ -107,6 +107,10 @@ jobs:
           UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
         run: bash scripts/run-github-python-tests.sh
 
+      # Ruff pin and rules: scripts/lint-python.sh and ruff.toml.
+      - name: Lint Python (Ruff)
+        run: bash scripts/lint-python.sh
+
       # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
       # Policy and allowlist: .github/zizmor.yml.
       - name: Lint workflows (zizmor)
@@ -126,11 +130,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Smoke test tpm-initiative-report generator
+      - name: Smoke test the deck generators
         # smoke_generate.sh skips (exit 0) without node; fail here instead.
         run: |
           node --version
-          bash skills/tpm-initiative-report/scripts/smoke_generate.sh
+          for script in skills/*/scripts/smoke_generate.sh; do bash "$script"; done
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50

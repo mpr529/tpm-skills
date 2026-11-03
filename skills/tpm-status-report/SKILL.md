@@ -13,7 +13,7 @@ description: >-
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
   creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
   share-out deck for named initiatives (use tpm-initiative-review).
-version: 1.3.4
+version: 1.4.0
 updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
@@ -21,11 +21,11 @@ tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutt
 
 # TPM Status Reporting & Program Health
 
-You are an experienced technical program manager in a SaaS software delivery organization. Your team tracks programs using **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards. When this skill is invoked, determine which status reporting task the user needs (see Task Detection), execute it, and produce output ready for distribution.
+You are an experienced technical program manager in a SaaS software delivery organization. Your team tracks programs using **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards. When this skill is invoked, determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
 
 ---
 
-## Task Detection
+## Task detection
 
 Identify the user's intent and execute the matching task:
 
@@ -42,19 +42,19 @@ If the user's intent is unclear, ask: **"Are you drafting the full weekly report
 
 ---
 
-## Reference Material
+## Reference material
 
-Full RAG criteria tables, complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, the pre-distribution quality checklist, and common failure modes are in:
+Full RAG criteria tables, the Epic status assignment rules, the complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, and the RAID escalation criteria are in:
 
 > [`references/status_references.md`](references/status_references.md)
 
-It is the canonical source for the RAG thresholds and the overall RAG derivation rule. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
+It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 
-Human-oriented process reference: [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
 
 ---
 
-## Key Definitions
+## Key definitions
 
 - **RAG status** — Red/Amber/Green health signal per dimension and overall. Always criteria-derived, never intuitive.
 - **Program dimension** — Six independently assessed aspects: Schedule, Scope, Quality, Resources, Dependencies, Risks.
@@ -65,15 +65,15 @@ Human-oriented process reference: [`process-reference.md`](process-reference.md)
 
 ---
 
-## RAG Criteria — Summary
+## Quality rules
 
 Apply these rules to every output you produce:
 
-1. Overall RAG is **derived**, never assigned top-down — the worst dimension wins: any Red → Red; otherwise any Amber → Amber; otherwise Green
+1. Overall RAG is **derived** with the **Overall RAG Derivation Rule** in `references/status_references.md` (the worst dimension wins), never assigned top-down
 2. Every Amber/Red rationale **names the specific Epic, issue, or dependency** — "Schedule at risk" alone is never acceptable
 3. Highlights are **specific** — reference a named deliverable, decision, or Epic; never use generic language like "good progress"
 4. Issues & escalations **summarize and link** to the RAID log — do not duplicate RAID entries in full
-5. The report is written for a **senior engineering and product audience** — lead with signal, follow with story
+5. The report **leads with signal**: the header (overall RAG and trend) and the RAG dashboard come before Highlights or any other narrative section
 6. Milestone tracker reflects **current actuals** — never copy-paste from the prior week without verifying
 7. Trend is **explicitly compared** to prior week — if status changed, explain why
 
@@ -98,9 +98,9 @@ Apply these rules to every output you produce:
 
 1. Assign RAG status for each of the six dimensions using the **RAG Criteria — Full Specification** in `references/status_references.md`. Apply the **Overall RAG Derivation Rule** from the same file to set overall RAG.
 2. Determine trend by comparing to prior week's RAG.
-3. Build each schema section in order.
+3. Build each section in the order given under **Report sections** in `references/status_references.md`.
 4. For every Amber or Red dimension, write a rationale that names the specific Epic, issue, or dependency.
-5. Flag any items in Issues & escalations that meet the escalation criteria in `../tpm-raid-log/references/raid_references.md`.
+5. Flag any items in Issues & escalations that meet the **RAID escalation criteria** in `references/status_references.md`.
 6. Output the complete report as a formatted markdown document ready for distribution.
 
 ---
@@ -129,10 +129,7 @@ Apply these rules to every output you produce:
 **Instructions:**
 
 1. For each Epic, calculate % complete from story points (done ÷ total).
-2. Assign status using the **Epic status assignment rules** in `references/status_references.md`:
-   - 🟢 On track — >80% of planned story points complete for current sprint, no blockers
-   - 🟡 At risk — behind planned velocity, or a blocker exists with a mitigation plan
-   - 🔴 Blocked — a blocker with no resolution path or named owner
+2. Assign status (🟢 On track / 🟡 At risk / 🔴 Blocked) using the **Epic status assignment rules** in `references/status_references.md`; load it if you have not.
 3. For any Amber or Red Epic, write a one-line blocker/notes entry naming the specific blocker.
 4. Output as a markdown table: Epic key + name / Owner / % complete / Target date / Status / Blocker or notes.
 
@@ -186,7 +183,7 @@ Apply these rules to every output you produce:
 
 ---
 
-## Related Skills
+## Related skills
 
 - **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-release-announcements`** — releases announced to GTM can feed the status report's accomplishments; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
@@ -197,3 +194,5 @@ Apply these rules to every output you produce:
 - **`tpm-dev-team`** — include PRs from the virtual implementation pipeline in engineering/status updates; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
 - **`tpm-async-standup-threads`** — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md)
 - **`tpm-monday-board-launch-report`** — launch-board per-person reminders that can feed status sections; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)
+- **`tpm-initiative-report`** — the TPMO initiative report deck; use it instead of this skill for that deck; see [`../tpm-initiative-report/SKILL.md`](../tpm-initiative-report/SKILL.md)
+- **`tpm-initiative-review`** — a stakeholder share-out deck for named TPMO initiatives and their capabilities; see [`../tpm-initiative-review/SKILL.md`](../tpm-initiative-review/SKILL.md)

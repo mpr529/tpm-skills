@@ -1,7 +1,9 @@
 # Highlights reel edit grammar and reference
 
 Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure
-modes live in [`../process-reference.md`](../process-reference.md).
+modes, including a symptom-to-fix table, live in
+[`../process-reference.md`](../process-reference.md#common-failure-modes). Every
+`assemble.py` flag is in [`assemble_cli.md`](assemble_cli.md).
 
 ## Contents
 
@@ -12,7 +14,6 @@ modes live in [`../process-reference.md`](../process-reference.md).
 - 5. Audio
 - 6. Render pipeline
 - 7. Manifest field reference
-- 8. Troubleshooting
 
 ---
 
@@ -167,7 +168,7 @@ written as a 48 kHz stereo WAV next to the composition. A clip with no audio str
 plays silent with a `warning:` line. A pass 1 that fails degrades to single-pass
 dynamic `loudnorm` with a warning.
 
-**Music (optional, off by default).** [`synth.mjs`](synth.mjs) synthesizes the bed
+**Music (optional, off by default).** [`scripts/synth.mjs`](../scripts/synth.mjs) synthesizes the bed
 from scratch in Node — no samples, no dependencies — from `cues.json`, which the
 assembler writes from the same plan the picture uses.
 
@@ -215,71 +216,42 @@ target prints a `warning:` line.
    expected, and integrated loudness.
 
 HyperFrames runs through `npx -y hyperframes@<pinned version>` — no global install.
-The pin is `HYPERFRAMES_VERSION` in `assemble.py`.
+The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.py`](../scripts/assemble.py).
 
 ---
 
 ## 7. Manifest field reference
 
-| Field                       | Type   | Default              | Notes                                                                           |
-| --------------------------- | ------ | -------------------- | ------------------------------------------------------------------------------- |
-| `schema_version`            | int    | `2`                  | `1` (the FFmpeg-era reel) still loads and renders as a light, music-off reel    |
-| `title`                     | string | —                    | required, ≤ 120 characters                                                      |
-| `date`                      | string | —                    | required, `YYYY-MM-DD`; shown as `September 10, 2026`                           |
-| `theme`                     | string | `"light"`            | `light` or `dark`                                                               |
-| `music`                     | bool   | `false`              | synthesized bed; see §5                                                         |
-| `title_card`                | bool   | `true`               | always `true`; the field is accepted but `false` is ignored                     |
-| `section_cards`             | bool   | `true`               | colour cards between clips                                                      |
-| `lower_thirds`              | bool   | `true`               | sliding callout on each clip                                                    |
-| `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64)                 |
-| `clips[].file`              | string | —                    | path inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv`         |
-| `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                       |
-| `clips[].about`             | string | —                    | required, ≤ 240 characters                                                      |
-| `clips[].pill`              | string | the `about` line     | title-card pill label, ≤ 30 characters; required when `about` is over 30        |
-| `clips[].in`                | float  | start of file        | seconds into the recording to start playing                                     |
-| `clips[].out`               | float  | end of file          | seconds into the recording to stop; must be after `in` and within the recording |
-| `timing.title_seconds`      | float  | `5.0`                | title card                                                                      |
-| `timing.section_seconds`    | float  | `2.5`                | section card                                                                    |
-| `timing.lower_third_in`     | float  | `0.6`                | seconds into the clip the callout arrives                                       |
-| `timing.lower_third_out`    | float  | `5.0`                | seconds into the clip the callout has left                                      |
-| `timing.lower_third_fade`   | float  | `0.3`                | kept for schema 1 compatibility; must fit twice inside the callout window       |
-| `timing.transition_seconds` | float  | `0.6`                | wipe length; must be shorter than the shortest segment                          |
-| `timing.end_slate_seconds`  | float  | `5.0`                | end slate                                                                       |
-| `audio.target_i`            | float  | `-16.0`              | integrated loudness, LUFS                                                       |
-| `audio.target_tp`           | float  | `-1.5`               | true peak ceiling, dBTP                                                         |
-| `audio.target_lra`          | float  | `11.0`               | loudness range                                                                  |
-| `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                          |
+| Field                       | Type   | Default              | Notes                                                                                                                     |
+| --------------------------- | ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `schema_version`            | int    | `2`                  | `1` (the FFmpeg-era reel) still loads and renders as a light, music-off reel                                              |
+| `title`                     | string | —                    | required, ≤ 120 characters                                                                                                |
+| `date`                      | string | —                    | required, `YYYY-MM-DD`; shown as `September 10, 2026`                                                                     |
+| `theme`                     | string | `"light"`            | `light` or `dark`                                                                                                         |
+| `music`                     | bool   | `false`              | synthesized bed; see §5                                                                                                   |
+| `title_card`                | bool   | `true`               | always `true`; the field is accepted but `false` is ignored                                                               |
+| `section_cards`             | bool   | `true`               | colour cards between clips                                                                                                |
+| `lower_thirds`              | bool   | `true`               | sliding callout on each clip                                                                                              |
+| `slug`                      | string | derived from `title` | always `slugify`'d (lowercase letters, digits, hyphens; max 64)                                                           |
+| `clips[].file`              | string | —                    | absolute, or relative to `manifest.json`; must resolve inside the manifest directory; `.mp4` `.mov` `.m4v` `.webm` `.mkv` |
+| `clips[].created_by`        | string | —                    | required, ≤ 80 characters                                                                                                 |
+| `clips[].about`             | string | —                    | required, ≤ 240 characters                                                                                                |
+| `clips[].pill`              | string | the `about` line     | title-card pill label, ≤ 30 characters; required when `about` is over 30                                                  |
+| `clips[].in`                | float  | start of file        | seconds into the recording to start playing                                                                               |
+| `clips[].out`               | float  | end of file          | seconds into the recording to stop; must be after `in` and within the recording                                           |
+| `timing.title_seconds`      | float  | `5.0`                | title card                                                                                                                |
+| `timing.section_seconds`    | float  | `2.5`                | section card                                                                                                              |
+| `timing.lower_third_in`     | float  | `0.6`                | seconds into the clip the callout arrives                                                                                 |
+| `timing.lower_third_out`    | float  | `5.0`                | seconds into the clip the callout has left                                                                                |
+| `timing.lower_third_fade`   | float  | `0.3`                | kept for schema 1 compatibility; must fit twice inside the callout window                                                 |
+| `timing.transition_seconds` | float  | `0.6`                | wipe length; must be shorter than the shortest segment                                                                    |
+| `timing.end_slate_seconds`  | float  | `5.0`                | end slate                                                                                                                 |
+| `audio.target_i`            | float  | `-16.0`              | integrated loudness, LUFS                                                                                                 |
+| `audio.target_tp`           | float  | `-1.5`               | true peak ceiling, dBTP                                                                                                   |
+| `audio.target_lra`          | float  | `11.0`               | loudness range                                                                                                            |
+| `audio.fade_seconds`        | float  | `0.2`                | speech fade in and out                                                                                                    |
 
 Omitted keys take these defaults in memory. A schema 1 manifest keeps the v1 card
 lengths (title 4.0, section 2.2, lower-third 0.3–3.5, wipe 0.4, end slate 2.0)
 unless it sets `timing` itself. At most 12 clips. A clip must be long enough for
 the lower third when that callout is on.
-
----
-
-## 8. Troubleshooting
-
-Every `--install` fix below runs only after the user approves the plan printed by
-`--install --dry-run`.
-
-| Symptom                                          | Cause                                           | Fix                                                                           |
-| ------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| Exit 2, "Node.js is missing" / "too old"         | no Node 22+                                     | `--install`                                                                   |
-| Exit 2, "FFmpeg is missing"                      | no `ffmpeg` / `ffprobe`                         | `--install` (any FFmpeg build works; `drawtext` is no longer needed)          |
-| Exit 2, "HyperFrames could not be started", E401 | npm can't log in to the configured registry     | refresh the login, or add `--npm-registry https://registry.npmjs.org`         |
-| Exit 2, doctor `Chrome: FAIL`                    | HyperFrames' headless Chrome not downloaded yet | `--install` (runs `hyperframes browser ensure`)                               |
-| `--install` stops with "needs sudo"              | Linux package install                           | the user runs the printed command, then `--check`                             |
-| Exit 3, `created_by is required`                 | the interview skipped attribution               | ask; do not invent a name                                                     |
-| Exit 3, `out … is past the end of the recording` | trim beyond the clip                            | ask for the right time                                                        |
-| Exit 3, `too long for its title-card pill`       | `about` over 30 characters and no `pill`        | ask for a `pill` label of 30 characters or fewer; do not cut one yourself     |
-| Exit 3, `already exists`                         | a finished reel is in the output folder         | `--force`, or a different `--output-dir` / `--output-name`                    |
-| Exit 4, `hyperframes check found … error(s)`     | text overlaps, overflows, or fails contrast     | the findings name the element; usually an over-long `about` line — shorten it |
-| Exit 4 on `render.mp4`                           | the render itself failed                        | `build-log.txt` holds the command; re-run with `--keep-intermediates -v`      |
-| Lower-third missing on a clip                    | clip too short to hold it for 0.8 s             | expected                                                                      |
-| Letterbox bars on a clip                         | source is not 16:9                              | expected; the reel fits the whole picture rather than cropping                |
-| `warning: reel loudness is …`                    | very quiet or very loud source audio            | check the clip; the reel still renders                                        |
-| `warning: clip N: the frame at … re-timed …`     | the recorder stamped one frame with a pause     | none; the assembler re-encoded that clip so picture and audio stay together   |
-| `warning: clip N: could not check frame timing`  | `ffprobe` could not list the clip's frames      | the clip was used as is; watch it, and re-export the recording if it freezes  |
-
-To inspect the generated composition, run with `--keep-intermediates`, then open
-`build/composition/` with `npx hyperframes preview` or read `build-log.txt`.

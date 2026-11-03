@@ -8,13 +8,16 @@ on:
     - cron: '55 02 * * 2'
 
 permissions:
-  contents: read # Required for actions/checkout
-  actions: read # Allow upload-sarif to get the action run status
-  security-events: write # Allow upload-sarif to upload the SARIF file
+  contents: read
 
 jobs:
   semgrep:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # Required for actions/checkout
+      actions: read # Allow upload-sarif to get the action run status
+      security-events: write # Allow upload-sarif to upload the SARIF file
     steps:
       - uses: actions/checkout@v7
         with:

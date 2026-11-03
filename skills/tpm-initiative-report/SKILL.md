@@ -8,21 +8,31 @@ description: >-
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
   program (use tpm-status-report), or a stakeholder share-out of named initiatives
   (use tpm-initiative-review).
-version: 2.2.2
+version: 2.3.0
 updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, pptx, workiva, cross-cutting]
 ---
 
-> **TPM process reference (full context, prompts, quality bar):**  
-> Human-oriented process reference: [`process-reference.md`](process-reference.md)
-
 # TPMO Initiative Report Generator
+
+Full human context, dependencies, and failure modes: [process-reference.md](process-reference.md).
 
 Generates a live, Workiva-branded initiative report deck from Jira data. When triggered,
 fetch fresh data from Jira, write it to a JSON file, run the generator on that file, and
 deliver PPTX + PDF. Do not edit `scripts/generate.js` or `references/initiatives.json` during
 a run.
+
+---
+
+## Task detection
+
+| If the user wants to…                                                                | Do                                                                                                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Generate or refresh the TPMO initiative deck from live Jira                          | Run Steps 1–6 below.                                                                                                                |
+| Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `references/initiatives.json`). |
+| Write a status report or RAG summary for one program                                 | Stop and point the user to `tpm-status-report`.                                                                                     |
+| Build a stakeholder share-out for initiatives the user names                         | Stop and point the user to `tpm-initiative-review`.                                                                                 |
 
 ---
 
@@ -46,6 +56,9 @@ file; do not keep a copy anywhere else.
 Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g.
 `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP
 server). Take parameter names from the tool schemas in the host's tool list.
+
+**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not
+build a deck from `test/fixtures/live_data_sample.json` or from data left over from an earlier run.
 
 ### Step 1 — Extract Workiva slide assets (optional dependency)
 
@@ -73,11 +86,10 @@ still builds, without logos, backgrounds, or section art.
 ### Step 3 — Fetch live Jira data
 
 Collect every Jira key in `references/initiatives.json`: each initiative's `detailsKey` and
-`epicsKey`, falling back to `key`. Fetch them with `jira_batch_get_issues`, requesting `status`,
-`issuelinks`, and the Status Update field from Step 2.
-
-**BYOF special case:** `initiatives.json` already maps it. PRG-165 supplies status and status
-update; TPMO-47 supplies epics.
+`epicsKey`, falling back to `key` (which key supplies which field:
+[`references/live_data_format.md`](references/live_data_format.md)). Fetch them with
+`jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field from
+Step 2.
 
 **Epics:** an initiative's epics are its **child** composition links only. On the initiative's
 `issuelinks`, keep entries where `type.name` is the composition link from Step 2 (default
@@ -137,7 +149,6 @@ Cursor, give the absolute paths.
 - **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated**
   (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There
   is **no runtime filter** on Jira status. Membership changes are a PR to that file.
-- **BYOF source**: PRG-165 for description and status update; TPMO-47 for epics
 
 ## Data refresh vs. full rebuild
 
@@ -158,9 +169,20 @@ Cursor, give the absolute paths.
 
 > `references/third_party_notices.md`
 
-## Verification (before publishing)
+## Quality rules
 
-1. Brand assets extracted → `TPMO_ASSETS_DIR` points at the asset folder (optional; required for full branding).
-2. `node scripts/generate.js --data …` exited 0. Any `generate: warning` lines were reported to the user.
-3. `bash scripts/smoke_generate.sh` from this skill folder → exits 0 and writes `TPMO_Initiative_Report.pptx` under a temp `TPMO_OUTPUT_DIR`.
-4. Open the PPTX and spot-check cover date (current month/year), one group table, and one detail slide.
+Check each before you deliver the deck:
+
+1. The data file came from Jira calls made in this run, not from `test/fixtures/live_data_sample.json`.
+2. `node scripts/generate.js --data …` exited 0, and every `generate: warning` line (an initiative with an empty Status Update) was named to the user.
+3. If `TPMO_ASSETS_DIR` was not set to extracted brand assets, or Step 1 was skipped, the user was told the deck has no logos, backgrounds, or section art.
+4. The cover slide shows the current month and year, and one group table and one detail slide were opened and checked.
+5. Both `TPMO_Initiative_Report.pptx` and the PDF were delivered from `TPMO_OUTPUT_DIR`, or the user was told the PDF was skipped and why.
+6. `scripts/generate.js` and `references/initiatives.json` are unchanged after the run.
+
+After a change to `scripts/generate.js` or `references/initiatives.json`, `bash scripts/smoke_generate.sh` from this skill folder exits 0 and writes `TPMO_Initiative_Report.pptx` under a temp `TPMO_OUTPUT_DIR`.
+
+## Related skills
+
+- [`tpm-status-report`](../tpm-status-report/SKILL.md) — a written status report or RAG summary for one program.
+- [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a stakeholder share-out for the initiatives the user names.
