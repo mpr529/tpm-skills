@@ -20,6 +20,9 @@ plugins:
       - skills/tpm-debate
       - skills/tpm-dev-team
       - skills/tpm-guided-review
+      - skills/tpm-heads-up-onboarding
+      - skills/tpm-heads-up-read
+      - skills/tpm-heads-up-write
       - skills/tpm-highlights-video
       - skills/tpm-initiative-report
       - skills/tpm-initiative-review
