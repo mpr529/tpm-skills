@@ -235,6 +235,30 @@ test('validateData names each missing required field', () => {
   assert.ok(errorsFor((d) => delete d.sprint).some((e) => e.includes('sprint.name is required')));
 });
 
+test('validateData checks the optional parent, l2 and l1 blocks when they are there', () => {
+  const cases = [
+    [(d) => (d.anchor.parent = { key: 'TPMO-1' }), 'anchor.parent.name is required'],
+    [(d) => (d.anchor.parent = 'TPMO-1'), 'anchor.parent must be an object'],
+    [(d) => (d.goals[0].l2 = { name: 'Capability' }), 'goals[1].l2.key is required'],
+    [(d) => (d.goals[0].l1 = { key: 'TPMO-1', name: '' }), 'goals[1].l1.name is required'],
+  ];
+  for (const [mutate, message] of cases) {
+    assert.ok(
+      errorsFor(mutate).some((e) => e.includes(message)),
+      message
+    );
+  }
+  // Absent or null still means "not shown" (null l2 is the "Not linked to an L2" chip).
+  assert.deepEqual(
+    errorsFor((d) => {
+      delete d.anchor.parent;
+      d.goals[0].l2 = null;
+      delete d.goals[0].l1;
+    }),
+    []
+  );
+});
+
 test('validateData reports every problem at once', () => {
   const errors = errorsFor((d) => {
     delete d.team;

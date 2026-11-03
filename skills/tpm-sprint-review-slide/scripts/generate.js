@@ -128,12 +128,24 @@ function validateData(d) {
   const need = (value, name) => {
     if (!isText(value)) errors.push(`${name} is required (see references/slide_json.md)`);
   };
+  // Optional {key, name} blocks: absent or null is fine, but one that is there needs both, or
+  // the slide would print "undefined".
+  const ref = (value, name) => {
+    if (value === undefined || value === null) return;
+    if (typeof value !== 'object' || Array.isArray(value)) {
+      errors.push(`${name} must be an object with key and name (see references/slide_json.md)`);
+      return;
+    }
+    need(value.key, `${name}.key`);
+    need(value.name, `${name}.name`);
+  };
   need(d.team, 'team');
   const sprint = d.sprint || {};
   const anchor = d.anchor || {};
   const goals = Array.isArray(d.goals) ? d.goals : [];
   need(sprint.name, 'sprint.name');
   need(anchor.title, 'anchor.title');
+  ref(anchor.parent, 'anchor.parent');
   const level = anchor.level === undefined ? 'L2' : anchor.level;
   if (!LEVELS.includes(level)) {
     errors.push(`anchor.level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(level)})`);
@@ -147,6 +159,8 @@ function validateData(d) {
     need(g && g.goal, `${at}.goal`);
     need(g && g.result, `${at}.result`);
     if (!g) return;
+    ref(g.l2, `${at}.l2`);
+    ref(g.l1, `${at}.l1`);
     if (isText(g.result) && g.result.length > MAX_RESULT) {
       errors.push(`${at}.result is ${g.result.length} characters; keep it to ${MAX_RESULT}`);
     }
