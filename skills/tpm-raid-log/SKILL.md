@@ -8,8 +8,8 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.0
-updated: 2026-10-29
+version: 1.4.1
+updated: 2026-11-03
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -21,6 +21,12 @@ You are an experienced technical program manager operating in a SaaS software de
 ---
 
 ## Task detection
+
+**Heads Up first.** Heads Up (the Initiative Risk Ledger) is the shared risk ledger for TPMO initiatives. Before picking a task below:
+
+- If the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like `R-0042`, do not ask; hand over. Reading or summarizing its risks: `tpm-heads-up-read`. Adding, changing or closing risks: `tpm-heads-up-write`. Enrolling an initiative, getting a capability ledger, or moving a RAID log into Heads Up: `tpm-heads-up-onboarding`.
+- If it is clearly a standalone log (a RAID log in a named doc or sheet, a pasted RAID table, or a program with no TPMO initiative), continue here without asking.
+- Otherwise ask once: **"Do you want this in Heads Up, the shared risk ledger for TPMO initiatives, or as a standalone RAID log?"** Heads Up: hand over as above. Standalone: continue here.
 
 Identify the user's intent from their request and execute the matching task:
 
@@ -175,6 +181,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 
 ## Related skills
 
+- **`tpm-heads-up-read`**, **`tpm-heads-up-write`** and **`tpm-heads-up-onboarding`** — for risks in Heads Up (the Initiative Risk Ledger) instead of a standalone log; when to hand over is in [Task Detection](#task-detection). See [`../tpm-heads-up-read/SKILL.md`](../tpm-heads-up-read/SKILL.md), [`../tpm-heads-up-write/SKILL.md`](../tpm-heads-up-write/SKILL.md) and [`../tpm-heads-up-onboarding/SKILL.md`](../tpm-heads-up-onboarding/SKILL.md)
 - **`tpm-program-plan`** — RAID log receives assumptions, risks, and decisions seeded during program planning; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
 - **`tpm-status-report`** — RAID items feed into status report risk summaries; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-consensus`** — poll multiple analyses on risk prioritization or decision quality before logging; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
