@@ -1,21 +1,28 @@
 {
   "initiative": {
-    "subtitle": "PMO Lead Riley Park \u00b7 Product Pat Morgan \u00b7 Eng Jordan Lee \u00b7 UX Casey Kim \u00b7 L1 health is On Track in Jira; 2 of 6 active capabilities are At Risk"
+    "subtitle": "PMO Lead Riley Park · Product Pat Morgan · Eng Jordan Lee · UX Casey Kim · L1 health is On Track in Jira; 2 of 6 active capabilities are At Risk"
   },
   "short_names": {
     "TPMO-9105": "Capacity forecasting"
   },
   "why": {
     "TPMO-9102": {
-      "tags": ["SCOPE"],
+      "tags": [
+        "SCOPE"
+      ],
       "text": "Requirements for the retirement plan are still open. GA 10/30 has passed."
     },
     "TPMO-9101": {
-      "tags": ["CAPACITY", "DATE SLIP"],
-      "text": "Engineering capacity is not ready until mid-November. GA moved 12/31 \u2192 1/31/27."
+      "tags": [
+        "CAPACITY",
+        "DATE SLIP"
+      ],
+      "text": "Engineering capacity is not ready until mid-November. GA moved 12/31 → 1/31/27."
     },
     "TPMO-9108": {
-      "tags": ["DEPENDENCY"],
+      "tags": [
+        "DEPENDENCY"
+      ],
       "text": "Waiting on the security review, which is not scheduled. EAP 9/30 has passed."
     }
   },
@@ -36,14 +43,14 @@
   "moves": [
     {
       "epic": "TPMO-9101 API latency budget",
-      "change": "GA 12/31/26 \u2192 1/31/27",
+      "change": "GA 12/31/26 → 1/31/27",
       "when": "10/28",
       "direction": "Later"
     }
   ],
   "themes": [
     {
-      "refs": "TPMO-9101 \u00b7 9103 \u00b7 9105 \u00b7 9108",
+      "refs": "TPMO-9101 · 9103 · 9105 · 9108",
       "title": "Team capacity",
       "evidence": "One engineering manager owns 4 of 7 open capabilities, including both At Risk ones.",
       "question": "Is the team staffed for year end?"
@@ -56,10 +63,21 @@
     }
   ],
   "lead_drafts": {
-    "concerns": ["Engineering capacity"],
-    "questions": ["When does API latency work start?"],
-    "help": ["Confirm staffing for 9101"],
-    "fyi": ["Baseline measurement is done"]
+    "concerns": [
+      "Engineering capacity"
+    ],
+    "questions": [
+      "When does API latency work start?"
+    ],
+    "help": [
+      "Confirm staffing for 9101"
+    ],
+    "fyi": [
+      "Baseline measurement is done"
+    ],
+    "decisions": [
+      "TPMO-9101: confirm the start date; Alex Rivera, by 11/10"
+    ]
   },
   "next": [
     {
@@ -85,7 +103,9 @@
           "when": "12/15",
           "text": "Dashboard load time EAP",
           "key": "TPMO-9103",
-          "tags": ["DEMO"]
+          "tags": [
+            "DEMO"
+          ]
         },
         {
           "when": "12/31",
@@ -102,7 +122,9 @@
           "when": "1/31",
           "text": "API latency budget GA",
           "key": "TPMO-9101",
-          "tags": ["RISK"]
+          "tags": [
+            "RISK"
+          ]
         }
       ]
     }

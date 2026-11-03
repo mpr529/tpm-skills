@@ -33,13 +33,18 @@ const DIRECTIONS = ['Later', 'Earlier', 'Delivered', 'Watch', 'Scope'];
 const FOCUS_TYPES = ['Decision', 'Check-in', 'Customer', 'Delivery'];
 const OUTCOMES = ['Done', 'Partial', 'Not done', 'Dropped', '[Confirm]'];
 const COMING_TAGS = ['RISK', 'DEMO'];
-const DRAFT_KEYS = ['concerns', 'questions', 'help', 'fyi'];
+const DRAFT_KEYS = ['concerns', 'questions', 'decisions', 'help', 'fyi'];
 const LEAD_ROWS = [
   { key: 'concerns', label: 'Biggest concerns right now', placeholder: '[In your own words]' },
   {
     key: 'questions',
     label: 'The hard questions if Deepak, Drew, Julie or Chase asked today',
     placeholder: '[The questions you would struggle to answer]',
+  },
+  {
+    key: 'decisions',
+    label: 'Decisions needed from pillar leads',
+    placeholder: '[The decisions you need, who decides, and by when]',
   },
   {
     key: 'help',
@@ -58,6 +63,7 @@ const MAX_MOVES = 5;
 const SUBTITLE_MAX = 160;
 const MAX_COMING_ITEMS = 7;
 const NAME_MAX = 46;
+const DRAFT_LINE_MAX = 70;
 // PptxGenJS reads table cell margins in inches. Points here once became 6-8 inch margins, which
 // PowerPoint ignores but Google Slides honors, pushing cell text out of its cells.
 const CELL_MARGIN = [0, 0.08, 0, 0.08];
@@ -248,6 +254,10 @@ function validate(data) {
       (!Array.isArray(drafts[k]) || drafts[k].length > 4 || drafts[k].some((d) => !isText(d)))
     ) {
       err(`lead_drafts.${k} must be up to 4 text lines`);
+    } else if (drafts[k] != null && drafts[k].some((d) => d.length > DRAFT_LINE_MAX)) {
+      err(
+        `lead_drafts.${k} has a line over ${DRAFT_LINE_MAX} characters, which wraps past its row`
+      );
     }
   });
   if (list(data.next, 'next', 1, MAX_NEXT)) {
@@ -407,7 +417,7 @@ function buildDeck(data, PptxGenJS) {
       });
     }
     s.addText(
-      `${key} Initiative Review · Generated ${data.generated} · Bracketed lines are for the initiative leads`,
+      `${key} Initiative Review · Generated ${data.generated} · Bracketed lines are for the initiative leads · Italic text is drafted from Jira`,
       { x: MX, y: 7.08, w: 9.6, h: 0.25, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
     );
     const lh = 0.42;
@@ -477,7 +487,6 @@ function buildDeck(data, PptxGenJS) {
       h: 0.4,
       fontFace: FONT,
       fontSize: 9,
-      italic: true,
       color: C.steel,
       margin: 0,
     });
@@ -527,6 +536,7 @@ function buildDeck(data, PptxGenJS) {
           breakLine: true,
           fontFace: FONT,
           fontSize: 12.5,
+          italic: true,
           color: C.steel,
           paraSpaceAfter: 6,
         },
@@ -601,7 +611,7 @@ function buildDeck(data, PptxGenJS) {
     const rows = data.moves.length
       ? data.moves.map((m) => [
           tc(m.epic),
-          tc(m.change),
+          tc(m.change, { italic: true }),
           tc(m.when),
           tc(m.direction, {
             bold: true,
@@ -707,7 +717,7 @@ function buildDeck(data, PptxGenJS) {
             text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
             options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
           },
-          { text: w.text, options: { fontSize: 10.5 } },
+          { text: w.text, options: { fontSize: 10.5, italic: true } },
         ]),
         tc(c.em || '–'),
         tc(fmtDate(c.eap)),
@@ -750,7 +760,7 @@ function buildDeck(data, PptxGenJS) {
 
   // 4. Across the capabilities
   {
-    const s = addSlide(kicker('ACROSS THE CAPABILITIES'), 'What the line items do not show', null);
+    const s = addSlide(kicker('ACROSS THE CAPABILITIES'), 'Risks that span capabilities', null);
     s.addText('Theme', {
       x: 0.85,
       y: 1.28,
@@ -817,6 +827,7 @@ function buildDeck(data, PptxGenJS) {
         h: 0.96,
         fontFace: FONT,
         fontSize: 10,
+        italic: true,
         color: C.steel,
         valign: 'middle',
         margin: 0,
@@ -845,7 +856,7 @@ function buildDeck(data, PptxGenJS) {
   {
     const s = addSlide(kicker("IN THE LEADS' WORDS"), 'Concerns, asks and FYIs', null);
     s.addText('Your answer', {
-      x: 3.35,
+      x: 3.2,
       y: 1.3,
       w: 4.6,
       h: 0.3,
@@ -856,7 +867,7 @@ function buildDeck(data, PptxGenJS) {
       margin: 0,
     });
     s.addText('Draft from Jira · confirm or delete', {
-      x: 8.25,
+      x: 7.7,
       y: 1.3,
       w: 4.4,
       h: 0.3,
@@ -867,13 +878,13 @@ function buildDeck(data, PptxGenJS) {
       margin: 0,
     });
     LEAD_ROWS.forEach((r, i) => {
-      const y = 1.7 + i * 1.28;
+      const y = 1.65 + i * 1.02;
       const drafts = (data.lead_drafts || {})[r.key] || [];
       s.addShape('roundRect', {
         x: MX,
         y,
         w: 12.13,
-        h: 1.18,
+        h: 0.94,
         rectRadius: 0.06,
         fill: { color: C.paper },
         line: { color: C.background, width: 1 },
@@ -881,16 +892,16 @@ function buildDeck(data, PptxGenJS) {
       s.addText(r.label, {
         x: 0.8,
         y,
-        w: 2.4,
-        h: 1.18,
+        w: 2.3,
+        h: 0.94,
         fontFace: FONT,
-        fontSize: 13,
+        fontSize: 12.5,
         bold: true,
         color: C.steel,
         valign: 'middle',
         margin: 0,
       });
-      placeholder(s, 3.35, y + 0.14, 4.6, 0.9, r.placeholder);
+      placeholder(s, 3.2, y + 0.12, 4.3, 0.7, r.placeholder);
       if (drafts.length) {
         s.addText(
           drafts.map((t, j) => ({
@@ -902,10 +913,10 @@ function buildDeck(data, PptxGenJS) {
             },
           })),
           {
-            x: 8.25,
+            x: 7.7,
             y,
-            w: 4.35,
-            h: 1.18,
+            w: 4.95,
+            h: 0.94,
             fontFace: FONT,
             fontSize: 10.5,
             italic: true,
@@ -939,7 +950,7 @@ function buildDeck(data, PptxGenJS) {
         fill: { color: outFill[r.outcome][0] },
         color: outFill[r.outcome][1],
       }),
-      tc(r.happened, { fontSize: 11 }),
+      tc(r.happened, { fontSize: 11, italic: true }),
     ]);
     s.addTable(
       [
@@ -990,7 +1001,7 @@ function buildDeck(data, PptxGenJS) {
     const body = data.next.map((r) => [
       typeChip(r.type),
       tc(r.when, { fontSize: 11 }),
-      tc(r.text + carriedSuffix(r.carried), { fontSize: 12 }),
+      tc(r.text + carriedSuffix(r.carried), { fontSize: 12, italic: true }),
       tc(r.who, { fontSize: 11 }),
     ]);
     s.addTable(
@@ -1030,7 +1041,7 @@ function buildDeck(data, PptxGenJS) {
         });
         runs.push({
           text: it.text,
-          options: { fontSize: 12, color: C.steel, breakLine: tags.length === 0 },
+          options: { fontSize: 12, italic: true, color: C.steel, breakLine: tags.length === 0 },
         });
         tags.forEach((t, j) =>
           runs.push({

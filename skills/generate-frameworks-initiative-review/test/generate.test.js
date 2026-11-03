@@ -101,6 +101,7 @@ test('validate names each problem on a generate: line', () => {
     d.themes = [];
     d.next[0].type = 'Meeting';
     d.initiative.subtitle = 'x'.repeat(161);
+    d.lead_drafts.fyi = ['x'.repeat(71)];
     d.moves = Array.from({ length: 6 }, () => ({
       epic: 'E',
       change: 'c',
@@ -119,6 +120,7 @@ test('validate names each problem on a generate: line', () => {
   assert.ok(errors.some((e) => e.includes('themes needs 1–5')));
   assert.ok(errors.some((e) => e.includes('next[0].type')));
   assert.ok(errors.some((e) => e.includes('initiative.subtitle is 161 characters')));
+  assert.ok(errors.some((e) => e.includes('lead_drafts.fyi has a line over 70 characters')));
   assert.ok(errors.some((e) => e.includes('moves needs 0–5')));
   assert.ok(errors.some((e) => e.includes('prior.rows[0].outcome')));
 });
@@ -344,4 +346,51 @@ test('table cell margins are fractions of an inch so Google Slides keeps text in
     largest <= 182880,
     `a table cell margin is ${largest / 914400} inches; the limit is 0.2`
   );
+});
+
+test('slide 5 has five prompts including the decisions row, with drafts and no overflow past the safe area', async () => {
+  const { slideTitles, xml } = await build(merged());
+  const slide5 = xml[4];
+  assert.equal(slideTitles[4], 'Concerns, asks and FYIs');
+  assert.ok(slide5.includes('Decisions needed from pillar leads'));
+  assert.ok(slide5.includes('TPMO-9101: confirm the start date; Alex Rivera, by 11/10'));
+  const bottoms = [
+    ...slide5.matchAll(/<a:off x="\d+" y="(\d+)"\/><a:ext cx="\d+" cy="(\d+)"\/>/g),
+  ].map((m) => (Number(m[1]) + Number(m[2])) / 914400);
+  const shapes = bottoms.filter((b) => b < 7);
+  assert.ok(
+    Math.max(...shapes) <= 6.72,
+    `content reaches ${Math.max(...shapes)} inches; the safe area ends at 6.71`
+  );
+});
+
+test('drafted text is italic, values from Jira are not, and the footer explains it', async () => {
+  const { xml } = await build(merged());
+  const italicRuns = (x) =>
+    [...x.matchAll(/<a:rPr[^>]*\bi="1"[^>]*>.*?<a:t>([^<]*)<\/a:t>/gs)].map((m) => m[1]);
+  assert.ok(
+    italicRuns(xml[0]).some((t) => t.includes('One GA date moved')),
+    'slide 1 bullets are italic'
+  );
+  assert.ok(
+    italicRuns(xml[1]).some((t) => t.includes('Requirements for the retirement plan')),
+    'why text is italic'
+  );
+  assert.ok(!italicRuns(xml[1]).includes('Alex Rivera'), 'a manager name from Jira is not italic');
+  assert.ok(
+    italicRuns(xml[3]).some((t) => t.includes('One engineering manager owns')),
+    'theme evidence is italic'
+  );
+  assert.ok(
+    italicRuns(xml[5]).some((t) =>
+      t.includes('TPMO-9101 API latency budget: confirm the start date')
+    ),
+    'focus rows are italic'
+  );
+  xml.forEach((x) => assert.ok(x.includes('Italic text is drafted from Jira')));
+});
+
+test('slide 4 is titled for what it holds: risks that span capabilities', async () => {
+  const { slideTitles } = await build(merged());
+  assert.equal(slideTitles[3], 'Risks that span capabilities');
 });

@@ -42,8 +42,8 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 1. **Status in 60 seconds.** Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch), L2 health counts, and a "Moved since" table (up to 5 rows).
 2. **Capability health, needs attention.** Every Critical, then every At Risk capability, with a Status and why cell (status, reason tags, one or two sentences). Six rows per slide; more rows continue on another slide. With none, one line says so.
 3. **Capability health, everything else.** In progress, then not started or on hold, then Done or Closed. Seventeen rows per slide. This slide uses the same column grid as slide 2: Capability, Health, Status and why, Eng manager, EAP, GA, Update.
-4. **Across the capabilities** (1 to 5 themes): what the line items do not show.
-5. **In the leads' words.** Four fixed prompts with an answer box and up to four draft lines each: biggest concerns, hard questions, how pillar leads can help, FYI.
+4. **Risks that span capabilities** (1 to 5 themes): issues that only show up across the L2s, such as shared capacity, a dependency chain, a date pile-up, or green work that depends on at-risk work.
+5. **In the leads' words.** Five fixed prompts with an answer box and up to four draft lines each: biggest concerns, hard questions, decisions needed from pillar leads, how pillar leads can help, FYI.
 6. **Last review's focus** (only when a previous deck exists). Type, focus from the previous review, outcome (Done, Partial, Not done, Dropped, [Confirm]), and what happened.
 7. **Next 2 weeks.** "Where will your focus be in the next 2 weeks?" with a lead prompt and up to 7 rows of Type, When, Likely focus, Who. A carried row ends with `[Carried over]` or `[Carried over Nx]`.
 8. **Coming up.** One to three month columns of dated milestones with AT RISK and DEMO? tags.
@@ -53,6 +53,8 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 `CAPACITY` (engineering availability), `DATE SLIP` (committed date moved), `DEPENDENCY` (waiting on other work), `DECISION` (a decision or owner is not in place), `EXTERNAL` (customer or partner), `SCOPE` (requirements open). A capability takes one to three tags.
 
 ## Layout and brand
+
+- **Italic means drafted.** Text the skill wrote from Jira (status bullets, why text, theme evidence and questions, draft lines, likely-focus rows, outcome notes, milestone descriptions) is italic. Values read straight from Jira fields (names, dates, statuses, health) and text the leads wrote are regular. Every slide footer says so. Footnotes are regular.
 
 - Page 13.33 by 7.5 inches. Font Roboto, the brand fallback for Adelle Sans; say so in the delivery note. Roboto must be installed for Keynote; Google Slides has it built in.
 - Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, plus red `C0392B` for Critical. No greys, shadows, gradients, or centered titles. `test/generate.test.js` fails on any other color.
