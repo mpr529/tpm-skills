@@ -326,3 +326,22 @@ test('the next-2-weeks rows of a built deck read back through prior_review.py wi
   assert.equal(rows[1].focus, 'TPMO-9108 Runbook automation: schedule the security review.');
   assert.equal(rows[1].who, 'Sam Chen');
 });
+
+test('table cell margins are fractions of an inch so Google Slides keeps text inside its cells', async () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-20',
+      rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+    };
+  });
+  const { xml } = await build(data);
+  const margins = xml.flatMap((x) =>
+    [...x.matchAll(/<a:tcPr[^>]*?\bmar[LR]="(\d+)"/g)].map((m) => Number(m[1]))
+  );
+  assert.ok(margins.length > 50, 'expected table cells in the deck');
+  const largest = Math.max(...margins);
+  assert.ok(
+    largest <= 182880,
+    `a table cell margin is ${largest / 914400} inches; the limit is 0.2`
+  );
+});

@@ -58,6 +58,10 @@ const MAX_MOVES = 5;
 const SUBTITLE_MAX = 160;
 const MAX_COMING_ITEMS = 7;
 const NAME_MAX = 46;
+// PptxGenJS reads table cell margins in inches. Points here once became 6-8 inch margins, which
+// PowerPoint ignores but Google Slides honors, pushing cell text out of its cells.
+const CELL_MARGIN = [0, 0.08, 0, 0.08];
+const CELL_MARGIN_WIDE = [0, 0.11, 0, 0.11];
 
 const SW = 13.33;
 const SH = 7.5;
@@ -624,12 +628,12 @@ function buildDeck(data, PptxGenJS) {
       border,
       fill: { color: C.paper },
       valign: 'middle',
-      margin: [0, 6, 0, 6],
+      margin: CELL_MARGIN,
     });
   }
 
   // 2-3. Capability health
-  const GRID = [3.2, 0.95, 4.4, 1.35, 0.75, 0.75, 0.73];
+  const GRID = [3.05, 0.95, 4.4, 1.35, 0.85, 0.85, 0.68];
   const HEAD = [
     hc('Capability'),
     hc('Health'),
@@ -647,7 +651,7 @@ function buildDeck(data, PptxGenJS) {
     border,
     fill: { color: C.paper },
     valign: 'middle',
-    margin: [0, 6, 0, 6],
+    margin: CELL_MARGIN,
   };
   const healthCell = (c) => {
     const cls = ragClass(c.rag);
@@ -956,7 +960,7 @@ function buildDeck(data, PptxGenJS) {
         border,
         fill: { color: C.paper },
         valign: 'middle',
-        margin: [0, 8, 0, 8],
+        margin: CELL_MARGIN_WIDE,
       }
     );
     note(
@@ -1001,7 +1005,7 @@ function buildDeck(data, PptxGenJS) {
         border,
         fill: { color: C.paper },
         valign: 'middle',
-        margin: [0, 8, 0, 8],
+        margin: CELL_MARGIN_WIDE,
       }
     );
     note(
