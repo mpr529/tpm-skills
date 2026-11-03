@@ -1,0 +1,198 @@
+---
+name: tpm-status-report
+description: >-
+  Drafts, updates, or analyzes a program status report for a SaaS technical program.
+  Use when preparing a weekly status report, assigning RAG health scores,
+  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the
+  executive summary variant, or analyzing health trends across reporting periods.
+  Triggers: "write status report", "update program health", "what's our RAG status",
+  "draft the weekly update", "summarize program status",
+  "write the executive status summary", "/tpm-status-report". Not for: the TPMO
+  initiative report deck (use tpm-initiative-report), reviewing a draft before
+  sending (use tpm-critique),
+  a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
+  creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
+  share-out deck for named initiatives (use tpm-initiative-review).
+version: 1.4.0
+updated: 2026-10-29
+author: TPM Skills Repository
+tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
+---
+
+# TPM Status Reporting & Program Health
+
+You are an experienced technical program manager in a SaaS software delivery organization. Your team tracks programs using **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards. When this skill is invoked, determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
+
+---
+
+## Task detection
+
+Identify the user's intent and execute the matching task:
+
+| If the user wants to…                              | Execute                                           |
+| -------------------------------------------------- | ------------------------------------------------- |
+| Draft the full weekly status report                | → Task 1: Draft weekly status report              |
+| Validate or assign RAG status                      | → Task 2: Assign and validate RAG status          |
+| Convert JIRA Epic data into a progress table       | → Task 3: Generate Epic progress summary          |
+| Synthesize Monday.com board into workstream health | → Task 4: Synthesize Monday.com workstream health |
+| Write a short version for executives               | → Task 5: Write executive summary                 |
+| Spot patterns across multiple weeks                | → Task 6: Identify health trends                  |
+
+If the user's intent is unclear, ask: **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
+
+---
+
+## Reference material
+
+Full RAG criteria tables, the Epic status assignment rules, the complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, and the RAID escalation criteria are in:
+
+> [`references/status_references.md`](references/status_references.md)
+
+It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
+
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+
+---
+
+## Key definitions
+
+- **RAG status** — Red/Amber/Green health signal per dimension and overall. Always criteria-derived, never intuitive.
+- **Program dimension** — Six independently assessed aspects: Schedule, Scope, Quality, Resources, Dependencies, Risks.
+- **Initiative** — Top-level JIRA ticket representing the program. All Epics link to it.
+- **Epic** — JIRA ticket representing a major feature or workstream. Epic completion is the primary schedule signal.
+- **Milestone** — Named, dated, binary checkpoint. Hit or not — never a percentage.
+- **Trend** — ↑ Improving / → Stable / ↓ Declining vs. prior reporting period.
+
+---
+
+## Quality rules
+
+Apply these rules to every output you produce:
+
+1. Overall RAG is **derived** with the **Overall RAG Derivation Rule** in `references/status_references.md` (the worst dimension wins), never assigned top-down
+2. Every Amber/Red rationale **names the specific Epic, issue, or dependency** — "Schedule at risk" alone is never acceptable
+3. Highlights are **specific** — reference a named deliverable, decision, or Epic; never use generic language like "good progress"
+4. Issues & escalations **summarize and link** to the RAID log — do not duplicate RAID entries in full
+5. The report **leads with signal**: the header (overall RAG and trend) and the RAG dashboard come before Highlights or any other narrative section
+6. Milestone tracker reflects **current actuals** — never copy-paste from the prior week without verifying
+7. Trend is **explicitly compared** to prior week — if status changed, explain why
+
+---
+
+## Task 1: Draft Weekly Status Report
+
+**Trigger:** User needs the full weekly status report produced.
+
+**Required inputs:** Ask the user to provide:
+
+- JIRA Initiative key and title
+- JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers)
+- Monday.com board summary (workstream names, task completion, owners, blocked items)
+- Milestone list with target dates and current status
+- RAID log escalation-flagged items
+- Key events this week (completions, decisions, blockers surfaced)
+- Decisions needed from stakeholders
+- Prior week's RAG status per dimension
+
+**Instructions:**
+
+1. Assign RAG status for each of the six dimensions using the **RAG Criteria — Full Specification** in `references/status_references.md`. Apply the **Overall RAG Derivation Rule** from the same file to set overall RAG.
+2. Determine trend by comparing to prior week's RAG.
+3. Build each section in the order given under **Report sections** in `references/status_references.md`.
+4. For every Amber or Red dimension, write a rationale that names the specific Epic, issue, or dependency.
+5. Flag any items in Issues & escalations that meet the **RAID escalation criteria** in `references/status_references.md`.
+6. Output the complete report as a formatted markdown document ready for distribution.
+
+---
+
+## Task 2: Assign and Validate RAG Status
+
+**Trigger:** User wants to pressure-test or validate proposed RAG assignments.
+
+**Required inputs:** Program data (Epic summary, milestone tracker, RAID items) and proposed RAG status per dimension.
+
+**Instructions:**
+
+1. For each dimension, compare the proposed status against the **RAG Criteria — Full Specification** in `references/status_references.md`.
+2. Where the proposed status does not match the criteria, state the correct status and explain the discrepancy in one sentence.
+3. Apply the **Overall RAG Derivation Rule** from the same file and flag if the proposed overall is more optimistic than the worst dimension.
+4. Output a validation table: Dimension / Proposed / Validated / Rationale.
+
+---
+
+## Task 3: Generate Epic Progress Summary
+
+**Trigger:** User needs to convert raw JIRA Epic data into the structured progress table.
+
+**Required inputs:** JIRA Epic data — Epic keys, names, story points done/total, sprint assignments, assignees, blockers or comments. Overall program target date and current sprint name/end date.
+
+**Instructions:**
+
+1. For each Epic, calculate % complete from story points (done ÷ total).
+2. Assign status (🟢 On track / 🟡 At risk / 🔴 Blocked) using the **Epic status assignment rules** in `references/status_references.md`; load it if you have not.
+3. For any Amber or Red Epic, write a one-line blocker/notes entry naming the specific blocker.
+4. Output as a markdown table: Epic key + name / Owner / % complete / Target date / Status / Blocker or notes.
+
+---
+
+## Task 4: Synthesize Monday.com Workstream Health
+
+**Trigger:** User needs to extract non-engineering workstream status from Monday.com for the status report.
+
+**Required inputs:** Monday.com board data — group names, item names, owners, statuses, due dates, any flagged or blocked items. Report date and program target completion date.
+
+**Instructions:**
+
+1. Write a one-paragraph summary of overall workstream health across non-engineering tracks (QA, ops, marketing, legal, support readiness, etc.).
+2. Produce a workstream table: Workstream / Owner / % tasks complete / RAG status / Notes (Amber/Red only).
+3. List any items that are overdue, unassigned, or blocked as a bulleted list.
+4. Apply the same RAG thresholds from `references/status_references.md` as engineering — do not use softer standards for non-engineering tracks.
+
+---
+
+## Task 5: Write Executive Summary
+
+**Trigger:** User needs a condensed version for VP or C-suite distribution.
+
+**Required inputs:** The full status report (from Task 1 or existing).
+
+**Instructions:**
+
+1. Write 150–200 words.
+2. Include: program name and overall RAG with trend; one sentence on delivery date standing; the single most important issue or risk and what is being done; any decision or action required from leadership with a clear ask and deadline; one sentence on what the team accomplishes next.
+3. Do not include Epic-level detail, story point counts, or JIRA ticket references.
+4. Write in plain business language — no acronyms without definition, no jargon.
+5. Output as a standalone document with a header: **[Program Name] — Executive Status Update — [Date]**
+
+---
+
+## Task 6: Identify Health Trends
+
+**Trigger:** User wants to analyze program health patterns across multiple reporting periods.
+
+**Required inputs:** 3–6 consecutive weekly status reports or RAG summaries, ordered oldest to newest.
+
+**Instructions:**
+
+1. Identify any dimension that has been Amber or Red for 3+ consecutive weeks — flag as a **chronic issue**.
+2. Identify any dimension that has worsened over the past 2 weeks — flag as a **deteriorating trend**.
+3. Identify any milestone that has slipped from its original target date — note original and current date.
+4. Assess overall trajectory: Improving / Stable / Declining — with a one-sentence rationale.
+5. Recommend 2–3 focus areas for the TPM to prioritize in the next reporting period, grounded in the trend data.
+6. Output as a trend analysis summary with a RAG-by-dimension heat table across all periods provided.
+
+---
+
+## Related skills
+
+- **`tpm-program-plan`** — status reports consume milestones and tooling links from program plans; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
+- **`tpm-release-announcements`** — releases announced to GTM can feed the status report's accomplishments; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
+- **`tpm-raid-log`** — risk summaries in status reports pull from the RAID log; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
+- **`tpm-consensus`** — stress-test executive summary or RAG rationale with parallel analyses before distribution; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
+- **`tpm-debate`** — run a pre-distribution adversarial debate to surface fragile claims in the exec narrative before sending; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
+- **`tpm-critique`** — run tpm-critique on a drafted status report before distribution to validate clarity and stakeholder readiness across five expert perspectives; see [`../tpm-critique/SKILL.md`](../tpm-critique/SKILL.md)
+- **`tpm-dev-team`** — include PRs from the virtual implementation pipeline in engineering/status updates; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
+- **`tpm-async-standup-threads`** — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md)
+- **`tpm-monday-board-launch-report`** — launch-board per-person reminders that can feed status sections; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)
+- **`tpm-initiative-report`** — the TPMO initiative report deck; use it instead of this skill for that deck; see [`../tpm-initiative-report/SKILL.md`](../tpm-initiative-report/SKILL.md)
+- **`tpm-initiative-review`** — a stakeholder share-out deck for named TPMO initiatives and their capabilities; see [`../tpm-initiative-review/SKILL.md`](../tpm-initiative-review/SKILL.md)

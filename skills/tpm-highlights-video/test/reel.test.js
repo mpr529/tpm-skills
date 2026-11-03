@@ -1,0 +1,189 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { test } = require('node:test');
+
+const reel = require(path.join(__dirname, '..', 'references', 'composition', 'reel.js'));
+
+function fakeElement(id) {
+  return { id, querySelectorAll: () => [], getBoundingClientRect: () => ({ height: 0 }) };
+}
+
+function fakeDoc() {
+  const elements = new Map();
+  return {
+    querySelectorAll: () => [],
+    getElementById(id) {
+      if (id === 'fade') return null;
+      if (!elements.has(id)) elements.set(id, fakeElement(id));
+      return elements.get(id);
+    },
+  };
+}
+
+function fakeGsap() {
+  const calls = [];
+  const tl = {
+    calls,
+    set(target, vars, at) {
+      calls.push({ op: 'set', target, vars, at });
+      return tl;
+    },
+    to(target, vars, at) {
+      calls.push({ op: 'to', target, vars, at });
+      return tl;
+    },
+    fromTo(target, from, vars, at) {
+      calls.push({ op: 'fromTo', target, from, vars, at });
+      return tl;
+    },
+  };
+  return { timeline: (opts) => ((tl.opts = opts), tl) };
+}
+
+function samplePlan() {
+  return {
+    id: 'reel',
+    transition: 0.6,
+    accent: '#66CC66',
+    lowerThird: { in: 0.6, out: 5 },
+    segments: [
+      { kind: 'title', dom: 's-title', start: 0, dur: 5, wipe: '#66CC66' },
+      { kind: 'section', dom: 's-sec-01', start: 5, dur: 2.5, wipe: '#0074E8' },
+      {
+        kind: 'clip',
+        dom: 's-clip-01',
+        wrap: 'vw-01',
+        overlay: 'ov-01',
+        start: 7.5,
+        dur: 8,
+        wipe: '#0074E8',
+      },
+      { kind: 'end', dom: 's-end', start: 15.5, dur: 5, wipe: '#66CC66' },
+    ],
+  };
+}
+
+test('pickSize returns the largest size that fits', () => {
+  assert.equal(
+    reel.pickSize((px) => px <= 50, 100, 20, 2),
+    50
+  );
+  assert.equal(
+    reel.pickSize(() => true, 100, 20, 2),
+    100
+  );
+});
+
+test('pickSize falls back to the minimum when nothing fits', () => {
+  assert.equal(
+    reel.pickSize(() => false, 100, 20, 2),
+    20
+  );
+});
+
+test('cutTimes marks the end of every segment but the last', () => {
+  const cuts = reel.cutTimes(samplePlan().segments);
+  assert.deepEqual(
+    cuts.map((c) => c.at),
+    [5, 7.5, 15.5]
+  );
+  assert.equal(cuts[0].from.kind, 'title');
+  assert.equal(cuts[0].to.kind, 'section');
+  assert.deepEqual(reel.cutTimes([{ start: 0, dur: 3 }]), []);
+});
+
+test('lowerThirdWindow clamps to the clip and the wipes', () => {
+  assert.deepEqual(reel.lowerThirdWindow(10, 0.6, 5, 0.6), { start: 0.6, end: 5 });
+  // An early callout still waits for the incoming wipe to clear.
+  assert.equal(reel.lowerThirdWindow(10, 0.1, 5, 0.6).start, 0.4);
+  // A short clip ends the callout before the outgoing wipe.
+  const win = reel.lowerThirdWindow(4, 0.6, 5, 0.6);
+  assert.equal(win.start, 0.6);
+  assert.ok(Math.abs(win.end - 3.35) < 1e-9);
+});
+
+test('lowerThirdWindow skips clips too short for a readable callout', () => {
+  assert.equal(reel.lowerThirdWindow(1.5, 0.6, 5, 0.6), null);
+});
+
+test('build returns one paused timeline', () => {
+  const gsap = fakeGsap();
+  const tl = reel.build(fakeDoc(), gsap, samplePlan());
+  assert.deepEqual(tl.opts, { paused: true });
+});
+
+test('a clip frame is hidden outside its own window', () => {
+  const plan = samplePlan();
+  const clip = plan.segments.find((s) => s.kind === 'clip');
+  const tl = reel.build(fakeDoc(), fakeGsap(), plan);
+  const shown = tl.calls.find(
+    (c) =>
+      c.op === 'set' && c.target.id === clip.wrap && c.vars.autoAlpha === 1 && c.at === clip.start
+  );
+  const hidden = tl.calls.find(
+    (c) =>
+      c.op === 'set' &&
+      c.target.id === clip.wrap &&
+      c.vars.autoAlpha === 0 &&
+      c.at === clip.start + clip.dur
+  );
+  assert.ok(shown, 'clip frame appears at the clip start');
+  assert.ok(hidden, 'clip frame hides when the clip ends');
+});
+
+test('build places both wipe panels across every cut', () => {
+  const plan = samplePlan();
+  const tl = reel.build(fakeDoc(), fakeGsap(), plan);
+  const half = plan.transition / 2;
+  for (const cut of reel.cutTimes(plan.segments)) {
+    const inA = tl.calls.find(
+      (c) =>
+        c.op === 'to' && c.target.id === 'wipe-a' && c.vars.xPercent === 0 && c.at === cut.at - half
+    );
+    const outA = tl.calls.find(
+      (c) => c.op === 'to' && c.target.id === 'wipe-a' && c.vars.xPercent === 101 && c.at === cut.at
+    );
+    const inB = tl.calls.find(
+      (c) => c.op === 'to' && c.target.id === 'wipe-b' && c.vars.xPercent === 0
+    );
+    assert.ok(inA, `wipe-a covers the cut at ${cut.at}`);
+    assert.ok(outA, `wipe-a leaves at ${cut.at}`);
+    assert.ok(inB, 'wipe-b enters');
+    const colours = tl.calls.filter((c) => c.op === 'set' && c.at === cut.at - half - 0.02);
+    assert.deepEqual(
+      colours.map((c) => [c.target.id, c.vars.backgroundColor]),
+      [
+        ['wipe-a', cut.from.wipe],
+        ['wipe-b', cut.to.wipe],
+      ]
+    );
+  }
+});
+
+test('build never schedules a tween past the end of the reel', () => {
+  const plan = samplePlan();
+  const tl = reel.build(fakeDoc(), fakeGsap(), plan);
+  const last = plan.segments[plan.segments.length - 1];
+  const end = last.start + last.dur;
+  for (const call of tl.calls) {
+    const duration = (call.vars && call.vars.duration) || 0;
+    assert.ok(call.at + duration <= end + 1e-9, `${call.op} at ${call.at} runs past ${end}`);
+  }
+});
+
+test('build animates the clip wrapper, not the timed video', () => {
+  const tl = reel.build(fakeDoc(), fakeGsap(), samplePlan());
+  const wrap = tl.calls.find(
+    (c) => c.op === 'fromTo' && c.target && c.target.id === 'vw-01' && c.vars.scale === 1
+  );
+  assert.ok(wrap);
+  assert.equal(wrap.at, 7.5);
+  assert.equal(
+    tl.calls.some(
+      (c) => c.target && typeof c.target.id === 'string' && c.target.id.startsWith('v-')
+    ),
+    false
+  );
+});

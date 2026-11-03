@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+
+  // The repo's JavaScript. Entries that no import reaches:
+  // - skills/*/scripts/* run from the command line (generate.js, synth.mjs).
+  // - skills/*/references/composition/*.js load in the reel's browser page.
+  // - scripts/vendor-*.mjs and scripts/check-vendor-manifest.mjs are spawned by
+  //   scripts/vendor.mjs and scripts/run-check-vendor.mjs.
+  // - scripts/yaml-to-json.mjs is spawned by scripts/yaml_bridge.py (the Python validators).
+  "entry": [
+    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/references/composition/*.js",
+    "scripts/vendor-*.mjs",
+    "scripts/check-vendor-manifest.mjs",
+    "scripts/yaml-to-json.mjs",
+  ],
+  "project": [
+    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/references/composition/*.js",
+    "scripts/*.mjs",
+  ],
+
+  // `husky`, `lint-staged`, and `oxfmt` resolve from prepare/husky hooks and
+  // lint-staged config. `pptxgenjs` is required from scripts/vendor-pptxgenjs.mjs.
+  // `gsap` and `@fontsource/source-sans-3` are resolved from scripts/vendor-gsap.mjs.
+}
