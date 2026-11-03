@@ -519,7 +519,9 @@ async function writeSlide(data, outPath, PptxGen, options = {}) {
   const { pres, warnings } = buildSlide(data, PptxGen, options);
   const raw = await pres.write({ outputType: 'nodebuffer' });
   const buffer = await finalizePackage(raw, WHITE, loadJSZip());
-  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+  // outPath is the CLI caller's own --out file (checked to end in .pptx); a relative path is
+  // relative to the working directory, and realpath reports where the slide landed.
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, buffer);
   return { outPath: fs.realpathSync(outPath), warnings };
 }
