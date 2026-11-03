@@ -100,6 +100,13 @@ test('validate names each problem on a generate: line', () => {
     delete d.why['TPMO-9108'];
     d.themes = [];
     d.next[0].type = 'Meeting';
+    d.initiative.subtitle = 'x'.repeat(161);
+    d.moves = Array.from({ length: 6 }, () => ({
+      epic: 'E',
+      change: 'c',
+      when: '1/1',
+      direction: 'Later',
+    }));
     d.prior = {
       date: '2026-10-20',
       rows: [{ type: 'Decision', focus: 'f', outcome: 'Maybe', happened: 'h' }],
@@ -111,6 +118,8 @@ test('validate names each problem on a generate: line', () => {
   assert.ok(errors.some((e) => e.includes('why.TPMO-9108 needs tags and text')));
   assert.ok(errors.some((e) => e.includes('themes needs 1–5')));
   assert.ok(errors.some((e) => e.includes('next[0].type')));
+  assert.ok(errors.some((e) => e.includes('initiative.subtitle is 161 characters')));
+  assert.ok(errors.some((e) => e.includes('moves needs 0–5')));
   assert.ok(errors.some((e) => e.includes('prior.rows[0].outcome')));
 });
 

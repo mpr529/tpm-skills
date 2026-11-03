@@ -100,7 +100,14 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(
             signals["passed_dates"], [{"key": "TPMO-9108", "field": "eap", "date": "2026-09-30"}]
         )
-        self.assertEqual(signals["quarter_clusters"]["2027 Q1"], 4)
+        self.assertEqual(
+            signals["quarter_clusters"]["2027 Q1"],
+            {
+                "capabilities": 4,
+                "not_started": 1,
+                "keys": ["TPMO-9101", "TPMO-9105", "TPMO-9106", "TPMO-9108"],
+            },
+        )
         self.assertEqual(len(signals["moves"]), 1)
 
     def test_missing_epics_exit_3_and_list_the_keys_to_fetch(self):

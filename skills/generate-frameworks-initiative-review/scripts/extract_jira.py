@@ -25,7 +25,7 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 
 # Fallback custom field ids (see references/deck_contract.md). Override with --fields.
@@ -158,7 +158,7 @@ def moves_since(issue, baseline):
                         "to": parse_changelog_date(item.get("toString")),
                     }
                 )
-            elif name in ("Program Status RAG", "status"):
+            elif name in ("Program Status", "Program Status RAG", "status"):
                 out.append(
                     {
                         "date": when,
@@ -214,12 +214,13 @@ def compute_signals(caps, generated):
         entry["keys"].append(c["key"])
         if c["rag"] and c["rag"].startswith(("At Risk", "Critical")):
             entry["at_risk"] += 1
-    clusters = Counter()
+    clusters = {}
     for c in open_caps:
-        for d in (c["eap"], c["ga"]):
-            q = quarter(d)
-            if q:
-                clusters[q] += 1
+        for q in sorted({quarter(d) for d in (c["eap"], c["ga"]) if quarter(d)}):
+            entry = clusters.setdefault(q, {"capabilities": 0, "not_started": 0, "keys": []})
+            entry["capabilities"] += 1
+            entry["not_started"] += c["status"] == "Not Started"
+            entry["keys"].append(c["key"])
     stale_cutoff = generated - timedelta(days=STALE_DAYS)
     moves = [{"key": c["key"], **m} for c in caps for m in c["moves"]]
     return {

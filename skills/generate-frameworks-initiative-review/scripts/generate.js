@@ -54,7 +54,8 @@ const MAX_ATTENTION_PER_SLIDE = 6;
 const MAX_REST_PER_SLIDE = 17;
 const MAX_NEXT = 7;
 const MAX_THEMES = 5;
-const MAX_MOVES = 6;
+const MAX_MOVES = 5;
+const SUBTITLE_MAX = 160;
 const MAX_COMING_ITEMS = 7;
 const NAME_MAX = 46;
 
@@ -181,6 +182,10 @@ function validate(data) {
       err(`initiative.key must be a Jira key, got ${JSON.stringify(ini.key)}`);
     if (!isText(ini.title)) err('initiative.title is required');
     if (!isText(ini.subtitle)) err('initiative.subtitle is required');
+    else if (ini.subtitle.length > SUBTITLE_MAX)
+      err(
+        `initiative.subtitle is ${ini.subtitle.length} characters; the limit is ${SUBTITLE_MAX} so it fits on one line`
+      );
   }
   if (!isIso(data.generated)) err('generated must be YYYY-MM-DD');
   if (!isIso(data.baseline_date)) err('baseline_date must be YYYY-MM-DD');
@@ -188,6 +193,7 @@ function validate(data) {
   const caps = data.capabilities;
   if (list(caps, 'capabilities', 1, 60)) {
     const seen = new Set();
+    const before = errors.length;
     caps.forEach((c, i) => {
       const at = `capabilities[${i}]`;
       if (!isText(c.key)) err(`${at}.key is required`);
@@ -199,7 +205,7 @@ function validate(data) {
         if (c[f] != null && !isIso(c[f])) err(`${at}.${f} must be YYYY-MM-DD or null`);
       });
     });
-    if (errors.length === 0) {
+    if (errors.length === before) {
       attentionCapabilities(caps).forEach((c) => {
         const w = (data.why || {})[c.key];
         if (!w || !Array.isArray(w.tags) || w.tags.length === 0 || !isText(w.text)) {

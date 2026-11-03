@@ -29,7 +29,7 @@ Resolve each field by name with `jira_get_fields`. Use the fallback id only when
 | Use                 | Name                                     | Fallback id         |
 | ------------------- | ---------------------------------------- | ------------------- |
 | Status narrative    | `Status Update`, else `Narrative Update` | `customfield_24320` |
-| Health              | `Program Status RAG`                     | `customfield_37121` |
+| Health              | `Program Status`                         | `customfield_37121` |
 | L2 engineering lead | `Engineering Manager`                    | `customfield_39720` |
 | L2 product lead     | `Product Manager`                        | `customfield_39721` |
 | EAP date            | `EAP Date`                               | `customfield_39724` |
@@ -39,7 +39,7 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 ## Slide order
 
-1. **Status in 60 seconds.** Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch), L2 health counts, and a "Moved since" table (up to 6 rows).
+1. **Status in 60 seconds.** Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch), L2 health counts, and a "Moved since" table (up to 5 rows).
 2. **Capability health, needs attention.** Every Critical, then every At Risk capability, with a Status and why cell (status, reason tags, one or two sentences). Six rows per slide; more rows continue on another slide. With none, one line says so.
 3. **Capability health, everything else.** In progress, then not started or on hold, then Done or Closed. Seventeen rows per slide. This slide uses the same column grid as slide 2: Capability, Health, Status and why, Eng manager, EAP, GA, Update.
 4. **Across the capabilities** (1 to 5 themes): what the line items do not show.

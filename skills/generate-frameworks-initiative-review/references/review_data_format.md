@@ -4,23 +4,23 @@
 
 ## extract.json (written by the extractor; do not edit)
 
-| Key             | Holds                                                                                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `initiative`    | `key`, `title`, `status`, `rag`, `assignee`, `status_update`, `leads` (`pmo`, `product`, `engineering`, `ux`), `risks`                                      |
-| `generated`     | The generation date                                                                                                                                         |
-| `baseline_date` | The previous deck's date, else the generation date minus 14 days                                                                                            |
-| `capabilities`  | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `em`, `pm`, `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves`   |
-| `signals`       | `em_load`, `quarter_clusters`, `green_with_written_risk`, `stale_updates`, `passed_dates`, `provisional_language`, `moves` (read these when writing themes) |
+| Key             | Holds                                                                                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initiative`    | `key`, `title`, `status`, `rag`, `assignee`, `status_update`, `leads` (`pmo`, `product`, `engineering`, `ux`), `risks`                                                                                                                                         |
+| `generated`     | The generation date                                                                                                                                                                                                                                            |
+| `baseline_date` | The previous deck's date, else the generation date minus 14 days                                                                                                                                                                                               |
+| `capabilities`  | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `em`, `pm`, `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves`                                                                                                      |
+| `signals`       | `em_load`, `quarter_clusters` (per quarter: open capabilities with an EAP or GA in it, how many are not started, and their keys), `green_with_written_risk`, `stale_updates`, `passed_dates`, `provisional_language`, `moves` (read these when writing themes) |
 
 ## Authored file
 
 | Key                          | Required | Shape and rules                                                                                                                                                                                                                 |
 | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `initiative.subtitle`        | Yes      | One line: the leads (PMO, product, engineering, UX), the L1 health in Jira, and how many active capabilities are At Risk.                                                                                                       |
+| `initiative.subtitle`        | Yes      | One line of at most 160 characters: the leads (PMO, product, engineering, UX), the L1 health in Jira, and how many active capabilities are At Risk.                                                                             |
 | `short_names`                | No       | `{ "TPMO-1": "Short name" }` for capabilities whose Jira name is longer than 46 characters.                                                                                                                                     |
 | `why`                        | Yes      | `{ "TPMO-1": { "tags": ["CAPACITY", "DATE SLIP"], "text": "…" } }`, one entry for every Critical or At Risk capability. Tags come from CAPACITY, DATE SLIP, DEPENDENCY, DECISION, EXTERNAL, SCOPE.                              |
 | `status_bullets`             | Yes      | Exactly three `{ "label": "Slipped", "text": "…" }`. Use the labels Slipped, Landing, Watch.                                                                                                                                    |
-| `moves`                      | Yes      | Up to 6 `{ "epic": "TPMO-1 Name", "change": "…", "when": "11/2", "direction": "Later" }`. Direction is Later, Earlier, Delivered, Watch or Scope. An empty list prints "Nothing moved in this window".                          |
+| `moves`                      | Yes      | Up to 5 `{ "epic": "TPMO-1 Name", "change": "…", "when": "11/2", "direction": "Later" }`. Direction is Later, Earlier, Delivered, Watch or Scope. An empty list prints "Nothing moved in this window".                          |
 | `themes`                     | Yes      | 1 to 5 `{ "refs": "TPMO-1 · 2", "title": "…", "evidence": "…", "question": "…" }`.                                                                                                                                              |
 | `lead_drafts`                | No       | `{ "concerns": [], "questions": [], "help": [], "fyi": [] }`, up to four short lines each.                                                                                                                                      |
 | `next`                       | Yes      | 1 to 7 `{ "type": "Decision", "when": "This week", "text": "…", "who": "Name", "carried": 2 }`. Type is Decision, Check-in, Customer or Delivery. `when` and `who` are required (use "No date" and "–"). `carried` is optional. |

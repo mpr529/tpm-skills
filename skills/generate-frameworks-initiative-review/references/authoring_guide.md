@@ -16,7 +16,7 @@ Three bullets of one or two sentences, in the order Slipped, Landing, Watch.
 
 ## moves
 
-One row per distinct change since `baseline_date`, up to six: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
+One row per distinct change since `baseline_date`, up to five: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
 
 ## why (Critical and At Risk only)
 
@@ -38,7 +38,7 @@ A theme is something the line items do not show on their own. Draw each from `si
 | Source                                         | Theme to consider                                                                                                                        |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `signals.em_load`                              | One engineering manager owns three or more open capabilities, especially with at least one At Risk. Name the count and the capabilities. |
-| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State the count out of all capabilities.                                             |
+| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State `capabilities` out of all capabilities and how many are `not_started`.         |
 | `signals.green_with_written_risk`              | On Track capabilities whose Elevated Risks section holds a real risk.                                                                    |
 | Parent and child capabilities                  | An At Risk capability that On Track capabilities depend on (from status updates or blockers).                                            |
 | `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them.                          |
