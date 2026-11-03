@@ -53,9 +53,10 @@ or program-level reporting (`tpm-status-report`), the TPMO initiative deck
 
 Writes to **Google Drive** only: one Google Slides file in `My Drive/Sprint Reviews/`,
 uploaded by `scripts/upload_to_drive.py` after the user approves the goal and result
-table in Step 6. Nothing is uploaded before that approval. Re-running with the same title
-replaces that same file, so say so when a file with that title already exists. Never run
-`rclone link`, which creates an anyone-with-the-link share.
+table in Step 6. Nothing is uploaded before that approval. An upload with the same title
+replaces that file in place, so Step 6 checks `Sprint Reviews/` first and the approval
+prompt names any file it will replace. Never run `rclone link`, which creates an
+anyone-with-the-link share.
 
 ## Steps
 
@@ -128,8 +129,18 @@ follow-ups (say which); `partial` = some done; `missed` = none done. Result text
 characters: what shipped, what didn't, and why if known. Ticket keys go in `notes`, not
 on the slide.
 
+The upload title is `<TEAM> Sprint Review — <end date>`. Before asking, check whether
+`Sprint Reviews/` already holds it:
+
+```bash
+python3 $SK/scripts/upload_to_drive.py --check --title "<TEAM> Sprint Review — <end date>"
+```
+
 Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide and
-upload it to Google Drive?" Apply the user's edits. Do not continue without a yes.
+upload it to Google Drive?" When the check printed `exists: yes`, ask instead: "Build the
+slide and upload it to Google Drive? This will replace the existing file
+`Sprint Reviews/<title>` (`<slides_url>`)." When the check exits 3 or 4, handle rclone as
+in Prerequisites before asking. Apply the user's edits. Do not continue without a yes.
 
 ### Step 7 — Choose the anchor
 
@@ -149,7 +160,7 @@ Write `slide.json` as described in [references/slide_json.md](references/slide_j
 
 ```bash
 python3 $SK/scripts/build_slide.py slide.json -o sprint-review.pptx
-python3 $SK/scripts/upload_to_drive.py sprint-review.pptx --title "<TEAM> Sprint Review — <end date>"
+python3 $SK/scripts/upload_to_drive.py sprint-review.pptx --title "<the Step 6 title>"
 ```
 
 Give the user the printed `slides_url` and open it in their browser. Never open the PPTX
@@ -165,7 +176,8 @@ in Keynote or PowerPoint. If a Google Slides MCP is available, check the result 
 4. No TPMO issue is fetched with `issuelinks`.
 5. Drafted goals are labeled as drafts until the user approves them.
 6. Every result's done / total matches the ticket counts from Step 3.
-7. Nothing is uploaded before the user approves the Step 6 table.
+7. Nothing is uploaded before the user approves the Step 6 table, and the approval prompt
+   says so when the upload will replace an existing file.
 8. The slide has 1–4 goals. With more than 4, ask which to merge or drop.
 9. The user receives a Google Slides URL, or the PPTX path with the reason the upload
    was skipped.

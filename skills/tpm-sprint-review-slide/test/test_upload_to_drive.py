@@ -26,6 +26,8 @@ elif cmd == "copyto":
                       "Metadata": {{"content-type": os.environ.get("FAKE_MIME", "{mime}")}}}})
     json.dump(files, open(drive, "w"))
 elif cmd == "lsjson":
+    if os.environ.get("FAKE_NO_FOLDER"):
+        sys.exit(3)
     print(json.dumps(files))
 """
 
@@ -118,6 +120,40 @@ class UploadToDriveTest(unittest.TestCase):
         result = run([self.pptx, "--title", "CUBE"], path=bin_dir)
         self.assertEqual(result.returncode, 5)
         self.assertIn("duplicates", result.stderr)
+
+    def test_check_reports_an_existing_title_without_uploading(self):
+        slides = {
+            "Name": "CUBE.pptx",
+            "ID": "x",
+            "Metadata": {"content-type": "application/vnd.google-apps.presentation"},
+        }
+        bin_dir = self.fake_rclone(files=[slides])
+        result = run(["--check", "--title", "CUBE"], path=bin_dir)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("exists: yes", result.stdout)
+        self.assertIn("slides_url: https://docs.google.com/presentation/d/x/edit", result.stdout)
+        self.assertNotIn("copyto", [c[0] for c in self.calls(bin_dir)])
+
+    def test_check_reports_a_new_title(self):
+        bin_dir = self.fake_rclone(files=[])
+        result = run(["--check", "--title", "CUBE"], path=bin_dir)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "exists: no")
+
+    def test_check_treats_a_missing_folder_as_new(self):
+        bin_dir = self.fake_rclone()
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "--check", "--title", "CUBE"],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PATH": bin_dir, "FAKE_NO_FOLDER": "1"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "exists: no")
+
+    def test_upload_without_pptx_is_rejected(self):
+        result = run(["--title", "CUBE"])
+        self.assertEqual(result.returncode, 2)
 
     def test_missing_rclone_explains_setup(self):
         result = run([self.pptx, "--title", "CUBE"], path=self.tmp.name)
