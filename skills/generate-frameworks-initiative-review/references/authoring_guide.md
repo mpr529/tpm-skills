@@ -1,0 +1,73 @@
+# Authoring guide
+
+How to write each judgment field in the authored file. The agent instructions are in [SKILL.md](../SKILL.md); the file shape is in [review_data_format.md](review_data_format.md). Every sentence must trace to a Jira field, a changelog entry, or a value in `extract.json` `signals`. If you cannot point to the source, leave it out.
+
+## The meeting this deck serves
+
+Initiative leads present to the pillar leads for about 30 minutes every two weeks. The deck covers, in order: a status everyone shares in under 60 seconds; what the leads will focus on in the next two weeks; deliverables and product decisions coming up; the leads' biggest concerns, the hard questions senior leaders might ask, and how pillar leads can help; and what pillar leads should know even if they take no action. Jira can answer the first three. Only the leads can answer the rest, so the deck pre-fills drafts and leaves their answers as placeholders.
+
+## status_bullets
+
+Three bullets of one or two sentences, in the order Slipped, Landing, Watch.
+
+- **Slipped:** group `signals.moves` where `to` is later than `from` (for example "four GA dates moved from 12/31 to 1/31/27"). Name the capabilities. If nothing slipped, say so.
+- **Landing:** what shipped or advanced: a Delivered milestone in a status update, a date pulled in, a blocker cleared.
+- **Watch:** one thing the numbers say that the health rating does not, such as a measure against its target or a rollback.
+
+## moves
+
+One row per distinct change since `baseline_date`, up to six: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
+
+## why (Critical and At Risk only)
+
+Write one `why` per Critical or At Risk capability and none for the rest. `text` is one or two sentences, 45 words at most, using the status update, blockers and risks. Quote dates and names as Jira has them. Pick one to three tags:
+
+| Tag        | Use when Jira says                                                                      |
+| ---------- | --------------------------------------------------------------------------------------- |
+| CAPACITY   | Engineering availability, staffing, or competing work is the cause.                     |
+| DATE SLIP  | The GA or EAP date moved (see the capability's `moves`) or a committed date has passed. |
+| DEPENDENCY | The work waits on another epic, team or review.                                         |
+| DECISION   | A product, scope or ownership decision is not made, or no owner is named.               |
+| EXTERNAL   | A customer or partner action is the blocker.                                            |
+| SCOPE      | Requirements are open or the target is unconfirmed.                                     |
+
+## themes (1 to 5)
+
+A theme is something the line items do not show on their own. Draw each from `signals` or the L1 description. Write `evidence` as what Jira shows, with counts from the data, and `question` as one question to raise (it is a draft for the leads).
+
+| Source                                         | Theme to consider                                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `signals.em_load`                              | One engineering manager owns three or more open capabilities, especially with at least one At Risk. Name the count and the capabilities. |
+| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State the count out of all capabilities.                                             |
+| `signals.green_with_written_risk`              | On Track capabilities whose Elevated Risks section holds a real risk.                                                                    |
+| Parent and child capabilities                  | An At Risk capability that On Track capabilities depend on (from status updates or blockers).                                            |
+| `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them.                          |
+| `signals.stale_updates`                        | In-progress capabilities with no Status Update in 14 days.                                                                               |
+| L1 `risks`                                     | A recorded rising concern on the initiative itself. Say the L1 does not date it.                                                         |
+| Status updates                                 | A measure against its target (for example a load time against a goal) rated On Track.                                                    |
+
+## lead_drafts
+
+Up to four lines of 12 words or fewer for each of concerns, questions, help and fyi, taken from the same evidence. They show on the slide as "Draft from Jira · confirm or delete". The leads' own answers stay as placeholders; never fill them.
+
+## next (up to 7 rows)
+
+Rows for the next two weeks, from status updates ("Next steps", "Path to Green", named dates inside 14 days) and from carried rows. Types: Decision, Check-in, Customer (a customer call or customer-side result), Delivery. `when` is the date, "This week", "Early Nov", or "No date"; `who` is a person the update names, else "–". Sort by date, undated last. For each prior row that is Not done, add it with `carried` set to its previous `carried` plus one.
+
+## coming (up to three months)
+
+One column per month from the generation date. List EAP, Beta, Customer Zero and GA dates from the capabilities in that month, plus dated milestones in status updates. Tag `RISK` when the capability is Critical or At Risk. Tag `DEMO` on an EAP, Beta or Customer Zero milestone; the leads confirm. Group same-day GAs into one item with all keys in `key`.
+
+## prior (only when a previous deck was found)
+
+`prior.date` is the previous deck's date. `rows` has one entry per focus row from `prior_review.py`, with the same type and focus text (without the carried marker). Set the outcome from evidence after `prior.date`:
+
+| Outcome   | Set it when                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Done      | A status transition, milestone date, or a dated status update says the item happened.        |
+| Partial   | The update shows progress short of the stated outcome.                                       |
+| Not done  | The capability has no status update, date change or transition after `prior.date`.           |
+| [Confirm] | Jira cannot show it: decisions, check-ins, customer calls, and rows that name no capability. |
+| Dropped   | Never set it. Only the leads drop an item.                                                   |
+
+`happened` starts with "Jira:" and cites the evidence (what changed, on which date), or says "No Jira evidence. Leads to confirm". Rows the extractor cannot match to a capability get `[Confirm]`.

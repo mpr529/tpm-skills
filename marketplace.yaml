@@ -13,6 +13,7 @@ plugins:
     description: Program management skills for Workiva TPMs and the PMO — status reports, RAID logs, program plans, and reporting.
     logo: assets/logo.png
     skills:
+      - skills/generate-frameworks-initiative-review
       - skills/tpm-async-standup-threads
       - skills/tpm-consensus
       - skills/tpm-critique

@@ -1,0 +1,1147 @@
+// Builds one initiative review deck from a JSON data file.
+// Spec: references/deck_contract.md. Input shape: references/review_data_format.md.
+// Usage: node scripts/generate.js --extract <extract.json> --authored <review.json> --out <deck.pptx>
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const USAGE =
+  'Usage: node scripts/generate.js --extract <extract.json> --authored <review.json> --out <deck.pptx>';
+const SKILL_DIR = path.join(__dirname, '..');
+const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
+const LOGO_REL = 'references/brand/workiva-logo-steel.png';
+const FLAG_REL = 'references/brand/triangle-steel.png';
+
+// ── Brand (Workiva palette; Roboto is the brand fallback for Adelle Sans) ──
+const FONT = 'Roboto';
+const C = {
+  background: 'FCF4E8',
+  paper: 'FFFFFF',
+  steel: '333333',
+  blue: '0074E8',
+  purple: '8C4CBD',
+  green: '66CC66',
+  orange: 'FBAD17',
+  red: 'C0392B',
+};
+const ACCENTS = [C.green, C.blue, C.orange, C.purple];
+
+// ── Vocabulary ──
+const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
+const DIRECTIONS = ['Later', 'Earlier', 'Delivered', 'Watch', 'Scope'];
+const FOCUS_TYPES = ['Decision', 'Check-in', 'Customer', 'Delivery'];
+const OUTCOMES = ['Done', 'Partial', 'Not done', 'Dropped', '[Confirm]'];
+const COMING_TAGS = ['RISK', 'DEMO'];
+const DRAFT_KEYS = ['concerns', 'questions', 'help', 'fyi'];
+const LEAD_ROWS = [
+  { key: 'concerns', label: 'Biggest concerns right now', placeholder: '[In your own words]' },
+  {
+    key: 'questions',
+    label: 'The hard questions if Deepak, Drew, Julie or Chase asked today',
+    placeholder: '[The questions you would struggle to answer]',
+  },
+  {
+    key: 'help',
+    label: 'How pillar leads can help',
+    placeholder: '[A decision or support you need]',
+  },
+  { key: 'fyi', label: 'FYI, no action needed', placeholder: '[What pillar leads should know]' },
+];
+
+// ── Limits (rows that fit a slide) ──
+const MAX_ATTENTION_PER_SLIDE = 6;
+const MAX_REST_PER_SLIDE = 17;
+const MAX_NEXT = 7;
+const MAX_THEMES = 5;
+const MAX_MOVES = 6;
+const MAX_COMING_ITEMS = 7;
+const NAME_MAX = 46;
+
+const SW = 13.33;
+const SH = 7.5;
+const MX = 0.6;
+
+// ── Pure helpers (exported for tests) ──
+
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const isIso = (v) =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+function fmtDate(iso) {
+  if (!isIso(iso)) return '–';
+  const [y, m, d] = iso.split('-');
+  return `${+m}/${+d}/${y.slice(2)}`;
+}
+
+function fmtMonthDay(iso) {
+  if (!isIso(iso)) return '–';
+  const [, m, d] = iso.split('-');
+  return `${+m}/${+d}`;
+}
+
+function ragClass(rag) {
+  if (!isText(rag)) return 'none';
+  if (/^on track/i.test(rag)) return 'green';
+  if (/^at risk/i.test(rag)) return 'yellow';
+  if (/^critical/i.test(rag)) return 'red';
+  return 'none';
+}
+
+const isDone = (c) => c.status === 'Done' || c.status === 'Closed';
+
+/** Critical first, then At Risk, input order kept within each. */
+function attentionCapabilities(caps) {
+  const red = caps.filter((c) => ragClass(c.rag) === 'red');
+  const yellow = caps.filter((c) => ragClass(c.rag) === 'yellow');
+  return [...red, ...yellow];
+}
+
+/** Everything else: in progress, then other open statuses, then Done or Closed. */
+function restCapabilities(caps) {
+  const flagged = new Set(attentionCapabilities(caps).map((c) => c.key));
+  const rest = caps.filter((c) => !flagged.has(c.key));
+  return [
+    ...rest.filter((c) => c.status === 'In Progress'),
+    ...rest.filter((c) => c.status !== 'In Progress' && !isDone(c)),
+    ...rest.filter(isDone),
+  ];
+}
+
+function healthCounts(caps) {
+  const inProgress = caps.filter((c) => c.status === 'In Progress');
+  return {
+    green: inProgress.filter((c) => ragClass(c.rag) === 'green').length,
+    yellow: inProgress.filter((c) => ragClass(c.rag) === 'yellow').length,
+    red: caps.filter((c) => ragClass(c.rag) === 'red').length,
+    notStarted: caps.filter(
+      (c) => !isDone(c) && c.status !== 'In Progress' && ragClass(c.rag) !== 'red'
+    ).length,
+    done: caps.filter(isDone).length,
+  };
+}
+
+/** The pill: the initiative's own Jira health, else the worst in-progress capability, marked computed. */
+function pillFor(initiative, caps) {
+  const own = ragClass(initiative.rag);
+  const words = { green: 'On Track', yellow: 'At Risk', red: 'Critical' };
+  if (own !== 'none') return { text: words[own], tone: own };
+  const inProgress = caps.filter((c) => c.status === 'In Progress');
+  const worst = inProgress.some((c) => ragClass(c.rag) === 'red')
+    ? 'red'
+    : inProgress.some((c) => ragClass(c.rag) === 'yellow')
+      ? 'yellow'
+      : inProgress.some((c) => ragClass(c.rag) === 'green')
+        ? 'green'
+        : 'none';
+  if (worst === 'none') return null;
+  return { text: `${words[worst]} (computed)`, tone: worst };
+}
+
+function chunk(list, size) {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out.length ? out : [[]];
+}
+
+function capabilityName(cap, shortNames) {
+  const name = (shortNames && shortNames[cap.key]) || cap.name.replace(/ \(capability\)\s*$/, '');
+  return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
+}
+
+function carriedSuffix(n) {
+  if (!n) return '';
+  return n > 1 ? `  [Carried over ${n}x]` : '  [Carried over]';
+}
+
+function fileBaseName(initiative, generated) {
+  return `${initiative.key} Initiative Review ${generated}`;
+}
+
+/** Returns human-readable `generate:` lines; empty means the data is usable. */
+function validate(data) {
+  const errors = [];
+  const err = (msg) => errors.push(`generate: ${msg}`);
+  const list = (v, label, min, max) => {
+    if (!Array.isArray(v)) {
+      err(`${label} must be an array`);
+      return false;
+    }
+    if (v.length < min || v.length > max) {
+      err(`${label} needs ${min}–${max} entries, got ${v.length}`);
+    }
+    return true;
+  };
+
+  if (!data || typeof data !== 'object') return ['generate: data file must hold a JSON object'];
+  const ini = data.initiative;
+  if (!ini || typeof ini !== 'object') err('initiative is required');
+  else {
+    if (!/^[A-Z][A-Z0-9]+-\d+$/.test(ini.key || ''))
+      err(`initiative.key must be a Jira key, got ${JSON.stringify(ini.key)}`);
+    if (!isText(ini.title)) err('initiative.title is required');
+    if (!isText(ini.subtitle)) err('initiative.subtitle is required');
+  }
+  if (!isIso(data.generated)) err('generated must be YYYY-MM-DD');
+  if (!isIso(data.baseline_date)) err('baseline_date must be YYYY-MM-DD');
+
+  const caps = data.capabilities;
+  if (list(caps, 'capabilities', 1, 60)) {
+    const seen = new Set();
+    caps.forEach((c, i) => {
+      const at = `capabilities[${i}]`;
+      if (!isText(c.key)) err(`${at}.key is required`);
+      else if (seen.has(c.key)) err(`${at}.key ${c.key} is duplicated`);
+      else seen.add(c.key);
+      if (!isText(c.name)) err(`${at}.name is required`);
+      if (!isText(c.status)) err(`${at}.status is required`);
+      ['eap', 'ga', 'update'].forEach((f) => {
+        if (c[f] != null && !isIso(c[f])) err(`${at}.${f} must be YYYY-MM-DD or null`);
+      });
+    });
+    if (errors.length === 0) {
+      attentionCapabilities(caps).forEach((c) => {
+        const w = (data.why || {})[c.key];
+        if (!w || !Array.isArray(w.tags) || w.tags.length === 0 || !isText(w.text)) {
+          err(`why.${c.key} needs tags and text because ${c.key} is ${c.rag}`);
+        } else if (w.tags.some((t) => !TAGS.includes(t))) {
+          err(`why.${c.key}.tags must come from ${TAGS.join(', ')}`);
+        }
+      });
+    }
+  }
+
+  if (list(data.status_bullets, 'status_bullets', 3, 3)) {
+    data.status_bullets.forEach((b, i) => {
+      if (!isText(b.label) || !isText(b.text)) err(`status_bullets[${i}] needs label and text`);
+    });
+  }
+  if (list(data.moves, 'moves', 0, MAX_MOVES)) {
+    data.moves.forEach((m, i) => {
+      if (!isText(m.epic) || !isText(m.change) || !isText(m.when))
+        err(`moves[${i}] needs epic, change and when`);
+      if (!DIRECTIONS.includes(m.direction))
+        err(`moves[${i}].direction must be one of ${DIRECTIONS.join(', ')}`);
+    });
+  }
+  if (list(data.themes, 'themes', 1, MAX_THEMES)) {
+    data.themes.forEach((t, i) => {
+      ['refs', 'title', 'evidence', 'question'].forEach((f) => {
+        if (!isText(t[f])) err(`themes[${i}].${f} is required`);
+      });
+    });
+  }
+  const drafts = data.lead_drafts || {};
+  DRAFT_KEYS.forEach((k) => {
+    if (
+      drafts[k] != null &&
+      (!Array.isArray(drafts[k]) || drafts[k].length > 4 || drafts[k].some((d) => !isText(d)))
+    ) {
+      err(`lead_drafts.${k} must be up to 4 text lines`);
+    }
+  });
+  if (list(data.next, 'next', 1, MAX_NEXT)) {
+    data.next.forEach((r, i) => {
+      if (!FOCUS_TYPES.includes(r.type))
+        err(`next[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
+      ['when', 'text', 'who'].forEach((f) => {
+        if (!isText(r[f])) err(`next[${i}].${f} is required (use "No date" or "–")`);
+      });
+      if (r.carried != null && !(Number.isInteger(r.carried) && r.carried >= 1))
+        err(`next[${i}].carried must be an integer of 1 or more`);
+    });
+  }
+  if (list(data.coming, 'coming', 1, 3)) {
+    data.coming.forEach((col, i) => {
+      if (!isText(col.month)) err(`coming[${i}].month is required`);
+      if (
+        !Array.isArray(col.items) ||
+        col.items.length < 1 ||
+        col.items.length > MAX_COMING_ITEMS
+      ) {
+        err(`coming[${i}].items needs 1–${MAX_COMING_ITEMS} entries`);
+      } else {
+        col.items.forEach((it, j) => {
+          if (!isText(it.when) || !isText(it.text) || !isText(it.key))
+            err(`coming[${i}].items[${j}] needs when, text and key`);
+          if ((it.tags || []).some((t) => !COMING_TAGS.includes(t)))
+            err(`coming[${i}].items[${j}].tags must come from ${COMING_TAGS.join(', ')}`);
+        });
+      }
+    });
+  }
+  if (data.prior != null) {
+    if (!isIso(data.prior.date)) err('prior.date must be YYYY-MM-DD');
+    if (list(data.prior.rows, 'prior.rows', 1, MAX_NEXT)) {
+      data.prior.rows.forEach((r, i) => {
+        if (!FOCUS_TYPES.includes(r.type))
+          err(`prior.rows[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
+        if (!OUTCOMES.includes(r.outcome))
+          err(`prior.rows[${i}].outcome must be one of ${OUTCOMES.join(', ')}`);
+        if (!isText(r.focus) || !isText(r.happened))
+          err(`prior.rows[${i}] needs focus and happened`);
+      });
+    }
+  }
+  return errors;
+}
+
+/** extract.json holds the Jira facts; the authored file holds the judgment and wins on overlap. */
+function mergeInputs(extract, authored) {
+  const ex = extract && typeof extract === 'object' ? extract : {};
+  const au = authored && typeof authored === 'object' ? authored : {};
+  const keep = ['key', 'name', 'status', 'rag', 'em', 'eap', 'ga', 'update'];
+  return {
+    ...au,
+    initiative: { ...ex.initiative, ...au.initiative },
+    generated: au.generated || ex.generated,
+    baseline_date: au.baseline_date || ex.baseline_date,
+    capabilities: (ex.capabilities || []).map((c) =>
+      Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
+    ),
+    why: au.why || {},
+    moves: au.moves || [],
+  };
+}
+
+// ── Deck ──
+
+function loadPptx() {
+  const vendor = path.join(SKILL_DIR, VENDOR_REL);
+  if (!fs.existsSync(vendor)) {
+    throw new Error(
+      `generate: vendored PptxGenJS bundle is missing at ${vendor}; reinstall this skill`
+    );
+  }
+  return require(vendor);
+}
+
+function buildDeck(data, PptxGenJS) {
+  const key = data.initiative.key;
+  const pptx = new PptxGenJS();
+  pptx.layout = 'LAYOUT_WIDE';
+  pptx.title = fileBaseName(data.initiative, data.generated);
+  const slideTitles = [];
+  const warnings = [];
+  const caps = data.capabilities;
+  const hasPrior = Boolean(data.prior);
+
+  const border = { type: 'solid', pt: 1, color: C.background };
+  const hc = (t, o = {}) => ({
+    text: t,
+    options: {
+      bold: true,
+      fill: { color: C.steel },
+      color: C.paper,
+      fontFace: FONT,
+      fontSize: 10.5,
+      ...o,
+    },
+  });
+  const tc = (t, o = {}) => ({
+    text: t,
+    options: { color: C.steel, fontFace: FONT, fontSize: 10.5, ...o },
+  });
+  const toneFill = {
+    green: [C.green, C.steel],
+    yellow: [C.orange, C.steel],
+    red: [C.red, C.paper],
+    none: [C.paper, C.steel],
+  };
+
+  function addSlide(kicker, title, pill) {
+    const s = pptx.addSlide();
+    slideTitles.push(title);
+    s.background = { color: C.background };
+    s.addImage({ path: path.join(SKILL_DIR, FLAG_REL), x: MX, y: 0.22, w: 0.29, h: 0.24 });
+    s.addText(kicker, {
+      x: 1.02,
+      y: 0.2,
+      w: 9.3,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.blue,
+      valign: 'middle',
+      margin: 0,
+    });
+    s.addText(title, {
+      x: MX,
+      y: 0.55,
+      w: 9.9,
+      h: 0.6,
+      fontFace: FONT,
+      fontSize: title.length > 46 ? 24 : 28,
+      bold: true,
+      color: C.steel,
+      margin: 0,
+    });
+    if (pill) {
+      const [fill, text] = toneFill[pill.tone];
+      s.addText(pill.text, {
+        x: 10.35,
+        y: 0.45,
+        w: 2.4,
+        h: 0.42,
+        shape: 'roundRect',
+        rectRadius: 0.2,
+        fill: { color: fill },
+        color: text,
+        fontFace: FONT,
+        fontSize: 12,
+        bold: true,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+      });
+    }
+    s.addText(
+      `${key} Initiative Review · Generated ${data.generated} · Bracketed lines are for the initiative leads`,
+      { x: MX, y: 7.08, w: 9.6, h: 0.25, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
+    );
+    const lh = 0.42;
+    const lw = +(lh * (1697 / 743)).toFixed(3);
+    s.addImage({
+      path: path.join(SKILL_DIR, LOGO_REL),
+      x: SW - lw - 0.35,
+      y: SH - 0.6,
+      w: lw,
+      h: lh,
+    });
+    return s;
+  }
+
+  const kicker = (label) => `L1 INITIATIVE · ${key} · ${label}`;
+  const card = (s, x, y, w, h, head) => {
+    s.addShape('roundRect', {
+      x,
+      y,
+      w,
+      h,
+      rectRadius: 0.08,
+      fill: { color: C.paper },
+      line: { color: C.background, width: 1 },
+    });
+    if (head)
+      s.addText(head, {
+        x: x + 0.2,
+        y: y + 0.12,
+        w: w - 0.4,
+        h: 0.3,
+        fontFace: FONT,
+        fontSize: 12,
+        bold: true,
+        color: C.blue,
+        margin: 0,
+      });
+  };
+  const placeholder = (s, x, y, w, h, text, size = 11) => {
+    s.addShape('roundRect', {
+      x,
+      y,
+      w,
+      h,
+      rectRadius: 0.06,
+      fill: { color: C.paper },
+      line: { color: C.blue, width: 1.25, dashType: 'dash' },
+    });
+    s.addText(text, {
+      x: x + 0.15,
+      y,
+      w: w - 0.3,
+      h,
+      fontFace: FONT,
+      fontSize: size,
+      bold: true,
+      color: C.blue,
+      valign: 'middle',
+      margin: 0,
+    });
+  };
+  const note = (s, text, y) =>
+    s.addText(text, {
+      x: MX,
+      y,
+      w: 11.2,
+      h: 0.4,
+      fontFace: FONT,
+      fontSize: 9,
+      italic: true,
+      color: C.steel,
+      margin: 0,
+    });
+  const typeChip = (type) =>
+    tc(type, {
+      bold: true,
+      color: type === 'Customer' ? C.steel : C.paper,
+      fill: {
+        color: { Decision: C.purple, 'Check-in': C.blue, Customer: C.green, Delivery: C.steel }[
+          type
+        ],
+      },
+      align: 'center',
+      fontSize: 11,
+    });
+
+  // 1. Status in 60 seconds
+  {
+    const pill = pillFor(data.initiative, caps);
+    const s = addSlide(kicker('STATUS IN 60 SECONDS'), data.initiative.title, pill);
+    s.addText(data.initiative.subtitle, {
+      x: MX,
+      y: 1.22,
+      w: 12.1,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      color: C.steel,
+      margin: 0,
+    });
+    card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds (drafted from Jira)');
+    const runs = [];
+    data.status_bullets.forEach((b) => {
+      runs.push({
+        text: `${b.label}: `,
+        options: {
+          bold: true,
+          bullet: { indent: 14 },
+          fontFace: FONT,
+          fontSize: 12.5,
+          color: C.steel,
+        },
+      });
+      runs.push({
+        text: b.text,
+        options: {
+          breakLine: true,
+          fontFace: FONT,
+          fontSize: 12.5,
+          color: C.steel,
+          paraSpaceAfter: 6,
+        },
+      });
+    });
+    s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
+    const n = healthCounts(caps);
+    card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
+    [
+      [C.green, n.green, 'On Track (in progress)'],
+      [C.orange, n.yellow, 'At Risk (in progress)'],
+      [C.red, n.red, 'Critical'],
+      [C.paper, n.notStarted, 'Not started or on hold'],
+      [C.steel, n.done, 'Done or closed'],
+    ].forEach(([fill, count, label], i) => {
+      const y = 2.15 + i * 0.46;
+      s.addShape('roundRect', {
+        x: 8.4,
+        y,
+        w: 0.42,
+        h: 0.36,
+        rectRadius: 0.06,
+        fill: { color: fill },
+        line: { color: fill === C.paper ? C.steel : fill, width: 1 },
+      });
+      s.addText(String(count), {
+        x: 8.4,
+        y,
+        w: 0.42,
+        h: 0.36,
+        fontFace: FONT,
+        fontSize: 13,
+        bold: true,
+        color: fill === C.red || fill === C.steel ? C.paper : C.steel,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+      });
+      s.addText(label, {
+        x: 8.95,
+        y,
+        w: 3.6,
+        h: 0.36,
+        fontFace: FONT,
+        fontSize: 12,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    });
+    const since = hasPrior
+      ? `Moved since last review (${fmtMonthDay(data.prior.date)})`
+      : `Moved in the last 14 days (since ${fmtMonthDay(data.baseline_date)})`;
+    s.addText(`${since} · Jira changelog and status updates`, {
+      x: MX,
+      y: 4.55,
+      w: 9,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 12,
+      bold: true,
+      color: C.blue,
+      margin: 0,
+    });
+    const dirFill = {
+      Later: [C.orange, C.steel],
+      Earlier: [C.green, C.steel],
+      Delivered: [C.green, C.steel],
+      Watch: [C.blue, C.paper],
+      Scope: [C.blue, C.paper],
+    };
+    const rows = data.moves.length
+      ? data.moves.map((m) => [
+          tc(m.epic),
+          tc(m.change),
+          tc(m.when),
+          tc(m.direction, {
+            bold: true,
+            align: 'center',
+            fill: { color: dirFill[m.direction][0] },
+            color: dirFill[m.direction][1],
+          }),
+        ])
+      : [
+          [
+            tc('Nothing moved in this window'),
+            tc('No GA or EAP date or status changes in the Jira changelog'),
+            tc('–'),
+            tc('–', { align: 'center' }),
+          ],
+        ];
+    s.addTable([[hc('Epic'), hc('Change'), hc('When'), hc('Direction')]].concat(rows), {
+      x: MX,
+      y: 4.88,
+      w: 12.13,
+      colW: [3.1, 6.6, 0.9, 1.53],
+      rowH: 0.32,
+      h: 0.32 * (rows.length + 1),
+      border,
+      fill: { color: C.paper },
+      valign: 'middle',
+      margin: [0, 6, 0, 6],
+    });
+  }
+
+  // 2-3. Capability health
+  const GRID = [3.2, 0.95, 4.4, 1.35, 0.75, 0.75, 0.73];
+  const HEAD = [
+    hc('Capability'),
+    hc('Health'),
+    hc('Status and why'),
+    hc('Eng manager'),
+    hc('EAP'),
+    hc('GA'),
+    hc('Update'),
+  ];
+  const TBL = {
+    x: MX,
+    y: 1.3,
+    w: 12.13,
+    colW: GRID,
+    border,
+    fill: { color: C.paper },
+    valign: 'middle',
+    margin: [0, 6, 0, 6],
+  };
+  const healthCell = (c) => {
+    const cls = ragClass(c.rag);
+    if (cls === 'none') return tc('–', { bold: true, align: 'center' });
+    const [fill, text] = toneFill[cls];
+    return tc({ green: 'On Track', yellow: 'At Risk', red: 'Critical' }[cls], {
+      bold: true,
+      align: 'center',
+      fill: { color: fill },
+      color: text,
+    });
+  };
+  const attention = attentionCapabilities(caps);
+  const rest = restCapabilities(caps);
+  const attentionPages = chunk(attention, MAX_ATTENTION_PER_SLIDE);
+  const restPages = rest.length ? chunk(rest, MAX_REST_PER_SLIDE) : [];
+  const totalPages = attentionPages.length + restPages.length;
+  const crit = attention.filter((c) => ragClass(c.rag) === 'red').length;
+  const risk = attention.length - crit;
+  const attnTitle = attention.length
+    ? `Needs attention: ${[crit && `${crit} critical`, risk && `${risk} at risk`].filter(Boolean).join(', ')}`
+    : 'Needs attention: nothing critical or at risk';
+
+  attentionPages.forEach((page, p) => {
+    const s = addSlide(kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages}`), attnTitle, null);
+    if (!page.length) {
+      card(s, MX, 1.3, 12.13, 1.0, null);
+      s.addText('No capability is Critical or At Risk in Jira.', {
+        x: 0.85,
+        y: 1.3,
+        w: 11.6,
+        h: 1.0,
+        fontFace: FONT,
+        fontSize: 14,
+        bold: true,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+      return;
+    }
+    const rh = page.length <= 3 ? 1.0 : 0.8;
+    const body = page.map((c) => {
+      const w = data.why[c.key];
+      return [
+        tc([
+          { text: c.key, options: { fontSize: 9, bold: true, color: C.blue, breakLine: true } },
+          { text: capabilityName(c, data.short_names), options: { fontSize: 10.5 } },
+        ]),
+        healthCell(c),
+        tc([
+          {
+            text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
+            options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
+          },
+          { text: w.text, options: { fontSize: 10.5 } },
+        ]),
+        tc(c.em || '–'),
+        tc(fmtDate(c.eap)),
+        tc(fmtDate(c.ga)),
+        tc(c.update ? fmtMonthDay(c.update) : '–'),
+      ];
+    });
+    s.addTable([HEAD].concat(body), {
+      ...TBL,
+      rowH: [0.34].concat(page.map(() => rh)),
+      h: 0.34 + page.length * rh,
+    });
+    note(
+      s,
+      `Reason tags: CAPACITY (engineering availability), DATE SLIP (committed date moved), DEPENDENCY (waiting on other work), DECISION (decision or owner not in place), EXTERNAL (customer or partner), SCOPE (requirements open). Why text is drawn from the Jira status update and blockers; the leads can edit.`,
+      6.55
+    );
+  });
+  restPages.forEach((page, p) => {
+    const s = addSlide(
+      kicker(`CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages}`),
+      'On track, not started, on hold and done',
+      null
+    );
+    const rh = Math.min(0.4, 5.1 / (page.length + 1));
+    const body = page.map((c) => [
+      tc([
+        { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
+        { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
+      ]),
+      healthCell(c),
+      tc(c.status, { fontSize: 10 }),
+      tc(c.em || '–', { fontSize: 10 }),
+      tc(fmtDate(c.eap), { fontSize: 10 }),
+      tc(fmtDate(c.ga), { fontSize: 10 }),
+      tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
+    ]);
+    s.addTable([HEAD].concat(body), { ...TBL, rowH: rh, h: (page.length + 1) * rh });
+  });
+
+  // 4. Across the capabilities
+  {
+    const s = addSlide(kicker('ACROSS THE CAPABILITIES'), 'What the line items do not show', null);
+    s.addText('Theme', {
+      x: 0.85,
+      y: 1.28,
+      w: 2.5,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.blue,
+      margin: 0,
+    });
+    s.addText('What Jira shows', {
+      x: 3.4,
+      y: 1.28,
+      w: 5.6,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.blue,
+      margin: 0,
+    });
+    s.addText('Question to raise · draft', {
+      x: 9.2,
+      y: 1.28,
+      w: 3.4,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.steel,
+      margin: 0,
+    });
+    data.themes.forEach((t, i) => {
+      const y = 1.62 + i * 1.04;
+      s.addShape('roundRect', {
+        x: MX,
+        y,
+        w: 12.13,
+        h: 0.96,
+        rectRadius: 0.06,
+        fill: { color: C.paper },
+        line: { color: C.background, width: 1 },
+      });
+      s.addShape('rect', {
+        x: MX,
+        y: y + 0.08,
+        w: 0.08,
+        h: 0.8,
+        fill: { color: ACCENTS[i % 4] },
+        line: { color: ACCENTS[i % 4] },
+      });
+      s.addText(
+        [
+          { text: t.refs, options: { fontSize: 8.5, color: C.blue, bold: true, breakLine: true } },
+          { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } },
+        ],
+        { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
+      );
+      s.addText(t.evidence, {
+        x: 3.4,
+        y,
+        w: 5.65,
+        h: 0.96,
+        fontFace: FONT,
+        fontSize: 10,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+      s.addText(t.question, {
+        x: 9.2,
+        y,
+        w: 3.4,
+        h: 0.96,
+        fontFace: FONT,
+        fontSize: 10,
+        italic: true,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    });
+    note(
+      s,
+      'Themes are read across epics and the L1 description, not from any single Jira field. Risk tool: not connected.',
+      6.82
+    );
+  }
+
+  // 5. In the leads' words
+  {
+    const s = addSlide(kicker("IN THE LEADS' WORDS"), 'Concerns, asks and FYIs', null);
+    s.addText('Your answer', {
+      x: 3.35,
+      y: 1.3,
+      w: 4.6,
+      h: 0.3,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.blue,
+      margin: 0,
+    });
+    s.addText('Draft from Jira · confirm or delete', {
+      x: 8.25,
+      y: 1.3,
+      w: 4.4,
+      h: 0.3,
+      fontFace: FONT,
+      fontSize: 11,
+      bold: true,
+      color: C.steel,
+      margin: 0,
+    });
+    LEAD_ROWS.forEach((r, i) => {
+      const y = 1.7 + i * 1.28;
+      const drafts = (data.lead_drafts || {})[r.key] || [];
+      s.addShape('roundRect', {
+        x: MX,
+        y,
+        w: 12.13,
+        h: 1.18,
+        rectRadius: 0.06,
+        fill: { color: C.paper },
+        line: { color: C.background, width: 1 },
+      });
+      s.addText(r.label, {
+        x: 0.8,
+        y,
+        w: 2.4,
+        h: 1.18,
+        fontFace: FONT,
+        fontSize: 13,
+        bold: true,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+      placeholder(s, 3.35, y + 0.14, 4.6, 0.9, r.placeholder);
+      if (drafts.length) {
+        s.addText(
+          drafts.map((t, j) => ({
+            text: t,
+            options: {
+              bullet: { indent: 12 },
+              breakLine: j < drafts.length - 1,
+              paraSpaceAfter: 2,
+            },
+          })),
+          {
+            x: 8.25,
+            y,
+            w: 4.35,
+            h: 1.18,
+            fontFace: FONT,
+            fontSize: 10.5,
+            italic: true,
+            color: C.steel,
+            valign: 'middle',
+            margin: 0,
+          }
+        );
+      }
+    });
+  }
+
+  // 6. Last review's focus (only when a prior deck exists)
+  if (hasPrior) {
+    const s = addSlide(kicker("LAST REVIEW'S FOCUS"), "Did last review's focus happen?", null);
+    const outFill = {
+      Done: [C.green, C.steel],
+      Partial: [C.orange, C.steel],
+      'Not done': [C.steel, C.paper],
+      Dropped: [C.paper, C.steel],
+      '[Confirm]': [C.paper, C.blue],
+    };
+    const rh = 0.72;
+    const body = data.prior.rows.map((r) => [
+      typeChip(r.type),
+      tc(r.focus, { fontSize: 11.5 }),
+      tc(r.outcome, {
+        bold: true,
+        align: 'center',
+        fontSize: 11.5,
+        fill: { color: outFill[r.outcome][0] },
+        color: outFill[r.outcome][1],
+      }),
+      tc(r.happened, { fontSize: 11 }),
+    ]);
+    s.addTable(
+      [
+        [
+          hc('Type'),
+          hc(`Focus from the ${fmtMonthDay(data.prior.date)} review`),
+          hc('Outcome'),
+          hc('What happened'),
+        ],
+      ].concat(body),
+      {
+        x: MX,
+        y: 1.4,
+        w: 12.13,
+        colW: [1.3, 4.6, 1.5, 4.73],
+        rowH: [0.34].concat(body.map(() => rh)),
+        h: 0.34 + body.length * rh,
+        border,
+        fill: { color: C.paper },
+        valign: 'middle',
+        margin: [0, 8, 0, 8],
+      }
+    );
+    note(
+      s,
+      'Outcomes are pre-filled from Jira where it shows evidence. Leads confirm or change them before the meeting. Not done rows carry into the next slide marked [Carried over].',
+      6.3
+    );
+  }
+
+  // 7. Next 2 weeks
+  {
+    const s = addSlide(
+      kicker('NEXT 2 WEEKS'),
+      'Where will your focus be in the next 2 weeks?',
+      null
+    );
+    placeholder(
+      s,
+      MX,
+      1.3,
+      12.13,
+      0.62,
+      '[Leads: where will your focus be? Confirm or replace the draft rows below. A decision, check-in point, ticket, customer call or delivery all count.]',
+      12
+    );
+    const rh = data.next.length <= 5 ? 0.7 : 0.58;
+    const body = data.next.map((r) => [
+      typeChip(r.type),
+      tc(r.when, { fontSize: 11 }),
+      tc(r.text + carriedSuffix(r.carried), { fontSize: 12 }),
+      tc(r.who, { fontSize: 11 }),
+    ]);
+    s.addTable(
+      [[hc('Type'), hc('When'), hc('Likely focus · draft from Jira'), hc('Who')]].concat(body),
+      {
+        x: MX,
+        y: 2.15,
+        w: 12.13,
+        colW: [1.3, 1.5, 7.3, 2.03],
+        rowH: [0.34].concat(body.map(() => rh)),
+        h: 0.34 + body.length * rh,
+        border,
+        fill: { color: C.paper },
+        valign: 'middle',
+        margin: [0, 8, 0, 8],
+      }
+    );
+    note(
+      s,
+      (data.notes || {}).next || 'Rows are drafted from the latest Jira status updates.',
+      6.55
+    );
+  }
+
+  // 8. Coming up
+  {
+    const s = addSlide(kicker('COMING UP'), data.coming_title || 'Milestones ahead', null);
+    data.coming.forEach((col, i) => {
+      const x = MX + i * 4.1;
+      card(s, x, 1.35, 3.93, 5.1, col.month);
+      const runs = [];
+      col.items.forEach((it) => {
+        const tags = it.tags || [];
+        runs.push({
+          text: it.when,
+          options: { bold: true, color: C.blue, fontSize: 11, breakLine: true, paraSpaceBefore: 8 },
+        });
+        runs.push({
+          text: it.text,
+          options: { fontSize: 12, color: C.steel, breakLine: tags.length === 0 },
+        });
+        tags.forEach((t, j) =>
+          runs.push({
+            text: t === 'DEMO' ? '  DEMO?' : '  AT RISK',
+            options: {
+              bold: true,
+              fontSize: 10,
+              color: t === 'DEMO' ? C.purple : C.steel,
+              breakLine: j === tags.length - 1,
+            },
+          })
+        );
+        runs.push({ text: it.key, options: { fontSize: 9.5, color: C.steel, breakLine: true } });
+      });
+      s.addText(runs, {
+        x: x + 0.2,
+        y: 1.8,
+        w: 3.55,
+        h: 4.55,
+        fontFace: FONT,
+        valign: 'top',
+        margin: 0,
+      });
+    });
+    note(
+      s,
+      (data.notes || {}).coming ||
+        'AT RISK marks capabilities that are At Risk in Jira. [Leads: flag demos and Product Review decisions]',
+      6.55
+    );
+  }
+
+  caps.forEach((c) => {
+    const name = (data.short_names && data.short_names[c.key]) || c.name;
+    if (name.length > NAME_MAX)
+      warnings.push(
+        `generate: warning: ${c.key} name is longer than ${NAME_MAX} characters and was shortened; add short_names.${c.key}`
+      );
+  });
+  return { pptx, slideTitles, warnings };
+}
+
+// ── CLI ──
+
+function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--extract') out.extract = argv[++i];
+    else if (argv[i] === '--authored') out.authored = argv[++i];
+    else if (argv[i] === '--out') out.out = argv[++i];
+    else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
+    else throw new Error(`generate: unknown argument ${argv[i]}\n${USAGE}`);
+  }
+  return out;
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    console.error(`generate: cannot read ${file}: ${e.message}`);
+    process.exit(2);
+  }
+}
+
+async function main() {
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(e.message);
+    process.exit(2);
+  }
+  if (args.help) {
+    console.log(USAGE);
+    return;
+  }
+  if (!args.extract || !args.authored || !args.out) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const data = mergeInputs(readJson(args.extract), readJson(args.authored));
+  const errors = validate(data);
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    process.exit(1);
+  }
+  let PptxGenJS;
+  try {
+    PptxGenJS = loadPptx();
+  } catch (e) {
+    console.error(e.message);
+    process.exit(3);
+  }
+  const { pptx, slideTitles, warnings } = buildDeck(data, PptxGenJS);
+  await pptx.writeFile({ fileName: args.out });
+  slideTitles.forEach((t, i) => console.log(`slide ${i + 1}: ${t}`));
+  warnings.forEach((w) => console.log(w));
+  console.log(`wrote ${args.out}`);
+}
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  mergeInputs,
+  attentionCapabilities,
+  restCapabilities,
+  healthCounts,
+  pillFor,
+  chunk,
+  capabilityName,
+  carriedSuffix,
+  fileBaseName,
+  fmtDate,
+  ragClass,
+  validate,
+  buildDeck,
+  TAGS,
+};

@@ -1,0 +1,162 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(__file__)
+SCRIPT = os.path.join(HERE, "..", "scripts", "extract_jira.py")
+FIXTURES = os.path.join(HERE, "fixtures")
+INITIATIVE = os.path.join(FIXTURES, "jira_initiative.json")
+EPICS = os.path.join(FIXTURES, "jira_epics.json")
+
+
+def run(args):
+    return subprocess.run([sys.executable, "-I", SCRIPT, *args], capture_output=True, text=True)
+
+
+class ExtractJiraTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = os.path.join(self.tmp.name, "extract.json")
+
+    def extract(self, *extra, inputs=None):
+        args = [
+            "--initiative-key",
+            "TPMO-9001",
+            "--generated",
+            "2026-11-03",
+            "--out",
+            self.out,
+            *extra,
+            *(inputs or [INITIATIVE, EPICS]),
+        ]
+        result = run(args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(self.out, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_capabilities_follow_the_contents_links_and_skip_other_link_types(self):
+        data = self.extract()
+        keys = [c["key"] for c in data["capabilities"]]
+        self.assertEqual(keys, [f"TPMO-91{n:02d}" for n in range(1, 9)])
+        self.assertNotIn("TPMO-9999", keys)
+
+    def test_initiative_fields_and_leads(self):
+        ini = self.extract()["initiative"]
+        self.assertEqual(ini["title"], "Example Platform Reliability")
+        self.assertEqual(ini["rag"], "On Track (Green)")
+        self.assertEqual(
+            ini["leads"],
+            {
+                "pmo": "Riley Park",
+                "product": "Pat Morgan",
+                "engineering": "Jordan Lee",
+                "ux": "Casey Kim",
+            },
+        )
+
+    def test_status_update_date_handles_two_and_four_digit_years(self):
+        by_key = {c["key"]: c for c in self.extract()["capabilities"]}
+        self.assertEqual(by_key["TPMO-9101"]["update"], "2026-11-02")
+        self.assertEqual(by_key["TPMO-9103"]["update"], "2026-11-03")
+        self.assertIsNone(by_key["TPMO-9106"]["update"])
+
+    def test_placeholder_sections_are_empty_and_real_ones_are_kept(self):
+        by_key = {c["key"]: c for c in self.extract()["capabilities"]}
+        self.assertEqual(by_key["TPMO-9101"]["blockers"], "")
+        self.assertEqual(by_key["TPMO-9103"]["risks"], "")
+        self.assertEqual(by_key["TPMO-9102"]["blockers"], "On hold until requirements are written.")
+        self.assertEqual(
+            by_key["TPMO-9105"]["risks"], "Vendor support load competes with roadmap work."
+        )
+
+    def test_moves_are_limited_to_the_baseline_window(self):
+        data = self.extract()
+        self.assertEqual(data["baseline_date"], "2026-10-20")
+        moves = [m for c in data["capabilities"] for m in c["moves"]]
+        self.assertEqual(
+            [(m["date"], m["from"], m["to"]) for m in moves],
+            [("2026-10-28", "2026-12-31", "2027-01-31")],
+        )
+
+    def test_a_prior_review_date_becomes_the_baseline(self):
+        data = self.extract("--prior-date", "2026-09-01")
+        self.assertEqual(data["baseline_date"], "2026-09-01")
+        moves = [m for c in data["capabilities"] for m in c["moves"]]
+        self.assertEqual(len(moves), 2)
+
+    def test_signals(self):
+        signals = self.extract()["signals"]
+        self.assertEqual(
+            signals["em_load"]["Alex Rivera"],
+            {"open": 4, "at_risk": 2, "keys": ["TPMO-9101", "TPMO-9103", "TPMO-9105", "TPMO-9108"]},
+        )
+        self.assertEqual(signals["green_with_written_risk"], ["TPMO-9105"])
+        self.assertEqual(signals["stale_updates"], ["TPMO-9105"])
+        self.assertEqual(signals["provisional_language"], ["TPMO-9103"])
+        self.assertEqual(
+            signals["passed_dates"], [{"key": "TPMO-9108", "field": "eap", "date": "2026-09-30"}]
+        )
+        self.assertEqual(signals["quarter_clusters"]["2027 Q1"], 4)
+        self.assertEqual(len(signals["moves"]), 1)
+
+    def test_missing_epics_exit_3_and_list_the_keys_to_fetch(self):
+        result = run(
+            [
+                "--initiative-key",
+                "TPMO-9001",
+                "--generated",
+                "2026-11-03",
+                "--out",
+                self.out,
+                INITIATIVE,
+            ]
+        )
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("TPMO-9101", result.stderr)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_missing_initiative_exit_3(self):
+        result = run(
+            ["--initiative-key", "TPMO-9001", "--generated", "2026-11-03", "--out", self.out, EPICS]
+        )
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("fetch it", result.stderr)
+
+    def test_a_key_that_is_not_an_initiative_exit_2(self):
+        result = run(
+            [
+                "--initiative-key",
+                "TPMO-9101",
+                "--generated",
+                "2026-11-03",
+                "--out",
+                self.out,
+                INITIATIVE,
+                EPICS,
+            ]
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Epic, not an Initiative", result.stderr)
+
+    def test_bad_date_exit_2(self):
+        result = run(
+            [
+                "--initiative-key",
+                "TPMO-9001",
+                "--generated",
+                "11/03/2026",
+                "--out",
+                self.out,
+                INITIATIVE,
+                EPICS,
+            ]
+        )
+        self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
