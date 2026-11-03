@@ -1,9 +1,9 @@
-# SKILL: RAID Log Management
+# tpm-raid-log — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.4
+**Version:** 1.4.1
 **Category:** Cross-cutting
 **PDLC Phases:** All phases
 **Skill tier:** Foundational
@@ -28,99 +28,19 @@ A well-maintained RAID log surfaces program health proactively, reduces stakehol
 
 ---
 
-## Definitions
+## Definitions and schema
 
-| Category       | Definition                                                                                                                                                            | Examples                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **Risk**       | A potential future event that could negatively impact the program if it occurs. Has not happened yet.                                                                 | Dependency team under-resourced; third-party API deprecation; key engineer attrition |
-| **Assumption** | A condition believed to be true for planning purposes. If proven false, the plan may need to change.                                                                  | Infra capacity will be available by Q2; legal review will complete in 2 weeks        |
-| **Issue**      | A risk that has materialized, or any active problem currently impacting the program. Requires an owner and resolution plan.                                           | API contract broken by upstream team; test environment unavailable                   |
-| **Decision**   | A significant choice made during the program that affects scope, architecture, timeline, or resourcing. Logged to prevent revisiting and to onboard new stakeholders. | Decided to defer feature X to v2; chose vendor Y over Z; agreed to phased rollout    |
-
----
-
-## RAID Log Schema
-
-Each entry must include the following fields:
-
-### Risk & Issue fields
-
-| Field                          | Description                                                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `ID`                           | Unique identifier, e.g. `R-001`, `I-004`                                                                         |
-| `Title`                        | Short, plain-language summary (one sentence)                                                                     |
-| `Description`                  | What is the risk/issue, and why does it matter to the program?                                                   |
-| `Category`                     | Schedule · Scope · Resource · Technical · Dependency · Compliance                                                |
-| `Probability`                  | (Risks only) Low / Medium / High                                                                                 |
-| `Impact`                       | Low / Medium / High                                                                                              |
-| `Priority`                     | Derived from the Probability × Impact matrix in [`references/raid_references.md`](references/raid_references.md) |
-| `Owner`                        | Named individual responsible for mitigation or resolution                                                        |
-| `Mitigation / Resolution plan` | Specific actions being taken, not just intent                                                                    |
-| `Target resolution date`       | Concrete date, not "TBD"                                                                                         |
-| `Status`                       | Open · In progress · Resolved · Accepted                                                                         |
-| `Last updated`                 | Date of last meaningful change                                                                                   |
-| `Escalation flag`              | Yes / No — should this appear in the executive status report?                                                    |
-
-### Assumption fields
-
-| Field               | Description                                                        |
-| ------------------- | ------------------------------------------------------------------ |
-| `ID`                | e.g. `A-001`                                                       |
-| `Title`             | The assumption stated as a testable claim                          |
-| `Owner`             | Who is responsible for validating it                               |
-| `Validation method` | How and when will this assumption be confirmed or disproven?       |
-| `Validation date`   | Target date for confirmation                                       |
-| `Status`            | Unvalidated · Confirmed · Invalidated (→ convert to Risk or Issue) |
-
-### Decision fields
-
-| Field                | Description                                              |
-| -------------------- | -------------------------------------------------------- |
-| `ID`                 | e.g. `D-001`                                             |
-| `Title`              | The decision, stated as a past-tense action              |
-| `Context`            | What problem or trade-off prompted this decision?        |
-| `Options considered` | What alternatives were evaluated?                        |
-| `Rationale`          | Why was this option chosen?                              |
-| `Made by`            | Decision-maker(s)                                        |
-| `Date`               | When the decision was finalized                          |
-| `Implications`       | What downstream changes or constraints does this create? |
-| `Revisit trigger`    | Under what conditions should this decision be revisited? |
+The RAID category definitions, the full entry schema for each category, the Probability × Impact priority matrix, the escalation criteria, and the operating practices (where the log lives, review cadence, closure, stale items) are in one place: [`references/raid_references.md`](references/raid_references.md). The agent skill loads that file; paste from it when you use the prompt templates below by hand.
 
 ---
 
 ## Quality standards
 
-A RAID log entry meets the bar when:
+The pass/fail rules for every RAID entry and output are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Owners, target dates, derived priority, decision rationale, invalidated assumptions, P1 escalation, specific mitigations, and escalation flags are all checked there.
 
-- **Risks and issues are specific.** "Resource risk" is not an entry. "Q3 API integration blocked by Platform team's current sprint freeze, no capacity committed until week of Oct 14" is an entry.
-- **Every open item has a named owner.** Not a team. A person.
-- **Every open item has a concrete target date.** "TBD" is not acceptable after kickoff.
-- **Priority is derived, not gut-feel.** Use the Probability × Impact matrix in [`references/raid_references.md`](references/raid_references.md) consistently.
-- **Decisions capture the rationale, not just the choice.** Future TPMs and stakeholders need to understand _why_, not just _what_.
-- **The log is reviewed and updated weekly.** Stale entries (>2 weeks without an update) should be flagged.
-- **Escalation flags are used sparingly.** Reserve for items that require executive awareness or action. Over-flagging dilutes signal.
+**What "specific" looks like.** "Resource risk" is not an entry. "Q3 API integration blocked by Platform team's current sprint freeze, no capacity committed until week of Oct 14" is an entry.
 
----
-
-## Escalation criteria
-
-Escalate an item when any of the following are true:
-
-1. Priority is P1 and no mitigation plan exists or is not progressing
-2. The item will cause a milestone slip of 1+ sprint if unresolved
-3. Resolution requires a decision or resource commitment from Director level or above
-4. The issue has been open for 2+ weeks with no progress
-5. An assumption has been invalidated and the plan has not yet been adjusted
-
----
-
-## Operationalizing the RAID log
-
-- **Home:** The RAID log lives in the program's preferred artifact: a Confluence wiki page, Google Doc, or Markdown file committed to the program repo. Link it from the program plan and status report.
-- **Cadence:** Review in the weekly program sync. Each owner verbally confirms status. TPM updates the log live or within 24 hours.
-- **Status report integration:** P1 items and escalation-flagged items roll up automatically into the weekly status report. Do not copy-paste — link to the RAID log entry.
-- **Closure:** Resolved items are not deleted — they are marked `Resolved` with a resolution summary. This creates the audit trail used in retrospectives.
-- **Invalidated assumptions:** When an assumption is invalidated, immediately convert it to a Risk or Issue and assign an owner.
+**Running the log (advice, not a rule).** Review the log in the weekly program sync so stale entries (no update in 2+ weeks) surface early. Keep escalation flags for items that need executive awareness or action: a log where most items are flagged tells stakeholders nothing.
 
 ---
 
@@ -249,7 +169,8 @@ Program summary: [paste]
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.3.4   | 2026-11-03 | TPM Skills Repository | Task Detection hands requests that name Heads Up to tpm-heads-up-read, tpm-heads-up-write or tpm-heads-up-onboarding, and asks "Heads Up or standalone?" once when a request could be either. Clearly standalone requests run as before.                                                                                                                                                                                                                                                                         |
+| 1.4.1   | 2026-11-03 | TPM Skills Repository | Task Detection hands requests that name Heads Up to tpm-heads-up-read, tpm-heads-up-write or tpm-heads-up-onboarding, and asks "Heads Up or standalone?" once when a request could be either. Clearly standalone requests run as before.                                                                                                                                                                                                                                                                         |
+| 1.4.0   | 2026-10-29 | TPM Skills Repository | The escalation flag is set only when an escalation criterion is met. Target dates are never TBD everywhere. The Google Doc write names the Google Drive create_file tool and what happens without it. Definitions, schema and escalation criteria are kept in one place.                                                                                                                                                                                                                                         |
 | 1.3.3   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 1.3.2   | 2026-10-21 | TPM Skills Repository | Related skills and the Not for: line no longer point at tpm-ai-writing or tpm-visualize, which were removed from the library.                                                                                                                                                                                                                                                                                                                                                                                    |
 | 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                                                                                                 |

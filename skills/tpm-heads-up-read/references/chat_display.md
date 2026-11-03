@@ -4,11 +4,13 @@ Use these emojis and labels **only in messages to the user** (summaries, plans, 
 
 **Never** put them in spreadsheet cells, draft rows, titles, descriptions, or next steps. The ledger and inbox store plain values (`Timeline`, `TRUE`, and so on). Heads Up adds its own UI emojis in the app; the agent does not change that.
 
-Contents: [Priority](#priority) · [Flags](#flags) · [Impact](#impact) · [Risk line](#risk-line)
+Contents: [Labels](#labels) · [Flags](#flags) · [Risk line](#risk-line)
 
-## Priority
+## Labels
 
-Compute Priority first ([computed_rules.md](computed_rules.md)), then show:
+Compute Priority first ([computed_rules.md](computed_rules.md)), then show it, and Impact and Source, with these labels. The same tables are in `tpm-heads-up-write`.
+
+<!-- shared-block:heads-up-chat-labels -->
 
 | Priority | In chat            |
 | -------- | ------------------ |
@@ -16,6 +18,25 @@ Compute Priority first ([computed_rules.md](computed_rules.md)), then show:
 | Medium   | 🟠 Medium          |
 | Low      | 🟡 Low             |
 | Unrated  | Unrated (no emoji) |
+
+| Impact (stored) | In chat (default)      | Short on dense lists |
+| --------------- | ---------------------- | -------------------- |
+| Timeline        | ⏱️ Timeline & Delivery | ⏱️ Timeline          |
+| Customer        | 💚 Customer Value      | 💚 Value             |
+| Cost            | 💸 Cost & Liability    | 💸 Cost              |
+
+Always show a source's name with its emoji, since some emojis are not self-explanatory.
+
+| Source (stored)       | In chat                  |
+| --------------------- | ------------------------ |
+| Technical             | ⚙️ Technical             |
+| People & Capacity     | 🧑‍💻 People & Capacity     |
+| Dependency            | 🔗 Dependency            |
+| Security & Compliance | 🛡️ Security & Compliance |
+| Decisions & Alignment | ❔ Decisions & Alignment |
+| Customer & Market     | 📈 Customer & Market     |
+
+<!-- /shared-block:heads-up-chat-labels -->
 
 ## Flags
 
@@ -25,29 +46,6 @@ When `materialized` or `raised_to_l1` is true on an open risk:
 - **✋ Raised** (say "raised to L1" once in the lead line if the user may not know the term)
 
 Omit both when false. Closed risks do not show these flags in chat unless the question is about history.
-
-## Impact
-
-Stored values are `Timeline`, `Customer`, `Cost`. In chat, prefix with the same emojis Heads Up uses:
-
-| Stored   | In chat (default)      | Short on dense lists |
-| -------- | ---------------------- | -------------------- |
-| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline          |
-| Customer | 💚 Customer Value      | 💚 Value             |
-| Cost     | 💸 Cost & Liability    | 💸 Cost              |
-
-## Source
-
-Always show the name with the emoji, since some emojis are not self-explanatory.
-
-| Stored                | In chat                  |
-| --------------------- | ------------------------ |
-| Technical             | ⚙️ Technical             |
-| People & Capacity     | 🧑‍💻 People & Capacity     |
-| Dependency            | 🔗 Dependency            |
-| Security & Compliance | 🛡️ Security & Compliance |
-| Decisions & Alignment | ❔ Decisions & Alignment |
-| Customer & Market     | 📈 Customer & Market     |
 
 ## Risk line
 

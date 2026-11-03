@@ -7,6 +7,7 @@
     "tpm-guided-review": ["github"],
     "tpm-heads-up-write": ["google-drive"],
     "tpm-program-plan": ["jira"],
-    "tpm-raid-log": ["google-drive"]
+    "tpm-raid-log": ["google-drive"],
+    "tpm-sprint-review-slide": ["google-drive"]
   }
 }

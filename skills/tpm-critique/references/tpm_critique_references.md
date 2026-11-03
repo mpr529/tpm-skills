@@ -2,7 +2,7 @@
 
 Companion to [`SKILL.md`](../SKILL.md) and [`process-reference.md`](../process-reference.md).
 
-Load this file when you need persona prompt templates, the rating scale, output format definitions, or failure mode guidance.
+Load this file when you need persona prompt templates, the rating scale, or output format definitions. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
 
 ## Contents
 
@@ -11,7 +11,6 @@ Load this file when you need persona prompt templates, the rating scale, output 
 - Artifact Type Calibrations
 - Cross-Persona Synthesis Format
 - Prioritized Action List Format
-- Common Failure Modes
 
 ---
 
@@ -777,17 +776,3 @@ CRITICAL formatting rules:
 - Persona names are **bold** — no emoji dots, no HTML color spans
 - Each action must be specific enough that the author knows exactly what to change without follow-up questions
 - The suggested rewrite must be a usable edit — not a description of what to do, but the actual words or a concrete example of the fix
-
----
-
-## Common Failure Modes
-
-| Failure mode                              | Signs                                                                                                        | Corrective action                                                                                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Generic feedback**                      | Suggested edits say "be clearer" or "add more detail" without referencing specific content                   | Update the persona prompt template in this reference file to include: "Every suggested edit must quote or reference a specific section of the artifact"                                                          |
-| **Inflated scores**                       | Every persona gives a 90+ with minimal critique                                                              | A 90+ should require genuine substance through that persona's lens — but don't force critique where it doesn't exist. A solid working draft with clear intent and some gaps should land in the 80s, not the 70s. |
-| **Synthesis restates individual reviews** | Synthesis table rows are just the same bullet points from each review with no cross-cutting theme identified | Re-run synthesis with explicit instruction: "Identify themes that span multiple reviews — do not re-list individual bullet points"                                                                               |
-| **Action list ordered by persona**        | EM items appear first, then PM, then UX, then VP — not by impact                                             | Re-run action list generation and emphasize: "Order strictly by impact and urgency, not by which persona raised it"                                                                                              |
-| **Persona bleed**                         | All five personas produce nearly identical feedback                                                          | Persona prompts may be insufficiently differentiated; verify each prompt's role statement and tone calibration are specific to that persona                                                                      |
-| **Context ignored**                       | Reviews don't reference the stated audience or purpose when provided                                         | Move context to the top of the persona prompt above the artifact, not below it                                                                                                                                   |
-| **Overly long synthesis**                 | Synthesis table has 12+ rows duplicating every bullet from every review                                      | Consolidate related items; aim for 4–8 high-signal themes that represent the most important cross-cutting patterns                                                                                               |

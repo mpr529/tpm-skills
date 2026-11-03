@@ -19,7 +19,15 @@ Ignore the Commitments and Commitment links tabs if they exist; they are a beta 
 
 ## People
 
-There is no People tab. Show an assignee by `assignee_name` from Ledgers. Show an owner who is an email as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped (`jordan.avery@example.com` becomes "Jordan Avery"; `kaylen.williams-henry@example.com` becomes "Kaylen Williams-Henry"; `jdoe2@example.com` becomes "Jdoe"). Anything else in `owners` is free text; show it as written. Do the conversion silently, and do not look names up in any other spreadsheet: a derived name is good enough, and never show the email. Checked against the 923 people in the headcount directory, this rule gives exactly the directory name for 92% and the same letters for 97%; the misses are nicknames (Mike for Michael), capitals (McNab), and names whose email drops the hyphen. It differs from the Heads Up app only for a hyphen inside a name, which the app shows as a space.
+There is no People tab. Show an assignee by `assignee_name` from Ledgers. Anything in `owners` that is not an email is free text; show it as written.
+
+<!-- shared-block:heads-up-names-from-email -->
+
+Show a person known only by an email (in `owners` or `proposed_by`) as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped: `jordan.avery@example.com` becomes "Jordan Avery", `kaylen.williams-henry@example.com` becomes "Kaylen Williams-Henry", and `jdoe2@example.com` becomes "Jdoe". Do it silently, never show the email, and do not look the name up in any other spreadsheet just to display it.
+
+<!-- /shared-block:heads-up-names-from-email -->
+
+A derived name is good enough. Checked against the 923 people in the headcount directory, this rule gives exactly the directory name for 92% and the same letters for 97%; the misses are nicknames (Mike for Michael), capitals (McNab), and names whose email drops the hyphen. It differs from the Heads Up app only for a hyphen inside a name, which the app shows as a space.
 
 ## Skip these rows
 

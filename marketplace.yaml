@@ -29,4 +29,5 @@ plugins:
       - skills/tpm-program-plan
       - skills/tpm-raid-log
       - skills/tpm-release-announcements
+      - skills/tpm-sprint-review-slide
       - skills/tpm-status-report

@@ -9,8 +9,8 @@ description: >-
   "multi-perspective feedback". Not for: code pull requests (use tpm-guided-review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.3
-updated: 2026-10-21
+version: 1.1.4
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
@@ -21,6 +21,8 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ---
 
+<!-- shared-block:judgment-skill-chooser -->
+
 ## Which skill?
 
 | Skill           | Use it to                                                    |
@@ -29,9 +31,11 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 | `tpm-consensus` | Poll one judgment question N ways in a single shot           |
 | `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
 
+<!-- /shared-block:judgment-skill-chooser -->
+
 ---
 
-## Task Detection
+## Task detection
 
 | If the user wants to…                     | Execute                         |
 | ----------------------------------------- | ------------------------------- |
@@ -42,21 +46,21 @@ If unclear, ask: **"Please share the artifact to review. You can also optionally
 
 ---
 
-## Reference Material
+## Reference material
 
-Persona prompt templates, rating scale, artifact type calibrations, synthesis and action-list formats, and failure-mode guidance:
+Persona prompt templates, rating scale, artifact type calibrations, and synthesis and action-list formats:
 
-> `references/tpm_critique_references.md`
+> [`references/tpm_critique_references.md`](references/tpm_critique_references.md)
 
-Human-oriented process reference with copy-pasteable prompt templates for manual use:
+Human-oriented process reference with manual-use guidance and failure modes:
 
-> `process-reference.md`
+> [`process-reference.md`](process-reference.md)
 
 Load `references/tpm_critique_references.md` when spawning persona subagents or generating synthesis output.
 
 ---
 
-## Key Definitions
+## Key definitions
 
 - **Artifact** — any written TPM work product: status report, stakeholder update, PRD, exec brief, RAID summary, program plan, etc.
 - **Persona** — one of five expert reviewers (EM, PM, UX Designer, VP/Sponsor, Technical Program Manager), each with a distinct lens and tone
@@ -67,33 +71,37 @@ Load `references/tpm_critique_references.md` when spawning persona subagents or 
 
 ---
 
-## Quality Rules
+## Quality rules
 
-1. Every suggested edit references specific content from the artifact — no generic advice
+1. Every suggested edit references specific content from the artifact (a section name, quoted phrase, or named item) — no generic advice that could apply to any document, such as "be clearer" or "add more detail"
 2. Each persona assigns their own rating independently — do not average or reconcile across personas
 3. The synthesis table reflects only themes present in at least one persona review — no invented themes
 4. The action list is ordered by impact and urgency, not by persona order
 5. Each action list item names the persona(s) that flagged it
-6. Personas may acknowledge strong work; they must still surface improvement areas
+6. Personas may acknowledge strong work; every completed review still lists at least one improvement area
 7. If no artifact is provided, prompt before proceeding — never review a placeholder
 
 ---
+
+<!-- shared-block:subagent-dispatch -->
 
 ## Subagent dispatch
 
 Apply these rules to every subagent this skill spawns.
 
-1. **Pick the tool by host.** In Claude Code, use the **Agent** tool. In Cursor, use the **Task** tool. Omit `model` in both hosts so each subagent inherits the session's model; do not hardcode a model name.
+1. **Pick the tool by host.** In Claude Code, use the **Agent** tool. In Cursor, use the **Task** tool. Omit `model` in both hosts so each subagent runs on the host's default model, unless the user names one; never hardcode a model name.
 2. **Dispatch in parallel.** Send every subagent for one step in a single message so they run at the same time.
 3. **Check each result.** A result is usable only if it contains every section its prompt requires. If a subagent errors or returns malformed output, retry it once with the same prompt. If the retry also fails, mark that subagent as not completed and continue without it.
 4. **Require a minimum.** Continue only if at least 2 subagents in the step return usable results (or the only subagent, when the step spawns one). If fewer do, report which ones failed and stop.
 5. **Fall back to sequential.** If the host cannot run parallel subagents, run each subagent's prompt yourself in this conversation, one at a time. Before each pass, print a `---` separator and the line "New analyst; do not reuse prior pass wording, numbering, or conclusions; derive this pass only from the input given to this pass." Write "Mode: sequential fallback" in the report header.
 
+<!-- /shared-block:subagent-dispatch -->
+
 In this skill, the step is the five persona reviews (Task 1) or the one review (Task 2). A review is usable when it contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits.
 
 ---
 
-## Task 1: Full Panel Review
+## Task 1: Full panel review
 
 **Trigger:** User wants all five personas to review their artifact.
 
@@ -164,7 +172,7 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
    ✗ [Persona] review could not be completed after retry
    ```
 
-   Proceed with however many reviews succeeded (minimum 2). If fewer than 2 succeed, report the failure and stop.
+   Continue or stop per **Subagent dispatch** rule 4.
 
 8. Once every subagent has returned or failed, output the score line from each completed review, and `not completed` for any persona that failed:
 
@@ -198,7 +206,7 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 
 ---
 
-## Task 2: Single-Persona Review
+## Task 2: Single-persona review
 
 **Trigger:** User wants feedback from one specific persona only.
 
@@ -222,7 +230,7 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 
 ---
 
-## Related Skills
+## Related skills
 
 - `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)

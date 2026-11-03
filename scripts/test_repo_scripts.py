@@ -102,6 +102,10 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 "const test = require('node:test');\ntest('ok', () => {});\n",
                 encoding="utf-8",
             )
+            # A skill with scripts/ code and no test/*.test.js.
+            scripts_dir = root / "skills" / "tpm-untested" / "scripts"
+            scripts_dir.mkdir(parents=True)
+            (scripts_dir / "generate.js").write_text("module.exports = {};\n", encoding="utf-8")
             env = {
                 **os.environ,
                 "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1",
@@ -187,10 +191,39 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
-        self.assertEqual(workflow["permissions"], {"contents": "read"})
         for name in ("validate", "checks", "github-python-tests", "ci-extras"):
             with self.subTest(job=name):
                 self.assertEqual(workflow["jobs"][name]["permissions"].get("id-token"), "write")
+
+    def test_every_workflow_reads_contents_only_at_the_top_level(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            with self.subTest(workflow=path.name):
+                self.assertEqual(load_workflow(path).get("permissions"), {"contents": "read"})
+
+    def test_every_job_that_runs_steps_sets_a_timeout(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            for job_name, job in load_workflow(path)["jobs"].items():
+                if "steps" in job:
+                    with self.subTest(workflow=path.name, job=job_name):
+                        self.assertIn("timeout-minutes", job)
+
+    def test_ci_runs_the_package_json_test_scripts(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        scripts = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+        for name in ("test:node", "test:python", "test:skills", "test:generate"):
+            with self.subTest(script=name):
+                self.assertIn(name, scripts)
+                self.assertIn(f"pnpm run {name}\n", text)
+        # Suites are discovered by glob, never listed by file name.
+        self.assertNotIn(".test.mjs", text)
+        self.assertNotIn("-p 'test_", text)
+
+    def test_ci_lints_python_with_the_shared_script(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
+        self.assertIn("bash scripts/lint-python.sh", [s.get("run", "") for s in steps])
+        scripts = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+        self.assertEqual(scripts["lint:py"], "bash scripts/lint-python.sh")
+        self.assertIn("pnpm run lint:py", scripts["ci:verify"])
 
     def test_checkout_steps_do_not_persist_credentials(self) -> None:
         for path in sorted(WORKFLOWS.glob("*.y*ml")):
@@ -216,10 +249,6 @@ class CiWorkflowTests(unittest.TestCase):
         runs = [s.get("run", "") for s in steps]
         self.assertTrue(any(r.startswith("uvx zizmor@") and ".github/workflows" in r for r in runs))
         self.assertTrue((REPO_ROOT / ".github/zizmor.yml").is_file())
-
-    def test_renovate_config_test_appears_once_in_ci(self) -> None:
-        text = CI_WORKFLOW.read_text(encoding="utf-8")
-        self.assertEqual(text.count("renovate-config.test.mjs"), 1)
 
     def test_install_check_job_removed(self) -> None:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
@@ -317,7 +346,9 @@ class ReviewGuideTests(unittest.TestCase):
 
     def test_keeps_shared_sections(self) -> None:
         headings = re.findall(r"^## (.+?)\s*$", self.guide, flags=re.MULTILINE)
-        self.assertEqual(headings, REVIEW_HEADINGS, "REVIEW.md sections are shared with tpm-utility-apps")
+        self.assertEqual(
+            headings, REVIEW_HEADINGS, "REVIEW.md sections are shared with tpm-utility-apps"
+        )
 
     def test_routing_clusters_name_every_skill(self) -> None:
         clusters = markdown_section(self.guide, "Routing clusters")
@@ -334,7 +365,9 @@ class ReviewGuideTests(unittest.TestCase):
         ][1:]
         named = {span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[2])}
         self.assertTrue(named)
-        stale = sorted(name for name in named if not (REPO_ROOT / "skills" / name / "SKILL.md").is_file())
+        stale = sorted(
+            name for name in named if not (REPO_ROOT / "skills" / name / "SKILL.md").is_file()
+        )
         self.assertEqual(stale, [], 'remove these from "Routing clusters" in REVIEW.md')
 
 
@@ -387,7 +420,11 @@ class SampleDataTests(unittest.TestCase):
         problems = []
         files = {path for pattern in SAMPLE_DATA_GLOBS for path in REPO_ROOT.glob(pattern)}
         for path in sorted(files):
-            if not path.is_file() or path.suffix not in SAMPLE_DATA_SUFFIXES or "vendor" in path.parts:
+            if (
+                not path.is_file()
+                or path.suffix not in SAMPLE_DATA_SUFFIXES
+                or "vendor" in path.parts
+            ):
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 problems.extend(
@@ -434,10 +471,14 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertTrue((skill / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
 
-        with mock.patch.object(validate_skills, "REPO_ROOT", self.root), mock.patch.object(
-            validate_skills, "SKILLS", self.root / "skills"
-        ), mock.patch.object(
-            validate_skills, "CONFIG_PATH", self.root / "scripts" / "validate_skills.config.json"
+        with (
+            mock.patch.object(validate_skills, "REPO_ROOT", self.root),
+            mock.patch.object(validate_skills, "SKILLS", self.root / "skills"),
+            mock.patch.object(
+                validate_skills,
+                "CONFIG_PATH",
+                self.root / "scripts" / "validate_skills.config.json",
+            ),
         ):
             errors, warnings = validate_skills.collect_errors_and_warnings(
                 strict_duplicate_triggers=True
@@ -488,8 +529,7 @@ class CloudAgentBashrcTests(unittest.TestCase):
                 "    *i*) ;;\n"
                 "      *) return;;\n"
                 "esac\n"
-                "echo should_not_run\n"
-                + stale_hook,
+                "echo should_not_run\n" + stale_hook,
                 encoding="utf-8",
             )
             lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
@@ -804,7 +844,9 @@ class CloudAgentPnpmDigestTests(unittest.TestCase):
     """`pnpm_release_digest` must not depend on what the gh token can read."""
 
     @staticmethod
-    def _digest(gh_mode: str, assets: list[dict]) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
+    def _digest(
+        gh_mode: str, assets: list[dict]
+    ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bin_dir = root / "bin"
@@ -861,7 +903,9 @@ class CloudAgentPnpmDigestTests(unittest.TestCase):
         self.assertNotIn("Authorization", curl_args[0])
 
     def test_fails_when_neither_source_lists_the_asset(self) -> None:
-        proc, _, curl_args = self._digest("404", [{"name": "pnpm-linux-arm64.tar.gz", "digest": PNPM_DIGEST}])
+        proc, _, curl_args = self._digest(
+            "404", [{"name": "pnpm-linux-arm64.tar.gz", "digest": PNPM_DIGEST}]
+        )
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, "")
         self.assertEqual(len(curl_args), 1)

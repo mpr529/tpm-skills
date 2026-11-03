@@ -4,13 +4,15 @@ Use these emojis and labels **only in messages to the user** (write plans, repor
 
 **Never** put them in inbox draft rows (columns A–S), titles, descriptions, or next steps. Write stored values only (`Timeline`, not `⏱️`). See [draft_columns.md](draft_columns.md).
 
-The read skill uses the same chat labels: [tpm-heads-up-read/references/chat_display.md](../../tpm-heads-up-read/references/chat_display.md).
+The read skill, `tpm-heads-up-read`, uses the same labels.
 
-Contents: [Priority](#priority) · [Flags](#flags) · [Impact](#impact) · [Plan and report lines](#plan-and-report-lines)
+Contents: [Labels](#labels) · [Flags](#flags) · [Plan and report lines](#plan-and-report-lines) · [Drafts in the report](#drafts-in-the-report)
 
-## Priority
+## Labels
 
-When you show computed Priority in chat (from Severity × Likelihood on a new draft, or from the ledger on a change):
+Priority comes from Severity × Likelihood on a new draft, or from the ledger on a change. Show it, and Impact and Source, with these labels.
+
+<!-- shared-block:heads-up-chat-labels -->
 
 | Priority | In chat            |
 | -------- | ------------------ |
@@ -18,6 +20,25 @@ When you show computed Priority in chat (from Severity × Likelihood on a new dr
 | Medium   | 🟠 Medium          |
 | Low      | 🟡 Low             |
 | Unrated  | Unrated (no emoji) |
+
+| Impact (stored) | In chat (default)      | Short on dense lists |
+| --------------- | ---------------------- | -------------------- |
+| Timeline        | ⏱️ Timeline & Delivery | ⏱️ Timeline          |
+| Customer        | 💚 Customer Value      | 💚 Value             |
+| Cost            | 💸 Cost & Liability    | 💸 Cost              |
+
+Always show a source's name with its emoji, since some emojis are not self-explanatory.
+
+| Source (stored)       | In chat                  |
+| --------------------- | ------------------------ |
+| Technical             | ⚙️ Technical             |
+| People & Capacity     | 🧑‍💻 People & Capacity     |
+| Dependency            | 🔗 Dependency            |
+| Security & Compliance | 🛡️ Security & Compliance |
+| Decisions & Alignment | ❔ Decisions & Alignment |
+| Customer & Market     | 📈 Customer & Market     |
+
+<!-- /shared-block:heads-up-chat-labels -->
 
 ## Flags
 
@@ -27,14 +48,6 @@ When proposing or summarizing flags in chat:
 - **✋ Raised** when proposing `raised_to_l1` `TRUE`
 
 In the sheet, write the stored values from [draft_columns.md](draft_columns.md#allowed-values): `TRUE` to turn a flag on, `FALSE` to turn it off, blank for no change.
-
-## Impact
-
-| Stored   | In chat (plans and reports) |
-| -------- | --------------------------- |
-| Timeline | ⏱️ Timeline & Delivery      |
-| Customer | 💚 Customer Value           |
-| Cost     | 💸 Cost & Liability         |
 
 ## Plan and report lines
 
@@ -48,8 +61,6 @@ In the sheet, write the stored values from [draft_columns.md](draft_columns.md#a
 ## Drafts in the report
 
 After writing, show each draft like the read skill shows a risk: a first line, then bullets, the first one unlabeled. Group them under the ledger ("On TPMO-9002"). No table, no draft ID.
-
-Source (always with its name): ⚙️ Technical · 🧑‍💻 People & Capacity · 🔗 Dependency · 🛡️ Security & Compliance · ❔ Decisions & Alignment · 📈 Customer & Market.
 
 A **new risk** has no risk ID yet, so no link. Show what went into the priority, because Accept saves at once with no form and this is the reader's only look at the rating. If severity and likelihood are blank, the line says "Not rated".
 

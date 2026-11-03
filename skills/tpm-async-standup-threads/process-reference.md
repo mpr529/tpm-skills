@@ -1,9 +1,9 @@
-# SKILL: Async Standup Threads (Jira Swim Lanes → Slack)
+# tpm-async-standup-threads — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see [`SKILL.md`](SKILL.md)
+> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.1.2
+**Version:** 1.2.1
 **Category:** Delivery Governance
 **PDLC Phases:** Development & Execution
 **Skill tier:** Foundational
@@ -22,9 +22,9 @@ standing `Async Stand Up 🥁` lane posted first that isn't tied to Jira at all.
 message is its own top-level post, so it becomes its own thread — people reply in
 that thread with their update for that lane.
 
-This skill needs a **Slack MCP** in the host. It ships to every client, but if no
-Slack post tool is available (Cursor usually has none today), the agent stops before
-touching Jira and says so.
+This skill needs the Atlassian MCP server and a **Slack MCP** server in the host. Which
+tools it calls, and what it does when either server is missing, is in [SKILL.md](SKILL.md)
+under Primary integrations and Step 0.
 
 This was built and validated against a live sprint (Workiva's `AIEI` project, 11 epic
 lanes plus the standing lane, tested first in a private Slack test channel before any
@@ -109,35 +109,22 @@ loop:
   start_at += max_results  # full page == likely truncation; keep going
 ```
 
-A page whose length **equals** `max_results` is a truncation indicator, not completion.
-If the tool will not return another page, warn and do not treat the lane list as
-complete. This is distinct from the oversized-inline-payload / file-dump path: that
+A page whose length **equals** `max_results` is a truncation indicator, not completion
+(agent steps: [SKILL.md](SKILL.md) Step 2). This is distinct from the oversized-inline-payload / file-dump path: that
 path still has the full page on disk; this path never received the remaining issues.
 
 ---
 
 ## Scheduled mode
 
-A recurring task (e.g. every Friday at 9am) has nobody to answer a question, so the
-skill has a **scheduled mode** with fixed rules:
+A recurring task (for example every Friday at 9am) has nobody to answer a question, so
+the skill has a **scheduled mode**. It applies only when the task's prompt says
+`mode: scheduled`. Which gates it keeps, the one it skips, what makes a run abort, and
+what the scheduled prompt must contain are in
+[SKILL.md — Scheduled mode](SKILL.md#scheduled-mode). Prompt template 2 below sets one up.
 
-- **The prompt names a board id, not a sprint id.** Each run lists the board's open
-  sprints and pins the one it finds. A fixed sprint id would go stale when the sprint
-  closes.
-- **More than one open sprint, or none: the run aborts** without posting and reports
-  what it found. It never guesses and never falls back to `openSprints()`.
-- **The prompt pre-authorizes one channel ID.** That pre-authorization stands in for
-  the channel confirmation. A run that is not pre-authorized for its channel aborts.
-- **The explicit go after the lane preview is skipped.** This is the one gate
-  scheduled mode drops. The preview is still built and written to the run output, so
-  you can see what posted and why.
-- **Incomplete data aborts.** If Jira pagination cannot reach the last page, the run
-  posts nothing.
-- Everything else — Slack tool check, live field IDs, sub-task grouping, sequential
-  posts, read-back verification — runs unchanged.
-
-Scheduled mode applies only when the task's prompt says `mode: scheduled`. In a live
-conversation every gate applies, even if you say "just post".
+The scheduled prompt carries a **board id**, not a sprint id, because a sprint id goes
+stale when the sprint closes; the board id finds the current sprint on each run.
 
 ---
 
@@ -160,33 +147,8 @@ appeared above a lane with more, contradicting a naive count- or rank-based gues
 
 ## Quality standards
 
-An engagement meets the bar when:
-
-- **Epic Link / Epic Name field IDs were resolved live**, not hardcoded — confirmed via
-  a field-lookup tool call before the first Jira search.
-- **A Slack post tool was confirmed before any Jira fetch**; the run aborted if none
-  existed.
-- **One sprint was pinned** (`sprint = {id}`), not `sprint in openSprints()`.
-- **Jira search was paginated to exhaustion** (or truncation was stated explicitly).
-- **Sub-tasks without Epic Link were grouped via parent → epic**, not dropped.
-- **The channel was confirmed explicitly** before the first real (non-test) send to
-  that channel (scheduled mode: pre-authorized by channel ID in the prompt).
-- **The ordered lane list (names + ticket counts) was shown and an explicit go was
-  given** before any Slack post (scheduled mode: the preview was recorded in the run
-  output instead).
-- **Re-run duplicate-thread warning was given** — new top-level messages; old threads
-  stay.
-- **Every lane is a bare thread-starter** — lane name + emoji only, no pulled-in ticket
-  list, unless the user explicitly asked for ticket content in the message.
-- **Full epic names used as-is** — no shortening or paraphrasing.
-- **Posts landed in the intended order** — sequential calls, not parallel, verified by
-  reading back channel history after posting.
-- **The ordering limitation was surfaced** when lane order could plausibly matter to
-  the user (e.g. multiple epics with close ticket counts, or the user mentioned "board
-  order").
-- **Large Jira search payloads were handled**, not silently truncated or skipped — if a
-  result was saved to a file instead of returned inline, it was still fully read (via
-  shell + Python) rather than approximated.
+The pass/fail rules every run is checked against are in
+[SKILL.md — Quality rules](SKILL.md#quality-rules).
 
 ---
 
@@ -264,7 +226,7 @@ not reused.
 
 | Failure mode                                          | Signs                                                                      | Corrective action                                                                                                                                                                          |
 | ----------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **No Slack post tool**                                | Agent starts Jira fetch, then improvises Slack or fails                    | Abort in Step 0. This skill needs a Slack MCP in the host; say none is connected here.                                                                                                     |
+| **Missing Slack or Jira tool**                        | Agent starts Jira fetch, then improvises Slack or fails                    | Abort in Step 0. This skill needs the Slack and Atlassian MCP servers in the host; say which one is missing.                                                                               |
 | **Hardcoded Epic Link field ID from a prior project** | Grouping silently returns zero epics, or groups everything under "no epic" | Re-resolve the field ID live for the current Jira site/project via the field-lookup tool; field IDs are per-instance, not universal.                                                       |
 | **Jira search page limit (silent drop)**              | Fewer tickets/lanes than Jira UI; issue count is a round 50 or 100         | Paginate `start_at` / `max_results` until a short page. A full page is truncation, not completion. Distinct from the file-dump path below.                                                 |
 | **Large sprint search saved to a file**               | Inline result looks tiny vs the board; a dump file exists on disk          | The search result likely got saved to a file instead of returned inline. Read the full file via shell + Python rather than assuming the inline (possibly truncated) response was complete. |
@@ -283,9 +245,11 @@ not reused.
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — a natural companion ritual: standup
-  threads surface daily/weekly lane-level chatter that can feed into the rolled-up
-  status report. See `../tpm-status-report/SKILL.md`.
+- [`tpm-status-report`](../tpm-status-report/process-reference.md) — a natural companion
+  ritual: standup threads surface daily/weekly lane-level chatter that can feed into the
+  rolled-up status report.
+- [`tpm-sprint-review-slide`](../tpm-sprint-review-slide/process-reference.md) — at the end of the
+  same sprint, builds the one-slide review of goals versus results, anchored to the TPMO L1/L2.
 
 ---
 
@@ -293,6 +257,8 @@ not reused.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                             |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.1   | 2026-11-03 | TPM Skills Repository | Links tpm-sprint-review-slide as a related skill for the end of the same sprint.                                                                                                                                                                                                                                                                    |
+| 1.2.0   | 2026-10-29 | TPM Skills Repository | Names the Slack post_message and get_channel_history tools for both hosts and stops at Step 0 when either tool or the Atlassian MCP server is missing. Adds Task detection and two quality rules. Scheduled mode and quality rules are stated once, in the agent skill.                                                                             |
 | 1.1.2   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                     |
 | 1.1.1   | 2026-10-06 | TPM Skills Repository | Jira MCP tools named for both hosts (Claude Code `mcp__atlassian__jira_*`, Cursor bare `jira_*`); dropped a dated "today" note about which host has Slack.                                                                                                                                                                                          |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Scheduled mode for recurring runs: resolves the open sprint from a board id each run, posts only to a pre-authorized channel ID, aborts on zero or several open sprints or incomplete Jira data, and skips only the go after the lane preview. Needs a Slack MCP in the host and stops if none is connected (no installer claims). Quoted triggers. |

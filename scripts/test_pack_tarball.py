@@ -164,9 +164,7 @@ class PackTarballTests(unittest.TestCase):
             if member.startswith("package/skills/") and member.count("/") >= 3
         }
         self.assertEqual(packed_skills, marketplace_skill_names())
-        self.assertEqual(
-            leaked_members(members), [], "tests, evals, and bytecode must not ship"
-        )
+        self.assertEqual(leaked_members(members), [], "tests, evals, and bytecode must not ship")
         self.assertFalse(any(m.startswith("package/templates/") for m in members))
 
         packed_manifest = subprocess.run(

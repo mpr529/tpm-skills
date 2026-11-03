@@ -14,7 +14,7 @@ tags: [tpm, risk, heads-up, drafts, program-management]
 
 Turns notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox. A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards. This skill never writes to the Heads Up ledger itself. Full context, failure modes, test prompts, and the changelog: [process-reference.md](process-reference.md).
 
-## Task Detection
+## Task detection
 
 Run this skill when the user wants risks added or changed in Heads Up: logging a risk, updating or closing one, raising one to L1, or handing over notes, a thread, a doc or a decision and wanting the risks captured for an initiative or capability. Also run it to check what happened to drafts it wrote earlier, to fix a draft, or to withdraw one.
 
@@ -72,7 +72,13 @@ This skill writes to one place: the `Drafts` tab of the Heads Up agent inbox, a 
 
 ## People
 
-Never show an email address in chat. Show a ledger's assignee by `assignee_name` from Ledgers. Show anyone known only by email (`proposed_by`, an email in `owners`) as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped (`jordan.avery@example.com` becomes "Jordan Avery"). This is the same rule as `tpm-heads-up-read`; do not look names up in the directory just to display them.
+Never show an email address in chat. Show a ledger's assignee by `assignee_name` from Ledgers. The same rule is in `tpm-heads-up-read`.
+
+<!-- shared-block:heads-up-names-from-email -->
+
+Show a person known only by an email (in `owners` or `proposed_by`) as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped: `jordan.avery@example.com` becomes "Jordan Avery", `kaylen.williams-henry@example.com` becomes "Kaylen Williams-Henry", and `jdoe2@example.com` becomes "Jdoe". Do it silently, never show the email, and do not look the name up in any other spreadsheet just to display it.
+
+<!-- /shared-block:heads-up-names-from-email -->
 
 ## Report
 
@@ -86,7 +92,7 @@ Tell the user, in a few lines. Use [references/chat_display.md](references/chat_
 
 Do not list the rows' full text unless asked.
 
-## Quality Rules
+## Quality rules
 
 - Nothing is written to the inbox before the user's explicit yes, except a withdrawal the user asked for.
 - Every row has exactly 19 text values in header order, a unique `draft_id`, and only allowed values for choice columns. No cell starts with `=` or `+`.

@@ -51,7 +51,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 6. **Code or vendored bundles (when needed).** Executable logic goes in `skills/<name>/scripts/` with tests in `skills/<name>/test/` (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). A committed browser/runtime bundle follows [Vendored npm inside a skill](#vendored-npm-inside-a-skill).
 7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
 8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
-9. **Related skills.** Link related skills both ways (human review rule).
+9. **Related skills.** Link related skills both ways under `## Related skills` (`RelatedSkillsTests` in `scripts/test_skill_packages.py` checks in-repo links).
 10. **Validate.** Run `pnpm run format` and `pnpm validate:skills`, then `pnpm run ci` before opening the PR.
 
 `marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) is meant to keep `skills/*/test/`, `evals/` directories, and Python bytecode out of the tarball; `pnpm run test:pack` checks a packed tarball for these paths.
@@ -95,7 +95,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 - Quality standards are testable pass/fail, not aspirational
 - A skill that writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive is listed in `write_gates` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json) and has a `## Write gate` section that names each of those systems and the dry run, confirmation, or pre-authorized mode it waits for. `pnpm validate:skills` fails when a listed skill lacks the section, and warns when an unlisted skill has a step that looks like a post or create in `SKILL.md`, `process-reference.md`, or a `references/` Markdown file
 - Failure modes are skill-specific, not generic
-- Related skills are linked bidirectionally (human review only; any in-repo or external skill may be named)
+- Related skills are linked bidirectionally (`RelatedSkillsTests` in `scripts/test_skill_packages.py` checks in-repo links; any in-repo or external skill may be named)
 
 ### Skill discovery at scale
 
@@ -151,7 +151,7 @@ A skill package meets the bar when:
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
 - **The skill covers one capability.** If the agent SKILL.md has 7+ tasks covering distinct workflows, split into two skill packages.
-- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. This is a human review rule only.
+- **Related skills are linked bidirectionally.** If skill A lists skill B, skill B lists skill A. `RelatedSkillsTests` in `scripts/test_skill_packages.py` checks in-repo links.
 - **Version numbers are consistent** across SKILL.md frontmatter, the `**Version:**` line in `process-reference.md`, and the top changelog row, whose date matches `updated`.
 
 ## Proposing a change
@@ -223,11 +223,9 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 
 ### CI and review bots
 
-`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `depcheck` (Knip), `typecheck` (a no-op; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, `check:vendor`, and the `node --test` suites under `scripts/` (`renovate-config`, `vendor-manifest-lib`, `skill-release-notes`, `bump-skill-release`). `pnpm test` includes `test:github`, which needs `uv` and Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). CI's `checks / github-python-tests` job also lints workflows with zizmor (`uvx zizmor@1.30.1 --offline --config .github/zizmor.yml .github/workflows`); `pnpm run ci` does not.
+`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `lint:py` (Ruff), `depcheck` (Knip), `typecheck` (a no-op that gha-ts `checks.yaml` requires; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, and `check:vendor`. `pnpm test` runs `test:python` (every `scripts/test_*.py`), `test:node` (every `scripts/*.test.mjs`), `test:skills`, `test:generate`, and `test:github`; CI's `additional-checks` call those same scripts, so a new test file in those shapes runs everywhere without a list to update. `lint:py` and `test:github` need `uv`, and `test:github` also needs Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). `lint:py` runs [`scripts/lint-python.sh`](scripts/lint-python.sh), which holds the Ruff pin (rules: [`ruff.toml`](ruff.toml)); `pnpm run format:py` applies Ruff's fixes and formatting. CI's `checks / github-python-tests` job runs the same script and also lints workflows with zizmor (the command is in [`.github/zizmor.yml`](.github/zizmor.yml)); `pnpm run ci` does not run zizmor.
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
-
-A reusable skill-scanner GitHub Action is tracked as [PTAI-688](https://jira.atl.workiva.net/browse/PTAI-688) and is not part of this repo's CI. Do not add `.github/workflows/skill-scan.yml` until that lands.
 
 **Cursor Bugbot** also reviews every PR diff and leaves inline comments with suggested fixes. Its main job here is catching sensitive data (tokens, request bodies, emails) on its way into a log, an Actions annotation, or a skill's chat and Slack output. Its rules live in [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md); `.cursor/rules/*.mdc` files do not apply to it. `BugbotRulesTests` in [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails when a workflow uses a GitHub secret BUGBOT.md does not list, when BUGBOT.md loses its "Do not flag" table or drops the logging or workflow-secret rules, or when it passes Bugbot's 30,000-character limit.
 
@@ -263,15 +261,14 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 ### Vendored npm inside a skill
 
-When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (PptxGenJS for `tpm-initiative-report`, GSAP for `tpm-highlights-video`), register it in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) instead of wiring Renovate by hand in three places. Each registry entry must include `matchPackageNames` (the root `package.json` deps whose bumps regenerate the bundle). Then add, in the same PR:
+When a skill ships a committed browser/runtime bundle under `skills/<name>/references/vendor/` (PptxGenJS for `tpm-initiative-report`, `tpm-initiative-review`, and `tpm-sprint-review-slide`, GSAP for `tpm-highlights-video`), register it in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs). An entry names the bundle, its vendor script under `scripts/`, `matchPackageNames` (the root `package.json` deps whose bumps regenerate it), and the target skills it ships into. A second skill that needs the same library gets its own copy by adding a target, never a path into the first skill's folder. Then, in the same PR:
 
-1. A vendor script under `scripts/` and a `package.json` script `vendor:<skill>-<package>` that runs it.
-2. A `renovate.json` `packageRule` whose `matchPackageNames` and `postUpgradeTasks.commands` match the registry (`pnpm install --frozen-lockfile` plus the rebuild command), with `fileFilters` covering `vendor-manifest.json`, `references/vendor/**`, `third_party_notices.md`, `SKILL.md`, and `process-reference.md`.
-3. That rebuild command in [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) `allowed-commands`.
+1. Write the vendor script so it copies the bundle into every target skill, writes each skill's `vendor-manifest.json` and `references/third_party_notices.md`, and calls `maybeBumpSkillRelease`.
+2. Add the new package names and target paths to the two vendor `packageRules` in `renovate.json` (lock file maintenance, and package bumps). Both run `pnpm install --frozen-lockfile` and `pnpm run vendor`, which [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) already allows.
 
-The rebuild script patch-bumps that skill (`version`, `updated`, and a changelog row) only when the rebuilt files changed, so `pnpm validate:skills` passes on the Renovate PR. `pnpm run check:vendor` still fails if a no-op rebuild dirties those paths. The HyperFrames pin in `tpm-highlights-video` (`HYPERFRAMES_VERSION` in `references/assemble.py`) is not a vendored bundle: Renovate runs `pnpm run bump:hyperframes-skill` after that pin changes.
+The vendor script patch-bumps a target skill (`version`, `updated`, and a changelog row) only when its rebuilt files changed, so `pnpm validate:skills` passes on the Renovate PR. `pnpm run check:vendor` still fails if a no-op rebuild dirties those paths. The HyperFrames pin in `tpm-highlights-video` (`HYPERFRAMES_VERSION` in `scripts/assemble.py`) is not a vendored bundle: Renovate runs `pnpm run bump:hyperframes-skill` after that pin changes.
 
-`scripts/renovate-config.test.mjs` fails if any of those drift, for every registered skill. Each vendored file is pinned by sha256 in the skill's `vendor-manifest.json`; `pnpm run check:vendor` rebuilds the bundles and fails if the result does not match (see [SECURITY.md — Supply chain](SECURITY.md#supply-chain)).
+`scripts/renovate-config.test.mjs` fails if the registry and `renovate.json` drift. Each vendored file is pinned by sha256 in the skill's `vendor-manifest.json`; `pnpm run check:vendor` rebuilds the bundles and fails if the result does not match (see [SECURITY.md — Supply chain](SECURITY.md#supply-chain)).
 
 ### Cursor Cloud Agent environment
 

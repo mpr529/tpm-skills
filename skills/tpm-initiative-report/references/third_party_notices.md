@@ -11,4 +11,4 @@ PptxGenJS is licensed under the **MIT License**. Copyright (c) Brent Ely.
 
 JSZip is licensed under **MIT OR GPL-3.0-or-later**; this vendor copy is used under the MIT License. Copyright (c) Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso.
 
-Regenerate these bundles after `pptxgenjs` bumps: `pnpm run vendor:tpm-initiative-report-pptxgenjs` (Renovate runs this automatically).
+Regenerate these bundles after `pptxgenjs` bumps: `pnpm run vendor -- pptxgenjs` (Renovate runs this automatically).

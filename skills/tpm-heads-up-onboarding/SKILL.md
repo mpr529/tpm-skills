@@ -14,7 +14,7 @@ tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
 
 Helps someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in. It reads Heads Up to see the current state and explains the steps a person takes. It never enrolls anything and never writes. Full context, failure modes, and the changelog: [process-reference.md](process-reference.md).
 
-## Task Detection
+## Task detection
 
 Run this skill when the request is about getting started with, or getting access to, Heads Up. Pick the path:
 
@@ -56,7 +56,7 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 - Say only what the app does today. If something is not in [references/onboarding_paths.md](references/onboarding_paths.md), say you are not sure and point to the User Guide in the app, not a guess.
 - Keep replies short: the state, the next action, and who can do it.
 
-## Quality Rules
+## Quality rules
 
 - The state comes from the Ledgers and Jira cache rows read in this run, not from memory.
 - Every action names who can do it and where it is in the app.

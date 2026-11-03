@@ -3,7 +3,9 @@
 Validate TPM agent skills: YAML frontmatter (name, description, semver version,
 YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
-across descriptions.
+across descriptions. Every paired skill has `## Task detection` and `## Quality rules`
+in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
+and never reads another skill's `references/` or `scripts/` at run time.
 
 Skills listed under `write_gates` in the config must have a `## Write gate`
 section naming each system they write to and the approval they wait for; an
@@ -20,8 +22,6 @@ On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
   either changes or is already the UTC date of a commit in the PR, so a second bump
   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
   commit-message trailer).
-It also warns when a newly added SKILL.md has no `## Task detection` or
-`## Quality rules` heading (the `new:skill` template has both).
 
 Pairing rules (no Python edits for new skills):
 - Each skill folder should contain a `process-reference.md` co-located with
@@ -83,7 +83,9 @@ WRITE_TARGET_PATTERNS = {
     "confluence": re.compile(r"\bconfluence\b", re.IGNORECASE),
     "google-drive": re.compile(r"\bgoogle (?:drive|docs?)\b", re.IGNORECASE),
 }
-WRITE_APPROVAL_RE = re.compile(r"\b(?:approv\w*|confirm\w*|explicit yes|pre-authoriz\w*)", re.IGNORECASE)
+WRITE_APPROVAL_RE = re.compile(
+    r"\b(?:approv\w*|confirm\w*|explicit yes|pre-authoriz\w*)", re.IGNORECASE
+)
 WRITE_VERB_RE = re.compile(
     r"\b(?:post|posts|posting|create|creates|creating|transition|transitions|publish|publishes|"
     r"push|pushes|comment on|open a pr|open a draft pr)\b",
@@ -92,7 +94,9 @@ WRITE_VERB_RE = re.compile(
 WRITE_NEGATION_RE = re.compile(
     r"\b(?:never|do not|don't|not|no|draft-only|read-only|without)\b", re.IGNORECASE
 )
-RELATED_SKILLS_RE = re.compile(r"^##[ \t]+Related skills.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+RELATED_SKILLS_RE = re.compile(
+    r"^##[ \t]+Related skills.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL
+)
 
 
 def load_validate_config() -> dict:
@@ -156,9 +160,7 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
     """
     count = description.count(TRIGGERS_LABEL)
     if count == 0:
-        return [], None, (
-            'description must include a `Triggers: "phrase one", "phrase two".` list'
-        )
+        return [], None, ('description must include a `Triggers: "phrase one", "phrase two".` list')
     if count > 1:
         return [], None, f"description has {count} `Triggers:` labels; use exactly one"
 
@@ -196,9 +198,13 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
     if not rest:
         return phrases, None, None
     if not rest.startswith(NOT_FOR_LABEL):
-        return [], None, (
-            "only an optional `Not for:` sentence may follow the Triggers list "
-            f"(found {rest[:40]!r})"
+        return (
+            [],
+            None,
+            (
+                "only an optional `Not for:` sentence may follow the Triggers list "
+                f"(found {rest[:40]!r})"
+            ),
         )
     return phrases, rest, None
 
@@ -213,8 +219,8 @@ def skill_body_links_process(body: str) -> bool:
 
 
 _SELF_SKILL_LINK = re.compile(
-    r"(?<![a-z0-9_/-])"   # not preceded by a path segment
-    r"(?:\./)?"            # optional leading ./
+    r"(?<![a-z0-9_/-])"  # not preceded by a path segment
+    r"(?:\./)?"  # optional leading ./
     r"SKILL\.md",
 )
 
@@ -316,9 +322,7 @@ def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, lis
         if not _is_iso_date(date):
             errors.append(f"Changelog row {version}: Date must be YYYY-MM-DD (got {date!r})")
         if author in ("", "—", "-", "–"):
-            errors.append(
-                f"Changelog row {version}: Author is empty (use TPM Skills Repository)"
-            )
+            errors.append(f"Changelog row {version}: Author is empty (use TPM Skills Repository)")
         if not changes:
             errors.append(f"Changelog row {version}: Changes is empty")
         rows.append({"version": version, "date": date, "author": author, "changes": changes})
@@ -403,6 +407,49 @@ def skill_reference_texts(skill_path: Path) -> dict[str, str]:
     }
 
 
+REQUIRED_SKILL_HEADINGS = (
+    ("## Task detection", re.compile(r"^##[ \t]+Task detection[ \t]*$", re.MULTILINE)),
+    ("## Quality rules", re.compile(r"^##[ \t]+Quality rules[ \t]*$", re.MULTILINE)),
+)
+REQUIRED_PROCESS_HEADINGS = (
+    ("## Common failure modes", re.compile(r"^##[ \t]+Common failure modes[ \t]*$", re.MULTILINE)),
+    ("## Related skills", re.compile(r"^##[ \t]+Related skills[ \t]*$", re.MULTILINE)),
+)
+CROSS_SKILL_FILE = re.compile(r"\.\./(tpm-[a-z0-9-]+)/(?:references|scripts)/")
+
+
+def structure_errors(skill_body: str, proc_text: str) -> list[str]:
+    """Sections every paired skill keeps (templates/skill/), in sentence case."""
+    body = _without_fenced_code(skill_body)
+    proc = _without_fenced_code(proc_text)
+    errors = [
+        f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)"
+        for label, heading_re in REQUIRED_SKILL_HEADINGS
+        if not heading_re.search(body)
+    ]
+    errors += [
+        f"process-reference.md has no `{label}` section (see templates/skill/process-reference.md)"
+        for label, heading_re in REQUIRED_PROCESS_HEADINGS
+        if not heading_re.search(proc)
+    ]
+    return errors
+
+
+def cross_skill_file_errors(
+    skill_dir: str, body: str, reference_texts: dict[str, str]
+) -> list[str]:
+    """A skill ships alone, so it may link a sibling's SKILL.md but never read its files."""
+    errors = []
+    for rel, text in {"SKILL.md": body, **reference_texts}.items():
+        for match in CROSS_SKILL_FILE.finditer(text):
+            if match.group(1) != skill_dir:
+                errors.append(
+                    f"{rel} reads `{match.group(0)}` from another skill; copy what it needs into "
+                    "this skill (wrap shared text in `<!-- shared-block:NAME -->` markers)"
+                )
+    return errors
+
+
 def write_gate_findings(
     prefix: str,
     body: str,
@@ -416,7 +463,9 @@ def write_gate_findings(
     config_hint = "scripts/validate_skills.config.json `write_gates`"
     if targets is None:
         if section is not None:
-            errors.append(f"{prefix} SKILL.md has a `## Write gate` section but is not listed in {config_hint}")
+            errors.append(
+                f"{prefix} SKILL.md has a `## Write gate` section but is not listed in {config_hint}"
+            )
             return errors, warnings
         found = {"SKILL.md": suspected_write_targets(body)}
         for name, text in (reference_texts or {}).items():
@@ -444,7 +493,9 @@ def write_gate_findings(
     for target in targets:
         pattern = WRITE_TARGET_PATTERNS.get(target)
         if pattern and not pattern.search(section):
-            errors.append(f"{prefix} `## Write gate` does not name {target}, which {config_hint} lists")
+            errors.append(
+                f"{prefix} `## Write gate` does not name {target}, which {config_hint} lists"
+            )
     if not WRITE_APPROVAL_RE.search(section):
         errors.append(
             f"{prefix} `## Write gate` must state the approval step (approve, confirm, explicit yes, "
@@ -531,7 +582,9 @@ def _validate_changelog(
 
     rows, changelog_errors = parse_changelog(proc_text)
     if rows is None and skill_version:
-        changelog_errors = [f"{err}, with a row for version {skill_version}" for err in changelog_errors]
+        changelog_errors = [
+            f"{err}, with a row for version {skill_version}" for err in changelog_errors
+        ]
     errors.extend(f"{prefix} {err}" for err in changelog_errors)
     if rows is None or not skill_version or not VERSION_PATTERN.match(skill_version):
         return
@@ -566,9 +619,7 @@ def collect_errors_and_warnings(
         return errors, warnings
 
     skill_dirs = sorted(
-        p.name
-        for p in SKILLS.iterdir()
-        if p.is_dir() and (p / "SKILL.md").is_file()
+        p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
     )
 
     skills_with_process = discover_skills_with_process(errors)
@@ -606,13 +657,9 @@ def collect_errors_and_warnings(
         if name is None:
             errors.append(f"{prefix} Frontmatter missing required key: name")
         elif not isinstance(name, str) or not NAME_PATTERN.match(name):
-            errors.append(
-                f"{prefix} Frontmatter name={name!r} must match ^[a-z0-9-]{{1,64}}$"
-            )
+            errors.append(f"{prefix} Frontmatter name={name!r} must match ^[a-z0-9-]{{1,64}}$")
         elif name != skill_dir:
-            errors.append(
-                f"{prefix} Frontmatter name={name!r} must match directory {skill_dir!r}"
-            )
+            errors.append(f"{prefix} Frontmatter name={name!r} must match directory {skill_dir!r}")
 
         if "description" not in fm:
             errors.append(f"{prefix} Frontmatter missing required key: description")
@@ -628,9 +675,7 @@ def collect_errors_and_warnings(
         else:
             skill_version = str(fm["version"]).strip()
             if not isinstance(fm["version"], str) or not VERSION_PATTERN.match(skill_version):
-                errors.append(
-                    f"{prefix} version {skill_version!r} does not match semver X.Y.Z"
-                )
+                errors.append(f"{prefix} version {skill_version!r} does not match semver X.Y.Z")
 
         updated: str | None = None
         if not exempt:
@@ -649,17 +694,13 @@ def collect_errors_and_warnings(
                     "(YAML list of discovery keywords)"
                 )
             elif not isinstance(tags, list) or not tags:
-                errors.append(
-                    f"{prefix} Frontmatter tags must include at least one keyword"
-                )
+                errors.append(f"{prefix} Frontmatter tags must include at least one keyword")
             elif not all(isinstance(tag, str) and tag.strip() for tag in tags):
                 errors.append(f"{prefix} Frontmatter tags must be non-empty strings")
             if "updated" not in fm:
                 errors.append(f"{prefix} Frontmatter missing required key: updated")
             elif not isinstance(fm["updated"], str) or not _is_iso_date(fm["updated"]):
-                errors.append(
-                    f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})"
-                )
+                errors.append(f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})")
             else:
                 updated = fm["updated"]
 
@@ -678,7 +719,7 @@ def collect_errors_and_warnings(
             )
 
         for rel in set(REF_LINK_RE.findall(text)):
-            tail = rel[len("references/") :] if rel.startswith("references/") else rel
+            tail = rel.removeprefix("references/")
             target = refs_dir / tail
             if not target.is_file():
                 errors.append(f"{prefix} Broken reference link: {rel} (expected file {target})")
@@ -687,7 +728,10 @@ def collect_errors_and_warnings(
             continue
 
         gate_errors, gate_warnings = write_gate_findings(
-            prefix, body, cfg["write_gates"].get(skill_dir), skill_reference_texts(SKILLS / skill_dir)
+            prefix,
+            body,
+            cfg["write_gates"].get(skill_dir),
+            skill_reference_texts(SKILLS / skill_dir),
         )
         errors.extend(gate_errors)
         warnings.extend(gate_warnings)
@@ -710,8 +754,7 @@ def collect_errors_and_warnings(
 
         if not process_links_skill(proc_text):
             errors.append(
-                f"{prefix} process-reference.md must link to "
-                f"SKILL.md (or ./SKILL.md variant)."
+                f"{prefix} process-reference.md must link to SKILL.md (or ./SKILL.md variant)."
             )
 
         if not skill_body_links_process(body):
@@ -719,6 +762,14 @@ def collect_errors_and_warnings(
                 f"{prefix} SKILL.md must point to process-reference.md "
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
+
+        errors.extend(f"{prefix} {err}" for err in structure_errors(body, proc_text))
+        errors.extend(
+            f"{prefix} {err}"
+            for err in cross_skill_file_errors(
+                skill_dir, body, skill_reference_texts(SKILLS / skill_dir)
+            )
+        )
 
         _validate_changelog(prefix, skill_dir, proc_text, skill_version, updated, errors)
 
@@ -743,10 +794,6 @@ def collect_errors_and_warnings(
 
 
 NEW_SKILL_PATH = re.compile(r"^skills/([^/]+)/SKILL\.md$")
-NEW_SKILL_HEADINGS = (
-    ("task-detection", re.compile(r"^##[ \t]+Task detection\b", re.IGNORECASE | re.MULTILINE)),
-    ("quality-rules", re.compile(r"^##[ \t]+Quality rules\b", re.IGNORECASE | re.MULTILINE)),
-)
 
 
 def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
@@ -799,9 +846,7 @@ def _git(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedP
 
 def commit_dates_utc(rev_range: str) -> set[str]:
     """UTC calendar days of the commits in `rev_range`, the calendar `bump:skill` writes `updated` in."""
-    log = _git(
-        "log", "--date=format-local:%Y-%m-%d", "--format=%cd", rev_range, env={"TZ": "UTC"}
-    )
+    log = _git("log", "--date=format-local:%Y-%m-%d", "--format=%cd", rev_range, env={"TZ": "UTC"})
     return set(log.stdout.split())
 
 
@@ -854,7 +899,10 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     for skill in sorted(changed):
         if skill in skips:
             continue
-        if _git("cat-file", "-e", f"{head_sha}:skills/{skill}/.no-process-reference").returncode == 0:
+        if (
+            _git("cat-file", "-e", f"{head_sha}:skills/{skill}/.no-process-reference").returncode
+            == 0
+        ):
             continue
         old = _git("show", f"{base}:skills/{skill}/SKILL.md")
         new = _git("show", f"{head_sha}:skills/{skill}/SKILL.md")
@@ -899,33 +947,6 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     return errors
 
 
-def new_skill_heading_warnings(base_sha: str, head_sha: str) -> list[str]:
-    """Warn when a skill added in this PR has no task-detection or quality-rules heading."""
-    diff = _git("diff", "--name-only", "--diff-filter=A", base_sha, head_sha)
-    if diff.returncode != 0:
-        return []
-    warnings: list[str] = []
-    for line in diff.stdout.splitlines():
-        m = NEW_SKILL_PATH.match(line.strip())
-        if not m:
-            continue
-        skill = m.group(1)
-        if dual_format_exempt(skill):
-            continue
-        skill_md = SKILLS / skill / "SKILL.md"
-        if not skill_md.is_file():
-            continue
-        body = _without_fenced_code(_split_frontmatter_raw(skill_md.read_text(encoding="utf-8"))[1])
-        missing = [label for label, heading_re in NEW_SKILL_HEADINGS if not heading_re.search(body)]
-        if missing:
-            warnings.append(
-                f"[{skill}] New SKILL.md has no {' or '.join(missing)} heading. "
-                "Start from `pnpm run new:skill` (templates/skill/SKILL.md) unless the skill "
-                "has a reason to differ"
-            )
-    return warnings
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -944,7 +965,6 @@ def main() -> int:
     if base and head:
         errors.extend(readme_errors_for_new_skills(base, head))
         errors.extend(version_bump_errors(base, head))
-        warnings.extend(new_skill_heading_warnings(base, head))
 
     for w in warnings:
         print(f"WARNING: {w}", file=sys.stderr)

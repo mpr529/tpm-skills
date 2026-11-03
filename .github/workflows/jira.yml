@@ -8,6 +8,9 @@ on:
       - ready_for_review
       - synchronize
 
+permissions:
+  contents: read
+
 jobs:
   ticket:
     name: checks / ticket
@@ -32,7 +35,7 @@ jobs:
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.3.2
+      - uses: astral-sh/setup-uv@v10.3.3
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:

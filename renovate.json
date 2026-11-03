@@ -39,17 +39,25 @@
     {
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
-      "managerFilePatterns": ["/^skills/tpm-highlights-video/references/assemble\\.py$/"],
+      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.py$/"],
       "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",
-      "description": "Bump the zizmor version CI runs through uvx",
-      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "description": "Bump the zizmor version CI runs through uvx, and the local command in .github/zizmor.yml",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/", "/^\\.github/zizmor\\.yml$/"],
       "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
       "depNameTemplate": "zizmor",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the Ruff version scripts/lint-python.sh runs through uvx",
+      "managerFilePatterns": ["/^scripts/lint-python\\.sh$/"],
+      "matchStrings": ["RUFF_VERSION=\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "ruff",
       "datasourceTemplate": "pypi"
     }
   ],
@@ -58,17 +66,23 @@
       "description": "Rebuild every committed vendor bundle after lock file maintenance: transitive bumps under pinned vendor libs (pptxgenjs, gsap) change the bundles.",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "postUpgradeTasks": {
-        "commands": [
-          "pnpm install --frozen-lockfile",
-          "pnpm run vendor:tpm-initiative-report-pptxgenjs",
-          "pnpm run vendor:tpm-highlights-video-gsap"
-        ],
+        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
         "fileFilters": [
           "skills/tpm-initiative-report/vendor-manifest.json",
           "skills/tpm-initiative-report/references/vendor/**",
           "skills/tpm-initiative-report/references/third_party_notices.md",
           "skills/tpm-initiative-report/SKILL.md",
           "skills/tpm-initiative-report/process-reference.md",
+          "skills/tpm-initiative-review/vendor-manifest.json",
+          "skills/tpm-initiative-review/references/vendor/**",
+          "skills/tpm-initiative-review/references/third_party_notices.md",
+          "skills/tpm-initiative-review/SKILL.md",
+          "skills/tpm-initiative-review/process-reference.md",
+          "skills/tpm-sprint-review-slide/vendor-manifest.json",
+          "skills/tpm-sprint-review-slide/references/vendor/**",
+          "skills/tpm-sprint-review-slide/references/third_party_notices.md",
+          "skills/tpm-sprint-review-slide/SKILL.md",
+          "skills/tpm-sprint-review-slide/process-reference.md",
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
           "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
@@ -122,31 +136,27 @@
       }
     },
     {
-      "description": "Regenerate tpm-initiative-report committed pptxgenjs vendor after pptxgenjs bumps",
-      "matchPackageNames": ["pptxgenjs"],
+      "description": "Rebuild every committed vendor bundle after a vendored package bump (scripts/vendor-bundles.mjs)",
+      "matchPackageNames": ["pptxgenjs", "gsap", "@fontsource/source-sans-3"],
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {
-        "commands": [
-          "pnpm install --frozen-lockfile",
-          "pnpm run vendor:tpm-initiative-report-pptxgenjs"
-        ],
+        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
         "fileFilters": [
           "skills/tpm-initiative-report/vendor-manifest.json",
           "skills/tpm-initiative-report/references/vendor/**",
           "skills/tpm-initiative-report/references/third_party_notices.md",
           "skills/tpm-initiative-report/SKILL.md",
-          "skills/tpm-initiative-report/process-reference.md"
-        ],
-        "executionMode": "update"
-      }
-    },
-    {
-      "description": "Regenerate tpm-highlights-video committed GSAP and Source Sans 3 vendor after gsap or font bumps",
-      "matchPackageNames": ["gsap", "@fontsource/source-sans-3"],
-      "matchFileNames": ["package.json"],
-      "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor:tpm-highlights-video-gsap"],
-        "fileFilters": [
+          "skills/tpm-initiative-report/process-reference.md",
+          "skills/tpm-initiative-review/vendor-manifest.json",
+          "skills/tpm-initiative-review/references/vendor/**",
+          "skills/tpm-initiative-review/references/third_party_notices.md",
+          "skills/tpm-initiative-review/SKILL.md",
+          "skills/tpm-initiative-review/process-reference.md",
+          "skills/tpm-sprint-review-slide/vendor-manifest.json",
+          "skills/tpm-sprint-review-slide/references/vendor/**",
+          "skills/tpm-sprint-review-slide/references/third_party_notices.md",
+          "skills/tpm-sprint-review-slide/SKILL.md",
+          "skills/tpm-sprint-review-slide/process-reference.md",
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
           "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
@@ -161,7 +171,7 @@
       }
     },
     {
-      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in assemble.py changes",
+      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in scripts/assemble.py changes",
       "matchPackageNames": ["hyperframes"],
       "postUpgradeTasks": {
         "commands": ["pnpm run bump:hyperframes-skill"],

@@ -16,7 +16,7 @@ Answers questions about the risks in Heads Up (the Initiative Risk Ledger), read
 
 **Read-only.** This skill never changes Heads Up. See [Rules](#rules).
 
-## Task Detection
+## Task detection
 
 Run this skill when the request is about the risks in Heads Up: an initiative's or capability's ledger, what is raised to L1, which risks are stale, materialized, high priority or missing a next step, or a Heads Up link or risk ID such as `R-0042`.
 
@@ -71,7 +71,7 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - Nothing matches: say so and what you checked.
 - More than about 10 risks: show the 10 most urgent in the [order](references/computed_rules.md#order) and give the total.
 
-## Quality Rules
+## Quality rules
 
 - Every count and date comes from rows you read in this run, not from memory or an earlier answer.
 - Columns are found by header name; no position is hard-coded.
