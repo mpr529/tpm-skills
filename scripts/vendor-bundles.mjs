@@ -25,7 +25,11 @@ export const VENDOR_BUNDLES = [
     bundle: 'pptxgenjs',
     vendorScript: 'scripts/vendor-pptxgenjs.mjs',
     matchPackageNames: ['pptxgenjs'],
-    targets: [{ skill: 'tpm-initiative-report' }, { skill: 'tpm-initiative-review' }],
+    targets: [
+      { skill: 'tpm-initiative-report' },
+      { skill: 'tpm-initiative-review' },
+      { skill: 'tpm-sprint-review-slide' },
+    ],
   },
   {
     bundle: 'gsap',

@@ -1,6 +1,6 @@
 # slide.json
 
-Input to `scripts/build_slide.py`. A complete example is
+Input to `scripts/generate.js`. A complete example is
 [`example_slide.json`](example_slide.json).
 
 | Key                  | Required | Value                                                                                                           |
@@ -18,7 +18,7 @@ Input to `scripts/build_slide.py`. A complete example is
 | `anchor.parent`      | no       | `{level, key, name}` shown above the title, e.g. the L1 when the anchor is an L2                                |
 | `goals[]`            | yes      | 1–4 goals                                                                                                       |
 | `goals[].goal`       | yes      | The sprint goal as an outcome                                                                                   |
-| `goals[].result`     | yes      | ≤ 110 characters; `build_slide.py` rejects longer text                                                          |
+| `goals[].result`     | yes      | ≤ 110 characters; `generate.js` rejects longer text                                                             |
 | `goals[].status`     | yes      | `met`, `partial`, or `missed`                                                                                   |
 | `goals[].done`       | no       | Done ticket count                                                                                               |
 | `goals[].total`      | no       | Total ticket count; with `done`, draws the progress bar                                                         |

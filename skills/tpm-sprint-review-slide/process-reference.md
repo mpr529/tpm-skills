@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -55,7 +55,7 @@ same composition link `tpm-initiative-report` reads.
 - **Speaker notes:** the ticket keys behind each result.
 
 The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty
-`66CC66`, orange `FBAD17`, Roboto) live in `scripts/build_slide.py`. The input schema is
+`66CC66`, orange `FBAD17`, Roboto) live in `scripts/generate.js`. The input schema is
 [references/slide_json.md](references/slide_json.md) and the team presets are
 [references/team_projects.md](references/team_projects.md).
 
@@ -64,7 +64,6 @@ The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty
 Once per person:
 
 ```bash
-pip install python-pptx
 brew install rclone
 rclone config create gdrive drive scope=drive.file
 ```
@@ -103,7 +102,7 @@ SKILL.md: see [Steps](SKILL.md#steps), [Write gate](SKILL.md#write-gate), and
 | Sprint string parsing breaks on goal text                | Jira Server returns the Sprint field as one `key=value,…` string, and goals can contain `,id=` or newlines.      | `sprint_tools.py` reads keys in their fixed order from both ends, so the goal's text stays whole.           |
 | Sprint tickets match no goal                             | The helper groups tickets with no epic as `no-epic`, and sub-tasks of an out-of-sprint parent as `parent:<KEY>`. | Lists them and asks which goal each belongs to, so open work is not hidden behind a finished goal.          |
 | Upload fails after approval on a team name with a `/`    | The team name "Wdata / Cube" becomes part of the file name, and `upload_to_drive.py` refuses a `/` in a title.   | The title uses the team's "File label" from `references/team_projects.md` (`CUBE`), never the display name. |
-| Jira keys render blue on the dark panel                  | Google Slides colors links from the theme's hyperlink color, not the run color.                                  | `build_slide.py` sets the theme hyperlink color to white.                                                   |
+| Jira keys render blue on the dark panel                  | Google Slides colors links from the theme's hyperlink color, not the run color.                                  | `generate.js` sets the theme hyperlink color to white.                                                      |
 | Upload stops with exit 3 or 4                            | rclone is not installed, or no `gdrive` remote is signed in.                                                     | Asks before installing or signing in; otherwise hands over the PPTX path.                                   |
 | rclone prints a NOTICE about its shared Google client id | rclone's built-in Google client id is being retired.                                                             | The upload still works until it is retired; then create your own client id per rclone's Drive docs.         |
 | Long goals or results shrink the text                    | All cards share one font size so the rows read as a set; the longest text sets it.                               | Keep goals short and results ≤ 110 characters.                                                              |
@@ -115,6 +114,7 @@ SKILL.md: see [Steps](SKILL.md#steps), [Write gate](SKILL.md#write-gate), and
 
 ## Changelog
 
-| Version | Date       | Author                | Changes          |
-| ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-10-27 | TPM Skills Repository | Initial release. |
+| Version | Date       | Author                | Changes                                                                                                               |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 1.0.1   | 2026-11-03 | TPM Skills Repository | Build the slide with the vendored PptxGenJS 4.0.1 and jszip 3.10.2 (node scripts/generate.js) instead of python-pptx. |
+| 1.0.0   | 2026-10-27 | TPM Skills Repository | Initial release.                                                                                                      |

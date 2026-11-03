@@ -10,8 +10,8 @@ description: >-
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.0.0
-updated: 2026-10-27
+version: 1.0.1
+updated: 2026-11-03
 author: TPM Skills Repository
 tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
 ---
@@ -43,7 +43,9 @@ or program-level reporting (`tpm-status-report`), the TPMO initiative deck
 ## Prerequisites
 
 - Atlassian Jira MCP with read access to the team's project and to `TPMO`.
-- `python3` with `python-pptx` (`pip install python-pptx`).
+- `node` (the repo's `.nvmrc` major or newer) to build the PPTX, and `python3` (standard
+  library only) for the helper scripts. The PptxGenJS bundle ships in this skill's
+  `references/vendor/`; never `npm install` it or load it from a CDN.
 - `rclone` with a Google Drive remote (default name `gdrive`) signed in once. Setup is in
   [process-reference.md — Setup](process-reference.md#setup). If rclone or the remote is
   missing, ask before installing or signing in. If the user declines, hand over the PPTX
@@ -170,7 +172,7 @@ Scope section. Do not invent scope.
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 
 ```bash
-python3 $SK/scripts/build_slide.py slide.json -o sprint-review.pptx
+node $SK/scripts/generate.js --data slide.json --out sprint-review.pptx
 python3 $SK/scripts/upload_to_drive.py sprint-review.pptx --title "<the Step 6 title>"
 ```
 
