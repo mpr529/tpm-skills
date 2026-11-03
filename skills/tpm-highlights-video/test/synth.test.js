@@ -5,7 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test } = require('node:test');
 
-const SYNTH = pathToFileURL(path.join(__dirname, '..', 'references', 'synth.mjs')).href;
+const SYNTH = pathToFileURL(path.join(__dirname, '..', 'scripts', 'synth.mjs')).href;
 const SR = 8000;
 
 function cues(theme = 'light') {

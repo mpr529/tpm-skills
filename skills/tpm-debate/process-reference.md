@@ -1,9 +1,9 @@
-# SKILL: TPM Multi-Agent Debate
+# tpm-debate — process reference
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.1.2
+**Version:** 1.2.0
 **Category:** Leadership & Influence
 **PDLC Phases:** All phases
 **Skill tier:** Advanced
@@ -30,7 +30,7 @@ Why it matters for TPM work: a single LLM pass optimizes for one narrative. Stru
 - After tpm-consensus returns a split — use debate to deliberate on exactly the contested dimension
 - When preparing an exec narrative and you want a Contrarian and Edge-case finder to attack specific contested claims in it
 
-To score a finished artifact before sending, use `tpm-critique`; for a one-shot poll on a judgment question, use `tpm-consensus`. The routing table is in [`SKILL.md`](SKILL.md) § Which skill?
+To score a finished artifact before sending, use `tpm-critique`; for a one-shot poll on a judgment question, use `tpm-consensus`. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
 
 ---
 
@@ -50,45 +50,22 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 
 ## Framework: execution outline
 
-1. **Parse the request** — topic, N (default 3, minimum 2, maximum 5), R (default 3), interactive flag. Above the defaults, state the call count (N × R + 1) and confirm with the user first.
-2. **Load personas** — use the first N rows of the persona table in the reference file; synthesizer is always neutral.
-3. **Run R rounds** — for each round, all N agents respond in parallel (or sequential fallback) to the transcript through the previous round; append all responses after the round ends, before the next round begins. The canonical rule is Transcript rule 1 in `references/debate_references.md`.
-4. **Optional steering** — if interactive, prompt the user for steering text after each round before the last; insert as a `user_steering` block.
-5. **Synthesize** — run the synthesizer with the full transcript; produce the six required sections in order.
-6. **Offer to save** — offer `tpm-debate-[YYYY-MM-DD].md` in the project root or a user-specified path.
+1. **Parse the request** — topic, N personas, R rounds, and whether you want to steer between rounds.
+2. **Load personas** — the first N rows of the persona table; the synthesizer is always neutral.
+3. **Run R rounds** — every persona in a round answers the same transcript snapshot, and the round's answers join the transcript only after the round ends.
+4. **Optional steering** — in interactive mode, you add steering text between rounds.
+5. **Synthesize** — a neutral synthesizer turns the full transcript into the six required sections.
+6. **Offer to save** — the synthesis can be saved as a dated file.
 
-Full persona text, transcript rules, synthesizer section order, and failure modes: see `references/debate_references.md`.
-
----
-
-## Debate output schema
-
-The synthesizer document must contain these sections in order:
-
-| Section                               | Purpose                                                                                            |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Executive summary**                 | 3–5 sentences: what was debated, whether convergence or split dominated, headline recommendation   |
-| **Agreements**                        | Points where a strict majority of the N personas (more than N/2) aligned, with transcript evidence |
-| **Disagreements and judgment calls**  | Contested dimensions with each side stated clearly; do not collapse into vague middle ground       |
-| **Recommended path**                  | Conditional if needed; must be traceable to transcript content — no synthesizer-invented facts     |
-| **Open questions / validation items** | Unresolved questions the debate surfaced; suitable for RAID Issues or follow-up spikes             |
-| **Interesting moments**               | 2–5 bullets: unexpected agreements, sharpest rebuttals, moments where the debate changed direction |
-
-Optional file: **`tpm-debate-[YYYY-MM-DD].md`** in the project root or path the user specifies (add `-2`, `-3` if that name is taken).
+The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in [`references/debate_references.md`](references/debate_references.md).
 
 ---
 
 ## Quality standards
 
-A debate output meets the bar when:
+The pass/fail rules every debate output must meet are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Apply the same rules when you run the prompt templates below by hand.
 
-- **N and R are explicit** in the synthesis header.
-- **Persona identities are preserved** — the synthesis references which persona held which position, not just "some agents."
-- **Real disagreements are preserved** — contested dimensions have both sides stated; synthesis does not paper over them with vague language.
-- **Synthesizer adds no new facts** — all claims in the synthesis are traceable to transcript content.
-- **Steering is marked** — if user steering was applied, the synthesis notes the round and the steering text.
-- **Open questions are specific** — each item names what would answer it (a spike, a data point, a decision-holder).
-- **Interesting moments are genuinely interesting** — not just "there was debate"; they mark moments of surprise, reversal, or sharp insight.
+**Advice for interesting moments:** the best ones are the places a reader would otherwise miss, such as a persona conceding a point it argued for two rounds, or two personas reaching the same conclusion from opposite directions. A moment that only says the personas disagreed adds nothing.
 
 ---
 
@@ -220,6 +197,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 | Failure mode                 | Signs                                                                           | Corrective action                                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | **Synthesis invention**      | New names, dates, or commitments not in the transcript appear in the synthesis  | Regenerate synthesis with explicit "quote only facts present in the transcript" instruction                  |
+| **Persona hijack**           | An agent ignores the TPM framing and answers generically                        | Shorten instructions; restate the persona directive at the top of every round prompt                         |
 | **Persona collapse**         | All agents say essentially the same thing by round 2                            | Shorten context block; restate persona directive at the top of each round prompt; use Contrarian explicitly  |
 | **False consensus**          | Synthesizer merges contested points into vague "the team aligned on…" language  | Require a dedicated Disagreements section; regenerate if it is empty when the transcript shows real conflict |
 | **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas                  | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass          |
@@ -244,6 +222,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.0   | 2026-10-29 | TPM Skills Repository | The synthesis header states N, R and steering; positions name their personas; open questions say what would answer them; interesting moments cite a round, a persona and what changed; failure modes moved into the process reference.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 1.1.2   | 2026-10-09 | TPM Skills Repository | Reformat with oxfmt 0.72.0.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 1.1.0   | 2026-09-29 | TPM Skills Repository | Defaults drop to 3 personas for 3 rounds; N is capped at 5 (no repeated personas). Runs above the defaults state the call count (N × R + 1) and wait for confirmation. Sequential fallback uses the same N and R, and every round's messages join the transcript only after the round ends. Agreements need a strict majority of N. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry and a 2-persona minimum. Synthesis saves to a dated `tpm-debate-[YYYY-MM-DD].md`. Renamed the "multi-modal debate" trigger to "multi-round debate"; added a Which skill? table and a tpm-critique link; removed the stale changelog from `references/debate_references.md` |

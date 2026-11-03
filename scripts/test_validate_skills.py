@@ -17,11 +17,12 @@ from unittest import mock
 
 import validate_skills
 from validate_skills import (
+    _split_frontmatter_raw,
     collect_errors_and_warnings,
+    cross_skill_file_errors,
     discover_skills_with_process,
     load_validate_config,
     main,
-    new_skill_heading_warnings,
     parse_changelog,
     parse_triggers,
     process_links_skill,
@@ -29,11 +30,11 @@ from validate_skills import (
     shipped_skill_changes,
     skill_body_links_process,
     split_frontmatter,
+    structure_errors,
     validate_relative_markdown_links,
     version_bump_errors,
     version_skip_trailers,
 )
-from validate_skills import _split_frontmatter_raw
 
 DEFAULT_DESCRIPTION = "__default__"
 
@@ -107,7 +108,7 @@ def write_skill(
         fm_lines.append(extra_frontmatter)
     fm_lines.append("---")
 
-    body_parts = ["", "Skill body text."]
+    body_parts = ["", "## Task detection", "", "## Quality rules", "", "Skill body text."]
     if references is not None:
         refs_dir = skill_dir / "references"
         refs_dir.mkdir(parents=True, exist_ok=True)
@@ -141,6 +142,7 @@ def write_skill(
             proc_lines.append("See [SKILL.md](./SKILL.md) for the skill definition.")
         else:
             proc_lines.append("No link back here.")
+        proc_lines.extend(["", "## Common failure modes", "", "## Related skills"])
         if include_changelog and resolved_process_version is not None:
             proc_lines.extend(
                 [
@@ -155,9 +157,7 @@ def write_skill(
             )
         if process_extra:
             proc_lines.extend(["", process_extra])
-        (skill_dir / "process-reference.md").write_text(
-            "\n".join(proc_lines), encoding="utf-8"
-        )
+        (skill_dir / "process-reference.md").write_text("\n".join(proc_lines), encoding="utf-8")
 
     return skill_dir
 
@@ -181,9 +181,7 @@ class ConfigTests(unittest.TestCase):
     def test_ignores_unknown_and_underscore_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "cfg.json"
-            path.write_text(
-                '{"unknown_key": 1, "_comment": "note"}', encoding="utf-8"
-            )
+            path.write_text('{"unknown_key": 1, "_comment": "note"}', encoding="utf-8")
             with mock.patch.object(validate_skills, "CONFIG_PATH", path):
                 cfg = load_validate_config()
         self.assertNotIn("unknown_key", cfg)
@@ -208,7 +206,9 @@ class FrontmatterParsingTests(unittest.TestCase):
         self.assertEqual(body, "")
 
     def test_split_frontmatter_parses_folded_description(self) -> None:
-        fm, body = split_frontmatter("---\nname: x\ndescription: >-\n  Line one\n  line two\n---\nbody")
+        fm, body = split_frontmatter(
+            "---\nname: x\ndescription: >-\n  Line one\n  line two\n---\nbody"
+        )
         self.assertEqual(fm, {"name": "x", "description": "Line one line two"})
         self.assertEqual(body, "body")
 
@@ -265,12 +265,11 @@ class MarkdownLinkValidationTests(unittest.TestCase):
             skill_dir = skills_root / "sample"
             skill_dir.mkdir(parents=True)
             (skill_dir / "other.md").write_text("Other file.", encoding="utf-8")
-            (skill_dir / "SKILL.md").write_text(
-                "[link](other.md)", encoding="utf-8"
-            )
+            (skill_dir / "SKILL.md").write_text("[link](other.md)", encoding="utf-8")
             errors: list[str] = []
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo_root), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo_root),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
             ):
                 validate_relative_markdown_links("sample", errors)
         self.assertEqual(errors, [])
@@ -281,12 +280,11 @@ class MarkdownLinkValidationTests(unittest.TestCase):
             skills_root = repo_root / "skills"
             skill_dir = skills_root / "sample"
             skill_dir.mkdir(parents=True)
-            (skill_dir / "SKILL.md").write_text(
-                "[link](missing.md)", encoding="utf-8"
-            )
+            (skill_dir / "SKILL.md").write_text("[link](missing.md)", encoding="utf-8")
             errors: list[str] = []
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo_root), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo_root),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
             ):
                 validate_relative_markdown_links("sample", errors)
         self.assertEqual(len(errors), 1)
@@ -298,12 +296,11 @@ class MarkdownLinkValidationTests(unittest.TestCase):
             skills_root = repo_root / "skills"
             skill_dir = skills_root / "sample"
             skill_dir.mkdir(parents=True)
-            (skill_dir / "SKILL.md").write_text(
-                "[link](../../../escape.md)", encoding="utf-8"
-            )
+            (skill_dir / "SKILL.md").write_text("[link](../../../escape.md)", encoding="utf-8")
             errors: list[str] = []
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo_root), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo_root),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
             ):
                 validate_relative_markdown_links("sample", errors)
         self.assertEqual(len(errors), 1)
@@ -327,8 +324,9 @@ class MarkdownLinkValidationTests(unittest.TestCase):
             )
             (skill_dir / "SKILL.md").write_text(body, encoding="utf-8")
             errors: list[str] = []
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo_root), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo_root),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
             ):
                 validate_relative_markdown_links("sample", errors)
         self.assertEqual(errors, [])
@@ -340,12 +338,11 @@ class MarkdownLinkValidationTests(unittest.TestCase):
             skill_dir = skills_root / "sample"
             skill_dir.mkdir(parents=True)
             (skill_dir / "file.md").write_text("Target.", encoding="utf-8")
-            (skill_dir / "SKILL.md").write_text(
-                "[link](file.md#section)", encoding="utf-8"
-            )
+            (skill_dir / "SKILL.md").write_text("[link](file.md#section)", encoding="utf-8")
             errors: list[str] = []
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo_root), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo_root),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
             ):
                 validate_relative_markdown_links("sample", errors)
         self.assertEqual(errors, [])
@@ -602,9 +599,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             references={"BadName.md": "content"},
         )
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(
-            any("lowercase_snake_case" in e for e in errors)
-        )
+        self.assertTrue(any("lowercase_snake_case" in e for e in errors))
 
     def test_references_dir_present_but_body_omits_references_pointer_errors(self) -> None:
         write_skill(
@@ -678,23 +673,18 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
     def test_process_reference_not_linking_back_to_skill_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", process_links_back=False)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(
-            any("process-reference.md must link to" in e for e in errors)
-        )
+        self.assertTrue(any("process-reference.md must link to" in e for e in errors))
 
     def test_skill_body_not_linking_to_process_reference_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", body_links_process=False)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(
-            any("SKILL.md must point to process-reference.md" in e for e in errors)
-        )
+        self.assertTrue(any("SKILL.md must point to process-reference.md" in e for e in errors))
 
 
 class TriggerParsingTests(unittest.TestCase):
     def test_parses_quoted_list_and_not_for(self) -> None:
         phrases, not_for, error = parse_triggers(
-            'Does a thing. Triggers: "first phrase", "/tpm-x". '
-            "Not for: other work (use tpm-y)."
+            'Does a thing. Triggers: "first phrase", "/tpm-x". Not for: other work (use tpm-y).'
         )
         self.assertIsNone(error)
         self.assertEqual(phrases, ["first phrase", "/tpm-x"])
@@ -734,7 +724,16 @@ class TriggerParsingTests(unittest.TestCase):
 
 def changelog(rows: list[str], header: str = "| Version | Date | Author | Changes |") -> str:
     return "\n".join(
-        ["# Doc", "", "**Version:** 1.0.0", "", "## Changelog", "", header, "| --- | --- | --- | --- |"]
+        [
+            "# Doc",
+            "",
+            "**Version:** 1.0.0",
+            "",
+            "## Changelog",
+            "",
+            header,
+            "| --- | --- | --- | --- |",
+        ]
         + rows
         + ["", "## Next section", "", "| 9.9.9 | not | a | changelog |"]
     )
@@ -764,7 +763,10 @@ class ChangelogParsingTests(unittest.TestCase):
 
     def test_wrong_header(self) -> None:
         _rows, errors = parse_changelog(
-            changelog(["| 1.0.0 | 2026-01-01 | TPM | Initial |"], header="| Version | Date | Changes | Author |")
+            changelog(
+                ["| 1.0.0 | 2026-01-01 | TPM | Initial |"],
+                header="| Version | Date | Changes | Author |",
+            )
         )
         self.assertTrue(any("header must be exactly" in e for e in errors))
 
@@ -805,9 +807,7 @@ class ChangelogParsingTests(unittest.TestCase):
                 self.assertTrue(any("Author is empty" in e for e in errors))
 
     def test_escaped_pipe_in_changes_is_one_cell(self) -> None:
-        rows, errors = parse_changelog(
-            changelog([r"| 1.0.0 | 2026-01-01 | TPM | Uses `a \| b` |"])
-        )
+        rows, errors = parse_changelog(changelog([r"| 1.0.0 | 2026-01-01 | TPM | Uses `a \| b` |"]))
         self.assertEqual(errors, [])
         self.assertEqual(rows[0]["changes"], r"Uses `a \| b`")
 
@@ -840,7 +840,9 @@ class NewCatalogRuleTests(unittest.TestCase):
         start = text.index("description:")
         end = text.index("\n", start)
         path.write_text(
-            text[:start] + "description: Build a plan. Triggers: program plan, kickoff" + text[end:],
+            text[:start]
+            + "description: Build a plan. Triggers: program plan, kickoff"
+            + text[end:],
             encoding="utf-8",
         )
         self.assertTrue(any("not valid YAML" in e for e in self.errors()))
@@ -863,7 +865,9 @@ class NewCatalogRuleTests(unittest.TestCase):
 
     def test_description_at_limit_passes(self) -> None:
         lead = 'Triggers: "sample limit phrase".'
-        write_skill(self.skills_root, "sample-skill", description="x" * (1024 - len(lead) - 1) + " " + lead)
+        write_skill(
+            self.skills_root, "sample-skill", description="x" * (1024 - len(lead) - 1) + " " + lead
+        )
         self.assertEqual(self.errors(), [])
 
     def test_installable_skill_requires_triggers(self) -> None:
@@ -910,7 +914,9 @@ class NewCatalogRuleTests(unittest.TestCase):
                 "| 1.0.0 | 2025-12-31 | TPM Skills Repository | Initial |\n"
             ),
         )
-        self.assertTrue(any("must equal frontmatter updated 2026-01-01" in e for e in self.errors()))
+        self.assertTrue(
+            any("must equal frontmatter updated 2026-01-01" in e for e in self.errors())
+        )
 
     def test_top_row_must_be_current_version(self) -> None:
         write_skill(
@@ -1002,7 +1008,9 @@ class WriteGateTests(unittest.TestCase):
         self.configure({"tpm-retired": ["jira"]})
         write_skill(self.skills_root, "tpm-sample")
         errors, _ = self.run_validator()
-        self.assertTrue(any("lists 'tpm-retired', which is not a skill folder" in e for e in errors), errors)
+        self.assertTrue(
+            any("lists 'tpm-retired', which is not a skill folder" in e for e in errors), errors
+        )
 
     def test_unlisted_gate_section_fails(self) -> None:
         write_skill(self.skills_root, "tpm-sample", body_extra=GATE)
@@ -1010,7 +1018,9 @@ class WriteGateTests(unittest.TestCase):
         self.assertTrue(any("is not listed in" in e for e in errors), errors)
 
     def test_unlisted_skill_that_posts_warns(self) -> None:
-        write_skill(self.skills_root, "tpm-sample", body_extra="3. Post the summary to the Slack channel.\n")
+        write_skill(
+            self.skills_root, "tpm-sample", body_extra="3. Post the summary to the Slack channel.\n"
+        )
         errors, warnings = self.run_validator()
         self.assertEqual(errors, [])
         self.assertTrue(any("may write to slack" in w for w in warnings), warnings)
@@ -1024,7 +1034,8 @@ class WriteGateTests(unittest.TestCase):
         errors, warnings = self.run_validator()
         self.assertEqual(errors, [])
         self.assertTrue(
-            any("may write to slack (steps in process-reference.md)" in w for w in warnings), warnings
+            any("may write to slack (steps in process-reference.md)" in w for w in warnings),
+            warnings,
         )
 
     def test_create_step_in_references_file_warns(self) -> None:
@@ -1036,7 +1047,8 @@ class WriteGateTests(unittest.TestCase):
         errors, warnings = self.run_validator()
         self.assertEqual(errors, [])
         self.assertTrue(
-            any("may write to jira (steps in references/jira_steps.md)" in w for w in warnings), warnings
+            any("may write to jira (steps in references/jira_steps.md)" in w for w in warnings),
+            warnings,
         )
 
     def test_changelog_rows_and_separate_sentences_do_not_warn(self) -> None:
@@ -1106,7 +1118,11 @@ class VersionBumpGateTests(unittest.TestCase):
         obj = f"tree {tree}\nparent {parent}\nauthor {stamp}\ncommitter {stamp}\n\n{message}\n"
         sha = subprocess.run(
             ["git", "hash-object", "-w", "-t", "commit", "--stdin"],
-            cwd=self.repo, input=obj, check=True, capture_output=True, text=True,
+            cwd=self.repo,
+            input=obj,
+            check=True,
+            capture_output=True,
+            text=True,
         ).stdout.strip()
         self.git("update-ref", "HEAD", sha)
         return sha
@@ -1297,9 +1313,7 @@ class ReadmeNewSkillCheckTests(NewSkillRepoCase):
             side_effect=AssertionError("git should not be called"),
         ):
             errors = readme_errors_for_new_skills(self.base_sha, self.head_sha)
-        self.assertEqual(
-            errors, ["README.md is missing — cannot verify new skills are listed."]
-        )
+        self.assertEqual(errors, ["README.md is missing — cannot verify new skills are listed."])
 
     def test_invalid_shas_reports_git_diff_failure_with_exit_code(self) -> None:
         errors = readme_errors_for_new_skills("bad-sha-1", "bad-sha-2")
@@ -1308,63 +1322,74 @@ class ReadmeNewSkillCheckTests(NewSkillRepoCase):
         self.assertIn("bad-sha-1", errors[0])
 
 
+class StructureTests(unittest.TestCase):
+    PROCESS = "## Common failure modes\n\nx\n\n## Related skills\n\ny\n"
 
-class NewSkillHeadingWarningTests(NewSkillRepoCase):
-    def setUp(self) -> None:
-        super().setUp()
-        patcher = mock.patch.object(validate_skills, "SKILLS", self.repo / "skills")
-        patcher.start()
-        self.addCleanup(patcher.stop)
+    def test_complete_skill_has_no_structure_errors(self) -> None:
+        body = "## Task detection\n\nx\n\n## Quality rules\n\ny\n"
+        self.assertEqual(structure_errors(body, self.PROCESS), [])
 
-    def write_body(self, body: str) -> None:
-        (self.repo / "skills" / "new-skill" / "SKILL.md").write_text(
-            f"---\nname: new-skill\n---\n{body}", encoding="utf-8"
-        )
+    def test_missing_sections_are_errors(self) -> None:
+        errors = structure_errors("## Steps\n", "## Changelog\n")
+        self.assertEqual(len(errors), 4)
+        self.assertIn("`## Task detection`", errors[0])
+        self.assertIn("`## Related skills`", errors[3])
 
-    def test_new_skill_without_headings_warns(self) -> None:
-        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("no task-detection or quality-rules heading", warnings[0])
-
-    def test_new_skill_with_both_headings_is_quiet(self) -> None:
-        self.write_body("## Task Detection\n\nx\n\n## Quality rules\n\ny\n")
-        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+    def test_title_case_heading_does_not_count(self) -> None:
+        errors = structure_errors("## Task Detection\n\n## Quality rules\n", self.PROCESS)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`## Task detection`", errors[0])
 
     def test_heading_inside_code_fence_does_not_count(self) -> None:
-        self.write_body("## Task detection\n\n```\n## Quality rules\n```\n")
-        warnings = new_skill_heading_warnings(self.base_sha, self.head_sha)
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("no quality-rules heading", warnings[0])
+        errors = structure_errors("## Task detection\n\n```\n## Quality rules\n```\n", self.PROCESS)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`## Quality rules`", errors[0])
 
-    def test_ci_only_skill_is_skipped(self) -> None:
-        (self.repo / "skills" / "new-skill" / ".no-process-reference").write_text("", encoding="utf-8")
-        self.assertEqual(new_skill_heading_warnings(self.base_sha, self.head_sha), [])
+    def test_process_heading_inside_code_fence_does_not_count(self) -> None:
+        body = "## Task detection\n\nx\n\n## Quality rules\n\ny\n"
+        proc = "## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n"
+        errors = structure_errors(body, proc)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`## Related skills`", errors[0])
 
-    def test_existing_skill_is_not_checked(self) -> None:
-        self.assertEqual(new_skill_heading_warnings(self.head_sha, self.head_sha), [])
+    def test_reading_another_skills_files_is_an_error(self) -> None:
+        errors = cross_skill_file_errors(
+            "tpm-a",
+            "Use `../tpm-b/references/criteria.md`.",
+            {"references/x.md": "Run ../tpm-c/scripts/run.py"},
+        )
+        self.assertEqual(len(errors), 2)
+        self.assertIn("../tpm-b/references/", errors[0])
+        self.assertTrue(errors[1].startswith("references/x.md"))
+
+    def test_linking_a_sibling_skill_md_is_fine(self) -> None:
+        body = "See [tpm-b](../tpm-b/SKILL.md) and our own ../tpm-a/references/x.md."
+        self.assertEqual(cross_skill_file_errors("tpm-a", body, {}), [])
+
 
 class MainCliTests(unittest.TestCase):
     def _run_main(self, argv: list[str]) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(sys, "argv", argv), mock.patch.dict(
-            os.environ, {"PR_BASE_SHA": "", "PR_HEAD_SHA": ""}
-        ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, {"PR_BASE_SHA": "", "PR_HEAD_SHA": ""}),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
             rc = main()
         return rc, out.getvalue(), err.getvalue()
 
     def test_clean_repo_returns_zero_and_prints_ok(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with _patched_repo(Path(tmp)) as skills_root:
-                write_skill(skills_root, "sample-skill")
-                rc, out, _err = self._run_main(["validate_skills.py"])
+        with tempfile.TemporaryDirectory() as tmp, _patched_repo(Path(tmp)) as skills_root:
+            write_skill(skills_root, "sample-skill")
+            rc, out, _err = self._run_main(["validate_skills.py"])
         self.assertEqual(rc, 0)
         self.assertIn("OK", out)
 
     def test_defect_returns_one_and_prints_error_to_stderr(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with _patched_repo(Path(tmp)) as skills_root:
-                write_skill(skills_root, "sample-skill", description=None)
-                rc, _out, err = self._run_main(["validate_skills.py"])
+        with tempfile.TemporaryDirectory() as tmp, _patched_repo(Path(tmp)) as skills_root:
+            write_skill(skills_root, "sample-skill", description=None)
+            rc, _out, err = self._run_main(["validate_skills.py"])
         self.assertEqual(rc, 1)
         self.assertIn("ERROR:", err)
 
@@ -1413,9 +1438,7 @@ class MainCliTests(unittest.TestCase):
             repo = Path(tmp)
 
             def run_git(*args: str) -> None:
-                subprocess.run(
-                    ["git", *args], cwd=repo, check=True, capture_output=True, text=True
-                )
+                subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True)
 
             def git_output(*args: str) -> str:
                 return subprocess.run(
@@ -1439,15 +1462,17 @@ class MainCliTests(unittest.TestCase):
             head_sha = git_output("rev-parse", "HEAD")
 
             out, err = io.StringIO(), io.StringIO()
-            with mock.patch.object(validate_skills, "REPO_ROOT", repo), mock.patch.object(
-                validate_skills, "SKILLS", skills_root
-            ), mock.patch.object(
-                validate_skills, "CONFIG_PATH", repo / "scripts" / "validate_skills.config.json"
-            ), mock.patch.object(
-                sys, "argv", ["validate_skills.py"]
-            ), mock.patch.dict(
-                os.environ, {"PR_BASE_SHA": base_sha, "PR_HEAD_SHA": head_sha}
-            ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with (
+                mock.patch.object(validate_skills, "REPO_ROOT", repo),
+                mock.patch.object(validate_skills, "SKILLS", skills_root),
+                mock.patch.object(
+                    validate_skills, "CONFIG_PATH", repo / "scripts" / "validate_skills.config.json"
+                ),
+                mock.patch.object(sys, "argv", ["validate_skills.py"]),
+                mock.patch.dict(os.environ, {"PR_BASE_SHA": base_sha, "PR_HEAD_SHA": head_sha}),
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(err),
+            ):
                 rc = main()
 
         self.assertEqual(rc, 1)

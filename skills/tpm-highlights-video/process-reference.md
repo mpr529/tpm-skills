@@ -1,28 +1,30 @@
-# SKILL: TPM Highlights Video
+# tpm-highlights-video — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the Claude Code / Cursor / Claude Desktop agent skill version, see `SKILL.md`
+> For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.2.3
+**Version:** 2.3.0
 
 ## Overview
 
 `tpm-highlights-video` turns a pile of local screen recordings into one
 Workiva-branded motion reel. The agent interviews you for a reel title, a date, a
 theme, and — for every clip — who made it and what it shows. It writes those answers
-to `manifest.json`, then hands off to `references/assemble.py`.
+to `manifest.json`, then hands off to `scripts/assemble.py`.
 
 The assembler probes the clips, prepares their audio, writes a HyperFrames
 composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally
-synthesizes a music bed in Node, checks the composition, and renders
-`highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva
-wordmark, and a free stand-in for the brand typeface.
+synthesizes a music bed in Node (`scripts/synth.mjs`), checks the composition, and
+renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the
+Workiva wordmark, and a free stand-in for the brand typeface.
 
 The split matters. Conversation belongs to the agent; determinism belongs to the
 script. `manifest.json` is the contract between them, which is what makes "rebuild
-from an existing manifest" an ordinary task rather than a special case.
+from an existing manifest" an ordinary task rather than a special case. If the
+assembler cannot do something, that is a change to `scripts/assemble.py`, the
+composition template, or `scripts/synth.mjs` — and their tests — not a hand-built
+command (see [SKILL.md — Quality rules](SKILL.md#quality-rules)).
 
-## When to Use It
+## When to use it
 
 Good fits:
 
@@ -36,23 +38,15 @@ Poor fits:
 - Vertical 9:16 social cuts — the reel is always full-screen 1920×1080
 - Footage that lives in Google Drive or behind a URL — download it locally first
 
+Trigger phrases are in the `description` in [SKILL.md](SKILL.md); in Cursor or
+Claude Code, `/tpm-highlights-video` runs it directly.
+
 ## Prerequisites
 
-The reel needs three things. The assembler checks them and, once you agree,
-installs whatever is missing:
-
-```bash
-python3 <path-to-this-skill>/references/assemble.py --check                # report
-python3 <path-to-this-skill>/references/assemble.py --install --dry-run    # print the install plan, run nothing
-python3 <path-to-this-skill>/references/assemble.py --install              # install only what is missing
-```
-
-The agent never installs without asking. When `--check` exits 2 it shows you what is
-missing and every command from `--install --dry-run`, and runs `--install` only
-after you say yes. On Windows the `winget` commands pass
-`--accept-package-agreements --accept-source-agreements`, which accepts the winget
-package and source agreements on your behalf; the agent tells you that before you
-answer.
+The reel needs three things. `scripts/assemble.py --check` reports them, and
+`--install` installs whatever is missing once you approve the plan. The approval
+steps, and what the agent does on an npm login error, are in
+[SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
 
 | Tool                       | Why                                            | Installed by `--install`                                                       |
 | -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -68,34 +62,14 @@ The installer never uses `sudo`. On Linux, where FFmpeg and Node come from `apt`
 and Remotion are never installed; the reel doesn't use them.
 
 **npm registry.** HyperFrames is fetched through `npx`, which uses your configured
-npm registry. If that registry rejects the login (`E401`), the agent asks whether
-to refresh the login or fetch HyperFrames from the public registry for this run
-(`--npm-registry https://registry.npmjs.org`). The flag applies to the assembler's
-`npx` calls only and never edits your npm config.
+npm registry. `--npm-registry https://registry.npmjs.org` points the assembler's
+`npx` calls at the public registry for one run and never edits your npm config.
 
-## How to Use
+## The interview
 
-**In Cursor or Claude Code:**
-
-- `/tpm-highlights-video`
-- "Make a highlights reel from these recordings"
-- "Stitch my screen recordings into one video"
-- "Rebuild the reel — I fixed a name in the manifest"
-
-## The Interview
-
-The agent asks, in order:
-
-1. the reel title and the date
-2. the look — **light** (the 2026 toolkit look: warm light stage, Steel text) or **dark** (Dark Matter stage, Paper text)
-3. which per-clip chrome you want — lower-third callouts, section cards, both, or neither
-4. whether you want a music bed (off unless you ask)
-5. the clips — a folder, or files one at a time
-6. for each clip: **who created it**, **what it is about**, a **pill label** when the `about` line is over 30 characters, and optionally where it should start and stop
-7. where to save the video and what to call it
-
-The title card and end slate always render. For each clip it will not move on until
-it has a named creator and a concrete `about` line.
+The questions, their order, and the rules for each answer are in
+[SKILL.md — Step 2](SKILL.md#step-2--interview). The agent will not move past a
+clip until it has a named creator and a concrete `about` line.
 
 That insistence is the point of the skill. Attribution is the thing everyone
 forgets and nobody can reconstruct three weeks later, and "what is this about" is
@@ -107,87 +81,35 @@ wall. A reel without them is a pile of clips with a nice font.
 | Who created this clip? | "the team"        | "Dana Reyes"                                       |
 | What is it about?      | "the new feature" | "New tenant onboarding flow, first-run experience" |
 
-Aim for eight to twelve words. Text shrinks to fit its box, but short lines read
-better in motion.
+Text shrinks to fit its box, but short lines read better in motion.
 
 The title-card pills are the exception: each holds 30 characters and does not
 shrink. Earlier versions cut a long `about` line down on a word boundary, which
-produced pills like "Data Transformation — Row". Now the agent asks for a short
-`pill` label as soon as it hears an `about` line over 30 characters, and reads all
-the labels back before writing the manifest. `--validate-only` lists what each pill
-will say.
+produced pills like "Data Transformation — Row". Now the agent asks you for a short
+`pill` label instead.
 
-## Draft, Review, Final
+## Draft, review, final
 
-The agent renders a **draft** first (`--quality draft --snapshots`). It is quick and
-writes one still per key moment — the title, every section card, every lower-third,
-and the end slate — to `snapshots/`. The agent looks at each one for clipped or
-crowded text, a lower-third covering the important part of a recording, and wrong
-names or dates, fixes what it can in the manifest, and re-renders. Only then does
-it render the **delivery** version, which extracts video frames as PNG so small UI
-text stays sharp and bakes a finished title frame in as frame 0 for thumbnails.
+The agent renders a quick **draft** with one still per key moment, reviews the
+stills, fixes what it can in the manifest, and only then renders the **delivery**
+version. The steps are in
+[SKILL.md — Step 5](SKILL.md#step-5--render-a-draft-and-review-it) and
+[Step 6](SKILL.md#step-6--render-the-final-reel). Delivery extracts video frames as
+PNG so small UI text stays sharp, and bakes a finished title frame in as frame 0 so
+Slack and Drive thumbnails aren't blank.
 
-## Manifest Schema
+## Manifest
 
 `manifest.json` sits next to the clips (or wherever the agent is told to put it)
 and is the input to every rebuild. The assembler never copies, rewrites, or deletes
-it. `timing` and `audio` are optional.
+it. An example is in [SKILL.md — Step 3](SKILL.md#step-3--write-the-manifest); every
+field, its default, and its limits are in
+[`references/highlights_edit.md` §7](references/highlights_edit.md#7-manifest-field-reference).
 
-```json
-{
-  "schema_version": 2,
-  "title": "Q3 Platform Highlights",
-  "date": "2026-09-10",
-  "theme": "light",
-  "music": false,
-  "section_cards": true,
-  "lower_thirds": true,
-  "clips": [
-    {
-      "file": "/Users/you/Desktop/clips/onboarding.mov",
-      "created_by": "Dana Reyes",
-      "about": "New tenant onboarding flow, first-run experience",
-      "pill": "Tenant onboarding flow"
-    },
-    {
-      "file": "/Users/you/Desktop/clips/export.mp4",
-      "created_by": "Priya Rao",
-      "about": "Faster export queue with live progress",
-      "pill": "Faster export queue",
-      "in": 4,
-      "out": 52.5
-    }
-  ]
-}
-```
+Validation reports **every** problem together, so you re-interview once instead of
+discovering defects one render at a time.
 
-A `schema_version: 1` manifest from the FFmpeg-era skill still loads. It renders as
-a light, music-off reel; any `timing` values it set are kept.
-
-Full field reference, brand tokens, geometry, motion, and music:
-[`references/highlights_edit.md`](references/highlights_edit.md).
-
-### Validation rules
-
-| Field                | Rule                                                                 |
-| -------------------- | -------------------------------------------------------------------- |
-| `title`              | non-empty, ≤ 120 characters                                          |
-| `date`               | `YYYY-MM-DD` and a real date                                         |
-| `theme`              | `light` or `dark`                                                    |
-| `music`              | `true` or `false`                                                    |
-| `clips`              | at least one entry                                                   |
-| `clips[].file`       | exists, is a file, extension in `.mp4` `.mov` `.m4v` `.webm` `.mkv`  |
-| `clips[].created_by` | non-empty, ≤ 80 characters                                           |
-| `clips[].about`      | non-empty, ≤ 240 characters                                          |
-| `clips[].pill`       | ≤ 30 characters; required when `about` is over 30 characters         |
-| `clips[].in` / `out` | seconds ≥ 0; `out` after `in`; both inside the recording             |
-| playing length       | ≥ 1.0 s after trimming, measured with `ffprobe`                      |
-| `timing.*`           | positive, and `transition_seconds` shorter than the shortest segment |
-
-Validation accumulates **every** problem and reports them together, so you
-re-interview once instead of discovering defects one render at a time.
-
-## What You Get
+## What you get
 
 - **Title card.** The Workiva wordmark traces itself and fills, the title rises in
   word by word, the date follows, and a numbered pill for each clip pops in along
@@ -207,7 +129,9 @@ re-interview once instead of discovering defects one render at a time.
   cards, with UI sounds on the wipes, counters, and logo. It ducks about 18 dB under
   every clip.
 
-## Project Folder
+Timing, geometry, and brand tokens: [`references/highlights_edit.md`](references/highlights_edit.md).
+
+## Project folder
 
 ```
 <output-dir>/
@@ -221,77 +145,52 @@ rebuild from it. `build-log.txt` is written on a failed render, and on a success
 render only with `--keep-intermediates`. Warnings (silent clip, loudness fallback,
 `hyperframes check` warnings) print to stdout as `warning:` lines.
 
-## Quality Standards
+## Quality standards
 
-Each of these is pass/fail on the rendered file:
+The agent's rules are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Each of
+these is pass/fail on the rendered file:
 
 - `highlights.mp4` is 1920×1080, 30 fps, H.264, with an AAC stereo track
 - Duration equals the sum of the segment lengths (title + sections + clips + end) within ±0.25 s
 - When `section_cards` is on (the default), every clip is preceded by a section card naming its creator. With lower-thirds on, the same attribution appears on the clip and leaves before the clip ends
 - `hyperframes check` reports no errors (lint, runtime, layout, motion, WCAG contrast)
-- Speech sits near −16 LUFS integrated; the reel as a whole is within 3 LU of the target
-- Every colour on the cards comes from `brand/tokens.json`
+- The reel's integrated loudness is within 3 LU of the −16 LUFS target
+- Every colour on the cards comes from `references/brand/tokens.json`
 - A successful run without `--keep-intermediates` leaves the video (and snapshots, if asked for) in the output folder; the source `manifest.json` is untouched
 
-## Exit Codes
+## Common failure modes
 
-| Exit | Meaning                    | What to do                                                                                                 |
-| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 0    | success                    | the last line of stdout is the path to the reel                                                            |
-| 1    | unexpected internal error  | read the traceback; do not retry blindly                                                                   |
-| 2    | toolchain unusable         | review the `--install --dry-run` plan, say yes, then `--install` runs; a sudo step is handed to you to run |
-| 3    | invalid manifest or inputs | fix every listed item; re-interview if attribution is missing                                              |
-| 4    | a render step failed       | read the failing step and the log tail; check findings name the element                                    |
+Exit codes and what the agent does for each are in
+[SKILL.md — Exit codes](SKILL.md#exit-codes). Every `--install` fix below runs only
+after you approve the plan printed by `--install --dry-run`.
 
-## Failure Modes
+| Symptom                                                | Cause                                                                                           | Fix                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Exit 2, "Node.js is missing" / "too old"               | no Node 22+                                                                                     | `--install`                                                                  |
+| Exit 2, "FFmpeg is missing"                            | no `ffmpeg` / `ffprobe`                                                                         | `--install` (any FFmpeg build works; `drawtext` is no longer needed)         |
+| Exit 2, "HyperFrames could not be started", E401       | a corporate npm registry rejected an expired login                                              | refresh the login, or add `--npm-registry https://registry.npmjs.org`        |
+| Exit 2, doctor `Chrome: FAIL`                          | HyperFrames' headless Chrome not downloaded yet                                                 | `--install` (runs `hyperframes browser ensure`)                              |
+| `--install` stops with "needs sudo"                    | Linux package install                                                                           | run the printed command yourself, then `--check`                             |
+| Exit 3, `created_by is required (who made this clip?)` | the interview skipped attribution; the cards and the callout have nothing to say without it     | re-interview; never invent a name                                            |
+| Exit 3, `out … is past the end of the recording`       | `in` or `out` past the end of the file, or a trimmed span under one second                      | ask for the right time                                                       |
+| Exit 3, `too long for its title-card pill`             | `about` over 30 characters and no `pill`; manifests written before 2.2.0 hit this               | ask for a `pill` label of 30 characters or fewer; do not cut one             |
+| Exit 3, `already exists`                               | a finished reel is in the output folder (a leftover `build/` or `manifest.json` does not block) | `--force`, or a different `--output-dir` / `--output-name`                   |
+| Exit 4, `hyperframes check found … error(s)`           | text overlaps, overflows, or fails contrast; usually an unusually long `about` line or title    | the findings name the element; shorten the text and re-run                   |
+| Exit 4 on `render.mp4`                                 | the render itself failed                                                                        | `build-log.txt` holds the command; re-run with `--keep-intermediates -v`     |
+| `warning:` that a clip has no audio                    | the recording has no audio track                                                                | none; that clip plays silent                                                 |
+| `warning:` about loudness on one clip                  | two-pass `loudnorm` failed on that clip                                                         | none; it fell back to a single dynamic pass                                  |
+| `warning: reel loudness is …`                          | very quiet or very loud source audio                                                            | check the clip; the reel still renders                                       |
+| `warning: clip N: the frame at … re-timed …`           | the recorder stamped one frame with a pause                                                     | none; the assembler re-encoded that clip so picture and audio stay together  |
+| `warning: clip N: could not check frame timing`        | `ffprobe` could not list the clip's frames                                                      | the clip was used as is; watch it, and re-export the recording if it freezes |
+| Lower-third missing on a clip                          | clip too short to hold it for 0.8 s                                                             | expected                                                                     |
+| Letterbox bars on a clip                               | source is not 16:9                                                                              | expected; the reel fits the whole picture rather than cropping               |
 
-**Node, FFmpeg, or HyperFrames' Chrome missing.** Exit 2 names what is missing.
-`--install` fixes it without sudo on macOS and Windows, after you approve the
-`--install --dry-run` plan.
+**Text with punctuation is safe.** Titles like `Q3: 100% done, Sam's <take> & more`
+render as typed. All text is HTML-escaped into the composition, and the plan data
+is written so nothing in it can close the script tag.
 
-**npm can't log in.** Corporate npm registries sometimes reject an expired login.
-Exit 2 says so and suggests `--npm-registry https://registry.npmjs.org`. The agent
-asks before using it.
-
-**Missing attribution.** A clip with no `created_by` or no `about` fails validation
-with `clip 3: created_by is required (who made this clip?)`. This is deliberate:
-the cards and the callout have nothing to say without it. Re-interview.
-
-**An `about` line too long for its pill.** An `about` line over 30 characters with
-no `pill` label fails validation with `clip 3: about is 54 characters, too long for
-its title-card pill`. The agent asks for a label rather than cutting one. Manifests
-written before 2.2.0 can hit this on a rebuild.
-
-**A trim that doesn't fit.** `in` past the end of the file, `out` past the end, or a
-trimmed span under one second is rejected during validation, before any render.
-
-**A clip with no audio track.** Allowed. That clip plays silent and a `warning:`
-line says so.
-
-**Loudness measurement fails on one clip.** The two-pass `loudnorm` degrades to a
-single dynamic pass with a `warning:` line. A slightly less precise reel beats no
-reel.
-
-**`hyperframes check` finds an error.** The render stops before encoding with the
-findings listed — for example two text blocks overlapping. The template is tested
-against the checks, so in practice this means an unusually long `about` line or
-title. Shorten it and re-run.
-
-**An existing reel in the output folder.** A finished output file stops the run at
-exit 3. Re-run with `--force`, or point `--output-dir` / `--output-name` somewhere
-else. A leftover `build/` or a `manifest.json` in that folder does not block.
-
-**Text with punctuation.** Titles like `Q3: 100% done, Sam's <take> & more` are
-safe. All text is HTML-escaped into the composition, and the plan data is written so
-nothing in it can close the script tag.
-
-## AI Usage Guidance
-
-The agent must run the assembler rather than composing FFmpeg or HyperFrames
-commands in chat, and must never hand-edit the generated `index.html`. Ad-hoc
-commands skip validation, skip `hyperframes check`, and skip the build log. If the
-assembler cannot do something, that is a change to `assemble.py`, the composition
-template, or the synth — and their tests.
+To inspect the generated composition, run with `--keep-intermediates`, then open
+`build/composition/` with `npx hyperframes preview` or read `build-log.txt`.
 
 ## Testing
 
@@ -305,10 +204,15 @@ two synthetic clips through HyperFrames and runs only when
 `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set
 `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
+## Related skills
+
+- [`tpm-release-announcements`](../tpm-release-announcements/SKILL.md) — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
+
 ## Changelog
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.3.0   | 2026-10-29 | TPM Skills Repository | The assembler and synth now run from scripts/, flags move to references/assemble_cli.md, exit codes and troubleshooting each live in one place, clip paths must sit inside the manifest folder, and Related skills links tpm-release-announcements.                                                                                                                                                                                                                                                                                     |
 | 2.2.3   | 2026-10-21 | TPM Skills Repository | Dropped the Related Skills section; its only entry, tpm-visualize, was removed from the library.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 2.2.2   | 2026-10-15 | TPM Skills Repository | Vendor gsap 3.15.0 and @fontsource/source-sans-3 5.3.1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2.2.1   | 2026-10-09 | TPM Skills Repository | Fixed the picture freezing while the audio played on. Some screen recordings stamp one frame with a long pause as its duration (one real clip claimed 13.4 s) while the next frame arrives on time; HyperFrames held that frame. The assembler now checks every clip's frame timing with `ffprobe`. A clip with a frame that overruns the next by more than 2 s anywhere in its played span has just that span re-encoded at 30 fps, with a warning. Healthy clips are still hard-linked. A failed check warns and uses the clip as is. |

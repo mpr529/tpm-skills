@@ -8,10 +8,10 @@
 | `references/brand/fonts/source-sans-3-latin-{400,600,900}-normal.woff2` | [`@fontsource/source-sans-3`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | 5.3.1   | SIL Open Font License 1.1 ([`brand/fonts/OFL.txt`](brand/fonts/OFL.txt))               |
 
 HyperFrames itself is not bundled. The assembler runs a pinned version through
-`npx` (`HYPERFRAMES_VERSION` in [`assemble.py`](assemble.py)).
+`npx` (`HYPERFRAMES_VERSION` in [`scripts/assemble.py`](../scripts/assemble.py)).
 
 These files are copied from the pinned root `package.json` devDependencies and
 checked against `vendor-manifest.json` by `pnpm run check:vendor`. Regenerate
 them after `gsap` or `@fontsource/source-sans-3` bumps:
-`pnpm run vendor:tpm-highlights-video-gsap` (Renovate runs this automatically),
+`pnpm run vendor -- gsap` (Renovate runs this automatically),
 then re-run the render tests.

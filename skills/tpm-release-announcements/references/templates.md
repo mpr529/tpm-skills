@@ -60,6 +60,4 @@ Omit it when the feature has no UI path.
 
 Post in the area's `-product-updates` channel: `#platform-product-updates`, `#data-ai-product-updates`, `#grc-product-updates`, `#sus-product-updates`, or `#fr-product-updates`. Copy or forward to others when relevant.
 
-The user chooses the posting channel each time. Suggest the likely area and say why (for example, the product area named in the release notes or PDLC project), list all five, and ask. For a feature that spans areas, such as a Workiva AI change GRC uses, ask which channel to post in and which to copy or forward to.
-
-The "Questions & Feedback?" channel is separate, and the user chooses it each time too.
+Which channel to post in, and the separate "Questions & Feedback?" channel, are asked of the user every time; see [SKILL.md — Step 5](../SKILL.md#step-5-output) and [Step 4](../SKILL.md#step-4-draft).

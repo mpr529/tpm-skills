@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { VENDOR_MANIFEST_SKILLS } from './vendor-manifest-skills.mjs';
+import { VENDOR_BUNDLES, VENDOR_COMMAND, targetPaths, vendorTargets } from './vendor-bundles.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,7 +37,7 @@ function readRenovateConfig() {
   return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 }
 
-/** Static commands plus one rebuild per vendored skill — must match renovate.yaml allowed-commands. */
+/** Static commands plus the vendor rebuild — must match renovate.yaml allowed-commands. */
 const STATIC_ALLOWED_COMMANDS = [
   '^pnpm install --frozen-lockfile$',
   '^pnpm run renovate:lockfile$',
@@ -48,7 +48,7 @@ const STATIC_ALLOWED_COMMANDS = [
 function expectedAllowedCommands() {
   return [
     ...STATIC_ALLOWED_COMMANDS,
-    ...VENDOR_MANIFEST_SKILLS.map((entry) => `^${entry.rebuildCommand}$`),
+    `^${VENDOR_COMMAND}$`,
     '^pnpm run bump:hyperframes-skill$',
     '^pnpm run bump:oxfmt-skills$',
   ];
@@ -76,41 +76,25 @@ function collectPostUpgradeCommands(config) {
   return [...commands];
 }
 
-function renovateFileFilters(entry) {
-  return entry.gitDiffPaths.map((path) =>
-    path.endsWith(`/${entry.vendorRoot}`) || path === entry.vendorRoot ? `${path}/**` : path
-  );
-}
+const VENDOR_TASKS = {
+  commands: ['pnpm install --frozen-lockfile', VENDOR_COMMAND],
+  fileFilters: vendorTargets()
+    .flatMap(targetPaths)
+    .map((path) => (path.endsWith('/references/vendor') ? `${path}/**` : path)),
+  executionMode: 'update',
+};
 
-test('renovate vendor postUpgradeTasks cover every VENDOR_MANIFEST_SKILLS entry', () => {
+test('one renovate packageRule rebuilds every vendor bundle after a vendored package bump', () => {
   const renovate = readRenovateConfig();
-  assert.ok(VENDOR_MANIFEST_SKILLS.length >= 1, 'expected at least one vendored skill');
-
-  for (const entry of VENDOR_MANIFEST_SKILLS) {
-    assert.ok(
-      Array.isArray(entry.matchPackageNames) && entry.matchPackageNames.length > 0,
-      `${entry.skill}: registry entry must declare matchPackageNames for Renovate`
-    );
-
-    const vendorRule = renovate.packageRules.find(
-      (rule) =>
-        rule.matchPackageNames && rule.postUpgradeTasks?.commands?.includes(entry.rebuildCommand)
-    );
-    assert.ok(
-      vendorRule,
-      `${entry.skill}: expected a vendor packageRule in renovate.json for ${entry.rebuildCommand}`
-    );
-    for (const name of entry.matchPackageNames) {
-      assert.ok(
-        vendorRule.matchPackageNames?.includes(name),
-        `${entry.skill}: renovate packageRule must match ${name}`
-      );
-    }
-    assert.deepEqual(
-      vendorRule.postUpgradeTasks.fileFilters.sort(),
-      renovateFileFilters(entry).sort()
-    );
-  }
+  const packages = VENDOR_BUNDLES.flatMap((bundle) => bundle.matchPackageNames);
+  const rules = renovate.packageRules.filter((rule) =>
+    rule.postUpgradeTasks?.commands?.includes(VENDOR_COMMAND)
+  );
+  const packageRule = rules.find((rule) => rule.matchPackageNames);
+  assert.ok(packageRule, `expected a packageRule that runs ${VENDOR_COMMAND}`);
+  assert.deepEqual([...packageRule.matchPackageNames].sort(), [...packages].sort());
+  assert.deepEqual(packageRule.matchFileNames, ['package.json']);
+  assert.deepEqual(packageRule.postUpgradeTasks, VENDOR_TASKS);
 });
 
 test('renovate.json syncs devEngines.packageManager.version via JSONata', () => {
@@ -196,14 +180,7 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
     candidate.matchUpdateTypes?.includes('lockFileMaintenance')
   );
   assert.ok(rule, 'expected a lockFileMaintenance packageRule in renovate.json');
-  assert.deepEqual(rule.postUpgradeTasks, {
-    commands: [
-      'pnpm install --frozen-lockfile',
-      ...VENDOR_MANIFEST_SKILLS.map((entry) => entry.rebuildCommand),
-    ],
-    fileFilters: VENDOR_MANIFEST_SKILLS.flatMap(renovateFileFilters),
-    executionMode: 'update',
-  });
+  assert.deepEqual(rule.postUpgradeTasks, VENDOR_TASKS);
 });
 
 test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () => {
@@ -349,27 +326,45 @@ test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () 
   assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
-test('package.json exposes a rebuild script for every VENDOR_MANIFEST_SKILLS entry', () => {
+test('package.json exposes one vendor script that runs every registered bundle', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  for (const entry of VENDOR_MANIFEST_SKILLS) {
-    const scriptName = entry.rebuildCommand.replace(/^pnpm run /, '');
-    assert.equal(
-      pkg.scripts[scriptName],
-      `node ${entry.vendorScript}`,
-      `${entry.skill}: package.json scripts.${scriptName} must run ${entry.vendorScript}`
-    );
+  assert.equal(VENDOR_COMMAND, 'pnpm run vendor');
+  assert.equal(pkg.scripts.vendor, 'node scripts/vendor.mjs');
+  for (const { bundle, vendorScript } of VENDOR_BUNDLES) {
+    assert.ok(existsSync(join(root, vendorScript)), `${bundle}: missing ${vendorScript}`);
   }
 });
 
-test('every skills/*/references/vendor directory is registered in VENDOR_MANIFEST_SKILLS', () => {
+test('every skills/*/references/vendor directory is registered in VENDOR_BUNDLES', () => {
   const skillsDir = join(root, 'skills');
   const vendored = readdirSync(skillsDir)
     .filter((skill) => existsSync(join(skillsDir, skill, 'references', 'vendor')))
     .sort();
-  const registered = VENDOR_MANIFEST_SKILLS.filter(
-    (entry) => entry.vendorRoot === 'references/vendor'
-  )
-    .map((entry) => entry.skill)
+  const registered = vendorTargets()
+    .map(({ skill }) => skill)
     .sort();
   assert.deepEqual(vendored, registered);
+});
+
+test('renovate bumps the Ruff and zizmor pins everywhere they are written', () => {
+  const renovate = readRenovateConfig();
+  const ruff = jsonataManager(renovate, 'RUFF_VERSION');
+  assert.ok(ruff, 'expected a regex manager for RUFF_VERSION');
+  assert.deepEqual(ruff.managerFilePatterns, ['/^scripts/lint-python\\.sh$/']);
+  assert.match(
+    readFileSync(join(root, 'scripts/lint-python.sh'), 'utf8'),
+    /^RUFF_VERSION="\d+\.\d+\.\d+"$/m
+  );
+
+  const zizmor = jsonataManager(renovate, 'zizmor@');
+  assert.ok(zizmor, 'expected a regex manager for zizmor');
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const policy = readFileSync(join(root, '.github/zizmor.yml'), 'utf8');
+  const pin = (text) => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
+  assert.ok(pin(ci));
+  assert.equal(pin(policy), pin(ci), '.github/zizmor.yml names the same zizmor as ci.yml');
+  assert.deepEqual(zizmor.managerFilePatterns, [
+    '/^\\.github/workflows/ci\\.yml$/',
+    '/^\\.github/zizmor\\.yml$/',
+  ]);
 });

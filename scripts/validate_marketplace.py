@@ -47,7 +47,9 @@ def parse_manifest(text: str) -> tuple[dict, list[str]]:
 
     value, yaml_error = yaml_bridge.load(text)
     if yaml_error:
-        return {"version": None, "plugins": {}}, [f"marketplace.yaml is not valid YAML: {yaml_error}"]
+        return {"version": None, "plugins": {}}, [
+            f"marketplace.yaml is not valid YAML: {yaml_error}"
+        ]
     if not isinstance(value, dict):
         return {"version": None, "plugins": {}}, ["marketplace.yaml must be a YAML mapping"]
 
@@ -121,8 +123,7 @@ def collect_errors(
         errors.append(f"Manifest must declare `version: {SUPPORTED_VERSION}`")
     elif parsed["version"] != SUPPORTED_VERSION:
         errors.append(
-            f"Unsupported manifest version {parsed['version']} "
-            f"(expected {SUPPORTED_VERSION})"
+            f"Unsupported manifest version {parsed['version']} (expected {SUPPORTED_VERSION})"
         )
 
     plugins: dict[str, dict] = parsed["plugins"]
@@ -141,23 +142,18 @@ def collect_errors(
             try:
                 resolved = (root / logo).resolve()
                 if not resolved.is_relative_to(root.resolve()):
-                    errors.append(
-                        f"{prefix} logo must be a relative path under the repo root"
-                    )
+                    errors.append(f"{prefix} logo must be a relative path under the repo root")
                 elif not resolved.is_file():
                     errors.append(f"{prefix} logo file not found: {logo}")
             except (OSError, RuntimeError, ValueError):
-                errors.append(
-                    f"{prefix} logo must be a relative path under the repo root"
-                )
+                errors.append(f"{prefix} logo must be a relative path under the repo root")
         if not plugin["skills"]:
             errors.append(f"{prefix} Plugin must list at least one skill")
 
         for entry in plugin["skills"]:
             if entry in listed:
                 errors.append(
-                    f"{prefix} Skill {entry} is already listed by plugin "
-                    f"{listed[entry]!r}"
+                    f"{prefix} Skill {entry} is already listed by plugin {listed[entry]!r}"
                 )
                 continue
             listed[entry] = plugin_id

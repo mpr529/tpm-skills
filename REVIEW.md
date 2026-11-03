@@ -37,8 +37,8 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/`, never under repo `scripts/`. For the one known exception, see
-   [AGENTS.md — Change map](AGENTS.md#change-map).
+   `test/`, never under repo `scripts/`, and no skill reads another skill's files at run time
+   ([AGENTS.md — Change map](AGENTS.md#change-map)).
 
 ## Before you review
 
@@ -72,8 +72,9 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `skills/*/test/`, `.github/scripts/test_*.py`). `test:skills` and
-  `test:generate` find new skill tests without a `package.json` edit.
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
+  a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
   not a test.
 - Prompt-only skills have no tests; review their steps and quality rules instead.
@@ -116,14 +117,16 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
   README row text is real, not the scaffold's TODO, and it gets a row in the routing clusters table
   below.
-- Related-skill links are reciprocal. No script checks this.
 
 ### CI & workflows
 
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
-  `contents: read`, `persist-credentials: false`, no `secrets: inherit`.
-- A vendored bundle change moves every item in the AGENTS.md vendor row together: registry entry,
-  `vendor:*` script, `renovate.json` rule, and the Renovate workflow's allowed commands.
+  `contents: read` in every workflow with wider grants on the job that needs them,
+  `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
+  runs steps. `test_repo_scripts.py` checks all of these.
+- A vendored bundle change moves the AGENTS.md vendor row together: the `scripts/vendor-bundles.mjs`
+  entry and the two vendor `packageRules` in `renovate.json`. A skill that needs another skill's
+  library gets its own copy as a new target, never a `../tpm-other/` path.
 
 ## Repo-specific gotchas
 
@@ -140,7 +143,6 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   top-level docs, Bugbot rules, or tool configs mention a retired installer or bot, or any `tpm-*`
   name that has no `skills/<name>/` folder. The README Skills table and the routing clusters below
   are checked against the skill folders in both directions.
-- **Do not add `skill-scan.yml`** until PTAI-688 lands (CONTRIBUTING.md).
 
 ### Routing clusters
 
@@ -163,8 +165,9 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
   bumps, changelog shape, README rows, and the marketplace listing. If the gate is green, do not
   re-raise them.
-- What oxlint, Knip (read `knip.jsonc` first), zizmor, `check:vendor`, and the repo tests already
-  enforce.
+- What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
+  zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
+  sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 
 ## Reporting findings
 

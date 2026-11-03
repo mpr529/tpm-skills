@@ -44,9 +44,10 @@ HYPERFRAMES_VERSION = "0.8.81"
 NODE_MIN_MAJOR = 22
 
 HERE = Path(__file__).resolve().parent
-COMPOSITION_SRC = HERE / "composition"
-BRAND_DIR = HERE / "brand"
-VENDOR_DIR = HERE / "vendor"
+REFERENCES = HERE.parent / "references"
+COMPOSITION_SRC = REFERENCES / "composition"
+BRAND_DIR = REFERENCES / "brand"
+VENDOR_DIR = REFERENCES / "vendor"
 SYNTH_SCRIPT = HERE / "synth.mjs"
 
 CANVAS_W = 1920
@@ -200,7 +201,9 @@ def _first_existing(paths) -> str | None:
 def ffmpeg_version(ffmpeg: str, *, runner=None) -> str:
     runner = subprocess.run if runner is None else runner
     try:
-        proc = runner([ffmpeg, "-hide_banner", "-version"], capture_output=True, text=True, check=False)
+        proc = runner(
+            [ffmpeg, "-hide_banner", "-version"], capture_output=True, text=True, check=False
+        )
     except OSError:
         return "unknown"
     match = VERSION_RE.search(proc.stdout or "")
@@ -281,11 +284,15 @@ def parse_doctor(payload: str) -> tuple[tuple[str, bool, str], ...]:
         if check is None:
             rows.append((name, False, "not reported by hyperframes doctor"))
         else:
-            rows.append((name, bool(check.get("ok")), str(check.get("detail") or check.get("hint") or "")))
+            rows.append(
+                (name, bool(check.get("ok")), str(check.get("detail") or check.get("hint") or ""))
+            )
     return tuple(rows)
 
 
-def resolve_render_tools(args, *, env=None, which=None, runner=None, run_doctor=True) -> RenderTools:
+def resolve_render_tools(
+    args, *, env=None, which=None, runner=None, run_doctor=True
+) -> RenderTools:
     """Node 22+, npx, and a HyperFrames install whose doctor passes the required checks."""
     env = os.environ if env is None else env
     which = shutil.which if which is None else which
@@ -294,7 +301,11 @@ def resolve_render_tools(args, *, env=None, which=None, runner=None, run_doctor=
     node = _first_existing([env.get("TPM_HIGHLIGHTS_NODE"), which("node")])
     if not node:
         raise ToolchainError(
-            install_help("Node.js is missing.", found="no `node` on PATH", needed=f"Node.js {NODE_MIN_MAJOR}+")
+            install_help(
+                "Node.js is missing.",
+                found="no `node` on PATH",
+                needed=f"Node.js {NODE_MIN_MAJOR}+",
+            )
         )
     version = node_version(node, runner=runner)
     if version is None or version[0] < NODE_MIN_MAJOR:
@@ -309,7 +320,11 @@ def resolve_render_tools(args, *, env=None, which=None, runner=None, run_doctor=
     npx = _first_existing([str(Path(node).with_name("npx")), which("npx")])
     if not npx:
         raise ToolchainError(
-            install_help("`npx` is missing.", found=f"`node` at {node}, but no `npx`", needed="npx (ships with Node.js)")
+            install_help(
+                "`npx` is missing.",
+                found=f"`node` at {node}, but no `npx`",
+                needed="npx (ships with Node.js)",
+            )
         )
     render = RenderTools(
         node=node,
@@ -334,7 +349,10 @@ def resolve_render_tools(args, *, env=None, which=None, runner=None, run_doctor=
     doctor = parse_doctor(proc.stdout)
     failing = [row for row in doctor if not row[1]]
     if failing or not doctor:
-        found = "; ".join(f"{name}: {detail}" for name, _, detail in failing) or "unreadable doctor output"
+        found = (
+            "; ".join(f"{name}: {detail}" for name, _, detail in failing)
+            or "unreadable doctor output"
+        )
         raise ToolchainError(
             install_help(
                 "HyperFrames is installed but not ready.",
@@ -538,7 +556,11 @@ def lower_third_window(playing: float, timing: Timing) -> tuple[float, float] | 
 
 def _schema_version(raw: dict, errors: list[str]) -> int:
     schema_version = raw.get("schema_version", SCHEMA_VERSION)
-    if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version < 1:
+    if (
+        isinstance(schema_version, bool)
+        or not isinstance(schema_version, int)
+        or schema_version < 1
+    ):
         errors.append("schema_version must be a positive integer")
         return SCHEMA_VERSION
     if schema_version > SCHEMA_VERSION:
@@ -743,7 +765,14 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
             )
             continue
 
-        clip = Clip(file=path, created_by=created_by, about=about, trim_in=trim_in, trim_out=trim_out, pill=pill)
+        clip = Clip(
+            file=path,
+            created_by=created_by,
+            about=about,
+            trim_in=trim_in,
+            trim_out=trim_out,
+            pill=pill,
+        )
         if probe is not None:
             try:
                 info = probe(path)
@@ -751,10 +780,14 @@ def _validate_clips(raw_clips, errors: list[str], *, base_dir: Path | None, prob
                 errors.append(f"{label}: {exc}")
                 continue
             if trim_in is not None and trim_in >= info.duration:
-                errors.append(f"{label}: in ({trim_in:g}s) is past the end of the recording ({info.duration:g}s)")
+                errors.append(
+                    f"{label}: in ({trim_in:g}s) is past the end of the recording ({info.duration:g}s)"
+                )
                 continue
             if trim_out is not None and trim_out > info.duration + 0.05:
-                errors.append(f"{label}: out ({trim_out:g}s) is past the end of the recording ({info.duration:g}s)")
+                errors.append(
+                    f"{label}: out ({trim_out:g}s) is past the end of the recording ({info.duration:g}s)"
+                )
                 continue
             _, playing = clip_span(clip, info)
             if playing < MIN_CLIP_SECONDS:
@@ -797,13 +830,19 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
         except ValueError:
             errors.append("date must be YYYY-MM-DD")
 
-    timing = _parse_timing(raw.get("timing"), errors, base=V1_TIMING if schema_version == 1 else None)
+    timing = _parse_timing(
+        raw.get("timing"), errors, base=V1_TIMING if schema_version == 1 else None
+    )
     audio = _parse_audio(raw.get("audio"), errors)
     # title_card is always True — the field is accepted for backward compat
     # but the value is ignored.
     _as_bool(raw.get("title_card"), default=True, field="title_card", errors=errors)
-    lower_thirds = _as_bool(raw.get("lower_thirds"), default=True, field="lower_thirds", errors=errors)
-    section_cards = _as_bool(raw.get("section_cards"), default=True, field="section_cards", errors=errors)
+    lower_thirds = _as_bool(
+        raw.get("lower_thirds"), default=True, field="lower_thirds", errors=errors
+    )
+    section_cards = _as_bool(
+        raw.get("section_cards"), default=True, field="section_cards", errors=errors
+    )
     music = _as_bool(raw.get("music"), default=False, field="music", errors=errors)
 
     theme = raw.get("theme", "light")
@@ -861,7 +900,9 @@ def resolve_output_dir(output_dir: str | None) -> Path:
     return Path(_absolute(Path.home() / "Desktop"))
 
 
-def guard_existing_output(output_dir: Path, *, force: bool, output_name: str = DEFAULT_OUTPUT_NAME) -> None:
+def guard_existing_output(
+    output_dir: Path, *, force: bool, output_name: str = DEFAULT_OUTPUT_NAME
+) -> None:
     """Refuse to clobber an existing output file without `--force`."""
     if force:
         return
@@ -1124,13 +1165,15 @@ def title_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
     geometry = ((0, 560), (150, 420), (300, 500), (450, 340))
     for index, (top, width) in enumerate(geometry):
         colour = section_colour(tokens, index)["fill"]
-        shapes.append(f'<span class="shape" style="top:{top}px;width:{width}px;background:{colour}"></span>')
+        shapes.append(
+            f'<span class="shape" style="top:{top}px;width:{width}px;background:{colour}"></span>'
+        )
     pills = []
     for index, clip in enumerate(manifest.clips[:MAX_PILLS]):
         colour = section_colour(tokens, index)
         pills.append(
             f'<span class="pill"><span class="pill-num" style="background:{colour["fill"]};color:{colour["text"]}">'
-            f'{index + 1:02d}</span>{_e(clip.pill_label)}</span>'
+            f"{index + 1:02d}</span>{_e(clip.pill_label)}</span>"
         )
     extra = len(manifest.clips) - MAX_PILLS
     if extra > 0:
@@ -1138,14 +1181,14 @@ def title_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
     return f"""
       <section id="s-title" class="clip scene" {_timed(segment)}>
         <div class="fill"></div>
-        <div class="shapes">{''.join(shapes)}</div>
+        <div class="shapes">{"".join(shapes)}</div>
         <div class="title-copy">
           {_wordmark("wordmark")}
           <span class="title-rule"></span>
           <h1 class="display title-text" {_fit(104, 56, 360)}>{_words(manifest.title)}</h1>
           <p class="title-date">{_e(display_date(manifest.date))}</p>
         </div>
-        <div class="pills">{''.join(pills)}</div>
+        <div class="pills">{"".join(pills)}</div>
       </section>"""
 
 
@@ -1154,11 +1197,12 @@ def section_markup(manifest: Manifest, segment: Segment, tokens: dict) -> str:
     total = len(manifest.clips)
     colour = section_colour(tokens, index)
     dots = "".join(
-        f'<span class="dot{" is-current" if i == index else ""}"></span>' for i in range(min(total, 24))
+        f'<span class="dot{" is-current" if i == index else ""}"></span>'
+        for i in range(min(total, 24))
     )
     return f"""
-      <section id="s-sec-{index + 1:02d}" class="clip scene" {_timed(segment)} style="color:{colour['text']}">
-        <span class="section-block" style="background:{colour['fill']}"></span>
+      <section id="s-sec-{index + 1:02d}" class="clip scene" {_timed(segment)} style="color:{colour["text"]}">
+        <span class="section-block" style="background:{colour["fill"]}"></span>
         <div class="section-copy">
           <p class="section-counter"><span class="section-num">{index + 1:02d}</span><span class="section-of">/ {total:02d}</span></p>
           <h2 class="display section-about" {_fit(76, 44, 260)}>{_words(segment.clip.about)}</h2>
@@ -1184,14 +1228,12 @@ def clip_markup(
     colour = section_colour(tokens, index)
     audio = ""
     if audio_src:
-        audio = (
-            f'<audio id="a-{n:02d}" src="{_e(audio_src)}" {_timed(segment)} data-volume="1"></audio>'
-        )
+        audio = f'<audio id="a-{n:02d}" src="{_e(audio_src)}" {_timed(segment)} data-volume="1"></audio>'
     lower_third = ""
     if manifest.lower_thirds:
         lower_third = f"""
           <div class="lt">
-            <span class="lt-bar" style="background:{colour['fill']}"></span>
+            <span class="lt-bar" style="background:{colour["fill"]}"></span>
             <div class="lt-body">
               <div class="lt-top">
                 <h3 class="lt-about" {_fit(42, 30, 96)}>{_e(segment.clip.about)}</h3>
@@ -1216,7 +1258,7 @@ def clip_markup(
       </div>
       {audio}
       <section id="ov-{n:02d}" class="clip scene overlay" {_timed(segment)}>{lower_third}
-        <div class="progress">{''.join(progress)}</div>
+        <div class="progress">{"".join(progress)}</div>
       </section>"""
 
 
@@ -1232,7 +1274,7 @@ def end_markup(manifest: Manifest, segment: Segment, stills: list[str]) -> str:
     return f"""
       <section id="s-end" class="clip scene" {_timed(segment)}>
         <div class="fill"></div>
-        <div class="end-wall" style="grid-template-columns:repeat({columns},{card_w}px);justify-content:center">{''.join(cards)}</div>
+        <div class="end-wall" style="grid-template-columns:repeat({columns},{card_w}px);justify-content:center">{"".join(cards)}</div>
         <div class="end-lockup">
           <div class="end-copy">
             <h2 class="display end-title" {_fit(72, 44, 170)}>{_words(manifest.title)}</h2>
@@ -1276,14 +1318,19 @@ def reel_plan(manifest: Manifest, plan: list[Segment], tokens: dict) -> dict:
         "id": "reel",
         "transition": manifest.timing.transition_seconds,
         "accent": theme["accent"],
-        "lowerThird": {"in": manifest.timing.lower_third_in, "out": manifest.timing.lower_third_out},
+        "lowerThird": {
+            "in": manifest.timing.lower_third_in,
+            "out": manifest.timing.lower_third_out,
+        },
         "segments": segments,
     }
 
 
 def theme_vars(tokens: dict, theme: str) -> str:
     values = tokens["themes"][theme]
-    return "\n".join(f"        --{key.replace('_', '-')}: {value};" for key, value in values.items())
+    return "\n".join(
+        f"        --{key.replace('_', '-')}: {value};" for key, value in values.items()
+    )
 
 
 def font_face_css(faces: list[tuple[str, int]]) -> str:
@@ -1373,7 +1420,7 @@ def cue_sheet(manifest: Manifest, plan: list[Segment]) -> dict:
         {"kind": s.kind, "start": s.start, "dur": s.duration, "index": s.clip_index} for s in plan
     ]
     hits = []
-    for previous, segment in zip(plan, plan[1:]):
+    for segment in plan[1:]:
         hits.append({"t": round(segment.start - half, 3), "kind": "whoosh"})
         if segment.kind == "section":
             hits.append({"t": round(segment.start + 0.25, 3), "kind": "tick"})
@@ -1409,7 +1456,14 @@ def loudnorm_targets(audio: AudioSettings) -> str:
 
 
 def _trim_input(segment: Segment) -> list[str]:
-    return ["-ss", _secs(segment.media_start), "-t", _secs(segment.duration), "-i", str(segment.clip.file)]
+    return [
+        "-ss",
+        _secs(segment.media_start),
+        "-t",
+        _secs(segment.duration),
+        "-i",
+        str(segment.clip.file),
+    ]
 
 
 def loudnorm_pass1_argv(tools, segment: Segment, audio: AudioSettings) -> list[str]:
@@ -1458,7 +1512,9 @@ def measure_loudness(tools, segment: Segment, audio: AudioSettings, *, runner=No
     """Pass 1 of the two-pass loudnorm. Returns `None` so the caller can degrade."""
     runner = subprocess.run if runner is None else runner
     try:
-        proc = runner(loudnorm_pass1_argv(tools, segment, audio), capture_output=True, text=True, check=False)
+        proc = runner(
+            loudnorm_pass1_argv(tools, segment, audio), capture_output=True, text=True, check=False
+        )
     except OSError:
         return None
     if proc.returncode != 0:
@@ -1505,13 +1561,22 @@ class Command:
     cwd: Path | None = None
 
 
-def clip_audio_command(tools, segment: Segment, audio: AudioSettings, dest: Path, loudnorm=None) -> Command:
+def clip_audio_command(
+    tools, segment: Segment, audio: AudioSettings, dest: Path, loudnorm=None
+) -> Command:
     argv = [
-        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
+        tools.ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
         *_trim_input(segment),
         "-vn",
-        "-af", clip_audio_filter(segment, audio, loudnorm),
-        "-c:a", "pcm_s16le",
+        "-af",
+        clip_audio_filter(segment, audio, loudnorm),
+        "-c:a",
+        "pcm_s16le",
         str(dest),
     ]
     return Command(label=dest.name, argv=argv)
@@ -1520,9 +1585,22 @@ def clip_audio_command(tools, segment: Segment, audio: AudioSettings, dest: Path
 def still_command(tools, segment: Segment, dest: Path) -> Command:
     at = segment.media_start + segment.duration * 0.4
     argv = [
-        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
-        "-ss", _secs(at), "-i", str(segment.clip.file),
-        "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "3",
+        tools.ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        _secs(at),
+        "-i",
+        str(segment.clip.file),
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=960:-2",
+        "-q:v",
+        "3",
         str(dest),
     ]
     return Command(label=dest.name, argv=argv)
@@ -1537,15 +1615,23 @@ FRAME_OVERRUN_SECONDS = 2.0
 
 def frame_timing_argv(tools, clip: Path) -> list[str]:
     return [
-        tools.ffprobe, "-hide_banner", "-loglevel", "error",
-        "-select_streams", "v:0",
-        "-show_entries", "packet=pts_time,duration_time",
-        "-of", "csv=p=0",
+        tools.ffprobe,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "packet=pts_time,duration_time",
+        "-of",
+        "csv=p=0",
         str(clip),
     ]
 
 
-def find_frame_overrun(listing: str, *, start: float = 0.0, end: float = math.inf) -> tuple[float, float] | None:
+def find_frame_overrun(
+    listing: str, *, start: float = 0.0, end: float = math.inf
+) -> tuple[float, float] | None:
     """First `(pts, duration)` overlapping `[start, end)` that runs past the next frame by more than the threshold."""
     frames = []
     for line in listing.splitlines():
@@ -1558,7 +1644,11 @@ def find_frame_overrun(listing: str, *, start: float = 0.0, end: float = math.in
             continue
     frames.sort()
     for (pts, duration), (next_pts, _) in zip(frames, frames[1:]):
-        if pts < end and pts + duration > start and pts + duration - next_pts > FRAME_OVERRUN_SECONDS:
+        if (
+            pts < end
+            and pts + duration > start
+            and pts + duration - next_pts > FRAME_OVERRUN_SECONDS
+        ):
             return pts, duration
     return None
 
@@ -1571,7 +1661,9 @@ def check_frame_timing(tools, segment: Segment, *, runner=None) -> tuple[float, 
     """The first overrunning frame in the played span, or `None`. Raises `FrameTimingUnknown`."""
     runner = subprocess.run if runner is None else runner
     try:
-        proc = runner(frame_timing_argv(tools, segment.clip.file), capture_output=True, text=True, check=False)
+        proc = runner(
+            frame_timing_argv(tools, segment.clip.file), capture_output=True, text=True, check=False
+        )
     except OSError as exc:
         raise FrameTimingUnknown(str(exc)) from exc
     if proc.returncode != 0:
@@ -1587,20 +1679,38 @@ def retime_video_command(tools, segment: Segment, dest: Path) -> Command:
     The output starts at the trim point, so the composition plays it from 0.
     """
     argv = [
-        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
-        "-t", _secs(segment.media_start + segment.duration),
-        "-i", str(segment.clip.file),
-        "-map", "0:v:0", "-an",
+        tools.ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-t",
+        _secs(segment.media_start + segment.duration),
+        "-i",
+        str(segment.clip.file),
+        "-map",
+        "0:v:0",
+        "-an",
         # Trim after fps: a screen recording can go seconds between frames, and
         # seeking past the frame on screen at the trim point would drop it.
         # min() keeps a recording smaller than the canvas from being upscaled.
-        "-vf", (
+        "-vf",
+        (
             f"fps={FPS},trim=start={_secs(segment.media_start)},setpts=PTS-STARTPTS"
             f",scale=w='min({CANVAS_W},iw)':h='min({CANVAS_H},ih)'"
             ":force_original_aspect_ratio=decrease:force_divisible_by=2"
         ),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
         str(dest),
     ]
     return Command(label=dest.name, argv=argv)
@@ -1624,10 +1734,13 @@ def render_argv(render: RenderTools, output: Path, quality: str) -> list[str]:
     return hyperframes_argv(
         render,
         "render",
-        "--quality", "draft" if quality == "draft" else "delivery",
+        "--quality",
+        "draft" if quality == "draft" else "delivery",
         # PNG frame extraction keeps small UI text in screen recordings crisp.
-        "--video-frame-format", "jpg" if quality == "draft" else "png",
-        "--output", str(output),
+        "--video-frame-format",
+        "jpg" if quality == "draft" else "png",
+        "--output",
+        str(output),
         "--quiet",
     )
 
@@ -1660,12 +1773,34 @@ def poster_time(plan: list[Segment]) -> float:
 def poster_command(tools, rendered: Path, poster: Path, output: Path) -> Command:
     """Bake a settled title frame in as frame 0, so thumbnails aren't a blank card."""
     argv = [
-        tools.ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error",
-        "-i", str(rendered), "-i", str(poster),
-        "-filter_complex", "[1:v]scale=1920:1080,format=yuv420p[p];[0:v][p]overlay=0:0:enable='eq(n,0)'[v]",
-        "-map", "[v]", "-map", "0:a?",
-        "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
-        "-c:a", "copy", "-movflags", "+faststart",
+        tools.ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-i",
+        str(rendered),
+        "-i",
+        str(poster),
+        "-filter_complex",
+        "[1:v]scale=1920:1080,format=yuv420p[p];[0:v][p]overlay=0:0:enable='eq(n,0)'[v]",
+        "-map",
+        "[v]",
+        "-map",
+        "0:a?",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "16",
+        "-preset",
+        "medium",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "copy",
+        "-movflags",
+        "+faststart",
         str(output),
     ]
     return Command(label=output.name, argv=argv)
@@ -1674,7 +1809,9 @@ def poster_command(tools, rendered: Path, poster: Path, output: Path) -> Command
 EBUR128_I_RE = re.compile(r"Integrated loudness:\s*I:\s*(-?[\d.]+) LUFS")
 
 
-def measure_integrated(tools, path: Path, *, start: float | None = None, duration: float | None = None, runner=None) -> float | None:
+def measure_integrated(
+    tools, path: Path, *, start: float | None = None, duration: float | None = None, runner=None
+) -> float | None:
     """Integrated loudness (LUFS) of a file, or of one window of it."""
     runner = subprocess.run if runner is None else runner
     window = []
@@ -1684,7 +1821,20 @@ def measure_integrated(tools, path: Path, *, start: float | None = None, duratio
         window += ["-t", _secs(duration)]
     proc = _run_quiet(
         runner,
-        [tools.ffmpeg, "-hide_banner", "-nostdin", *window, "-i", str(path), "-vn", "-af", "ebur128", "-f", "null", "-"],
+        [
+            tools.ffmpeg,
+            "-hide_banner",
+            "-nostdin",
+            *window,
+            "-i",
+            str(path),
+            "-vn",
+            "-af",
+            "ebur128",
+            "-f",
+            "null",
+            "-",
+        ],
     )
     if proc is None or proc.returncode != 0:
         return None
@@ -1710,26 +1860,50 @@ def build_parser() -> argparse.ArgumentParser:
         prog="assemble.py",
         description="Assemble a Workiva-branded motion highlights reel from local clips.",
     )
-    parser.add_argument("--manifest", help="path to manifest.json (required unless --check, --install, or --list-clips)")
+    parser.add_argument(
+        "--manifest",
+        help="path to manifest.json (required unless --check, --install, or --list-clips)",
+    )
     parser.add_argument("--output-dir", help="output folder (default ~/Desktop)")
-    parser.add_argument("--output-name", default=DEFAULT_OUTPUT_NAME, help=f"output filename (default {DEFAULT_OUTPUT_NAME})")
+    parser.add_argument(
+        "--output-name",
+        default=DEFAULT_OUTPUT_NAME,
+        help=f"output filename (default {DEFAULT_OUTPUT_NAME})",
+    )
     parser.add_argument("--check", action="store_true", help="report toolchain status and exit")
-    parser.add_argument("--install", action="store_true", help="install whatever is missing (never sudo) and exit")
-    parser.add_argument("--list-clips", metavar="DIR", help="print video files in DIR (non-recursive) and exit")
-    parser.add_argument("--validate-only", action="store_true", help="validate the manifest and exit")
+    parser.add_argument(
+        "--install", action="store_true", help="install whatever is missing (never sudo) and exit"
+    )
+    parser.add_argument(
+        "--list-clips", metavar="DIR", help="print video files in DIR (non-recursive) and exit"
+    )
+    parser.add_argument(
+        "--validate-only", action="store_true", help="validate the manifest and exit"
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="print the plan and every command, render nothing; with --install, print the install plan only",
     )
-    parser.add_argument("--quality", choices=QUALITIES, default="delivery", help="draft for fast previews (default delivery)")
-    parser.add_argument("--snapshots", action="store_true", help="also write key frames to <output-dir>/snapshots/")
+    parser.add_argument(
+        "--quality",
+        choices=QUALITIES,
+        default="delivery",
+        help="draft for fast previews (default delivery)",
+    )
+    parser.add_argument(
+        "--snapshots", action="store_true", help="also write key frames to <output-dir>/snapshots/"
+    )
     parser.add_argument("--force", action="store_true", help="overwrite an existing output file")
-    parser.add_argument("--keep-intermediates", action="store_true", help="keep the build/ directory")
+    parser.add_argument(
+        "--keep-intermediates", action="store_true", help="keep the build/ directory"
+    )
     parser.add_argument("--npm-registry", metavar="URL", help="npm registry for the npx calls only")
     parser.add_argument("--ffmpeg", help="override the ffmpeg binary")
     parser.add_argument("--ffprobe", help="override the ffprobe binary")
-    parser.add_argument("-v", "--verbose", action="store_true", help="stream FFmpeg and HyperFrames output")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="stream FFmpeg and HyperFrames output"
+    )
     return parser
 
 
@@ -1755,7 +1929,9 @@ class InstallStep:
     note: str = ""
 
 
-def install_plan(args, *, env=None, which=None, runner=None, platform: str | None = None) -> list[InstallStep]:
+def install_plan(
+    args, *, env=None, which=None, runner=None, platform: str | None = None
+) -> list[InstallStep]:
     """Only the steps for what is actually missing, in dependency order."""
     env = os.environ if env is None else env
     which = shutil.which if which is None else which
@@ -1768,18 +1944,34 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
             brew_bin = which("brew")
             if not brew_bin:
                 raise ToolchainError(
-                    install_help(f"Homebrew is needed to install {item}", found="no `brew` on PATH", needed="Homebrew")
+                    install_help(
+                        f"Homebrew is needed to install {item}",
+                        found="no `brew` on PATH",
+                        needed="Homebrew",
+                    )
                 )
             return InstallStep(item, [brew_bin, "install", brew])
         if platform == "win32":
             winget_bin = which("winget")
             if not winget_bin:
                 raise ToolchainError(
-                    install_help(f"winget is needed to install {item}", found="no `winget` on PATH", needed="winget")
+                    install_help(
+                        f"winget is needed to install {item}",
+                        found="no `winget` on PATH",
+                        needed="winget",
+                    )
                 )
             return InstallStep(
                 item,
-                [winget_bin, "install", "--id", winget, "-e", "--accept-package-agreements", "--accept-source-agreements"],
+                [
+                    winget_bin,
+                    "install",
+                    "--id",
+                    winget,
+                    "-e",
+                    "--accept-package-agreements",
+                    "--accept-source-agreements",
+                ],
                 note="accepts the winget package and source agreements on the user's behalf",
             )
         if which("apt-get"):
@@ -1787,7 +1979,9 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
         if which("dnf"):
             return InstallStep(item, ["sudo", "dnf", "install", "-y", apt], needs_sudo=True)
         raise ToolchainError(
-            install_help(f"no package manager found for {item}", found="neither apt-get nor dnf", needed=item)
+            install_help(
+                f"no package manager found for {item}", found="neither apt-get nor dnf", needed=item
+            )
         )
 
     try:
@@ -1804,7 +1998,11 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
     if not node_ok:
         if platform.startswith("linux") and not which("apt-get") and not which("dnf"):
             raise ToolchainError(
-                install_help("Node.js is missing.", found="no node", needed=f"Node.js {NODE_MIN_MAJOR}+ (try nvm)")
+                install_help(
+                    "Node.js is missing.",
+                    found="no node",
+                    needed=f"Node.js {NODE_MIN_MAJOR}+ (try nvm)",
+                )
             )
         steps.append(package("Node.js", "node", "nodejs", "OpenJS.NodeJS.LTS"))
         registry = npm_registry(args, env)
@@ -1818,7 +2016,9 @@ def install_plan(args, *, env=None, which=None, runner=None, platform: str | Non
     rows = parse_doctor(doctor.stdout if doctor else "")
     chrome_ok = any(name == "Chrome" and ok for name, ok, _ in rows)
     if not chrome_ok:
-        steps.append(InstallStep("HyperFrames Chrome", hyperframes_argv(render, "browser", "ensure")))
+        steps.append(
+            InstallStep("HyperFrames Chrome", hyperframes_argv(render, "browser", "ensure"))
+        )
     return steps
 
 
@@ -1836,7 +2036,9 @@ def install_plan_report(steps: list[InstallStep]) -> str:
     return "\n".join(lines)
 
 
-def run_install(args, *, env=None, emit, runner=None, platform: str | None = None, which=None, dry_run=False) -> int:
+def run_install(
+    args, *, env=None, emit, runner=None, platform: str | None = None, which=None, dry_run=False
+) -> int:
     runner = subprocess.run if runner is None else runner
     steps = install_plan(args, env=env, which=which, runner=runner, platform=platform)
     if dry_run:
@@ -1857,12 +2059,20 @@ def run_install(args, *, env=None, emit, runner=None, platform: str | None = Non
             proc = runner(step.argv, check=False, cwd=neutral_cwd())
         except OSError as exc:
             raise ToolchainError(
-                install_help(f"could not start the installer: {exc}", found="installer failed to launch", needed=step.item)
+                install_help(
+                    f"could not start the installer: {exc}",
+                    found="installer failed to launch",
+                    needed=step.item,
+                )
             ) from exc
         code = getattr(proc, "returncode", 0)
         if code not in (0, None):
             raise ToolchainError(
-                install_help(f"installing {step.item} exited {code}", found="package install failed", needed=step.item)
+                install_help(
+                    f"installing {step.item} exited {code}",
+                    found="package install failed",
+                    needed=step.item,
+                )
             )
     emit(toolchain_report(resolve_toolchain(args, env=env, which=which, runner=runner)))
     return EXIT_OK
@@ -1880,7 +2090,9 @@ def toolchain_report(tc: Toolchain) -> str:
     for name, ok, detail in tc.render.doctor:
         lines.append(f"  doctor {name + ':':<8} {'ok' if ok else 'FAIL'}  {detail}")
     faces = font_faces()
-    lines.append(f"  brand font:    {'Adelle Sans' if faces == list(ADELLE_FACES) else 'Source Sans 3 (Adelle stand-in)'}")
+    lines.append(
+        f"  brand font:    {'Adelle Sans' if faces == list(ADELLE_FACES) else 'Source Sans 3 (Adelle stand-in)'}"
+    )
     return "\n".join(lines)
 
 
@@ -1896,7 +2108,9 @@ def main(argv=None, *, env=None, out=None) -> int:
         if args.list_clips:
             clips = list_clip_files(args.list_clips)
             if not clips:
-                raise ManifestError(f"tpm-highlights-video: no video files in {Path(args.list_clips).expanduser()}")
+                raise ManifestError(
+                    f"tpm-highlights-video: no video files in {Path(args.list_clips).expanduser()}"
+                )
             for path in clips:
                 emit(str(path))
             return EXIT_OK
@@ -1943,7 +2157,9 @@ def run(args, *, env, emit) -> int:
         return EXIT_OK
 
     media = resolve_media_tools(args, env=env)
-    manifest, errors = validate_manifest(raw, base_dir=manifest_path.parent, probe=lambda path: probe_clip(media, path))
+    manifest, errors = validate_manifest(
+        raw, base_dir=manifest_path.parent, probe=lambda path: probe_clip(media, path)
+    )
     if errors:
         raise ManifestError(format_manifest_errors(errors))
 
@@ -1957,8 +2173,14 @@ def run(args, *, env, emit) -> int:
         try:
             render_tools = resolve_render_tools(args, env=env, run_doctor=False)
         except ToolchainError:
-            render_tools = RenderTools(node="node", node_version="?", npx="npx", registry=npm_registry(args, env))
-        emit(dry_run_report(Toolchain(media, render_tools), manifest, plan, output_dir / "build", output, args))
+            render_tools = RenderTools(
+                node="node", node_version="?", npx="npx", registry=npm_registry(args, env)
+            )
+        emit(
+            dry_run_report(
+                Toolchain(media, render_tools), manifest, plan, output_dir / "build", output, args
+            )
+        )
         return EXIT_OK
 
     tc = Toolchain(media=media, render=resolve_render_tools(args, env=env))
@@ -1974,7 +2196,9 @@ def _quote_argv(argv: list[str]) -> str:
     return shlex.join(argv)
 
 
-def dry_run_report(tc: Toolchain, manifest: Manifest, plan: list[Segment], build_dir: Path, output: Path, args) -> str:
+def dry_run_report(
+    tc: Toolchain, manifest: Manifest, plan: list[Segment], build_dir: Path, output: Path, args
+) -> str:
     comp = build_dir / "composition"
     lines = [
         "tpm-highlights-video: dry run — nothing was written.",
@@ -1988,9 +2212,17 @@ def dry_run_report(tc: Toolchain, manifest: Manifest, plan: list[Segment], build
         "    #  kind       start  duration",
     ]
     for position, segment in enumerate(plan):
-        lines.append(f"    {position:<2} {segment.kind:<8} {segment.start:>7.2f}  {segment.duration:>8.2f}")
-    lines += ["", "  Timeline", f"    total {total_duration(plan):.2f}s ({len(plan)} segments, "
-              f"{manifest.timing.transition_seconds:g}s wipe at each of {len(plan) - 1} cuts)", "", "  Chapters"]
+        lines.append(
+            f"    {position:<2} {segment.kind:<8} {segment.start:>7.2f}  {segment.duration:>8.2f}"
+        )
+    lines += [
+        "",
+        "  Timeline",
+        f"    total {total_duration(plan):.2f}s ({len(plan)} segments, "
+        f"{manifest.timing.transition_seconds:g}s wipe at each of {len(plan) - 1} cuts)",
+        "",
+        "  Chapters",
+    ]
     lines += [f"    {line}" for line in chapter_summary(manifest, plan).rstrip().splitlines()]
     lines += ["", f"  Commands (composition = {comp})"]
     for segment in plan:
@@ -1998,14 +2230,20 @@ def dry_run_report(tc: Toolchain, manifest: Manifest, plan: list[Segment], build
             continue
         n = (segment.clip_index or 0) + 1
         if segment.info and segment.info.has_audio:
-            cmd = clip_audio_command(tc.media, segment, manifest.audio, comp / "assets" / "audio" / f"clip{n:02d}.wav")
+            cmd = clip_audio_command(
+                tc.media, segment, manifest.audio, comp / "assets" / "audio" / f"clip{n:02d}.wav"
+            )
             lines.append(f"    [{cmd.label}] {_quote_argv(cmd.argv)}")
         cmd = still_command(tc.media, segment, comp / "assets" / "stills" / f"clip{n:02d}.jpg")
         lines.append(f"    [{cmd.label}] {_quote_argv(cmd.argv)}")
     if manifest.music:
-        lines.append(f"    [score.wav] {_quote_argv([tc.render.node, str(SYNTH_SCRIPT), 'cues.json', 'assets/audio/score.wav'])}")
+        lines.append(
+            f"    [score.wav] {_quote_argv([tc.render.node, str(SYNTH_SCRIPT), 'cues.json', 'assets/audio/score.wav'])}"
+        )
     lines.append(f"    [check] {_quote_argv(check_argv(tc.render))}")
-    lines.append(f"    [render] {_quote_argv(render_argv(tc.render, build_dir / 'render.mp4', args.quality))}")
+    lines.append(
+        f"    [render] {_quote_argv(render_argv(tc.render, build_dir / 'render.mp4', args.quality))}"
+    )
     return "\n".join(lines)
 
 
@@ -2040,7 +2278,9 @@ def emit_log_warnings(log: BuildLog, emit) -> None:
         emit(f"warning: {text}")
 
 
-def _execute(command: Command, log: BuildLog, *, verbose: bool, what: str = "FFmpeg") -> subprocess.CompletedProcess:
+def _execute(
+    command: Command, log: BuildLog, *, verbose: bool, what: str = "FFmpeg"
+) -> subprocess.CompletedProcess:
     started = datetime.now()
     proc = subprocess.run(
         command.argv,
@@ -2054,7 +2294,9 @@ def _execute(command: Command, log: BuildLog, *, verbose: bool, what: str = "FFm
         sys.stderr.write(proc.stderr)
     log.command(command, command.cwd, (datetime.now() - started).total_seconds())
     if proc.returncode != 0:
-        tail = "\n".join(((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()[-16:])
+        tail = "\n".join(
+            ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()[-16:]
+        )
         log.record(f"  FAILED (exit {proc.returncode})\n{tail}")
         log.save()
         raise RenderError(
@@ -2094,11 +2336,22 @@ def summarize_check(stdout: str) -> tuple[int, int, list[str], bool]:
     walk(data)
     errors = [i for i in issues if str(i.get("severity")).lower() == "error"]
     warnings = [i for i in issues if str(i.get("severity")).lower() == "warning"]
-    messages = [f"{i.get('severity')}: {i.get('code', '')} {i.get('message', '')}".strip() for i in errors + warnings]
+    messages = [
+        f"{i.get('severity')}: {i.get('code', '')} {i.get('message', '')}".strip()
+        for i in errors + warnings
+    ]
     return len(errors), len(warnings), messages, True
 
 
-def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], comp: Path, log: BuildLog, *, verbose: bool) -> None:
+def prepare_composition(
+    tc: Toolchain,
+    manifest: Manifest,
+    plan: list[Segment],
+    comp: Path,
+    log: BuildLog,
+    *,
+    verbose: bool,
+) -> None:
     """Write every asset the composition needs, then its index.html."""
     assets_dir = comp / "assets"
     for sub in ("js", "fonts", "clips", "audio", "stills"):
@@ -2136,7 +2389,11 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
                 f"clip {n}: the frame at {overrun[0]:.2f}s claims to last {overrun[1]:.2f}s but the next "
                 f"frame starts sooner — re-timed the picture to {FPS} fps so it stays in step with the audio"
             )
-            _execute(retime_video_command(tc.media, segment, assets_dir / "clips" / video_name), log, verbose=verbose)
+            _execute(
+                retime_video_command(tc.media, segment, assets_dir / "clips" / video_name),
+                log,
+                verbose=verbose,
+            )
         else:
             video_name = f"clip{n:02d}{segment.clip.file.suffix.lower()}"
             link_or_copy(segment.clip.file, assets_dir / "clips" / video_name)
@@ -2144,9 +2401,15 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         if segment.info and segment.info.has_audio:
             measured = measure_loudness(tc.media, segment, manifest.audio)
             if measured is None:
-                log.warn(f"clip {n}: loudness measurement failed — falling back to single-pass dynamic loudnorm")
+                log.warn(
+                    f"clip {n}: loudness measurement failed — falling back to single-pass dynamic loudnorm"
+                )
             dest = assets_dir / "audio" / f"clip{n:02d}.wav"
-            _execute(clip_audio_command(tc.media, segment, manifest.audio, dest, measured), log, verbose=verbose)
+            _execute(
+                clip_audio_command(tc.media, segment, manifest.audio, dest, measured),
+                log,
+                verbose=verbose,
+            )
             audio_rel = f"assets/audio/{dest.name}"
         else:
             log.warn(f"clip {n} has no audio stream — it plays silent")
@@ -2167,7 +2430,9 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         cues.write_text(json.dumps(cue_sheet(manifest, plan), indent=2), encoding="utf-8")
         dest = assets_dir / "audio" / "score.wav"
         _execute(
-            Command(label="score.wav", argv=[tc.render.node, str(SYNTH_SCRIPT), str(cues), str(dest)]),
+            Command(
+                label="score.wav", argv=[tc.render.node, str(SYNTH_SCRIPT), str(cues), str(dest)]
+            ),
             log,
             verbose=verbose,
             what="the music synth",
@@ -2183,7 +2448,9 @@ def prepare_composition(tc: Toolchain, manifest: Manifest, plan: list[Segment], 
         score_gain = 1.0
 
     (comp / "index.html").write_text(
-        composition_html(manifest, plan, assets, tokens=tokens, faces=faces, score=score, score_gain=score_gain),
+        composition_html(
+            manifest, plan, assets, tokens=tokens, faces=faces, score=score, score_gain=score_gain
+        ),
         encoding="utf-8",
     )
 
@@ -2200,26 +2467,53 @@ def reclaim_build_dir(build_dir: Path, *, created: bool, keep: bool, log: BuildL
     log.record("left pre-existing build/ in place")
 
 
-def render(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: Path, *, args, emit, output_name: str = DEFAULT_OUTPUT_NAME) -> int:
+def render(
+    tc: Toolchain,
+    manifest: Manifest,
+    plan: list[Segment],
+    output_dir: Path,
+    *,
+    args,
+    emit,
+    output_name: str = DEFAULT_OUTPUT_NAME,
+) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     output = output_dir / output_name
-    guard_existing_output(output_dir, force=bool(getattr(args, "force", False)), output_name=output_name)
+    guard_existing_output(
+        output_dir, force=bool(getattr(args, "force", False)), output_name=output_name
+    )
     build_dir = output_dir / "build"
     created = not build_dir.exists()
     build_dir.mkdir(parents=True, exist_ok=True)
     log = BuildLog(output_dir / "build-log.txt")
     try:
-        return _render_body(tc, manifest, plan, output_dir, output, build_dir, created, log, args=args, emit=emit)
+        return _render_body(
+            tc, manifest, plan, output_dir, output, build_dir, created, log, args=args, emit=emit
+        )
     finally:
         # Keep the log on success too, so a loud or odd render can be traced.
         log.save()
 
 
-def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_dir: Path, output: Path, build_dir: Path, created: bool, log: BuildLog, *, args, emit) -> int:
+def _render_body(
+    tc: Toolchain,
+    manifest: Manifest,
+    plan: list[Segment],
+    output_dir: Path,
+    output: Path,
+    build_dir: Path,
+    created: bool,
+    log: BuildLog,
+    *,
+    args,
+    emit,
+) -> int:
     verbose = bool(getattr(args, "verbose", False))
     quality = getattr(args, "quality", "delivery")
     log.record(f"ffmpeg: {tc.media.ffmpeg} ({tc.media.version})")
-    log.record(f"node: {tc.render.node} (v{tc.render.node_version}); hyperframes {HYPERFRAMES_VERSION}")
+    log.record(
+        f"node: {tc.render.node} (v{tc.render.node_version}); hyperframes {HYPERFRAMES_VERSION}"
+    )
     log.record(f"theme: {manifest.theme}; music: {manifest.music}; quality: {quality}")
 
     comp = build_dir / "composition"
@@ -2235,7 +2529,10 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
     for message in messages[:20]:
         log.record(f"  {message}")
     if n_errors or proc.returncode != 0 or not parsed:
-        detail = "\n".join(f"  {m}" for m in messages[:20]) or (proc.stderr or proc.stdout or "").strip()[-2000:]
+        detail = (
+            "\n".join(f"  {m}" for m in messages[:20])
+            or (proc.stderr or proc.stdout or "").strip()[-2000:]
+        )
         log.save()
         raise RenderError(
             f"tpm-highlights-video: hyperframes check found {n_errors or 'blocking'} error(s) in the composition.\n\n"
@@ -2253,7 +2550,15 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
         _execute(
             Command(
                 label="snapshots",
-                argv=hyperframes_argv(tc.render, "snapshot", "--at", ",".join(f"{t:g}" for t in times), "--no-end", "--output", str(snap_dir)),
+                argv=hyperframes_argv(
+                    tc.render,
+                    "snapshot",
+                    "--at",
+                    ",".join(f"{t:g}" for t in times),
+                    "--no-end",
+                    "--output",
+                    str(snap_dir),
+                ),
                 cwd=comp,
             ),
             log,
@@ -2277,7 +2582,15 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
         _execute(
             Command(
                 label="poster",
-                argv=hyperframes_argv(tc.render, "snapshot", "--at", f"{poster_time(plan):g}", "--no-end", "--output", str(poster_dir)),
+                argv=hyperframes_argv(
+                    tc.render,
+                    "snapshot",
+                    "--at",
+                    f"{poster_time(plan):g}",
+                    "--no-end",
+                    "--output",
+                    str(poster_dir),
+                ),
                 cwd=comp,
             ),
             log,
@@ -2296,7 +2609,9 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
     log.record(f"total duration: {info.duration:.3f}s (planned {planned:.3f}s)")
     if abs(info.duration - planned) > 0.25:
         log.warn(f"rendered duration {info.duration:.2f}s differs from the planned {planned:.2f}s")
-    expects_audio = manifest.music or any(s.info and s.info.has_audio for s in plan if s.kind == "clip")
+    expects_audio = manifest.music or any(
+        s.info and s.info.has_audio for s in plan if s.kind == "clip"
+    )
     if expects_audio and not info.has_audio:
         log.warn("the rendered reel has no audio stream")
     loudness = measure_integrated(tc.media, output) if info.has_audio else None
@@ -2305,9 +2620,13 @@ def _render_body(tc: Toolchain, manifest: Manifest, plan: list[Segment], output_
         if abs(loudness - manifest.audio.target_i) > 3:
             log.warn(f"reel loudness is {loudness:.1f} LUFS (target {manifest.audio.target_i:g})")
 
-    reclaim_build_dir(build_dir, created=created, keep=bool(getattr(args, "keep_intermediates", False)), log=log)
+    reclaim_build_dir(
+        build_dir, created=created, keep=bool(getattr(args, "keep_intermediates", False)), log=log
+    )
 
-    emit(f"tpm-highlights-video: reel complete ({info.duration:.1f}s, {manifest.theme} theme, music {'on' if manifest.music else 'off'})")
+    emit(
+        f"tpm-highlights-video: reel complete ({info.duration:.1f}s, {manifest.theme} theme, music {'on' if manifest.music else 'off'})"
+    )
     emit_log_warnings(log, emit)
     for line in chapter_summary(manifest, plan).rstrip("\n").splitlines():
         emit(line)

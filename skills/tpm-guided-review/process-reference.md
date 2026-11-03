@@ -1,9 +1,9 @@
-# SKILL: Guided PR Review
+# tpm-guided-review — process reference
 
 > **Format:** TPM Process Reference
-> For the Claude Code / Cursor agent skill version, see [`SKILL.md`](SKILL.md)
+> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.2
+**Version:** 1.3.3
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -61,7 +61,7 @@ Tasks 2 and 3 both start from Task 1 rather than a shortcut. Task 2 runs **setup
 
 ## Workflow walkthrough
 
-Eight phases. Two of them stop for you, and those two are the skill.
+Eight phases. Two of them stop for you, and those two are the skill. This section explains what each phase is for; the agent's rules for each phase are in [SKILL.md — Task 1](SKILL.md#task-1-guided-review), and what it may post and when is in [SKILL.md — Write gate](SKILL.md#write-gate).
 
 ### Phase 0 — provenance
 
@@ -153,13 +153,7 @@ Code review runs inline in the main session — the default pass should not pay 
 
 ### Security trigger
 
-Evaluated mechanically at setup. Any yes and the aspect is offered, naming which question fired. All no and the skill states that security review does not apply and **does not offer it** — an offer you have to decline is also a cost.
-
-1. Credentials, tokens, OAuth scopes, or script properties?
-2. A new or changed outbound network call, or a new external dependency?
-3. User- or Jira-supplied text rendered into HTML? (A real XSS surface in the Apps Script dashboards, which build markup as strings.)
-4. A GitHub Actions workflow's `permissions`, secrets map, or pinned action ref?
-5. A change to who can access something — deployment target, sharing setting, web app execution identity?
+Evaluated mechanically at setup from five yes/no questions, listed in [SKILL.md — Task 1, Phase 1](SKILL.md#phase-1--setup-interactive-stop). Any yes and the aspect is offered, naming which question fired. All no and the skill states that security review does not apply and **does not offer it** — an offer you have to decline is also a cost. The HTML question matters most in `tpm-utility-apps`, where the Apps Script dashboards build markup as strings, so Jira text rendered into HTML is a real XSS surface.
 
 ---
 
@@ -169,11 +163,7 @@ Neither target repo has a per-aspect approval marker — no separate QA or secur
 
 **There is exactly one sign-off mechanic: the GitHub review verdict**, submitted under your own account.
 
-| Verdict           | When                                                                   |
-| ----------------- | ---------------------------------------------------------------------- |
-| `REQUEST_CHANGES` | at least one 🔴, and you chose to block                                |
-| `COMMENT`         | findings worth posting, none blocking, or you are not ready to approve |
-| `APPROVE`         | no 🔴, and you explicitly approve                                      |
+The three verdicts (`REQUEST_CHANGES`, `COMMENT`, `APPROVE`) and when each applies are in [`references/posting_format.md` — Sign-off wording](references/posting_format.md#sign-off-wording).
 
 You choose. The skill recommends and explains; it never selects `APPROVE` for you.
 
@@ -227,21 +217,11 @@ What you will not see: a `suggestion` block you can click to commit. Clicking on
 
 ## Quality standards
 
-Binary pass/fail. A pass that fails any of these did not meet the bar.
-
-1. Every posted comment carries exactly one severity icon and the label that icon maps to — `Blocker`, `Suggestion`, `Nit`, or `Info`, per the ladder in the finding contract. No other label is legal.
-2. Every file or line reference in the posted body is a permalink at the reviewed SHA.
-3. No posted comment exceeds ~600 characters of surface text; longer detail is in a `<details>` fold.
-4. No `suggestion` block is emitted, in any task.
-5. Exactly one GitHub review is submitted per pass, or on a Task 3 withhold, exactly one issue comment and no review. Task 2 submits none.
-6. The closing message prints found / shown / posted plus per-aspect cost.
-7. No finding is posted as a new thread when an existing thread covers the same point.
-8. Every hypothesis added at Gate 1 reaches one of exactly three terminal states, and any `not settled` is named at Gate 2.
-9. `SKILL.md` is under 500 lines and `pnpm validate:skills` exits 0.
+The pass/fail rules every pass must meet are in [SKILL.md — Quality rules](SKILL.md#quality-rules). A pass that fails any of them did not meet the bar.
 
 ---
 
-## Failure modes
+## Common failure modes
 
 | Failure                        | Symptom                                                                                        | Guard                                                                                                                                                                         |
 | ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -272,6 +252,7 @@ Binary pass/fail. A pass that fails any of these did not meet the bar.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.3   | 2026-10-29 | TPM Skills Repository | Aspect subagents name the Agent tool and Task tool and use the host's default model; the process reference links to SKILL.md rules instead of repeating them.                                                                                                                                                                                                                                              |
 | 1.3.2   | 2026-10-22 | TPM Skills Repository | GitHub MCP tools are named for both hosts: Claude Code's mcp__github__ prefix and Cursor's unprefixed names on the GitHub server.                                                                                                                                                                                                                                                                          |
 | 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                            |
 | 1.3.0   | 2026-10-18 | TPM Skills Repository | Setup reads the repo's root `REVIEW.md` at the reviewed SHA; repo profiles start from it, keep only this skill's own mechanics, and name the `REVIEW.md` sections to paste into `qa` and `security` briefs; the tpm-utility-apps profile now says generated files are gitignored and drops the stale five-section PR template; the generic profile reads a `REVIEW.md` first when a repo has one           |

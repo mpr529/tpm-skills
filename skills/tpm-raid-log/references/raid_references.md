@@ -2,6 +2,7 @@
 
 > Supporting reference for `tpm-raid-log` agent skill.
 > Loaded on demand when detailed definitions, schema, or escalation criteria are needed.
+> Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md).
 
 ## Contents
 
@@ -10,7 +11,6 @@
 - Full Entry Schema
 - Escalation Criteria
 - Operationalizing the RAID Log
-- Common Failure Modes
 
 ---
 
@@ -56,7 +56,7 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 | Priority               | Yes      | P1 · P2 · P3 (derived from matrix above — never manually overridden) |
 | Owner                  | Yes      | Named individual (first + last name). Never a team name.             |
 | Mitigation plan        | Yes      | Specific actions with owners. "Monitor closely" is not acceptable.   |
-| Target resolution date | Yes      | Specific date. "TBD" is not acceptable after kickoff.                |
+| Target resolution date | Yes      | Specific date. Never "TBD".                                          |
 | Status                 | Yes      | Open · In progress · Resolved · Accepted                             |
 | Last updated           | Yes      | Date of last meaningful change                                       |
 | Escalation flag        | Yes      | Yes · No                                                             |
@@ -100,7 +100,9 @@ Same schema as Risk, with these differences:
 
 ## Escalation Criteria
 
-Escalate an item (set `Escalation flag: Yes`) when any of the following are true:
+Escalate an item (set `Escalation flag: Yes`) when any of the following are true, and only then:
+
+<!-- shared-block:raid-escalation-criteria -->
 
 1. Priority is P1 and no mitigation plan exists or is not progressing
 2. The item will cause a milestone slip of 1+ sprint if unresolved
@@ -108,7 +110,9 @@ Escalate an item (set `Escalation flag: Yes`) when any of the following are true
 4. The issue has been open for 2+ weeks with no progress
 5. An assumption has been invalidated and the program plan has not yet been adjusted
 
-Use escalation flags sparingly. Over-flagging dilutes the signal for stakeholders.
+<!-- /shared-block:raid-escalation-criteria -->
+
+`tpm-status-report` keeps a copy of this list; the copies must stay identical.
 
 ---
 
@@ -122,16 +126,3 @@ Use escalation flags sparingly. Over-flagging dilutes the signal for stakeholder
 | **Closure**                   | Resolved items are marked `Resolved` with a resolution summary — never deleted. This creates the audit trail for retrospectives.                                               |
 | **Invalidated assumptions**   | Immediately converted to a Risk or Issue with a named owner assigned.                                                                                                          |
 | **Stale items**               | Any open item with no update in 2+ weeks is flagged at the next sync.                                                                                                          |
-
----
-
-## Common Failure Modes
-
-| Failure mode                 | Signs                                          | Corrective action                                                                     |
-| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Log not maintained           | Items with no updates for 2+ weeks             | Make RAID review a fixed agenda item; TPM updates live during sync                    |
-| Issues masquerading as risks | Items described as risks but already happening | Audit entries weekly; re-categorize promptly                                          |
-| Missing owners               | "Team X" listed as owner                       | Push for a named individual; escalate if team won't commit                            |
-| Vague mitigations            | "Monitor closely" or "TBD" as mitigation       | Require specific actions, owners, and dates for every P1/P2                           |
-| Log used as a dumping ground | 50+ open items, nothing ever closes            | Apply triage weekly; close or accept stale low-priority items                         |
-| Decisions not logged         | Stakeholders relitigating past decisions       | Establish norm: any decision affecting scope/timeline/architecture is logged same day |

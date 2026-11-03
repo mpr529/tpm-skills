@@ -12,8 +12,8 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.3.2
-updated: 2026-10-22
+version: 1.3.3
+updated: 2026-10-29
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -151,7 +151,7 @@ Quote the estimated cost of each non-default aspect before the invoker agrees to
 
 Run cheap analysis only. Each selected aspect produces an agenda of what it intends to investigate. **No findings yet.**
 
-Run `code-review` inline in this session. Give each additional selected aspect one subagent, briefed with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief. For `qa` and `security`, the brief also includes the checklist and gate the loaded `repo_*.md` names under **Checklist and gate** (paste the text; the subagent does not read `REVIEW.md` or the profile). A QA or security aspect that returns green without those gates has not run.
+Run `code-review` inline in this session. Give each additional selected aspect one subagent (Claude Code: the **Agent** tool; Cursor: the **Task** tool). Omit `model` so it runs on the host's default model, unless the invoker names one; never hardcode a model name. Brief it with the full text of [`references/finding_contract.md`](references/finding_contract.md) plus its own brief. For `qa` and `security`, the brief also includes the checklist and gate the loaded `repo_*.md` names under **Checklist and gate** (paste the text; the subagent does not read `REVIEW.md` or the profile). A QA or security aspect that returns green without those gates has not run.
 
 ### Phase 3 — Gate 1: approve the plan (interactive)
 
@@ -184,7 +184,7 @@ Retain the pre-prune count; it is half of the closing counter. Assign identifier
 
 ### Phase 6 — Gate 2: the walk (interactive)
 
-Show every surviving finding **and** every reply or position draft one at a time, **exactly as it would post**. Publication confirmation is not a substitute for walking reply bodies. Offer: `keep` · `edit` · `drop` · `re-rank` · `investigate` (spawn a followup, then return to the same item).
+Show every surviving finding **and** every reply or position draft one at a time, **exactly as it would post**. Publication confirmation is not a substitute for walking reply bodies. Offer: `keep` · `edit` · `drop` · `re-rank` · `investigate` (run a follow-up check, inline or as one subagent spawned as in Phase 2, then return to the same item).
 
 Name every `not settled` hypothesis before the sign-off decision.
 

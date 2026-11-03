@@ -17,6 +17,6 @@ Do not open a public GitHub issue for security-sensitive reports.
 
 Some skills ship committed third-party bundles under `skills/<name>/references/vendor/` so they work offline and without a CDN. Those bundles are never edited by hand:
 
-- Each vendored skill is registered in [`scripts/vendor-manifest-skills.mjs`](scripts/vendor-manifest-skills.mjs) and has a generated `skills/<name>/vendor-manifest.json` that pins every vendored file by package version and sha256.
+- Each vendored bundle and the skills it ships into are registered in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs); each of those skills and has a generated `skills/<name>/vendor-manifest.json` that pins every vendored file by package version and sha256.
 - `pnpm run check:vendor` rebuilds every bundle from the locked npm packages, verifies each file against its manifest pin, and fails if the rebuild leaves any diff. CI runs it on every pull request.
 - Version bumps arrive through Renovate, which reruns the vendor script and commits the regenerated bundle, manifest, and `third_party_notices.md` together. When reviewing one, check that the manifest's package versions match the bump and that no `<script src>` pointing at a CDN was added.
