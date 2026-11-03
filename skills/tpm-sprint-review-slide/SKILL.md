@@ -92,6 +92,12 @@ inline → tally the same way. Done = status category Done. Sub-tasks count towa
 parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic
 in the sprint is its own group.
 
+The helper puts tickets it cannot place in a leftover group: `no-epic` (no Epic Link and
+no parent) or `parent:<KEY>` (a sub-task whose parent is not an Epic and not in the
+sprint). No goal's epic covers them, so they would count toward no goal and stay off the
+slide. List them (key, summary, status) and ask the user which goal each belongs to, or
+whether it belongs to none. Do not drop them silently.
+
 ### Step 4 — Walk up to the L2 and L1
 
 For each epic, run `jira_search_issues` with
@@ -118,8 +124,10 @@ the goal is empty, ask the user to choose:
   KTLO last, each written as an outcome ("Ship the catalog list API for BDH"), not a
   ticket list. Label them as drafts.
 
-Map each goal to its epics and tickets. For pasted goals, match on epic names and
-keywords and show the mapping for the user to correct.
+Map each goal to its epics and tickets, including any leftover tickets the user assigned
+in Step 3. For pasted goals, match on epic names and keywords and show the mapping for
+the user to correct. A leftover ticket assigned to no goal stays off the slide; say so in
+the Step 6 table so the user sees the open work.
 
 ### Step 6 — Results and approval
 
@@ -129,11 +137,14 @@ follow-ups (say which); `partial` = some done; `missed` = none done. Result text
 characters: what shipped, what didn't, and why if known. Ticket keys go in `notes`, not
 on the slide.
 
-The upload title is `<TEAM> Sprint Review — <end date>`. Before asking, check whether
+The upload title is `<LABEL> Sprint Review — <end date>`. `<LABEL>` is the team's "File
+label" in [references/team_projects.md](references/team_projects.md) (for "Wdata / Cube"
+that is `CUBE`); for "Other", use the Jira project key or a team name with no `/`. The
+upload refuses a title containing `/`. Before asking, check whether
 `Sprint Reviews/` already holds it:
 
 ```bash
-python3 $SK/scripts/upload_to_drive.py --check --title "<TEAM> Sprint Review — <end date>"
+python3 $SK/scripts/upload_to_drive.py --check --title "<LABEL> Sprint Review — <end date>"
 ```
 
 Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide and

@@ -91,13 +91,20 @@ class UploadToDriveTest(unittest.TestCase):
             if call[0] in ("copyto", "lsjson"):
                 self.assertEqual(call[call.index("--drive-export-formats") + 1], "pptx")
 
-    def test_rerun_replaces_the_same_file(self):
+    def test_rerun_sends_the_file_to_the_same_destination(self):
         bin_dir = self.fake_rclone()
         first = run([self.pptx, "--title", "CUBE"], path=bin_dir)
         second = run([self.pptx, "--title", "CUBE"], path=bin_dir)
         self.assertEqual((first.returncode, second.returncode), (0, 0), second.stderr)
-        self.assertIn("slides_id: id-1", first.stdout)
-        self.assertIn("slides_id: id-1", second.stdout)
+        copies = [c for c in self.calls(bin_dir) if c[0] == "copyto"]
+        self.assertEqual(len(copies), 2)
+        self.assertEqual(copies[0], copies[1])
+        self.assertEqual(copies[1][2], "gdrive:Sprint Reviews/CUBE.pptx")
+        for flag in ("--ignore-existing", "--immutable", "--no-traverse", "--suffix"):
+            self.assertNotIn(flag, copies[1])
+        self.assertFalse(
+            [c for c in self.calls(bin_dir) if c[0] in ("delete", "deletefile", "purge", "moveto")]
+        )
 
     def test_unconverted_upload_exits_5(self):
         bin_dir = self.fake_rclone()
