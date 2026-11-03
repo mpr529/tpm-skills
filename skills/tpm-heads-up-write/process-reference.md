@@ -19,7 +19,7 @@ This skill is the agent's half of that flow: it turns notes, threads, documents 
 - Checking what happened to drafts the skill wrote earlier, fixing one, or withdrawing one.
 - Moving an existing RAID log into Heads Up: hand over the document and draft the open risks, a capability at a time. Each draft is accepted in the app, one by one or, for a ledger's owner with 3 or more waiting, with Bulk accept; start with the open and highest-priority risks.
 
-Not for reading or summarizing risks (see `tpm-heads-up-read`) or a RAID log outside Heads Up (see `tpm-raid-log`). A request that says "risk" or "RAID" without naming Heads Up, an initiative key or a ledger is ambiguous, so the skill asks which one the user means before reading or writing anything. If the initiative or capability is not enrolled in Heads Up, the skill stops: enrolling is done by the initiative's Jira assignee in the app.
+Not for reading or summarizing risks (see `tpm-heads-up-read`) or a RAID log outside Heads Up (see `tpm-raid-log`). A request that says "risk" or "RAID" without naming Heads Up, an initiative key or a ledger is ambiguous, so the skill asks which one the user means before reading or writing anything. If the initiative or capability has no ledger in Heads Up, the skill stops and hands over to `tpm-heads-up-onboarding`, which says why (not enrolled, a capability that needs Refresh L2 links, Done in Jira, or archived) and who can fix it.
 
 ## Setup
 
@@ -31,7 +31,7 @@ The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, 
 - Every row has 19 text values in header order, a unique `draft_id` and allowed values only.
 - A new risk is never drafted when the same risk is already on the ledger; a change is drafted instead, or nothing, and the report says which.
 - Nothing is invented. Every owner, date, rating and number comes from the source.
-- The skill checks the inbox's feedback after about 5 minutes and reports every draft's outcome.
+- The skill offers to check the inbox's feedback about 5 minutes after writing, and reports every draft's outcome when it checks.
 
 ## Common failure modes
 

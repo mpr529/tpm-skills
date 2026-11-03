@@ -37,12 +37,20 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 ## Steps
 
 1. **Pick the scope** from the request: an initiative (its key or name), a capability, one risk (`R-0042`), or company-wide. Match a name against the Ledgers tab. See [Narrowing](references/data_model.md#narrowing). "The risks for an initiative" means what the app's L1 view shows: the initiative's own risks plus its **raised** capability risks. Say so in the answer, and offer all capability risks if the user wants them.
-2. **Read Ledgers first** (small), then the whole Risks tab. Use the sheet name alone as the range (`Risks`), not a fixed range such as `A1:AH1000`, and compare the rows you got with the tab's row count from `get_spreadsheet`. If the tab is large, read it in blocks of 1,000 rows until you reach the row count. If you could not read all of it, say so in the answer. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
-3. **Filter**: drop soft-deleted rows, rows whose ledger is archived, and `DEMO-` initiatives unless the user asked about them. For a question about more than one initiative, or company-wide, also read the Jira cache tab and list the initiatives and capabilities that have no ledger ("3 initiatives are not enrolled in Heads Up: …"), so they do not look like ledgers with no risks.
+2. **Read Ledgers first** (small). If the key or name is not on a ledger whose `link_state` is not `Archived`, or the question covers more than one initiative or is company-wide, also read the Jira cache tab (see [When a key has no ledger](#when-a-key-has-no-ledger)). Then read the whole Risks tab. Use the sheet name alone as the range (`Risks`), not a fixed range such as `A1:AH1000`, and compare the rows you got with the tab's row count from `get_spreadsheet`. If the tab is large, read it in blocks of 1,000 rows until you reach the row count. If you could not read all of it, say so in the answer. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
+3. **Filter**: drop soft-deleted rows, rows whose ledger is archived, and `DEMO-` initiatives unless the user asked about them. For a question about more than one initiative, or company-wide, use the Jira cache read to list what has no ledger, by its state below ("3 initiatives are not enrolled in Heads Up: …"; "TPMO-9005 is missing its ledger"), so they do not look like ledgers with no risks.
 4. **Compute** Priority, stale, no next step and raised-to-L1 exactly as written in [references/computed_rules.md](references/computed_rules.md). These are not stored in the spreadsheet. Today is the current date in America/Chicago.
 5. **Answer** in the format below. Use [references/chat_display.md](references/chat_display.md) for emojis in chat only (never in the spreadsheet). When the user asks what a term means (Impact, Source, Severity), explain it with [references/definitions.md](references/definitions.md).
 
-If the key is not in Ledgers but is in the Jira cache tab, say it exists in Jira but is not enrolled in Heads Up yet. If it is in neither, say you cannot find it.
+### When a key has no ledger
+
+Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is comma-separated), say it in one line, and point to `tpm-heads-up-onboarding` for what to do next:
+
+- **Archived:** a Ledgers row with `link_state` `Archived`. Its risks no longer count.
+- **Not enrolled:** an initiative in Jira cache with no Ledgers row, or a capability none of whose `l1_keys` is enrolled.
+- **Done in Jira:** a capability with `status_category` `Done` and no Ledgers row. It does not get a ledger.
+- **Missing ledger:** any other capability with an enrolled initiative in `l1_keys` and no Ledgers row. It gets one when anyone opens the initiative in Heads Up and chooses **Jira Sync ▾ → Refresh L2 links**, or at the nightly sync.
+- **Not found:** in neither tab. Say you cannot find it, and ask the user to check the key.
 
 ## Rules
 
@@ -69,7 +77,8 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - Columns are found by header name; no position is hard-coded.
 - Deleted rows, archived ledgers and `DEMO-` initiatives are excluded from counts unless the user asked for them, and the answer says so.
 - Stale, no-next-step and Priority follow `references/computed_rules.md` exactly, including the America/Chicago date.
-- The answer says so when the Risks tab could not be read in full, and lists initiatives with no ledger in a multi-initiative or company-wide answer.
+- The answer says so when the Risks tab could not be read in full, and lists what has no ledger, by state, in a multi-initiative or company-wide answer.
+- A key with no ledger is reported by its state (archived, not enrolled, Done in Jira, missing ledger, not found), never as a ledger with no risks.
 - No email addresses appear in the answer.
 - No call is made that changes the spreadsheet.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md), never in sheet values.

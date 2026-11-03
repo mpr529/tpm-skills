@@ -39,6 +39,7 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 - **Wrong "today".** Staleness is counted in whole days in America/Chicago. Counting in UTC makes a risk updated late in the evening look a day older.
 - **Counting Closed or deleted risks as open.** Open, stale and no-next-step exclude both.
 - **Reading a raised risk as a risk on the initiative.** A risk is raised to an initiative only when it is open, flagged, sits on a capability's ledger and that capability belongs to the initiative.
+- **Calling every key with no ledger "not enrolled".** A capability on an enrolled initiative can be missing its ledger until someone runs Refresh L2 links, and a Done capability never gets one. Read the Jira cache and say which.
 - **Answering for the wrong program.** A user who says "RAID log" may mean a standalone log. Ask which before reading.
 - **Showing emails.** Owners are stored as emails. Show names derived from them, and never a raw address.
 - **Offering to change a risk.** The skill cannot. Point to `tpm-heads-up-write`, or give the change as text for the person to make in the app.

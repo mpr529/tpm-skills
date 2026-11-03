@@ -46,7 +46,7 @@ This skill writes to one place: the `Drafts` tab of the Heads Up agent inbox, a 
 
 1. **Know who the drafts are from.** `proposed_by` is the work email of the person you are working for, not yours. If you do not know it from the conversation, ask once and reuse it. Never repeat the email back in a report; refer to the person by name.
 2. **Check the inbox is the one you expect.** Read `Drafts!A1:S1`. It must match the headers in [references/draft_columns.md](references/draft_columns.md) exactly, in order. If not, stop and say the inbox looks changed; ask the user to tell the owner of Heads Up.
-3. **Find where each risk belongs.** Read the Ledgers tab of the Heads Up spreadsheet (`ledger_key`, `ledger_type`, `name`, `assignee_name`, `l1_key`, `link_state`). Match the user's key or name against `ledger_key` and `name`; skip ledgers whose `link_state` is `Archived`. A risk about the whole initiative goes on the L1's own key; a risk for a capability goes on that capability's key. If the ledger is not there, say it is not on Heads Up yet and stop; do not guess another ledger. **If the user names only a risk ID** (for example "update R-0042"), there is no ledger to find yet: read the Risks tab (step 4), find the row with that `risk_id`, and use its `tracker_key` as the ledger. If the ID is not there, say so and stop.
+3. **Find where each risk belongs.** Read the Ledgers tab of the Heads Up spreadsheet (`ledger_key`, `ledger_type`, `name`, `assignee_name`, `l1_key`, `link_state`). Match the user's key or name against `ledger_key` and `name`; skip ledgers whose `link_state` is `Archived`. A risk about the whole initiative goes on the L1's own key; a risk for a capability goes on that capability's key. If there is no such ledger, or it is archived, stop and do not guess another ledger: say it has no ledger on Heads Up, and hand over to `tpm-heads-up-onboarding`, which reads the Jira cache to say why (initiative not enrolled, a capability that needs **Refresh L2 links**, Done in Jira, or archived) and what to do. **If the user names only a risk ID** (for example "update R-0042"), there is no ledger to find yet: read the Risks tab (step 4), find the row with that `risk_id`, and use its `tracker_key` as the ledger. If the ID is not there, the risk has `deleted_on` set, or its ledger is archived, say so and stop; Heads Up would refuse the draft.
 4. **Read what is already there, then decide: new or change.** Read the whole Risks tab by sheet name (`Risks`), not a fixed range, and compare the rows you got with the row count from `get_spreadsheet`; read in blocks of 1,000 rows if it is large, and say so if you could not read it all, since a missed risk means a duplicate draft. Find columns by header name; skip rows with `deleted_on` set; treat missing trailing cells as blank. For each thing in the source:
    - Already a risk (same cause and effect, even if worded differently) and the source adds news: draft a **change** to that risk.
    - Already a risk and the source adds nothing: do not draft it; tell the user it is already `R-0042`, with its link.
@@ -54,20 +54,25 @@ This skill writes to one place: the `Drafts` tab of the Heads Up agent inbox, a 
 
    Heads Up does not check for duplicates. You are the only duplicate check, so say which risks you matched.
 
-5. **Check the pending drafts, anyone's.** Read `Drafts!A:W` once (you also use it to pick a unique `draft_id`). The inbox is shared company-wide, so look at every pending draft on the ledger, not only yours (pending means `resolved_on` is blank, because Heads Up sets it when a draft is accepted or rejected; `withdrawn` is not `TRUE`; and `proposed_at` is within 14 days). Do not draft something already pending. If it is someone else's, say so by name and leave it. If one of yours is pending and the source adds to it, include the fix to that row in the plan (step 7); do not change the row before the user says yes.
+5. **Check the pending drafts, anyone's.** Read `Drafts!A:W` once (you also use it to pick a unique `draft_id`). The inbox is shared company-wide, so look at every pending draft on the ledger, not only yours (pending means `resolved_on` is blank, because Heads Up sets it when a draft is accepted or rejected; `withdrawn` is not `TRUE`; and `proposed_at` is within 14 days). A draft's `target` is a ledger key for a new risk but a Risk ID for a change, so map each `R-` target to its ledger with the `tracker_key` from your Risks read. Do not draft something already pending. If it is someone else's, say so, naming them from `proposed_by` with the rule in [People](#people), and leave it. If one of yours is pending and the source adds to it, include the fix to that row in the plan (step 7); do not change the row before the user says yes.
 6. **Build the rows** with [references/draft_columns.md](references/draft_columns.md) (columns, allowed values, blank-means-no-change) and [references/writing_risks.md](references/writing_risks.md) (how to write a risk, classify it, and look up owners). Draft only what the source says; if it does not say it, leave the field blank.
 7. **Show the plan and wait for the yes** (see Write gate). The plan covers new rows and any change to a pending row of yours. Then write all new rows in one `append_values` call to `Drafts!A1` on the inbox: exactly 19 text values per row, in header order, and apply any approved fix with `update_values`. Never start a cell with `=` or `+`: Sheets turns it into a formula, even in a text-formatted cell. Rephrase it (for example "Plus one engineer" instead of "+1 engineer"). Text starting `- `, `1. ` or a digit is safe.
-8. **Report**, then check the result after about 5 minutes. See [references/after_writing.md](references/after_writing.md) for the feedback check, fixing and withdrawing.
+8. **Report**, then offer to check the result in about 5 minutes, when Heads Up has checked the new rows. See [references/after_writing.md](references/after_writing.md) for the feedback check, fixing and withdrawing.
 
 ## Rules
 
 - Write only to the inbox's `Drafts` tab, columns A to S. Never write to columns T to W, row 1 or any other tab; Heads Up owns and protects them.
 - Never write to the Heads Up ledger. Read it, never write it.
 - Do not delete rows or clear cells in the inbox. Withdraw a draft instead.
+- Change only rows whose `proposed_by` is the user's email. Never fix or withdraw someone else's draft; Heads Up cannot tell who changed a cell.
 - You cannot delete, move, close or change a risk directly. Everything is a draft for a person to accept.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
 - Propose `raised_to_l1` or `materialized` only when the source says so, and say in `reason` who said it.
 - Keep replies short and factual.
+
+## People
+
+Never show an email address in chat. Show a ledger's assignee by `assignee_name` from Ledgers. Show anyone known only by email (`proposed_by`, an email in `owners`) as the part before the `@`, split on `.` or `_` only, each word capitalized, a hyphen kept inside a word, and trailing digits dropped (`jordan.avery@example.com` becomes "Jordan Avery"). This is the same rule as `tpm-heads-up-read`; do not look names up in the directory just to display them.
 
 ## Report
 
@@ -85,7 +90,7 @@ Do not list the rows' full text unless asked.
 
 - Nothing is written to the inbox before the user's explicit yes, except a withdrawal the user asked for.
 - Every row has exactly 19 text values in header order, a unique `draft_id`, and only allowed values for choice columns. No cell starts with `=` or `+`.
-- Nothing already pending on the ledger is drafted again, whoever drafted it.
+- Nothing already pending on the ledger is drafted again, whoever drafted it; a pending change is matched to its ledger through its risk's `tracker_key`.
 - A new risk has title, description, impact and source; a change has at least one field filled.
 - Each new row was checked against the ledger's existing risks, and the report names every match.
 - Nothing is invented: owners, dates, severity and numbers appear only if the source gave them.

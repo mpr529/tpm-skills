@@ -40,8 +40,8 @@ Each RAID item that is not already a risk statement needs one written from the s
 - They appear in the ledger's risk table, marked as drafts, each with **Accept** and **Reject**. A tab with drafts shows a small count.
 - **Accept** saves the draft at once, with no form. The risk is created or changed in the accepting person's name, with the same rules as one typed by hand. To adjust it, edit the risk afterwards.
 - A ledger with 3 or more drafts also shows **Bulk accept** to the ledger's or initiative's assignee (nobody else, not even the drafter). They tick the drafts to accept, new risks and changes together, and accept them in one step; any that fail say why and stay as drafts. It is never required; Accept each draft instead if they prefer.
-- A draft that is not accepted or rejected within **14 days** expires. A draft with a problem (for example a value the app does not recognise) is not shown to anyone until it is fixed; `tpm-heads-up-write` checks and fixes these after about 5 minutes.
+- A draft that is not accepted or rejected within **14 days** expires. A draft with a problem (for example a value the app does not recognise) is not shown to anyone until it is fixed; `tpm-heads-up-write` can check and fix these from about 5 minutes after writing.
 
 ## What to tell the user
 
-In a few lines: how many items, how many batches and for which ledgers; what you are leaving out and why (assumptions, closed items); who will see and accept the drafts; and that you will check back after the first batch is written. Link each ledger.
+In a few lines: how many items, how many batches and for which ledgers; what you are leaving out and why (assumptions, closed items); who will see and accept the drafts; and offer to check the first batch's feedback about 5 minutes after it is written. Link each ledger.
