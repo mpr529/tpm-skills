@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.2.0
-updated: 2026-10-29
+version: 1.2.1
+updated: 2026-11-03
 author: TPM Skills Repository
 tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
@@ -315,3 +315,6 @@ the run needs, because it starts with no memory of this conversation:
 - **`tpm-status-report`** — a natural companion ritual; standup threads surface daily
   lane-level chatter, status reports roll it up weekly. See
   [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md).
+- **`tpm-sprint-review-slide`** — at the end of the same sprint, builds the one-slide review
+  of goals versus results, anchored to the TPMO L1/L2. See
+  [`../tpm-sprint-review-slide/SKILL.md`](../tpm-sprint-review-slide/SKILL.md).

@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Category:** Delivery Governance
 **PDLC Phases:** Development & Execution
 **Skill tier:** Foundational
@@ -248,6 +248,8 @@ not reused.
 - [`tpm-status-report`](../tpm-status-report/process-reference.md) — a natural companion
   ritual: standup threads surface daily/weekly lane-level chatter that can feed into the
   rolled-up status report.
+- [`tpm-sprint-review-slide`](../tpm-sprint-review-slide/process-reference.md) — at the end of the
+  same sprint, builds the one-slide review of goals versus results, anchored to the TPMO L1/L2.
 
 ---
 
@@ -255,6 +257,7 @@ not reused.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                             |
 | ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.1   | 2026-11-03 | TPM Skills Repository | Links tpm-sprint-review-slide as a related skill for the end of the same sprint.                                                                                                                                                                                                                                                                    |
 | 1.2.0   | 2026-10-29 | TPM Skills Repository | Names the Slack post_message and get_channel_history tools for both hosts and stops at Step 0 when either tool or the Atlassian MCP server is missing. Adds Task detection and two quality rules. Scheduled mode and quality rules are stated once, in the agent skill.                                                                             |
 | 1.1.2   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                     |
 | 1.1.1   | 2026-10-06 | TPM Skills Repository | Jira MCP tools named for both hosts (Claude Code `mcp__atlassian__jira_*`, Cursor bare `jira_*`); dropped a dated "today" note about which host has Slack.                                                                                                                                                                                          |
