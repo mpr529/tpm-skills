@@ -44,8 +44,9 @@ In order:
 
 - Pin the PR's head SHA and review that commit. If the PR moves mid-review, say so.
 - Read the description against the [PR template](.github/pull_request_template.md): **Summary**,
-  **Type of change**, **Checklist**, **Testing**, **Impact on consumers**. Ticked boxes should
-  match the paths the diff touches, and **Testing** should name the commands that ran.
+  **Type of change**, **Checklist**, **Testing**, optional **Screenshots**, **Impact on consumers**. Ticked boxes should
+  match the paths the diff touches, and **Testing** should name the commands that ran. Never ask
+  for screenshots as a gate, but flag any that show real customer data or secrets.
 - Check CI on the head SHA. Explain each red check as caused by this PR, a flake, or pre-existing.
 - Read the existing conversation (Cursor Bugbot, people) and do not repeat a point already made.
   Verify a bot finding before agreeing with it.
