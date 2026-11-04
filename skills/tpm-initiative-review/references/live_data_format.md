@@ -1,6 +1,6 @@
 # Share-out data file format
 
-`scripts/slides_requests.js --data <file> --out-dir <dir>` reads one JSON file that the agent writes from Jira, then writes the Google Slides requests for the deck in [deck_contract.md](deck_contract.md) (`plan.json` and one `batch-NN.json` per slide). The builder owns layout, colors, slide order, pill text, and placeholders. The data file holds only what Jira says.
+`scripts/extract_jira.js` writes one JSON file from saved Jira results ([Extractor](#extractor)). `scripts/slides_requests.js --data <file> --out-dir <dir> [--assets <urls.json>]` reads it and writes the Google Slides requests for the deck in [deck_contract.md](deck_contract.md) (`plan.json` and one `batch-NN.json` per slide). The builder owns layout, colors, slide order, pill text, and placeholders. The data file holds only what Jira says.
 
 ## Shape
 
@@ -74,8 +74,20 @@ slides_requests: initiatives[1] (TPMO-1002).capabilities must be an array (use [
 
 It also exits 1 when `--data` or `--out-dir` is missing or the file is not valid JSON.
 
-On success it prints the output path and one line per slide. Warnings go to stderr and do not stop the build: an L2 with no Status Update, an overview table with more L2s than fit, and any card whose text was cut to fit (cut text ends in ` …`).
+On success it prints the output path and one line per slide. Warnings go to stderr and do not stop the build: an L2 with no Status Update, an In Progress L2 whose Status Update date is more than 14 days before `pulledAt`, an L2 that is not Done, Closed, Resolved, or Cancelled with an EAP or GA date before `pulledAt`, an overview table with more L2s than fit, and any card whose text was cut to fit (cut text ends in ` …`).
+
+## Extractor
+
+```bash
+node scripts/extract_jira.js --keys TPMO-1001,TPMO-1002 --pulled 2026-11-04 [--fields fields.json] --out <data.json> <result.json> [...]
+```
+
+Each result file is a saved `jira_batch_get_issues` result (`{ "results": [{ "data": <issue> }] }`); pass the initiatives' and the L2s' results together. The extractor keeps the initiatives in `--keys` order and the L2s in Jira link order, reads every field in the table above, checks the result with the generator's validation, and writes the data file.
+
+`--fields` is an optional JSON object that overrides the fallback ids in [deck_contract.md — Fields](deck_contract.md#fields) by name: `statusUpdate`, `rag`, `engineering`, `product`, `eap`, `ga`, `next` (Next Milestone; read only when given), and `contentsLink` (the composition link type's name, default `Contents`). For example `{ "rag": "customfield_37121", "next": "customfield_40001" }`.
+
+Exit codes: 1 bad arguments; 2 unusable input (an unreadable file, a key that is not an Initiative, an unknown `--fields` name); 3 an initiative or L2 missing from the result files, with the keys to fetch.
 
 ## Sample
 
-[`../test/fixtures/shareout_sample.json`](../test/fixtures/shareout_sample.json) is a complete synthetic example: two initiatives, one with three L2s (one SHARED, one with no health and empty sections) and one with none. The smoke test and unit tests use it.
+[`../test/fixtures/shareout_sample.json`](../test/fixtures/shareout_sample.json) is a complete synthetic example: two initiatives, one with three L2s (one SHARED, one with no health and empty sections) and one with none. [`jira_initiatives.json`](../test/fixtures/jira_initiatives.json) and [`jira_epics.json`](../test/fixtures/jira_epics.json) are synthetic `jira_batch_get_issues` results for the same initiatives. The smoke test and unit tests use them.

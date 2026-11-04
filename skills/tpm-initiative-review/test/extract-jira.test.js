@@ -1,0 +1,208 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const extractJira = require('../scripts/extract_jira.js');
+const generate = require('../scripts/slides_requests.js');
+
+const SCRIPT = path.join(__dirname, '../scripts/extract_jira.js');
+const FIXTURES = path.join(__dirname, 'fixtures');
+const FILES = ['jira_initiatives.json', 'jira_epics.json'].map((f) => path.join(FIXTURES, f));
+const FIELDS = { next: 'customfield_40001' };
+
+function run(opts = {}) {
+  return extractJira.extract({
+    keys: ['TPMO-1001', 'TPMO-1002'],
+    pulledAt: '2026-11-04',
+    files: FILES,
+    fields: FIELDS,
+    ...opts,
+  });
+}
+
+function tmpDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'extract-jira-'));
+}
+
+test('extract keeps the named initiatives in order and L2 Epics in Jira link order', () => {
+  const data = run();
+  assert.equal(data.pulledAt, '2026-11-04');
+  assert.deepEqual(
+    data.initiatives.map((i) => i.key),
+    ['TPMO-1001', 'TPMO-1002']
+  );
+  // The Relates link, the Story on a Contents link, and the outward Program link are ignored.
+  assert.deepEqual(
+    data.initiatives[0].capabilities.map((c) => c.key),
+    ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']
+  );
+  assert.deepEqual(data.initiatives[1].capabilities, []);
+  assert.deepEqual(
+    run({ keys: ['TPMO-1002', 'TPMO-1001'] }).initiatives.map((i) => i.key),
+    ['TPMO-1002', 'TPMO-1001']
+  );
+  assert.deepEqual(generate.validateData(data), []);
+});
+
+test('extract reads L1 fields, the PMO Lead and Vision sections, and stored health', () => {
+  const [a, b] = run().initiatives;
+  assert.equal(a.name, 'Unified Evidence Workspace');
+  assert.equal(a.status, 'In Progress');
+  assert.equal(a.assignee, 'Avery Example');
+  assert.equal(a.pmoLead, 'Jordan Sample');
+  assert.equal(a.rag, 'At Risk (Yellow)');
+  assert.match(a.vision, /^One place where control owners/);
+  assert.match(a.vision, /\* Faster review cycles$/);
+  assert.equal(b.assignee, null);
+  assert.equal(b.rag, 'N/A');
+  assert.equal(b.vision, null);
+});
+
+test('extract reads each L2: Status Update and its bracketed date, sections, leads, dates', () => {
+  const [inbox, library, signoff] = run().initiatives[0].capabilities;
+  assert.deepEqual(inbox, {
+    key: 'TPMO-1101',
+    name: 'Evidence Request Inbox',
+    status: 'In Progress',
+    assignee: 'Riley Example',
+    rag: 'On Track (Green)',
+    statusUpdate:
+      '[10/27/2026] Beta cohort of 12 customers onboarded. *Bulk reassign* shipped behind a flag; next step is the reviewer queue.',
+    statusUpdateDate: '10/27/2026',
+    risks: 'Search latency above target for workspaces with more than 50k requests.',
+    blockers: null,
+    leads: { engineering: 'Casey Example', product: 'Morgan Example', ux: 'Taylor Example' },
+    milestones: { eap: '2026-11-16', ga: '2027-02-01', next: null },
+    sharedWith: [],
+  });
+  // Panels read like headings; N/A and None are empty.
+  assert.equal(library.risks, null);
+  assert.equal(library.blockers, null);
+  assert.equal(library.rag, null);
+  assert.equal(library.statusUpdate, null);
+  assert.equal(library.statusUpdateDate, null);
+  assert.deepEqual(library.sharedWith, ['TPMO-1003']);
+  // No bracketed date; engineering lead falls back to the description heading.
+  assert.equal(signoff.statusUpdateDate, null);
+  assert.equal(signoff.leads.engineering, 'Drew Example');
+  assert.equal(signoff.milestones.next, 'Design review 2026-11-20');
+  assert.match(signoff.blockers, /TPMO-1201/);
+});
+
+test('Next Milestone is read only when --fields names its id', () => {
+  const signoff = run({ fields: {} }).initiatives[0].capabilities[2];
+  assert.equal(signoff.milestones.next, null);
+});
+
+test('extract stops on a missing initiative, a non-Initiative key, or missing L2s', () => {
+  assert.throws(
+    () => run({ keys: ['TPMO-1001', 'TPMO-4040'] }),
+    (err) => err.code === 3 && /TPMO-4040/.test(err.message)
+  );
+  assert.throws(
+    () => run({ keys: ['TPMO-1101'] }),
+    (err) => err.code === 2 && /TPMO-1101 is a Epic, not an Initiative/.test(err.message)
+  );
+  assert.throws(
+    () => run({ files: [FILES[0]] }),
+    (err) => err.code === 3 && /TPMO-1101 TPMO-1102 TPMO-1103$/.test(err.message)
+  );
+});
+
+test('extract says when missing L2s came back as errors', () => {
+  const dir = tmpDir();
+  try {
+    const epics = JSON.parse(fs.readFileSync(FILES[1], 'utf8'));
+    epics.results[1] = {
+      success: false,
+      item_id: 'TPMO-1102',
+      error: 'Jira authentication failed',
+    };
+    const file = path.join(dir, 'epics.json');
+    fs.writeFileSync(file, JSON.stringify(epics));
+    assert.throws(
+      () => run({ files: [FILES[0], file] }),
+      (err) => err.code === 3 && /came back as errors.*TPMO-1102$/.test(err.message)
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('section and personSection read headings and panels, and treat placeholders as empty', () => {
+  const desc = 'h2. Blockers\n-\nh3. PMO Lead\n\n* *Jordan Sample*\nh2. Vision\nTBD';
+  assert.equal(extractJira.section(desc, ['Blockers']), null);
+  assert.equal(extractJira.section(desc, ['Vision']), null);
+  assert.equal(extractJira.personSection(desc, ['PMO Lead']), 'Jordan Sample');
+  assert.equal(
+    extractJira.section('{panel:title=Vision|bgColor=#fff}\nShip it.\n{panel}', ['Vision']),
+    'Ship it.'
+  );
+  assert.equal(extractJira.section(null, ['Vision']), null);
+});
+
+test('display reads user pickers, options, and plain values', () => {
+  assert.equal(extractJira.display({ displayName: 'Avery Example' }), 'Avery Example');
+  assert.equal(extractJira.display({ value: 'On Track (Green)' }), 'On Track (Green)');
+  assert.equal(extractJira.display('  '), null);
+  assert.equal(extractJira.display(null), null);
+});
+
+test('the CLI writes a data file that slides_requests.js accepts, and exits 1 on bad arguments', () => {
+  const dir = tmpDir();
+  try {
+    const fields = path.join(dir, 'fields.json');
+    fs.writeFileSync(fields, JSON.stringify(FIELDS));
+    const out = path.join(dir, 'data.json');
+    const ok = spawnSync(
+      process.execPath,
+      [
+        SCRIPT,
+        '--keys',
+        'TPMO-1001,TPMO-1002',
+        '--pulled',
+        '2026-11-04',
+        '--fields',
+        fields,
+        '--out',
+        out,
+        ...FILES,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /2 initiatives, 3 capabilities/);
+    assert.deepEqual(generate.validateData(JSON.parse(fs.readFileSync(out, 'utf8'))), []);
+
+    const bad = spawnSync(process.execPath, [SCRIPT, '--pulled', '11/04/2026'], {
+      encoding: 'utf8',
+    });
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /--keys needs/);
+    assert.match(bad.stderr, /--pulled must be YYYY-MM-DD/);
+
+    fs.writeFileSync(fields, JSON.stringify({ health: 'customfield_1' }));
+    const unknown = spawnSync(
+      process.execPath,
+      [
+        SCRIPT,
+        '--keys',
+        'TPMO-1001',
+        '--pulled',
+        '2026-11-04',
+        '--fields',
+        fields,
+        '--out',
+        out,
+        ...FILES,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.equal(unknown.status, 2);
+    assert.match(unknown.stderr, /unknown names health/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

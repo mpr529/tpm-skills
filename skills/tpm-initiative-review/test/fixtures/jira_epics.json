@@ -1,0 +1,162 @@
+{
+  "total": 3,
+  "successful": 3,
+  "failed": 0,
+  "results": [
+    {
+      "success": true,
+      "item_id": "TPMO-1101",
+      "data": {
+        "key": "TPMO-1101",
+        "fields": {
+          "summary": "Evidence Request Inbox",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "In Progress"
+          },
+          "assignee": {
+            "displayName": "Riley Example"
+          },
+          "customfield_37121": {
+            "value": "On Track (Green)"
+          },
+          "customfield_24320": "[10/27/2026] Beta cohort of 12 customers onboarded. *Bulk reassign* shipped behind a flag; next step is the reviewer queue.",
+          "customfield_39720": {
+            "displayName": "Casey Example"
+          },
+          "customfield_39721": {
+            "displayName": "Morgan Example"
+          },
+          "customfield_39724": "2026-11-16",
+          "customfield_39725": "2027-02-01",
+          "description": "h2. Scope\nInbox only.\nh2. Elevated Risks & Issues\nSearch latency above target for workspaces with more than 50k requests.\nh2. Blockers\nNone\nh2. UXD Lead\n\nTaylor Example\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "TPMO-1001",
+                "fields": {
+                  "issuetype": {
+                    "name": "Initiative"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-1102",
+      "data": {
+        "key": "TPMO-1102",
+        "fields": {
+          "summary": "Reusable Evidence Library",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Open"
+          },
+          "assignee": null,
+          "customfield_37121": null,
+          "customfield_24320": null,
+          "customfield_39720": null,
+          "customfield_39721": {
+            "displayName": "Morgan Example"
+          },
+          "customfield_39724": null,
+          "customfield_39725": null,
+          "description": "{panel:title=Elevated Risks & Issues}\nN/A\n{panel}\n{panel:title=Blockers}\nNone\n{panel}\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "TPMO-1001",
+                "fields": {
+                  "issuetype": {
+                    "name": "Initiative"
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "TPMO-1003",
+                "fields": {
+                  "issuetype": {
+                    "name": "Initiative"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "success": true,
+      "item_id": "TPMO-1103",
+      "data": {
+        "key": "TPMO-1103",
+        "fields": {
+          "summary": "Reviewer Sign-off Workflow",
+          "issuetype": {
+            "name": "Epic"
+          },
+          "status": {
+            "name": "Scoping"
+          },
+          "assignee": {
+            "displayName": "Quinn Example"
+          },
+          "customfield_37121": {
+            "value": "Critical (Red)"
+          },
+          "customfield_24320": "Design review moved out one sprint while the permission model is settled.",
+          "customfield_39720": null,
+          "customfield_39721": {
+            "displayName": "Sam Example"
+          },
+          "customfield_39724": null,
+          "customfield_39725": null,
+          "customfield_40001": "Design review 2026-11-20",
+          "description": "h2. Engineering Lead\n\n* Drew Example\nh2. Elevated Risks & Issues\nPermission model is not agreed between the two platform teams.\nh2. Blockers\nWaiting on the shared roles service API (TPMO-1201).\n",
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "TPMO-1001",
+                "fields": {
+                  "issuetype": {
+                    "name": "Initiative"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

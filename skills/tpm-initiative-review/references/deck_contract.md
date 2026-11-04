@@ -1,6 +1,6 @@
 # Deck contract
 
-The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide and field contract. [`scripts/slides_requests.js`](../scripts/slides_requests.js) implements the slide rules from the data file in [live_data_format.md](live_data_format.md) as Google Slides requests, and `test/slides_requests.test.js` checks them. Change the contract, the builder, and the tests together.
+The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide and field contract. [`scripts/extract_jira.js`](../scripts/extract_jira.js) writes the data file in [live_data_format.md](live_data_format.md) from Jira, [`scripts/slides_requests.js`](../scripts/slides_requests.js) implements the slide rules from it as Google Slides requests, and `test/extract-jira.test.js` and `test/slides_requests.test.js` check them. Change the contract, the extractor, the builder, and the tests together.
 
 ## Hierarchy
 
@@ -17,15 +17,15 @@ Resolve the composition link with `jira_get_link_types` ([SKILL.md step 3](../SK
 
 Resolve each field with `jira_get_fields` ([SKILL.md step 3](../SKILL.md#steps)) by the name in the Name column. Use the fallback id only when the name is missing or matches more than once, and say which fallback was used.
 
-| Use                 | Name                                        | Fallback id                                  |
-| ------------------- | ------------------------------------------- | -------------------------------------------- |
-| Status narrative    | `Status Update`, else `Narrative Update`    | `customfield_24320`                          |
-| Health              | `Program Status`, else `Program Status RAG` | `customfield_37121`                          |
-| L2 engineering lead | `Engineering Manager`                       | `customfield_39720`                          |
-| L2 product lead     | `Product Manager`                           | `customfield_39721`                          |
-| EAP date            | `EAP Date`                                  | `customfield_39724`                          |
-| GA date             | `GA Date`                                   | `customfield_39725`                          |
-| Next milestone      | `Next Milestone`                            | none; omit the line when the field is absent |
+| Use                 | Name                                     | Fallback id                                  |
+| ------------------- | ---------------------------------------- | -------------------------------------------- |
+| Status narrative    | `Status Update`, else `Narrative Update` | `customfield_24320`                          |
+| Health              | `Program Status`                         | `customfield_37121`                          |
+| L2 engineering lead | `Engineering Manager`                    | `customfield_39720`                          |
+| L2 product lead     | `Product Manager`                        | `customfield_39721`                          |
+| EAP date            | `EAP Date`                               | `customfield_39724`                          |
+| GA date             | `GA Date`                                | `customfield_39725`                          |
+| Next milestone      | `Next Milestone`                         | none; omit the line when the field is absent |
 
 Read these from description headings or `{panel:title=...}` panels, not from a custom field: Vision, Scope, Blockers, Elevated Risks & Issues, Product Manager / Product Lead (L1 only), Engineering Lead, UXD Lead, PMO Lead.
 
@@ -84,8 +84,8 @@ A passed milestone date goes in Quick status. It is not an ask.
 - Page: authored at 13.33 by 7.5 inches and scaled by 0.75 onto the 10 by 5.625 inch Slides page, so every point size on the page is 25% smaller than authored.
 - Font: Roboto. In the delivery note, say Roboto stands in for Adelle Sans.
 - Colors: background `FCF4E8`, paper `FFFFFF`, text `333333`, blue `0074E8`, rule `D9E1EC`.
-- Chrome: a thin blue bar on content slides. Use the word "workiva" as the wordmark when brand images are not available. Do not block delivery on logos.
-- The health pill sits clear of the title. The footer sits clear of the wordmark.
+- Chrome: a thin blue bar on content slides. The Workiva logo sits bottom right on every slide when `--assets` supplies `workiva-logo-steel.png` (light slides) and `workiva-logo-white.png` (section dividers) as public `https` URLs; Slides cannot take a local file. Without them, use the word "workiva" as the wordmark. Do not block delivery on logos.
+- The health pill sits clear of the title. The footer sits clear of the logo or wordmark.
 - Text that does not fit at 9 pt is cut at a whole word and ends in ` …`. The builder prints a warning naming the slide.
 
 ## Delivery note
@@ -97,6 +97,7 @@ Include:
 - The font swap.
 - That corner radii, tracking, and link colors differ slightly from the design (see [slides_flow.md](slides_flow.md#what-the-slides-version-cannot-match)).
 - Any health that is unset or `N/A`.
+- Each In Progress capability whose Status Update is more than 14 days old, and each open capability with a passed EAP or GA date, from the builder's warnings.
 - Any SHARED capability and the other parent keys.
 - The bracketed Status Update date that was quoted, or that the update had no date in the text.
 - That empty cards are placeholders, not findings.
