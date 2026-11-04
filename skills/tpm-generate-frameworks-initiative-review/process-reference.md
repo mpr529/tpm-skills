@@ -1,4 +1,4 @@
-# generate-frameworks-initiative-review — process reference
+# tpm-generate-frameworks-initiative-review — process reference
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 > Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md).

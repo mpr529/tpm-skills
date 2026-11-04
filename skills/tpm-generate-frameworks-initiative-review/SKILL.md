@@ -1,8 +1,8 @@
 ---
-name: generate-frameworks-initiative-review
+name: tpm-generate-frameworks-initiative-review
 description: >-
   Builds the bi-weekly initiative review deck for one Frameworks initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and uploads the result to the Frameworks review folder in Google Drive as Google Slides. Asks for the initiative Jira key.
-  Triggers: "generate frameworks initiative review", "frameworks initiative review deck", "initiative review deck for frameworks", "/generate-frameworks-initiative-review".
+  Triggers: "generate frameworks initiative review", "frameworks initiative review deck", "initiative review deck for frameworks", "/tpm-generate-frameworks-initiative-review".
   Not for: a share-out for several named initiatives (use tpm-initiative-review) or the curated TPMO portfolio deck (use tpm-initiative-report).
 version: 1.0.0
 updated: 2026-11-03
@@ -10,7 +10,7 @@ author: TPM Skills Repository
 tags: [tpm, frameworks, initiative-review, jira, google-slides, google-drive, pptx, pillar-review]
 ---
 
-# generate-frameworks-initiative-review
+# tpm-generate-frameworks-initiative-review
 
 Full human context and failure modes: [process-reference.md](process-reference.md).
 Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).

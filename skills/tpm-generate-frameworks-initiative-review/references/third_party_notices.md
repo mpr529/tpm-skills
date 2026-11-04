@@ -1,6 +1,6 @@
 # Third-party notices
 
-`generate-frameworks-initiative-review` ships vendored Node copies of PptxGenJS and JSZip so `scripts/generate.js` runs from an installed skill folder without `NODE_PATH`.
+`tpm-generate-frameworks-initiative-review` ships vendored Node copies of PptxGenJS and JSZip so `scripts/generate.js` runs from an installed skill folder without `NODE_PATH`.
 
 | Bundled file                                 | Upstream package                      | Version |
 | -------------------------------------------- | ------------------------------------- | ------- |

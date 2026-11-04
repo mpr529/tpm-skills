@@ -29,7 +29,7 @@ export const VENDOR_BUNDLES = [
       { skill: 'tpm-initiative-report' },
       { skill: 'tpm-initiative-review' },
       { skill: 'tpm-sprint-review-slide' },
-      { skill: 'generate-frameworks-initiative-review' },
+      { skill: 'tpm-generate-frameworks-initiative-review' },
     ],
   },
   {
