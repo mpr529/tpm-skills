@@ -46,12 +46,12 @@ test('extract keeps the named initiatives in order and L2 Epics in Jira link ord
   assert.deepEqual(generate.validateData(data), []);
 });
 
-test('extract reads L1 fields, the PMO Lead and Vision sections, and stored health', () => {
+test('extract reads L1 fields, the TPM Lead and Vision sections, and stored health', () => {
   const [a, b] = run().initiatives;
   assert.equal(a.name, 'Unified Evidence Workspace');
   assert.equal(a.status, 'In Progress');
   assert.equal(a.assignee, 'Avery Example');
-  assert.equal(a.pmoLead, 'Jordan Sample');
+  assert.equal(a.tpmLead, 'Jordan Sample');
   assert.equal(a.rag, 'At Risk (Yellow)');
   assert.match(a.vision, /^One place where control owners/);
   assert.match(a.vision, /\* Faster review cycles$/);
@@ -90,6 +90,39 @@ test('extract reads each L2: Status Update and its bracketed date, sections, lea
   assert.equal(signoff.leads.engineering, 'Drew Example');
   assert.equal(signoff.milestones.next, 'Design review 2026-11-20');
   assert.match(signoff.blockers, /TPMO-1201/);
+});
+
+test('an empty EAP or GA field falls back to a date in the description section', () => {
+  const signoff = run().initiatives[0].capabilities[2];
+  // The EAP Date section holds a date; the GA Date section holds a plain "No", which is not a date.
+  assert.equal(signoff.milestones.eap, '2026-12-01');
+  assert.equal(signoff.milestones.ga, null);
+  // The Jira field wins over the description.
+  const inbox = run().initiatives[0].capabilities[0];
+  assert.equal(inbox.milestones.eap, '2026-11-16');
+  const desc = 'h2. EAP Date\n11/16/2026\nh2. GA Date\nTBD';
+  assert.equal(extractJira.dateSection(desc, ['EAP Date']), '11/16/2026');
+  assert.equal(extractJira.dateSection(desc, ['GA Date']), null);
+});
+
+test('retired headings are never read and are reported as warnings', () => {
+  const signoff = run().initiatives[0].capabilities[2];
+  assert.equal(signoff.leads.ux, null);
+  const warnings = [];
+  run({ onWarning: (m) => warnings.push(m) });
+  assert.deepEqual(warnings, [
+    'TPMO-1103 uses the retired heading "UX Lead"; rename it to "UXD Lead"',
+  ]);
+  const desc = 'h2. PMO Lead\nJordan\nh2. Engineering Manager\nCasey\nh2. EAP (yes/no)\nYes';
+  assert.deepEqual(
+    extractJira.retiredHeadings(desc, 'L1').map((r) => r.old),
+    ['PMO Lead', 'Engineering Manager']
+  );
+  assert.deepEqual(
+    extractJira.retiredHeadings(desc, 'L2').map((r) => r.old),
+    ['PMO Lead', 'Engineering Manager', 'EAP (yes/no)']
+  );
+  assert.deepEqual(extractJira.retiredHeadings(null, 'L1'), []);
 });
 
 test('Next Milestone is read only when --fields names its id', () => {
@@ -133,19 +166,22 @@ test('extract says when missing L2s came back as errors', () => {
 });
 
 test('section and personSection read headings and panels, and treat placeholders as empty', () => {
-  const desc = 'h2. Blockers\n-\nh3. PMO Lead\n\n* *Jordan Sample*\nh2. Vision\nTBD';
+  const desc = 'h2. Blockers\n-\nh3. TPM Lead\n\n* *Jordan Sample*\nh2. Vision\nTBD';
   assert.equal(extractJira.section(desc, ['Blockers']), null);
   assert.equal(extractJira.section(desc, ['Vision']), null);
-  assert.equal(extractJira.personSection(desc, ['PMO Lead']), 'Jordan Sample');
+  assert.equal(extractJira.personSection(desc, ['TPM Lead']), 'Jordan Sample');
   assert.equal(
     extractJira.section('{panel:title=Vision|bgColor=#fff}\nShip it.\n{panel}', ['Vision']),
     'Ship it.'
   );
   assert.equal(extractJira.section(null, ['Vision']), null);
-  // Titles match by prefix, ignoring case; a heading's text stops at the next panel.
+  // Titles match exactly, ignoring case, so a longer title is not a match; a heading's text stops
+  // at the next panel.
   const mixed =
-    'h2. elevated risks & issues (Q4)\nVendor delay.\n{panel:title=Blockers}\nNone\n{panel}';
-  assert.equal(extractJira.section(mixed, ['Elevated Risks']), 'Vendor delay.');
+    'h2. elevated risks & issues\nVendor delay.\n{panel:title=Blockers}\nNone\n{panel}\nh2. Vision Demo\nhttps://example.test/demo';
+  assert.equal(extractJira.section(mixed, ['Elevated Risks & Issues']), 'Vendor delay.');
+  assert.equal(extractJira.section(mixed, ['Elevated Risks']), null);
+  assert.equal(extractJira.section(mixed, ['Vision']), null);
   assert.equal(extractJira.section(mixed, ['Blockers']), null);
   // Names are plain text, not patterns.
   assert.equal(extractJira.section('h2. Risks (.*)\nx', ['Risks (.*)']), 'x');

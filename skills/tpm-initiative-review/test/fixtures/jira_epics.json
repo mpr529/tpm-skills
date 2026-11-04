@@ -152,7 +152,7 @@
           "customfield_39724": null,
           "customfield_39725": null,
           "customfield_40001": "Design review 2026-11-20",
-          "description": "h2. Engineering Lead\n\n* Drew Example\nh2. Elevated Risks & Issues\nPermission model is not agreed between the two platform teams.\nh2. Blockers\nWaiting on the shared roles service API (TPMO-1201).\n",
+          "description": "h2. Engineering Lead\n\n* Drew Example\nh2. UX Lead\n\nPat Example\nh2. EAP Date\n\n*2026-12-01*\nh2. GA Date\nNo\nh2. Elevated Risks & Issues\nPermission model is not agreed between the two platform teams.\nh2. Blockers\nWaiting on the shared roles service API (TPMO-1201).\n",
           "issuelinks": [
             {
               "type": {

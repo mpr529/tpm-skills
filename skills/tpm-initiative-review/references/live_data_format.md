@@ -13,7 +13,7 @@
       "name": "Unified Evidence Workspace",
       "status": "In Progress",
       "assignee": "Avery Example",
-      "pmoLead": "Jordan Sample",
+      "tpmLead": "Jordan Sample",
       "rag": "At Risk (Yellow)",
       "vision": "One place where control owners collect, review, and reuse audit evidence.",
       "capabilities": [
@@ -48,15 +48,15 @@ Field ids and fallbacks are in [deck_contract.md — Fields](deck_contract.md#fi
 | `key`, `name`       | non-empty strings | Issue key and `summary`. Keys look like `PROJ-123`.                                                                                                          |
 | `status`            | non-empty string  | Jira `status.name`.                                                                                                                                          |
 | `assignee`          | text or null      | Assignee display name.                                                                                                                                       |
-| `pmoLead`           | text or null      | L1 only. The description's PMO Lead. Used as the owner when `assignee` is null.                                                                              |
+| `tpmLead`           | text or null      | L1 only. The description's TPM Lead. Used as the owner when `assignee` is null.                                                                              |
 | `rag`               | text or null      | The stored Program Status value, as Jira has it (`On Track (Green)`, `At Risk (Yellow)`, `Critical (Red)`, `N/A (Gray)`). `null` when unset. Never inferred. |
 | `vision`            | text or null      | L1 only. The Vision description section, raw. Jira wiki markup is fine; the builder strips it.                                                               |
 | `capabilities`      | array             | L1 only. One entry per L2 Epic on an inward `Contents` link, in Jira link order. `[]` when none are linked.                                                  |
 | `statusUpdate`      | text or null      | L2. The Status Update field, raw, including any bracketed date at the start.                                                                                 |
 | `statusUpdateDate`  | text or null      | L2. The bracketed date at the start of `statusUpdate` without brackets (`10/27/2026`), or `null` when the text has none. Optional; derived if missing.       |
 | `risks`, `blockers` | text or null      | L2. The Elevated Risks & Issues and Blockers description sections, raw. `null`, `""`, `N/A`, and `None` all render the empty-card placeholder.               |
-| `leads`             | object or null    | L2. `engineering` and `product` from the user-picker fields (description heading as fallback); `ux` from the UXD Lead heading.                               |
-| `milestones`        | object or null    | L2. `eap`, `ga`, and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the builder omits them.                                          |
+| `leads`             | object or null    | L2. `engineering` and `product` from the user-picker fields (the Engineering Lead and Product Manager description headings as fallback); `ux` from the UXD Lead heading.                               |
+| `milestones`        | object or null    | L2. `eap` and `ga` (the EAP Date and GA Date fields, else a date in the description section of the same name) and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the builder omits them.                                          |
 | `sharedWith`        | array of keys     | L2. Other Initiatives this L2 `partly makes up` (outward `Contents` links to an Initiative), not counting the one it is listed under. `[]` when none.                  |
 
 The data file has no field for asks of leadership. The asks card is always the placeholder.
@@ -82,7 +82,7 @@ On success it prints the output path and one line per slide. Warnings go to stde
 node scripts/extract_jira.js --keys TPMO-1001,TPMO-1002 --pulled 2026-11-04 [--fields fields.json] --out <data.json> <result.json> [...]
 ```
 
-Each result file is a saved `jira_batch_get_issues` result (`{ "results": [{ "data": <issue> }] }`); pass the initiatives' and the L2s' results together. The extractor keeps the initiatives in `--keys` order and the L2s in Jira link order, reads every field in the table above, checks the result with the generator's validation, and writes the data file.
+Each result file is a saved `jira_batch_get_issues` result (`{ "results": [{ "data": <issue> }] }`); pass the initiatives' and the L2s' results together. The extractor keeps the initiatives in `--keys` order and the L2s in Jira link order, reads every field in the table above, checks the result with the generator's validation, and writes the data file. It prints a `warning` line on stderr for each ticket that still uses a retired template heading (see [deck_contract.md — Fields](deck_contract.md#fields)); the section is not read from the old name.
 
 `--fields` is an optional JSON object that overrides the fallback ids in [deck_contract.md — Fields](deck_contract.md#fields) by name: `statusUpdate`, `rag`, `engineering`, `product`, `eap`, `ga`, `next` (Next Milestone; read only when given), and `contentsLink` (the composition link type's name, default `Contents`). For example `{ "rag": "customfield_37121", "next": "customfield_40001" }`.
 

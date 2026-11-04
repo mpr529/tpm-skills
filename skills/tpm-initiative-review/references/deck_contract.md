@@ -27,9 +27,16 @@ Resolve each field with `jira_get_fields` ([SKILL.md step 3](../SKILL.md#steps))
 | GA date             | `GA Date`                                | `customfield_39725`                          |
 | Next milestone      | `Next Milestone`                         | none; omit the line when the field is absent |
 
-Read these from description headings or `{panel:title=...}` panels, not from a custom field: Vision, Scope, Blockers, Elevated Risks & Issues, Product Manager / Product Lead (L1 only), Engineering Lead, UXD Lead, PMO Lead.
+Read these from description headings or `{panel:title=...}` panels. Titles match exactly, ignoring case. These are the go-forward template headings:
 
-An L1's product and engineering leads come from the description. An L2's product and engineering leads come from the user-picker fields, with the description heading as the fallback.
+| Level | Headings read                                                                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------ |
+| L1    | `Vision`, `TPM Lead`                                                                                                     |
+| L2    | `Scope`, `Elevated Risks & Issues`, `Blockers`, `Engineering Lead`, `Product Manager`, `UXD Lead`, `EAP Date`, `GA Date` |
+
+An L1's owner comes from the assignee, else `TPM Lead`. An L2's engineering lead, product lead, EAP date, and GA date come from the Jira field named in the table above, with the description heading as the fallback when the field is empty. The UXD lead is description-only. A description `EAP Date` or `GA Date` counts only when its first line is a date (`2026-11-16` or `11/16/2026`); a plain yes, no, or TBD is not a date, so the date is left out.
+
+Retired headings are not read as aliases. The extractor prints a warning naming each ticket that still uses one, with the heading to rename it to: `PMO Lead` (now `TPM Lead`), `UX Lead` (now `UXD Lead`), `Engineering Manager` (now `Engineering Lead`), and, on an L2, `EAP (yes/no)` or `EAP` (now `EAP Date`). Put those warnings in the delivery note. A ticket that uses one has that section missing from the deck until its owner renames the heading.
 
 Treat `N/A`, `None`, and a blank section as empty.
 
@@ -56,7 +63,7 @@ Title the deck from the initiative names. Show the date the data was pulled, the
 
 - Kicker: `L1 INITIATIVE · <KEY>`.
 - Health pill: the stored words, such as `At Risk (Yellow)`. The color comes from the word in parentheses, else from a bare color word. Unset is a grey pill, "Health not set". `N/A` and `N/A (Gray)` are a grey pill, "Not started". Green, yellow, and red use `3DAA6B`, `FBAD17`, and `C0392B`; grey is `6E7781`, also used for any other value. The words are always on the pill.
-- Owner: the assignee. If the assignee is empty, the description's PMO Lead.
+- Owner: the assignee. If the assignee is empty, the description's TPM Lead.
 - Vision card: the Vision section. If it is empty, say the ticket has no vision section.
 - Table columns: Capability, Jira status, Health, Owner. One data row per L2. The table height is `(L2 count + 1) × rowH`, so the header row is included, and no row is shorter than its text plus Slides' fixed cell padding. The font steps down from 11 pt to 7 pt as L2s are added. When the L2 count is 0, do not add the table.
 
@@ -98,6 +105,7 @@ Include:
 - That corner radii, tracking, and link colors differ slightly from the design (see [slides_flow.md](slides_flow.md#what-the-slides-version-cannot-match)).
 - Any health that is unset or `N/A`.
 - Each In Progress capability whose Status Update is more than 14 days old, and each open capability with a passed EAP or GA date, from the builder's warnings.
+- Any `retired heading` warning from the extractor, with the ticket key and the heading to rename it to.
 - Any SHARED capability and the other parent keys.
 - The bracketed Status Update date that was quoted, or that the update had no date in the text.
 - That empty cards are placeholders, not findings.

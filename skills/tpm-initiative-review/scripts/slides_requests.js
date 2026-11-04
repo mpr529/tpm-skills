@@ -156,7 +156,7 @@ const CLOSED_STATUS = /^(done|closed|resolved|cancell?ed|won'?t do)$/i;
 
 function ownerOf(initiative) {
   if (isText(initiative.assignee)) return initiative.assignee.trim();
-  if (isText(initiative.pmoLead)) return initiative.pmoLead.trim();
+  if (isText(initiative.tpmLead)) return initiative.tpmLead.trim();
   return 'Unassigned';
 }
 
@@ -491,7 +491,7 @@ function validateData(data) {
       if (seen.has(initiative.key)) errors.push(`${at}.key is a duplicate`);
       seen.add(initiative.key);
     }
-    ['assignee', 'pmoLead', 'rag', 'vision'].forEach((f) =>
+    ['assignee', 'tpmLead', 'rag', 'vision'].forEach((f) =>
       checkNullableText(errors, initiative, f, at)
     );
     if (!Array.isArray(initiative.capabilities)) {

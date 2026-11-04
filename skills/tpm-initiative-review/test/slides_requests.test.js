@@ -239,11 +239,11 @@ test('SHARED kicker names the other parents; unshared kicker does not', () => {
   assert.equal(generate.initiativeKicker(init), 'L1 INITIATIVE · TPMO-1001');
 });
 
-test('owner falls back from assignee to PMO lead', () => {
+test('owner falls back from assignee to TPM lead', () => {
   const [a, b] = fixture().initiatives;
   assert.equal(generate.ownerOf(a), 'Avery Example');
   assert.equal(generate.ownerOf(b), 'Jordan Sample');
-  assert.equal(generate.ownerOf({ assignee: null, pmoLead: null }), 'Unassigned');
+  assert.equal(generate.ownerOf({ assignee: null, tpmLead: null }), 'Unassigned');
 });
 
 test('footer lists leads, UX only when present, and set dates only', () => {

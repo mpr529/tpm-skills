@@ -22,7 +22,7 @@
           "customfield_37121": {
             "value": "At Risk (Yellow)"
           },
-          "description": "h2. Vision\nOne place where control owners collect, review, and reuse audit evidence across programs.\n* Fewer duplicate requests\n* Faster review cycles\nh2. PMO Lead\n\nJordan Sample\nh2. Elevated Risks & Issues\nN/A\n",
+          "description": "h2. Vision\nOne place where control owners collect, review, and reuse audit evidence across programs.\n* Fewer duplicate requests\n* Faster review cycles\nh2. TPM Lead\n\nJordan Sample\nh2. Elevated Risks & Issues\nN/A\n",
           "issuelinks": [
             {
               "type": {
@@ -133,7 +133,7 @@
           "customfield_37121": {
             "value": "N/A"
           },
-          "description": "h2. PMO Lead\n\nJordan Sample\n",
+          "description": "h2. TPM Lead\n\nJordan Sample\n",
           "issuelinks": []
         }
       }

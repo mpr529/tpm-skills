@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { splitStatusUpdate, validateData } = require('./slides_requests.js');
+const { parseDate, splitStatusUpdate, validateData } = require('./slides_requests.js');
 
 const USAGE =
   'Usage: node scripts/extract_jira.js --keys KEY[,KEY...] --pulled YYYY-MM-DD [--fields fields.json] --out <data.json> <result.json> [...]';
@@ -26,6 +26,29 @@ const DEFAULT_FIELDS = {
 };
 
 const EMPTY_SECTION = /^(n\/?a|none|tbd|-+)\.?$/i;
+
+// Headings this skill reads from the L1 Initiative and L2 Capability description templates. Only
+// these names are read; a retired name is never an alias, it is reported (see RETIRED_HEADINGS).
+const HEADINGS = {
+  vision: 'Vision',
+  tpmLead: 'TPM Lead',
+  engineeringLead: 'Engineering Lead',
+  productManager: 'Product Manager',
+  uxdLead: 'UXD Lead',
+  eapDate: 'EAP Date',
+  gaDate: 'GA Date',
+  blockers: 'Blockers',
+  risks: 'Elevated Risks & Issues',
+};
+
+// Retired heading -> go-forward heading, for the headings this skill reads, by template level.
+const RETIRED_HEADINGS = [
+  { old: 'PMO Lead', use: HEADINGS.tpmLead, levels: ['L1', 'L2'] },
+  { old: 'UX Lead', use: HEADINGS.uxdLead, levels: ['L1', 'L2'] },
+  { old: 'Engineering Manager', use: HEADINGS.engineeringLead, levels: ['L1', 'L2'] },
+  { old: 'EAP (yes/no)', use: HEADINGS.eapDate, levels: ['L2'] },
+  { old: 'EAP', use: HEADINGS.eapDate, levels: ['L2'] },
+];
 
 class ExtractError extends Error {
   constructor(code, message) {
@@ -73,14 +96,14 @@ function descriptionBlocks(desc) {
   };
 }
 
-// The raw text under the first heading, else panel, whose title starts with one of `names`
-// (tried in order, ignoring case); null when it is missing or empty.
+// The raw text under the first heading, else panel, whose title is one of `names` (tried in
+// order, ignoring case); null when it is missing or empty.
 function section(description, names) {
   if (!isText(description)) return null;
   const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
   for (const name of names) {
     const wanted = name.toLowerCase();
-    const starts = (block) => block.title.toLowerCase().startsWith(wanted);
+    const starts = (block) => block.title.toLowerCase() === wanted;
     const block = headings.find(starts) || panels.find(starts);
     if (!block) continue;
     const text = block.body.trim();
@@ -103,6 +126,29 @@ function personSection(description, names) {
     )
     .find(Boolean);
   return line || null;
+}
+
+// A milestone date from a description section: the first line when it is a date the generator
+// reads (2026-11-16 or 11/16/2026), else null. The EAP Date section also holds a plain yes or no.
+function dateSection(description, names) {
+  const line = personSection(description, names);
+  return line && parseDate(line) ? line : null;
+}
+
+// The retired headings from RETIRED_HEADINGS that a description at `level` still uses.
+function retiredHeadings(description, level) {
+  if (!isText(description)) return [];
+  const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
+  const titles = headings.concat(panels).map((b) => b.title.toLowerCase());
+  return RETIRED_HEADINGS.filter(
+    (r) => r.levels.includes(level) && titles.includes(r.old.toLowerCase())
+  );
+}
+
+function warnRetired(issue, level, warn) {
+  retiredHeadings(issue.fields.description, level).forEach((r) =>
+    warn(`${issue.key} uses the retired heading "${r.old}"; rename it to "${r.use}"`)
+  );
 }
 
 function loadIssues(files) {
@@ -167,18 +213,16 @@ function buildCapability(issue, initiativeKey, ids) {
     rag: display(f[ids.rag]),
     statusUpdate,
     statusUpdateDate: splitStatusUpdate(statusUpdate).date,
-    risks: section(desc, ['Elevated Risks & Issues', 'Elevated Risks']),
-    blockers: section(desc, ['Blockers']),
+    risks: section(desc, [HEADINGS.risks]),
+    blockers: section(desc, [HEADINGS.blockers]),
     leads: {
-      engineering:
-        display(f[ids.engineering]) ||
-        personSection(desc, ['Engineering Lead', 'Engineering Manager']),
-      product: display(f[ids.product]) || personSection(desc, ['Product Manager', 'Product Lead']),
-      ux: personSection(desc, ['UXD Lead', 'UX Lead']),
+      engineering: display(f[ids.engineering]) || personSection(desc, [HEADINGS.engineeringLead]),
+      product: display(f[ids.product]) || personSection(desc, [HEADINGS.productManager]),
+      ux: personSection(desc, [HEADINGS.uxdLead]),
     },
     milestones: {
-      eap: display(f[ids.eap]),
-      ga: display(f[ids.ga]),
+      eap: display(f[ids.eap]) || dateSection(desc, [HEADINGS.eapDate]),
+      ga: display(f[ids.ga]) || dateSection(desc, [HEADINGS.gaDate]),
       next: ids.next ? display(f[ids.next]) : null,
     },
     sharedWith: sharedWith(issue, initiativeKey, ids),
@@ -193,15 +237,15 @@ function buildInitiative(issue, issues, ids) {
     name: f.summary.trim(),
     status: f.status.name,
     assignee: display(f.assignee),
-    pmoLead: personSection(desc, ['PMO Lead']),
+    tpmLead: personSection(desc, [HEADINGS.tpmLead]),
     rag: display(f[ids.rag]),
-    vision: section(desc, ['Vision']),
+    vision: section(desc, [HEADINGS.vision]),
     capabilities: l2Keys(issue, ids).map((k) => buildCapability(issues.get(k), issue.key, ids)),
   };
 }
 
 // Returns the data file object, or throws an ExtractError.
-function extract({ keys, pulledAt, files, fields }) {
+function extract({ keys, pulledAt, files, fields, onWarning = () => {} }) {
   const ids = { ...DEFAULT_FIELDS, ...fields };
   const { issues, failed } = loadIssues(files);
   const missingL1 = keys.filter((k) => !issues.has(k));
@@ -230,6 +274,10 @@ function extract({ keys, pulledAt, files, fields }) {
     pulledAt,
     initiatives: keys.map((k) => buildInitiative(issues.get(k), issues, ids)),
   };
+  data.initiatives.forEach((initiative) => {
+    warnRetired(issues.get(initiative.key), 'L1', onWarning);
+    initiative.capabilities.forEach((c) => warnRetired(issues.get(c.key), 'L2', onWarning));
+  });
   const errors = validateData(data);
   if (errors.length)
     throw new ExtractError(2, `the extracted data is not valid: ${errors.join('; ')}`);
@@ -298,6 +346,7 @@ function main() {
       pulledAt: args.pulledAt,
       files: args.files,
       fields: readFields(args.fieldsPath),
+      onWarning: (message) => console.error(`extract_jira: warning: ${message}`),
     });
     fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
     fs.writeFileSync(args.out, `${JSON.stringify(data, null, 2)}\n`);
@@ -319,6 +368,8 @@ module.exports = {
   display,
   section,
   personSection,
+  dateSection,
+  retiredHeadings,
   l2Keys,
   extract,
   parseArgs,

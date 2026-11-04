@@ -6,7 +6,7 @@ description: >-
   "initiative review deck", "/tpm-initiative-review". Not for: the curated
   TPMO portfolio deck (use tpm-initiative-report) or a written program status
   report (use tpm-status-report).
-version: 1.3.0
+version: 1.4.0
 updated: 2026-11-05
 author: TPM Skills Repository
 tags: [tpm, stakeholder, share-out, jira, google-slides, initiative, capability]
@@ -49,7 +49,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
    node <skill-dir>/scripts/extract_jira.js --keys <KEY1,KEY2> --pulled "$(date +%F)" [--fields fields.json] --out "$(mktemp -d)/shareout.json" <result files>
    ```
 
-   `--keys` is the named keys in the user's order. Exit 3 names the issues missing from the result files: fetch them and run again. Exit 2 means the input is not usable (for example a key is not an Initiative): say why and stop.
+   `--keys` is the named keys in the user's order. Exit 3 names the issues missing from the result files: fetch them and run again. Exit 2 means the input is not usable (for example a key is not an Initiative): say why and stop. Keep any `retired heading` warning it prints on stderr for the delivery note: the ticket still uses an old template heading, and that section is missing from the deck until the owner renames it.
 
 6. **Build the Slides requests.** Optionally pass `--assets <urls.json>`, a JSON object mapping `workiva-logo-steel.png` and `workiva-logo-white.png` to public `https` image URLs; Slides cannot take a local file, so without it the slides show the text wordmark.
 
