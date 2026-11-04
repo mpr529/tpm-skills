@@ -177,7 +177,16 @@ test('chunk keeps one page for an empty list and splits long ones', () => {
   assert.deepEqual(generate.chunk([], 6), [[]]);
   assert.deepEqual(
     generate.chunk([1, 2, 3, 4, 5, 6, 7], 6).map((p) => p.length),
-    [6, 1]
+    [4, 3]
+  );
+  const nineteen = Array.from({ length: 19 }, (_, i) => i);
+  assert.deepEqual(
+    generate.chunk(nineteen, 17).map((p) => p.length),
+    [10, 9]
+  );
+  assert.deepEqual(
+    generate.chunk([1, 2, 3, 4, 5, 6], 6).map((p) => p.length),
+    [6]
   );
 });
 
@@ -393,4 +402,16 @@ test('drafted text is italic, values from Jira are not, and the footer explains 
 test('slide 4 is titled for what it holds: risks that span capabilities', async () => {
   const { slideTitles } = await build(merged());
   assert.equal(slideTitles[3], 'Risks that span capabilities');
+});
+
+test('a column with more than six milestones is refused so it cannot overflow its card', () => {
+  const data = merged((d) => {
+    d.coming[0].items = Array.from({ length: 7 }, (_, i) => ({
+      when: `12/${i + 1}`,
+      text: 't',
+      key: 'TPMO-9101',
+      tags: [],
+    }));
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('coming[0].items needs 1–6')));
 });

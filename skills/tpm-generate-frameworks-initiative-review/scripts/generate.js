@@ -61,7 +61,7 @@ const MAX_NEXT = 7;
 const MAX_THEMES = 5;
 const MAX_MOVES = 5;
 const SUBTITLE_MAX = 160;
-const MAX_COMING_ITEMS = 7;
+const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 // PptxGenJS reads table cell margins in inches. Points here once became 6-8 inch margins, which
@@ -149,9 +149,12 @@ function pillFor(initiative, caps) {
   return { text: `${words[worst]} (computed)`, tone: worst };
 }
 
+/** Split into the fewest pages of at most `size` rows, as evenly as possible (19 rows at 17 become 10 and 9). */
 function chunk(list, size) {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const per = Math.ceil(list.length / pages);
   const out = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
   return out.length ? out : [[]];
 }
 
