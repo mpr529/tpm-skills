@@ -51,26 +51,39 @@ function display(value) {
   return String(value);
 }
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const HEADING_LINE = /^h[1-6]\.\s*(.*)$/i;
+const PANEL = /\{panel:title=([^}|]*)[^}]*\}([\s\S]*?)\{panel\}/gi;
+
+// Every heading (h1.–h6.) and {panel:title=...} block in a description, as { title, body }.
+// A heading's body runs to the next heading or panel.
+function descriptionBlocks(desc) {
+  const headings = [];
+  let current = null;
+  desc.split('\n').forEach((line) => {
+    const heading = line.match(HEADING_LINE);
+    if (heading) {
+      current = { title: heading[1].trim(), lines: [] };
+      headings.push(current);
+    } else if (/^\s*\{panel/i.test(line)) current = null;
+    else if (current) current.lines.push(line);
+  });
+  return {
+    headings: headings.map((h) => ({ title: h.title, body: h.lines.join('\n') })),
+    panels: [...desc.matchAll(PANEL)].map((m) => ({ title: m[1].trim(), body: m[2] })),
+  };
 }
 
-// The raw text under a description heading (h1.–h6.) or {panel:title=...}; null when empty.
+// The raw text under the first heading, else panel, whose title starts with one of `names`
+// (tried in order, ignoring case); null when it is missing or empty.
 function section(description, names) {
   if (!isText(description)) return null;
-  const desc = description.replace(/\r\n/g, '\n');
+  const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
   for (const name of names) {
-    const n = escapeRe(name);
-    const heading = desc.match(
-      new RegExp(
-        `^h[1-6]\\.\\s*${n}[^\\n]*\\n([\\s\\S]*?)(?=^h[1-6]\\.|\\{panel|$(?![\\s\\S]))`,
-        'im'
-      )
-    );
-    const panel = desc.match(new RegExp(`\\{panel:title=${n}[^}]*\\}([\\s\\S]*?)\\{panel\\}`, 'i'));
-    const raw = (heading && heading[1]) || (panel && panel[1]);
-    if (raw === undefined || raw === null) continue;
-    const text = raw.trim();
+    const wanted = name.toLowerCase();
+    const starts = (block) => block.title.toLowerCase().startsWith(wanted);
+    const block = headings.find(starts) || panels.find(starts);
+    if (!block) continue;
+    const text = block.body.trim();
     return text && !EMPTY_SECTION.test(text) ? text : null;
   }
   return null;
@@ -187,7 +200,7 @@ function buildInitiative(issue, issues, ids) {
 
 // Returns the data file object, or throws an ExtractError.
 function extract({ keys, pulledAt, files, fields }) {
-  const ids = { ...DEFAULT_FIELDS, ...(fields || {}) };
+  const ids = { ...DEFAULT_FIELDS, ...fields };
   const { issues, failed } = loadIssues(files);
   const missingL1 = keys.filter((k) => !issues.has(k));
   if (missingL1.length)

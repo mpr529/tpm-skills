@@ -107,7 +107,7 @@ test('extract stops on a missing initiative, a non-Initiative key, or missing L2
   );
   assert.throws(
     () => run({ files: [FILES[0]] }),
-    (err) => err.code === 3 && /TPMO-1101 TPMO-1102 TPMO-1103$/.test(err.message)
+    (err) => err.code === 3 && err.message.endsWith('TPMO-1101 TPMO-1102 TPMO-1103')
   );
 });
 
@@ -141,6 +141,14 @@ test('section and personSection read headings and panels, and treat placeholders
     'Ship it.'
   );
   assert.equal(extractJira.section(null, ['Vision']), null);
+  // Titles match by prefix, ignoring case; a heading's text stops at the next panel.
+  const mixed =
+    'h2. elevated risks & issues (Q4)\nVendor delay.\n{panel:title=Blockers}\nNone\n{panel}';
+  assert.equal(extractJira.section(mixed, ['Elevated Risks']), 'Vendor delay.');
+  assert.equal(extractJira.section(mixed, ['Blockers']), null);
+  // Names are plain text, not patterns.
+  assert.equal(extractJira.section('h2. Risks (.*)\nx', ['Risks (.*)']), 'x');
+  assert.equal(extractJira.section('h2. Risks abc\nx', ['Risks (.*)']), null);
 });
 
 test('display reads user pickers, options, and plain values', () => {
