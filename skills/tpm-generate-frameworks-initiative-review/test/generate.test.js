@@ -20,6 +20,7 @@ const PALETTE = new Set([
   '66CC66',
   'FBAD17',
   'C0392B',
+  '1F7A3D',
 ]);
 
 function authored() {
@@ -280,6 +281,16 @@ test('slide colors stay inside the Workiva palette (no greys)', async () => {
   );
   const stray = [...used].filter((c) => !PALETTE.has(c));
   assert.deepEqual(stray, []);
+});
+
+test('Done capabilities get a dark-green pill and the People column lists known roles', async () => {
+  const { xml } = await build(merged());
+  const table = xml.slice(1, 3).join('');
+  assert.ok(table.includes('1F7A3D'), 'Done pill uses the dark green');
+  assert.match(table, />Done</);
+  const people = xml.slice(1, 3).join('');
+  for (const role of ['PM', 'EM', 'Eng', 'UX', 'TPM']) assert.ok(people.includes(`>${role} <`));
+  assert.ok(people.includes('Pat M.') && people.includes('Dana C.') && people.includes('Jo L.'));
 });
 
 test('CLI writes the deck, prints the slide list, and refuses bad data without writing', () => {

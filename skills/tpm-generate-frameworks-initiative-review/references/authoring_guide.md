@@ -35,16 +35,16 @@ Write one `why` per Critical or At Risk capability and none for the rest. `text`
 
 A theme is something the line items do not show on their own. Draw each from `signals` or the L1 description. Write `evidence` as what Jira shows, with counts from the data, and `question` as one question to raise (it is a draft for the leads).
 
-| Source                                         | Theme to consider                                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `signals.em_load`                              | One engineering manager owns three or more open capabilities, especially with at least one At Risk. Name the count and the capabilities. |
-| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State `capabilities` out of all capabilities and how many are `not_started`.         |
-| `signals.green_with_written_risk`              | On Track capabilities whose Elevated Risks section holds a real risk.                                                                    |
-| Parent and child capabilities                  | An At Risk capability that On Track capabilities depend on (from status updates or blockers).                                            |
-| `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them.                          |
-| `signals.stale_updates`                        | In-progress capabilities with no Status Update in 14 days.                                                                               |
-| L1 `risks`                                     | A recorded rising concern on the initiative itself. Say the L1 does not date it.                                                         |
-| Status updates                                 | A measure against its target (for example a load time against a goal) rated On Track.                                                    |
+| Source                                         | Theme to consider                                                                                                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signals.em_load`, `signals.role_load`         | One engineering manager, engineering lead or UX person owns three or more open capabilities, especially with at least one At Risk. Name the person, the count and the capabilities. |
+| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State `capabilities` out of all capabilities and how many are `not_started`.                                                    |
+| `signals.green_with_written_risk`              | On Track capabilities whose Elevated Risks section holds a real risk.                                                                                                               |
+| Parent and child capabilities                  | An At Risk capability that On Track capabilities depend on (from status updates or blockers).                                                                                       |
+| `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them.                                                                     |
+| `signals.stale_updates`                        | In-progress capabilities with no Status Update in 14 days.                                                                                                                          |
+| L1 `risks`                                     | A recorded rising concern on the initiative itself. Say the L1 does not date it.                                                                                                    |
+| Status updates                                 | A measure against its target (for example a load time against a goal) rated On Track.                                                                                               |
 
 ## lead_drafts
 

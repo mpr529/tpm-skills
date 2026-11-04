@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import subprocess
@@ -14,6 +15,13 @@ EPICS = os.path.join(FIXTURES, "jira_epics.json")
 
 def run(args):
     return subprocess.run([sys.executable, "-I", SCRIPT, *args], capture_output=True, text=True)
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("extract_jira", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class ExtractJiraTest(unittest.TestCase):
@@ -163,6 +171,44 @@ class ExtractJiraTest(unittest.TestCase):
             ]
         )
         self.assertEqual(result.returncode, 2)
+
+    def test_roles_combine_fields_and_description_headings(self):
+        caps = {c["key"]: c for c in self.extract()["capabilities"]}
+        roles = {r["role"]: r["name"] for r in caps["TPMO-9101"]["roles"]}
+        self.assertEqual(
+            roles,
+            {
+                "PM": "Pat Morgan",
+                "EM": "Alex Rivera",
+                "Eng": "Sam Ortiz",
+                "UX": "Dana Cho",
+                "TPM": "Jo Lane",
+            },
+        )
+        self.assertEqual([r["role"] for r in caps["TPMO-9101"]["roles"]][:2], ["PM", "EM"])
+
+    def test_roles_fall_back_to_assignee_and_skip_unknowns(self):
+        caps = {c["key"]: c for c in self.extract()["capabilities"]}
+        roles = {r["role"]: r["name"] for r in caps["TPMO-9102"]["roles"]}
+        self.assertNotIn("UX", roles)
+        self.assertNotIn("Eng", roles)
+        self.assertEqual(roles.get("TPM"), (caps["TPMO-9102"]["assignee"] or None))
+
+    def test_role_load_counts_open_capabilities_per_person(self):
+        load = self.extract()["signals"]["role_load"]
+        self.assertEqual(set(load), {"EM", "Eng", "UX"})
+        self.assertIn("Dana Cho", load["UX"])
+
+    def test_person_names_drop_placeholders_mentions_and_empty_sections(self):
+        mod = load_module()
+        desc = (
+            "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\n"
+            "h2. UX Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta\r\nTBD\r\n"
+        )
+        self.assertEqual(mod.person_names(desc, "Engineering Lead"), ["Blake Roberts"])
+        self.assertEqual(mod.person_names(desc, "UX Lead", "UX Designer"), [])
+        self.assertIsNone(mod.person_section(desc, "UX Designer"))
+        self.assertEqual(mod.person_names(None, "UX Lead"), [])
 
 
 if __name__ == "__main__":

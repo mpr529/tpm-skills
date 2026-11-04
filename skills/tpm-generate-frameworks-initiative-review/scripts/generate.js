@@ -24,6 +24,7 @@ const C = {
   green: '66CC66',
   orange: 'FBAD17',
   red: 'C0392B',
+  done: '1F7A3D',
 };
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
 
@@ -56,7 +57,7 @@ const LEAD_ROWS = [
 
 // ── Limits (rows that fit a slide) ──
 const MAX_ATTENTION_PER_SLIDE = 6;
-const MAX_REST_PER_SLIDE = 17;
+const MAX_REST_PER_SLIDE = 9;
 const MAX_NEXT = 7;
 const MAX_THEMES = 5;
 const MAX_MOVES = 5;
@@ -313,7 +314,7 @@ function validate(data) {
 function mergeInputs(extract, authored) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
-  const keep = ['key', 'name', 'status', 'rag', 'em', 'eap', 'ga', 'update'];
+  const keep = ['key', 'name', 'status', 'rag', 'em', 'roles', 'eap', 'ga', 'update'];
   return {
     ...au,
     initiative: { ...ex.initiative, ...au.initiative },
@@ -370,6 +371,7 @@ function buildDeck(data, PptxGenJS) {
     yellow: [C.orange, C.steel],
     red: [C.red, C.paper],
     none: [C.paper, C.steel],
+    done: [C.done, C.paper],
   };
 
   function addSlide(kicker, title, pill) {
@@ -553,7 +555,7 @@ function buildDeck(data, PptxGenJS) {
       [C.orange, n.yellow, 'At Risk (in progress)'],
       [C.red, n.red, 'Critical'],
       [C.paper, n.notStarted, 'Not started or on hold'],
-      [C.steel, n.done, 'Done or closed'],
+      [C.done, n.done, 'Done or closed'],
     ].forEach(([fill, count, label], i) => {
       const y = 2.15 + i * 0.46;
       s.addShape('roundRect', {
@@ -573,7 +575,7 @@ function buildDeck(data, PptxGenJS) {
         fontFace: FONT,
         fontSize: 13,
         bold: true,
-        color: fill === C.red || fill === C.steel ? C.paper : C.steel,
+        color: fill === C.red || fill === C.done ? C.paper : C.steel,
         align: 'center',
         valign: 'middle',
         margin: 0,
@@ -646,12 +648,12 @@ function buildDeck(data, PptxGenJS) {
   }
 
   // 2-3. Capability health
-  const GRID = [3.05, 0.95, 4.4, 1.35, 0.85, 0.85, 0.68];
+  const GRID = [2.5, 0.9, 4.1, 2.3, 0.8, 0.8, 0.73];
   const HEAD = [
     hc('Capability'),
     hc('Health'),
     hc('Status and why'),
-    hc('Eng manager'),
+    hc('People'),
     hc('EAP'),
     hc('GA'),
     hc('Update'),
@@ -666,7 +668,42 @@ function buildDeck(data, PptxGenJS) {
     valign: 'middle',
     margin: CELL_MARGIN,
   };
+  const shortName = (n) => {
+    const p = String(n).split(' ');
+    return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
+  };
+  const who = (c, size = 8) => {
+    const r = Object.fromEntries((c.roles || []).map((x) => [x.role, x.name]));
+    const item = (k) => (r[k] ? [{ t: k, v: r[k].split(' / ').map(shortName).join(' / ') }] : []);
+    const lines = [
+      [...item('PM'), ...item('EM')],
+      [...item('Eng'), ...item('UX')],
+      [...item('TPM')],
+    ].filter((l) => l.length);
+    if (!lines.length) return tc('–', { fontSize: size });
+    const runs = [];
+    lines.forEach((l, i) => {
+      l.forEach((x, j) => {
+        runs.push({
+          text: `${x.t} `,
+          options: { fontSize: size - 0.5, bold: true, color: C.blue },
+        });
+        runs.push({
+          text: x.v + (j < l.length - 1 ? '   ' : ''),
+          options: { fontSize: size, breakLine: j === l.length - 1 && i < lines.length - 1 },
+        });
+      });
+    });
+    return tc(runs);
+  };
   const healthCell = (c) => {
+    if (isDone(c))
+      return tc('Done', {
+        bold: true,
+        align: 'center',
+        fill: { color: toneFill.done[0] },
+        color: toneFill.done[1],
+      });
     const cls = ragClass(c.rag);
     if (cls === 'none') return tc('–', { bold: true, align: 'center' });
     const [fill, text] = toneFill[cls];
@@ -722,7 +759,7 @@ function buildDeck(data, PptxGenJS) {
           },
           { text: w.text, options: { fontSize: 10.5, italic: true } },
         ]),
-        tc(c.em || '–'),
+        who(c),
         tc(fmtDate(c.eap)),
         tc(fmtDate(c.ga)),
         tc(c.update ? fmtMonthDay(c.update) : '–'),
@@ -745,7 +782,7 @@ function buildDeck(data, PptxGenJS) {
       'On track, not started, on hold and done',
       null
     );
-    const rh = Math.min(0.4, 5.1 / (page.length + 1));
+    const rh = Math.min(0.52, 5.4 / (page.length + 1));
     const body = page.map((c) => [
       tc([
         { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
@@ -753,7 +790,7 @@ function buildDeck(data, PptxGenJS) {
       ]),
       healthCell(c),
       tc(c.status, { fontSize: 10 }),
-      tc(c.em || '–', { fontSize: 10 }),
+      who(c, 8),
       tc(fmtDate(c.eap), { fontSize: 10 }),
       tc(fmtDate(c.ga), { fontSize: 10 }),
       tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),

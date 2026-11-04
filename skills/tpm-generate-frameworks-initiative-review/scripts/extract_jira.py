@@ -14,10 +14,11 @@ epics missing from the inputs (the message lists the keys to fetch), 1 anything 
 
 Output keys:
   initiative    key, title, status, rag, assignee, status_update, leads, risks
-  capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, eap, ga,
-                update, status_update, blockers, risks, shared, moves)
+  capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, roles, eap, ga,
+                update, status_update, blockers, risks, shared, moves). roles is a list of
+                {role, name} in the order PM, EM, Eng, UX, TPM; unknown roles are left out.
   baseline_date prior review date, else generated minus 14 days
-  signals       em_load, quarter_clusters, green_with_written_risk, stale_updates,
+  signals       em_load, role_load, quarter_clusters, green_with_written_risk, stale_updates,
                 passed_dates, provisional_language, moves
 """
 
@@ -36,7 +37,11 @@ DEFAULT_FIELDS = {
     "pm": "customfield_39721",
     "eap": "customfield_39724",
     "ga": "customfield_39725",
+    "ux_designer": "customfield_26220",
+    "ux_researcher": "customfield_39722",
 }
+ROLE_ORDER = ["PM", "EM", "Eng", "UX", "TPM"]
+LOAD_ROLES = ["EM", "Eng", "UX"]
 EMPTY_SECTION = {"", "-", "none", "n/a", "na", "tbd", "none recorded", "none recorded."}
 STALE_DAYS = 14
 OPEN_DONE = {"Done", "Closed"}
@@ -100,7 +105,41 @@ def person_section(description, name):
     """Leads sit under a heading as `h2. Product Manager` then the name on the next line."""
     desc = description or ""
     m = re.search(r"h2\.\s*" + re.escape(name) + r"\s*\n+\s*([^\n]+)", desc, re.I)
-    return m.group(1).strip() if m else None
+    if not m or re.match(r"h\d\.", m.group(1).strip()):
+        return None
+    return m.group(1).strip()
+
+
+def person_names(description, *headings):
+    """Names under any of the headings. Placeholders and `[~user]` mentions are dropped."""
+    names = []
+    for heading in headings:
+        raw = person_section(description, heading)
+        if (raw or "").strip().lower() in EMPTY_SECTION:
+            continue
+        for part in re.split(r"\s*(?:/|,|;|&| and )\s*", raw or ""):
+            part = re.sub(r"\[~[^\]]*\]", "", part).strip()
+            if part.lower() not in EMPTY_SECTION and part not in names:
+                names.append(part)
+    return names
+
+
+def build_roles(f, ids, desc):
+    """Who is on a capability. Jira fields win; description headings fill the gaps."""
+    pm = display(f.get(ids["pm"])) or next(iter(person_names(desc, "Product Manager")), None)
+    ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
+    ux = [n for n in ux if n] or person_names(desc, "UX Lead", "UXD Lead", "UX Designer")
+    ux = list(dict.fromkeys(ux))
+    eng = person_names(desc, "Engineering Lead")
+    tpm = next(iter(person_names(desc, "PMO Lead")), None) or display(f.get("assignee"))
+    found = {
+        "PM": pm,
+        "EM": display(f.get(ids["em"])),
+        "Eng": " / ".join(eng) or None,
+        "UX": " / ".join(ux) or None,
+        "TPM": tpm,
+    }
+    return [{"role": r, "name": found[r]} for r in ROLE_ORDER if found[r]]
 
 
 def display(value):
@@ -181,6 +220,7 @@ def build_capability(issue, ids, baseline):
         "rag": field_value(f, ids["rag"]),
         "em": display(f.get(ids["em"])),
         "pm": display(f.get(ids["pm"])),
+        "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
         "eap": f.get(ids["eap"]),
         "ga": f.get(ids["ga"]),
@@ -214,6 +254,12 @@ def compute_signals(caps, generated):
         entry["keys"].append(c["key"])
         if c["rag"] and c["rag"].startswith(("At Risk", "Critical")):
             entry["at_risk"] += 1
+    role_load = {r: defaultdict(list) for r in LOAD_ROLES}
+    for c in open_caps:
+        for item in c["roles"]:
+            if item["role"] in role_load:
+                for name in item["name"].split(" / "):
+                    role_load[item["role"]][name].append(c["key"])
     clusters = {}
     for c in open_caps:
         for q in sorted({quarter(d) for d in (c["eap"], c["ga"]) if quarter(d)}):
@@ -225,6 +271,13 @@ def compute_signals(caps, generated):
     moves = [{"key": c["key"], **m} for c in caps for m in c["moves"]]
     return {
         "em_load": {k: v for k, v in sorted(load.items(), key=lambda kv: -kv[1]["open"])},
+        "role_load": {
+            r: {
+                n: {"open": len(k), "keys": k}
+                for n, k in sorted(v.items(), key=lambda kv: -len(kv[1]))
+            }
+            for r, v in role_load.items()
+        },
         "quarter_clusters": dict(sorted(clusters.items())),
         "green_with_written_risk": [
             c["key"] for c in in_progress if (c["rag"] or "").startswith("On Track") and c["risks"]
@@ -260,7 +313,8 @@ def main():
     ap.add_argument("--generated", required=True, help="review generation date, YYYY-MM-DD")
     ap.add_argument("--prior-date", help="date of the previous review deck, YYYY-MM-DD")
     ap.add_argument(
-        "--fields", help="JSON file mapping status_update, rag, em, pm, eap, ga to field ids"
+        "--fields",
+        help="JSON file mapping status_update, rag, em, pm, eap, ga, ux_designer, ux_researcher to field ids",
     )
     ap.add_argument("--out", default="extract.json")
     args = ap.parse_args()
