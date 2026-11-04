@@ -177,13 +177,20 @@ function linkName(link) {
   return link && link.type ? link.type.name : null;
 }
 
-// L2s: inward Contents links whose issue is an Epic, in Jira link order.
-function l2Keys(initiative, ids) {
+// L2s: inward Contents links whose issue is an Epic, in Jira link order. A linked issue in a batch
+// response often has no issuetype, so the type comes from the link, else from the fetched issue.
+// A key whose type is still unknown stays in the list, so extract() reports it as missing and the
+// agent fetches it with the other L2s.
+function l2Keys(initiative, ids, issues = new Map()) {
   const keys = [];
   (initiative.fields.issuelinks || []).forEach((link) => {
     if (linkName(link) !== ids.contentsLink || !link.inwardIssue) return;
-    const type = ((link.inwardIssue.fields || {}).issuetype || {}).name;
-    if (type === 'Epic' && !keys.includes(link.inwardIssue.key)) keys.push(link.inwardIssue.key);
+    const key = link.inwardIssue.key;
+    const fetched = issues.get(key);
+    const type =
+      ((link.inwardIssue.fields || {}).issuetype || {}).name ||
+      (fetched && (fetched.fields.issuetype || {}).name);
+    if ((!type || type === 'Epic') && !keys.includes(key)) keys.push(key);
   });
   return keys;
 }
@@ -240,7 +247,9 @@ function buildInitiative(issue, issues, ids) {
     tpmLead: personSection(desc, [HEADINGS.tpmLead]),
     rag: display(f[ids.rag]),
     vision: section(desc, [HEADINGS.vision]),
-    capabilities: l2Keys(issue, ids).map((k) => buildCapability(issues.get(k), issue.key, ids)),
+    capabilities: l2Keys(issue, ids, issues).map((k) =>
+      buildCapability(issues.get(k), issue.key, ids)
+    ),
   };
 }
 
@@ -261,7 +270,7 @@ function extract({ keys, pulledAt, files, fields, onWarning = () => {} }) {
   });
   const missingL2 = [];
   keys.forEach((k) =>
-    l2Keys(issues.get(k), ids).forEach((l2) => {
+    l2Keys(issues.get(k), ids, issues).forEach((l2) => {
       if (!issues.has(l2) && !missingL2.includes(l2)) missingL2.push(l2);
     })
   );

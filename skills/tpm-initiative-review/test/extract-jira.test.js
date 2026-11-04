@@ -165,6 +165,60 @@ test('extract says when missing L2s came back as errors', () => {
   }
 });
 
+function withBareInwardIssues(dir, keys) {
+  const initiatives = JSON.parse(fs.readFileSync(FILES[0], 'utf8'));
+  initiatives.results.forEach((result) =>
+    result.data.fields.issuelinks.forEach((link) => {
+      if (link.inwardIssue && keys.includes(link.inwardIssue.key)) delete link.inwardIssue.fields;
+    })
+  );
+  const file = path.join(dir, 'initiatives.json');
+  fs.writeFileSync(file, JSON.stringify(initiatives));
+  return file;
+}
+
+test('an L2 link whose inwardIssue has no issuetype is kept and its type read from the fetched issue', () => {
+  const dir = tmpDir();
+  try {
+    const bare = withBareInwardIssues(dir, ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']);
+    const data = run({ files: [bare, FILES[1]] });
+    assert.deepEqual(
+      data.initiatives[0].capabilities.map((c) => c.key),
+      ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']
+    );
+    assert.throws(
+      () => run({ files: [bare] }),
+      (err) => err.code === 3 && err.message.endsWith('TPMO-1101 TPMO-1102 TPMO-1103')
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a linked issue with no issuetype is dropped once its fetched type is not an Epic', () => {
+  const dir = tmpDir();
+  try {
+    const bare = withBareInwardIssues(dir, ['TPMO-1950']);
+    assert.throws(
+      () => run({ files: [bare, FILES[1]] }),
+      (err) => err.code === 3 && err.message.endsWith('TPMO-1950')
+    );
+    const story = path.join(dir, 'story.json');
+    const epics = JSON.parse(fs.readFileSync(FILES[1], 'utf8'));
+    const fetched = JSON.parse(JSON.stringify(epics.results[0]));
+    fetched.item_id = fetched.data.key = 'TPMO-1950';
+    fetched.data.fields.issuetype = { name: 'Story' };
+    fs.writeFileSync(story, JSON.stringify({ results: [fetched] }));
+    const data = run({ files: [bare, FILES[1], story] });
+    assert.deepEqual(
+      data.initiatives[0].capabilities.map((c) => c.key),
+      ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('section and personSection read headings and panels, and treat placeholders as empty', () => {
   const desc = 'h2. Blockers\n-\nh3. TPM Lead\n\n* *Jordan Sample*\nh2. Vision\nTBD';
   assert.equal(extractJira.section(desc, ['Blockers']), null);
