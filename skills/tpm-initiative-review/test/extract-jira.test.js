@@ -83,6 +83,7 @@ test('extract reads each L2: Status Update and its bracketed date, sections, lea
   assert.equal(library.rag, null);
   assert.equal(library.statusUpdate, null);
   assert.equal(library.statusUpdateDate, null);
+  // Only Initiatives count as SHARED; the outward Contents link to Program PRG-10 is ignored.
   assert.deepEqual(library.sharedWith, ['TPMO-1003']);
   // No bracketed date; engineering lead falls back to the description heading.
   assert.equal(signoff.statusUpdateDate, null);

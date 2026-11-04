@@ -142,13 +142,15 @@ function l2Keys(initiative, ids) {
   return keys;
 }
 
-// Other initiatives an L2 partly makes up (outward Contents links), not counting its own.
+// Other initiatives an L2 partly makes up (outward Contents links to Initiatives), not counting
+// its own. A Program or other parent type on the same link is not SHARED.
 function sharedWith(issue, ownKey, ids) {
   const keys = [];
   (issue.fields.issuelinks || []).forEach((link) => {
     if (linkName(link) !== ids.contentsLink || !link.outwardIssue) return;
+    const type = ((link.outwardIssue.fields || {}).issuetype || {}).name;
     const key = link.outwardIssue.key;
-    if (key !== ownKey && !keys.includes(key)) keys.push(key);
+    if (type === 'Initiative' && key !== ownKey && !keys.includes(key)) keys.push(key);
   });
   return keys;
 }

@@ -105,6 +105,21 @@
                   }
                 }
               }
+            },
+            {
+              "type": {
+                "name": "Contents",
+                "inward": "is made up of",
+                "outward": "partly makes up"
+              },
+              "outwardIssue": {
+                "key": "PRG-10",
+                "fields": {
+                  "issuetype": {
+                    "name": "Program"
+                  }
+                }
+              }
             }
           ]
         }
