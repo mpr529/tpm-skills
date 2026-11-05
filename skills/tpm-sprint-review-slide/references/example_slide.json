@@ -1,6 +1,6 @@
 {
   "team": "Wdata / Cube",
-  "jira_base": "https://jira.atl.workiva.net",
+  "jira_base": "https://jira.example.com",
   "generated": "Oct 27, 2026",
   "sprint": {
     "name": "Cube 10/14/26 - 10/28/26",

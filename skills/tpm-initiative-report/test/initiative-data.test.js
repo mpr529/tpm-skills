@@ -4,20 +4,19 @@ const { spawnSync } = require('node:child_process');
 const { mkdtempSync, writeFileSync, existsSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const generate = require('../scripts/generate.js');
+const generate = require('../scripts/slides_requests.js');
 
-const SCRIPT = join(__dirname, '../scripts/generate.js');
+const SCRIPT = join(__dirname, '../scripts/slides_requests.js');
 const SAMPLE = join(__dirname, 'fixtures/live_data_sample.json');
 const curated = generate.readJson(generate.CURATED_PATH, 'curated data');
 const initiatives = curated.groups.flatMap((g) => g.initiatives);
 
 function run(args) {
   const out = mkdtempSync(join(tmpdir(), 'tpm-initiative-report-'));
-  const res = spawnSync(process.execPath, [SCRIPT, ...args], {
+  const res = spawnSync(process.execPath, [SCRIPT, ...args, '--out-dir', join(out, 'slides')], {
     encoding: 'utf8',
-    env: { ...process.env, TPMO_OUTPUT_DIR: out, TPMO_ASSETS_DIR: join(out, 'assets') },
   });
-  const wrote = existsSync(join(out, 'TPMO_Initiative_Report.pptx'));
+  const wrote = existsSync(join(out, 'slides', 'plan.json'));
   rmSync(out, { recursive: true, force: true });
   return { ...res, wrote };
 }
@@ -107,19 +106,30 @@ test('validateLiveData names missing issues and malformed epics', () => {
   ]);
 });
 
-test('parseArgs requires --data <file>', () => {
-  assert.deepEqual(generate.parseArgs(['--data', 'x.json']), { dataPath: 'x.json' });
+test('parseArgs requires --data and --out-dir, and takes an optional --assets', () => {
+  assert.deepEqual(generate.parseArgs(['--data', 'x.json', '--out-dir', 'o']), {
+    dataPath: 'x.json',
+    outDir: 'o',
+    assetsPath: null,
+  });
+  assert.equal(
+    generate.parseArgs(['--data', 'x.json', '--out-dir', 'o', '--assets', 'a.json']).assetsPath,
+    'a.json'
+  );
   assert.throws(() => generate.parseArgs([]), /--data/);
   assert.throws(() => generate.parseArgs(['--data']), /--data/);
   assert.throws(() => generate.parseArgs(['--data', '--other']), /--data/);
+  assert.throws(() => generate.parseArgs(['--data', 'x.json']), /--out-dir/);
 });
 
 test('CLI exits 1 without --data', () => {
-  const res = run([]);
+  const res = spawnSync(process.execPath, [SCRIPT, '--out-dir', join(inputDir, 'x')], {
+    encoding: 'utf8',
+  });
   assert.equal(res.status, 1);
   assert.match(res.stderr, /missing --data/);
   assert.match(res.stderr, /references\/live_data_format\.md/);
-  assert.equal(res.wrote, false);
+  assert.equal(existsSync(join(inputDir, 'x')), false);
 });
 
 test('CLI exits 1 on unreadable, non-JSON, or incomplete live data', () => {
@@ -138,16 +148,19 @@ test('CLI exits 1 on unreadable, non-JSON, or incomplete live data', () => {
   assert.equal(incomplete.wrote, false);
 });
 
-test('CLI writes the deck from valid live data', () => {
+test('CLI writes the batches from valid live data', () => {
   const res = run(['--data', SAMPLE]);
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.wrote, true);
+  assert.match(res.stdout, /wrote \d+ batch files/);
 });
 
-test('CLI exits 1 when the deck cannot be written', () => {
-  const res = spawnSync(process.execPath, [SCRIPT, '--data', SAMPLE], {
-    encoding: 'utf8',
-    env: { ...process.env, TPMO_OUTPUT_DIR: join(tmpdir(), 'no-such-dir-tpm-initiative-report') },
-  });
+test('CLI exits 1 when the batches cannot be written', () => {
+  const blocker = writeTemp('blocker', 'a file, not a directory');
+  const res = spawnSync(
+    process.execPath,
+    [SCRIPT, '--data', SAMPLE, '--out-dir', join(blocker, 'slides')],
+    { encoding: 'utf8' }
+  );
   assert.equal(res.status, 1);
 });
