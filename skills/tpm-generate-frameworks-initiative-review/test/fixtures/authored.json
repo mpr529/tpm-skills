@@ -70,13 +70,11 @@
       "When does API latency work start?"
     ],
     "help": [
-      "Confirm staffing for 9101"
+      "Confirm staffing for 9101",
+      "TPMO-9101: confirm the start date; Alex Rivera, by 11/10"
     ],
     "fyi": [
       "Baseline measurement is done"
-    ],
-    "decisions": [
-      "TPMO-9101: confirm the start date; Alex Rivera, by 11/10"
     ]
   },
   "next": [

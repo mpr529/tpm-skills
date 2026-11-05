@@ -18,7 +18,7 @@ The deck serves five parts of the meeting, in this order:
 1. A status everyone shares, in under a minute.
 2. What the leads will focus on in the next two weeks, and whether last review's focus happened.
 3. Deliverables coming up, including demos and product decisions.
-4. The leads' biggest concerns, the hard questions senior leaders might ask, and how pillar leads can help.
+4. The leads' biggest concerns, the questions they can’t answer yet, and what they need from pillar leads.
 5. What pillar leads should know even if they take no action.
 
 Jira answers the first three. Only the leads can answer the last two, so the deck pre-fills drafts from Jira and leaves each lead's own answer as a bracketed placeholder.

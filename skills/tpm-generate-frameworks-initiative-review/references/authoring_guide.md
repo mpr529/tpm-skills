@@ -48,7 +48,7 @@ A theme is something the line items do not show on their own. Draw each from `si
 
 ## lead_drafts
 
-Up to four lines of 70 characters or fewer for each of concerns, questions, help and fyi, taken from the same evidence. `decisions` lines name the decision, who decides, and by when. Collect them from `next` rows of type Decision, capabilities whose `why` has a DECISION tag, and status-update next steps that ask a named person or product to decide or confirm. They show on the slide as "Draft from Jira · confirm or delete". The leads' own answers stay as placeholders; never fill them.
+Up to four lines of 70 characters or fewer for each of concerns, questions, help and fyi, taken from the same evidence. `help` lines name the decision, introduction or unblock, who decides, and by when; there is no separate decisions row. Collect them from `next` rows of type Decision, capabilities whose `why` has a DECISION tag, and status-update next steps that ask a named person or product to decide or confirm. They show on the slide as "Draft from Jira · confirm or delete". The leads' own answers stay as placeholders; never fill them.
 
 ## Drafted text is italic
 

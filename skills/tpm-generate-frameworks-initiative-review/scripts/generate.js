@@ -34,23 +34,23 @@ const DIRECTIONS = ['Later', 'Earlier', 'Delivered', 'Watch', 'Scope'];
 const FOCUS_TYPES = ['Decision', 'Check-in', 'Customer', 'Delivery'];
 const OUTCOMES = ['Done', 'Partial', 'Not done', 'Dropped', '[Confirm]'];
 const COMING_TAGS = ['RISK', 'DEMO'];
-const DRAFT_KEYS = ['concerns', 'questions', 'decisions', 'help', 'fyi'];
+const DRAFT_KEYS = ['concerns', 'questions', 'help', 'fyi'];
 const LEAD_ROWS = [
-  { key: 'concerns', label: 'Biggest concerns right now', placeholder: '[In your own words]' },
   {
-    key: 'questions',
-    label: 'The hard questions if Deepak, Drew, Julie or Chase asked today',
-    placeholder: '[The questions you would struggle to answer]',
+    key: 'concerns',
+    label: 'Biggest concerns right now',
+    placeholder: '[The one or two things that worry you most, in your own words]',
   },
   {
-    key: 'decisions',
-    label: 'Decisions needed from pillar leads',
-    placeholder: '[The decisions you need, who decides, and by when]',
+    key: 'questions',
+    label: 'Questions we can\u2019t answer yet',
+    placeholder:
+      '[A question someone could ask that we can\u2019t answer confidently today. Example: "Who owns the pilot product decision, and by when?"]',
   },
   {
     key: 'help',
-    label: 'How pillar leads can help',
-    placeholder: '[A decision or support you need]',
+    label: 'What we need from pillar leads',
+    placeholder: '[A decision, introduction or unblock, and by when]',
   },
   { key: 'fyi', label: 'FYI, no action needed', placeholder: '[What pillar leads should know]' },
 ];
@@ -252,6 +252,8 @@ function validate(data) {
     });
   }
   const drafts = data.lead_drafts || {};
+  if (drafts.decisions != null)
+    err('lead_drafts.decisions was removed; put those lines under lead_drafts.help');
   DRAFT_KEYS.forEach((k) => {
     if (
       drafts[k] != null &&
@@ -918,13 +920,13 @@ function buildDeck(data, PptxGenJS) {
       margin: 0,
     });
     LEAD_ROWS.forEach((r, i) => {
-      const y = 1.65 + i * 1.02;
+      const y = 1.65 + i * 1.28;
       const drafts = (data.lead_drafts || {})[r.key] || [];
       s.addShape('roundRect', {
         x: MX,
         y,
         w: 12.13,
-        h: 0.94,
+        h: 1.2,
         rectRadius: 0.06,
         fill: { color: C.paper },
         line: { color: C.background, width: 1 },
@@ -933,7 +935,7 @@ function buildDeck(data, PptxGenJS) {
         x: 0.8,
         y,
         w: 2.3,
-        h: 0.94,
+        h: 1.2,
         fontFace: FONT,
         fontSize: 12.5,
         bold: true,
@@ -941,7 +943,7 @@ function buildDeck(data, PptxGenJS) {
         valign: 'middle',
         margin: 0,
       });
-      placeholder(s, 3.2, y + 0.12, 4.3, 0.7, r.placeholder);
+      placeholder(s, 3.2, y + 0.1, 4.3, 1.0, r.placeholder, 10);
       if (drafts.length) {
         s.addText(
           drafts.map((t, j) => ({
@@ -956,7 +958,7 @@ function buildDeck(data, PptxGenJS) {
             x: 7.7,
             y,
             w: 4.95,
-            h: 0.94,
+            h: 1.2,
             fontFace: FONT,
             fontSize: 10.5,
             italic: true,

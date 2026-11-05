@@ -368,11 +368,18 @@ test('table cell margins are fractions of an inch so Google Slides keeps text in
   );
 });
 
-test('slide 5 has five prompts including the decisions row, with drafts and no overflow past the safe area', async () => {
+test('slide 5 has four prompts, no decisions row, with drafts and no overflow past the safe area', async () => {
   const { slideTitles, xml } = await build(merged());
   const slide5 = xml[4];
   assert.equal(slideTitles[4], 'Concerns, asks and FYIs');
-  assert.ok(slide5.includes('Decisions needed from pillar leads'));
+  for (const label of [
+    'Biggest concerns right now',
+    'Questions we can\u2019t answer yet',
+    'What we need from pillar leads',
+    'FYI, no action needed',
+  ])
+    assert.ok(slide5.includes(label), label);
+  assert.ok(!slide5.includes('Decisions needed from pillar leads'));
   assert.ok(slide5.includes('TPMO-9101: confirm the start date; Alex Rivera, by 11/10'));
   const bottoms = [
     ...slide5.matchAll(/<a:off x="\d+" y="(\d+)"\/><a:ext cx="\d+" cy="(\d+)"\/>/g),
@@ -382,6 +389,13 @@ test('slide 5 has five prompts including the decisions row, with drafts and no o
     Math.max(...shapes) <= 6.72,
     `content reaches ${Math.max(...shapes)} inches; the safe area ends at 6.71`
   );
+});
+
+test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
+  const data = merged((d) => {
+    d.lead_drafts = { ...d.lead_drafts, decisions: ['x'] };
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('lead_drafts.decisions was removed')));
 });
 
 test('drafted text is italic, values from Jira are not, and the footer explains it', async () => {
