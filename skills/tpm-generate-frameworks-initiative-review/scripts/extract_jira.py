@@ -42,7 +42,7 @@ DEFAULT_FIELDS = {
 }
 ROLE_ORDER = ["PM", "EM", "Eng", "UX", "TPM"]
 LOAD_ROLES = ["EM", "Eng", "UX"]
-EMPTY_SECTION = {"", "-", "none", "n/a", "na", "tbd", "none recorded", "none recorded."}
+EMPTY_SECTION = {"", "-", "none", "n/a", "na", "tbd", "tbh", "none recorded", "none recorded."}
 STALE_DAYS = 14
 OPEN_DONE = {"Done", "Closed"}
 
