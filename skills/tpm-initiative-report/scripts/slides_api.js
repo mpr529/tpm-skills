@@ -54,16 +54,12 @@ const emuTransform = (x, y) => ({
   unit: 'EMU',
 });
 
-// Slides cannot set a corner radius; it offers a 16.7% rounded rectangle and a full capsule.
+// Slides cannot set a corner radius; it offers one 16.7% rounded rectangle. Pills use it too:
+// the Google Slides MCP rejects FLOWCHART_TERMINATOR (the full capsule) as an invalid argument.
 function shapeTypeFor(type, w, h, radius) {
   if (type === 'triangle') return 'TRIANGLE';
-  if (type === 'pill') return 'FLOWCHART_TERMINATOR';
-  if (type === 'round') {
-    const ratio = radius / Math.min(w, h);
-    if (ratio >= 0.45) return 'FLOWCHART_TERMINATOR';
-    if (ratio < 0.06) return 'RECTANGLE';
-    return 'ROUND_RECTANGLE';
-  }
+  if (type === 'pill') return 'ROUND_RECTANGLE';
+  if (type === 'round') return radius / Math.min(w, h) < 0.06 ? 'RECTANGLE' : 'ROUND_RECTANGLE';
   return 'RECTANGLE';
 }
 

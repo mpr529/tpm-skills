@@ -56,7 +56,7 @@ Field ids and fallbacks are in [deck_contract.md — Fields](deck_contract.md#fi
 | `statusUpdateDate`  | text or null      | L2. The bracketed date at the start of `statusUpdate` without brackets (`10/27/2026`), or `null` when the text has none. Optional; derived if missing. |
 | `risks`, `blockers` | text or null      | L2. The Elevated Risks & Issues and Blockers description sections, raw. `null`, `""`, `N/A`, and `None` all render the empty-card placeholder.         |
 | `leads`             | object or null    | L2. `engineering` and `product` from the user-picker fields (description heading as fallback); `ux` from the UXD Lead heading.                         |
-| `milestones`        | object or null    | L2. `eap`, `ga`, and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the buildertor omits them.                                 |
+| `milestones`        | object or null    | L2. `eap`, `ga`, and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the builder omits them.                                    |
 | `sharedWith`        | array of keys     | L2. Other initiatives this L2 `partly makes up` (outward `Contents` links), not counting the initiative it is listed under. `[]` when none.            |
 
 The data file has no field for asks of leadership. The asks card is always the placeholder.

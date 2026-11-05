@@ -140,11 +140,15 @@ on the slide.
 The deck title is `<LABEL> Sprint Review — <end date>`. `<LABEL>` is the team's "File
 label" in [references/team_projects.md](references/team_projects.md) (for "Wdata / Cube"
 that is `CUBE`); for "Other", use the Jira project key or a team name with no `/`. Before
-asking, check whether the folder already holds it: Drive MCP `search` with `exactName` set
-to the title, `mimeTypeFilter` `application/vnd.google-apps.presentation`, and
-`folderName` `Sprint Reviews`. Also find the folder itself (`search` with `exactName`
-`Sprint Reviews` and `mimeTypeFilter` `application/vnd.google-apps.folder`); when it is
-missing, `create_file` with `contentMimeType` `application/vnd.google-apps.folder`.
+asking, find the folder and check whether it already holds the title, with the Drive
+search tool named in [references/slides_flow.md](references/slides_flow.md). On the
+claude.ai connector that is `search_files` with the query
+`title = 'Sprint Reviews' and mimeType = 'application/vnd.google-apps.folder'`, then
+`title = '<title>' and mimeType = 'application/vnd.google-apps.presentation' and parentId = '<folder id>'`
+(escape a `'` in the title as `\'`). On a server whose `search` takes `exactName`,
+`mimeTypeFilter`, and `folderName`, pass those instead. When the folder is missing, create
+it only after the user says yes below: `create_file` with `contentMimeType`
+`application/vnd.google-apps.folder`.
 
 Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide
 and create it in Google Drive (My Drive/Sprint Reviews)?" When the search found the

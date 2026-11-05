@@ -23,10 +23,16 @@ test('rgbColor divides each byte by 255 without rounding to four places', () => 
 });
 
 test('shapeTypeFor maps corner radius onto the shapes Slides offers', () => {
+  // The Slides MCP rejects FLOWCHART_TERMINATOR, so no shape may use it.
+  for (const type of ['rect', 'pill', 'round', 'triangle']) {
+    for (const r of [0, 0.05, 0.15, 0.5, 2]) {
+      assert.notEqual(api.shapeTypeFor(type, 1, 0.3, r), 'FLOWCHART_TERMINATOR');
+    }
+  }
   assert.equal(api.shapeTypeFor('rect', 1, 1, 0), 'RECTANGLE');
-  assert.equal(api.shapeTypeFor('pill', 1, 0.2, 0), 'FLOWCHART_TERMINATOR');
+  assert.equal(api.shapeTypeFor('pill', 1, 0.2, 0), 'ROUND_RECTANGLE');
   assert.equal(api.shapeTypeFor('round', 3.6, 2.3, 0.22), 'ROUND_RECTANGLE');
-  assert.equal(api.shapeTypeFor('round', 3.6, 0.3, 0.15), 'FLOWCHART_TERMINATOR');
+  assert.equal(api.shapeTypeFor('round', 3.6, 0.3, 0.15), 'ROUND_RECTANGLE');
   assert.equal(api.shapeTypeFor('round', 6, 2.3, 0.08), 'RECTANGLE');
   assert.equal(api.shapeTypeFor('triangle', 1, 1, 0), 'TRIANGLE');
 });

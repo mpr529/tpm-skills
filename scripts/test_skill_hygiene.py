@@ -152,6 +152,11 @@ class NetworkTests(HygieneCase):
         self.write("scripts/d.py", "import urllib.request\n")
         self.write("scripts/e.py", "from requests import get\n")
         self.write("scripts/f.sh", "#!/bin/sh\ncurl -s https://example.com\n")
+        self.write("scripts/g.py", 'import subprocess\nsubprocess.run(["curl", "-s", url])\n')
+        self.write("scripts/h.js", "execSync(`curl -s ${url}`);\n")
+        self.write("scripts/i.mjs", "const https = await import('node:https');\n")
+        self.write("scripts/j.js", "spawn('/usr/bin/wget', [url]);\n")
+        self.write("scripts/k.py", 'os.system("curl -s " + url)\n')
         errors = skill_hygiene.network_errors(
             "tpm-sample", self.skill, skill_hygiene.skill_files(self.skill)
         )
@@ -165,6 +170,11 @@ class NetworkTests(HygieneCase):
                 "scripts/d.py",
                 "scripts/e.py",
                 "scripts/f.sh",
+                "scripts/g.py",
+                "scripts/h.js",
+                "scripts/i.mjs",
+                "scripts/j.js",
+                "scripts/k.py",
             },
         )
         self.assertTrue(all("must not phone home" in e and "MCP" in e for e in errors))
@@ -178,6 +188,8 @@ class NetworkTests(HygieneCase):
     def test_words_that_merely_contain_the_names_pass(self) -> None:
         self.write("scripts/a.js", "const prefetch = 1; const refetch = () => 2;\nrefetch();\n")
         self.write("scripts/b.py", "import socketserver_notes\nrequests_made = 0\n")
+        self.write("scripts/c.js", "const msg = 'curl is not needed';\nrunQuery('curl');\n")
+        self.write("scripts/d.py", 'subprocess.run(["node", "build.js"])\n')
         self.assertEqual(self.errors(), [])
 
 

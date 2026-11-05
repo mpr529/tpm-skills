@@ -4,7 +4,7 @@ How the batch files that `scripts/slides_requests.js` writes become a Google Sli
 
 <!-- shared-block:google-slides-flow -->
 
-**Tools.** Google Drive MCP `create_file` (Claude Code: `mcp__google-drive__create_file`; Cursor: `create_file` on the Google Drive server). Google Slides MCP `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation` (Claude Code: `mcp__google-slides__<tool>`; Cursor: the bare name on the Google Slides server). If either server is missing or not signed in, stop and tell the user. Do not fall back to a PPTX.
+**Tools.** Google Drive MCP `create_file`, and the Drive search tool (`search_files` on the claude.ai Google Drive connector, which takes a query string such as `title = '<title>' and mimeType = 'application/vnd.google-apps.presentation'`; `search` on servers that have it). Google Slides MCP `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation`. The prefix depends on the host, so match the tool by the name after the last `__`: `mcp__google-drive__create_file` for a local server in Claude Code, `mcp__<connector id>__create_file` for a claude.ai connector, the bare name in Cursor. If either server is missing or not signed in, stop and tell the user. Do not fall back to a PPTX.
 
 If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it before the first write. The rules below are the ones this flow depends on.
 
@@ -30,7 +30,7 @@ If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it be
 ## What the Slides version cannot match
 
 - **Page size.** A Drive-created deck is 10 × 5.625 in and the API cannot resize it. The layout is authored on 13.33 × 7.5 in and scaled by 0.75, so proportions are unchanged and every point size is 25% smaller.
-- **Corner radius.** Slides offers one rounded-rectangle radius (16.7% of the short side) and a full capsule. Cards and pills use those, so small radii come out square or rounder than the PPTX.
+- **Corner radius.** Slides offers one rounded-rectangle radius (16.7% of the short side). Cards and pills both use it, so small radii come out square and pills have rounded corners instead of round ends. The full capsule shape (`FLOWCHART_TERMINATOR`) is rejected by the Slides MCP.
 - **Letter spacing.** The API has no character spacing, so tracked capitals render untracked.
 - **Text insets.** The API cannot change a text box's inset. Each box is grown to cancel Slides' default, so text lands where authored.
 - **Link color.** Slides draws hyperlinks in the theme's link color, not the run color.

@@ -75,13 +75,19 @@ NETWORK_PATTERNS = (
     re.compile(r"\bfetch\("),
     re.compile(r"\bXMLHttpRequest\b|\bnavigator\.sendBeacon\b|\bnew WebSocket\("),
     re.compile(
-        r"""(?:require\(\s*|from\s+|import\s+)['"](?:node:)?(?:https?|net|tls|dgram|http2)['"]"""
+        r"""(?:require\(\s*|from\s+|import\s*\(\s*|import\s+)['"](?:node:)?(?:https?|net|tls|dgram|http2)['"]"""
     ),
     re.compile(
         r"^\s*(?:import|from)\s+(?:urllib|requests|httpx|aiohttp|http\.client|socket)\b",
         re.MULTILINE,
     ),
     re.compile(r"(?m)^\s*(?:[\w./-]*\b(?:curl|wget)\b)\s+\S"),
+    # curl or wget started from code: subprocess.run(["curl", ...]), execSync("curl ..."),
+    # spawn('wget', ...), os.system("curl ...").
+    re.compile(
+        r"""\b(?:exec\w*|spawn\w*|system|popen|Popen|run|call|check_call|check_output)"""
+        r"""\s*\(\s*\[?\s*['"`](?:[\w./-]*/)?(?:curl|wget)\b"""
+    ),
 )
 
 
