@@ -110,17 +110,77 @@ test('the L2 chip is not a link, but the anchor keys are', async (t) => {
   assert.ok(chip);
   assert.doesNotMatch(chip[0], /hlinkClick/);
   const rels = await pkg.xml('ppt/slides/_rels/slide1.xml.rels');
-  assert.match(rels, /https:\/\/jira\.atl\.workiva\.net\/browse\/TPMO-1270/);
-  assert.match(rels, /https:\/\/jira\.atl\.workiva\.net\/browse\/TPMO-1401/);
+  assert.match(rels, /https:\/\/jira\.example\.com\/browse\/TPMO-1270/);
+  assert.match(rels, /https:\/\/jira\.example\.com\/browse\/TPMO-1401/);
 });
 
 test('jira_base sets the link target', async (t) => {
   const out = path.join(tmpDir(t), 'slide.pptx');
   const data = example();
-  data.jira_base = 'https://jira.example.com/';
+  data.jira_base = 'https://jira.other.example/';
   await build(data, out);
   const rels = await (await readPackage(out)).xml('ppt/slides/_rels/slide1.xml.rels');
-  assert.match(rels, /https:\/\/jira\.example\.com\/browse\/TPMO-1401/);
+  assert.match(rels, /https:\/\/jira\.other\.example\/browse\/TPMO-1401/);
+});
+
+test('without a Jira base the keys render as plain text and no link is written', async (t) => {
+  const out = path.join(tmpDir(t), 'slide.pptx');
+  const data = example();
+  delete data.jira_base;
+  await build(data, out);
+  const pkg = await readPackage(out);
+  const xml = await pkg.xml(pkg.slides[0]);
+  assert.doesNotMatch(xml, /hlinkClick/);
+  assert.match(xml, /TPMO-1270/);
+  assert.match(xml, /TPMO-1401/);
+  const rels = await pkg.xml('ppt/slides/_rels/slide1.xml.rels');
+  assert.doesNotMatch(rels, /\/browse\//);
+});
+
+test('resolveJiraBase prefers slide.json, then --jira-base, then JIRA_BASE_URL, with no default', () => {
+  const env = { JIRA_BASE_URL: 'https://env.example' };
+  assert.equal(
+    generate.resolveJiraBase(
+      { jira_base: ' https://data.example ' },
+      { jiraBase: 'https://cli.example' },
+      env
+    ),
+    'https://data.example'
+  );
+  assert.equal(
+    generate.resolveJiraBase({}, { jiraBase: 'https://cli.example' }, env),
+    'https://cli.example'
+  );
+  assert.equal(generate.resolveJiraBase({}, {}, env), 'https://env.example');
+  assert.equal(generate.resolveJiraBase({}, {}, {}), null);
+  assert.equal(generate.resolveJiraBase({ jira_base: '  ' }, {}, {}), null);
+});
+
+test('validateData rejects a jira_base that is not an http(s) URL', () => {
+  assert.match(errorsFor((d) => (d.jira_base = 'jira.example.com'))[0], /jira_base must be/);
+  assert.match(errorsFor((d) => (d.jira_base = 'ftp://jira.example.com'))[0], /jira_base must be/);
+  assert.deepEqual(
+    errorsFor((d) => delete d.jira_base),
+    []
+  );
+  assert.deepEqual(
+    errorsFor((d) => (d.jira_base = null)),
+    []
+  );
+});
+
+test('no shipped script or sample hardcodes a Workiva host', () => {
+  const root = path.join(__dirname, '..');
+  const files = [
+    'scripts/generate.js',
+    'scripts/sprint_tools.py',
+    'scripts/upload_to_drive.py',
+    'references/example_slide.json',
+    'references/slide_json.md',
+  ];
+  for (const f of files) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /workiva\.(net|com)/i, f);
+  }
 });
 
 test('theme link colour is white so links read on the dark panel in Google Slides', async (t) => {
@@ -312,6 +372,43 @@ test('parseArgs requires --data and a .pptx output', () => {
   assert.match(generate.parseArgs(['--data']).errors[0], /needs a value/);
   assert.match(generate.parseArgs(['--data', 'a.json', '--out', 'x.txt']).errors[0], /\.pptx/);
   assert.match(generate.parseArgs(['--nope']).errors[0], /unknown argument/);
+});
+
+test('parseArgs reads --jira-base and requires a value', () => {
+  const args = generate.parseArgs(['--data', 'a.json', '--jira-base', 'https://j.example']);
+  assert.equal(args.jiraBase, 'https://j.example');
+  assert.deepEqual(args.errors, []);
+  assert.equal(generate.parseArgs(['--data', 'a.json']).jiraBase, null);
+  assert.match(generate.parseArgs(['--data', 'a.json', '--jira-base']).errors[0], /needs a value/);
+});
+
+function cliRelsFor(t, extraArgs, extraEnv, mutate) {
+  const dir = tmpDir(t);
+  const data = example();
+  mutate(data);
+  const dataPath = path.join(dir, 'slide.json');
+  fs.writeFileSync(dataPath, JSON.stringify(data));
+  const out = path.join(dir, 'slide.pptx');
+  const env = { ...process.env, JIRA_BASE_URL: '', ...extraEnv };
+  const result = spawnSync('node', [SCRIPT, '--data', dataPath, '--out', out, ...extraArgs], {
+    encoding: 'utf8',
+    env,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return readPackage(out).then((pkg) => pkg.xml('ppt/slides/_rels/slide1.xml.rels'));
+}
+
+test('CLI takes the Jira base from --jira-base or JIRA_BASE_URL, and none means no links', async (t) => {
+  const noBase = (d) => delete d.jira_base;
+  assert.match(
+    await cliRelsFor(t, ['--jira-base', 'https://cli.example'], {}, noBase),
+    /https:\/\/cli\.example\/browse\/TPMO-1401/
+  );
+  assert.match(
+    await cliRelsFor(t, [], { JIRA_BASE_URL: 'https://env.example' }, noBase),
+    /https:\/\/env\.example\/browse\/TPMO-1401/
+  );
+  assert.doesNotMatch(await cliRelsFor(t, [], {}, noBase), /\/browse\//);
 });
 
 test('CLI writes the slide and prints its path', (t) => {

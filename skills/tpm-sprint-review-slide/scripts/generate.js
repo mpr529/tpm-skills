@@ -1,12 +1,13 @@
 // Builds the one-slide sprint review PPTX from slide.json.
 // Schema: references/slide_json.md (sample: references/example_slide.json).
-// Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx>
+// Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx> [--jira-base <url>]
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 
-const USAGE = 'Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx>';
+const USAGE =
+  'Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx> [--jira-base <url>]';
 const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
 const LOGO = path.join(__dirname, '..', 'references', 'workiva_logo_steel.png');
 
@@ -43,7 +44,7 @@ const LOGO_W = 1.5;
 const MIN_PT = 10;
 const MAX_RESULT = 110;
 const LEVELS = ['L2', 'L1', 'team'];
-const DEFAULT_JIRA_BASE = 'https://jira.atl.workiva.net';
+const JIRA_BASE_ENV = 'JIRA_BASE_URL';
 
 // ── Pure helpers (exported for tests) ──
 
@@ -69,8 +70,26 @@ function fitPt(text, w, h, maxPt, minPt, bold = false) {
   return minPt;
 }
 
+function isHttpUrl(v) {
+  if (!isText(v)) return false;
+  try {
+    return ['http:', 'https:'].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+}
+
+// null when there is no base or no key: the caller then renders the key as plain text.
 function browse(base, key) {
-  return key ? `${base.replace(/\/+$/, '')}/browse/${key}` : null;
+  return base && key ? `${base.replace(/\/+$/, '')}/browse/${key}` : null;
+}
+
+// Where a Jira link comes from, in order: slide.json `jira_base`, `--jira-base`, then the
+// JIRA_BASE_URL environment variable. No built-in default: with none of them set, keys stay
+// plain text.
+function resolveJiraBase(data, args = {}, env = process.env) {
+  const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
+  return pick ? pick.trim() : null;
 }
 
 // Plain text, not a link: the theme link colour is white for the dark panel, and these chips
@@ -140,6 +159,9 @@ function validateData(d) {
     need(value.name, `${name}.name`);
   };
   need(d.team, 'team');
+  if (d.jira_base !== undefined && d.jira_base !== null && !isHttpUrl(d.jira_base)) {
+    errors.push('jira_base must be an http(s) URL, or omitted for plain issue keys');
+  }
   const sprint = d.sprint || {};
   const anchor = d.anchor || {};
   const goals = Array.isArray(d.goals) ? d.goals : [];
@@ -185,16 +207,17 @@ function validateData(d) {
 }
 
 function parseArgs(argv) {
-  const out = { dataPath: null, outPath: 'sprint-review.pptx', errors: [] };
+  const out = { dataPath: null, outPath: 'sprint-review.pptx', jiraBase: null, errors: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--data' || arg === '--out') {
+    if (arg === '--data' || arg === '--out' || arg === '--jira-base') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) {
         out.errors.push(`${arg} needs a value. ${USAGE}`);
         continue;
       }
       if (arg === '--data') out.dataPath = value;
+      else if (arg === '--jira-base') out.jiraBase = value;
       else out.outPath = value;
     } else {
       out.errors.push(`unknown argument ${arg}. ${USAGE}`);
@@ -263,6 +286,13 @@ function run(text, fontSize, color, opts = {}) {
   return { text, options: { fontSize, color, ...opts } };
 }
 
+// A hyperlink option only when there is a target; PptxGenJS would write an empty link otherwise.
+function keyRun(text, fontSize, color, base, key, opts = {}) {
+  const url = browse(base, key);
+  if (!url) return run(text, fontSize, color, opts);
+  return run(text, fontSize, color, { ...opts, underline: true, hyperlink: { url } });
+}
+
 function addLeftPanel(pres, slide, d, base) {
   slide.addShape(pres.ShapeType.roundRect, {
     x: -0.7,
@@ -305,11 +335,7 @@ function addLeftPanel(pres, slide, d, base) {
     para(
       [
         run(`${parent.level || 'L1'}  ·  ${parent.name}  `, 11, FOGGY, { bold: true }),
-        run(parent.key, 11, FOGGY, {
-          bold: true,
-          underline: true,
-          hyperlink: { url: browse(base, parent.key) },
-        }),
+        keyRun(parent.key, 11, FOGGY, base, parent.key, { bold: true }),
       ],
       0,
       0.95
@@ -319,13 +345,7 @@ function addLeftPanel(pres, slide, d, base) {
   para([run(a.title, titlePt, WHITE, { bold: true })], parent ? 8 : 0, 0.95);
   if (a.key) {
     para(
-      [
-        run(a.key, Math.max(16, Math.round(titlePt * 0.55)), WHITE, {
-          bold: true,
-          underline: true,
-          hyperlink: { url: browse(base, a.key) },
-        }),
-      ],
+      [keyRun(a.key, Math.max(16, Math.round(titlePt * 0.55)), WHITE, base, a.key, { bold: true })],
       2,
       0.95
     );
@@ -446,7 +466,7 @@ function addGoalRow(pres, slide, goal, y, h, level, pt) {
 function buildSlide(d, PptxGen, options = {}) {
   const logo = options.logo === undefined ? LOGO : options.logo;
   const warnings = [];
-  const base = d.jira_base || DEFAULT_JIRA_BASE;
+  const base = d.jira_base || null;
   const level = d.anchor.level || 'L2';
 
   const pres = new PptxGen();
@@ -553,6 +573,10 @@ async function main() {
   } catch (err) {
     return fail([err.message]);
   }
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const base = resolveJiraBase(data, args);
+    if (base) data.jira_base = base;
+  }
   const errors = validateData(data);
   if (errors.length) {
     return fail(errors.concat('see references/slide_json.md; no slide was written'));
@@ -580,6 +604,8 @@ module.exports = {
   fits,
   fitPt,
   browse,
+  isHttpUrl,
+  resolveJiraBase,
   chipText,
   rowLayout,
   cardFontSize,

@@ -10,8 +10,8 @@ description: >-
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.0.1
-updated: 2026-11-03
+version: 1.1.0
+updated: 2026-11-05
 author: TPM Skills Repository
 tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
 ---
@@ -169,10 +169,16 @@ Scope section. Do not invent scope.
 
 ### Step 8 — Build and upload
 
+Find the Jira base URL: the scheme and host of the `self` (or `url`) value on any issue
+Jira returned in Steps 2–4, or of a board URL the user gave (`https://<host>`, no path).
+Never guess a host. Put it in `slide.json` as `jira_base`, or pass `--jira-base <url>`
+(the `JIRA_BASE_URL` environment variable also works). When none is available, leave it
+out: the generator then prints TPMO keys as plain text instead of links, and you say so.
+
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 
 ```bash
-node $SK/scripts/generate.js --data slide.json --out sprint-review.pptx
+node $SK/scripts/generate.js --data slide.json --out sprint-review.pptx [--jira-base <url>]
 python3 $SK/scripts/upload_to_drive.py sprint-review.pptx --title "<the Step 6 title>"
 ```
 

@@ -7,7 +7,7 @@
       sprint tickets grouped by epic, with done counts
 
 Each file is a saved jira_search_issues result ({"issues": [...]}) or a plain list of issues.
-Field ids default to jira.atl.workiva.net's; pass the ids jira_get_fields returns on other sites.
+Field ids default to the TPM Jira site's; pass the ids jira_get_fields returns on other sites.
 """
 
 import argparse
