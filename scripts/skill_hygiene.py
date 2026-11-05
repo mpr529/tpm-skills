@@ -97,8 +97,8 @@ NETWORK_PATTERNS = (
         re.MULTILINE,
     ),
     re.compile(r"(?m)^\s*(?:[\w./-]*\b(?:curl|wget)\b)\s+\S"),
-    # curl or wget started from code: subprocess.run(["curl", ...]), execSync("curl ..."),
-    # spawn('wget', ...), os.system("curl ...").
+    # curl or wget started from code through a process-launch call (a subprocess run, an
+    # exec-style or spawn-style call, a system call) with the command as its first argument.
     re.compile(
         r"""\b(?:exec\w*|spawn\w*|system|popen|Popen|run|call|check_call|check_output)"""
         r"""\s*\(\s*\[?\s*['"`](?:[\w./-]*/)?(?:curl|wget)\b"""
