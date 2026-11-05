@@ -391,6 +391,12 @@ test('slide 5 has four prompts, no decisions row, with drafts and no overflow pa
   );
 });
 
+test('slide 1 says it is a pre-read', async () => {
+  const { xml } = await build(merged());
+  assert.ok(xml[0].includes('STATUS IN 60 SECONDS · PRE-READ'));
+  assert.ok(xml[0].includes('PRE-READ - before the review'));
+});
+
 test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
   const data = merged((d) => {
     d.lead_drafts = { ...d.lead_drafts, decisions: ['x'] };

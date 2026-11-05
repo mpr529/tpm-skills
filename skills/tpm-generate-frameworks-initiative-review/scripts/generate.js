@@ -513,7 +513,23 @@ function buildDeck(data, PptxGenJS) {
   // 1. Status in 60 seconds
   {
     const pill = pillFor(data.initiative, caps);
-    const s = addSlide(kicker('STATUS IN 60 SECONDS'), data.initiative.title, pill);
+    const s = addSlide(kicker('STATUS IN 60 SECONDS · PRE-READ'), data.initiative.title, pill);
+    s.addText('PRE-READ - before the review', {
+      x: 9.15,
+      y: 0.1,
+      w: 3.6,
+      h: 0.28,
+      shape: 'roundRect',
+      rectRadius: 0.14,
+      fill: { color: C.purple },
+      color: C.paper,
+      fontFace: FONT,
+      fontSize: 10.5,
+      bold: true,
+      align: 'center',
+      valign: 'middle',
+      margin: 0,
+    });
     s.addText(data.initiative.subtitle, {
       x: MX,
       y: 1.22,

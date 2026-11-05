@@ -41,7 +41,7 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 ## Slide order
 
-1. **Status in 60 seconds.** Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch), L2 health counts, and a "Moved since" table (up to 5 rows).
+1. **Status in 60 seconds.** A pre-read: the kicker ends in "PRE-READ" and a purple tag reads "PRE-READ - before the review", so attendees read it ahead and the meeting spends under a minute here. Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch), L2 health counts, and a "Moved since" table (up to 5 rows).
 2. **Capability health, needs attention.** Every Critical, then every At Risk capability, with a Status and why cell (status, reason tags, one or two sentences). Six rows per slide; more rows continue on another slide. With none, one line says so.
 3. **Capability health, everything else.** In progress, then not started or on hold, then Done or Closed. Nine rows per slide; more rows continue on another slide. This slide uses the same column grid as slide 2: Capability, Health, Status and why, People, EAP, GA, Update.
 4. **Risks that span capabilities** (1 to 5 themes): issues that only show up across the L2s, such as shared capacity, a dependency chain, a date pile-up, or green work that depends on at-risk work.
