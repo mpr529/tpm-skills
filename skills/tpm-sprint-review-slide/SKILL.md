@@ -52,9 +52,10 @@ or program-level reporting (`tpm-status-report`), the TPMO initiative deck
 ## Write gate
 
 Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint Reviews/`,
-created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the
-user approves the goal and result table in Step 6. Nothing is created before that
-approval. The skill never overwrites, trashes, or shares a file: when the title already
+created with the Drive MCP `create_file` tool and filled through the Slides MCP, plus the
+`Sprint Reviews` folder itself (also `create_file`) when it does not exist yet. Both are
+created in Step 8, after the user approves the goal and result table in Step 6. Nothing,
+not even the folder, is created before that approval. The skill never overwrites, trashes, or shares a file: when the title already
 exists, Step 6 asks first and an approved rebuild goes into a new file. The only Drive
 reads are the `search` calls in Step 6.
 
@@ -146,12 +147,12 @@ claude.ai connector that is `search_files` with the query
 `title = 'Sprint Reviews' and mimeType = 'application/vnd.google-apps.folder'`, then
 `title = '<title>' and mimeType = 'application/vnd.google-apps.presentation' and parentId = '<folder id>'`
 (escape a `'` in the title as `\'`). On a server whose `search` takes `exactName`,
-`mimeTypeFilter`, and `folderName`, pass those instead. When the folder is missing, create
-it only after the user says yes below: `create_file` with `contentMimeType`
-`application/vnd.google-apps.folder`.
+`mimeTypeFilter`, and `folderName`, pass those instead. Only search here; when the folder
+is missing, remember that and say so in the question below. Step 8 creates it after the yes.
 
 Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide
-and create it in Google Drive (My Drive/Sprint Reviews)?" When the search found the
+and create it in Google Drive (My Drive/Sprint Reviews)?" When the folder was missing, add
+"The Sprint Reviews folder does not exist yet and will be created." When the search found the
 title, ask instead: "`Sprint Reviews/<title>` already exists (<link>). It stays as is.
 Create another deck named `<title> (2)`?" Apply the user's edits. Do not continue without
 a yes.
@@ -185,8 +186,10 @@ node $SK/scripts/slides_requests.js --data slide.json --out-dir "$WORK/slides" [
 
 If it exits non-zero, fix each `slides_requests:` line in `slide.json` and rerun; do not
 edit the script. Then follow [references/slides_flow.md](references/slides_flow.md): create
-the deck in `Sprint Reviews/` under the Step 6 title (`parentId` = that folder's id; if the
-Drive refuses the folder, create it in My Drive and say so), send `batch-01.json`, add the
+the deck in `Sprint Reviews/` under the Step 6 title. If Step 6 found no folder, create it
+first (`create_file` with `contentMimeType` `application/vnd.google-apps.folder`); then
+`parentId` = the folder's id (if the Drive refuses the folder, create the deck in My Drive
+and say so). Send `batch-01.json`, add the
 speaker notes, delete the starting slide, and check the slide. Hand the user the deck link.
 
 ## Quality rules

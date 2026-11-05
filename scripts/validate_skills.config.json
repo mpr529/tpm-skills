@@ -12,8 +12,8 @@
     "tpm-raid-log": ["google-drive"],
     "tpm-sprint-review-slide": ["google-drive"]
   },
-  "_third_party_bundles_allowed": "Skills allowed to keep a vendored third-party bundle, each with the reason. Everything else fails `skill_hygiene.py`. Do not add a skill without TPMO review: the ai-marketplace scan flags vendored bundles.",
+  "_third_party_bundles_allowed": "Vendored third-party files allowed to stay, one per entry as `<skill>/<path inside the skill>`, each with the reason. Everything else fails `skill_hygiene.py`; a second file in the same skill is not covered. Do not add an entry without TPMO review: the ai-marketplace scan flags vendored bundles.",
   "third_party_bundles_allowed": {
-    "tpm-highlights-video": "GSAP and Source Sans 3 for the offline highlights reel, registered in scripts/vendor-bundles.mjs and pinned by vendor-manifest.json"
+    "tpm-highlights-video/references/vendor/gsap.min.js": "GSAP for the offline highlights reel, registered in scripts/vendor-bundles.mjs and pinned by vendor-manifest.json"
   }
 }

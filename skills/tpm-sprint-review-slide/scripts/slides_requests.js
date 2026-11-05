@@ -69,6 +69,10 @@ function fitPt(text, w, h, maxPt, minPt, bold = false) {
   return minPt;
 }
 
+function isHttpsUrl(v) {
+  return isHttpUrl(v) && new URL(v).protocol === 'https:';
+}
+
 function isHttpUrl(v) {
   if (!isText(v)) return false;
   try {
@@ -188,8 +192,8 @@ function validateData(d) {
   if (d.jira_base !== undefined && d.jira_base !== null && !isHttpUrl(d.jira_base)) {
     errors.push('jira_base must be an http(s) URL, or omitted for plain issue keys');
   }
-  if (d.logo_url !== undefined && d.logo_url !== null && !isHttpUrl(d.logo_url)) {
-    errors.push('logo_url must be a public http(s) image URL, or omitted for a text wordmark');
+  if (d.logo_url !== undefined && d.logo_url !== null && !isHttpsUrl(d.logo_url)) {
+    errors.push('logo_url must be a public https image URL, or omitted for a text wordmark');
   }
   const sprint = d.sprint || {};
   const anchor = d.anchor || {};

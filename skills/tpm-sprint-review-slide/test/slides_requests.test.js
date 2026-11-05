@@ -221,10 +221,18 @@ test('jira_self wins over every other source, and a bad one is rejected', () => 
   assert.ok(links(allRequests(d)).includes('https://issue.example/browse/TPMO-1270'));
 });
 
-test('validateData rejects a jira_base or logo_url that is not an http(s) URL', () => {
+test('validateData rejects a jira_base that is not http(s) and a logo_url that is not https', () => {
   assert.match(errorsFor((d) => (d.jira_base = 'jira.example.com'))[0], /jira_base must be/);
   assert.match(errorsFor((d) => (d.jira_base = 'ftp://jira.example.com'))[0], /jira_base must be/);
   assert.match(errorsFor((d) => (d.logo_url = 'logo.png'))[0], /logo_url must be/);
+  assert.match(
+    errorsFor((d) => (d.logo_url = 'http://assets.example/logo.png'))[0],
+    /logo_url must be a public https/
+  );
+  assert.deepEqual(
+    errorsFor((d) => (d.jira_base = 'http://jira.example')),
+    []
+  );
   assert.deepEqual(
     errorsFor((d) => delete d.jira_base),
     []

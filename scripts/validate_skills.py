@@ -15,7 +15,7 @@ process-reference.md, or a references/ Markdown file) gets a warning.
 `scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
 *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
 minified or bundled JavaScript), or has a script that makes a network call. An existing bundle is
-allowed per skill, with a reason, under `third_party_bundles_allowed` in the config.
+allowed one file at a time, with a reason, under `third_party_bundles_allowed` in the config.
 
 Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
 scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
@@ -638,7 +638,7 @@ def collect_errors_and_warnings(
         )
 
     allowed_bundles = cfg["third_party_bundles_allowed"]
-    errors.extend(skill_hygiene.allowlist_errors(allowed_bundles, skill_dirs))
+    errors.extend(skill_hygiene.allowlist_errors(allowed_bundles, SKILLS))
 
     texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
     raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}

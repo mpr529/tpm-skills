@@ -14,8 +14,14 @@ here first. `validate_skills.py` calls `hygiene_errors()` for every skill, so `p
    `requests`, `curl`) in `skills/<name>/scripts/`. Do network work through an MCP.
 
 A line that documents the rule, or a placeholder the scan cannot tell from a real host, carries
-`hygiene-ignore: <reason>` and is skipped. An existing bundle is allowed per skill with a reason
-in `scripts/validate_skills.config.json` under `third_party_bundles_allowed`.
+`hygiene-ignore: <reason>` and is skipped; a bare `hygiene-ignore` with no reason is not. An
+existing bundle is allowed one file at a time, with a reason, in
+`scripts/validate_skills.config.json` under `third_party_bundles_allowed` (keys are
+`<skill>/<path inside the skill>`).
+
+The network rule is a pattern scan, not a sandbox: it catches the common ways a script calls out
+(`fetch`, HTTP/socket/DNS/`child_process` imports including dynamic ones, Python network modules,
+and `curl`/`wget` started from code or a shell line), not code that builds a call at run time.
 """
 
 from __future__ import annotations
@@ -24,6 +30,12 @@ import re
 from pathlib import Path
 
 IGNORE_MARKER = "hygiene-ignore"
+IGNORE_RE = re.compile(r"hygiene-ignore:\s*\w")
+
+
+def _ignored(line: str) -> bool:
+    return bool(IGNORE_RE.search(line))
+
 
 TEXT_SUFFIXES = {
     ".md",
@@ -43,6 +55,7 @@ TEXT_SUFFIXES = {
 }
 JS_SUFFIXES = {".js", ".mjs", ".cjs"}
 MAX_TEXT_BYTES = 2_000_000
+MAX_SCAN_BYTES = 10_000_000
 
 INTERNAL_HOST_RE = re.compile(
     r"(?i)\b(?:[a-z0-9-]+\.)*(?:workiva\.net|atlassian\.net)\b"
@@ -75,10 +88,12 @@ NETWORK_PATTERNS = (
     re.compile(r"\bfetch\("),
     re.compile(r"\bXMLHttpRequest\b|\bnavigator\.sendBeacon\b|\bnew WebSocket\("),
     re.compile(
-        r"""(?:require\(\s*|from\s+|import\s*\(\s*|import\s+)['"](?:node:)?(?:https?|net|tls|dgram|http2)['"]"""
+        r"""(?:require\(\s*|from\s+|import\s*\(\s*|import\s+)['"](?:node:)?"""
+        r"""(?:https?|net|tls|dgram|http2|dns(?:/promises)?|child_process)['"]"""
     ),
     re.compile(
-        r"^\s*(?:import|from)\s+(?:urllib|requests|httpx|aiohttp|http\.client|socket)\b",
+        r"^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*"
+        r"(?:urllib|requests|httpx|aiohttp|http\.client|socket|ftplib|smtplib|telnetlib)\b",
         re.MULTILINE,
     ),
     re.compile(r"(?m)^\s*(?:[\w./-]*\b(?:curl|wget)\b)\s+\S"),
@@ -88,6 +103,9 @@ NETWORK_PATTERNS = (
         r"""\b(?:exec\w*|spawn\w*|system|popen|Popen|run|call|check_call|check_output)"""
         r"""\s*\(\s*\[?\s*['"`](?:[\w./-]*/)?(?:curl|wget)\b"""
     ),
+    # A string literal that is a curl or wget command line or argv head, wherever it is passed:
+    # 'curl -s ...', ['curl', ...]. A lone word such as runQuery('curl') does not match.
+    re.compile(r"""['"`](?:[\w./-]*/)?(?:curl|wget)(?:\s+(?:-|https?:|\$|['"`])|['"`]\s*,)"""),
 )
 
 
@@ -110,7 +128,7 @@ def hostname_errors(skill_dir: str, skill_path: Path, files: list[Path]) -> list
             continue
         rel = path.relative_to(skill_path).as_posix()
         for number, line in enumerate(_read(path).splitlines(), start=1):
-            if IGNORE_MARKER in line:
+            if _ignored(line):
                 continue
             match = INTERNAL_HOST_RE.search(line)
             if match:
@@ -133,7 +151,12 @@ def _bundle_reasons(path: Path, rel_parts: tuple[str, ...]) -> list[str]:
             break
     if BUNDLE_NAME_RE.search(path.name):
         reasons.append("its name marks it as a minified or bundled build")
-    if path.suffix.lower() in JS_SUFFIXES and path.stat().st_size <= MAX_TEXT_BYTES * 5:
+    if path.suffix.lower() not in JS_SUFFIXES:
+        return reasons
+    size = path.stat().st_size
+    if size > MAX_JS_BYTES:
+        reasons.append(f"it is {size // 1000} KB of JavaScript")
+    if size <= MAX_SCAN_BYTES:
         text = _read(path)
         for pattern, why in BUNDLE_SIGNATURES:
             if pattern.search(text):
@@ -142,23 +165,30 @@ def _bundle_reasons(path: Path, rel_parts: tuple[str, ...]) -> list[str]:
         longest = max((len(line) for line in text.splitlines()), default=0)
         if longest > MINIFIED_LINE_CHARS:
             reasons.append(f"it is minified (a line of {longest} characters)")
-        if path.stat().st_size > MAX_JS_BYTES:
-            reasons.append(f"it is {path.stat().st_size // 1000} KB of JavaScript")
     return reasons
 
 
-def bundle_errors(skill_dir: str, skill_path: Path, files: list[Path]) -> list[str]:
+def bundle_errors(
+    skill_dir: str,
+    skill_path: Path,
+    files: list[Path],
+    allowed_files: dict[str, str] | None = None,
+) -> list[str]:
+    allowed_files = allowed_files or {}
     errors = []
     for path in files:
         rel_parts = path.relative_to(skill_path).parts
+        key = f"{skill_dir}/{'/'.join(rel_parts)}"
+        if key in allowed_files:
+            continue
         reasons = _bundle_reasons(path, rel_parts)
         if reasons:
             errors.append(
                 f"[{skill_dir}] {'/'.join(rel_parts)} looks like a vendored third-party "
                 f"bundle ({'; '.join(reasons)}). Skills must not ship bundled libraries: "
                 "delete it and use an MCP the host already has (for slide decks, the Google "
-                "Slides MCP) or the language's standard library. If a bundle is unavoidable, "
-                f"add `{skill_dir}` to `third_party_bundles_allowed` in "
+                "Slides MCP) or the language's standard library. If this exact file is "
+                f"unavoidable, add `{key}` to `third_party_bundles_allowed` in "
                 "scripts/validate_skills.config.json with the reason."
             )
     return errors
@@ -176,7 +206,7 @@ def network_errors(skill_dir: str, skill_path: Path, files: list[Path]) -> list[
         for pattern in NETWORK_PATTERNS:
             for match in pattern.finditer(text):
                 number = text.count("\n", 0, match.start()) + 1
-                if number <= len(lines) and IGNORE_MARKER in lines[number - 1]:
+                if number <= len(lines) and _ignored(lines[number - 1]):
                     continue
                 errors.append(
                     f"[{skill_dir}] {rel}:{number} makes a network call "
@@ -192,22 +222,23 @@ def hygiene_errors(skill_dir: str, skill_path: Path, allowed_bundles: dict[str, 
     files = skill_files(skill_path)
     errors = hostname_errors(skill_dir, skill_path, files)
     errors += network_errors(skill_dir, skill_path, files)
-    if skill_dir not in allowed_bundles:
-        errors += bundle_errors(skill_dir, skill_path, files)
+    errors += bundle_errors(skill_dir, skill_path, files, allowed_bundles)
     return errors
 
 
-def allowlist_errors(allowed: dict[str, str], skill_dirs: list[str]) -> list[str]:
+def allowlist_errors(allowed: dict[str, str], skills_root: Path) -> list[str]:
     errors = []
-    for name, reason in sorted(allowed.items()):
-        if name not in skill_dirs:
+    for key, reason in sorted(allowed.items()):
+        skill_dir, _, rel = key.partition("/")
+        if not rel or not (skills_root / skill_dir / rel).is_file():
             errors.append(
-                f"scripts/validate_skills.config.json `third_party_bundles_allowed` lists "
-                f"{name!r}, which is not a skill folder; remove the entry"
+                "scripts/validate_skills.config.json `third_party_bundles_allowed` lists "
+                f"{key!r}, which is not a file in a skill (use `<skill>/<path inside the "
+                "skill>`, one file per entry); remove or fix the entry"
             )
         elif not isinstance(reason, str) or not reason.strip():
             errors.append(
-                f"scripts/validate_skills.config.json `third_party_bundles_allowed` entry "
-                f"{name!r} needs a reason string"
+                "scripts/validate_skills.config.json `third_party_bundles_allowed` entry "
+                f"{key!r} needs a reason string"
             )
     return errors

@@ -72,10 +72,10 @@ Cursor cloud agent VMs build from `.cursor/environment.json`. Its `install` step
 The Workiva/ai-marketplace sync scan flags the same few things in a skill folder, and `pnpm validate:skills` now fails on them first ([`scripts/skill_hygiene.py`](scripts/skill_hygiene.py)):
 
 - **No hardcoded Workiva, Jira, or Atlassian hostnames** (`*.workiva.net`, `*.atlassian.net`, `https://*.workiva.com`) in scripts, references, or fixtures. For Jira links, derive the base URL from the `self` URL of an issue the skill already fetched (`https://<host>/rest/api/2/issue/123` gives `https://<host>`, then `/browse/<KEY>`), then fall back to a `JIRA_BASE_URL` environment variable, then print plain issue keys. Never prompt for a URL. `tpm-sprint-review-slide` is the worked example (`resolveJiraBase` in `slides_requests.js`). Use `jira.example.com` for placeholders.
-- **No vendored third-party JavaScript** (PptxGenJS, JSZip, and similar): no `vendor/` directory, no minified or bundled `.js`. Use an MCP the host already has instead, such as the Google Slides MCP for decks (`tpm-initiative-review`, `tpm-initiative-report`, and `tpm-sprint-review-slide` build theirs through it). The one grandfathered bundle (GSAP in `tpm-highlights-video`) is listed with its reason under `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); do not add another.
+- **No vendored third-party JavaScript** (PptxGenJS, JSZip, and similar): no `vendor/` directory, no minified or bundled `.js`. Use an MCP the host already has instead, such as the Google Slides MCP for decks (`tpm-initiative-review`, `tpm-initiative-report`, and `tpm-sprint-review-slide` build theirs through it). The one grandfathered file (`gsap.min.js` in `tpm-highlights-video`) is listed by exact path, with its reason, under `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); do not add another.
 - **No phoning home from scripts.** `skills/*/scripts/` must not call the network (`fetch`, `https`, `urllib`, `requests`, `curl`). Get data through an MCP in the agent, write it to a file, and have the script read the file.
 
-A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` and is skipped.
+A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` and is skipped; a bare marker with no reason is not.
 
 ## Working rules
 

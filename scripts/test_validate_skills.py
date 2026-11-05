@@ -1113,22 +1113,31 @@ class HygieneGateTests(unittest.TestCase):
         self.assertIn("jira.atl.workiva.net", errors[0])
         self.assertIn("JIRA_BASE_URL", errors[0])
 
-    def test_vendored_bundle_fails_unless_the_skill_is_allowed(self) -> None:
+    def test_vendored_bundle_fails_unless_the_file_is_allowed(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")
         bundle = skill / "references" / "vendor" / "lib.min.js"
         bundle.parent.mkdir(parents=True)
         bundle.write_text("/*! lib v1.2.3 */\n!function(){}();\n", encoding="utf-8")
         errors = self.run_validator()
         self.assertTrue(any("references/vendor/lib.min.js" in e for e in errors), errors)
-        self.configure({"tpm-sample": "offline reel, reviewed by the TPMO"})
+        self.configure(
+            {"tpm-sample/references/vendor/lib.min.js": "offline reel, reviewed by the TPMO"}
+        )
         self.assertEqual(self.run_validator(), [])
 
-    def test_allowlist_entries_must_name_a_skill_and_give_a_reason(self) -> None:
-        write_skill(self.skills_root, "tpm-sample")
-        self.configure({"tpm-gone": "reason", "tpm-sample": " "})
+    def test_allowlist_entries_must_name_a_file_and_give_a_reason(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "references" / "vendor").mkdir(parents=True)
+        (skill / "references" / "vendor" / "lib.min.js").write_text("x\n", encoding="utf-8")
+        self.configure({"tpm-gone/a.js": "reason", "tpm-sample/references/vendor/lib.min.js": " "})
         errors = self.run_validator()
-        self.assertTrue(any("'tpm-gone', which is not a skill folder" in e for e in errors), errors)
-        self.assertTrue(any("'tpm-sample' needs a reason" in e for e in errors), errors)
+        self.assertTrue(
+            any("'tpm-gone/a.js', which is not a file in a skill" in e for e in errors), errors
+        )
+        self.assertTrue(
+            any("'tpm-sample/references/vendor/lib.min.js' needs a reason" in e for e in errors),
+            errors,
+        )
 
     def test_script_network_call_fails(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")
