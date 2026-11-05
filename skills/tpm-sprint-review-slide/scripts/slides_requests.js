@@ -80,7 +80,7 @@ function isHttpUrl(v) {
 
 // null when there is no base or no key: the caller then renders the key as plain text.
 function browse(base, key) {
-  return base && key ? `${base.replace(/\/+$/, '')}/browse/${key}` : null;
+  return base && key ? `${base.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}` : null;
 }
 
 // The Jira base URL behind an issue's `self` value, e.g.
@@ -103,6 +103,14 @@ function resolveJiraBase(data, args = {}, env = process.env) {
   if (derived) return derived;
   const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
   return pick ? pick.trim() : null;
+}
+
+// Returns a copy of `data` with `jira_base` resolved (a blank value counts as unset, and a
+// missing base is null). main() runs this before validateData; a caller that uses buildDeck or
+// buildPlan directly must run it too, or CLI and environment bases never reach the links.
+function prepareData(data, args = {}, env = process.env) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  return { ...data, jira_base: resolveJiraBase(data, args, env) };
 }
 
 // Plain text, not a link: the theme link colour is white for the dark panel, and these chips
@@ -500,12 +508,9 @@ function main() {
   if (args.errors.length) return fail(args.errors);
   let data;
   try {
-    data = readData(args.dataPath);
+    data = prepareData(readData(args.dataPath), args);
   } catch (err) {
     return fail([err.message]);
-  }
-  if (data && typeof data === 'object' && !Array.isArray(data)) {
-    data.jira_base = resolveJiraBase(data, args);
   }
   const errors = validateData(data);
   if (errors.length) {
@@ -534,6 +539,7 @@ module.exports = {
   isHttpUrl,
   baseFromSelf,
   resolveJiraBase,
+  prepareData,
   chipText,
   rowLayout,
   cardFontSize,

@@ -144,6 +144,43 @@ test('resolveJiraBase prefers slide.json, then --jira-base, then JIRA_BASE_URL, 
   assert.equal(generate.resolveJiraBase({ jira_base: '  ' }, {}, {}), null);
 });
 
+test('prepareData applies the CLI resolution order without mutating its input', () => {
+  const env = { JIRA_BASE_URL: 'https://env.example' };
+  const data = { team: 'T', jira_base: '   ' };
+  assert.equal(generate.prepareData(data, {}, env).jira_base, 'https://env.example');
+  assert.equal(
+    generate.prepareData(data, { jiraBase: 'https://cli.example' }, env).jira_base,
+    'https://cli.example'
+  );
+  assert.equal(generate.prepareData(data, {}, {}).jira_base, null);
+  assert.equal(
+    generate.prepareData({ ...data, jira_self: 'https://self.example/rest/api/2/issue/1' }, {}, env)
+      .jira_base,
+    'https://self.example'
+  );
+  assert.equal(data.jira_base, '   ');
+  assert.deepEqual(generate.validateData(generate.prepareData(example(), {}, {})), []);
+  assert.equal(generate.prepareData(null, {}, env), null);
+});
+
+test('an invalid jira_base is not replaced by --jira-base or JIRA_BASE_URL', () => {
+  const data = { ...example(), jira_base: 'jira.example.com' };
+  const prepared = generate.prepareData(data, { jiraBase: 'https://cli.example' }, {});
+  assert.equal(prepared.jira_base, 'jira.example.com');
+  assert.match(generate.validateData(prepared)[0], /jira_base must be an http\(s\) URL/);
+});
+
+test('browse percent-encodes the key', () => {
+  assert.equal(
+    generate.browse('https://jira.example.com/', 'TPMO-1'),
+    'https://jira.example.com/browse/TPMO-1'
+  );
+  assert.equal(
+    generate.browse('https://jira.example.com', 'A B/../C'),
+    'https://jira.example.com/browse/A%20B%2F..%2FC'
+  );
+});
+
 test('baseFromSelf derives the Jira base from an issue self URL', () => {
   assert.equal(
     generate.baseFromSelf('https://jira.example.com/rest/api/2/issue/10042'),
