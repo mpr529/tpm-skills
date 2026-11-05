@@ -160,6 +160,7 @@ A skill package meets the bar when:
 2. Branch from the default branch (or from an open feature branch when stacking related PRs — note the merge order in the PR description).
 3. For a new skill, follow [Adding a skill](#adding-a-skill). For a change to an existing skill, follow [Versioning a skill change](#versioning-a-skill-change). To remove a skill, follow the "Remove a skill" row in [AGENTS.md — Change map](AGENTS.md#change-map).
 4. Open a PR using the [pull request template](.github/pull_request_template.md). Summarize what TPM workflow the change supports and any tooling assumptions (e.g. JIRA, Monday.com).
+5. Optionally, add screenshots to the PR description: example output, rendered artifacts, and anything visual a skill produces, plus before/after screenshots for anything touching UI. This is suggested, not required, and makes human review easier. Crop or redact anything sensitive: use synthetic data, never real customer data, secrets, or internal URLs.
 
 ### Versioning a skill change
 

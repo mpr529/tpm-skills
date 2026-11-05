@@ -22,6 +22,10 @@ What does this PR change and why?
 
 How was this verified (commands, screenshots, or N/A)?
 
+## Screenshots (optional)
+
+Screenshots make review easier. Add example output or a rendered artifact a skill produces, and before/after screenshots for anything touching UI. Leave this section out if there is nothing visual. Use synthetic data only; no real customer data, secrets, or internal URLs.
+
 ## Impact on consumers
 
 Call out any breaking changes. If a shipped skill changed, note whether TPMs should update through the Workiva AI Marketplace in Cursor.
