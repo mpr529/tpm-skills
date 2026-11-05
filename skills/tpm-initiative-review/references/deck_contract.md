@@ -17,15 +17,15 @@ Resolve the composition link with `jira_get_link_types` ([SKILL.md step 3](../SK
 
 Resolve each field with `jira_get_fields` ([SKILL.md step 3](../SKILL.md#steps)) by the name in the Name column. Use the fallback id only when the name is missing or matches more than once, and say which fallback was used.
 
-| Use                 | Name                                     | Fallback id                                  |
-| ------------------- | ---------------------------------------- | -------------------------------------------- |
-| Status narrative    | `Status Update`, else `Narrative Update` | `customfield_24320`                          |
-| Health              | `Program Status RAG`                     | `customfield_37121`                          |
-| L2 engineering lead | `Engineering Manager`                    | `customfield_39720`                          |
-| L2 product lead     | `Product Manager`                        | `customfield_39721`                          |
-| EAP date            | `EAP Date`                               | `customfield_39724`                          |
-| GA date             | `GA Date`                                | `customfield_39725`                          |
-| Next milestone      | `Next Milestone`                         | none; omit the line when the field is absent |
+| Use                 | Name                                        | Fallback id                                  |
+| ------------------- | ------------------------------------------- | -------------------------------------------- |
+| Status narrative    | `Status Update`, else `Narrative Update`    | `customfield_24320`                          |
+| Health              | `Program Status`, else `Program Status RAG` | `customfield_37121`                          |
+| L2 engineering lead | `Engineering Manager`                       | `customfield_39720`                          |
+| L2 product lead     | `Product Manager`                           | `customfield_39721`                          |
+| EAP date            | `EAP Date`                                  | `customfield_39724`                          |
+| GA date             | `GA Date`                                   | `customfield_39725`                          |
+| Next milestone      | `Next Milestone`                            | none; omit the line when the field is absent |
 
 Read these from description headings or `{panel:title=...}` panels, not from a custom field: Vision, Scope, Blockers, Elevated Risks & Issues, Product Manager / Product Lead (L1 only), Engineering Lead, UXD Lead, PMO Lead.
 
@@ -55,7 +55,7 @@ Title the deck from the initiative names. Show the date the data was pulled, the
 ## L1 overview
 
 - Kicker: `L1 INITIATIVE · <KEY>`.
-- Health pill: the RAG words. Unset is a grey pill, "Health not set". `N/A` is a grey pill, "Not started". Green, yellow, and red use `3DAA6B`, `FBAD17`, and `C0392B`; grey is `6E7781`, also used for any other value. The words are always on the pill.
+- Health pill: the stored words, such as `At Risk (Yellow)`. The color comes from the word in parentheses, else from a bare color word. Unset is a grey pill, "Health not set". `N/A` and `N/A (Gray)` are a grey pill, "Not started". Green, yellow, and red use `3DAA6B`, `FBAD17`, and `C0392B`; grey is `6E7781`, also used for any other value. The words are always on the pill.
 - Owner: the assignee. If the assignee is empty, the description's PMO Lead.
 - Vision card: the Vision section. If it is empty, say the ticket has no vision section.
 - Table columns: Capability, Jira status, Health, Owner. One data row per L2. The table height is `(L2 count + 1) × rowH`, so the header row is included, and no row is shorter than its text plus Slides' fixed cell padding. The font steps down from 11 pt to 7 pt as L2s are added. When the L2 count is 0, do not add the table.

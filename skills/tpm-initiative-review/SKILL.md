@@ -42,8 +42,8 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 1. **Require ticket keys.** Collect every TPMO key the user named. If they named none, ask which initiatives to include and stop. Do not choose keys from a dashboard, a pillar, a label, or `tpm-initiative-report`'s curated list.
 2. **Confirm each key is an Initiative.** Fetch it with `jira_batch_get_issues`. If a key is not an Initiative, say what it is and stop. Do not walk up to a parent or down into children they did not name. If status and capabilities are split across two keys (the curated report does this for BYOF: PRG-165 holds status, TPMO-47 holds the epics), ask which key holds the status and which holds the capabilities, and stop until the user answers.
 3. **Resolve fields and the link type by name** before reading values, with `jira_get_fields` and `jira_get_link_types`. Use the fallbacks in [references/deck_contract.md](references/deck_contract.md#fields) only when the name match is missing or ambiguous, and say so in the delivery note. Do not guess the composition link type.
-4. **Fetch each named initiative and its L2 capabilities.** For the initiative, read status, assignee, Program Status RAG, and the Vision and PMO Lead description sections. An L2 is a `Contents` link on the initiative where `inwardIssue` is set and the linked issue type is Epic. Keep the link order Jira returns. Ignore every other link type. Do not fetch or list L3 delivery epics under those capabilities.
-5. **Read each L2.** Status, assignee, Status Update, Program Status RAG, description sections (Blockers, Elevated Risks & Issues, leads), milestone date fields, and outward `Contents` links (`partly makes up`) to other initiatives.
+4. **Fetch each named initiative and its L2 capabilities.** For the initiative, read status, assignee, Program Status (health), and the Vision and PMO Lead description sections. An L2 is a `Contents` link on the initiative where `inwardIssue` is set and the linked issue type is Epic. Keep the link order Jira returns. Ignore every other link type. Do not fetch or list L3 delivery epics under those capabilities.
+5. **Read each L2.** Status, assignee, Status Update, Program Status (health), description sections (Blockers, Elevated Risks & Issues, leads), milestone date fields, and outward `Contents` links (`partly makes up`) to other initiatives.
 6. **Write the data file, then build the Slides requests.** Write one JSON file in the shape of [references/live_data_format.md](references/live_data_format.md) to a temporary path (for example `"$(mktemp -d)/shareout.json"`), with initiatives in the user's order. Then run:
 
    ```bash
@@ -66,7 +66,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 - Nothing is created in Drive before the user confirms in step 7, and an existing file is never overwritten.
 - The data file has one initiative per named key, in the order given, and one `capabilities` entry per L2 Epic linked by inward `Contents`, in Jira link order. No other children appear.
 - `risks` and `blockers` are the description section text or `null`. Never write a risk, blocker, or ask that is not in that section.
-- `rag` is the stored Program Status RAG value, or `null` when unset. Never write a value Jira does not hold, such as On Track.
+- `rag` is the stored Program Status value (for example `At Risk (Yellow)`), or `null` when unset. Never write a value Jira does not hold, such as On Track.
 - An L2 that `partly makes up` another initiative stays under the named initiative, with the other parent keys in `sharedWith`.
 - `statusUpdateDate` is the bracketed date at the start of the Status Update, or `null`. Never the issue's updated timestamp.
 - The delivered file is a Google Slides deck, private to its owner. It is not shared.

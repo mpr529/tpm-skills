@@ -106,14 +106,18 @@ function splitStatusUpdate(text) {
   return { date: m[1], text: text.slice(m[0].length).trim() };
 }
 
-// Health pill: the RAG words on a colored pill. Unset → "Health not set"; N/A → "Not started".
+// Health pill: the stored words on a colored pill. Jira's Program Status options read
+// "On Track (Green)", "At Risk (Yellow)", "Critical (Red)", "N/A (Gray)"; the color comes from the
+// parenthetical, else from a bare color word. Unset → "Health not set"; N/A → "Not started".
 function healthPill(rag) {
   if (!isText(rag)) return { text: 'Health not set', fill: C.grey, color: C.white };
   const value = rag.trim();
-  if (/^n\/?a$/i.test(value)) return { text: 'Not started', fill: C.grey, color: C.white };
-  if (/^green\b/i.test(value)) return { text: value, fill: C.green, color: C.white };
-  if (/^(yellow|amber)\b/i.test(value)) return { text: value, fill: C.yellow, color: C.text };
-  if (/^red\b/i.test(value)) return { text: value, fill: C.red, color: C.white };
+  if (/^n\/?a\b/i.test(value)) return { text: 'Not started', fill: C.grey, color: C.white };
+  const paren = value.match(/\(([^()]*)\)\s*$/);
+  const color = (paren ? paren[1] : value).trim();
+  if (/^green\b/i.test(color)) return { text: value, fill: C.green, color: C.white };
+  if (/^(yellow|amber)\b/i.test(color)) return { text: value, fill: C.yellow, color: C.text };
+  if (/^red\b/i.test(color)) return { text: value, fill: C.red, color: C.white };
   return { text: value, fill: C.grey, color: C.white };
 }
 

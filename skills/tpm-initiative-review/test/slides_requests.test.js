@@ -93,6 +93,22 @@ test('healthPill: stored words on the pill; unset and N/A are grey', () => {
   assert.notEqual(generate.healthPill('Blue').text, 'On Track');
 });
 
+test("healthPill: Jira's Program Status options get their color and keep their words", () => {
+  assert.deepEqual(generate.healthPill('On Track (Green)'), {
+    text: 'On Track (Green)',
+    fill: '3DAA6B',
+    color: 'FFFFFF',
+  });
+  assert.deepEqual(generate.healthPill('At Risk (Yellow)'), {
+    text: 'At Risk (Yellow)',
+    fill: 'FBAD17',
+    color: '333333',
+  });
+  assert.equal(generate.healthPill('Critical (Red)').fill, 'C0392B');
+  assert.equal(generate.healthPill('N/A (Gray)').text, 'Not started');
+  assert.equal(generate.healthPill('Paused (Blue)').fill, '6E7781');
+});
+
 test('empty risks and blockers get the placeholder lines; asks is only the placeholder', () => {
   const [, cap] = fixture().initiatives[0].capabilities;
   const cards = generate.capabilityCards(cap);
