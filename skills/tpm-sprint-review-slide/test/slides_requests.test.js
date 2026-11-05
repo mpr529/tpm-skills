@@ -144,6 +144,46 @@ test('resolveJiraBase prefers slide.json, then --jira-base, then JIRA_BASE_URL, 
   assert.equal(generate.resolveJiraBase({ jira_base: '  ' }, {}, {}), null);
 });
 
+test('baseFromSelf derives the Jira base from an issue self URL', () => {
+  assert.equal(
+    generate.baseFromSelf('https://jira.example.com/rest/api/2/issue/10042'),
+    'https://jira.example.com'
+  );
+  assert.equal(
+    generate.baseFromSelf('https://jira.example.com:8443/jira/rest/api/latest/issue/TPMO-1'),
+    'https://jira.example.com:8443/jira'
+  );
+  assert.equal(
+    generate.baseFromSelf('https://jira.example.com/rest/agile/1.0/sprint/7'),
+    'https://jira.example.com'
+  );
+  assert.equal(generate.baseFromSelf('https://jira.example.com/browse/TPMO-1'), null);
+  assert.equal(generate.baseFromSelf('jira.example.com/rest/api/2/issue/1'), null);
+  assert.equal(generate.baseFromSelf(undefined), null);
+});
+
+test('jira_self wins over every other source, and a bad one is rejected', () => {
+  const env = { JIRA_BASE_URL: 'https://env.example' };
+  const data = {
+    jira_self: 'https://issue.example/rest/api/2/issue/1',
+    jira_base: 'https://b.example',
+  };
+  assert.equal(
+    generate.resolveJiraBase(data, { jiraBase: 'https://cli.example' }, env),
+    'https://issue.example'
+  );
+  assert.equal(generate.resolveJiraBase({ jira_self: 'nonsense' }, {}, env), 'https://env.example');
+  assert.match(
+    errorsFor((d) => (d.jira_self = 'https://x.example/browse/A-1'))[0],
+    /jira_self must be/
+  );
+  const d = example();
+  delete d.jira_base;
+  d.jira_self = 'https://issue.example/rest/api/2/issue/9';
+  d.jira_base = generate.resolveJiraBase(d, {}, {});
+  assert.ok(links(allRequests(d)).includes('https://issue.example/browse/TPMO-1270'));
+});
+
 test('validateData rejects a jira_base or logo_url that is not an http(s) URL', () => {
   assert.match(errorsFor((d) => (d.jira_base = 'jira.example.com'))[0], /jira_base must be/);
   assert.match(errorsFor((d) => (d.jira_base = 'ftp://jira.example.com'))[0], /jira_base must be/);

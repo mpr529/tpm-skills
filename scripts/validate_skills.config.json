@@ -6,8 +6,14 @@
     "tpm-dev-team": ["github"],
     "tpm-guided-review": ["github"],
     "tpm-heads-up-write": ["google-drive"],
+    "tpm-initiative-report": ["google-drive"],
+    "tpm-initiative-review": ["google-drive"],
     "tpm-program-plan": ["jira"],
     "tpm-raid-log": ["google-drive"],
     "tpm-sprint-review-slide": ["google-drive"]
+  },
+  "_third_party_bundles_allowed": "Skills allowed to keep a vendored third-party bundle, each with the reason. Everything else fails `skill_hygiene.py`. Do not add a skill without TPMO review: the ai-marketplace scan flags vendored bundles.",
+  "third_party_bundles_allowed": {
+    "tpm-highlights-video": "GSAP and Source Sans 3 for the offline highlights reel, registered in scripts/vendor-bundles.mjs and pinned by vendor-manifest.json"
   }
 }

@@ -12,6 +12,11 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
+`scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
+*.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
+minified or bundled JavaScript), or has a script that makes a network call. An existing bundle is
+allowed per skill, with a reason, under `third_party_bundles_allowed` in the config.
+
 Frontmatter is parsed with a real YAML parser (the `yaml` npm package, through
 scripts/yaml_bridge.py), so frontmatter that Claude Code or Cursor would reject
 fails here too.
@@ -47,6 +52,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import skill_hygiene
 import yaml_bridge
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -103,6 +109,7 @@ def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
         "write_gates": {},
+        "third_party_bundles_allowed": {},
     }
     cfg = dict(defaults)
     if CONFIG_PATH.is_file():
@@ -630,6 +637,9 @@ def collect_errors_and_warnings(
             "which is not a skill folder; remove the entry"
         )
 
+    allowed_bundles = cfg["third_party_bundles_allowed"]
+    errors.extend(skill_hygiene.allowlist_errors(allowed_bundles, skill_dirs))
+
     texts = {d: (SKILLS / d / "SKILL.md").read_text(encoding="utf-8") for d in skill_dirs}
     raw = {d: _split_frontmatter_raw(texts[d]) for d in skill_dirs}
     with_fm = [d for d in skill_dirs if raw[d][0] is not None]
@@ -642,6 +652,7 @@ def collect_errors_and_warnings(
         prefix = f"[{skill_dir}]"
         exempt = dual_format_exempt(skill_dir)
         validate_relative_markdown_links(skill_dir, errors)
+        errors.extend(skill_hygiene.hygiene_errors(skill_dir, SKILLS / skill_dir, allowed_bundles))
 
         if skill_dir not in parsed:
             errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")

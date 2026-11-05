@@ -83,10 +83,24 @@ function browse(base, key) {
   return base && key ? `${base.replace(/\/+$/, '')}/browse/${key}` : null;
 }
 
-// Where a Jira link comes from, in order: slide.json `jira_base`, `--jira-base`, then the
-// JIRA_BASE_URL environment variable. No built-in default: with none of them set, keys stay
-// plain text.
+// The Jira base URL behind an issue's `self` value, e.g.
+// https://host/rest/api/2/issue/10042 -> https://host (a context path before /rest/ is kept).
+// null when the value is not an http(s) REST URL.
+function baseFromSelf(self) {
+  if (!isHttpUrl(self)) return null;
+  const m = String(self)
+    .trim()
+    .match(/^(https?:\/\/[^/?#]+(?:\/[^?#]*?)?)\/rest\/(?:api|agile)\//i);
+  return m ? m[1] : null;
+}
+
+// Where a Jira link comes from, in order: the `self` URL of an issue Jira returned
+// (slide.json `jira_self`), slide.json `jira_base`, `--jira-base`, then the JIRA_BASE_URL
+// environment variable. No built-in default and no prompt: with none of them, keys stay plain
+// text.
 function resolveJiraBase(data, args = {}, env = process.env) {
+  const derived = baseFromSelf(data && data.jira_self);
+  if (derived) return derived;
   const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
   return pick ? pick.trim() : null;
 }
@@ -158,6 +172,11 @@ function validateData(d) {
     need(value.name, `${name}.name`);
   };
   need(d.team, 'team');
+  if (d.jira_self !== undefined && d.jira_self !== null && !baseFromSelf(d.jira_self)) {
+    errors.push(
+      'jira_self must be the `self` URL of a Jira issue (https://<host>/rest/api/2/issue/<id>), or omitted'
+    );
+  }
   if (d.jira_base !== undefined && d.jira_base !== null && !isHttpUrl(d.jira_base)) {
     errors.push('jira_base must be an http(s) URL, or omitted for plain issue keys');
   }
@@ -514,6 +533,7 @@ module.exports = {
   fitPt,
   browse,
   isHttpUrl,
+  baseFromSelf,
   resolveJiraBase,
   chipText,
   rowLayout,

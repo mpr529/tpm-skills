@@ -1,13 +1,12 @@
-// Builds the stakeholder share-out deck from a JSON data file.
+// Builds the Google Slides requests for the stakeholder share-out deck from a JSON data file.
 // Spec: references/deck_contract.md. Input shape: references/live_data_format.md.
-// Usage: node scripts/generate.js --data <data.json> --out <deck.pptx>
+// Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir>
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
+const { createDeck } = require('./slides_api.js');
 
-const USAGE = 'Usage: node scripts/generate.js --data <data.json> --out <deck.pptx>';
-const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
+const USAGE = 'Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir>';
 
 // ── Layout (inches) ──
 const SW = 13.33;
@@ -51,8 +50,13 @@ const CARD_FONT = { min: 9, max: 14 };
 const PARA_GAP_PT = 4;
 const VISION_W = 4.0;
 const TABLE_GAP = 0.25;
-const TABLE_ROW_MIN = 0.2;
 const TABLE_ROW_MAX = 0.42;
+// Slides pads table cells by 0.1 in at the sides and 0.05 in above and below, and the API cannot
+// change it. Both are in authored inches (the page scale is 0.75), and a row never gets shorter
+// than its text plus that padding.
+const CELL_PAD_X = 0.1 / 0.75;
+const CELL_PAD_Y = 0.05 / 0.75;
+const TABLE_FONTS = [11, 10, 9, 8, 7];
 const CAPABILITY_COLS = ['Capability', 'Jira status', 'Health', 'Owner'];
 
 const PLACEHOLDERS = {
@@ -192,22 +196,38 @@ function tableHeight(dataRows, rowH) {
   return (dataRows + 1) * rowH;
 }
 
+function minRowHeight(fontPt) {
+  return +((fontPt * 1.2) / 72 + 2 * CELL_PAD_Y).toFixed(3);
+}
+
+// Largest font (and the row height it needs) that lets `count` data rows plus the header fit in
+// `height`. At the smallest font the rows take what their text needs and `overflows` says
+// whether that still exceeds `height`.
+function fitRows(count, height, fonts, rowMax) {
+  const fit = height / (count + 1);
+  for (const fontSize of fonts) {
+    if (fit >= minRowHeight(fontSize)) {
+      return { fontSize, rowH: +Math.min(rowMax, fit).toFixed(3), overflows: false };
+    }
+  }
+  const fontSize = fonts[fonts.length - 1];
+  const rowH = minRowHeight(fontSize);
+  return { fontSize, rowH, overflows: rowH * (count + 1) > height };
+}
+
 // Capability table on the L1 overview. null when there are no L2s (no table).
 function capabilityTableLayout(count) {
   if (count === 0) return null;
   const x = LAYOUT.body.x + VISION_W + TABLE_GAP;
   const w = SW - MX - x;
-  const fit = LAYOUT.body.h / (count + 1);
-  const rowH = +Math.min(TABLE_ROW_MAX, Math.max(TABLE_ROW_MIN, fit)).toFixed(3);
+  const { fontSize, rowH, overflows } = fitRows(count, LAYOUT.body.h, TABLE_FONTS, TABLE_ROW_MAX);
   const h = +tableHeight(count, rowH).toFixed(3);
-  const fontSize = rowH >= 0.36 ? 11 : rowH >= 0.3 ? 10 : rowH >= 0.25 ? 9 : 7;
-  const colW = [w * 0.46, w * 0.15, w * 0.19, w * 0.2].map((c) => +c.toFixed(3));
-  return { x, y: LAYOUT.body.y, w, h, rowH, colW, fontSize, overflows: fit < TABLE_ROW_MIN };
+  const colW = [w * 0.48, w * 0.15, w * 0.19, w * 0.18].map((c) => +c.toFixed(3));
+  return { x, y: LAYOUT.body.y, w, h, rowH, colW, fontSize, overflows };
 }
 
 function agendaTableLayout(count) {
-  const fit = LAYOUT.body.h / (count + 1);
-  const rowH = +Math.min(0.5, Math.max(TABLE_ROW_MIN, fit)).toFixed(3);
+  const { fontSize, rowH } = fitRows(count, LAYOUT.body.h, [13, 11, 8], 0.5);
   return {
     x: LAYOUT.body.x,
     y: LAYOUT.body.y,
@@ -215,7 +235,7 @@ function agendaTableLayout(count) {
     h: +tableHeight(count, rowH).toFixed(3),
     rowH,
     colW: [1.8, LAYOUT.body.w - 1.8 - 1.8, 1.8],
-    fontSize: rowH >= 0.36 ? 13 : rowH >= 0.28 ? 11 : 8,
+    fontSize,
   };
 }
 
@@ -472,19 +492,26 @@ function dataWarnings(data) {
 }
 
 function parseArgs(argv) {
-  const errors = [];
-  const get = (flag) => {
-    const i = argv.indexOf(flag);
-    if (i === -1 || !argv[i + 1] || argv[i + 1].startsWith('--')) {
-      errors.push(`missing ${flag} <file>. ${USAGE}`);
-      return null;
+  const out = { dataPath: null, outDir: null, errors: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--data' || arg === '--out-dir') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) {
+        out.errors.push(`${arg} needs a value. ${USAGE}`);
+        continue;
+      }
+      if (arg === '--data') out.dataPath = value;
+      else out.outDir = value;
+    } else {
+      out.errors.push(`unknown argument ${arg}. ${USAGE}`);
     }
-    return argv[i + 1];
-  };
-  const dataPath = get('--data');
-  const outPath = get('--out');
-  if (outPath && !/\.pptx$/i.test(outPath)) errors.push(`--out must end in .pptx: ${outPath}`);
-  return { dataPath, outPath, errors };
+  }
+  if (out.errors.length === 0) {
+    if (!out.dataPath) out.errors.push(`--data is required. ${USAGE}`);
+    else if (!out.outDir) out.errors.push(`--out-dir is required. ${USAGE}`);
+  }
+  return out;
 }
 
 function readData(file) {
@@ -502,84 +529,57 @@ function readData(file) {
 }
 
 // ── Rendering ──
+// Sizes are authored on a 13.33 x 7.5 inch canvas; slides_api.js scales them onto the Slides page.
 
-function loadPptxGen() {
-  try {
-    return require('../references/vendor/pptxgenjs/pptxgen.cjs.js');
-  } catch (err) {
-    throw new Error(
-      `the vendored PptxGenJS bundle is missing (${VENDOR_REL}); reinstall the skill. Do not npm install pptxgenjs or load it from a CDN.`,
-      { cause: err }
-    );
-  }
-}
+const CELL_PAD = 2 * CELL_PAD_X;
 
 function addWordmark(slide, color) {
-  slide.addText('workiva', {
+  slide.text('workiva', {
     ...LAYOUT.wordmark,
-    fontFace: FONT,
     fontSize: 18,
     bold: true,
     color,
     align: 'right',
     valign: 'middle',
-    margin: 0,
   });
 }
 
-function addChrome(pres, slide) {
-  slide.background = { color: C.background };
-  slide.addShape(pres.ShapeType.rect, {
-    ...LAYOUT.bar,
-    fill: { color: C.blue },
-    line: { color: C.blue },
-  });
+function contentSlide(deck, label) {
+  const slide = deck.addSlide({ label, background: C.background });
+  slide.shape({ type: 'rect', ...LAYOUT.bar, fill: C.blue });
   addWordmark(slide, C.text);
+  return slide;
 }
 
-function addHeader(pres, slide, { kicker, title, rag, subline }) {
-  slide.addText(oneLine(kicker, LAYOUT.kicker.w, 12), {
+function addHeader(slide, { kicker, title, rag, subline }) {
+  slide.text(oneLine(kicker, LAYOUT.kicker.w, 12), {
     ...LAYOUT.kicker,
-    fontFace: FONT,
     fontSize: 12,
     bold: true,
     color: C.blue,
-    charSpacing: 1,
-    margin: 0,
   });
   const fitted = fitText(title, LAYOUT.title.w, LAYOUT.title.h, 16, 26);
-  slide.addText(fitted.text, {
+  slide.text(fitted.text, {
     ...LAYOUT.title,
-    fontFace: FONT,
     fontSize: fitted.fontSize,
     bold: true,
     color: C.text,
     valign: 'middle',
-    margin: 0,
   });
   const pill = healthPill(rag);
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.shape({ type: 'pill', ...LAYOUT.pill, fill: pill.fill });
+  slide.text(oneLine(pill.text, LAYOUT.pill.w - 0.2, 12), {
     ...LAYOUT.pill,
-    fill: { color: pill.fill },
-    line: { color: pill.fill },
-    rectRadius: 0.2,
-  });
-  slide.addText(oneLine(pill.text, LAYOUT.pill.w - 0.2, 12), {
-    ...LAYOUT.pill,
-    fontFace: FONT,
     fontSize: 12,
     bold: true,
     color: pill.color,
     align: 'center',
     valign: 'middle',
-    margin: 0,
   });
-  slide.addText(oneLine(subline, LAYOUT.subline.w, 13), {
+  slide.text(oneLine(subline, LAYOUT.subline.w, 13), {
     ...LAYOUT.subline,
-    fontFace: FONT,
     fontSize: 13,
     color: C.muted,
-    margin: 0,
   });
 }
 
@@ -588,24 +588,23 @@ function cardBody(rect) {
 }
 
 // Draws a card. `fitted` comes from fitLines() for this card's body size.
-function addCard(pres, slide, rect, title, fitted) {
-  slide.addShape(pres.ShapeType.roundRect, {
+function addCard(slide, rect, title, fitted) {
+  slide.shape({
+    type: 'round',
     ...rect,
-    fill: { color: C.paper },
+    fill: C.paper,
     line: { color: C.rule, width: 1 },
-    rectRadius: 0.08,
+    radius: 0.08,
   });
-  slide.addText(title, {
+  slide.text(title, {
     x: rect.x + CARD_PAD,
     y: rect.y + 0.08,
     w: rect.w - 2 * CARD_PAD,
     h: CARD_HEADER_H - 0.08,
-    fontFace: FONT,
     fontSize: 14,
     bold: true,
     color: C.blue,
     valign: 'middle',
-    margin: 0,
   });
   const body = cardBody(rect);
   const runs = fitted.lines.map((l, i) => ({
@@ -616,16 +615,15 @@ function addCard(pres, slide, rect, title, fitted) {
       color: l.placeholder ? C.muted : C.text,
     },
   }));
-  slide.addText(runs, {
+  slide.text(runs, {
     x: rect.x + CARD_PAD,
     y: rect.y + CARD_HEADER_H,
     w: body.w,
     h: body.h,
-    fontFace: FONT,
     fontSize: fitted.fontSize,
+    color: C.text,
     valign: 'top',
     paraSpaceAfter: PARA_GAP_PT,
-    margin: 0,
   });
 }
 
@@ -634,75 +632,50 @@ function fitCard(rect, lines, maxPt) {
   return fitLines(lines, body.w, body.h, CARD_FONT.min, maxPt || CARD_FONT.max);
 }
 
-// Cell padding in inches: top, right, bottom, left.
-const CELL_MARGIN = [0, 0.1, 0, 0.1];
-
-function cell(text, fontSize, options) {
-  return { text, options: { fontSize, fontFace: FONT, margin: CELL_MARGIN, ...options } };
-}
-
-function headerCell(text, fontSize) {
-  return cell(text, fontSize, { bold: true, color: C.white, fill: { color: C.blue } });
-}
-
-function bodyCell(text, fontSize, extra) {
-  return cell(text, fontSize, { color: C.text, fill: { color: C.paper }, ...extra });
-}
+const headerCell = (text) => ({ text, bold: true, color: C.white, fill: C.blue });
+const bodyCell = (text, extra) => ({ text, color: C.text, fill: C.paper, ...extra });
 
 function addTable(slide, rows, layout) {
-  slide.addTable(rows, {
+  slide.table({
     x: layout.x,
     y: layout.y,
-    w: layout.w,
-    h: layout.h,
-    rowH: layout.rowH,
     colW: layout.colW,
-    autoPage: false,
-    valign: 'middle',
-    border: { type: 'solid', pt: 0.75, color: C.rule },
+    rowH: layout.rowH,
+    rows,
+    fontSize: layout.fontSize,
+    color: C.text,
+    fill: C.paper,
+    border: { color: C.rule, pt: 0.75 },
   });
 }
 
-function renderCover(pres, data) {
-  const slide = pres.addSlide();
-  slide.background = { color: C.background };
-  slide.addShape(pres.ShapeType.rect, {
-    x: 0,
-    y: 0,
-    w: 0.25,
-    h: SH,
-    fill: { color: C.blue },
-    line: { color: C.blue },
-  });
+function renderCover(deck, data) {
+  const slide = deck.addSlide({ label: slideLabel({ type: 'cover' }), background: C.background });
+  slide.shape({ type: 'rect', x: 0, y: 0, w: 0.25, h: SH, fill: C.blue });
   const capCount = data.initiatives.reduce((n, i) => n + i.capabilities.length, 0);
-  slide.addText('STAKEHOLDER SHARE-OUT', {
+  slide.text('STAKEHOLDER SHARE-OUT', {
     x: 1.0,
     y: 1.5,
     w: 11,
     h: 0.4,
-    fontFace: FONT,
     fontSize: 14,
     bold: true,
     color: C.blue,
-    charSpacing: 2,
-    margin: 0,
   });
   const title = data.initiatives.map((i) => i.name).join(' · ');
   const fitted = fitText(title, 11, 2.2, 24, 40);
-  slide.addText(fitted.text, {
+  slide.text(fitted.text, {
     x: 1.0,
     y: 2.0,
     w: 11,
     h: 2.2,
-    fontFace: FONT,
     fontSize: fitted.fontSize,
     bold: true,
     color: C.text,
     valign: 'top',
-    margin: 0,
   });
   const l1 = data.initiatives.length;
-  slide.addText(
+  slide.text(
     [
       {
         text: `Data pulled from Jira on ${formatPulledAt(data.pulledAt)}`,
@@ -712,93 +685,74 @@ function renderCover(pres, data) {
         text: `${l1} initiative${l1 === 1 ? '' : 's'} · ${capCount} capabilit${capCount === 1 ? 'y' : 'ies'}`,
       },
     ],
-    {
-      x: 1.0,
-      y: 4.5,
-      w: 11,
-      h: 0.8,
-      fontFace: FONT,
-      fontSize: 16,
-      color: C.muted,
-      valign: 'top',
-      margin: 0,
-    }
+    { x: 1.0, y: 4.5, w: 11, h: 0.8, fontSize: 16, color: C.muted, valign: 'top' }
   );
   addWordmark(slide, C.text);
 }
 
-function renderAgenda(pres, data) {
-  const slide = pres.addSlide();
-  addChrome(pres, slide);
-  slide.addText('Agenda', {
+function renderAgenda(deck, data) {
+  const slide = contentSlide(deck, slideLabel({ type: 'agenda' }));
+  slide.text('Agenda', {
     ...LAYOUT.title,
     w: SW - 2 * MX,
-    fontFace: FONT,
     fontSize: 26,
     bold: true,
     color: C.text,
     valign: 'middle',
-    margin: 0,
   });
   const layout = agendaTableLayout(data.initiatives.length);
   const fs2 = layout.fontSize;
   const rows = [
-    ['Key', 'Initiative', 'Capabilities'].map((t) => headerCell(t, fs2)),
+    ['Key', 'Initiative', 'Capabilities'].map(headerCell),
     ...data.initiatives.map((i) => [
-      bodyCell(i.key, fs2, { bold: true }),
-      bodyCell(oneLine(i.name, layout.colW[1] - 0.2, fs2), fs2),
-      bodyCell(String(i.capabilities.length), fs2, { align: 'center' }),
+      bodyCell(i.key, { bold: true }),
+      bodyCell(oneLine(i.name, layout.colW[1] - CELL_PAD, fs2)),
+      bodyCell(String(i.capabilities.length), { align: 'center' }),
     ]),
   ];
   addTable(slide, rows, layout);
 }
 
-function renderDivider(pres, initiative, accent) {
-  const slide = pres.addSlide();
-  slide.background = { color: accent };
-  slide.addText(initiativeKicker(initiative), {
+function renderDivider(deck, initiative, accent) {
+  const slide = deck.addSlide({
+    label: slideLabel({ type: 'divider', initiative }),
+    background: accent,
+  });
+  slide.text(initiativeKicker(initiative), {
     x: MX,
     y: 2.3,
     w: SW - 2 * MX,
     h: 0.4,
-    fontFace: FONT,
     fontSize: 16,
     bold: true,
     color: C.white,
-    charSpacing: 2,
-    margin: 0,
   });
   const fitted = fitText(initiative.name, SW - 2 * MX, 1.6, 28, 44);
-  slide.addText(fitted.text, {
+  slide.text(fitted.text, {
     x: MX,
     y: 2.8,
     w: SW - 2 * MX,
     h: 1.6,
-    fontFace: FONT,
     fontSize: fitted.fontSize,
     bold: true,
     color: C.white,
     valign: 'top',
-    margin: 0,
   });
   const n = initiative.capabilities.length;
-  slide.addText(n ? `${n} capabilit${n === 1 ? 'y' : 'ies'}` : 'No capabilities linked', {
+  slide.text(n ? `${n} capabilit${n === 1 ? 'y' : 'ies'}` : 'No capabilities linked', {
     x: MX,
     y: 4.55,
     w: SW - 2 * MX,
     h: 0.45,
-    fontFace: FONT,
     fontSize: 18,
     color: C.white,
-    margin: 0,
   });
   addWordmark(slide, C.white);
 }
 
-function renderOverview(pres, initiative) {
-  const slide = pres.addSlide();
-  addChrome(pres, slide);
-  addHeader(pres, slide, {
+function renderOverview(deck, initiative) {
+  const slide = contentSlide(deck, slideLabel({ type: 'overview', initiative }));
+  addHeader(slide, {
     kicker: initiativeKicker(initiative),
     title: initiative.name,
     rag: initiative.rag,
@@ -809,7 +763,7 @@ function renderOverview(pres, initiative) {
     ? [{ text: 'This ticket has no Vision section.', placeholder: true }]
     : [{ text: clean(initiative.vision), placeholder: false }];
   const visionFit = fitCard(visionRect, vision);
-  addCard(pres, slide, visionRect, 'Vision', visionFit);
+  addCard(slide, visionRect, 'Vision', visionFit);
 
   const n = initiative.capabilities.length;
   const layout = capabilityTableLayout(n);
@@ -819,26 +773,27 @@ function renderOverview(pres, initiative) {
     const lines = [
       { text: 'No L2 capabilities are linked to this initiative in Jira.', placeholder: false },
     ];
-    addCard(pres, slide, rect, 'Capabilities', fitCard(rect, lines));
+    addCard(slide, rect, 'Capabilities', fitCard(rect, lines));
     return visionFit.trimmed;
   }
   const fs2 = layout.fontSize;
   const rows = [
-    CAPABILITY_COLS.map((t) => headerCell(t, fs2)),
+    CAPABILITY_COLS.map(headerCell),
     ...initiative.capabilities.map((cap) => {
       const pill = healthPill(cap.rag);
       const shared = sharedWith(cap).length ? ' · SHARED' : '';
-      const nameW = layout.colW[0] - 0.2 - (shared ? (shared.length * fs2 * 0.5) / 72 : 0);
+      const nameW = layout.colW[0] - CELL_PAD - (shared ? (shared.length * fs2 * 0.5) / 72 : 0);
       return [
-        bodyCell(`${oneLine(`${cap.key} ${cap.name}`, nameW, fs2)}${shared}`, fs2),
-        bodyCell(oneLine(cap.status, layout.colW[1] - 0.2, fs2), fs2),
-        cell(oneLine(pill.text, layout.colW[2] - 0.2, fs2), fs2, {
+        bodyCell(`${oneLine(`${cap.key} ${cap.name}`, nameW, fs2)}${shared}`),
+        bodyCell(oneLine(cap.status, layout.colW[1] - CELL_PAD, fs2)),
+        {
+          text: oneLine(pill.text, layout.colW[2] - CELL_PAD, fs2),
           bold: true,
           color: pill.color,
-          fill: { color: pill.fill },
+          fill: pill.fill,
           align: 'center',
-        }),
-        bodyCell(oneLine(l2Owner(cap), layout.colW[3] - 0.2, fs2), fs2),
+        },
+        bodyCell(oneLine(l2Owner(cap), layout.colW[3] - CELL_PAD, fs2)),
       ];
     }),
   ];
@@ -846,10 +801,9 @@ function renderOverview(pres, initiative) {
   return visionFit.trimmed;
 }
 
-function renderCapability(pres, initiative, capability) {
-  const slide = pres.addSlide();
-  addChrome(pres, slide);
-  addHeader(pres, slide, {
+function renderCapability(deck, initiative, capability) {
+  const slide = contentSlide(deck, slideLabel({ type: 'capability', initiative, capability }));
+  addHeader(slide, {
     kicker: capabilityKicker(initiative, capability),
     title: capability.name,
     rag: capability.rag,
@@ -863,55 +817,60 @@ function renderCapability(pres, initiative, capability) {
   cards.forEach((card, i) => {
     const fitted = fitCard(rects[i], card.lines, fontSize);
     trimmed = trimmed || fitted.trimmed;
-    addCard(pres, slide, rects[i], card.title, fitted);
+    addCard(slide, rects[i], card.title, fitted);
   });
-  slide.addText(oneLine(capabilityFooter(capability), LAYOUT.footer.w, 11), {
+  slide.text(oneLine(capabilityFooter(capability), LAYOUT.footer.w, 11), {
     ...LAYOUT.footer,
-    fontFace: FONT,
     fontSize: 11,
     color: C.muted,
     valign: 'middle',
-    margin: 0,
   });
   return trimmed;
 }
 
-// Builds the presentation in memory. Returns { pres, plan, trimmed } where trimmed lists slide labels with cut text.
-function buildDeck(data, PptxGen) {
-  const Ctor = PptxGen || loadPptxGen();
-  const pres = new Ctor();
-  pres.layout = 'LAYOUT_WIDE';
-  pres.author = 'Workiva TPMO';
-  pres.title = `Stakeholder share-out: ${data.initiatives.map((i) => i.key).join(', ')}`;
+function deckTitle(data) {
+  return `Stakeholder share-out: ${data.initiatives.map((i) => i.key).join(', ')} (${data.pulledAt})`;
+}
+
+// Builds the deck in memory. Returns { deck, plan, trimmed }; `trimmed` lists slide labels with cut text.
+function buildDeck(data) {
+  const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
   const plan = slidePlan(data);
   const trimmed = [];
   plan.forEach((entry) => {
     let cut = false;
-    if (entry.type === 'cover') renderCover(pres, data);
-    else if (entry.type === 'agenda') renderAgenda(pres, data);
-    else if (entry.type === 'divider') renderDivider(pres, entry.initiative, entry.accent);
-    else if (entry.type === 'overview') cut = renderOverview(pres, entry.initiative);
-    else cut = renderCapability(pres, entry.initiative, entry.capability);
+    if (entry.type === 'cover') renderCover(deck, data);
+    else if (entry.type === 'agenda') renderAgenda(deck, data);
+    else if (entry.type === 'divider') renderDivider(deck, entry.initiative, entry.accent);
+    else if (entry.type === 'overview') cut = renderOverview(deck, entry.initiative);
+    else cut = renderCapability(deck, entry.initiative, entry.capability);
     if (cut) trimmed.push(slideLabel(entry));
   });
-  return { pres, plan, trimmed };
+  return { deck, plan, trimmed };
 }
 
-async function writeDeck(data, outPath, PptxGen) {
+// Validates, builds, lints, and writes plan.json plus one batch-NN.json per slide.
+function writeBatches(data, outDir) {
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  // outPath is the CLI caller's own --out file (checked to end in .pptx); relative paths are
-  // relative to the working directory, and realpath reports where the deck landed.
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const { pres, plan, trimmed } = buildDeck(data, PptxGen);
-  await pres.writeFile({ fileName: outPath });
-  return { outPath: fs.realpathSync(outPath), plan, trimmed, warnings: dataWarnings(data) };
+  const { deck, plan, trimmed } = buildDeck(data);
+  const lint = deck.lint();
+  if (lint.errors.length) {
+    throw Object.assign(new Error('the builder produced an invalid deck'), { errors: lint.errors });
+  }
+  const warnings = [
+    ...dataWarnings(data),
+    ...trimmed.map((t) => `text trimmed to fit on ${t}`),
+    ...lint.warnings,
+  ];
+  const written = deck.writeBatches(outDir, { title: deckTitle(data), extra: { warnings } });
+  return { plan: written, entries: plan, warnings };
 }
 
-async function main() {
+function main() {
   const args = parseArgs(process.argv.slice(2));
   const fail = (lines) => {
-    lines.forEach((l) => console.error(`generate: ${l}`));
+    lines.forEach((l) => console.error(`slides_requests: ${l}`));
     process.exitCode = 1;
   };
   if (args.errors.length) return fail(args.errors);
@@ -922,21 +881,18 @@ async function main() {
     return fail([err.message]);
   }
   const errors = validateData(data);
-  if (errors.length)
-    return fail(errors.concat('see references/live_data_format.md; no deck was written'));
-  try {
-    loadPptxGen();
-  } catch (err) {
-    return fail([err.message]);
+  if (errors.length) {
+    return fail(errors.concat('see references/live_data_format.md; no batch was written'));
   }
   try {
-    const result = await writeDeck(data, args.outPath);
-    result.warnings.forEach((w) => console.warn(`generate: warning — ${w}`));
-    result.trimmed.forEach((t) => console.warn(`generate: warning — text trimmed to fit on ${t}`));
-    console.log(`generate: wrote ${result.outPath} (${result.plan.length} slides)`);
-    result.plan.forEach((entry, i) => console.log(`  ${i + 1}. ${slideLabel(entry)}`));
+    const { plan, warnings } = writeBatches(data, args.outDir);
+    warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
+    console.log(`wrote ${plan.slideCount} batch files and plan.json to ${args.outDir}`);
+    plan.slides.forEach((s) =>
+      console.log(`  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)`)
+    );
   } catch (err) {
-    fail([err.message]);
+    fail([err.message, ...(err.errors || [])]);
   }
 }
 
@@ -957,6 +913,7 @@ module.exports = {
   capabilityCards,
   capabilityFooter,
   tableHeight,
+  minRowHeight,
   capabilityTableLayout,
   agendaTableLayout,
   cardRects,
@@ -971,5 +928,6 @@ module.exports = {
   parseArgs,
   readData,
   buildDeck,
-  writeDeck,
+  writeBatches,
+  deckTitle,
 };

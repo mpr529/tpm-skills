@@ -166,11 +166,12 @@ Scope section. Do not invent scope.
 
 ### Step 8 — Build and create the deck
 
-Find the Jira base URL: the scheme and host of the `self` (or `url`) value on any issue
-Jira returned in Steps 2–4, or of a board URL the user gave (`https://<host>`, no path).
-Never guess a host. Put it in `slide.json` as `jira_base`, or pass `--jira-base <url>`
-(the `JIRA_BASE_URL` environment variable also works). When none is available, leave it
-out: the slide then prints TPMO keys as plain text instead of links, and you say so.
+Links come from the Jira data you already fetched, with no prompt for a URL. Copy the
+`self` value of any issue Jira returned in Steps 2–4 (for example
+`https://<host>/rest/api/2/issue/10042`) into `slide.json` as `jira_self`, unchanged; the
+script turns it into the base URL and links each TPMO key to `<base>/browse/<KEY>`. If no
+issue carried a `self`, the `JIRA_BASE_URL` environment variable is used when set, and
+otherwise the slide prints TPMO keys as plain text and you say so. Never guess a host.
 
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 

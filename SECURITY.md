@@ -15,7 +15,7 @@ Do not open a public GitHub issue for security-sensitive reports.
 
 ## Supply chain
 
-Some skills ship committed third-party bundles under `skills/<name>/references/vendor/` so they work offline and without a CDN. Those bundles are never edited by hand:
+Skills do not vendor third-party bundles; `pnpm validate:skills` fails on a vendored bundle, a hardcoded Workiva, Jira, or Atlassian hostname, and a script that calls the network ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)). The one grandfathered exception, GSAP in `tpm-highlights-video`, is listed with its reason under `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json), ships under `skills/<name>/references/vendor/` so it works offline and without a CDN, and is never edited by hand:
 
 - Each vendored bundle and the skills it ships into are registered in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs); each of those skills and has a generated `skills/<name>/vendor-manifest.json` that pins every vendored file by package version and sha256.
 - `pnpm run check:vendor` rebuilds every bundle from the locked npm packages, verifies each file against its manifest pin, and fails if the rebuild leaves any diff. CI runs it on every pull request.
