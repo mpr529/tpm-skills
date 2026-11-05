@@ -103,6 +103,27 @@ function paragraphRanges(text) {
   return out;
 }
 
+// --out-dir is chosen by whoever runs the CLI (a work dir or $TPMO_OUTPUT_DIR), so it may live
+// anywhere; what must not happen is a write outside it. Resolve it once, then write only files
+// whose names the builder generates and whose resolved parent is exactly that directory.
+function resolveOutDir(outDir) {
+  if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.indexOf('\0') !== -1) {
+    throw new Error('--out-dir must be a non-empty directory path');
+  }
+  return path.resolve(outDir);
+}
+
+function writeOutputFile(root, name, body) {
+  if (name.indexOf('/') !== -1 || name.indexOf('\\') !== -1 || name.indexOf('..') !== -1) {
+    throw new Error(`refusing to write unexpected file name: ${name}`);
+  }
+  const target = path.resolve(root, name);
+  if (path.dirname(target) !== root) {
+    throw new Error(`refusing to write outside the output directory: ${name}`);
+  }
+  fs.writeFileSync(target, body);
+}
+
 function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
   const k = PAGE_W_EMU / authorWidth;
   const ptK = k / EMU_PER_IN;
@@ -524,8 +545,8 @@ function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
 
   // Writes plan.json and one compact batch-NN.json (a bare requests array) per slide.
   function writeBatches(outDir, { title, extra = {} } = {}) {
-    // outDir is the CLI caller's own --out-dir; relative paths resolve against the working directory.
-    fs.mkdirSync(outDir, { recursive: true });
+    const root = resolveOutDir(outDir);
+    fs.mkdirSync(root, { recursive: true });
     const plan = {
       title,
       slideCount: slides.length,
@@ -536,7 +557,7 @@ function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
     slides.forEach((slide, i) => {
       const file = `batch-${String(i + 1).padStart(2, '0')}.json`;
       const body = JSON.stringify(slide.requests);
-      fs.writeFileSync(path.join(outDir, file), body);
+      writeOutputFile(root, file, body);
       plan.slides.push({
         n: i + 1,
         objectId: slide.id,
@@ -547,7 +568,7 @@ function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
         ...(slide.notes ? { notes: slide.notes } : {}),
       });
     });
-    fs.writeFileSync(path.join(outDir, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
+    writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
     return plan;
   }
 

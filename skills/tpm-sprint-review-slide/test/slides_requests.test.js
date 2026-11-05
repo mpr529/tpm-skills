@@ -417,6 +417,22 @@ test('CLI takes the Jira base from --jira-base or JIRA_BASE_URL, and none means 
   assert.doesNotMatch(batchOf(runCli(t, [], {}, noBase)), /\/browse\//);
 });
 
+test('CLI treats a blank jira_base as unset instead of failing validation', (t) => {
+  const blank = (d) => (d.jira_base = '   ');
+  const plain = runCli(t, [], {}, blank);
+  assert.equal(plain.result.status, 0, plain.result.stderr);
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(plain.outDir, 'batch-01.json'), 'utf8'),
+    /\/browse\//
+  );
+  const viaEnv = runCli(t, [], { JIRA_BASE_URL: 'https://env.example' }, blank);
+  assert.equal(viaEnv.result.status, 0, viaEnv.result.stderr);
+  assert.match(
+    fs.readFileSync(path.join(viaEnv.outDir, 'batch-01.json'), 'utf8'),
+    /https:\/\/env\.example\/browse\/TPMO-1401/
+  );
+});
+
 test('CLI writes plan.json and one batch file that is a bare requests array', (t) => {
   const { result, outDir } = runCli(t, [], {}, () => {});
   assert.equal(result.status, 0, result.stderr);

@@ -196,6 +196,33 @@ test('every created objectId is 5 to 50 safe characters', () => {
   assert.deepEqual(d.lint().errors, []);
 });
 
+test('writeBatches accepts a relative or dotted out dir and writes only builder-named files', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slides-api-'));
+  const cwd = process.cwd();
+  try {
+    process.chdir(base);
+    const d = deck();
+    d.addSlide({ label: 'Only' });
+    d.writeBatches(path.join('work', '..', 'out', 'slides'), { title: 'Deck' });
+    assert.deepEqual(fs.readdirSync(path.join(base, 'out', 'slides')).sort(), [
+      'batch-01.json',
+      'plan.json',
+    ]);
+    assert.ok(!fs.existsSync(path.join(base, 'work')));
+  } finally {
+    process.chdir(cwd);
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('writeBatches rejects an empty, non-string, or NUL-containing out dir before writing', () => {
+  const d = deck();
+  d.addSlide({ label: 'Only' });
+  for (const bad of ['', '   ', undefined, 42, 'out\0dir']) {
+    assert.throws(() => d.writeBatches(bad, { title: 'Deck' }), /--out-dir must be a non-empty/);
+  }
+});
+
 test('writeBatches writes compact bare arrays and a plan', () => {
   const d = deck();
   d.addSlide({ label: 'First' }).shape({ x: 1, y: 1, w: 1, h: 1, fill: 'FFFFFF' });

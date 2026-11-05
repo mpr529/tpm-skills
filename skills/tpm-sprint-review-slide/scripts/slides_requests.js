@@ -505,8 +505,7 @@ function main() {
     return fail([err.message]);
   }
   if (data && typeof data === 'object' && !Array.isArray(data)) {
-    const base = resolveJiraBase(data, args);
-    if (base) data.jira_base = base;
+    data.jira_base = resolveJiraBase(data, args);
   }
   const errors = validateData(data);
   if (errors.length) {
