@@ -4,13 +4,13 @@ description: >-
   Builds a one-slide, Workiva-branded sprint review in Google Slides for a short sprint
   review call. Asks which team, pulls the active or just-closed sprint from Jira, sets
   each sprint goal beside its result and done-of-total progress, and anchors the slide
-  to the TPMO L1 Initiative and L2 Capability the sprint's epics ladder up to. Uploads
-  to the user's Google Drive through rclone after the user approves the goals and
-  results. Triggers: "sprint review slide", "build the sprint review slide", "sprint
+  to the TPMO L1 Initiative and L2 Capability the sprint's epics ladder up to. Creates
+  the deck in the user's Google Drive through the Google Drive and Google Slides MCPs
+  after the user approves the goals and results. Triggers: "sprint review slide", "build the sprint review slide", "sprint
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.1.0
+version: 1.2.0
 updated: 2026-11-05
 author: TPM Skills Repository
 tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
@@ -43,22 +43,20 @@ or program-level reporting (`tpm-status-report`), the TPMO initiative deck
 ## Prerequisites
 
 - Atlassian Jira MCP with read access to the team's project and to `TPMO`.
-- `node` (the repo's `.nvmrc` major or newer) to build the PPTX, and `python3` (standard
-  library only) for the helper scripts. The PptxGenJS bundle ships in this skill's
-  `references/vendor/`; never `npm install` it or load it from a CDN.
-- `rclone` with a Google Drive remote (default name `gdrive`) signed in once. Setup is in
-  [process-reference.md — Setup](process-reference.md#setup). If rclone or the remote is
-  missing, ask before installing or signing in. If the user declines, hand over the PPTX
-  and tell them to upload it to Drive themselves.
+- Google Drive MCP and Google Slides MCP, signed in. The Slides flow is in
+  [references/slides_flow.md](references/slides_flow.md). If either is missing, stop and
+  tell the user; there is no PPTX fallback.
+- `node` (the repo's `.nvmrc` major or newer) to build the Slides requests, and `python3`
+  (standard library only) for the helper scripts. No package install is needed.
 
 ## Write gate
 
-Writes to **Google Drive** only: one Google Slides file in `My Drive/Sprint Reviews/`,
-uploaded by `scripts/upload_to_drive.py` after the user approves the goal and result
-table in Step 6. Nothing is uploaded before that approval. An upload with the same title
-replaces that file in place, so Step 6 checks `Sprint Reviews/` first and the approval
-prompt names any file it will replace. Never run `rclone link`, which creates an
-anyone-with-the-link share.
+Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint Reviews/`,
+created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the
+user approves the goal and result table in Step 6. Nothing is created before that
+approval. The skill never overwrites, trashes, or shares a file: when the title already
+exists, Step 6 asks first and an approved rebuild goes into a new file. The only Drive
+reads are the `search` calls in Step 6.
 
 ## Steps
 
@@ -139,21 +137,20 @@ follow-ups (say which); `partial` = some done; `missed` = none done. Result text
 characters: what shipped, what didn't, and why if known. Ticket keys go in `notes`, not
 on the slide.
 
-The upload title is `<LABEL> Sprint Review — <end date>`. `<LABEL>` is the team's "File
+The deck title is `<LABEL> Sprint Review — <end date>`. `<LABEL>` is the team's "File
 label" in [references/team_projects.md](references/team_projects.md) (for "Wdata / Cube"
-that is `CUBE`); for "Other", use the Jira project key or a team name with no `/`. The
-upload refuses a title containing `/`. Before asking, check whether
-`Sprint Reviews/` already holds it:
+that is `CUBE`); for "Other", use the Jira project key or a team name with no `/`. Before
+asking, check whether the folder already holds it: Drive MCP `search` with `exactName` set
+to the title, `mimeTypeFilter` `application/vnd.google-apps.presentation`, and
+`folderName` `Sprint Reviews`. Also find the folder itself (`search` with `exactName`
+`Sprint Reviews` and `mimeTypeFilter` `application/vnd.google-apps.folder`); when it is
+missing, `create_file` with `contentMimeType` `application/vnd.google-apps.folder`.
 
-```bash
-python3 $SK/scripts/upload_to_drive.py --check --title "<LABEL> Sprint Review — <end date>"
-```
-
-Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide and
-upload it to Google Drive?" When the check printed `exists: yes`, ask instead: "Build the
-slide and upload it to Google Drive? This will replace the existing file
-`Sprint Reviews/<title>` (`<slides_url>`)." When the check exits 3 or 4, handle rclone as
-in Prerequisites before asking. Apply the user's edits. Do not continue without a yes.
+Show one table — goal | L2 | status | done/total | result — and ask: "Build the slide
+and create it in Google Drive (My Drive/Sprint Reviews)?" When the search found the
+title, ask instead: "`Sprint Reviews/<title>` already exists (<link>). It stays as is.
+Create another deck named `<title> (2)`?" Apply the user's edits. Do not continue without
+a yes.
 
 ### Step 7 — Choose the anchor
 
@@ -167,24 +164,25 @@ Leave KTLO goals out of this choice; they show a `TPMO-818 · KTLO` label.
 Description: 1–2 sentences, at most 300 characters, taken from the issue's Vision or
 Scope section. Do not invent scope.
 
-### Step 8 — Build and upload
+### Step 8 — Build and create the deck
 
 Find the Jira base URL: the scheme and host of the `self` (or `url`) value on any issue
 Jira returned in Steps 2–4, or of a board URL the user gave (`https://<host>`, no path).
 Never guess a host. Put it in `slide.json` as `jira_base`, or pass `--jira-base <url>`
 (the `JIRA_BASE_URL` environment variable also works). When none is available, leave it
-out: the generator then prints TPMO keys as plain text instead of links, and you say so.
+out: the slide then prints TPMO keys as plain text instead of links, and you say so.
 
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 
 ```bash
-node $SK/scripts/generate.js --data slide.json --out sprint-review.pptx [--jira-base <url>]
-python3 $SK/scripts/upload_to_drive.py sprint-review.pptx --title "<the Step 6 title>"
+node $SK/scripts/slides_requests.js --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
 ```
 
-Give the user the printed `slides_url` and open it in their browser. Never open the PPTX
-in Keynote or PowerPoint. If a Google Slides MCP is available, check the result with
-`read_slide_page_thumbnail` and report anything that moved or overflowed.
+If it exits non-zero, fix each `slides_requests:` line in `slide.json` and rerun; do not
+edit the script. Then follow [references/slides_flow.md](references/slides_flow.md): create
+the deck in `Sprint Reviews/` under the Step 6 title (`parentId` = that folder's id; if the
+Drive refuses the folder, create it in My Drive and say so), send `batch-01.json`, add the
+speaker notes, delete the starting slide, and check the slide. Hand the user the deck link.
 
 ## Quality rules
 
@@ -195,11 +193,11 @@ in Keynote or PowerPoint. If a Google Slides MCP is available, check the result 
 4. No TPMO issue is fetched with `issuelinks`.
 5. Drafted goals are labeled as drafts until the user approves them.
 6. Every result's done / total matches the ticket counts from Step 3.
-7. Nothing is uploaded before the user approves the Step 6 table, and the approval prompt
-   says so when the upload will replace an existing file.
+7. Nothing is created in Drive before the user approves the Step 6 table, and an existing
+   file with the same title is never overwritten.
 8. The slide has 1–4 goals. With more than 4, ask which to merge or drop.
-9. The user receives a Google Slides URL, or the PPTX path with the reason the upload
-   was skipped.
+9. The user receives the Google Slides link and a slide line saying whether the thumbnail
+   was viewed. The batch files are the only source of requests: none is hand-written.
 
 ## Related skills
 
