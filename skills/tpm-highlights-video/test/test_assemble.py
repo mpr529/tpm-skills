@@ -1478,6 +1478,44 @@ class ScoreAndCheckTests(unittest.TestCase):
     def test_summarize_check_tolerates_garbage(self):
         self.assertEqual(ASM.summarize_check("nope"), (0, 0, [], False))
 
+    def test_summarize_check_skips_a_status_line_before_the_report(self):
+        report = json.dumps(
+            {"lint": {"findings": [{"severity": "error", "code": "c", "message": "m"}]}},
+            indent=2,
+        )
+        stdout = "Detected HEVC recording; using the software decoder.\n" + report + "\n"
+        self.assertEqual(ASM.summarize_check(stdout), (1, 0, ["error: c m"], True))
+
+    def test_summarize_check_skips_several_leading_lines(self):
+        report = json.dumps({"ok": True, "lint": {"findings": []}})
+        stdout = (
+            "\nhevc: transcoding clip 1\n[info] {not json}\n  { indented: braces }\n"
+            + report
+            + "\ntrailing note\n"
+        )
+        self.assertEqual(ASM.summarize_check(stdout), (0, 0, [], True))
+
+    def test_summarize_check_reads_a_compact_report_after_a_status_line(self):
+        stdout = 'status: HEVC\n{"lint": {"findings": [{"severity": "warning", "code": "w"}]}}\n'
+        self.assertEqual(ASM.summarize_check(stdout), (0, 1, ["warning: w"], True))
+
+    def test_summarize_check_does_not_mistake_nested_braces_for_a_report(self):
+        truncated = '{\n  "lint": {\n    "findings": [\n'
+        self.assertEqual(ASM.summarize_check("status\n" + truncated), (0, 0, [], False))
+
+    def test_summarize_check_reports_no_report_for_status_lines_only(self):
+        self.assertEqual(ASM.summarize_check("HEVC detected\nall done\n"), (0, 0, [], False))
+        self.assertEqual(ASM.summarize_check(""), (0, 0, [], False))
+
+    def test_extract_json_report_ignores_non_object_json(self):
+        self.assertIsNone(ASM.extract_json_report("status\n[1, 2]\n"))
+        self.assertEqual(ASM.extract_json_report('status\n{"a": 1}'), {"a": 1})
+
+    def test_parse_doctor_skips_leading_status_lines(self):
+        rows = ASM.parse_doctor("Detected HEVC recording\nanother notice\n" + DOCTOR_OK)
+        self.assertEqual(rows, ASM.parse_doctor(DOCTOR_OK))
+        self.assertTrue(rows)
+
     def test_measure_integrated_reads_the_ebur128_summary(self):
         stderr = (
             "[Parsed_ebur128_0] t: 1.0 M: -20.0 S: -20.0 I: -19.0 LUFS\n"
@@ -1747,6 +1785,64 @@ class PrepareCompositionTests(ClipFixture):
                 for w in warnings
             )
         )
+
+
+class CheckReportTests(ClipFixture):
+    """`_render_body` reading the `hyperframes check --json` report."""
+
+    def run_check(self, stdout, returncode=0):
+        manifest, errors = self.validate(good_manifest(self.clips), infos=[info(), info()])
+        self.assertEqual(errors, [])
+        plan = ASM.build_segment_plan(manifest, manifest.clip_infos)
+        tc = ASM.Toolchain(media=media_tools(), render=render_tools())
+        out = self.root / "out"
+        build = out / "build"
+        build.mkdir(parents=True)
+        log = ASM.BuildLog(out / "build-log.txt")
+        proc = subprocess.CompletedProcess([], returncode, stdout=stdout, stderr="")
+        rendered = []
+
+        def execute(command, log, **kw):
+            rendered.append(command.label)
+            if command.label == "render.mp4":
+                raise ASM.RenderError("stop after check")
+
+        args = argparse.Namespace(quality="draft", snapshots=False, verbose=False)
+        with (
+            mock.patch.object(ASM, "prepare_composition"),
+            mock.patch.object(ASM.subprocess, "run", return_value=proc),
+            mock.patch.object(ASM, "_execute", side_effect=execute),
+        ):
+            try:
+                ASM._render_body(
+                    tc, manifest, plan, out, out / "highlights.mp4", build, True, log,
+                    args=args, emit=lambda line: None,
+                )
+            except ASM.RenderError as exc:
+                return str(exc), rendered
+        return "", rendered
+
+    def test_a_status_line_before_the_report_does_not_block_the_render(self):
+        report = json.dumps({"ok": True, "lint": {"findings": []}}, indent=2)
+        message, rendered = self.run_check("HEVC recording detected\n" + report + "\n")
+        self.assertEqual(message, "stop after check")
+        self.assertEqual(rendered, ["render.mp4"])
+
+    def test_leading_lines_do_not_hide_a_real_check_error(self):
+        report = json.dumps(
+            {"lint": {"findings": [{"severity": "error", "code": "bad", "message": "broken"}]}}
+        )
+        message, rendered = self.run_check("one\ntwo\nthree\n" + report, returncode=1)
+        self.assertIn("found 1 error(s)", message)
+        self.assertIn("error: bad broken", message)
+        self.assertEqual(rendered, [])
+
+    def test_no_report_at_all_is_a_clear_error(self):
+        message, rendered = self.run_check("HEVC recording detected\n")
+        self.assertIn("printed no JSON report", message)
+        self.assertNotIn("found blocking error", message)
+        self.assertIn("HEVC recording detected", message)
+        self.assertEqual(rendered, [])
 
 
 # ---------------------------------------------------------------------------
