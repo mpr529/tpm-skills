@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.97",
+  "version": "0.2.98",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.16.1",
   "engines": {
