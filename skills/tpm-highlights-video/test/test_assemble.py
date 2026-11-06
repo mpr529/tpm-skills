@@ -1815,8 +1815,16 @@ class CheckReportTests(ClipFixture):
         ):
             try:
                 ASM._render_body(
-                    tc, manifest, plan, out, out / "highlights.mp4", build, True, log,
-                    args=args, emit=lambda line: None,
+                    tc,
+                    manifest,
+                    plan,
+                    out,
+                    out / "highlights.mp4",
+                    build,
+                    True,
+                    log,
+                    args=args,
+                    emit=lambda line: None,
                 )
             except ASM.RenderError as exc:
                 return str(exc), rendered
