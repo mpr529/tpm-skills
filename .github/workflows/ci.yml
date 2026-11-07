@@ -114,7 +114,7 @@ jobs:
       # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
       # Policy and allowlist: .github/zizmor.yml.
       - name: Lint workflows (zizmor)
-        run: uvx zizmor@1.31.1 --offline --config .github/zizmor.yml .github/workflows
+        run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
 
   # Runs alongside checks with no install: the Slides request builders need only
   # Node built-ins, so the runner's Node 24 is enough.
