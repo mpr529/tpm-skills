@@ -201,9 +201,8 @@ jobs:
           set -euo pipefail
           want_node="$(tr -d ' \n\r' < .nvmrc)"
           want_node="${want_node#v}"
-          WANT_NODE="${want_node%%.*}" \
-          WANT_PNPM="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")" \
-          env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c '
+          want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          env -i HOME="$HOME" PATH=/usr/bin:/bin WANT_NODE="${want_node%%.*}" WANT_PNPM="$want_pnpm" bash -c '
             set -euo pipefail
             hook=/etc/profile.d/tpm-skills-cloud-agent.sh
             test -r "$hook" || { echo "::error::install.sh left no readable $hook" >&2; exit 1; }
