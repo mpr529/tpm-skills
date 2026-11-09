@@ -152,3 +152,73 @@ jobs:
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50
+
+  # Runs the real Cursor Cloud Agent install script (.cursor/install.sh) on a clean
+  # runner, so a change that breaks it (a Node major bump whose nvm build lacks
+  # corepack, a pnpm or uv pin, a registry change) fails the PR instead of the next
+  # environment build. No path filter and no `needs`: it takes about 20 seconds,
+  # so it can stay a required check on every PR. Nothing is cached, which keeps
+  # the nvm, pnpm, and uv downloads part of what it proves.
+  #
+  # Only one shim: install.sh refuses to run unless `hostname` prints `cursor`
+  # (require_cloud_agent_vm in .cursor/lib.sh). The step puts a `hostname` that
+  # prints `cursor` ahead of the real one. Everything else runs for real: wk
+  # install and `wk login` (the job's GitHub App installation token is what
+  # Cursor VMs give wk too), nvm, `nvm install` from .nvmrc, ensure_pnpm,
+  # pnpm install, uv sync, and the /etc/profile.d and /usr/local/bin writes
+  # (the runner user has passwordless sudo).
+  cloud-agent:
+    name: checks / cloud-agent
+    runs-on: small-al2023
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run .cursor/install.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # wk_login retries up to 30 times by default, waiting for Cursor to
+          # replace an expired token after boot; a CI token is never stale.
+          WK_LOGIN_ATTEMPTS: '2'
+        run: |
+          set -euo pipefail
+          shim="$RUNNER_TEMP/cursor-shim"
+          mkdir -p "$shim"
+          printf '#!/bin/sh\necho cursor\n' > "$shim/hostname"
+          chmod +x "$shim/hostname"
+          PATH="$shim:$PATH" bash .cursor/install.sh
+
+      # Reads what install.sh left for agent shells (the /etc/profile.d hook) in a
+      # fresh bash with a bare PATH, so the hook is the only thing that can put node,
+      # pnpm, and uv on it. install.sh also links them into /usr/local/bin, which is
+      # not on that PATH, so a missing or broken hook fails here instead of hiding.
+      - name: Check the installed toolchain
+        run: |
+          set -euo pipefail
+          want_node="$(tr -d ' \n\r' < .nvmrc)"
+          want_node="${want_node#v}"
+          want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          env -i HOME="$HOME" PATH=/usr/bin:/bin WANT_NODE="${want_node%%.*}" WANT_PNPM="$want_pnpm" bash -c '
+            set -euo pipefail
+            hook=/etc/profile.d/tpm-skills-cloud-agent.sh
+            test -r "$hook" || { echo "::error::install.sh left no readable $hook" >&2; exit 1; }
+            . "$hook"
+            for tool in node pnpm uv; do
+              found="$(command -v "$tool" || true)"
+              echo "$tool -> ${found:-not found}"
+              case "$found" in
+                "$HOME"/*) ;;
+                *) echo "::error::$tool does not resolve through the hook PATH under $HOME" >&2; exit 1 ;;
+              esac
+            done
+            got_node="$(node -p "process.versions.node.split(\".\")[0]")"
+            got_pnpm="$(pnpm --version)"
+            echo "node ${got_node} (want ${WANT_NODE}), pnpm ${got_pnpm} (want ${WANT_PNPM})"
+            [ "$got_node" = "$WANT_NODE" ]
+            [ "$got_pnpm" = "$WANT_PNPM" ]
+            uv --version
+          '

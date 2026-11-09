@@ -254,7 +254,25 @@ class CiWorkflowTests(unittest.TestCase):
         text = CI_WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("install-check:", text)
         self.assertNotIn("sync.sh", text)
-        self.assertNotIn("install.sh", text)
+        self.assertNotIn("scripts/install.sh", text)
+
+    def test_cloud_agent_job_runs_the_real_install_script_on_every_pr(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["cloud-agent"]
+        self.assertEqual(job["name"], "checks / cloud-agent")
+        # Always runs, so it can be a required check: no path filter, no `if`, no `needs`.
+        self.assertNotIn("needs", job)
+        self.assertNotIn("if", job)
+        self.assertNotIn("paths", workflow["on"]["pull_request"])
+        self.assertNotIn("id-token", job["permissions"])
+        runs = "\n".join(s.get("run", "") for s in job_steps(workflow, "cloud-agent"))
+        self.assertIn("bash .cursor/install.sh", runs)
+        # The one shim is `hostname`; everything else install.sh needs runs for real.
+        self.assertIn("/hostname", runs)
+        self.assertNotIn("wk login", runs)
+        self.assertNotIn("corepack", runs)
+        for step in job["steps"]:
+            self.assertNotIn("cache", step.get("uses", ""))
 
 
 BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
@@ -909,6 +927,67 @@ class CloudAgentPnpmDigestTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, "")
         self.assertEqual(len(curl_args), 1)
+
+
+class CloudAgentEnsurePnpmTests(unittest.TestCase):
+    """`ensure_pnpm` must reach its standalone fallback when the Node build has no Corepack."""
+
+    VERSION = "12.17.0"
+
+    def _run(self, with_corepack: bool) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            for tool in ("node", "grep", "chmod"):
+                found = shutil.which(tool)
+                self.assertIsNotNone(found, f"{tool} is needed to run ensure_pnpm")
+                (bin_dir / tool).symlink_to(found)
+            pnpm = bin_dir / "pnpm"
+            shim = f"#!/bin/sh\necho {self.VERSION}\n"
+            if with_corepack:
+                corepack = bin_dir / "corepack"
+                corepack.write_text(
+                    f"#!/bin/sh\nif [ \"$1\" = enable ]; then printf '{shim}' > {pnpm}; "
+                    f"chmod +x {pnpm}; fi\n",
+                    encoding="utf-8",
+                )
+                corepack.chmod(0o755)
+            package = root / "package.json"
+            package.write_text(json.dumps({"packageManager": f"pnpm@{self.VERSION}"}))
+            script = "\n".join(
+                [
+                    "set -euo pipefail",
+                    f". {shlex.quote(str(REPO_ROOT / '.cursor' / 'lib.sh'))}",
+                    "install_pnpm_standalone() {",
+                    '  echo "standalone fallback for $1"',
+                    f"  printf '{shim}' > {pnpm}",
+                    f"  chmod +x {pnpm}",
+                    "}",
+                    f"ensure_pnpm {shlex.quote(str(bin_dir))}",
+                    "pnpm --version",
+                ]
+            )
+            return subprocess.run(
+                [shutil.which("bash") or "bash", "-c", script],
+                cwd=root,
+                env={"PATH": str(bin_dir), "HOME": str(root)},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def test_uses_the_standalone_release_when_node_has_no_corepack(self) -> None:
+        proc = self._run(with_corepack=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f"standalone fallback for {self.VERSION}", proc.stdout)
+        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
+
+    def test_uses_corepack_when_node_ships_it(self) -> None:
+        proc = self._run(with_corepack=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("standalone fallback", proc.stdout)
+        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
 
 
 if __name__ == "__main__":

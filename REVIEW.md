@@ -126,6 +126,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `test_repo_scripts.py` checks all of these.
+- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
+  a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
+  cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
+  pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
