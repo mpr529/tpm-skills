@@ -207,10 +207,10 @@ test('chunk keeps one page for an empty list and splits long ones', () => {
   );
 });
 
-test('without a prior review the deck has 7 slides and says 14 days', () => {
+test('without a prior review the deck has 8 slides and says 14 days', () => {
   const { slideTitles, slides } = build(merged());
-  assert.equal(slideTitles.length, 7);
-  assert.ok(slides[0].text.includes('Moved in the last 14 days (since 10/20)'));
+  assert.equal(slideTitles.length, 8);
+  assert.ok(slides[1].text.includes('Moved in the last 14 days (since 10/20)'));
   assert.ok(!slides.some((x) => x.text.includes('Did last review')));
 });
 
@@ -229,10 +229,10 @@ test('with a prior review the deck adds the last-focus slide and says last revie
     };
   });
   const { slideTitles, slides } = build(data);
-  assert.equal(slideTitles.length, 8);
-  assert.equal(slideTitles[5], "Did last review's focus happen?");
-  assert.ok(slides[0].text.includes('Moved since last review (10/20)'));
-  assert.ok(slides[5].text.includes('Not done'));
+  assert.equal(slideTitles.length, 9);
+  assert.equal(slideTitles[6], "Did last review's focus happen?");
+  assert.ok(slides[1].text.includes('Moved since last review (10/20)'));
+  assert.ok(slides[6].text.includes('Not done'));
 });
 
 test('every slide names the Jira key and the generation date; a carried row is marked', () => {
@@ -240,7 +240,7 @@ test('every slide names the Jira key and the generation date; a carried row is m
   slides.forEach((x) =>
     assert.ok(x.text.includes('TPMO-9001 Initiative Review · Generated 2026-11-03'))
   );
-  assert.ok(slides[5].text.includes('[Carried over 2x]'));
+  assert.ok(slides[6].text.includes('[Carried over 2x]'));
   assert.ok(!slides.some((x) => /prototype/i.test(x.text)));
 });
 
@@ -263,8 +263,8 @@ test('more than six flagged capabilities split across slides and renumber the pa
   });
   const { slideTitles, slides } = build(data);
   assert.equal(slideTitles.filter((t) => t.startsWith('Needs attention')).length, 2);
-  assert.ok(slides[1].text.includes('CAPABILITY HEALTH · 1 OF 3'));
-  assert.ok(slides[3].text.includes('CAPABILITY HEALTH · 3 OF 3'));
+  assert.ok(slides[2].text.includes('CAPABILITY HEALTH · 1 OF 3'));
+  assert.ok(slides[4].text.includes('CAPABILITY HEALTH · 3 OF 3'));
 });
 
 test('slide colors stay inside the Workiva palette (no greys)', () => {
@@ -289,7 +289,7 @@ test('slide colors stay inside the Workiva palette (no greys)', () => {
 
 test('Done capabilities get a dark-green pill and the People column lists known roles', () => {
   const { slides } = build(merged());
-  const table = slides.slice(1, 3);
+  const table = slides.slice(2, 4);
   assert.ok(
     table.some((s) => s.colors.has('1F7A3D')),
     'Done pill uses the dark green'
@@ -315,10 +315,10 @@ test('CLI writes one batch per slide and a plan, prints the slide list, and refu
     { encoding: 'utf8' }
   );
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout, /slide 1: Example Platform Reliability/);
+  assert.match(ok.stdout, /slide 2: Example Platform Reliability/);
   const plan = JSON.parse(fs.readFileSync(path.join(outDir, 'plan.json'), 'utf8'));
   assert.equal(plan.title, 'TPMO-9001 Initiative Review 2026-11-03');
-  assert.equal(plan.slideCount, 7);
+  assert.equal(plan.slideCount, 8);
   plan.slides.forEach((s) => {
     const batch = JSON.parse(fs.readFileSync(path.join(outDir, s.batch), 'utf8'));
     assert.ok(Array.isArray(batch) && batch.length > 10);
@@ -357,7 +357,7 @@ test('the built slides pass the layout lint: ids are valid and nothing runs off 
 test('the next-2-weeks rows of a built slide read back through prior_review.py with their carried counts', () => {
   // Rebuild what read_presentation returns for the built slide: the title text and the table.
   const { deck } = build(merged());
-  const focus = deck.slides[5];
+  const focus = deck.slides[6];
   const cells = new Map();
   let title = '';
   focus.requests.forEach((req) => {
@@ -399,8 +399,8 @@ test('the next-2-weeks rows of a built slide read back through prior_review.py w
 
 test('slide 5 has four prompts, no decisions row, with drafts and no overflow past the safe area', () => {
   const { slideTitles, slides } = build(merged());
-  const slide5 = slides[4];
-  assert.equal(slideTitles[4], 'Concerns, asks and FYIs');
+  const slide5 = slides[5];
+  assert.equal(slideTitles[5], 'Concerns, asks and FYIs');
   for (const label of [
     'Biggest concerns right now',
     'Questions we can’t answer yet',
@@ -419,8 +419,8 @@ test('slide 5 has four prompts, no decisions row, with drafts and no overflow pa
 
 test('slide 1 says it is a pre-read', () => {
   const { slides } = build(merged());
-  assert.ok(slides[0].text.includes('STATUS IN 60 SECONDS · PRE-READ'));
-  assert.ok(slides[0].text.includes('PRE-READ - before the review'));
+  assert.ok(slides[1].text.includes('STATUS IN 60 SECONDS · PRE-READ'));
+  assert.ok(slides[1].text.includes('PRE-READ - before the review'));
 });
 
 test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
@@ -433,12 +433,12 @@ test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
 test('drafted text is italic, values from Jira are not, and the footer explains it', () => {
   const { slides } = build(merged());
   const italic = (x, needle) => x.italic.some((t) => t.includes(needle));
-  assert.ok(italic(slides[0], 'One GA date moved'), 'slide 1 bullets are italic');
-  assert.ok(italic(slides[1], 'Requirements for the retirement plan'), 'why text is italic');
-  assert.ok(!slides[1].italic.includes('Alex Rivera'), 'a manager name from Jira is not italic');
-  assert.ok(italic(slides[3], 'One engineering manager owns'), 'theme evidence is italic');
+  assert.ok(italic(slides[1], 'One GA date moved'), 'slide 1 bullets are italic');
+  assert.ok(italic(slides[2], 'Requirements for the retirement plan'), 'why text is italic');
+  assert.ok(!slides[2].italic.includes('Alex Rivera'), 'a manager name from Jira is not italic');
+  assert.ok(italic(slides[4], 'One engineering manager owns'), 'theme evidence is italic');
   assert.ok(
-    italic(slides[5], 'TPMO-9101 API latency budget: confirm the start date'),
+    italic(slides[6], 'TPMO-9101 API latency budget: confirm the start date'),
     'focus rows are italic'
   );
   slides.forEach((x) => assert.ok(x.text.includes('Italic text is drafted from Jira')));
@@ -446,7 +446,7 @@ test('drafted text is italic, values from Jira are not, and the footer explains 
 
 test('slide 4 is titled for what it holds: risks that span capabilities', () => {
   const { slideTitles } = build(merged());
-  assert.equal(slideTitles[3], 'Risks that span capabilities');
+  assert.equal(slideTitles[4], 'Risks that span capabilities');
 });
 
 test('a column with more than six milestones is refused so it cannot overflow its card', () => {
@@ -463,7 +463,7 @@ test('a column with more than six milestones is refused so it cannot overflow it
 
 test('the flag mark is a flipped right triangle', () => {
   const { deck } = build(merged());
-  const create = deck.slides[0].requests.find(
+  const create = deck.slides[1].requests.find(
     (r) => r.createShape && r.createShape.shapeType === 'RIGHT_TRIANGLE'
   );
   assert.ok(create, 'slide 1 draws the flag as a right triangle');
@@ -490,9 +490,53 @@ test('move directions use the long labels; the old short ones are refused', () =
   const ok = merged();
   assert.ok(ok.moves.some((m) => m.direction === 'Date Pushed Out'));
   const { slides } = build(ok);
-  assert.ok(slides[0].text.includes('Date Pushed Out'));
+  assert.ok(slides[1].text.includes('Date Pushed Out'));
   const bad = merged((d) => {
     d.moves[0].direction = 'Later';
   });
   assert.ok(generate.validate(bad).some((e) => e.includes('direction')));
+});
+
+test('slide 1 explains how to use the deck: pre-read, discussion, and what each lead does', () => {
+  const { slideTitles, slides } = build(merged());
+  assert.equal(slideTitles[0], 'How to use this deck');
+  const t = slides[0].text;
+  assert.ok(t.includes('HOW TO USE THIS DECK'));
+  assert.ok(t.includes('The review is a conversation.'));
+  assert.ok(t.includes('Read before the review'));
+  assert.ok(t.includes('Discuss in the review'));
+  assert.ok(t.includes('Questions, updates and new action items on any of them are welcome'));
+  assert.ok(t.includes('Come with questions or decisions, not a request for a walkthrough.'));
+  assert.ok(t.includes('Initiative leads, before the review'));
+  assert.ok(t.includes('Pillar leads, before the review'));
+  assert.ok(!t.includes("Last review's focus"), 'no prior review, so no such slide to point at');
+});
+
+test('the intro names the last-review slide only when the deck has one', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-20',
+      rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+    };
+  });
+  assert.ok(build(data).slides[0].text.includes("Last review's focus"));
+});
+
+test('the pre-read sections carry the tag and the discussion sections do not', () => {
+  const { slideTitles, slides } = build(merged());
+  const tagged = slides.map((x) => x.text.includes('PRE-READ - before the review'));
+  slideTitles.forEach((title, i) => {
+    const preRead =
+      i === 1 ||
+      title.startsWith('Needs attention') ||
+      title.startsWith('On track') ||
+      title === 'Risks that span capabilities';
+    assert.equal(tagged[i], preRead, `${title}: pre-read tag`);
+  });
+});
+
+test("the leads' words slide nudges initiative leads to draft answers ahead", () => {
+  const { slides } = build(merged());
+  const slide = slides.find((x) => x.text.includes('Biggest concerns right now'));
+  assert.ok(slide.text.includes('a first draft of your answers before the review'));
 });

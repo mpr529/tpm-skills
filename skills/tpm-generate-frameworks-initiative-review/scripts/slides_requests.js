@@ -798,10 +798,8 @@ function buildDeck(data) {
       fontSize: 11,
     });
 
-  // 1. Status in 60 seconds
-  {
-    const pill = pillFor(data.initiative, caps);
-    const s = addSlide(kicker('STATUS IN 60 SECONDS · PRE-READ'), data.initiative.title, pill);
+  // The purple tag on a slide everyone reads before the review.
+  const preReadTag = (s) =>
     s.addText('PRE-READ - before the review', {
       x: 9.15,
       y: 0.1,
@@ -818,6 +816,114 @@ function buildDeck(data) {
       valign: 'middle',
       margin: 0,
     });
+
+  // 0. How to use this deck
+  {
+    const s = addSlide(kicker('HOW TO USE THIS DECK'), 'How to use this deck', null);
+    s.addText(
+      'The review is a conversation. The deck exists so everyone arrives with the same picture of the initiative, and the time goes to decisions and questions instead of catching up.',
+      { x: MX, y: 1.22, w: 12.13, h: 0.5, fontFace: FONT, fontSize: 12, color: C.steel, margin: 0 }
+    );
+    const entry = (name, text, last) => [
+      { text: name, options: { bold: true, color: C.steel, fontSize: 11, paraSpaceAfter: 5 } },
+      {
+        text: ` · ${text}`,
+        options: { color: C.steel, fontSize: 11, breakLine: !last, paraSpaceAfter: 5 },
+      },
+    ];
+    const column = (x, head, entries, foot) => {
+      card(s, x, 1.85, 5.95, 3.1, head);
+      const runs = entries.flatMap((e, i) => entry(e[0], e[1], i === entries.length - 1));
+      s.addText(runs, {
+        x: x + 0.2,
+        y: 2.3,
+        w: 5.55,
+        h: 1.6,
+        fontFace: FONT,
+        valign: 'top',
+        margin: 0,
+      });
+      s.addText(foot, {
+        x: x + 0.2,
+        y: 3.95,
+        w: 5.55,
+        h: 0.9,
+        fontFace: FONT,
+        fontSize: 10.5,
+        bold: true,
+        color: C.blue,
+        valign: 'top',
+        margin: 0,
+      });
+    };
+    column(
+      MX,
+      'Read before the review · pre-read, about 5 min',
+      [
+        [
+          'Status in 60 seconds',
+          'health, what slipped, what is landing, what to watch, what moved since last review',
+        ],
+        [
+          'Capability health',
+          'every capability, who is on it, and what needs attention (can run several slides)',
+        ],
+        ['Risks that span capabilities', 'what only shows up across the epics'],
+      ],
+      'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.'
+    );
+    column(
+      6.78,
+      'Discuss in the review · about 30 min',
+      [
+        [
+          "In the leads' words",
+          'biggest concerns, questions we cannot answer yet, what we need from pillar leads',
+        ],
+        ...(hasPrior
+          ? [["Last review's focus", 'what we said we would do, and what happened']]
+          : []),
+        ['Next 2 weeks', 'where the leads will focus'],
+        ['Coming up', 'milestones, demos and product decisions'],
+      ],
+      'This is the point of the meeting. Expect to spend most of the time here.'
+    );
+    const block = (x, head, text) => {
+      card(s, x, 5.1, 5.95, 1.35, head);
+      s.addText(text, {
+        x: x + 0.2,
+        y: 5.5,
+        w: 5.55,
+        h: 0.9,
+        fontFace: FONT,
+        fontSize: 10.5,
+        color: C.steel,
+        valign: 'top',
+        margin: 0,
+      });
+    };
+    block(
+      MX,
+      'Initiative leads, before the review',
+      'Fill every bracketed box and confirm or delete the italic drafts on the "In the leads\' words" and "Next 2 weeks" slides. Italic means the skill drafted it from Jira. It is a starting point, not a finding.'
+    );
+    block(
+      6.78,
+      'Pillar leads, before the review',
+      'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
+    );
+    note(
+      s,
+      'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
+      6.62
+    );
+  }
+
+  // 1. Status in 60 seconds
+  {
+    const pill = pillFor(data.initiative, caps);
+    const s = addSlide(kicker('STATUS IN 60 SECONDS · PRE-READ'), data.initiative.title, pill);
+    preReadTag(s);
     s.addText(data.initiative.subtitle, {
       x: MX,
       y: 1.22,
@@ -1032,7 +1138,12 @@ function buildDeck(data) {
     : 'Needs attention: nothing critical or at risk';
 
   attentionPages.forEach((page, p) => {
-    const s = addSlide(kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages}`), attnTitle, null);
+    const s = addSlide(
+      kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages} · PRE-READ`),
+      attnTitle,
+      null
+    );
+    preReadTag(s);
     if (!page.length) {
       card(s, MX, 1.3, 12.13, 1.0, null);
       s.addText('No capability is Critical or At Risk in Jira.', {
@@ -1084,10 +1195,11 @@ function buildDeck(data) {
   });
   restPages.forEach((page, p) => {
     const s = addSlide(
-      kicker(`CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages}`),
+      kicker(`CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages} · PRE-READ`),
       'On track, not started, on hold and done',
       null
     );
+    preReadTag(s);
     const rh = Math.min(0.52, 5.4 / (page.length + 1));
     const body = page.map((c) => [
       tc([
@@ -1106,7 +1218,12 @@ function buildDeck(data) {
 
   // 4. Across the capabilities
   {
-    const s = addSlide(kicker('ACROSS THE CAPABILITIES'), 'Risks that span capabilities', null);
+    const s = addSlide(
+      kicker('ACROSS THE CAPABILITIES · PRE-READ'),
+      'Risks that span capabilities',
+      null
+    );
+    preReadTag(s);
     s.addText('Theme', {
       x: 0.85,
       y: 1.28,
@@ -1273,6 +1390,21 @@ function buildDeck(data) {
         );
       }
     });
+    s.addText(
+      'Initiative leads: a first draft of your answers before the review helps everyone arrive ready to talk.',
+      {
+        x: MX,
+        y: 6.74,
+        w: 11.2,
+        h: 0.28,
+        fontFace: FONT,
+        fontSize: 9,
+        italic: false,
+        color: C.blue,
+        bold: true,
+        margin: 0,
+      }
+    );
   }
 
   // 6. Last review's focus (only when a prior deck exists)
