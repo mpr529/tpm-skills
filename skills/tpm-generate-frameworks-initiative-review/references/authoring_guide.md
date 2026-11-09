@@ -6,17 +6,25 @@ How to write each judgment field in the authored file. The agent instructions ar
 
 Initiative leads present to the pillar leads for about 30 minutes every two weeks. The deck covers, in order: a status everyone shares in under 60 seconds; what the leads will focus on in the next two weeks; deliverables and product decisions coming up; the leads' biggest concerns, the hard questions senior leaders might ask, and how pillar leads can help; and what pillar leads should know even if they take no action. Jira can answer the first three. Only the leads can answer the rest, so the deck pre-fills drafts and leaves their answers as placeholders.
 
+## Names
+
+Show every person as `First Last` on every slide and in every authored field (subtitle, bullets, themes, drafts, `next` rows). Never print a Jira handle such as `first.last` or a `[~first.last]` mention. The extractor already converts mentions in `initiative.leads`; if a handle still appears in any text you write, convert it.
+
+## Roles
+
+Put a colon between a role and the name, `Role: First Last`, in every authored field. The subtitle reads `PMO: Ashley Guttormson · Product: Pete Marzullo · Eng: Amit Sethi · UX: Michael Vessella`. The builder adds the colon in the People column (`PM: Name`).
+
 ## status_bullets
 
 Three bullets of one or two sentences, in the order Slipped, Landing, Watch.
 
 - **Slipped:** group `signals.moves` where `to` is later than `from` (for example "four GA dates moved from 12/31 to 1/31/27"). Name the capabilities. If nothing slipped, say so.
-- **Landing:** what shipped or advanced: a Delivered milestone in a status update, a date pulled in, a blocker cleared.
+- **Landing:** what shipped or advanced: a Milestone Delivered row in a status update, a date pulled in, a blocker cleared.
 - **Watch:** one thing the numbers say that the health rating does not, such as a measure against its target or a rollback.
 
 ## moves
 
-One row per distinct change since `baseline_date`, up to three: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
+One row per distinct change since `baseline_date`, up to three: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Milestone Delivered), and at most one Watch or Scope Changed row. `when` is month/day of the change.
 
 ## why (Critical and At Risk only)
 

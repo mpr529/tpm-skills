@@ -28,7 +28,13 @@ const ACCENTS = [C.green, C.blue, C.orange, C.purple];
 
 // ── Vocabulary ──
 const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
-const DIRECTIONS = ['Later', 'Earlier', 'Delivered', 'Watch', 'Scope'];
+const DIRECTIONS = [
+  'Date Pushed Out',
+  'Date Pulled In',
+  'Milestone Delivered',
+  'Watch',
+  'Scope Changed',
+];
 const FOCUS_TYPES = ['Decision', 'Check-in', 'Customer', 'Delivery'];
 const OUTCOMES = ['Done', 'Partial', 'Not done', 'Dropped', '[Confirm]'];
 const COMING_TAGS = ['RISK', 'DEMO'];
@@ -907,11 +913,11 @@ function buildDeck(data) {
       margin: 0,
     });
     const dirFill = {
-      Later: [C.orange, C.steel],
-      Earlier: [C.green, C.steel],
-      Delivered: [C.green, C.steel],
+      'Date Pushed Out': [C.orange, C.steel],
+      'Date Pulled In': [C.green, C.steel],
+      'Milestone Delivered': [C.green, C.steel],
       Watch: [C.blue, C.paper],
-      Scope: [C.blue, C.paper],
+      'Scope Changed': [C.blue, C.paper],
     };
     const rows = data.moves.length
       ? data.moves.map((m) => [
@@ -937,7 +943,7 @@ function buildDeck(data) {
       x: MX,
       y: 4.88,
       w: 12.13,
-      colW: [3.1, 6.6, 0.9, 1.53],
+      colW: [2.9, 6.2, 0.9, 2.13],
       rowH: 0.32,
       h: 0.32 * (rows.length + 1),
       border,
@@ -985,7 +991,7 @@ function buildDeck(data) {
     lines.forEach((l, i) => {
       l.forEach((x, j) => {
         runs.push({
-          text: `${x.t} `,
+          text: `${x.t}: `,
           options: { fontSize: size - 0.5, bold: true, color: C.blue },
         });
         runs.push({

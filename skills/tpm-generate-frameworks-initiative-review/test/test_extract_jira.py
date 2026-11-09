@@ -214,6 +214,13 @@ class ExtractJiraTest(unittest.TestCase):
             mod.person_names("h2. UX Lead\r\nChih Hsiao / tbh\r\n", "UX Lead"), ["Chih Hsiao"]
         )
 
+    def test_humanize_mentions(self):
+        mod = load_module()
+        self.assertEqual(mod.humanize_mentions("[~pete.marzullo]"), "Pete Marzullo")
+        self.assertEqual(mod.humanize_mentions("[~riley.park] / Jo Lane"), "Riley Park / Jo Lane")
+        self.assertEqual(mod.humanize_mentions("Sam Ortiz"), "Sam Ortiz")
+        self.assertIsNone(mod.humanize_mentions(None))
+
 
 if __name__ == "__main__":
     unittest.main()

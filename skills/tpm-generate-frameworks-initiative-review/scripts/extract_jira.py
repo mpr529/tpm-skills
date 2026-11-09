@@ -101,6 +101,18 @@ def section(description, name):
     return clean_section(m.group(1)) if m else ""
 
 
+def humanize_mentions(text):
+    """Turn `[~first.last]` mentions into `First Last`; other text is left as written."""
+    if not text:
+        return text
+
+    def one(m):
+        parts = [p for p in re.split(r"[._]+", m.group(1).strip()) if p]
+        return " ".join(p[:1].upper() + p[1:] for p in parts)
+
+    return re.sub(r"\[~([^\]]+)\]", one, text)
+
+
 def person_section(description, name):
     """Leads sit under a heading as `h2. Product Manager` then the name on the next line."""
     desc = description or ""
@@ -359,10 +371,12 @@ def main():
             "assignee": display(f.get("assignee")),
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
             "leads": {
-                "pmo": person_section(desc, "PMO Lead"),
-                "product": person_section(desc, "Product Manager"),
-                "engineering": person_section(desc, "Engineering Lead"),
-                "ux": person_section(desc, "UX Lead") or person_section(desc, "UXD Lead"),
+                "pmo": humanize_mentions(person_section(desc, "PMO Lead")),
+                "product": humanize_mentions(person_section(desc, "Product Manager")),
+                "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
+                "ux": humanize_mentions(
+                    person_section(desc, "UX Lead") or person_section(desc, "UXD Lead")
+                ),
             },
             "risks": section(desc, "Elevated Risks & Issues"),
         },

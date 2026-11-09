@@ -123,7 +123,7 @@ test('validate names each problem on a slides_requests: line', () => {
       epic: 'E',
       change: 'c',
       when: '1/1',
-      direction: 'Later',
+      direction: 'Date Pushed Out',
     }));
     d.prior = {
       date: '2026-10-20',
@@ -296,7 +296,7 @@ test('Done capabilities get a dark-green pill and the People column lists known 
   );
   const text = table.map((s) => s.text).join('\n');
   assert.match(text, /^Done$/m);
-  for (const role of ['PM', 'EM', 'Eng', 'UX', 'TPM']) assert.ok(text.includes(`${role} `));
+  for (const role of ['PM', 'EM', 'Eng', 'UX', 'TPM']) assert.ok(text.includes(`${role}: `));
   assert.ok(text.includes('Pat M.') && text.includes('Dana C.') && text.includes('Jo L.'));
 });
 
@@ -484,4 +484,15 @@ test('no request carries a null or NaN value, which the Slides API would reject'
     const body = JSON.stringify(slide.requests);
     assert.ok(!/null|NaN/.test(body), `${slide.id} has a null or NaN value`);
   });
+});
+
+test('move directions use the long labels; the old short ones are refused', () => {
+  const ok = merged();
+  assert.ok(ok.moves.some((m) => m.direction === 'Date Pushed Out'));
+  const { slides } = build(ok);
+  assert.ok(slides[0].text.includes('Date Pushed Out'));
+  const bad = merged((d) => {
+    d.moves[0].direction = 'Later';
+  });
+  assert.ok(generate.validate(bad).some((e) => e.includes('direction')));
 });
