@@ -254,7 +254,25 @@ class CiWorkflowTests(unittest.TestCase):
         text = CI_WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("install-check:", text)
         self.assertNotIn("sync.sh", text)
-        self.assertNotIn("install.sh", text)
+        self.assertNotIn("scripts/install.sh", text)
+
+    def test_cloud_agent_job_runs_the_real_install_script_on_every_pr(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["cloud-agent"]
+        self.assertEqual(job["name"], "checks / cloud-agent")
+        # Always runs, so it can be a required check: no path filter, no `if`, no `needs`.
+        self.assertNotIn("needs", job)
+        self.assertNotIn("if", job)
+        self.assertNotIn("paths", workflow["on"]["pull_request"])
+        self.assertNotIn("id-token", job["permissions"])
+        runs = "\n".join(s.get("run", "") for s in job_steps(workflow, "cloud-agent"))
+        self.assertIn("bash .cursor/install.sh", runs)
+        # The one shim is `hostname`; everything else install.sh needs runs for real.
+        self.assertIn("/hostname", runs)
+        self.assertNotIn("wk login", runs)
+        self.assertNotIn("corepack", runs)
+        for step in job["steps"]:
+            self.assertNotIn("cache", step.get("uses", ""))
 
 
 BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
