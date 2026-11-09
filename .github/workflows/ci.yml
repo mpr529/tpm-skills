@@ -152,3 +152,25 @@ jobs:
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50
+
+  cloud-agent:
+    name: checks / cloud-agent
+    runs-on: small-al2023
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run .cursor/install.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WK_LOGIN_ATTEMPTS: '2'
+        run: |
+          shim="$RUNNER_TEMP/cursor-shim"
+          mkdir -p "$shim"
+          printf '#!/bin/sh\necho cursor\n' > "$shim/hostname"
+          chmod +x "$shim/hostname"
+          PATH="$shim:$PATH" bash .cursor/install.sh
