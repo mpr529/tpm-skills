@@ -56,9 +56,9 @@ const LEAD_ROWS = [
 // ── Limits (rows that fit a slide) ──
 const MAX_ATTENTION_PER_SLIDE = 6;
 const MAX_REST_PER_SLIDE = 9;
-const MAX_NEXT = 7;
+const MAX_NEXT = 5;
 const MAX_THEMES = 5;
-const MAX_MOVES = 5;
+const MAX_MOVES = 3;
 const SUBTITLE_MAX = 160;
 const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
@@ -392,7 +392,14 @@ function slideAdapter(deck) {
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          slide.text(withBullets(content), rest);
+          const runs = withBullets(content);
+          // slides_api.js styles the whole box from the box options. A box whose size lives on
+          // its runs takes the first run's size as the base, so the base size is never missing.
+          if (rest.fontSize === undefined) {
+            const sized = runs.find((r) => r.options.fontSize !== undefined);
+            rest.fontSize = sized ? sized.options.fontSize : 11;
+          }
+          slide.text(runs, rest);
         },
         addImage(o) {
           if (o.flag) {
@@ -941,7 +948,7 @@ function buildDeck(data) {
   }
 
   // 2-3. Capability health
-  const GRID = [2.5, 0.9, 4.1, 2.3, 0.8, 0.8, 0.73];
+  const GRID = [2.5, 0.9, 3.8, 2.3, 0.95, 0.95, 0.73];
   const HEAD = [
     hc('Capability'),
     hc('Health'),

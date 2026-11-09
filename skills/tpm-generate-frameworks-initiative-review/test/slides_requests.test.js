@@ -138,7 +138,7 @@ test('validate names each problem on a slides_requests: line', () => {
   assert.ok(errors.some((e) => e.includes('next[0].type')));
   assert.ok(errors.some((e) => e.includes('initiative.subtitle is 161 characters')));
   assert.ok(errors.some((e) => e.includes('lead_drafts.fyi has a line over 70 characters')));
-  assert.ok(errors.some((e) => e.includes('moves needs 0–5')));
+  assert.ok(errors.some((e) => e.includes('moves needs 0–3')));
   assert.ok(errors.some((e) => e.includes('prior.rows[0].outcome')));
 });
 
@@ -469,4 +469,19 @@ test('the flag mark is a flipped right triangle', () => {
   assert.ok(create, 'slide 1 draws the flag as a right triangle');
   assert.ok(create.createShape.elementProperties.transform.scaleY < 0);
   assert.ok(!fs.existsSync(path.join(__dirname, '../references/vendor')));
+});
+
+test('no request carries a null or NaN value, which the Slides API would reject', () => {
+  const { deck } = build(
+    merged((d) => {
+      d.prior = {
+        date: '2026-10-20',
+        rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+      };
+    })
+  );
+  deck.slides.forEach((slide) => {
+    const body = JSON.stringify(slide.requests);
+    assert.ok(!/null|NaN/.test(body), `${slide.id} has a null or NaN value`);
+  });
 });

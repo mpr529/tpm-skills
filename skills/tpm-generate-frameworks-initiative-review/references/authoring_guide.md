@@ -16,7 +16,7 @@ Three bullets of one or two sentences, in the order Slipped, Landing, Watch.
 
 ## moves
 
-One row per distinct change since `baseline_date`, up to five: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
+One row per distinct change since `baseline_date`, up to three: date moves from `signals.moves` (merge capabilities with the same change into one row), a delivery named in a status update dated after the baseline (direction Delivered), and at most one Watch or Scope row. `when` is month/day of the change.
 
 ## why (Critical and At Risk only)
 
@@ -54,7 +54,7 @@ Up to four lines of 70 characters or fewer for each of concerns, questions, help
 
 The generator sets every drafted field in italics and says so in the footer, so write only what traces to Jira in those fields. Do not add your own emphasis or bracketed text; brackets are reserved for the leads' placeholders.
 
-## next (up to 7 rows)
+## next (up to 5 rows)
 
 Rows for the next two weeks, from status updates ("Next steps", "Path to Green", named dates inside 14 days) and from carried rows. Types: Decision, Check-in, Customer (a customer call or customer-side result), Delivery. `when` is the date, "This week", "Early Nov", or "No date"; `who` is a person the update names, else "–". Sort by date, undated last. For each prior row that is Not done, add it with `carried` set to its previous `carried` plus one.
 
