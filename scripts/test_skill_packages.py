@@ -237,7 +237,8 @@ class LeftoverReferenceTests(unittest.TestCase):
             except UnicodeDecodeError:
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            lowered = self._without_changelog(text).lower()
+            # `.cursor/install.sh` is the live Cloud Agent bootstrap, not the retired installer.
+            lowered = self._without_changelog(text).lower().replace(".cursor/install.sh", "")
             for term in self.DENYLIST:
                 if rel.startswith(self.ALLOWED.get(term, ())):
                     continue
