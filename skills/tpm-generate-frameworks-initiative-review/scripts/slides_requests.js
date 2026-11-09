@@ -1060,7 +1060,7 @@ function buildDeck(data) {
   }
 
   // 2-3. Capability health
-  const GRID = [2.5, 0.9, 3.8, 2.3, 0.95, 0.95, 0.73];
+  const GRID = [2.5, 0.9, 3.58, 2.3, 0.95, 0.95, 0.95];
   const HEAD = [
     hc('Capability'),
     hc('Health'),
@@ -1068,7 +1068,7 @@ function buildDeck(data) {
     hc('People'),
     hc('EAP'),
     hc('GA'),
-    hc('Update'),
+    hc('Updated'),
   ];
   const TBL = {
     x: MX,
