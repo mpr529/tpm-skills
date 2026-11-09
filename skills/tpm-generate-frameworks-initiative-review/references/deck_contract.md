@@ -60,7 +60,7 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 - Authored on a 13.33 by 7.5 inch canvas and scaled by 0.75 onto the 10 by 5.625 inch Slides page, so every point size is 25% smaller. Font Roboto, the brand fallback for Adelle Sans; say so in the delivery note. Google Slides has it built in.
 - Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, red `C0392B` for Critical, and dark green `1F7A3D` for Done or Closed. No greys, shadows, gradients, or centered titles. `test/slides_requests.test.js` fails on any other color.
 - The flag mark top left is a steel right triangle, and the Workiva wordmark bottom right is steel text. The Slides API cannot place a local image, so the logo file is not used.
-- Tables are drawn as a grid of cell shapes with a text box each, because a Slides table cell cannot hold mixed bold, italic and colored runs. Cells never grow: shorten the text rather than expecting a row to stretch.
+- Tables are real Slides tables with one row per item. Slides pads every cell by 0.1 in at the sides and 0.05 in above and below and the API cannot change it, so a row never gets shorter than its text plus that padding; shorten the text rather than expecting a row to fit.
 - Health words: On Track (green), At Risk (orange), Critical (red). An unset or N/A health is a dash. The leads' boxes are dashed blue and stay in square brackets.
 
 ## Delivery note

@@ -6,7 +6,7 @@
 'use strict';
 
 const fs = require('fs');
-const { createDeck } = require('./slides_api.js');
+const { createDeck, rgbColor } = require('./slides_api.js');
 
 const USAGE =
   'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
@@ -333,8 +333,11 @@ function mergeInputs(extract, authored) {
 
 // ── Drawing adapter ──
 // The layout below is written against a small drawing vocabulary (addText, addShape, addImage,
-// addTable). This maps it onto slides_api.js. Tables are drawn as a grid of cell shapes with a
-// text box each, because a Slides table cell cannot hold mixed bold, italic and colored runs.
+// addTable). This maps it onto slides_api.js. Shapes and text go through slides_api.js; tables are
+// real Slides tables written here, because slides_api.js tables hold one style per cell.
+
+const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
+const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
 
 function slideAdapter(deck) {
   const asRuns = (content) =>
@@ -360,6 +363,7 @@ function slideAdapter(deck) {
   return {
     addSlide(label) {
       const slide = deck.addSlide({ label, background: C.background });
+      let tableCount = 0;
       const api = {
         addShape(type, o) {
           const oid = slide.shape({
@@ -424,51 +428,188 @@ function slideAdapter(deck) {
           }
         },
         addTable(rows, o) {
+          // A real Slides table keeps the request count low. Cell text may mix bold, italic and
+          // colored runs. Slides pads every cell by 0.1 in at the sides and 0.05 in above and
+          // below and the API cannot change that, so a row is never shorter than its text plus it.
+          const emu = deck.emu;
           const heights = rows.map((_, i) => (Array.isArray(o.rowH) ? o.rowH[i] : o.rowH));
-          const m = Array.isArray(o.margin) ? o.margin : [0, 0, 0, 0];
-          let y = o.y;
-          rows.forEach((row, r) => {
-            let x = o.x;
+          const widthEmu = o.colW.map(emu);
+          const heightEmu = heights.map(emu);
+          const box = {
+            x: emu(o.x),
+            y: emu(o.y),
+            w: widthEmu.reduce((a, b) => a + b, 0),
+            h: heightEmu.reduce((a, b) => a + b, 0),
+          };
+          tableCount += 1;
+          const oid = `${slide.id}-tbl${tableCount}`;
+          const out = slide.requests;
+          out.push({
+            createTable: {
+              objectId: oid,
+              rows: rows.length,
+              columns: o.colW.length,
+              elementProperties: {
+                pageObjectId: slide.id,
+                size: {
+                  width: { magnitude: box.w, unit: 'EMU' },
+                  height: { magnitude: box.h, unit: 'EMU' },
+                },
+                transform: {
+                  scaleX: 1,
+                  scaleY: 1,
+                  translateX: box.x,
+                  translateY: box.y,
+                  unit: 'EMU',
+                },
+              },
+            },
+          });
+          widthEmu.forEach((w, c) =>
+            out.push({
+              updateTableColumnProperties: {
+                objectId: oid,
+                columnIndices: [c],
+                tableColumnProperties: { columnWidth: { magnitude: w, unit: 'EMU' } },
+                fields: 'columnWidth',
+              },
+            })
+          );
+          const byHeight = new Map();
+          heightEmu.forEach((h, r) => byHeight.set(h, [...(byHeight.get(h) || []), r]));
+          byHeight.forEach((rowIndices, h) =>
+            out.push({
+              updateTableRowProperties: {
+                objectId: oid,
+                rowIndices,
+                tableRowProperties: { minRowHeight: { magnitude: h, unit: 'EMU' } },
+                fields: 'minRowHeight',
+              },
+            })
+          );
+          out.push({
+            updateTableBorderProperties: {
+              objectId: oid,
+              borderPosition: 'ALL',
+              tableBorderProperties: {
+                tableBorderFill: fillOf(o.border.color),
+                weight: ptOf(o.border.pt * deck.ptScale),
+                dashStyle: 'SOLID',
+              },
+              fields: 'tableBorderFill.solidFill.color,weight,dashStyle',
+            },
+          });
+          const tableFill = o.fill && o.fill.color;
+          out.push({
+            updateTableCellProperties: {
+              objectId: oid,
+              tableCellProperties: {
+                tableCellBackgroundFill: fillOf(tableFill),
+                contentAlignment: 'MIDDLE',
+              },
+              fields: 'tableCellBackgroundFill.solidFill.color,contentAlignment',
+            },
+          });
+          rows.forEach((row, r) =>
             row.forEach((cell, c) => {
               const opt = cell.options || {};
-              const fill = (opt.fill && opt.fill.color) || (o.fill && o.fill.color);
-              slide.shape({
-                type: 'rect',
-                x,
-                y,
-                w: o.colW[c],
-                h: heights[r],
-                fill,
-                line: { color: o.border.color, width: o.border.pt },
-              });
-              const runs = asRuns(cell.text).map((run) => ({
-                text: run.text,
-                options: {
-                  fontSize: opt.fontSize,
-                  bold: opt.bold,
-                  italic: opt.italic,
-                  color: opt.color,
-                  align: opt.align,
-                  ...run.options,
-                },
-              }));
-              slide.text(runs, {
-                x,
-                y,
-                w: o.colW[c],
-                h: heights[r],
+              const cellLocation = { rowIndex: r, columnIndex: c };
+              const fill = opt.fill && opt.fill.color;
+              if (fill && fill !== tableFill) {
+                out.push({
+                  updateTableCellProperties: {
+                    objectId: oid,
+                    tableRange: { location: cellLocation, rowSpan: 1, columnSpan: 1 },
+                    tableCellProperties: { tableCellBackgroundFill: fillOf(fill) },
+                    fields: 'tableCellBackgroundFill.solidFill.color',
+                  },
+                });
+              }
+              const base = {
                 fontSize: opt.fontSize || 10.5,
-                bold: opt.bold,
-                italic: opt.italic,
                 color: opt.color || C.steel,
-                align: opt.align || 'left',
-                valign: opt.valign || o.valign || 'middle',
-                margin: [m[3], m[1], m[2], m[0]],
+                bold: Boolean(opt.bold),
+                italic: Boolean(opt.italic),
+              };
+              const runs = asRuns(cell.text);
+              let text = '';
+              const spans = [];
+              runs.forEach((run, i) => {
+                spans.push({
+                  start: text.length,
+                  end: text.length + run.text.length,
+                  o: run.options,
+                });
+                text += run.text;
+                if (run.options.breakLine && i < runs.length - 1) text += '\n';
               });
-              x += o.colW[c];
-            });
-            y += heights[r];
-          });
+              if (!text) return;
+              out.push({ insertText: { objectId: oid, cellLocation, text } });
+              const style = {
+                fontFamily: FONT,
+                fontSize: ptOf(base.fontSize * deck.ptScale),
+                foregroundColor: { opaqueColor: { rgbColor: rgbColor(base.color) } },
+              };
+              const fields = ['fontFamily', 'fontSize', 'foregroundColor'];
+              ['bold', 'italic'].forEach((flag) => {
+                if (base[flag]) {
+                  style[flag] = true;
+                  fields.push(flag);
+                }
+              });
+              out.push({
+                updateTextStyle: {
+                  objectId: oid,
+                  cellLocation,
+                  textRange: { type: 'ALL' },
+                  style,
+                  fields: fields.join(','),
+                },
+              });
+              spans.forEach(({ start, end, o: ro }) => {
+                const over = {};
+                const f = [];
+                if (ro.fontSize !== undefined && ro.fontSize !== base.fontSize) {
+                  over.fontSize = ptOf(ro.fontSize * deck.ptScale);
+                  f.push('fontSize');
+                }
+                if (ro.color !== undefined && ro.color !== base.color) {
+                  over.foregroundColor = { opaqueColor: { rgbColor: rgbColor(ro.color) } };
+                  f.push('foregroundColor');
+                }
+                ['bold', 'italic'].forEach((flag) => {
+                  if (ro[flag] !== undefined && Boolean(ro[flag]) !== base[flag]) {
+                    over[flag] = Boolean(ro[flag]);
+                    f.push(flag);
+                  }
+                });
+                if (!f.length || end <= start) return;
+                out.push({
+                  updateTextStyle: {
+                    objectId: oid,
+                    cellLocation,
+                    textRange: { type: 'FIXED_RANGE', startIndex: start, endIndex: end },
+                    style: over,
+                    fields: f.join(','),
+                  },
+                });
+              });
+              const align =
+                opt.align === 'center' ? 'CENTER' : opt.align === 'right' ? 'END' : null;
+              if (align) {
+                out.push({
+                  updateParagraphStyle: {
+                    objectId: oid,
+                    cellLocation,
+                    textRange: { type: 'ALL' },
+                    style: { alignment: align },
+                    fields: 'alignment',
+                  },
+                });
+              }
+            })
+          );
+          slide.elements.push({ id: oid, kind: 'table', ...box });
         },
         set background(_) {},
       };

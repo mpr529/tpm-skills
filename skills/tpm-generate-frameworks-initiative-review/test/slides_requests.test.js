@@ -67,6 +67,11 @@ const hexOf = (c) =>
 
 // What a built slide says: the text of every box, the substrings set in italic, the colors it
 // uses, and where its elements sit (in authored inches).
+const textKey = (req) =>
+  req.cellLocation
+    ? `${req.objectId}:${req.cellLocation.rowIndex}:${req.cellLocation.columnIndex}`
+    : req.objectId;
+
 function readSlide(deck, slide) {
   const text = new Map();
   const italic = [];
@@ -79,14 +84,12 @@ function readSlide(deck, slide) {
   };
   slide.requests.forEach((req) => {
     walk(req);
-    if (req.insertText && !req.insertText.cellLocation) {
-      text.set(req.insertText.objectId, req.insertText.text);
-    }
+    if (req.insertText) text.set(textKey(req.insertText), req.insertText.text);
   });
   slide.requests.forEach((req) => {
     const u = req.updateTextStyle;
     if (!u || !u.style.italic) return;
-    const full = text.get(u.objectId) || '';
+    const full = text.get(textKey(u)) || '';
     const r = u.textRange;
     italic.push(r.type === 'ALL' ? full : full.slice(r.startIndex, r.endIndex));
   });
@@ -352,25 +355,34 @@ test('the built slides pass the layout lint: ids are valid and nothing runs off 
 });
 
 test('the next-2-weeks rows of a built slide read back through prior_review.py with their carried counts', () => {
-  // Rebuild what read_presentation returns for the built deck: each box's position and text.
+  // Rebuild what read_presentation returns for the built slide: the title text and the table.
   const { deck } = build(merged());
   const focus = deck.slides[5];
-  const boxes = new Map();
+  const cells = new Map();
+  let title = '';
   focus.requests.forEach((req) => {
-    if (req.createShape && req.createShape.shapeType === 'TEXT_BOX') {
-      boxes.set(req.createShape.objectId, req.createShape.elementProperties.transform);
+    const ins = req.insertText;
+    if (!ins) return;
+    if (ins.cellLocation) {
+      cells.set(`${ins.cellLocation.rowIndex}:${ins.cellLocation.columnIndex}`, ins.text);
+    } else if (/focus be in the next 2 weeks/.test(ins.text)) {
+      title = ins.text;
     }
   });
-  const elements = [];
-  focus.requests.forEach((req) => {
-    if (!req.insertText || !boxes.has(req.insertText.objectId)) return;
-    elements.push({
-      transform: boxes.get(req.insertText.objectId),
-      shape: { text: { textElements: [{ textRun: { content: req.insertText.text } }] } },
-    });
-  });
+  const rowCount = Math.max(...[...cells.keys()].map((k) => Number(k.split(':')[0]))) + 1;
+  const tableRows = Array.from({ length: rowCount }, (_, r) => ({
+    tableCells: [0, 1, 2, 3].map((c) => ({
+      text: { textElements: [{ textRun: { content: cells.get(`${r}:${c}`) || '\n' } }] },
+    })),
+  }));
+  const slide = {
+    pageElements: [
+      { shape: { text: { textElements: [{ textRun: { content: title } }] } } },
+      { table: { tableRows } },
+    ],
+  };
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'prior-')), 'presentation.json');
-  fs.writeFileSync(file, JSON.stringify({ content: { slides: [{ pageElements: elements }] } }));
+  fs.writeFileSync(file, JSON.stringify({ content: { slides: [slide] } }));
   const read = childProcess.spawnSync('python3', ['-I', PRIOR, file], { encoding: 'utf8' });
   assert.equal(read.status, 0, read.stderr);
   const rows = JSON.parse(read.stdout).rows;

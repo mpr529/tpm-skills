@@ -6,24 +6,18 @@ import tempfile
 import unittest
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "prior_review.py")
-COLS = [500000, 1500000, 2500000, 4500000]
-ROW_H = 300000
 
 
-def box(x, y, text):
-    elements = [{"textRun": {"content": text}}] if text else [{"textRun": {"content": "\n"}}]
-    return {
-        "transform": {"translateX": x, "translateY": y},
-        "shape": {"text": {"textElements": elements}},
-    }
+def text(value):
+    return {"textElements": [{"textRun": {"content": value if value else "\n"}}]}
 
 
 def slide(title, rows):
-    elements = [box(500000, 100000, title)]
-    for r, row in enumerate(rows):
-        for c, text in enumerate(row):
-            elements.append(box(COLS[c] + 3 * c, 900000 + r * ROW_H, text))
-    return {"objectId": "review01", "pageElements": elements}
+    table = {"tableRows": [{"tableCells": [{"text": text(cell)} for cell in row]} for row in rows]}
+    return {
+        "objectId": "review01",
+        "pageElements": [{"shape": {"text": text(title)}}, {"table": table}],
+    }
 
 
 def run(path):
