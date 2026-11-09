@@ -481,7 +481,7 @@ function buildDeck(data) {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
   const pptx = slideAdapter(deck);
-  const title = fileBaseName(data.initiative, data.generated);
+  const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
   const caps = data.capabilities;
@@ -1273,7 +1273,7 @@ function buildDeck(data) {
         `slides_requests: warning: ${c.key} name is longer than ${NAME_MAX} characters and was shortened; add short_names.${c.key}`
       );
   });
-  return { deck, title, slideTitles, warnings };
+  return { deck, title: deckTitle, slideTitles, warnings };
 }
 
 // ── CLI ──
