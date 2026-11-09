@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.2.0
 
 ---
 
@@ -55,26 +55,20 @@ same composition link `tpm-initiative-report` reads.
 - **Speaker notes:** the ticket keys behind each result.
 
 The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty
-`66CC66`, orange `FBAD17`, Roboto) live in `scripts/generate.js`. The input schema is
+`66CC66`, orange `FBAD17`, Roboto) live in `scripts/slides_requests.js`. The input schema is
 [references/slide_json.md](references/slide_json.md) and the team presets are
 [references/team_projects.md](references/team_projects.md).
 
 ## Setup
 
-Once per person:
-
-```bash
-brew install rclone
-rclone config create gdrive drive scope=drive.file
-```
-
-The last command opens a browser for Google sign-in. `drive.file` limits rclone to the
-files it creates; it cannot read the rest of the person's Drive. The skill also needs the
-Atlassian Jira MCP connected with read access to the team's project and to `TPMO`.
-
-rclone uploads instead of the Google Drive MCP because the MCP takes file content inline
-as base64, and even a one-slide PPTX is too large to pass through a tool call intact.
-`--drive-import-formats pptx` makes Drive convert the file to Google Slides on upload.
+Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI
+Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to
+the team's project and to `TPMO`. Nothing else is installed. The deck is built from
+Google Slides `batchUpdate` requests that `scripts/slides_requests.js` writes; the agent
+creates an empty deck through Drive, sends the requests, and checks each slide's
+thumbnail. See [references/slides_flow.md](references/slides_flow.md) for the flow and for
+what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is
+scaled by 0.75; corner radii, letter spacing, and link colors differ).
 
 ## Agent behavior
 
@@ -93,19 +87,20 @@ SKILL.md: see [Steps](SKILL.md#steps), [Write gate](SKILL.md#write-gate), and
 
 ## Common failure modes
 
-| Failure                                                  | Why it happens                                                                                                   | What the skill does                                                                                         |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Sprint goal is blank                                     | Most boards never fill in the Jira sprint goal.                                                                  | Asks the team to paste goals, or drafts them from the sprint's largest epics for approval.                  |
-| Two sprints show up for one team                         | A project feeds more than one board (for example SUS), and `openSprints()` returns all of them.                  | Lists the sprints and asks which one, then pins `sprint = <id>`.                                            |
-| Multi-megabyte Jira response                             | Fetching an L2 or L1 with `issuelinks` returns every child link; KTLO has more than 1,000.                       | Walks upward with `linkedIssues(..., "partly makes up")` JQL instead.                                       |
-| Goal shows "Not linked to an L2"                         | The team epic has no _partly makes up_ link to a TPMO Epic.                                                      | Keeps it on the slide so the gap is visible; fix the link in Jira and rerun.                                |
-| Sprint string parsing breaks on goal text                | Jira Server returns the Sprint field as one `key=value,…` string, and goals can contain `,id=` or newlines.      | `sprint_tools.py` reads keys in their fixed order from both ends, so the goal's text stays whole.           |
-| Sprint tickets match no goal                             | The helper groups tickets with no epic as `no-epic`, and sub-tasks of an out-of-sprint parent as `parent:<KEY>`. | Lists them and asks which goal each belongs to, so open work is not hidden behind a finished goal.          |
-| Upload fails after approval on a team name with a `/`    | The team name "Wdata / Cube" becomes part of the file name, and `upload_to_drive.py` refuses a `/` in a title.   | The title uses the team's "File label" from `references/team_projects.md` (`CUBE`), never the display name. |
-| Jira keys render blue on the dark panel                  | Google Slides colors links from the theme's hyperlink color, not the run color.                                  | `generate.js` sets the theme hyperlink color to white.                                                      |
-| Upload stops with exit 3 or 4                            | rclone is not installed, or no `gdrive` remote is signed in.                                                     | Asks before installing or signing in; otherwise hands over the PPTX path.                                   |
-| rclone prints a NOTICE about its shared Google client id | rclone's built-in Google client id is being retired.                                                             | The upload still works until it is retired; then create your own client id per rclone's Drive docs.         |
-| Long goals or results shrink the text                    | All cards share one font size so the rows read as a set; the longest text sets it.                               | Keep goals short and results ≤ 110 characters.                                                              |
+| Failure                                           | Why it happens                                                                                                                                                                                             | What the skill does                                                                                                                                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sprint goal is blank                              | Most boards never fill in the Jira sprint goal.                                                                                                                                                            | Asks the team to paste goals, or drafts them from the sprint's largest epics for approval.                                                                                     |
+| Two sprints show up for one team                  | A project feeds more than one board (for example SUS), and `openSprints()` returns all of them.                                                                                                            | Lists the sprints and asks which one, then pins `sprint = <id>`.                                                                                                               |
+| Multi-megabyte Jira response                      | Fetching an L2 or L1 with `issuelinks` returns every child link; KTLO has more than 1,000.                                                                                                                 | Walks upward with `linkedIssues(..., "partly makes up")` JQL instead.                                                                                                          |
+| Goal shows "Not linked to an L2"                  | The team epic has no _partly makes up_ link to a TPMO Epic.                                                                                                                                                | Keeps it on the slide so the gap is visible; fix the link in Jira and rerun.                                                                                                   |
+| Sprint string parsing breaks on goal text         | Jira Server returns the Sprint field as one `key=value,…` string, and goals can contain `,id=` or newlines.                                                                                                | `sprint_tools.py` reads keys in their fixed order from both ends, so the goal's text stays whole.                                                                              |
+| Sprint tickets match no goal                      | The helper groups tickets with no epic as `no-epic`, and sub-tasks of an out-of-sprint parent as `parent:<KEY>`.                                                                                           | Lists them and asks which goal each belongs to, so open work is not hidden behind a finished goal.                                                                             |
+| Jira keys are plain text, not links               | No Jira base URL reached `slides_requests.js`: none derivable from `slide.json` `jira_self`, and none in `jira_base`, `--jira-base`, or `JIRA_BASE_URL`. There is no built-in default.                     | Copies a fetched issue's `self` URL into `jira_self`; when no issue carried one and `JIRA_BASE_URL` is unset, leaves keys plain and says so. It never asks the user for a URL. |
+| Run stops with "jira_base must be an http(s) URL" | `slide.json` has a `jira_base` such as `jira.example.com` (no scheme). It ranks above `--jira-base` and `JIRA_BASE_URL`, so a valid override never replaces it, and the builder does not skip a bad value. | Fixes or removes `jira_base` in `slide.json` (a blank value is the same as removing it) and reruns; never asks the user for a URL.                                             |
+| Jira keys render in the theme's link color        | Google Slides draws hyperlinks in the theme's link color, and the API cannot change it.                                                                                                                    | Keys on the dark panel may show in blue; the key text is still readable and the link works.                                                                                    |
+| Text spills or a shape covers text in the deck    | The API accepts any geometry, so nothing fails at send time.                                                                                                                                               | The agent views every slide's thumbnail before reporting; a bad slide is fixed in `slide.json`, not patched by hand.                                                           |
+| A deck with this title already exists             | Earlier versions replaced the file in place.                                                                                                                                                               | The skill never overwrites; it asks, then creates `<title> (2)`.                                                                                                               |
+| Long goals or results shrink the text             | All cards share one font size so the rows read as a set; the longest text sets it.                                                                                                                         | Keep goals short and results ≤ 110 characters.                                                                                                                                 |
 
 ## Related skills
 
@@ -114,7 +109,9 @@ SKILL.md: see [Steps](SKILL.md#steps), [Write gate](SKILL.md#write-gate), and
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                               |
-| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 1.0.1   | 2026-11-03 | TPM Skills Repository | Build the slide with the vendored PptxGenJS 4.0.1 and jszip 3.10.2 (node scripts/generate.js) instead of python-pptx. |
-| 1.0.0   | 2026-10-27 | TPM Skills Repository | Initial release.                                                                                                      |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.0   | 2026-11-05 | TPM Skills Repository | **Breaking:** the skill no longer builds a `.pptx` or uploads with rclone. It creates a native Google Slides file through the Drive and Slides MCPs after the user approves the table, so automation that relied on rclone or on an existing deck being replaced must change: rclone and `upload_to_drive.py` are not used, `generate.js --out` is replaced by `slides_requests.js --data <file> --out-dir <dir>`, and an existing deck with the same title is kept while an approved rebuild goes into a new `<title> (2)` file. Build the deck as native Google Slides through the Google Drive and Google Slides MCPs (slides_requests.js writes the batchUpdate requests) instead of a PptxGenJS .pptx uploaded with rclone. Removes the vendored PptxGenJS/JSZip and upload_to_drive.py; an existing deck with the same title is no longer replaced. |
+| 1.1.0   | 2026-11-05 | TPM Skills Repository | Remove the hardcoded Jira base URL from generate.js. The base now comes from slide.json jira_base, --jira-base, or JIRA_BASE_URL; with none, TPMO keys render as plain text. Step 8 tells the agent to read the host from a Jira result or board URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.0.1   | 2026-11-03 | TPM Skills Repository | Build the slide with the vendored PptxGenJS 4.0.1 and jszip 3.10.2 (node scripts/generate.js) instead of python-pptx.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.0.0   | 2026-10-27 | TPM Skills Repository | Initial release.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 > Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md).
-> Generator input: [references/review_data_format.md](references/review_data_format.md).
+> Builder input: [references/review_data_format.md](references/review_data_format.md).
 > Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
 **Version:** 1.0.0
@@ -35,7 +35,13 @@ Do not use it for several initiatives in one deck (`tpm-initiative-review`), the
 
 ## How the last-review check works
 
-The first deck for an initiative has no last-review slide. After the leads edit it, the Google Slides file holds their real commitments on the "next 2 weeks" slide. On the next run the skill finds the newest earlier deck for the same key in the Drive folder, exports it, and reads that slide's rows. For each row it looks for evidence in Jira after the previous deck's date. A row Jira can confirm gets an outcome and a "Jira:" note; anything Jira cannot show (decisions, check-ins, customer calls) is marked `[Confirm]`. The leads set the final outcomes before the review. A row that is Not done carries into the new next-2-weeks slide with a count, so repeat slips are visible.
+The first deck for an initiative has no last-review slide. After the leads edit it, the Google Slides file holds their real commitments on the "next 2 weeks" slide. On the next run the skill finds the newest earlier deck for the same key in the Drive folder, reads it through the Slides MCP, and reads that slide's rows with `scripts/prior_review.py`. For each row it looks for evidence in Jira after the previous deck's date. A row Jira can confirm gets an outcome and a "Jira:" note; anything Jira cannot show (decisions, check-ins, customer calls) is marked `[Confirm]`. The leads set the final outcomes before the review. A row that is Not done carries into the new next-2-weeks slide with a count, so repeat slips are visible.
+
+## How the deck is built
+
+The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Frameworks folder through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
+
+To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is shared with `tpm-initiative-report`, `tpm-initiative-review` and `tpm-sprint-review-slide`; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -50,30 +56,28 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 ## Common failure modes
 
-| Failure mode                                | What it looks like                                                                                                                                                          | What to do                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Keys were guessed                           | The deck covers an initiative the user never named, often one read from a dashboard                                                                                         | Stop and ask for the key                                                                           |
-| Jira data was retyped                       | A capability's date or health differs from Jira because the agent copied it by hand                                                                                         | Re-run the extractor on the saved Jira result; never hand-write capabilities                       |
-| Health was inferred                         | A capability with no Program Status RAG shows as On Track                                                                                                                   | Show a dash; only the initiative pill may be computed, and it says "(computed)"                    |
-| The rclone remote cannot see the folder     | `drive_folder.py` exits 4 saying the remote has `drive.file` scope (such a remote lists the shared folder as empty, so a missing previous deck would look like a first run) | Create a full-scope remote: `rclone config create gdrive-full drive scope=drive`                   |
-| The upload was not converted                | Drive holds a plain .pptx, so the next run cannot read it and the leads cannot co-edit                                                                                      | The script exits 5; re-run the upload and check the import format flag in the script               |
-| A previous deck was edited into a new shape | `prior_review.py` exits 4 because the focus slide was deleted or renamed                                                                                                    | Continue without a last-review slide and tell the user; ask the leads to keep the slide title      |
-| A same-day re-run left a duplicate          | Two files share a title in the folder                                                                                                                                       | The script refuses and exits 5 when it finds duplicates; remove the extras in Drive and re-run     |
-| Drafts were presented as findings           | A theme or "likely focus" row appears with no source in Jira                                                                                                                | Every line traces to a Jira field or a `signals` value; delete anything that does not              |
-| A prior outcome was guessed                 | A decision row shows Done with no Jira change after the previous deck's date                                                                                                | Use `[Confirm]`; only Jira evidence may set an outcome, and Dropped is never inferred              |
-| Keynote reports a missing font              | The deck opens with a warning about Roboto                                                                                                                                  | Install Roboto (`brew install --cask font-roboto`) or open the deck in Google Slides, which has it |
-| Text overflows a box                        | A long status update runs past its row or card                                                                                                                              | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild            |
-| The L1 milestones text is stale             | The initiative description lists dates that differ from its capabilities                                                                                                    | Note it in the FYI draft; do not edit Jira                                                         |
+| Failure mode                                | What it looks like                                                                                          | What to do                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Keys were guessed                           | The deck covers an initiative the user never named, often one read from a dashboard                         | Stop and ask for the key                                                                                          |
+| Jira data was retyped                       | A capability's date or health differs from Jira because the agent copied it by hand                         | Re-run the extractor on the saved Jira result; never hand-write capabilities                                      |
+| Health was inferred                         | A capability with no Program Status RAG shows as On Track                                                   | Show a dash; only the initiative pill may be computed, and it says "(computed)"                                   |
+| A previous deck was edited into a new shape | `prior_review.py` exits 4 because the focus slide was deleted or renamed, or its text boxes were rearranged | Continue without a last-review slide and tell the user; ask the leads to keep the slide title and the grid        |
+| A slide spills or a shape covers text       | The API accepts any geometry, so nothing fails at send time                                                 | View every thumbnail before reporting; shorten the text in `review.json` and rebuild instead of patching elements |
+| A same-day re-run made a second file        | Two files share a title in the folder                                                                       | The skill never overwrites. Say so before creating, and remove the extra in Drive if it was not wanted            |
+| Drafts were presented as findings           | A theme or "likely focus" row appears with no source in Jira                                                | Every line traces to a Jira field or a `signals` value; delete anything that does not                             |
+| A prior outcome was guessed                 | A decision row shows Done with no Jira change after the previous deck's date                                | Use `[Confirm]`; only Jira evidence may set an outcome, and Dropped is never inferred                             |
+| Text overflows a box                        | A long status update runs past its row or card                                                              | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild                           |
+| The L1 milestones text is stale             | The initiative description lists dates that differ from its capabilities                                    | Note it in the FYI draft; do not edit Jira                                                                        |
 
 ## Related skills
 
 - `tpm-initiative-review`: a share-out deck for several named initiatives, one slide per capability. Use that when the audience wants every capability and the initiatives span pillars.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG by dimension.
-- `tpm-sprint-review-slide`: a one-slide sprint review that uploads to Google Drive through the same rclone approach.
+- `tpm-sprint-review-slide`: a one-slide sprint review built through the same Google Slides flow.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                  |
-| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0   | 2026-11-03 | TPM Skills Repository | Initial release. Builds one Frameworks initiative review deck from Jira, checks last review's focus against Jira, and uploads it to the Frameworks Google Drive folder as Google Slides. |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                               |
+| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0   | 2026-11-03 | TPM Skills Repository | Initial release. Builds one Frameworks initiative review deck from Jira, checks last review's focus against Jira, and builds it in the Frameworks Google Drive folder as Google Slides through the Google Slides MCP. |

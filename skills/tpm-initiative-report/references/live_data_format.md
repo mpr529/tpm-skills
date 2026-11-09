@@ -1,6 +1,6 @@
 # Live data file format
 
-`scripts/generate.js --data <file>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
+`scripts/slides_requests.js --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
 
 ## Shape
 
@@ -31,19 +31,23 @@ Only BYOF sets both (`PRG-165` for details, `TPMO-47` for epics). Every other in
 | Field            | Type             | Source                                                                                                                                               |
 | ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status`         | non-empty string | Jira `status.name` of the details key                                                                                                                |
-| `statusUpdate`   | string or `null` | The **Status Update** custom field, raw. `null` or `""` when the field is empty. The generator strips wiki markup.                                   |
+| `statusUpdate`   | string or `null` | The **Status Update** custom field, raw. `null` or `""` when the field is empty. The builder strips wiki markup.                                     |
 | `epics`          | array            | One `{ "name", "status" }` per child epic: `issuelinks` where `type.name` is the composition link (default `Contents`) and `inwardIssue` is an Epic. |
 | `epics[].name`   | non-empty string | `inwardIssue.fields.summary`                                                                                                                         |
 | `epics[].status` | non-empty string | `inwardIssue.fields.status.name`                                                                                                                     |
 
-Extra fields and extra issue keys are ignored. Epic order does not matter; the generator sorts by status.
+Extra fields and extra issue keys are ignored. Epic order does not matter; the builder sorts by status.
 
 ## Validation
 
-The generator checks the file before it builds anything. On any problem it prints every error (for example `issues["TPMO-161"] is missing (GRC Core)`) and exits with status 1 without writing a deck. It also exits 1 if `--data` is missing, the file cannot be read, or it is not valid JSON.
+The builder checks the file before it writes anything. On any problem it prints every error (for example `issues["TPMO-161"] is missing (GRC Core)`) and exits with status 1 without writing a batch. It also exits 1 if `--data` or `--out-dir` is missing, the file cannot be read, or it is not valid JSON.
 
 An initiative with an empty Status Update still renders ("No Status Update in Jira.") and prints a warning on stderr. Check those warnings before publishing.
 
 ## Sample
 
-[`../test/fixtures/live_data_sample.json`](../test/fixtures/live_data_sample.json) is a complete example (a May 2026 snapshot). The smoke test and unit tests use it. Do not publish a deck built from it.
+[`../test/fixtures/live_data_sample.json`](../test/fixtures/live_data_sample.json) is a complete example (a May 2026 snapshot). The unit tests use it. Do not publish a deck built from it.
+
+## Brand images (`--assets`)
+
+Optional. A JSON object of `{ "<image name>": "<public https URL>" }`, for example `{"workiva-logo-steel.png": "https://…"}`. Slides fetches each image itself, so the URL must be public and `https`. The accepted names are `ASSET_FILES` in `scripts/slides_requests.js`; an unknown name or a non-https URL exits 1. A name left out is skipped, and with no file the deck has no logos or art.

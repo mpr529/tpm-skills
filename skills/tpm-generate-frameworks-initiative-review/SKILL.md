@@ -1,21 +1,22 @@
 ---
 name: tpm-generate-frameworks-initiative-review
 description: >-
-  Builds the bi-weekly initiative review deck for one Frameworks initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and uploads the result to the Frameworks review folder in Google Drive as Google Slides. Asks for the initiative Jira key.
+  Builds the bi-weekly initiative review deck for one Frameworks initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result in the Frameworks review folder in Google Drive as Google Slides. Asks for the initiative Jira key.
   Triggers: "generate frameworks initiative review", "frameworks initiative review deck", "initiative review deck for frameworks", "/tpm-generate-frameworks-initiative-review".
   Not for: a share-out for several named initiatives (use tpm-initiative-review) or the curated TPMO portfolio deck (use tpm-initiative-report).
 version: 1.0.0
 updated: 2026-11-03
 author: TPM Skills Repository
-tags: [tpm, frameworks, initiative-review, jira, google-slides, google-drive, pptx, pillar-review]
+tags: [tpm, frameworks, initiative-review, jira, google-slides, google-drive, pillar-review]
 ---
 
 # tpm-generate-frameworks-initiative-review
 
 Full human context and failure modes: [process-reference.md](process-reference.md).
 Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).
-Input shape for the generator: [references/review_data_format.md](references/review_data_format.md).
+Input shape for the builder: [references/review_data_format.md](references/review_data_format.md).
 How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
+Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 ## Task detection
 
@@ -26,12 +27,12 @@ Do not run it for a share-out covering several named initiatives (`tpm-initiativ
 ## Requirements
 
 - Jira through the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, for example `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). If it is missing or a Jira call fails, stop and tell the user. Do not build a deck from `test/fixtures/` or data left over from an earlier run.
-- Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The deck is built only by `<skill-dir>/scripts/generate.js` with the PptxGenJS bundle vendored at `<skill-dir>/references/vendor/pptxgenjs/`. Do not write your own PptxGenJS program, `npm install pptxgenjs`, or load it from a CDN.
-- For the Drive steps: `rclone` with a remote named `gdrive-full` that has full Drive scope, signed in once (`brew install rclone`, then `rclone config create gdrive-full drive scope=drive`). The review folder is shared, not created by rclone, so a `drive.file` remote cannot see it and lists it as empty; `drive_folder.py` refuses such a remote. Use a separate remote so a `drive.file` remote that other skills use keeps working, or point at another one with `FRAMEWORKS_REVIEW_RCLONE_REMOTE`. Without rclone, skip the Drive steps: the deck is still built and saved locally, and there is no last-review slide.
+- The Google Drive MCP and the Google Slides MCP, both signed in. The deck is built in Google Slides; there is no PPTX fallback. If either is missing, stop and tell the user.
+- Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The slide requests are written only by `<skill-dir>/scripts/slides_requests.js`. Nothing is installed.
 
 ## Write gate
 
-Writes to **Google Drive** only: one Google Slides file in the Frameworks initiative review folder (`https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X`), uploaded by `scripts/drive_folder.py upload` after the user approves in Step 9. Nothing is uploaded before that approval. Re-running for the same key and date replaces that file in place and keeps its link. The approval prompt says so when `drive_folder.py check` found an existing file. The skill reads Jira and the Drive folder but never writes to Jira.
+Writes to **Google Drive** only: one new Google Slides file in the Frameworks initiative review folder (`https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X`, id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira.
 
 ## Steps
 
@@ -39,14 +40,9 @@ Writes to **Google Drive** only: one Google Slides file in the Frameworks initia
 2. **Confirm it is an Initiative.** Fetch the key with `jira_batch_get_issues`. If it is not an Initiative, say what it is and stop. Do not walk up to a parent or down into children.
 3. **Resolve fields and the link type by name.** Call `jira_get_fields` and `jira_get_link_types`. Use the fallback field ids in [references/deck_contract.md](references/deck_contract.md#jira-fields) only when a name is missing or ambiguous, say so in the delivery note, and pass changed ids to the extractor with `--fields`. An L2 is a `Contents` link on the initiative whose inward issue is an Epic.
 4. **Fetch the initiative and its L2 epics together.** Call `jira_batch_get_issues` once with the initiative key plus every L2 key, `expand: "changelog"`, and the fields in the contract. The result is usually too large to read inline and is saved to a file; use that file path. If the result came back inline, write it unchanged to a temporary file. Do not paste or retype Jira data into a file. Check `failed` in the result: if any issue came back with an error such as "Jira authentication failed", fetch just those keys again in smaller batches and pass every result file to the extractor in Step 6.
-5. **Set the dates and find the previous deck.** `GENERATED` is today's date (`date +%F`). When Drive is available:
-
-   ```bash
-   python3 <skill-dir>/scripts/drive_folder.py fetch --key <KEY> --before <GENERATED> --dest "$WORK/prior"
-   ```
-
-   It prints `{"found": false}` when no earlier deck exists; then there is no previous review (`PRIOR_DATE` empty). Otherwise it prints the deck's `date` and downloaded `path`. Run `python3 <skill-dir>/scripts/prior_review.py <path>` to read the focus rows the leads committed to. If that exits 4, treat the deck as having no focus slide, tell the user, and continue without a prior review.
-
+5. **Set the dates and find the previous deck.** `GENERATED` is today's date (`date +%F`). Search the Frameworks folder with the Drive search tool (`search_files` on the claude.ai Google Drive connector) for Google Slides files whose title contains `<KEY> Initiative Review` with the folder id above as the parent. Decks are titled `<KEY> Initiative Review <YYYY-MM-DD>`; take the newest whose date is strictly before `GENERATED`, ignoring any other title.
+   - With none, there is no previous review (`PRIOR_DATE` empty).
+   - Otherwise `PRIOR_DATE` is that deck's date. Call `read_presentation` for it with `fields` `["slides.objectId","slides.pageElements.transform","slides.pageElements.shape.text.textElements.textRun.content"]`, save the result unchanged to `$WORK/prior.json` (it is usually saved to a file for you; otherwise write it unchanged), and run `python3 <skill-dir>/scripts/prior_review.py "$WORK/prior.json"` to read the focus rows the leads committed to. If that exits 4, treat the deck as having no focus slide, tell the user, and continue without a prior review.
 6. **Extract the Jira facts.**
 
    ```bash
@@ -56,30 +52,23 @@ Writes to **Google Drive** only: one Google Slides file in the Frameworks initia
    Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`.
 
 7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
-8. **Build the deck.**
+8. **Build the Slides requests.**
 
    ```bash
-   node <skill-dir>/scripts/generate.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out "$WORK/<KEY> Initiative Review <GENERATED>.pptx"
+   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides"
    ```
 
-   - If it exits 1, fix each `generate:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
-   - If it reports the vendored bundle is missing, stop and tell the user to reinstall this skill.
-   - Keep the slide list and `warning` lines for the delivery note.
-   - Render the PPTX to PDF with LibreOffice (`soffice --headless --convert-to pdf`) and look at the pages for text that overflows its box. If no converter is available, say the visual check was skipped; do not report slides as viewed.
+   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
+   - Do not write Slides requests by hand and do not build the deck from another library.
+   - Keep the slide list and the `warning` lines it prints for the delivery note.
 
-9. **Ask before uploading.** Tell the user the deck is built, and run `python3 <skill-dir>/scripts/drive_folder.py check --key <KEY> --date <GENERATED>`. Ask "Upload `<KEY> Initiative Review <GENERATED>` to the Frameworks review folder as Google Slides?" and add "This replaces the existing file." when `exists` is true. Upload only on a clear yes:
-
-   ```bash
-   python3 <skill-dir>/scripts/drive_folder.py upload "<deck>.pptx" --key <KEY> --date <GENERATED>
-   ```
-
-   If the user declines, rclone is missing, or the upload fails, give the local PPTX path and the reason. Drive exit codes are in the script header.
-
-10. **Report.** Give the Google Slides link (or the local path), one line per slide, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, and a reminder that the bracketed boxes and the "draft from Jira" lines are for the leads to confirm before the review.
+9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in the Frameworks review folder?" and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, the Roboto-for-Adelle-Sans swap, and a reminder that the bracketed boxes and the "draft from Jira" lines are for the leads to confirm before the review. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Quality rules
 
-- No Jira key means no deck. No Jira access means no deck.
+- No Jira key means no deck. No Jira access means no deck. No Drive or Slides MCP means no deck.
+- Every request sent to Slides comes from a `batch-NN.json` that `scripts/slides_requests.js` wrote from `extract.json` and `review.json`. No hand-written requests, no hand edits to the deck.
 - The file name and the Drive title are `<KEY> Initiative Review <YYYY-MM-DD>` (the generation date), and every slide footer shows the key and that date.
 - Health text is the stored Program Status RAG. An unset value shows "–". The initiative pill is the initiative's own RAG; with none, it is the worst in-progress capability and says "(computed)".
 - Every Critical or At Risk capability has a `why` with tags from the fixed list and text drawn from its status update, blockers or risks. On Track and other capabilities get no `why`.
@@ -87,5 +76,5 @@ Writes to **Google Drive** only: one Google Slides file in the Frameworks initia
 - The last-review slide appears only when a previous deck was found. A prior outcome other than `[Confirm]` cites Jira evidence in `happened`. A `Dropped` outcome is never inferred.
 - A row that is Not done carries into the next-2-weeks rows with its `carried` count increased by one.
 - Draft content is labeled "draft from Jira" on the slide. Placeholders for the leads stay in brackets. Do not invent a risk, theme, owner or date.
-- No Drive write happens before the user approves Step 9.
-- The deck uses only the Workiva palette; `scripts/generate.js` enforces it.
+- Nothing is created in Drive before the user confirms in Step 9, and an existing file is never overwritten.
+- The deck uses only the Workiva palette; `scripts/slides_requests.js` enforces it.

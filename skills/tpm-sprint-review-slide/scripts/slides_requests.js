@@ -1,14 +1,13 @@
-// Builds the one-slide sprint review PPTX from slide.json.
+// Builds the Google Slides requests for the one-slide sprint review from slide.json.
 // Schema: references/slide_json.md (sample: references/example_slide.json).
-// Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx>
+// Usage: node scripts/slides_requests.js --data <slide.json> --out-dir <dir> [--jira-base <url>]
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
+const { createDeck } = require('./slides_api.js');
 
-const USAGE = 'Usage: node scripts/generate.js --data <slide.json> --out <sprint-review.pptx>';
-const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
-const LOGO = path.join(__dirname, '..', 'references', 'workiva_logo_steel.png');
+const USAGE =
+  'Usage: node scripts/slides_requests.js --data <slide.json> --out-dir <dir> [--jira-base <url>]';
 
 // Workiva brand (same tokens as the pillar decks)
 const CREAM = 'FCF4E8';
@@ -40,10 +39,11 @@ const GRID_BOTTOM = 6.62;
 const ROW_GAP = 0.3;
 const MAX_ROW_H = 2.3;
 const LOGO_W = 1.5;
+const LOGO_RATIO = 262 / 600;
 const MIN_PT = 10;
 const MAX_RESULT = 110;
 const LEVELS = ['L2', 'L1', 'team'];
-const DEFAULT_JIRA_BASE = 'https://jira.atl.workiva.net';
+const JIRA_BASE_ENV = 'JIRA_BASE_URL';
 
 // ── Pure helpers (exported for tests) ──
 
@@ -69,8 +69,52 @@ function fitPt(text, w, h, maxPt, minPt, bold = false) {
   return minPt;
 }
 
+function isHttpsUrl(v) {
+  return isHttpUrl(v) && new URL(v).protocol === 'https:';
+}
+
+function isHttpUrl(v) {
+  if (!isText(v)) return false;
+  try {
+    return ['http:', 'https:'].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+}
+
+// null when there is no base or no key: the caller then renders the key as plain text.
 function browse(base, key) {
-  return key ? `${base.replace(/\/+$/, '')}/browse/${key}` : null;
+  return base && key ? `${base.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}` : null;
+}
+
+// The Jira base URL behind an issue's `self` value, e.g.
+// https://host/rest/api/2/issue/10042 -> https://host (a context path before /rest/ is kept).
+// null when the value is not an http(s) REST URL.
+function baseFromSelf(self) {
+  if (!isHttpUrl(self)) return null;
+  const m = String(self)
+    .trim()
+    .match(/^(https?:\/\/[^/?#]+(?:\/[^?#]*?)?)\/rest\/(?:api|agile)\//i);
+  return m ? m[1] : null;
+}
+
+// Where a Jira link comes from, in order: the `self` URL of an issue Jira returned
+// (slide.json `jira_self`), slide.json `jira_base`, `--jira-base`, then the JIRA_BASE_URL
+// environment variable. No built-in default and no prompt: with none of them, keys stay plain
+// text.
+function resolveJiraBase(data, args = {}, env = process.env) {
+  const derived = baseFromSelf(data && data.jira_self);
+  if (derived) return derived;
+  const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
+  return pick ? pick.trim() : null;
+}
+
+// Returns a copy of `data` with `jira_base` resolved (a blank value counts as unset, and a
+// missing base is null). main() runs this before validateData; a caller that uses buildDeck or
+// buildPlan directly must run it too, or CLI and environment bases never reach the links.
+function prepareData(data, args = {}, env = process.env) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+  return { ...data, jira_base: resolveJiraBase(data, args, env) };
 }
 
 // Plain text, not a link: the theme link colour is white for the dark panel, and these chips
@@ -140,6 +184,17 @@ function validateData(d) {
     need(value.name, `${name}.name`);
   };
   need(d.team, 'team');
+  if (d.jira_self !== undefined && d.jira_self !== null && !baseFromSelf(d.jira_self)) {
+    errors.push(
+      'jira_self must be the `self` URL of a Jira issue (https://<host>/rest/api/2/issue/<id>), or omitted'
+    );
+  }
+  if (d.jira_base !== undefined && d.jira_base !== null && !isHttpUrl(d.jira_base)) {
+    errors.push('jira_base must be an http(s) URL, or omitted for plain issue keys');
+  }
+  if (d.logo_url !== undefined && d.logo_url !== null && !isHttpsUrl(d.logo_url)) {
+    errors.push('logo_url must be a public https image URL, or omitted for a text wordmark');
+  }
   const sprint = d.sprint || {};
   const anchor = d.anchor || {};
   const goals = Array.isArray(d.goals) ? d.goals : [];
@@ -185,23 +240,24 @@ function validateData(d) {
 }
 
 function parseArgs(argv) {
-  const out = { dataPath: null, outPath: 'sprint-review.pptx', errors: [] };
+  const out = { dataPath: null, outDir: null, jiraBase: null, errors: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--data' || arg === '--out') {
+    if (arg === '--data' || arg === '--out-dir' || arg === '--jira-base') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) {
         out.errors.push(`${arg} needs a value. ${USAGE}`);
         continue;
       }
       if (arg === '--data') out.dataPath = value;
-      else out.outPath = value;
+      else if (arg === '--jira-base') out.jiraBase = value;
+      else out.outDir = value;
     } else {
       out.errors.push(`unknown argument ${arg}. ${USAGE}`);
     }
   }
   if (!out.dataPath && out.errors.length === 0) out.errors.push(`--data is required. ${USAGE}`);
-  if (!/\.pptx$/i.test(out.outPath)) out.errors.push('--out must end in .pptx');
+  if (!out.outDir && out.errors.length === 0) out.errors.push(`--out-dir is required. ${USAGE}`);
   return out;
 }
 
@@ -219,74 +275,40 @@ function readData(file) {
   }
 }
 
-// PNG width and height from the IHDR chunk, so the logo keeps its aspect ratio.
-function pngSize(file) {
-  const head = fs.readFileSync(file).subarray(0, 24);
-  if (head.length < 24 || head.toString('latin1', 1, 4) !== 'PNG') {
-    throw new Error(`${file} is not a PNG`);
-  }
-  return { w: head.readUInt32BE(16), h: head.readUInt32BE(20) };
-}
-
 // ── Rendering ──
+// Sizes are authored on a 13.333 x 7.5 inch canvas; slides_api.js scales them onto the Slides page.
 
-function loadPptxGen() {
-  try {
-    return require('../references/vendor/pptxgenjs/pptxgen.cjs.js');
-  } catch (err) {
-    throw new Error(
-      `the vendored PptxGenJS bundle is missing (${VENDOR_REL}); reinstall the skill. Do not npm install pptxgenjs or load it from a CDN.`,
-      { cause: err }
-    );
-  }
+const run = (text, fontSize, color, opts = {}) => ({ text, options: { fontSize, color, ...opts } });
+
+// A link run only when there is a target. Slides draws links in its theme link colour.
+function keyRun(text, fontSize, color, base, key, opts = {}) {
+  const url = browse(base, key);
+  if (!url) return run(text, fontSize, color, opts);
+  return run(text, fontSize, color, { ...opts, underline: true, hyperlink: { url } });
 }
 
-function loadJSZip() {
-  return require('../references/vendor/pptxgenjs/jszip.min.js');
-}
-
-// Text box with no inset. `margin` is [left, right, bottom, top] in points.
-function textBox(slide, text, box, opts = {}) {
-  slide.addText(text, {
-    x: box.x,
-    y: box.y,
-    w: box.w,
-    h: box.h,
-    fontFace: FONT,
-    valign: 'middle',
-    margin: 0,
-    ...opts,
-  });
-}
-
-function run(text, fontSize, color, opts = {}) {
-  return { text, options: { fontSize, color, ...opts } };
-}
-
-function addLeftPanel(pres, slide, d, base) {
-  slide.addShape(pres.ShapeType.roundRect, {
+function addLeftPanel(slide, d, base) {
+  slide.shape({
+    type: 'round',
     x: -0.7,
     y: 0,
     w: PANEL_W + 0.7,
     h: SH,
-    fill: { color: STEEL },
-    line: { type: 'none' },
-    rectRadius: 0.55,
+    fill: STEEL,
+    radius: 0.55,
+    bleed: true,
   });
   const { sprint, anchor: a } = d;
 
-  textBox(
-    slide,
+  slide.text(
     [
       run(`SPRINT REVIEW  ·  ${d.team.toUpperCase()}`, 10.5, FOGGY, {
         bold: true,
-        charSpacing: 1.2,
         breakLine: true,
       }),
       run(sprint.dates || sprint.name, 10.5, FOGGY),
     ],
-    { x: TEXT_X, y: 0.5, w: TEXT_W, h: 0.5 },
-    { valign: 'top' }
+    { x: TEXT_X, y: 0.5, w: TEXT_W, h: 0.5, fontSize: 10.5, color: FOGGY }
   );
 
   const runs = [];
@@ -305,11 +327,7 @@ function addLeftPanel(pres, slide, d, base) {
     para(
       [
         run(`${parent.level || 'L1'}  ·  ${parent.name}  `, 11, FOGGY, { bold: true }),
-        run(parent.key, 11, FOGGY, {
-          bold: true,
-          underline: true,
-          hyperlink: { url: browse(base, parent.key) },
-        }),
+        keyRun(parent.key, 11, FOGGY, base, parent.key, { bold: true }),
       ],
       0,
       0.95
@@ -319,13 +337,7 @@ function addLeftPanel(pres, slide, d, base) {
   para([run(a.title, titlePt, WHITE, { bold: true })], parent ? 8 : 0, 0.95);
   if (a.key) {
     para(
-      [
-        run(a.key, Math.max(16, Math.round(titlePt * 0.55)), WHITE, {
-          bold: true,
-          underline: true,
-          hyperlink: { url: browse(base, a.key) },
-        }),
-      ],
+      [keyRun(a.key, Math.max(16, Math.round(titlePt * 0.55)), WHITE, base, a.key, { bold: true })],
       2,
       0.95
     );
@@ -339,236 +351,184 @@ function addLeftPanel(pres, slide, d, base) {
     paras.forEach((text, i) => para([run(text, descPt, WHITE)], i === 0 ? 18 : 10, 1.0));
   }
   if (runs.length) runs[runs.length - 1].options.breakLine = false;
-  textBox(slide, runs, { x: TEXT_X, y: 1.25, w: TEXT_W, h: 5.6 });
-}
-
-function addCard(pres, slide, x, y, h) {
-  slide.addShape(pres.ShapeType.roundRect, {
-    x,
-    y,
-    w: COL_W,
-    h,
-    fill: { color: WHITE },
-    line: { type: 'none' },
-    rectRadius: 0.22,
-  });
+  slide.text(runs, { x: TEXT_X, y: 1.25, w: TEXT_W, h: 5.6, fontSize: 12, color: WHITE });
 }
 
 // Inches to points, for text margins.
 const pts = (inches) => inches * 72;
 
-function addGoalRow(pres, slide, goal, y, h, level, pt) {
+function addGoalRow(slide, goal, y, h, level, pt) {
   const pad = cardPadding(goal, level);
   const inner = 0.22;
 
-  addCard(pres, slide, GRID_X, y, h);
-  textBox(
-    slide,
-    [run('Sprint Goal: ', pt, INK, { bold: true }), run(goal.goal, pt, INK)],
-    { x: GRID_X, y, w: COL_W, h },
-    { align: 'center', margin: [pts(inner), pts(inner), pts(0.22), pts(pad.goalTop)] }
-  );
+  slide.shape({ type: 'round', x: GRID_X, y, w: COL_W, h, fill: WHITE, radius: 0.22 });
+  slide.text([run('Sprint Goal: ', pt, INK, { bold: true }), run(goal.goal, pt, INK)], {
+    x: GRID_X,
+    y,
+    w: COL_W,
+    h,
+    fontSize: pt,
+    color: INK,
+    align: 'center',
+    valign: 'middle',
+    margin: [pts(inner), pts(inner), pts(0.22), pts(pad.goalTop)],
+  });
   if (level === 'L1' || level === 'team') {
     const chip = chipText(goal, level);
-    textBox(
-      slide,
-      chip.label,
-      { x: GRID_X + 0.2, y: y + 0.12, w: COL_W - 0.4, h: 0.26 },
-      { fontSize: 9, bold: true, color: chip.color, valign: 'top' }
-    );
+    slide.text(chip.label, {
+      x: GRID_X + 0.2,
+      y: y + 0.12,
+      w: COL_W - 0.4,
+      h: 0.26,
+      fontSize: 9,
+      bold: true,
+      color: chip.color,
+    });
   }
 
   const rx = GRID_X + COL_W + COL_GAP;
-  addCard(pres, slide, rx, y, h);
+  slide.shape({ type: 'round', x: rx, y, w: COL_W, h, fill: WHITE, radius: 0.22 });
   const status = STATUS[goal.status || 'partial'];
   const pillW = 0.24 + status.label.length * 0.075;
   const pill = { x: rx + 0.2, y: y + 0.14, w: pillW, h: 0.24 };
-  slide.addShape(pres.ShapeType.roundRect, {
+  slide.shape({ type: 'pill', ...pill, fill: status.fill });
+  slide.text(status.label.toUpperCase(), {
     ...pill,
-    fill: { color: status.fill },
-    line: { type: 'none' },
-    rectRadius: 0.12,
-  });
-  textBox(slide, status.label.toUpperCase(), pill, {
     fontSize: 8,
     bold: true,
     color: status.color,
     align: 'center',
-    charSpacing: 0.6,
+    valign: 'middle',
   });
 
   const hasBar = Boolean(goal.total);
-  textBox(
-    slide,
-    [run('Result: ', pt, INK, { bold: true }), run(goal.result, pt, INK)],
-    { x: rx, y, w: COL_W, h },
-    {
-      align: 'center',
-      margin: [pts(inner), pts(inner), pts(pad.resultBottom), pts(0.42)],
-    }
-  );
+  slide.text([run('Result: ', pt, INK, { bold: true }), run(goal.result, pt, INK)], {
+    x: rx,
+    y,
+    w: COL_W,
+    h,
+    fontSize: pt,
+    color: INK,
+    align: 'center',
+    valign: 'middle',
+    margin: [pts(inner), pts(inner), pts(pad.resultBottom), pts(0.42)],
+  });
 
   if (hasBar) {
     const done = goal.done || 0;
     const barX = rx + inner;
     const barW = COL_W - 0.44 - 1.25;
     const barY = y + h - 0.27;
-    slide.addShape(pres.ShapeType.roundRect, {
-      x: barX,
-      y: barY,
-      w: barW,
-      h: 0.09,
-      fill: { color: TRACK },
-      line: { type: 'none' },
-      rectRadius: 0.045,
-    });
+    slide.shape({ type: 'pill', x: barX, y: barY, w: barW, h: 0.09, fill: TRACK });
     const frac = Math.max(0, Math.min(1, done / goal.total));
     if (frac > 0) {
-      slide.addShape(pres.ShapeType.roundRect, {
+      slide.shape({
+        type: 'pill',
         x: barX,
         y: barY,
         w: Math.max(0.09, barW * frac),
         h: 0.09,
-        fill: { color: status.fill },
-        line: { type: 'none' },
-        rectRadius: 0.045,
+        fill: status.fill,
       });
     }
-    textBox(
-      slide,
-      `${done} of ${goal.total} tickets done`,
-      { x: barX + barW + 0.1, y: barY - 0.09, w: 1.15, h: 0.27 },
-      { fontSize: 8.5, color: MUTE, align: 'right' }
-    );
+    slide.text(`${done} of ${goal.total} tickets done`, {
+      x: barX + barW + 0.1,
+      y: barY - 0.09,
+      w: 1.15,
+      h: 0.27,
+      fontSize: 8.5,
+      color: MUTE,
+      align: 'right',
+      valign: 'middle',
+    });
   }
 }
 
-function buildSlide(d, PptxGen, options = {}) {
-  const logo = options.logo === undefined ? LOGO : options.logo;
-  const warnings = [];
-  const base = d.jira_base || DEFAULT_JIRA_BASE;
-  const level = d.anchor.level || 'L2';
-
-  const pres = new PptxGen();
-  pres.defineLayout({ name: 'SPRINT_REVIEW', width: SW, height: SH });
-  pres.layout = 'SPRINT_REVIEW';
-  pres.title = `${d.team} sprint review`;
-  const slide = pres.addSlide();
-  slide.background = { color: CREAM };
-
-  addLeftPanel(pres, slide, d, base);
-
-  const n = d.goals.length;
-  const { rowH, top } = rowLayout(n);
-  const { pt } = cardFontSize(d.goals, rowH, level, n === 4 ? 0.9 : 1);
-  d.goals.forEach((g, i) =>
-    addGoalRow(pres, slide, g, top + i * (rowH + ROW_GAP), rowH, level, pt)
-  );
-
+function addFooter(slide, d) {
   const bits = [d.sprint.name];
   if (d.sprint.board_id) bits.push(`Board ${d.sprint.board_id}`);
   bits.push(`Source: Jira${d.generated ? `, ${d.generated}` : ''}`);
-  textBox(
-    slide,
-    bits.join('  ·  '),
-    { x: GRID_X, y: 6.92, w: 6.3, h: 0.3 },
-    { fontSize: 8.5, color: MUTE }
-  );
-
-  if (logo && fs.existsSync(logo)) {
-    const size = pngSize(logo);
-    slide.addImage({
-      path: logo,
-      x: SW - 0.4 - LOGO_W,
-      y: SH - 0.78,
-      w: LOGO_W,
-      h: (LOGO_W * size.h) / size.w,
-      altText: 'Workiva',
-    });
-  } else {
-    warnings.push(`logo not found at ${logo}; building without it`);
-  }
-
-  if (d.notes) slide.addNotes(d.notes);
-  return { pres, warnings };
-}
-
-// PptxGenJS writes a paragraph-properties element for every run, so a paragraph of two runs
-// carries two. The schema allows one, first in the paragraph; keep the first.
-function dedupeParagraphProps(xml) {
-  const pPr = /<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)/g;
-  return xml.replace(/<a:p>[\s\S]*?<\/a:p>/g, (para) => {
-    let seen = false;
-    return para.replace(pPr, (m) => {
-      if (seen) return '';
-      seen = true;
-      return m;
-    });
+  slide.text(bits.join('  ·  '), {
+    x: GRID_X,
+    y: 6.92,
+    w: 6.15,
+    h: 0.3,
+    fontSize: 8.5,
+    color: MUTE,
+    valign: 'middle',
   });
-}
-
-// Google Slides ignores a link run's colour and uses the theme's hyperlink colour, so set the
-// theme to the dark panel's link colour (links only appear there).
-async function finalizePackage(buffer, linkHex, JSZip) {
-  const zip = await JSZip.loadAsync(buffer);
-  for (const name of Object.keys(zip.files)) {
-    if (/^ppt\/slides\/slide\d+\.xml$/.test(name)) {
-      zip.file(name, dedupeParagraphProps(await zip.file(name).async('string')));
-    } else if (/^ppt\/theme\/theme\d+\.xml$/.test(name)) {
-      const xml = (await zip.file(name).async('string'))
-        .replace(/<a:hlink>[\s\S]*?<\/a:hlink>/, `<a:hlink><a:srgbClr val="${linkHex}"/></a:hlink>`)
-        .replace(
-          /<a:folHlink>[\s\S]*?<\/a:folHlink>/,
-          `<a:folHlink><a:srgbClr val="${linkHex}"/></a:folHlink>`
-        );
-      zip.file(name, xml);
-    }
+  const box = { x: SW - 0.4 - LOGO_W, y: SH - 0.78, w: LOGO_W, h: LOGO_W * LOGO_RATIO };
+  if (d.logo_url) slide.image({ url: d.logo_url, ...box, alt: 'Workiva' });
+  else {
+    slide.text('workiva', {
+      ...box,
+      fontSize: 18,
+      bold: true,
+      color: STEEL,
+      align: 'right',
+      valign: 'middle',
+    });
   }
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
-async function writeSlide(data, outPath, PptxGen, options = {}) {
+// Builds the deck in memory: { deck, plan fields }. `data` must already pass validateData.
+function buildDeck(d) {
+  const base = d.jira_base || null;
+  const level = d.anchor.level || 'L2';
+  const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'sprint' });
+  const slide = deck.addSlide({ label: `${d.team} sprint review`, background: CREAM });
+
+  addLeftPanel(slide, d, base);
+  const n = d.goals.length;
+  const { rowH, top } = rowLayout(n);
+  const { pt } = cardFontSize(d.goals, rowH, level, n === 4 ? 0.9 : 1);
+  d.goals.forEach((g, i) => addGoalRow(slide, g, top + i * (rowH + ROW_GAP), rowH, level, pt));
+  addFooter(slide, d);
+  if (d.notes) slide.setNotes(d.notes);
+  return deck;
+}
+
+function buildPlan(data, outDir) {
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  const { pres, warnings } = buildSlide(data, PptxGen, options);
-  const raw = await pres.write({ outputType: 'nodebuffer' });
-  const buffer = await finalizePackage(raw, WHITE, loadJSZip());
-  // outPath is the CLI caller's own --out file (checked to end in .pptx); a relative path is
-  // relative to the working directory, and realpath reports where the slide landed.
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, buffer);
-  return { outPath: fs.realpathSync(outPath), warnings };
+  const deck = buildDeck(data);
+  const { errors: lintErrors, warnings } = deck.lint();
+  if (lintErrors.length) {
+    throw Object.assign(new Error('the builder produced an invalid slide'), { errors: lintErrors });
+  }
+  const plan = deck.writeBatches(outDir, {
+    title: `${data.team} sprint review`,
+    extra: { warnings },
+  });
+  return plan;
 }
 
-async function main() {
+function main() {
   const args = parseArgs(process.argv.slice(2));
   const fail = (lines) => {
-    lines.forEach((l) => console.error(`generate: ${l}`));
+    lines.forEach((l) => console.error(`slides_requests: ${l}`));
     process.exitCode = 1;
   };
   if (args.errors.length) return fail(args.errors);
   let data;
   try {
-    data = readData(args.dataPath);
+    data = prepareData(readData(args.dataPath), args);
   } catch (err) {
     return fail([err.message]);
   }
   const errors = validateData(data);
   if (errors.length) {
-    return fail(errors.concat('see references/slide_json.md; no slide was written'));
-  }
-  let PptxGen;
-  try {
-    PptxGen = loadPptxGen();
-  } catch (err) {
-    return fail([err.message]);
+    return fail(errors.concat('see references/slide_json.md; no batch was written'));
   }
   try {
-    const result = await writeSlide(data, args.outPath, PptxGen);
-    result.warnings.forEach((w) => console.warn(`generate: warning — ${w}`));
-    console.log(result.outPath);
+    const plan = buildPlan(data, args.outDir);
+    plan.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
+    console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${args.outDir}`);
+    plan.slides.forEach((s) =>
+      console.log(`  ${s.batch}  ${s.objectId}  ${s.requests} requests, ${s.bytes} bytes`)
+    );
   } catch (err) {
-    fail([err.message]);
+    fail([err.message, ...(err.errors || [])]);
   }
 }
 
@@ -580,15 +540,16 @@ module.exports = {
   fits,
   fitPt,
   browse,
+  isHttpUrl,
+  baseFromSelf,
+  resolveJiraBase,
+  prepareData,
   chipText,
   rowLayout,
   cardFontSize,
   validateData,
   parseArgs,
   readData,
-  pngSize,
-  buildSlide,
-  dedupeParagraphProps,
-  finalizePackage,
-  writeSlide,
+  buildDeck,
+  buildPlan,
 };

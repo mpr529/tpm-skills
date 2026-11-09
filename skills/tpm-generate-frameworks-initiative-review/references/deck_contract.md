@@ -1,18 +1,17 @@
 # Deck contract
 
-The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, field and naming contract that `scripts/generate.js` implements.
+The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, field and naming contract that `scripts/slides_requests.js` implements.
 
 ## Naming
 
 | Thing                | Value                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------- |
 | Review title         | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated                           |
-| Local file           | `<KEY> Initiative Review <YYYY-MM-DD>.pptx`                                                       |
-| Drive file           | The same title, converted to Google Slides, in the Frameworks review folder                       |
+| Drive file           | The same title, a Google Slides deck created in the Frameworks review folder                      |
 | Slide footer         | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Bracketed lines are for the initiative leads` |
 | Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today                       |
 
-Drive folder: `https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X` (id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`, overridable with `FRAMEWORKS_REVIEW_FOLDER_ID`).
+Drive folder: `https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X` (id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`).
 
 ## Hierarchy
 
@@ -58,11 +57,12 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 - **Italic means drafted.** Text the skill wrote from Jira (status bullets, why text, theme evidence and questions, draft lines, likely-focus rows, outcome notes, milestone descriptions) is italic. Values read straight from Jira fields (names, dates, statuses, health) and text the leads wrote are regular. Every slide footer says so. Footnotes are regular.
 
-- Page 13.33 by 7.5 inches. Font Roboto, the brand fallback for Adelle Sans; say so in the delivery note. Roboto must be installed for Keynote; Google Slides has it built in.
-- Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, red `C0392B` for Critical, and dark green `1F7A3D` for Done or Closed. No greys, shadows, gradients, or centered titles. `test/generate.test.js` fails on any other color.
-- Real Workiva logo (steel) bottom right and the flag mark top left, from `references/brand/`. Do not substitute text for the logo.
+- Authored on a 13.33 by 7.5 inch canvas and scaled by 0.75 onto the 10 by 5.625 inch Slides page, so every point size is 25% smaller. Font Roboto, the brand fallback for Adelle Sans; say so in the delivery note. Google Slides has it built in.
+- Palette only: Warm Light `FCF4E8` background, paper `FFFFFF`, steel `333333`, blue `0074E8`, purple `8C4CBD`, zesty green `66CC66`, orange `FBAD17`, red `C0392B` for Critical, and dark green `1F7A3D` for Done or Closed. No greys, shadows, gradients, or centered titles. `test/slides_requests.test.js` fails on any other color.
+- The flag mark top left is a steel right triangle, and the Workiva wordmark bottom right is steel text. The Slides API cannot place a local image, so the logo file is not used.
+- Tables are drawn as a grid of cell shapes with a text box each, because a Slides table cell cannot hold mixed bold, italic and colored runs. Cells never grow: shorten the text rather than expecting a row to stretch.
 - Health words: On Track (green), At Risk (orange), Critical (red). An unset or N/A health is a dash. The leads' boxes are dashed blue and stay in square brackets.
 
 ## Delivery note
 
-Include: the Drive link or local path; one line per slide; the file name with key and date; whether a previous deck was used and its date; the Roboto-for-Adelle-Sans swap; any unset health; stale status updates (older than 14 days); and that placeholders and draft lines are for the leads, not findings.
+Include: the Google Slides link; one line per slide; the file name with key and date; whether a previous deck was used and its date; the Roboto-for-Adelle-Sans swap; any unset health; stale status updates (older than 14 days); and that placeholders and draft lines are for the leads, not findings.

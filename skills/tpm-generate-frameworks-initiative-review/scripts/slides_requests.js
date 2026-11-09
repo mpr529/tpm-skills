@@ -1,17 +1,15 @@
-// Builds one initiative review deck from a JSON data file.
+// Builds the Google Slides requests for one initiative review deck from JSON data files.
 // Spec: references/deck_contract.md. Input shape: references/review_data_format.md.
-// Usage: node scripts/generate.js --extract <extract.json> --authored <review.json> --out <deck.pptx>
+// Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>
+// Writes plan.json and one batch-NN.json per slide; the agent sends each batch through the
+// Google Slides MCP `update_presentation` tool unchanged (references/slides_flow.md).
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
+const { createDeck } = require('./slides_api.js');
 
 const USAGE =
-  'Usage: node scripts/generate.js --extract <extract.json> --authored <review.json> --out <deck.pptx>';
-const SKILL_DIR = path.join(__dirname, '..');
-const VENDOR_REL = 'references/vendor/pptxgenjs/pptxgen.cjs.js';
-const LOGO_REL = 'references/brand/workiva-logo-steel.png';
-const FLAG_REL = 'references/brand/triangle-steel.png';
+  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
 
 // ── Brand (Workiva palette; Roboto is the brand fallback for Adelle Sans) ──
 const FONT = 'Roboto';
@@ -173,10 +171,10 @@ function fileBaseName(initiative, generated) {
   return `${initiative.key} Initiative Review ${generated}`;
 }
 
-/** Returns human-readable `generate:` lines; empty means the data is usable. */
+/** Returns human-readable `slides_requests:` lines; empty means the data is usable. */
 function validate(data) {
   const errors = [];
-  const err = (msg) => errors.push(`generate: ${msg}`);
+  const err = (msg) => errors.push(`slides_requests: ${msg}`);
   const list = (v, label, min, max) => {
     if (!Array.isArray(v)) {
       err(`${label} must be an array`);
@@ -188,7 +186,8 @@ function validate(data) {
     return true;
   };
 
-  if (!data || typeof data !== 'object') return ['generate: data file must hold a JSON object'];
+  if (!data || typeof data !== 'object')
+    return ['slides_requests: data file must hold a JSON object'];
   const ini = data.initiative;
   if (!ini || typeof ini !== 'object') err('initiative is required');
   else {
@@ -332,21 +331,157 @@ function mergeInputs(extract, authored) {
 
 // ── Deck ──
 
-function loadPptx() {
-  const vendor = path.join(SKILL_DIR, VENDOR_REL);
-  if (!fs.existsSync(vendor)) {
-    throw new Error(
-      `generate: vendored PptxGenJS bundle is missing at ${vendor}; reinstall this skill`
-    );
-  }
-  return require(vendor);
+// ── Drawing adapter ──
+// The layout below is written against a small drawing vocabulary (addText, addShape, addImage,
+// addTable). This maps it onto slides_api.js. Tables are drawn as a grid of cell shapes with a
+// text box each, because a Slides table cell cannot hold mixed bold, italic and colored runs.
+
+function slideAdapter(deck) {
+  const asRuns = (content) =>
+    typeof content === 'string'
+      ? [{ text: content, options: {} }]
+      : content.map((r) => ({ text: r.text, options: { ...(r.options || {}) } }));
+  // Slides has no list bullets through this API: a bulleted run starts with a bullet mark.
+  const withBullets = (content) =>
+    asRuns(content).map((r) => {
+      const { bullet, fontFace, ...options } = r.options;
+      void fontFace;
+      return { text: bullet ? `• ${r.text}` : r.text, options };
+    });
+  const dashed = (slide, oid) =>
+    slide.requests.push({
+      updateShapeProperties: {
+        objectId: oid,
+        shapeProperties: { outline: { dashStyle: 'DASH' } },
+        fields: 'outline.dashStyle',
+      },
+    });
+
+  return {
+    addSlide(label) {
+      const slide = deck.addSlide({ label, background: C.background });
+      const api = {
+        addShape(type, o) {
+          const oid = slide.shape({
+            type: type === 'roundRect' ? 'round' : 'rect',
+            x: o.x,
+            y: o.y,
+            w: o.w,
+            h: o.h,
+            radius: o.rectRadius || 0,
+            fill: o.fill && o.fill.color,
+            line: o.line && { color: o.line.color, width: o.line.width },
+          });
+          if (o.line && o.line.dashType === 'dash') dashed(slide, oid);
+        },
+        addText(content, o) {
+          if (o.fill || o.shape) {
+            const oid = slide.shape({
+              type: o.shape === 'roundRect' ? 'pill' : 'rect',
+              x: o.x,
+              y: o.y,
+              w: o.w,
+              h: o.h,
+              fill: o.fill && o.fill.color,
+            });
+            void oid;
+          }
+          const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
+          void [fontFace, charSpacing, shape, fill, rectRadius];
+          slide.text(withBullets(content), rest);
+        },
+        addImage(o) {
+          if (o.flag) {
+            // The flag mark: a right triangle with its square corner at the top left.
+            const oid = slide.shape({
+              type: 'rect',
+              x: o.x,
+              y: o.y,
+              w: o.w,
+              h: o.h,
+              fill: C.steel,
+            });
+            const create = slide.requests.find(
+              (r) => r.createShape && r.createShape.objectId === oid
+            );
+            create.createShape.shapeType = 'RIGHT_TRIANGLE';
+            const t = create.createShape.elementProperties.transform;
+            t.scaleY = -t.scaleY;
+            t.translateY += create.createShape.elementProperties.size.height.magnitude;
+          } else {
+            slide.text('workiva', {
+              x: o.x + o.w - 1.6,
+              y: o.y,
+              w: 1.6,
+              h: o.h,
+              fontSize: 18,
+              bold: true,
+              color: C.steel,
+              align: 'right',
+              valign: 'middle',
+              margin: 0,
+            });
+          }
+        },
+        addTable(rows, o) {
+          const heights = rows.map((_, i) => (Array.isArray(o.rowH) ? o.rowH[i] : o.rowH));
+          const m = Array.isArray(o.margin) ? o.margin : [0, 0, 0, 0];
+          let y = o.y;
+          rows.forEach((row, r) => {
+            let x = o.x;
+            row.forEach((cell, c) => {
+              const opt = cell.options || {};
+              const fill = (opt.fill && opt.fill.color) || (o.fill && o.fill.color);
+              slide.shape({
+                type: 'rect',
+                x,
+                y,
+                w: o.colW[c],
+                h: heights[r],
+                fill,
+                line: { color: o.border.color, width: o.border.pt },
+              });
+              const runs = asRuns(cell.text).map((run) => ({
+                text: run.text,
+                options: {
+                  fontSize: opt.fontSize,
+                  bold: opt.bold,
+                  italic: opt.italic,
+                  color: opt.color,
+                  align: opt.align,
+                  ...run.options,
+                },
+              }));
+              slide.text(runs, {
+                x,
+                y,
+                w: o.colW[c],
+                h: heights[r],
+                fontSize: opt.fontSize || 10.5,
+                bold: opt.bold,
+                italic: opt.italic,
+                color: opt.color || C.steel,
+                align: opt.align || 'left',
+                valign: opt.valign || o.valign || 'middle',
+                margin: [m[3], m[1], m[2], m[0]],
+              });
+              x += o.colW[c];
+            });
+            y += heights[r];
+          });
+        },
+        set background(_) {},
+      };
+      return api;
+    },
+  };
 }
 
-function buildDeck(data, PptxGenJS) {
+function buildDeck(data) {
   const key = data.initiative.key;
-  const pptx = new PptxGenJS();
-  pptx.layout = 'LAYOUT_WIDE';
-  pptx.title = fileBaseName(data.initiative, data.generated);
+  const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
+  const pptx = slideAdapter(deck);
+  const title = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
   const caps = data.capabilities;
@@ -377,10 +512,10 @@ function buildDeck(data, PptxGenJS) {
   };
 
   function addSlide(kicker, title, pill) {
-    const s = pptx.addSlide();
+    const s = pptx.addSlide(title);
     slideTitles.push(title);
     s.background = { color: C.background };
-    s.addImage({ path: path.join(SKILL_DIR, FLAG_REL), x: MX, y: 0.22, w: 0.29, h: 0.24 });
+    s.addImage({ flag: true, x: MX, y: 0.22, w: 0.29, h: 0.24 });
     s.addText(kicker, {
       x: 1.02,
       y: 0.2,
@@ -430,7 +565,6 @@ function buildDeck(data, PptxGenJS) {
     const lh = 0.42;
     const lw = +(lh * (1697 / 743)).toFixed(3);
     s.addImage({
-      path: path.join(SKILL_DIR, LOGO_REL),
       x: SW - lw - 0.35,
       y: SH - 0.6,
       w: lw,
@@ -1136,10 +1270,10 @@ function buildDeck(data, PptxGenJS) {
     const name = (data.short_names && data.short_names[c.key]) || c.name;
     if (name.length > NAME_MAX)
       warnings.push(
-        `generate: warning: ${c.key} name is longer than ${NAME_MAX} characters and was shortened; add short_names.${c.key}`
+        `slides_requests: warning: ${c.key} name is longer than ${NAME_MAX} characters and was shortened; add short_names.${c.key}`
       );
   });
-  return { pptx, slideTitles, warnings };
+  return { deck, title, slideTitles, warnings };
 }
 
 // ── CLI ──
@@ -1149,9 +1283,9 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--extract') out.extract = argv[++i];
     else if (argv[i] === '--authored') out.authored = argv[++i];
-    else if (argv[i] === '--out') out.out = argv[++i];
+    else if (argv[i] === '--out-dir') out.outDir = argv[++i];
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
-    else throw new Error(`generate: unknown argument ${argv[i]}\n${USAGE}`);
+    else throw new Error(`slides_requests: unknown argument ${argv[i]}\n${USAGE}`);
   }
   return out;
 }
@@ -1160,12 +1294,12 @@ function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
-    console.error(`generate: cannot read ${file}: ${e.message}`);
+    console.error(`slides_requests: cannot read ${file}: ${e.message}`);
     process.exit(2);
   }
 }
 
-async function main() {
+function main() {
   let args;
   try {
     args = parseArgs(process.argv.slice(2));
@@ -1177,7 +1311,7 @@ async function main() {
     console.log(USAGE);
     return;
   }
-  if (!args.extract || !args.authored || !args.out) {
+  if (!args.extract || !args.authored || !args.outDir) {
     console.error(USAGE);
     process.exit(2);
   }
@@ -1187,25 +1321,26 @@ async function main() {
     console.error(errors.join('\n'));
     process.exit(1);
   }
-  let PptxGenJS;
-  try {
-    PptxGenJS = loadPptx();
-  } catch (e) {
-    console.error(e.message);
-    process.exit(3);
+  const { deck, title, slideTitles, warnings } = buildDeck(data);
+  const { errors: layoutErrors, warnings: layoutWarnings } = deck.lint();
+  if (layoutErrors.length) {
+    console.error(layoutErrors.map((e) => `slides_requests: ${e}`).join('\n'));
+    process.exit(1);
   }
-  const { pptx, slideTitles, warnings } = buildDeck(data, PptxGenJS);
-  await pptx.writeFile({ fileName: args.out });
+  const plan = deck.writeBatches(args.outDir, { title });
   slideTitles.forEach((t, i) => console.log(`slide ${i + 1}: ${t}`));
   warnings.forEach((w) => console.log(w));
-  console.log(`wrote ${args.out}`);
+  layoutWarnings.forEach((w) => console.log(`slides_requests: warning: ${w}`));
+  console.log(`wrote ${plan.slideCount} batches and plan.json to ${args.outDir}`);
 }
 
 if (require.main === module) {
-  main().catch((e) => {
+  try {
+    main();
+  } catch (e) {
     console.error(e.message);
     process.exit(1);
-  });
+  }
 }
 
 module.exports = {

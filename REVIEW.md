@@ -44,8 +44,9 @@ In order:
 
 - Pin the PR's head SHA and review that commit. If the PR moves mid-review, say so.
 - Read the description against the [PR template](.github/pull_request_template.md): **Summary**,
-  **Type of change**, **Checklist**, **Testing**, **Impact on consumers**. Ticked boxes should
-  match the paths the diff touches, and **Testing** should name the commands that ran.
+  **Type of change**, **Checklist**, **Testing**, optional **Screenshots**, **Impact on consumers**. Ticked boxes should
+  match the paths the diff touches, and **Testing** should name the commands that ran. Never ask
+  for screenshots as a gate, but flag any that show real customer data or secrets.
 - Check CI on the head SHA. Explain each red check as caused by this PR, a flake, or pre-existing.
 - Read the existing conversation (Cursor Bugbot, people) and do not repeat a point already made.
   Verify a bot finding before agreeing with it.
@@ -105,7 +106,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
-- Vendored libraries load from the skill's `references/vendor/`, never a CDN `<script src>`.
+- Libraries are never loaded from a CDN `<script src>`, and a skill adds no new vendored bundle
+  (only the allowlisted GSAP in `tpm-highlights-video`). Decks come from the Google Slides MCP.
 - Workiva branding comes from the skill's brand tokens or theme CSS.
 
 ### Docs, changelog & versioning
@@ -124,9 +126,16 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `test_repo_scripts.py` checks all of these.
-- A vendored bundle change moves the AGENTS.md vendor row together: the `scripts/vendor-bundles.mjs`
-  entry and the two vendor `packageRules` in `renovate.json`. A skill that needs another skill's
-  library gets its own copy as a new target, never a `../tpm-other/` path.
+- The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
+  with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
+  third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
+  in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
+  on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
+- A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
+  `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
+- The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
+  (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
+  all three together.
 
 ## Repo-specific gotchas
 

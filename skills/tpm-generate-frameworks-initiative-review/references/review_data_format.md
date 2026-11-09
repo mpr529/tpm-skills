@@ -1,6 +1,6 @@
 # Generator input
 
-`scripts/generate.js` takes two JSON files: `extract.json` from `scripts/extract_jira.py` (the Jira facts) and an authored file (the judgment). The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `generate:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in [authoring_guide.md](authoring_guide.md).
+`scripts/slides_requests.js` takes two JSON files: `extract.json` from `scripts/extract_jira.py` (the Jira facts) and an authored file (the judgment). The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `slides_requests:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in [authoring_guide.md](authoring_guide.md).
 
 ## extract.json (written by the extractor; do not edit)
 

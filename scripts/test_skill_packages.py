@@ -108,6 +108,25 @@ class SharedBlockTests(unittest.TestCase):
                     self.assertEqual(body, first[1], f"{rel} differs from {first[0]}")
 
 
+class ShippedCopyTests(unittest.TestCase):
+    """The Google Slides skills each ship their own `scripts/slides_api.js` (a skill never reads
+    another skill's scripts), so the copies and the test that pins them must stay identical."""
+
+    SHARED_FILES = ("scripts/slides_api.js", "test/slides_api.test.js")
+
+    def test_slides_api_copies_are_identical(self) -> None:
+        for rel in self.SHARED_FILES:
+            with self.subTest(file=rel):
+                copies = {
+                    str(p.relative_to(REPO_ROOT)): p.read_bytes()
+                    for p in sorted(SKILLS.glob(f"*/{rel}"))
+                }
+                self.assertGreaterEqual(len(copies), 2, f"{rel} appears in fewer than two skills")
+                first, *rest = copies.items()
+                for name, body in rest:
+                    self.assertEqual(body, first[1], f"{name} differs from {first[0]}")
+
+
 RELATED_SECTION = re.compile(r"^## Related skills[ \t]*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 SIBLING_LINK = re.compile(r"\.\./(tpm-[a-z0-9-]+)/SKILL\.md")
 

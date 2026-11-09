@@ -168,7 +168,10 @@ class ConfigTests(unittest.TestCase):
             missing = Path(tmp) / "does-not-exist.json"
             with mock.patch.object(validate_skills, "CONFIG_PATH", missing):
                 cfg = load_validate_config()
-        self.assertEqual(cfg, {"cursor_description_max": 1024, "write_gates": {}})
+        self.assertEqual(
+            cfg,
+            {"cursor_description_max": 1024, "write_gates": {}, "third_party_bundles_allowed": {}},
+        )
 
     def test_merges_partial_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1074,6 +1077,75 @@ class WriteGateTests(unittest.TestCase):
             ),
         )
         self.assertEqual(self.run_validator(), ([], []))
+
+
+class HygieneGateTests(unittest.TestCase):
+    """`collect_errors_and_warnings` runs scripts/skill_hygiene.py on every skill."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def configure(self, allowed: dict[str, str]) -> None:
+        path = validate_skills.CONFIG_PATH
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"third_party_bundles_allowed": allowed}), encoding="utf-8")
+
+    def run_validator(self) -> list[str]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
+
+    def test_clean_skill_passes(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", body_extra="Use https://jira.example.com.")
+        self.assertEqual(self.run_validator(), [])
+
+    def test_internal_hostname_in_a_reference_fails_with_file_and_fix(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"notes.md": "Open https://jira.atl.workiva.net/browse/X-1\n"},
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("[tpm-sample] references/notes.md:1", errors[0])
+        self.assertIn("jira.atl.workiva.net", errors[0])
+        self.assertIn("JIRA_BASE_URL", errors[0])
+
+    def test_vendored_bundle_fails_unless_the_file_is_allowed(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        bundle = skill / "references" / "vendor" / "lib.min.js"
+        bundle.parent.mkdir(parents=True)
+        bundle.write_text("/*! lib v1.2.3 */\n!function(){}();\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertTrue(any("references/vendor/lib.min.js" in e for e in errors), errors)
+        self.configure(
+            {"tpm-sample/references/vendor/lib.min.js": "offline reel, reviewed by the TPMO"}
+        )
+        self.assertEqual(self.run_validator(), [])
+
+    def test_allowlist_entries_must_name_a_file_and_give_a_reason(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "references" / "vendor").mkdir(parents=True)
+        (skill / "references" / "vendor" / "lib.min.js").write_text("x\n", encoding="utf-8")
+        self.configure({"tpm-gone/a.js": "reason", "tpm-sample/references/vendor/lib.min.js": " "})
+        errors = self.run_validator()
+        self.assertTrue(
+            any("'tpm-gone/a.js', which is not a file in a skill" in e for e in errors), errors
+        )
+        self.assertTrue(
+            any("'tpm-sample/references/vendor/lib.min.js' needs a reason" in e for e in errors),
+            errors,
+        )
+
+    def test_script_network_call_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        script = skill / "scripts" / "run.js"
+        script.parent.mkdir(parents=True)
+        script.write_text("const r = await fetch(url);\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertTrue(any("scripts/run.js:1 makes a network call" in e for e in errors), errors)
 
 
 class VersionBumpGateTests(unittest.TestCase):

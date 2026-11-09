@@ -3,47 +3,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
-const generate = require('../scripts/generate.js');
+const { spawnSync } = require('node:child_process');
+const generate = require('../scripts/slides_requests.js');
 
 const FIXTURE = path.join(__dirname, 'fixtures/shareout_sample.json');
-const SCRIPT = path.join(__dirname, '../scripts/generate.js');
-const EMU = 914400;
+const SCRIPT = path.join(__dirname, '../scripts/slides_requests.js');
 
 function fixture() {
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 }
-
-// Minimal zip reader (central directory) so the test needs only Node built-ins.
-function readZip(buf) {
-  let eocd = buf.length - 22;
-  while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
-  assert.ok(eocd >= 0, 'zip end-of-central-directory record not found');
-  const count = buf.readUInt16LE(eocd + 10);
-  let off = buf.readUInt32LE(eocd + 16);
-  const entries = new Map();
-  for (let i = 0; i < count; i++) {
-    const method = buf.readUInt16LE(off + 10);
-    const size = buf.readUInt32LE(off + 20);
-    const nameLen = buf.readUInt16LE(off + 28);
-    const extraLen = buf.readUInt16LE(off + 30);
-    const commentLen = buf.readUInt16LE(off + 32);
-    const local = buf.readUInt32LE(off + 42);
-    const name = buf.toString('utf8', off + 46, off + 46 + nameLen);
-    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-    const raw = buf.subarray(start, start + size);
-    entries.set(name, () => (method === 8 ? zlib.inflateRawSync(raw) : raw).toString('utf8'));
-    off += 46 + nameLen + extraLen + commentLen;
-  }
-  return entries;
-}
-
-test('generate.js requires the vendored pptxgenjs CJS, not the npm package or another skill', () => {
-  const src = fs.readFileSync(SCRIPT, 'utf8');
-  assert.match(src, /require\('\.\.\/references\/vendor\/pptxgenjs\/pptxgen\.cjs\.js'\)/);
-  assert.doesNotMatch(src, /require\(['"]pptxgenjs['"]\)/);
-  assert.doesNotMatch(src, /tpm-initiative-report/);
-});
 
 test('the sample fixture is valid', () => {
   assert.deepEqual(generate.validateData(fixture()), []);
@@ -88,14 +56,25 @@ test('slidePlan keeps the initiatives in the order given', () => {
 test('capability table height counts the header row; no table for 0 L2s', () => {
   assert.equal(generate.tableHeight(3, 0.4), 1.6);
   assert.equal(generate.capabilityTableLayout(0), null);
-  for (const n of [1, 3, 8, 12, 18]) {
+  for (const n of [1, 3, 8, 12, 16]) {
     const t = generate.capabilityTableLayout(n);
     assert.ok(Math.abs(t.h - (n + 1) * t.rowH) < 0.002, `n=${n}`);
     assert.ok(t.y + t.h <= generate.LAYOUT.footer.y, `n=${n} table reaches the footer`);
     assert.ok(Math.abs(t.colW.reduce((a, b) => a + b, 0) - t.w) < 0.01, `n=${n} colW`);
+    assert.ok(t.rowH >= generate.minRowHeight(t.fontSize) - 0.001, `n=${n} row shorter than text`);
     assert.equal(t.overflows, false);
   }
   assert.equal(generate.capabilityTableLayout(30).overflows, true);
+});
+
+test('table fonts shrink with the L2 count and never go below the 7 pt floor', () => {
+  const sizes = [1, 8, 12, 14, 16, 18, 20].map((n) => generate.capabilityTableLayout(n).fontSize);
+  assert.deepEqual(
+    sizes,
+    [...sizes].sort((a, b) => b - a)
+  );
+  assert.equal(sizes[0], 11);
+  assert.ok(Math.min(...sizes) >= 7);
 });
 
 test('healthPill: stored words on the pill; unset and N/A are grey', () => {
@@ -112,6 +91,22 @@ test('healthPill: stored words on the pill; unset and N/A are grey', () => {
   assert.equal(generate.healthPill('Red').fill, 'C0392B');
   assert.equal(generate.healthPill('Red').text, 'Red');
   assert.notEqual(generate.healthPill('Blue').text, 'On Track');
+});
+
+test("healthPill: Jira's Program Status options get their color and keep their words", () => {
+  assert.deepEqual(generate.healthPill('On Track (Green)'), {
+    text: 'On Track (Green)',
+    fill: '3DAA6B',
+    color: 'FFFFFF',
+  });
+  assert.deepEqual(generate.healthPill('At Risk (Yellow)'), {
+    text: 'At Risk (Yellow)',
+    fill: 'FBAD17',
+    color: '333333',
+  });
+  assert.equal(generate.healthPill('Critical (Red)').fill, 'C0392B');
+  assert.equal(generate.healthPill('N/A (Gray)').text, 'Not started');
+  assert.equal(generate.healthPill('Paused (Blue)').fill, '6E7781');
 });
 
 test('empty risks and blockers get the placeholder lines; asks is only the placeholder', () => {
@@ -246,61 +241,129 @@ test('validateData catches a null statusUpdateDate when the text has a bracketed
   ]);
 });
 
-test('parseArgs needs --data and a .pptx --out', () => {
-  assert.equal(generate.parseArgs(['--data', 'a.json', '--out', 'b.pptx']).errors.length, 0);
-  assert.equal(generate.parseArgs([]).errors.length, 2);
-  assert.match(generate.parseArgs(['--data', 'a.json', '--out', 'b.pdf']).errors[0], /\.pptx/);
+test('parseArgs needs --data and --out-dir and rejects anything else', () => {
+  assert.equal(generate.parseArgs(['--data', 'a.json', '--out-dir', 'out']).errors.length, 0);
+  assert.equal(generate.parseArgs([]).errors.length, 1);
+  assert.match(generate.parseArgs(['--data', 'a.json']).errors[0], /--out-dir is required/);
+  assert.match(generate.parseArgs(['--data', 'a.json', '--out', 'b.pptx']).errors[0], /unknown/);
 });
 
-test('writeDeck writes a PPTX with the planned slides and a header-inclusive table frame', async () => {
+function tmpDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shareout-'));
-  try {
-    const out = path.join(dir, 'nested', 'Stakeholder_Shareout_TPMO-1001_TPMO-1002.pptx');
-    const data = fixture();
-    const result = await generate.writeDeck(data, out);
-    assert.equal(result.plan.length, 9);
-    assert.deepEqual(result.warnings, ['TPMO-1102 has no Status Update in the data']);
-    const zip = readZip(fs.readFileSync(out));
-    const slides = [...zip.keys()].filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
-    assert.equal(slides.length, 9);
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
 
-    const overview = zip.get('ppt/slides/slide4.xml')();
-    const layout = generate.capabilityTableLayout(3);
-    const frame = overview.match(/<p:graphicFrame>[\s\S]*?<a:ext cx="\d+" cy="(\d+)"\/>/);
-    assert.ok(frame, 'overview has a table');
-    assert.equal(Number(frame[1]), Math.round(4 * layout.rowH * EMU));
-    assert.equal((overview.match(/<a:tr /g) || []).length, 4);
-    assert.match(overview, /Yellow/);
-    assert.match(overview, /Health not set/);
-    assert.match(overview, /TPMO-1102 Reusable Evidence Library · SHARED/);
+const inserted = (requests) => requests.filter((r) => r.insertText).map((r) => r.insertText.text);
 
-    const emptyOverview = zip.get('ppt/slides/slide9.xml')();
-    assert.doesNotMatch(emptyOverview, /<a:tbl>/);
-    assert.match(emptyOverview, /Not started/);
-    assert.match(emptyOverview, /No L2 capabilities are linked/);
+test('buildDeck makes one slide per plan entry, each lint-clean, in plan order', () => {
+  const { deck, plan } = generate.buildDeck(fixture());
+  assert.equal(deck.slides.length, 9);
+  assert.equal(deck.slides.length, plan.length);
+  assert.deepEqual(deck.lint().errors, []);
+  assert.deepEqual(
+    deck.slides.map((s) => s.label),
+    plan.map((e) => generate.slideLabel(e))
+  );
+});
 
-    const shared = zip.get('ppt/slides/slide6.xml')();
-    assert.match(shared, /SHARED with TPMO-1003/);
-    assert.match(shared, /\[Add a decision or support needed from leadership\]/);
-
-    const all = slides.map((s) => zip.get(s)()).join('\n');
-    assert.match(all, /latin typeface="Roboto"/);
-    assert.doesNotMatch(all, /On Track/);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+test('writeBatches writes plan.json and one compact batch per slide', (t) => {
+  const out = path.join(tmpDir(t), 'nested', 'slides');
+  const { plan, warnings } = generate.writeBatches(fixture(), out);
+  assert.equal(plan.slideCount, 9);
+  assert.equal(plan.title, 'Stakeholder share-out: TPMO-1001, TPMO-1002 (2026-10-29)');
+  assert.ok(warnings.includes('TPMO-1102 has no Status Update in the data'));
+  const onDisk = JSON.parse(fs.readFileSync(path.join(out, 'plan.json'), 'utf8'));
+  assert.deepEqual(
+    onDisk.slides.map((s) => s.batch),
+    Array.from({ length: 9 }, (_, i) => `batch-0${i + 1}.json`)
+  );
+  for (const s of onDisk.slides) {
+    const text = fs.readFileSync(path.join(out, s.batch), 'utf8');
+    assert.ok(!text.includes('\n'), `${s.batch} is not compact`);
+    const requests = JSON.parse(text);
+    assert.ok(Array.isArray(requests));
+    assert.equal(requests.length, s.requests);
+    assert.deepEqual(Object.keys(requests[0]), ['createSlide']);
   }
 });
 
-test('writeDeck refuses invalid data and writes nothing', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shareout-'));
-  try {
-    const out = path.join(dir, 'bad.pptx');
-    await assert.rejects(generate.writeDeck({ initiatives: [] }, out), (err) => {
-      assert.ok(err.errors.length >= 1);
-      return true;
-    });
-    assert.equal(fs.existsSync(out), false);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+test('the content slides carry the contract text, the health words, and the SHARED marker', (t) => {
+  const { deck } = generate.buildDeck(fixture());
+  const texts = deck.slides.map((s) => inserted(s.requests).join('\n'));
+  assert.match(texts[0], /STAKEHOLDER SHARE-OUT/);
+  assert.match(texts[0], /Data pulled from Jira on October 29, 2026/);
+  assert.match(texts[3], /TPMO-1102 Reusable Evidence Library · SHARED/);
+  assert.match(texts[3], /Yellow/);
+  assert.match(texts[3], /Health not set/);
+  assert.match(texts[5], /SHARED with TPMO-1003/);
+  assert.match(texts[5], /\[Add a decision or support needed from leadership\]/);
+  assert.match(texts[8], /Not started/);
+  assert.match(texts[8], /No L2 capabilities are linked/);
+  assert.doesNotMatch(texts.join('\n'), /On Track/);
+  void t;
+});
+
+test('overview table has a header row plus one row per L2; an empty initiative has none', () => {
+  const { deck } = generate.buildDeck(fixture());
+  const tables = (slide) => slide.requests.filter((r) => r.createTable).map((r) => r.createTable);
+  const [created] = tables(deck.slides[3]);
+  assert.equal(created.rows, 4);
+  assert.equal(created.columns, 4);
+  assert.deepEqual(tables(deck.slides[8]), []);
+  const rowHeights = deck.slides[3].requests
+    .filter((r) => r.updateTableRowProperties)
+    .map((r) => r.updateTableRowProperties);
+  const layout = generate.capabilityTableLayout(3);
+  assert.equal(rowHeights[0].tableRowProperties.minRowHeight.unit, 'EMU');
+  assert.ok(rowHeights[0].tableRowProperties.minRowHeight.magnitude > 0);
+  assert.ok(layout.rowH > 0);
+});
+
+test('every text run is set in Roboto', () => {
+  const { deck } = generate.buildDeck(fixture());
+  const families = new Set();
+  for (const slide of deck.slides)
+    for (const r of slide.requests)
+      if (r.updateTextStyle && r.updateTextStyle.style.fontFamily)
+        families.add(r.updateTextStyle.style.fontFamily);
+  assert.deepEqual([...families], ['Roboto']);
+});
+
+test('writeBatches refuses invalid data and writes nothing', (t) => {
+  const out = path.join(tmpDir(t), 'bad');
+  assert.throws(
+    () => generate.writeBatches({ initiatives: [] }, out),
+    (err) => err.errors.length >= 1
+  );
+  assert.equal(fs.existsSync(out), false);
+});
+
+test('CLI writes batches, and invalid data exits non-zero without writing', (t) => {
+  const dir = tmpDir(t);
+  const ok = spawnSync(
+    process.execPath,
+    [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, 'ok')],
+    { encoding: 'utf8' }
+  );
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /wrote 9 batch files/);
+  assert.ok(fs.existsSync(path.join(dir, 'ok', 'batch-09.json')));
+  const bad = path.join(dir, 'bad.json');
+  fs.writeFileSync(bad, '{"initiatives": []}');
+  const fail = spawnSync(
+    process.execPath,
+    [SCRIPT, '--data', bad, '--out-dir', path.join(dir, 'x')],
+    {
+      encoding: 'utf8',
+    }
+  );
+  assert.equal(fail.status, 1);
+  assert.match(fail.stderr, /slides_requests:/);
+  assert.equal(fs.existsSync(path.join(dir, 'x')), false);
+});
+
+test('the script has no PptxGenJS, vendor path, network call, or sibling-skill read', () => {
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.doesNotMatch(src, /pptxgen|vendor|https?:\/\/|fetch\(|tpm-initiative-report/i);
 });

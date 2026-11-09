@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.7.1
+      - uses: Workiva/gha-ts/setup-node@v1.7.5
         with:
           run-install: true
 
@@ -66,7 +66,7 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.1
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.5
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -114,10 +114,10 @@ jobs:
       # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
       # Policy and allowlist: .github/zizmor.yml.
       - name: Lint workflows (zizmor)
-        run: uvx zizmor@1.31.1 --offline --config .github/zizmor.yml .github/workflows
+        run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
 
-  # Runs alongside checks with no install: generate.js needs only Node built-ins
-  # and the vendored PptxGenJS bundle, so the runner's Node 24 is enough.
+  # Runs alongside checks with no install: the Slides request builders need only
+  # Node built-ins, so the runner's Node 24 is enough.
   ci-extras:
     name: checks / ci-extras
     runs-on: small-al2023
@@ -130,11 +130,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Smoke test the deck generators
-        # smoke_generate.sh skips (exit 0) without node; fail here instead.
+      - name: Smoke test the Slides request builders
         run: |
+          set -euo pipefail
           node --version
-          for script in skills/*/scripts/smoke_generate.sh; do bash "$script"; done
+          out="$(mktemp -d)"
+          node skills/tpm-initiative-review/scripts/slides_requests.js \
+            --data skills/tpm-initiative-review/test/fixtures/shareout_sample.json --out-dir "$out/review"
+          node skills/tpm-initiative-report/scripts/slides_requests.js \
+            --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
+          node skills/tpm-sprint-review-slide/scripts/slides_requests.js \
+            --data skills/tpm-sprint-review-slide/references/example_slide.json --out-dir "$out/sprint"
+          for dir in review report sprint; do test -s "$out/$dir/plan.json"; done
+          echo '{"initiatives": []}' > "$out/bad.json"
+          if node skills/tpm-initiative-review/scripts/slides_requests.js \
+            --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
+            echo "invalid data exited 0" >&2
+            exit 1
+          fi
+          test ! -e "$out/bad/plan.json"
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50

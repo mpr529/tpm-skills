@@ -1,6 +1,6 @@
 # Share-out data file format
 
-`scripts/generate.js --data <file> --out <deck.pptx>` reads one JSON file that the agent writes from Jira, then builds the deck in [deck_contract.md](deck_contract.md). The generator owns layout, colors, slide order, pill text, and placeholders. The data file holds only what Jira says.
+`scripts/slides_requests.js --data <file> --out-dir <dir>` reads one JSON file that the agent writes from Jira, then writes the Google Slides requests for the deck in [deck_contract.md](deck_contract.md) (`plan.json` and one `batch-NN.json` per slide). The builder owns layout, colors, slide order, pill text, and placeholders. The data file holds only what Jira says.
 
 ## Shape
 
@@ -14,7 +14,7 @@
       "status": "In Progress",
       "assignee": "Avery Example",
       "pmoLead": "Jordan Sample",
-      "rag": "Yellow",
+      "rag": "At Risk (Yellow)",
       "vision": "One place where control owners collect, review, and reuse audit evidence.",
       "capabilities": [
         {
@@ -22,7 +22,7 @@
           "name": "Evidence Request Inbox",
           "status": "In Progress",
           "assignee": "Riley Example",
-          "rag": "Green",
+          "rag": "On Track (Green)",
           "statusUpdate": "[10/27/2026] Beta cohort onboarded.",
           "statusUpdateDate": "10/27/2026",
           "risks": "Search latency above target for large workspaces.",
@@ -41,23 +41,23 @@
 
 Field ids and fallbacks are in [deck_contract.md — Fields](deck_contract.md#fields). "Text or null" fields may also be left out; a missing field reads as `null`.
 
-| Field               | Type              | Source                                                                                                                                                 |
-| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pulledAt`          | `YYYY-MM-DD`      | The date the agent read Jira. Printed on the cover.                                                                                                    |
-| `initiatives`       | non-empty array   | One entry per key the user named, in the user's order.                                                                                                 |
-| `key`, `name`       | non-empty strings | Issue key and `summary`. Keys look like `PROJ-123`.                                                                                                    |
-| `status`            | non-empty string  | Jira `status.name`.                                                                                                                                    |
-| `assignee`          | text or null      | Assignee display name.                                                                                                                                 |
-| `pmoLead`           | text or null      | L1 only. The description's PMO Lead. Used as the owner when `assignee` is null.                                                                        |
-| `rag`               | text or null      | The stored Program Status RAG value, as Jira has it (`Green`, `Yellow`, `Red`, `N/A`). `null` when unset. Never inferred.                              |
-| `vision`            | text or null      | L1 only. The Vision description section, raw. Jira wiki markup is fine; the generator strips it.                                                       |
-| `capabilities`      | array             | L1 only. One entry per L2 Epic on an inward `Contents` link, in Jira link order. `[]` when none are linked.                                            |
-| `statusUpdate`      | text or null      | L2. The Status Update field, raw, including any bracketed date at the start.                                                                           |
-| `statusUpdateDate`  | text or null      | L2. The bracketed date at the start of `statusUpdate` without brackets (`10/27/2026`), or `null` when the text has none. Optional; derived if missing. |
-| `risks`, `blockers` | text or null      | L2. The Elevated Risks & Issues and Blockers description sections, raw. `null`, `""`, `N/A`, and `None` all render the empty-card placeholder.         |
-| `leads`             | object or null    | L2. `engineering` and `product` from the user-picker fields (description heading as fallback); `ux` from the UXD Lead heading.                         |
-| `milestones`        | object or null    | L2. `eap`, `ga`, and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the generator omits them.                                  |
-| `sharedWith`        | array of keys     | L2. Other initiatives this L2 `partly makes up` (outward `Contents` links), not counting the initiative it is listed under. `[]` when none.            |
+| Field               | Type              | Source                                                                                                                                                       |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pulledAt`          | `YYYY-MM-DD`      | The date the agent read Jira. Printed on the cover.                                                                                                          |
+| `initiatives`       | non-empty array   | One entry per key the user named, in the user's order.                                                                                                       |
+| `key`, `name`       | non-empty strings | Issue key and `summary`. Keys look like `PROJ-123`.                                                                                                          |
+| `status`            | non-empty string  | Jira `status.name`.                                                                                                                                          |
+| `assignee`          | text or null      | Assignee display name.                                                                                                                                       |
+| `pmoLead`           | text or null      | L1 only. The description's PMO Lead. Used as the owner when `assignee` is null.                                                                              |
+| `rag`               | text or null      | The stored Program Status value, as Jira has it (`On Track (Green)`, `At Risk (Yellow)`, `Critical (Red)`, `N/A (Gray)`). `null` when unset. Never inferred. |
+| `vision`            | text or null      | L1 only. The Vision description section, raw. Jira wiki markup is fine; the builder strips it.                                                               |
+| `capabilities`      | array             | L1 only. One entry per L2 Epic on an inward `Contents` link, in Jira link order. `[]` when none are linked.                                                  |
+| `statusUpdate`      | text or null      | L2. The Status Update field, raw, including any bracketed date at the start.                                                                                 |
+| `statusUpdateDate`  | text or null      | L2. The bracketed date at the start of `statusUpdate` without brackets (`10/27/2026`), or `null` when the text has none. Optional; derived if missing.       |
+| `risks`, `blockers` | text or null      | L2. The Elevated Risks & Issues and Blockers description sections, raw. `null`, `""`, `N/A`, and `None` all render the empty-card placeholder.               |
+| `leads`             | object or null    | L2. `engineering` and `product` from the user-picker fields (description heading as fallback); `ux` from the UXD Lead heading.                               |
+| `milestones`        | object or null    | L2. `eap`, `ga`, and `next` (Next Milestone) as they read in Jira. Leave unset ones `null`; the builder omits them.                                          |
+| `sharedWith`        | array of keys     | L2. Other initiatives this L2 `partly makes up` (outward `Contents` links), not counting the initiative it is listed under. `[]` when none.                  |
 
 The data file has no field for asks of leadership. The asks card is always the placeholder.
 
@@ -65,14 +65,14 @@ Extra fields are ignored.
 
 ## Validation
 
-The generator checks the whole file before it builds anything. It prints one `generate: <problem>` line per error and exits 1 without writing a deck, for example:
+The builder checks the whole file before it writes anything. It prints one `slides_requests: <problem>` line per error and exits 1 without writing a batch, for example:
 
 ```text
-generate: initiatives[0] (TPMO-1001).capabilities[0] (TPMO-1101).statusUpdateDate must be "10/27/2026", the bracketed date at the start of statusUpdate
-generate: initiatives[1] (TPMO-1002).capabilities must be an array (use [] when no L2s are linked)
+slides_requests: initiatives[0] (TPMO-1001).capabilities[0] (TPMO-1101).statusUpdateDate must be "10/27/2026", the bracketed date at the start of statusUpdate
+slides_requests: initiatives[1] (TPMO-1002).capabilities must be an array (use [] when no L2s are linked)
 ```
 
-It also exits 1 when `--data` or `--out` is missing, `--out` does not end in `.pptx`, the file is not valid JSON, or the vendored PptxGenJS bundle is missing.
+It also exits 1 when `--data` or `--out-dir` is missing or the file is not valid JSON.
 
 On success it prints the output path and one line per slide. Warnings go to stderr and do not stop the build: an L2 with no Status Update, an overview table with more L2s than fit, and any card whose text was cut to fit (cut text ends in ` …`).
 
