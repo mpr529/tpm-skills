@@ -38,8 +38,8 @@ ensure_pnpm() {
   if pnpm --version 2>/dev/null | grep -qxF "$version"; then
     return 0
   fi
+  corepack enable
   if command -v corepack >/dev/null 2>&1; then
-    corepack enable
     if corepack prepare "pnpm@${version}" --activate 2>/dev/null &&
       pnpm --version 2>/dev/null | grep -qxF "$version"; then
       return 0
