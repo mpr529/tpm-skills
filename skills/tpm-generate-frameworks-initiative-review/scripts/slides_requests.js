@@ -79,7 +79,7 @@ const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 const MAX_STATUS_ITEMS = 3;
 // Every Jira key printed on a slide links to its issue, when the Jira base URL is known.
-const KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/g;
+const KEY_IN_TEXT = /\bTPMO-\d+\b/g;
 
 const SW = 13.33;
 const SH = 7.5;
@@ -207,7 +207,8 @@ function restRows(caps, groups, size) {
     }
   }
   if (!rows.length) return [];
-  const pages = chunk(rows, size);
+  // Leave room for the `(continued)` row a later page of a group gets.
+  const pages = chunk(rows, Array.isArray(groups) && groups.length ? size - 1 : size);
   // A label never ends a page; it moves down to sit with its first capability.
   for (let i = 0; i < pages.length - 1; i += 1) {
     while (pages[i].length > 1 && pages[i][pages[i].length - 1].label) {
@@ -224,7 +225,8 @@ function capabilityName(cap, shortNames) {
   return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
 }
 
-const KEY_PATTERN = '[A-Z][A-Z0-9]+-\\d+';
+// Only the TPMO project: standards such as IFRS-17, ISO-27001 or SOC-2 are not Jira keys.
+const KEY_PATTERN = 'TPMO-\\d+';
 const KEY_TOKEN = new RegExp(`\\{(${KEY_PATTERN})\\}`, 'g');
 // A key that is not inside parentheses, so `Files (TPMO-1328)` passes and `TPMO-1328` does not.
 const BARE_KEY = new RegExp(`(?<!\\()\\b${KEY_PATTERN}\\b(?!\\))`);
@@ -331,7 +333,7 @@ function validate(data) {
           err(`status_notes.${k} must be text of at most ${MAX_NOTE_CHARS} characters`);
       });
       restCapabilities(caps).forEach((c) => {
-        if (ragClass(c.rag) === 'green' && !isDone(c) && !isText(notes[c.key]))
+        if (ragClass(c.rag) === 'green' && !isDone(c) && isText(c.status_update) && !isText(notes[c.key]))
           err(`status_notes.${c.key} is required because ${c.key} is On Track`);
       });
       attentionCapabilities(caps).forEach((c) => {
@@ -376,7 +378,10 @@ function validate(data) {
       });
     }
   }
-  const extracted = (data.signals && data.signals.moves) || [];
+  // Only date moves and a slide into At Risk or Critical need a row; workflow moves do not.
+  const extracted = ((data.signals && data.signals.moves) || []).filter(
+    (m) => m.field !== 'Status' && (m.field !== 'RAG' || ['yellow', 'red'].includes(ragClass(m.to)))
+  );
   if ((data.moves || []).length === 0 && extracted.length > 0) {
     err(
       `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0].key} ${extracted[0].field}); add them to moves, or the slide will wrongly say nothing moved`

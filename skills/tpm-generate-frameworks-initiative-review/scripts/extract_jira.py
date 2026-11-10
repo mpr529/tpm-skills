@@ -228,6 +228,8 @@ def moves_since(issue, baseline, names=None, seen=None):
                 seen["items"] += 1
                 if name in date_names or name in names["rag_names"] or name == names["status_name"]:
                     seen["matched"] += 1
+                elif re.search(r"date|status|rag|health", name or "", re.I):
+                    seen["suspect"] += 1
             if name in date_names:
                 out.append(
                     {
@@ -429,11 +431,13 @@ def main():
     desc = f.get("description")
     names = dict(DEFAULT_CHANGELOG_NAMES)
     names.update({k: v for k, v in ids.items() if k in DEFAULT_CHANGELOG_NAMES})
-    seen = {"items": 0, "matched": 0}
+    if isinstance(names["rag_names"], str):
+        names["rag_names"] = [names["rag_names"]]
+    seen = {"items": 0, "matched": 0, "suspect": 0}
     caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
-    if seen["items"] and not seen["matched"]:
+    if seen["suspect"] and not seen["matched"]:
         print(
-            "extract_jira: warning: changelog entries since the baseline matched none of the "
+            "extract_jira: warning: changelog entries since the baseline look like date, health or status fields but match none of the "
             "field names for EAP, GA, health or status; moves may be missing. Pass the display "
             "names with --fields (eap_name, ga_name, rag_names, status_name).",
             file=sys.stderr,

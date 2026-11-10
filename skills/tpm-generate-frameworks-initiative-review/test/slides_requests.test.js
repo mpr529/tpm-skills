@@ -653,7 +653,7 @@ const BASE = 'https://jira.example.com';
 test('Jira keys become their own linked runs, and a paragraph break stays on the last piece', () => {
   const runs = generate.linkRuns(
     [
-      { text: 'TPMO-9101 waits on FED-12 and', options: { italic: true, breakLine: true } },
+      { text: 'TPMO-9101 waits on TPMO-9102 and', options: { italic: true, breakLine: true } },
       { text: 'no key here', options: {} },
     ],
     BASE
@@ -663,7 +663,7 @@ test('Jira keys become their own linked runs, and a paragraph break stays on the
     [
       ['TPMO-9101', `${BASE}/browse/TPMO-9101`, undefined],
       [' waits on ', undefined, undefined],
-      ['FED-12', `${BASE}/browse/FED-12`, undefined],
+      ['TPMO-9102', `${BASE}/browse/TPMO-9102`, undefined],
       [' and', undefined, true],
       ['no key here', undefined, undefined],
     ]
@@ -880,4 +880,9 @@ test('the intro slide carries a Before you send box and the CLI writes speaker n
   const notes = JSON.parse(fs.readFileSync(path.join(outDir, 'speaker-notes.json'), 'utf8'));
   assert.equal(notes.slide, 'review01');
   assert.match(notes.text, /Finalize the TPMO-9001 deck/);
+});
+
+test('standards that look like keys are not linked', () => {
+  const runs = generate.linkRuns([{ text: 'IFRS-17 and TPMO-5', options: {} }], BASE);
+  assert.deepEqual(runs.map((r) => r.text), ['IFRS-17 and ', 'TPMO-5']);
 });
