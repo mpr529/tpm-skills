@@ -4,12 +4,12 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, f
 
 ## Naming
 
-| Thing                | Value                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| Review title         | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated                           |
-| Drive file           | The same title, a Google Slides deck created in the Frameworks review folder                      |
-| Slide footer         | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Bracketed lines are for the initiative leads` |
-| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today                       |
+| Thing                | Value                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review title         | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated                                                                      |
+| Drive file           | The same title, a Google Slides deck created in the Frameworks review folder                                                                 |
+| Slide footer         | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira` |
+| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today                                                                  |
 
 Drive folder: `https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X` (id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`).
 
@@ -40,7 +40,7 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 ## Slide order
 
-1. **How to use this deck.** Static text, the same on every initiative. Says the review is a conversation and the deck gives everyone the same picture first. Two columns: what is read before the review (Status in 60 seconds, Capability health, Risks that span capabilities; everyone reads these ahead, and questions, updates and new action items on them are still discussed in the meeting) and what is discussed in the review (In the leads' words, Last review's focus when there is one, Next 2 weeks, Coming up). Two blocks say what initiative leads do before the review (fill the bracketed boxes, confirm or delete the italic drafts) and what pillar leads do (read the pre-read sections; come with questions or decisions, not a request for a walkthrough). Capability health can run several slides, so the text names sections, not slides.
+1. **How to use this deck.** Static text, the same on every initiative. Says the review is a conversation and the deck gives everyone the same picture first. Two columns: what is read before the review (Status in 60 seconds, Capability health, Risks that span capabilities; everyone reads these ahead, and questions, updates and new action items on them are still discussed in the meeting) and what is discussed in the review (In the leads' words, Last review's focus when there is one, Next 2 weeks, Coming up). Two blocks say what initiative leads do before the review (fill the yellow bracketed boxes, confirm each yellow draft by clearing its fill or edit or delete it) and what pillar leads do (read the pre-read sections; come with questions or decisions, not a request for a walkthrough). Capability health can run several slides, so the text names sections, not slides.
 2. **Status in 60 seconds.** A pre-read: the kicker ends in "PRE-READ" and a purple tag reads "PRE-READ - before the review". The Capability health slides and Risks that span capabilities carry the same tag, so the three pre-read sections are easy to spot. Initiative name, health pill, leads line, three bullets (Slipped, Landing, Watch; a bullet with several items shows each on its own line), L2 health counts, and a "Moved since" table (up to 3 rows; Slides pads table rows, so a fourth would run into the footer and wordmark).
 3. **Capability health, needs attention.** Every Critical, then every At Risk capability, with a Status and why cell (status, reason tags, one or two sentences). Six rows per slide; more rows continue on another slide. With none, one line says so.
 4. **Capability health, everything else.** In progress, then not started or on hold, then Done or Closed. With `groups`, each group has a label row and the order applies within it; a page that starts inside a group repeats its label with "(continued)", and a label never ends a page. Seven rows per slide; more rows continue on another slide. This slide uses the same column grid as the needs-attention slide: Capability, Health, Status and why (with a one-sentence note from `status_notes`), People, CO, EAP, GA, Updated. Done and Closed capabilities never appear on Needs attention, whatever their health says.
@@ -49,6 +49,17 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 7. **Last review's focus** (only when a previous deck exists). Type, focus from the previous review, outcome (Done, Partial, Not done, Dropped, [Confirm]), and what happened.
 8. **Next 2 weeks.** "Where will your focus be in the next 2 weeks?" with a lead prompt and up to 6 rows (Slides pads table rows, so more would run into the footer) of Type, When, Likely focus, Who. A carried row ends with `[Carried over]` or `[Carried over Nx]`.
 9. **Coming up.** One to three month columns of dated milestones with AT RISK and DEMO? tags. DEMO? appears only where a status update names a demo.
+
+## Template markers
+
+Everything a lead has to resolve is marked the same way, so nothing is left behind by accident:
+
+- **Yellow fill** (`FFF1BF`, a tint of the brand orange) on bracketed boxes, on the "confirm or delete" draft boxes of the leads' words slide, on the "Likely focus" cells of the next-2-weeks table and on `[Confirm]` outcomes. Each is one shape or table cell, so a lead clears one fill to confirm it.
+- **A purple `TO DO` tag** at the start of each bracketed box and each draft box.
+- **A "Before you send" box** on the intro slide, itself a yellow `TO DO` box.
+- **Speaker notes** on the intro slide (`speaker-notes.json`, written next to the batches) that say how to clear the material with the skill's finalize mode.
+
+Finalize mode (`scripts/finalize_deck.py`) treats yellow fill, the `TO DO` tag and text that starts with `[` as unresolved. It deletes only boxes whose text is still the template placeholder, plus the intro note, and rewrites the footer clause and the "· draft" column labels. It never deletes a draft or any text a lead wrote.
 
 ## Links
 

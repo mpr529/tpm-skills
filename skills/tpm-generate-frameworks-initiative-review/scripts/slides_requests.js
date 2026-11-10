@@ -6,6 +6,7 @@
 'use strict';
 
 const fs = require('fs');
+const path = require('path');
 const { createDeck, rgbColor } = require('./slides_api.js');
 
 const USAGE =
@@ -23,8 +24,13 @@ const C = {
   orange: 'FBAD17',
   red: 'C0392B',
   done: '1F7A3D',
+  // Pale tint of the brand orange: marks every item an initiative lead still has to resolve.
+  todo: 'FFF1BF',
 };
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
+const TODO_TAG = 'TO DO';
+const INTRO_TODO =
+  'Before you send: clear the yellow from each item you confirm and fill the brackets. Then ask Claude to finalize the deck.';
 
 // ── Vocabulary ──
 const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
@@ -494,6 +500,21 @@ function validate(data) {
 
 /** extract.json holds the Jira facts; the authored file holds the judgment and wins on overlap. */
 /** `https://host/` or `https://host/jira` without a trailing slash; anything else is no base. */
+/** Speaker notes for the "How to use this deck" slide: how to clear the template material. */
+function speakerNotes(key) {
+  return [
+    'Clearing the template material before you send this deck',
+    '',
+    'Yellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: confirm one by clearing its yellow fill, or edit or delete it.',
+    '',
+    'When no yellow is left, open Claude Code and say: "Finalize the ' +
+      key +
+      ' deck" with this deck\'s link. The skill tpm-generate-frameworks-initiative-review checks the deck and lists what is still open by slide. After you say yes it deletes boxes you left empty, removes the TO DO note on this slide, and strips the footer and column wording that explains the drafts. It never deletes text you confirmed.',
+    '',
+    'Then delete these notes if you do not want them in the pre-read.',
+  ].join('\n');
+}
+
 function normalizeBase(url) {
   const u = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
@@ -623,8 +644,10 @@ function slideAdapter(deck, jiraBase) {
           });
           if (o.line && o.line.dashType === 'dash') dashed(slide, oid);
         },
-        addText(content, o) {
-          if (o.fill || o.shape) {
+        addText(content, o0) {
+          // `todo` draws one yellow box that is the text shape itself, so a lead clears one object.
+          const { todo, ...o } = o0;
+          if (!todo && (o.fill || o.shape)) {
             const oid = slide.shape({
               type: o.shape === 'roundRect' ? 'pill' : 'rect',
               x: o.x,
@@ -644,7 +667,48 @@ function slideAdapter(deck, jiraBase) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
           }
-          slide.text(runs, rest);
+          const textId = slide.text(runs, rest);
+          if (todo) {
+            const create = slide.requests.find(
+              (r) => r.createShape && r.createShape.objectId === textId
+            );
+            create.createShape.shapeType = 'ROUND_RECTANGLE';
+            const props = { shapeBackgroundFill: fillOf(C.todo) };
+            const fields = ['shapeBackgroundFill.solidFill.color'];
+            if (todo.dash) {
+              props.outline = {
+                outlineFill: fillOf(C.blue),
+                weight: ptOf(1.25 * 0.75),
+                dashStyle: 'DASH',
+              };
+              fields.push(
+                'outline.outlineFill.solidFill.color',
+                'outline.weight',
+                'outline.dashStyle'
+              );
+            }
+            if (!todo.dash) {
+              props.outline = { propertyState: 'NOT_RENDERED' };
+              fields.push('outline.propertyState');
+            }
+            slide.requests.push(
+              {
+                updateShapeProperties: {
+                  objectId: textId,
+                  shapeProperties: props,
+                  fields: fields.join(','),
+                },
+              },
+              {
+                updateParagraphStyle: {
+                  objectId: textId,
+                  textRange: { type: 'ALL' },
+                  style: { alignment: 'START' },
+                  fields: 'alignment',
+                },
+              }
+            );
+          }
         },
         addImage(o) {
           if (o.flag) {
@@ -954,7 +1018,7 @@ function buildDeck(data) {
       });
     }
     s.addText(
-      `${key} Initiative Review · Generated ${data.generated} · Bracketed lines are for the initiative leads · Italic text is drafted from Jira`,
+      `${key} Initiative Review · Generated ${data.generated} · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira`,
       { x: MX, y: 7.08, w: 9.6, h: 0.25, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
     );
     const lh = 0.42;
@@ -993,27 +1057,28 @@ function buildDeck(data) {
       });
   };
   const placeholder = (s, x, y, w, h, text, size = 11) => {
-    s.addShape('roundRect', {
-      x,
-      y,
-      w,
-      h,
-      rectRadius: 0.06,
-      fill: { color: C.paper },
-      line: { color: C.blue, width: 1.25, dashType: 'dash' },
-    });
-    s.addText(text, {
-      x: x + 0.15,
-      y,
-      w: w - 0.3,
-      h,
-      fontFace: FONT,
-      fontSize: size,
-      bold: true,
-      color: C.blue,
-      valign: 'middle',
-      margin: 0,
-    });
+    s.addText(
+      [
+        {
+          text: `${TODO_TAG}  `,
+          options: { fontSize: Math.max(size - 1.5, 8), bold: true, color: C.purple },
+        },
+        { text, options: {} },
+      ],
+      {
+        x: x + 0.1,
+        y,
+        w: w - 0.2,
+        h,
+        todo: { dash: true },
+        fontFace: FONT,
+        fontSize: size,
+        bold: true,
+        color: C.blue,
+        valign: 'middle',
+        margin: 0,
+      }
+    );
   };
   const note = (s, text, y) =>
     s.addText(text, {
@@ -1146,18 +1211,18 @@ function buildDeck(data) {
     block(
       MX,
       'Initiative leads, before the review',
-      'Fill every bracketed box and confirm or delete the italic drafts on the "In the leads\' words" and "Next 2 weeks" slides. Italic means the skill drafted it from Jira. It is a starting point, not a finding.'
+      'Fill every yellow bracketed box. Confirm each yellow draft by clearing its fill, or edit or delete it, on the "In the leads\' words" and "Next 2 weeks" slides. The drafts come from Jira; they are a starting point, not a finding.'
     );
     block(
       6.78,
       'Pillar leads, before the review',
       'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
     );
-    note(
-      s,
+    s.addText(
       'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
-      6.62
+      { x: MX, y: 6.62, w: 6.2, h: 0.4, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
     );
+    placeholder(s, 7.1, 6.52, 5.63, 0.5, `${INTRO_TODO}`, 8);
   }
 
   // 1. Status in 60 seconds
@@ -1673,21 +1738,34 @@ function buildDeck(data) {
       placeholder(s, 3.2, y + 0.1, 4.3, 1.0, r.placeholder, 10);
       if (drafts.length) {
         s.addText(
-          drafts.map((t, j) => ({
-            text: t,
-            options: {
-              bullet: { indent: 12 },
-              breakLine: j < drafts.length - 1,
-              paraSpaceAfter: 2,
+          [
+            {
+              text: `${TODO_TAG}  confirm or delete`,
+              options: {
+                fontSize: 8.5,
+                bold: true,
+                italic: false,
+                color: C.purple,
+                breakLine: true,
+              },
             },
-          })),
+            ...drafts.map((t, j) => ({
+              text: t,
+              options: {
+                bullet: { indent: 12 },
+                breakLine: j < drafts.length - 1,
+                paraSpaceAfter: 2,
+              },
+            })),
+          ],
           {
-            x: 7.7,
-            y,
+            x: 7.65,
+            y: y + 0.05,
             w: 4.95,
-            h: 1.2,
+            h: 1.1,
+            todo: {},
             fontFace: FONT,
-            fontSize: 10.5,
+            fontSize: 10,
             italic: true,
             color: C.steel,
             valign: 'middle',
@@ -1721,7 +1799,7 @@ function buildDeck(data) {
       Partial: [C.orange, C.steel],
       'Not done': [C.steel, C.paper],
       Dropped: [C.paper, C.steel],
-      '[Confirm]': [C.paper, C.blue],
+      '[Confirm]': [C.todo, C.blue],
     };
     const rh = 0.72;
     const body = data.prior.rows.map((r) => [
@@ -1784,7 +1862,11 @@ function buildDeck(data) {
     const body = data.next.map((r) => [
       typeChip(r.type),
       tc(r.when, { fontSize: 11 }),
-      tc(r.text + carriedSuffix(r.carried), { fontSize: 12, italic: true }),
+      tc(r.text + carriedSuffix(r.carried), {
+        fontSize: 12,
+        italic: true,
+        fill: { color: C.todo },
+      }),
       tc(r.who, { fontSize: 11 }),
     ]);
     s.addTable(
@@ -1919,6 +2001,10 @@ function main() {
     process.exit(1);
   }
   const plan = deck.writeBatches(args.outDir, { title });
+  fs.writeFileSync(
+    path.join(args.outDir, 'speaker-notes.json'),
+    `${JSON.stringify({ slide: 'review01', text: speakerNotes(data.initiative.key) }, null, 2)}\n`
+  );
   slideTitles.forEach((t, i) => console.log(`slide ${i + 1}: ${t}`));
   warnings.forEach((w) => console.log(w));
   layoutWarnings.forEach((w) => console.log(`slides_requests: warning: ${w}`));
@@ -1937,6 +2023,7 @@ if (require.main === module) {
 module.exports = {
   mergeInputs,
   linkRuns,
+  speakerNotes,
   normalizeBase,
   restRows,
   attentionCapabilities,

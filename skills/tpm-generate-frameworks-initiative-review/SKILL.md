@@ -22,6 +22,8 @@ Google Slides flow (create, send, check): [references/slides_flow.md](references
 
 Run this when a Frameworks TPM or initiative lead wants the initiative review deck for one initiative and can name its Jira key, or is willing to be asked for it.
 
+Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
+
 Do not run it for a share-out covering several named initiatives (`tpm-initiative-review`), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
 
 ## Requirements
@@ -32,7 +34,7 @@ Do not run it for a share-out covering several named initiatives (`tpm-initiativ
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file in the Frameworks initiative review folder (`https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X`, id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira.
+Writes to **Google Drive** only: one new Google Slides file in the Frameworks initiative review folder (`https://drive.google.com/drive/folders/15aDKj11gMozTh4PjZfJjfConwG-7dy7X`, id `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira. Finalize mode is the one exception to "never overwrites": after an explicit yes it edits the named deck in place, and only with the deletions and wording changes that `finalize_deck.py` lists. It never edits any other file.
 
 ## Steps
 
@@ -62,8 +64,17 @@ Writes to **Google Drive** only: one new Google Slides file in the Frameworks in
    - Do not write Slides requests by hand and do not build the deck from another library.
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
-9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in the Frameworks review folder?" and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail.
-10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, the Roboto-for-Adelle-Sans swap, and a reminder that the bracketed boxes and the "draft from Jira" lines are for the leads to confirm before the review. Say a slide was viewed only when its thumbnail was opened in this run.
+9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in the Frameworks review folder?" and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `15aDKj11gMozTh4PjZfJjfConwG-7dy7X`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes: read the deck with `read_presentation` and field mask `slides.objectId,slides.slideProperties.notesPage.notesProperties.speakerNotesObjectId`, take the notes object id of the slide named in `$WORK/slides/speaker-notes.json`, and send `insertText` with that file's `text` into it. These notes tell leads how to clear the template material.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link cleans up the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+
+## Finalize
+
+For a deck whose leads say it is ready. The deck marks every open item with a pale yellow fill and, on bracketed boxes, a purple `TO DO` tag; a lead clears the yellow when they confirm a draft.
+
+1. **Read the deck.** Call `read_presentation` with the deck id and field mask `slides.objectId,slides.pageElements.objectId,slides.pageElements.shape.shapeProperties,slides.pageElements.shape.text.textElements.textRun.content,slides.pageElements.table.tableRows.tableCells.tableCellProperties,slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.content`. Save the result to `$WORK/deck.json` unchanged.
+2. **Report.** Run `python3 <skill-dir>/scripts/finalize_deck.py --deck "$WORK/deck.json" --out "$WORK/cleanup.json"`. Show the user the per-slide list: items that need a lead (drafts still yellow, text with brackets) and the unfilled boxes and intro note that the cleanup would delete. Do not touch a draft or bracket item; tell the user which leads still have them.
+3. **Confirm, then clean.** Ask "Apply this cleanup to the deck?" and wait for an explicit yes. Then send `$WORK/cleanup.json` as one `update_presentation` call to that deck. It deletes unfilled boxes and the intro "Before you send" note, and replaces the template wording (the footer clause, the "· draft" column labels).
+4. **Check.** Read the deck again and run the script with `--strict`. Exit 3 means a lead still has something open; list it. Report the link, what was deleted, and what remains. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Quality rules
 

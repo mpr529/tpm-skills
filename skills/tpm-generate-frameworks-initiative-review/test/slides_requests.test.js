@@ -12,6 +12,7 @@ const EXTRACT = path.join(__dirname, '../scripts/extract_jira.py');
 const PRIOR = path.join(__dirname, '../scripts/prior_review.py');
 const PALETTE = new Set([
   'FCF4E8',
+  'FFF1BF',
   'FFFFFF',
   '333333',
   '0074E8',
@@ -825,4 +826,48 @@ test('a theme can carry a mitigation, a question, or both, and needs at least on
       .validate(neither)
       .some((e) => /themes\[0\] needs a mitigation, a question, or both/.test(e))
   );
+});
+
+test('open items for the leads are yellow single shapes with a TO DO tag', () => {
+  const { deck } = build(merged());
+  const reqs = deck.slides.flatMap((s) => s.requests);
+  const yellow = reqs.filter(
+    (r) =>
+      r.updateShapeProperties &&
+      r.updateShapeProperties.shapeProperties.shapeBackgroundFill &&
+      hexOf(
+        r.updateShapeProperties.shapeProperties.shapeBackgroundFill.solidFill.color.rgbColor
+      ) === 'FFF1BF'
+  );
+  assert.ok(yellow.length >= 9, `placeholders and draft boxes are yellow, got ${yellow.length}`);
+  const ids = new Set(yellow.map((r) => r.updateShapeProperties.objectId));
+  const withTag = reqs.filter(
+    (r) => r.insertText && ids.has(r.insertText.objectId) && r.insertText.text.startsWith('TO DO')
+  );
+  assert.equal(withTag.length, ids.size, 'every yellow shape starts with the TO DO tag');
+  const cells = reqs.filter(
+    (r) =>
+      r.updateTableCellProperties &&
+      r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill &&
+      hexOf(
+        r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill.solidFill.color
+          .rgbColor
+      ) === 'FFF1BF'
+  );
+  assert.ok(cells.length >= 1, 'the next-2-weeks focus cells are yellow');
+});
+
+test('the intro slide carries a Before you send box and the CLI writes speaker notes', () => {
+  const { slides } = build(merged());
+  assert.match(slides[0].text, /TO DO {2}Before you send/);
+  const { out, authoredPath, outDir } = buildFiles();
+  const run = childProcess.spawnSync(
+    'node',
+    [SCRIPT, '--extract', out, '--authored', authoredPath, '--out-dir', outDir],
+    { encoding: 'utf8' }
+  );
+  assert.equal(run.status, 0, run.stderr);
+  const notes = JSON.parse(fs.readFileSync(path.join(outDir, 'speaker-notes.json'), 'utf8'));
+  assert.equal(notes.slide, 'review01');
+  assert.match(notes.text, /Finalize the TPMO-9001 deck/);
 });
