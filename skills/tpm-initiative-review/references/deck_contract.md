@@ -104,8 +104,9 @@ Include:
 - The font swap.
 - That corner radii, tracking, and link colors differ slightly from the design (see [slides_flow.md](slides_flow.md#what-the-slides-version-cannot-match)).
 - Any health that is unset or `N/A`.
-- Each In Progress capability whose Status Update is more than 14 days old, and each open capability with a passed EAP or GA date, from the builder's warnings.
+- Each In Progress capability whose Status Update is more than 14 days old, each In Progress capability whose Status Update date could not be read, and each open capability with a passed EAP or GA date, from the builder's warnings.
 - Any `retired heading` warning from the extractor, with the ticket key and the heading to rename it to.
+- Any `no issue type` warning from the extractor: the L2 may be shared with another initiative that the deck does not show.
 - Any SHARED capability and the other parent keys.
 - The bracketed Status Update date that was quoted, or that the update had no date in the text.
 - That empty cards are placeholders, not findings.

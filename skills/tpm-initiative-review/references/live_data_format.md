@@ -74,7 +74,7 @@ slides_requests: initiatives[1] (TPMO-1002).capabilities must be an array (use [
 
 It also exits 1 when `--data` or `--out-dir` is missing or the file is not valid JSON.
 
-On success it prints the output path and one line per slide. Warnings go to stderr and do not stop the build: an L2 with no Status Update, an In Progress L2 whose Status Update date is more than 14 days before `pulledAt`, an L2 that is not Done, Closed, Resolved, or Cancelled with an EAP or GA date before `pulledAt`, an overview table with more L2s than fit, and any card whose text was cut to fit (cut text ends in ` …`).
+On success it prints the output path and one line per slide. Warnings go to stderr and do not stop the build: an L2 with no Status Update, an In Progress L2 whose Status Update date is more than 14 days before `pulledAt` or cannot be read as a date (`10/27/2026`, `10.27.2026`, `10-27-2026`, `2026-10-27`, and `2026/10/27` are read), an L2 that is not Done, Closed, Resolved, or Cancelled with an EAP or GA date before `pulledAt`, an overview table with more L2s than fit, and any card whose text was cut to fit (cut text ends in ` …`).
 
 ## Extractor
 
@@ -82,7 +82,7 @@ On success it prints the output path and one line per slide. Warnings go to stde
 node scripts/extract_jira.js --keys TPMO-1001,TPMO-1002 --pulled 2026-11-04 [--fields fields.json] --out <data.json> <result.json> [...]
 ```
 
-Each result file is a saved `jira_batch_get_issues` result (`{ "results": [{ "data": <issue> }] }`); pass the initiatives' and the L2s' results together. The extractor keeps the initiatives in `--keys` order and the L2s in Jira link order, reads every field in the table above, checks the result with the generator's validation, and writes the data file. It prints a `warning` line on stderr for each ticket that still uses a retired template heading (see [deck_contract.md — Fields](deck_contract.md#fields)); the section is not read from the old name.
+Each result file is a saved `jira_batch_get_issues` result (`{ "results": [{ "data": <issue> }] }`); pass the initiatives' and the L2s' results together. The extractor keeps the initiatives in `--keys` order and the L2s in Jira link order, reads every field in the table above, checks the result with the generator's validation, and writes the data file. It prints a `warning` line on stderr for each ticket that still uses a retired template heading (see [deck_contract.md — Fields](deck_contract.md#fields)); the section is not read from the old name. It also warns when an outward Contents link has no issue type and the linked issue is not among the result files, since that L2 is then not marked SHARED.
 
 `--fields` is an optional JSON object that overrides the fallback ids in [deck_contract.md — Fields](deck_contract.md#fields) by name: `statusUpdate`, `rag`, `engineering`, `product`, `eap`, `ga`, `next` (Next Milestone; read only when given), and `contentsLink` (the composition link type's name, default `Contents`). For example `{ "rag": "customfield_37121", "next": "customfield_40001" }`.
 

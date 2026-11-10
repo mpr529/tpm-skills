@@ -6,8 +6,8 @@ description: >-
   "initiative review deck", "/tpm-initiative-review". Not for: the curated
   TPMO portfolio deck (use tpm-initiative-report) or a written program status
   report (use tpm-status-report).
-version: 1.4.2
-updated: 2026-11-05
+version: 1.4.3
+updated: 2026-11-10
 author: TPM Skills Repository
 tags: [tpm, stakeholder, share-out, jira, google-slides, initiative, capability]
 ---
@@ -49,7 +49,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
    node <skill-dir>/scripts/extract_jira.js --keys <KEY1,KEY2> --pulled "$(date +%F)" [--fields fields.json] --out "$(mktemp -d)/shareout.json" <result files>
    ```
 
-   `--keys` is the named keys in the user's order. Exit 3 names the issues missing from the result files: fetch them and run again. Exit 2 means the input is not usable (for example a key is not an Initiative): say why and stop. Keep any `retired heading` warning it prints on stderr for the delivery note: the ticket still uses an old template heading, and that section is missing from the deck until the owner renames it.
+   `--keys` is the named keys in the user's order. Exit 3 names the issues missing from the result files: fetch them and run again. Exit 2 means the input is not usable (for example a key is not an Initiative): say why and stop. Keep any `retired heading` warning it prints on stderr for the delivery note: the ticket still uses an old template heading, and that section is missing from the deck until the owner renames it. Keep any `no issue type` warning too: an L2's outward Contents link has no issue type, so the L2 is not marked SHARED; fetch the linked issue with the others and run again.
 
 6. **Build the Slides requests.** Optionally pass `--assets <urls.json>`, a JSON object mapping `workiva-logo-steel.png` and `workiva-logo-white.png` to public `https` image URLs; Slides cannot take a local file, so without it the slides show the text wordmark.
 
@@ -61,7 +61,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 
    - If it exits non-zero, fix each `slides_requests:` line in the data file's source and run again: for a Jira problem, fetch again and rerun the extractor. Do not edit the data file, the extractor, or the builder to get past a validation error.
    - Do not write Slides requests by hand and do not build the deck from another library.
-   - Keep the slide list and the `warning` lines it prints for the delivery note. They include In Progress capabilities whose Status Update is more than 14 days old, and open capabilities whose EAP or GA date has passed.
+   - Keep the slide list and the `warning` lines it prints for the delivery note. They include In Progress capabilities whose Status Update is more than 14 days old (or whose Status Update date could not be read, so its age was not checked), and open capabilities whose EAP or GA date has passed.
 
 7. **Confirm, then create the deck.** Tell the user the deck title (`title` in `<work>/slides/plan.json`) and its slide count, and ask: "Create this Google Slides deck in your My Drive?" Wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md): create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail.
 

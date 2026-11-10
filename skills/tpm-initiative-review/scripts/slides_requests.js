@@ -131,19 +131,20 @@ function healthPill(rag) {
   return { text: value, fill: C.grey, color: C.white };
 }
 
-// Parses "10/27/2026", "10/27/26", or "2026-10-27" to a UTC Date; null otherwise.
+// Parses a date written with "/", "." or "-" between its parts as month/day/year ("10/27/2026",
+// "10.27.26") or year/month/day ("2026-10-27", "2026/10/27") to a UTC Date; null otherwise.
 function parseDate(text) {
   if (!isText(text)) return null;
   const t = text.trim();
   let y;
   let m;
   let d;
-  let iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (iso) [, y, m, d] = iso.map(Number);
+  let match = t.match(/^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/);
+  if (match) [, y, , m, d] = match.map(Number);
   else {
-    iso = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
-    if (!iso) return null;
-    [, m, d, y] = iso.map(Number);
+    match = t.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/);
+    if (!match) return null;
+    [, m, , d, y] = match.map(Number);
     if (y < 100) y += 2000;
   }
   const date = new Date(Date.UTC(y, m - 1, d));
@@ -513,17 +514,21 @@ function validateData(data) {
 
 // Review signals for the delivery note, measured from pulledAt:
 // stale — an In Progress L2 whose Status Update is dated more than STALE_DAYS days earlier;
+// unreadable — the Status Update date text of an In Progress L2 that parseDate cannot read, so
+//   its age was not checked;
 // passed — an L2 that is not done or closed with an EAP or GA date before pulledAt.
 function capabilitySignals(capability, pulledAt) {
   const today = parseDate(pulledAt);
-  const signals = { stale: null, passed: [] };
+  const signals = { stale: null, unreadable: null, passed: [] };
   if (!today) return signals;
-  const updated = parseDate(
-    capability.statusUpdateDate || splitStatusUpdate(capability.statusUpdate).date
-  );
-  if (/^in progress$/i.test(capability.status.trim()) && updated) {
-    const age = Math.round((today - updated) / DAY_MS);
-    if (age > STALE_DAYS) signals.stale = age;
+  const dateText = capability.statusUpdateDate || splitStatusUpdate(capability.statusUpdate).date;
+  if (/^in progress$/i.test(capability.status.trim()) && isText(dateText)) {
+    const updated = parseDate(dateText);
+    if (!updated) signals.unreadable = dateText.trim();
+    else {
+      const age = Math.round((today - updated) / DAY_MS);
+      if (age > STALE_DAYS) signals.stale = age;
+    }
   }
   if (!CLOSED_STATUS.test(capability.status.trim())) {
     const m = capability.milestones || {};
@@ -554,6 +559,10 @@ function dataWarnings(data) {
       if (signals.stale !== null)
         warnings.push(
           `${capability.key} is In Progress and its Status Update is ${signals.stale} days old`
+        );
+      if (signals.unreadable !== null)
+        warnings.push(
+          `${capability.key} is In Progress and its Status Update date [${signals.unreadable}] could not be read, so its age was not checked`
         );
       if (signals.passed.length)
         warnings.push(
@@ -588,17 +597,17 @@ function parseArgs(argv) {
   return out;
 }
 
-function readData(file) {
+function readData(file, label = 'data file') {
   let text;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (err) {
-    throw new Error(`cannot read data file ${file}: ${err.message}`, { cause: err });
+    throw new Error(`cannot read ${label} ${file}: ${err.message}`, { cause: err });
   }
   try {
     return JSON.parse(text);
   } catch (err) {
-    throw new Error(`data file ${file} is not valid JSON: ${err.message}`, { cause: err });
+    throw new Error(`${label} ${file} is not valid JSON: ${err.message}`, { cause: err });
   }
 }
 
@@ -621,7 +630,7 @@ function validateAssets(assets) {
 
 function loadAssets(assetsPath) {
   if (!assetsPath) return {};
-  const assets = readData(assetsPath);
+  const assets = readData(assetsPath, 'assets file');
   const errors = validateAssets(assets);
   if (errors.length) {
     throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);

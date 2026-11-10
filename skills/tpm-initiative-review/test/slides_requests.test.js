@@ -127,6 +127,7 @@ test('capabilitySignals flags stale In Progress updates and passed dates on open
   };
   assert.deepEqual(generate.capabilitySignals(cap, '2026-11-04'), {
     stale: 34,
+    unreadable: null,
     passed: ['EAP 2026-10-15'],
   });
   // Exactly 14 days is not stale; a not-started L2 is never stale; a done L2 has no passed dates.
@@ -138,8 +139,58 @@ test('capabilitySignals flags stale In Progress updates and passed dates on open
   assert.deepEqual(generate.capabilitySignals({ ...cap, status: 'Done' }, '2026-11-04').passed, []);
   assert.deepEqual(generate.capabilitySignals({ status: 'Open' }, '2026-11-04'), {
     stale: null,
+    unreadable: null,
     passed: [],
   });
+});
+
+test('capabilitySignals flags a passed GA date, a 15-day-old update, and not a same-day EAP', () => {
+  const cap = { status: 'In Progress', statusUpdate: '[10/20/2026] x', milestones: {} };
+  assert.deepEqual(
+    generate.capabilitySignals({ status: 'Open', milestones: { ga: '2026-11-03' } }, '2026-11-04')
+      .passed,
+    ['GA 2026-11-03']
+  );
+  assert.deepEqual(
+    generate.capabilitySignals({ status: 'Open', milestones: { eap: '2026-11-04' } }, '2026-11-04')
+      .passed,
+    []
+  );
+  assert.equal(generate.capabilitySignals(cap, '2026-11-04').stale, 15);
+});
+
+test('the stale check reads every date style the Status Update card accepts', () => {
+  ['[10.27.2026] old', '[2026/10/27] old', '[10-27-2026] old', '[2026-10-27] old'].forEach(
+    (statusUpdate) => {
+      const cap = { status: 'In Progress', statusUpdate, milestones: {} };
+      const signals = generate.capabilitySignals(cap, '2026-12-01');
+      assert.equal(signals.stale, 35, statusUpdate);
+      assert.equal(signals.unreadable, null, statusUpdate);
+    }
+  );
+  assert.equal(generate.parseDate('10.27.26').toISOString().slice(0, 10), '2026-10-27');
+  assert.equal(generate.parseDate('2026/10/27').toISOString().slice(0, 10), '2026-10-27');
+  assert.equal(generate.parseDate('10/27.2026'), null);
+});
+
+test('an In Progress Status Update date that cannot be read is named in a warning', () => {
+  const data = fixture();
+  const [inbox] = data.initiatives[0].capabilities;
+  inbox.statusUpdate = '[2026.13.45] Old news.';
+  inbox.statusUpdateDate = '2026.13.45';
+  const cap = { status: 'In Progress', statusUpdate: '[2026.13.45] x', milestones: {} };
+  assert.equal(generate.capabilitySignals(cap, '2026-12-01').unreadable, '2026.13.45');
+  assert.equal(
+    generate.capabilitySignals({ ...cap, status: 'Open' }, '2026-12-01').unreadable,
+    null
+  );
+  assert.ok(
+    generate
+      .dataWarnings(data)
+      .includes(
+        'TPMO-1101 is In Progress and its Status Update date [2026.13.45] could not be read, so its age was not checked'
+      )
+  );
 });
 
 test('dataWarnings names stale updates and passed dates for the delivery note', () => {
@@ -445,6 +496,55 @@ test('CLI writes batches, and invalid data exits non-zero without writing', (t) 
   assert.equal(fail.status, 1);
   assert.match(fail.stderr, /slides_requests:/);
   assert.equal(fs.existsSync(path.join(dir, 'x')), false);
+});
+
+test('CLI --assets: a non-https URL exits 1 and writes nothing; https URLs reach the batches', (t) => {
+  const dir = tmpDir(t);
+  const run = (assetsFile, name) =>
+    spawnSync(
+      process.execPath,
+      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, name), '--assets', assetsFile],
+      { encoding: 'utf8' }
+    );
+  const badAssets = path.join(dir, 'bad-assets.json');
+  fs.writeFileSync(badAssets, '{"workiva-logo-steel.png":"http://x.example/a.png"}');
+  const bad = run(badAssets, 'y');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /public https URL/);
+  assert.equal(fs.existsSync(path.join(dir, 'y')), false);
+
+  const goodAssets = path.join(dir, 'good-assets.json');
+  fs.writeFileSync(
+    goodAssets,
+    JSON.stringify({
+      'workiva-logo-steel.png': 'https://assets.example/steel.png',
+      'workiva-logo-white.png': 'https://assets.example/white.png',
+    })
+  );
+  const good = run(goodAssets, 'ok');
+  assert.equal(good.status, 0, good.stderr);
+  const batch = fs.readFileSync(path.join(dir, 'ok', 'batch-03.json'), 'utf8');
+  assert.match(batch, /https:\/\/assets\.example\/(steel|white)\.png/);
+});
+
+test('a bad --assets path or file is reported as the assets file, not the data file', (t) => {
+  const dir = tmpDir(t);
+  const run = (assetsFile) =>
+    spawnSync(
+      process.execPath,
+      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, 'z'), '--assets', assetsFile],
+      { encoding: 'utf8' }
+    );
+  const missing = run(path.join(dir, 'nope.json'));
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /cannot read assets file .*nope\.json/);
+  assert.doesNotMatch(missing.stderr, /data file/);
+  const notJson = path.join(dir, 'assets.txt');
+  fs.writeFileSync(notJson, 'not json');
+  const broken = run(notJson);
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /assets file .*assets\.txt is not valid JSON/);
+  assert.equal(fs.existsSync(path.join(dir, 'z')), false);
 });
 
 test('the script has no PptxGenJS, vendor path, network call, or sibling-skill read', () => {

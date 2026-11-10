@@ -196,19 +196,28 @@ function l2Keys(initiative, ids, issues = new Map()) {
 }
 
 // Other initiatives an L2 partly makes up (outward Contents links to Initiatives), not counting
-// its own. A Program or other parent type on the same link is not SHARED.
-function sharedWith(issue, ownKey, ids) {
+// its own. A Program or other parent type on the same link is not SHARED. A link with no issuetype
+// takes it from the fetched issue when the inputs hold it; otherwise it is not counted and a
+// warning names it, since the deck would show the L2 as belonging to one initiative.
+function sharedWith(issue, ownKey, ids, issues, warn) {
   const keys = [];
   (issue.fields.issuelinks || []).forEach((link) => {
     if (linkName(link) !== ids.contentsLink || !link.outwardIssue) return;
-    const type = ((link.outwardIssue.fields || {}).issuetype || {}).name;
     const key = link.outwardIssue.key;
+    const fetched = issues.get(key);
+    const type =
+      ((link.outwardIssue.fields || {}).issuetype || {}).name ||
+      (fetched && (fetched.fields.issuetype || {}).name);
+    if (!type && key !== ownKey)
+      warn(
+        `${issue.key} links out to ${key} with no issue type, so it is not marked SHARED; include ${key} in the fetch to check`
+      );
     if (type === 'Initiative' && key !== ownKey && !keys.includes(key)) keys.push(key);
   });
   return keys;
 }
 
-function buildCapability(issue, initiativeKey, ids) {
+function buildCapability(issue, initiativeKey, ids, issues, warn) {
   const f = issue.fields;
   const desc = f.description;
   const statusUpdate = textOrNull(display(f[ids.statusUpdate]));
@@ -232,11 +241,11 @@ function buildCapability(issue, initiativeKey, ids) {
       ga: display(f[ids.ga]) || dateSection(desc, [HEADINGS.gaDate]),
       next: ids.next ? display(f[ids.next]) : null,
     },
-    sharedWith: sharedWith(issue, initiativeKey, ids),
+    sharedWith: sharedWith(issue, initiativeKey, ids, issues, warn),
   };
 }
 
-function buildInitiative(issue, issues, ids) {
+function buildInitiative(issue, issues, ids, warn) {
   const f = issue.fields;
   const desc = f.description;
   return {
@@ -248,7 +257,7 @@ function buildInitiative(issue, issues, ids) {
     rag: display(f[ids.rag]),
     vision: section(desc, [HEADINGS.vision]),
     capabilities: l2Keys(issue, ids, issues).map((k) =>
-      buildCapability(issues.get(k), issue.key, ids)
+      buildCapability(issues.get(k), issue.key, ids, issues, warn)
     ),
   };
 }
@@ -281,7 +290,7 @@ function extract({ keys, pulledAt, files, fields, onWarning = () => {} }) {
     );
   const data = {
     pulledAt,
-    initiatives: keys.map((k) => buildInitiative(issues.get(k), issues, ids)),
+    initiatives: keys.map((k) => buildInitiative(issues.get(k), issues, ids, onWarning)),
   };
   data.initiatives.forEach((initiative) => {
     warnRetired(issues.get(initiative.key), 'L1', onWarning);

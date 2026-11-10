@@ -219,6 +219,40 @@ test('a linked issue with no issuetype is dropped once its fetched type is not a
   }
 });
 
+test('a shared link with no issuetype takes its type from the fetched issue, else warns', () => {
+  const dir = tmpDir();
+  try {
+    const epics = JSON.parse(fs.readFileSync(FILES[1], 'utf8'));
+    epics.results.forEach((result) =>
+      result.data.fields.issuelinks.forEach((link) => {
+        if (link.outwardIssue && link.outwardIssue.key === 'TPMO-1003')
+          delete link.outwardIssue.fields;
+      })
+    );
+    const file = path.join(dir, 'epics.json');
+    fs.writeFileSync(file, JSON.stringify(epics));
+    const warnings = [];
+    const data = run({ files: [FILES[0], file], onWarning: (m) => warnings.push(m) });
+    assert.deepEqual(data.initiatives[0].capabilities[1].sharedWith, []);
+    assert.ok(
+      warnings.includes(
+        'TPMO-1102 links out to TPMO-1003 with no issue type, so it is not marked SHARED; include TPMO-1003 in the fetch to check'
+      ),
+      warnings.join('\n')
+    );
+    const third = JSON.parse(fs.readFileSync(FILES[0], 'utf8')).results[0];
+    const initiative = JSON.parse(JSON.stringify(third));
+    initiative.item_id = initiative.data.key = 'TPMO-1003';
+    initiative.data.fields.issuelinks = [];
+    const extra = path.join(dir, 'third.json');
+    fs.writeFileSync(extra, JSON.stringify({ results: [initiative] }));
+    const found = run({ files: [FILES[0], file, extra] });
+    assert.deepEqual(found.initiatives[0].capabilities[1].sharedWith, ['TPMO-1003']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('section and personSection read headings and panels, and treat placeholders as empty', () => {
   const desc = 'h2. Blockers\n-\nh3. TPM Lead\n\n* *Jordan Sample*\nh2. Vision\nTBD';
   assert.equal(extractJira.section(desc, ['Blockers']), null);
