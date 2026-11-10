@@ -302,6 +302,62 @@ test('section keeps the text around panels instead of dropping it', () => {
   );
 });
 
+test('section reads headings inside a titled panel, and a title in any parameter position', () => {
+  const team =
+    'h2. Vision\nShip it.\n{panel:title=Team}\nh3. TPM Lead\nJane Doe\nh3. Engineering Lead\nBob Lee\n{panel}\nAfter the panel.';
+  assert.equal(extractJira.personSection(team, ['TPM Lead']), 'Jane Doe');
+  assert.equal(extractJira.personSection(team, ['Engineering Lead']), 'Bob Lee');
+  // The heading inside the panel ends at the panel's close; Vision picks up again after it.
+  assert.equal(extractJira.section(team, ['Vision']), 'Ship it.\nAfter the panel.');
+  assert.deepEqual(
+    extractJira
+      .retiredHeadings('{panel:title=Team}\nh3. PMO Lead\nJane Doe\n{panel}', 'L1')
+      .map((r) => r.old),
+    ['PMO Lead']
+  );
+  const titledLater =
+    'h2. Vision\nOur vision.\n{panel:borderStyle=dashed|title=Blockers}\nWaiting on legal.\n{panel}';
+  assert.equal(extractJira.section(titledLater, ['Blockers']), 'Waiting on legal.');
+  assert.equal(extractJira.section(titledLater, ['Vision']), 'Our vision.');
+  // Panel marks mid-line are still marks.
+  assert.equal(
+    extractJira.section('h2. Vision\nV. {panel:title=Blockers}B.{panel} After.', ['Blockers']),
+    'B.'
+  );
+});
+
+test('section treats a placeholder as the answer and drops template hint lines', () => {
+  // An explicit None under the heading wins over a stale same-named panel further down.
+  assert.equal(
+    extractJira.section(
+      'h2. Blockers\nNone\nh2. Vision\nV.\n{panel:title=Blockers}\nWaiting on the roles API.\n{panel}',
+      ['Blockers']
+    ),
+    null
+  );
+  // An unfilled bracketed hint, even inside an untitled panel, leaves the section empty.
+  assert.equal(
+    extractJira.section(
+      'h2. Vision\n{panel:bgColor=#deebff}\n[Describe the end state in 2-4 sentences]\n{panel}',
+      ['Vision']
+    ),
+    null
+  );
+  // Links and mentions in brackets are content, not hints.
+  assert.equal(
+    extractJira.section('h2. Vision\n[Roadmap|https://example.test/roadmap]', ['Vision']),
+    '[Roadmap|https://example.test/roadmap]'
+  );
+  assert.equal(extractJira.personSection('h2. TPM Lead\n[~jane.doe]', ['TPM Lead']), '[~jane.doe]');
+});
+
+test('section does not nest panels: a bare {panel} closes the open one, without a stray mark', () => {
+  const nested =
+    'h2. Vision\nV.\n{panel:title=Blockers}\nA\n{panel:bgColor=#fff}\nB\n{panel}\nC\n{panel}';
+  assert.equal(extractJira.section(nested, ['Blockers']), 'A\nB');
+  assert.equal(extractJira.section(nested, ['Vision']), 'V.\nC');
+});
+
 test('display reads user pickers, options, and plain values', () => {
   assert.equal(extractJira.display({ displayName: 'Avery Example' }), 'Avery Example');
   assert.equal(extractJira.display({ value: 'On Track (Green)' }), 'On Track (Green)');
