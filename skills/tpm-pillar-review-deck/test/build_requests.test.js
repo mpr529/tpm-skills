@@ -1,0 +1,283 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const build = require('../scripts/build_requests.js');
+
+const EXAMPLE = path.join(__dirname, '..', 'references', 'example_review.json');
+
+function example() {
+  return JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'));
+}
+
+function requests(deck, label) {
+  return deck.batches.find((b) => b.label === label).requests;
+}
+
+function allRequests(deck) {
+  return deck.batches.flatMap((b) => b.requests);
+}
+
+function insertedText(reqs, objectId, row) {
+  return reqs
+    .filter((r) => r.insertText && r.insertText.objectId === objectId)
+    .filter((r) => row === undefined || r.insertText.cellLocation.rowIndex === row)
+    .map((r) => r.insertText.text);
+}
+
+function errorsFor(data) {
+  return build.validate(data).join('\n');
+}
+
+test('example review builds a deck titled by pillar and date', () => {
+  const deck = build.buildDeck(example());
+  assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
+  assert.equal(deck.slides.length, 13);
+  assert.deepEqual(
+    deck.slides.slice(-2).map((s) => s.objectId),
+    ['l1_01_pg', 'l1_02_pg']
+  );
+});
+
+test('structure batch adds rows, duplicates one slide per L1 in order, then drops the prototype', () => {
+  const data = example();
+  data.milestones.push({ ...data.milestones[0], key: 'TPMO-1199' });
+  const reqs = requests(build.buildDeck(data), 'structure: table rows and appendix slides');
+  const inserts = reqs.filter((r) => r.insertTableRows).map((r) => r.insertTableRows);
+  assert.deepEqual(
+    inserts.map((r) => [r.tableObjectId, r.number]),
+    [
+      ['s03_tb', 2],
+      ['s04_tb', 1],
+    ]
+  );
+  const dups = reqs.filter((r) => r.duplicateObject).map((r) => r.duplicateObject.objectIds.s13_pg);
+  assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
+  assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
+  const ids = reqs.find((r) => r.duplicateObject).duplicateObject.objectIds;
+  assert.equal(ids.s13_fc, 'l1_02_fc');
+  assert.equal(Object.keys(ids).length, 16);
+});
+
+test('every template token is replaced, with per-slide tokens scoped to their page', () => {
+  const reqs = requests(build.buildDeck(example()), 'tokens on every slide').map(
+    (r) => r.replaceAllText
+  );
+  const tokens = new Set(reqs.map((r) => r.containsText.text.slice(2, -2)));
+  assert.deepEqual(
+    [...tokens].sort(),
+    [...build.DECK_TOKENS, ...build.KT_TOKENS, ...build.L1_TOKENS].sort()
+  );
+  for (const r of reqs) {
+    const token = r.containsText.text.slice(2, -2);
+    assert.equal(Boolean(r.pageObjectIds), !build.DECK_TOKENS.includes(token), token);
+    if (token !== 'L1_TAGLINE') assert.notEqual(r.replaceText.trim(), '', token);
+  }
+  const taglines = reqs
+    .filter((r) => r.containsText.text === '{{L1_TAGLINE}}')
+    .map((r) => r.replaceText);
+  assert.deepEqual(taglines, ['Every major sustainability framework in one workflow.', '']);
+  const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
+  assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
+  const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
+  assert.equal(appendix.replaceText, '11–13');
+});
+
+test('key topic slides are always bracketed prompts for the TPM', () => {
+  const reqs = requests(build.buildDeck(example()), 'tokens on every slide').map(
+    (r) => r.replaceAllText
+  );
+  const on = (page, token) =>
+    reqs.find((r) => r.pageObjectIds?.[0] === page && r.containsText.text === `{{${token}}}`)
+      .replaceText;
+  for (const n of [1, 2, 3]) {
+    assert.equal(on(`kt${n}_pg`, 'KT_TITLE'), `[Key topic ${n}]`);
+    for (const token of build.KT_TOKENS) assert.match(on(`kt${n}_pg`, token), /^\[.*\]$/, token);
+  }
+  const list = reqs.find((r) => r.containsText.text === '{{KEY_TOPIC_LIST}}').replaceText;
+  assert.equal(list, '[Key topic titles]');
+});
+
+test('a milestone without evidence says data/feedback pending in amber', () => {
+  const reqs = requests(build.buildDeck(example()), 'milestones table');
+  const [withData, pending] = [1, 2].map((row) =>
+    reqs.find(
+      (r) =>
+        r.insertText?.cellLocation.rowIndex === row && r.insertText.cellLocation.columnIndex === 3
+    )
+  );
+  assert.match(withData.insertText.text, /42 tenants/);
+  assert.doesNotMatch(withData.insertText.text, /pending/);
+  assert.match(pending.insertText.text, /\nData\/feedback pending$/);
+  const amber = reqs.find(
+    (r) =>
+      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
+      r.updateTextStyle.cellLocation.columnIndex === 3 &&
+      r.updateTextStyle.style.foregroundColor.opaqueColor.themeColor === 'ACCENT2'
+  );
+  assert.ok(amber);
+  assert.equal(amber.updateTextStyle.style.bold, true);
+});
+
+test('only the template row is cleared; inserted rows are written into empty cells', () => {
+  const reqs = requests(build.buildDeck(example()), 'milestones table');
+  const cleared = reqs.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation.rowIndex);
+  assert.deepEqual(cleared, [1, 1, 1, 1]);
+  assert.equal(insertedText(reqs, 's03_tb', 2).length, 4);
+});
+
+test('gate and status styles follow the template color map', () => {
+  assert.deepEqual(build.gateStyle('GA'), { color: 'ACCENT1', bold: true });
+  assert.deepEqual(build.gateStyle('Customer Zero'), { color: 'ACCENT4', bold: true });
+  assert.deepEqual(build.gateStyle('eap'), { color: 'ACCENT4', bold: true });
+  assert.deepEqual(build.gateStyle('Discovery'), { color: 'LIGHT2', bold: false });
+  const reqs = requests(build.buildDeck(example()), 'previous actions table');
+  const status = reqs
+    .filter((r) => r.updateTextStyle?.cellLocation.columnIndex === 3)
+    .map((r) => r.updateTextStyle.style.foregroundColor.opaqueColor.themeColor);
+  assert.deepEqual(status, ['ACCENT3', 'ACCENT1']);
+});
+
+test('empty tables get one "none" row instead of the template placeholder', () => {
+  const data = example();
+  data.milestones = [];
+  data.product_reviews = [];
+  const deck = build.buildDeck(data);
+  assert.deepEqual(insertedText(requests(deck, 'milestones table'), 's03_tb'), [
+    'No stage gates reached since the previous review',
+    '—',
+    '—',
+    '—',
+  ]);
+  assert.equal(
+    insertedText(requests(deck, 'product review table'), 's10_tb')[0],
+    'No product reviews since the previous review'
+  );
+  assert.ok(
+    !requests(deck, 'structure: table rows and appendix slides').some(
+      (r) => r.insertTableRows?.tableObjectId === 's03_tb'
+    )
+  );
+});
+
+test('long L2 lists stop at the box limit with a "+N more" line', () => {
+  const data = example();
+  data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
+    key: `TPMO-${2000 + i}`,
+    name:
+      i === 0
+        ? 'A capability name that is much longer than the appendix column allows'
+        : `Capability ${i}`,
+    status: 'Planned',
+    health: 'on_track',
+  }));
+  const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
+  const [fc] = insertedText(reqs, 'l1_01_fc');
+  const [sc] = insertedText(reqs, 'l1_01_sc');
+  const lines = fc.split('\n');
+  assert.equal(lines.length, build.MAX_CAPS);
+  assert.equal(lines.at(-1), '+4 more L2s in Jira');
+  assert.ok(lines[0].endsWith('…'));
+  assert.equal(sc.split('\n').length, build.MAX_CAPS);
+});
+
+test('an L1 with no L2s says so', () => {
+  const data = example();
+  data.initiatives[1].capabilities = [];
+  const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
+  assert.deepEqual(insertedText(reqs, 'l1_02_fc'), ['No L2 capabilities linked in Jira']);
+});
+
+test('every style range sits inside the text inserted for its target', () => {
+  const data = example();
+  data.initiatives[0].capabilities.push({
+    key: 'TPMO-1999',
+    name: 'Ünïcode — “quotes” 🌍',
+    status: 'Planned',
+    health: 'delayed',
+  });
+  const lengths = new Map();
+  const keyOf = (r) => JSON.stringify([r.objectId, r.cellLocation ?? null]);
+  for (const r of allRequests(build.buildDeck(data))) {
+    if (r.insertText) lengths.set(keyOf(r.insertText), r.insertText.text.length);
+    if (r.updateTextStyle) {
+      const { startIndex, endIndex } = r.updateTextStyle.textRange;
+      const len = lengths.get(keyOf(r.updateTextStyle));
+      assert.ok(len !== undefined, 'style before insert');
+      assert.ok(
+        startIndex >= 0 && startIndex < endIndex && endIndex <= len,
+        keyOf(r.updateTextStyle)
+      );
+      assert.equal(r.updateTextStyle.style.fontFamily, 'Inter');
+      assert.equal(r.updateTextStyle.style.italic, false, 'template placeholders are italic');
+    }
+  }
+});
+
+test('validation reports every problem with its path', () => {
+  const data = example();
+  data.milestones[0].date = '2026-09-01';
+  data.milestones[1].key = 'not-a-key';
+  data.previous_actions[0].status = 'Closed';
+  data.key_topics = [{ title: 'Drafted by the agent' }];
+  data.initiatives[0].capabilities[0].health = 'green';
+  const errors = errorsFor(data);
+  assert.match(errors, /milestones\[0\]\.date: must fall after the previous review/);
+  assert.match(errors, /milestones\[1\]\.key/);
+  assert.match(errors, /previous_actions\[0\]\.status: one of Done, In progress, Blocked, Dropped/);
+  assert.match(errors, /key_topics: remove it; the TPM writes the key topic slides/);
+  assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.health/);
+  assert.throws(() => build.buildDeck(data), /milestones\[0\]\.date/);
+});
+
+test('validation rejects more rows than a table holds and impossible dates', () => {
+  const data = example();
+  data.demo_candidates = Array.from({ length: build.MAX_ROWS + 1 }, () => data.demo_candidates[0]);
+  data.review_date = '2026-02-30';
+  const errors = errorsFor(data);
+  assert.match(errors, /demo_candidates: at most 6 rows/);
+  assert.match(errors, /review\.review_date: expected a YYYY-MM-DD date/);
+  assert.equal(build.parseDate('2026-02-30'), null);
+});
+
+test('validation needs remarks or evidence on a milestone', () => {
+  const data = example();
+  data.milestones[1].remarks = '';
+  assert.match(errorsFor(data), /milestones\[1\]: needs remarks or evidence/);
+});
+
+test('date formats', () => {
+  assert.equal(build.formatDate('2026-11-04', 'long'), 'Wednesday, November 4, 2026');
+  assert.equal(build.formatDate('2026-11-04', 'short'), 'Nov 4, 2026');
+  assert.equal(build.formatDate('2026-11-04', 'day'), 'Nov 4');
+  assert.equal(build.formatDate('2026-11-04', 'title'), '11-4-26');
+});
+
+test('CLI writes plan.json and batch files, and exits 1 with readable errors on bad data', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-review-'));
+  const log = console.log;
+  const err = console.error;
+  const out = [];
+  console.log = (m) => out.push(m);
+  console.error = (m) => out.push(m);
+  try {
+    assert.equal(build.main(['--data', EXAMPLE, '--out-dir', dir]), 0);
+    const plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
+    assert.equal(plan.batches.length, 7);
+    for (const b of plan.batches) {
+      const reqs = JSON.parse(fs.readFileSync(path.join(dir, b.file), 'utf8'));
+      assert.ok(Array.isArray(reqs) && reqs.length === b.requests);
+    }
+    const bad = path.join(dir, 'bad.json');
+    fs.writeFileSync(bad, JSON.stringify({ ...example(), initiatives: [] }));
+    out.length = 0;
+    assert.equal(build.main(['--data', bad, '--out-dir', dir]), 1);
+    assert.match(out.join('\n'), /^build_requests: initiatives: expected at least one L1/m);
+    assert.equal(build.main(['--data', EXAMPLE]), 2);
+  } finally {
+    console.log = log;
+    console.error = err;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
