@@ -10,7 +10,7 @@ description: >-
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.2.0
+version: 1.2.1
 updated: 2026-11-05
 author: TPM Skills Repository
 tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
@@ -57,7 +57,7 @@ created with the Drive MCP `create_file` tool and filled through the Slides MCP,
 created in Step 8, after the user approves the goal and result table in Step 6. Nothing,
 not even the folder, is created before that approval. The skill never overwrites, trashes, or shares a file: when the title already
 exists, Step 6 asks first and an approved rebuild goes into a new file. The only Drive
-reads are the `search` calls in Step 6.
+reads are the Drive search calls in Step 6.
 
 ## Steps
 

@@ -107,6 +107,140 @@ test("healthPill: Jira's Program Status options get their color and keep their w
   assert.equal(generate.healthPill('Critical (Red)').fill, 'C0392B');
   assert.equal(generate.healthPill('N/A (Gray)').text, 'Not started');
   assert.equal(generate.healthPill('Paused (Blue)').fill, '6E7781');
+  assert.equal(generate.healthPill('Reddish').fill, '6E7781');
+});
+
+test('parseDate reads bracketed and ISO dates and rejects impossible ones', () => {
+  assert.equal(generate.parseDate('10/27/2026').toISOString().slice(0, 10), '2026-10-27');
+  assert.equal(generate.parseDate('9/2/26').toISOString().slice(0, 10), '2026-09-02');
+  assert.equal(generate.parseDate('2027-02-01').toISOString().slice(0, 10), '2027-02-01');
+  assert.equal(generate.parseDate('2026-02-30'), null);
+  assert.equal(generate.parseDate('Design review 2026-11-20'), null);
+  assert.equal(generate.parseDate(null), null);
+});
+
+test('capabilitySignals flags stale In Progress updates and passed dates on open L2s', () => {
+  const cap = {
+    status: 'In Progress',
+    statusUpdate: '[10/1/2026] Old news.',
+    milestones: { eap: '2026-10-15', ga: '2027-02-01' },
+  };
+  assert.deepEqual(generate.capabilitySignals(cap, '2026-11-04'), {
+    stale: 34,
+    unreadable: null,
+    passed: ['EAP 2026-10-15'],
+  });
+  // Exactly 14 days is not stale; a not-started L2 is never stale; a done L2 has no passed dates.
+  assert.equal(
+    generate.capabilitySignals({ ...cap, statusUpdate: '[10/21/2026] x' }, '2026-11-04').stale,
+    null
+  );
+  assert.equal(generate.capabilitySignals({ ...cap, status: 'Open' }, '2026-11-04').stale, null);
+  assert.deepEqual(generate.capabilitySignals({ ...cap, status: 'Done' }, '2026-11-04').passed, []);
+  assert.deepEqual(generate.capabilitySignals({ status: 'Open' }, '2026-11-04'), {
+    stale: null,
+    unreadable: null,
+    passed: [],
+  });
+});
+
+test('capabilitySignals flags a passed GA date, a 15-day-old update, and not a same-day EAP', () => {
+  const cap = { status: 'In Progress', statusUpdate: '[10/20/2026] x', milestones: {} };
+  assert.deepEqual(
+    generate.capabilitySignals({ status: 'Open', milestones: { ga: '2026-11-03' } }, '2026-11-04')
+      .passed,
+    ['GA 2026-11-03']
+  );
+  assert.deepEqual(
+    generate.capabilitySignals({ status: 'Open', milestones: { eap: '2026-11-04' } }, '2026-11-04')
+      .passed,
+    []
+  );
+  assert.equal(generate.capabilitySignals(cap, '2026-11-04').stale, 15);
+});
+
+test('the stale check reads every date style the Status Update card accepts', () => {
+  ['[10.27.2026] old', '[2026/10/27] old', '[10-27-2026] old', '[2026-10-27] old'].forEach(
+    (statusUpdate) => {
+      const cap = { status: 'In Progress', statusUpdate, milestones: {} };
+      const signals = generate.capabilitySignals(cap, '2026-12-01');
+      assert.equal(signals.stale, 35, statusUpdate);
+      assert.equal(signals.unreadable, null, statusUpdate);
+    }
+  );
+  assert.equal(generate.parseDate('10.27.26').toISOString().slice(0, 10), '2026-10-27');
+  assert.equal(generate.parseDate('2026/10/27').toISOString().slice(0, 10), '2026-10-27');
+  assert.equal(generate.parseDate('10/27.2026'), null);
+});
+
+test('an In Progress Status Update date that cannot be read is named in a warning', () => {
+  const data = fixture();
+  const [inbox] = data.initiatives[0].capabilities;
+  inbox.statusUpdate = '[2026.13.45] Old news.';
+  inbox.statusUpdateDate = '2026.13.45';
+  const cap = { status: 'In Progress', statusUpdate: '[2026.13.45] x', milestones: {} };
+  assert.equal(generate.capabilitySignals(cap, '2026-12-01').unreadable, '2026.13.45');
+  assert.equal(
+    generate.capabilitySignals({ ...cap, status: 'Open' }, '2026-12-01').unreadable,
+    null
+  );
+  assert.ok(
+    generate
+      .dataWarnings(data)
+      .includes(
+        'TPMO-1101 is In Progress and its Status Update date [2026.13.45] could not be read, so its age was not checked'
+      )
+  );
+});
+
+test('dataWarnings names stale updates and passed dates for the delivery note', () => {
+  const data = fixture();
+  data.pulledAt = '2026-12-01';
+  assert.deepEqual(generate.dataWarnings(data), [
+    'TPMO-1101 is In Progress and its Status Update is 35 days old',
+    'TPMO-1101 is In Progress with a passed milestone date: EAP 2026-11-16',
+    'TPMO-1102 has no Status Update in the data',
+  ]);
+});
+
+test('the logo comes from --assets URLs, steel on light slides and white on dividers', () => {
+  const urls = {
+    'workiva-logo-steel.png': 'https://assets.example/steel.png',
+    'workiva-logo-white.png': 'https://assets.example/white.png',
+  };
+  const { deck, plan } = generate.buildDeck(fixture(), urls);
+  const imageUrls = (slide) =>
+    slide.requests.filter((r) => r.createImage).map((r) => r.createImage.url);
+  deck.slides.forEach((slide, i) => {
+    const divider = plan[i].type === 'divider';
+    assert.deepEqual(
+      imageUrls(slide),
+      [divider ? urls['workiva-logo-white.png'] : urls['workiva-logo-steel.png']],
+      `slide ${i + 1} (${slide.label})`
+    );
+  });
+  const plain = generate.buildDeck(fixture()).deck;
+  plain.slides.forEach((slide) => assert.deepEqual(imageUrls(slide), []));
+  assert.ok(
+    plain.slides.every((s) => JSON.stringify(s.requests).includes('workiva')),
+    'text wordmark without --assets'
+  );
+});
+
+test('validateAssets accepts only the two logo names with public https URLs', () => {
+  assert.deepEqual(
+    generate.validateAssets({ 'workiva-logo-steel.png': 'https://assets.example/a.png' }),
+    []
+  );
+  assert.match(
+    generate.validateAssets({ 'other.png': 'https://assets.example/a.png' })[0],
+    /not a known image/
+  );
+  assert.match(
+    generate.validateAssets({ 'workiva-logo-white.png': 'http://assets.example/a.png' })[0],
+    /public https URL/
+  );
+  assert.match(generate.validateAssets([])[0], /JSON object/);
 });
 
 test('empty risks and blockers get the placeholder lines; asks is only the placeholder', () => {
@@ -156,11 +290,11 @@ test('SHARED kicker names the other parents; unshared kicker does not', () => {
   assert.equal(generate.initiativeKicker(init), 'L1 INITIATIVE · TPMO-1001');
 });
 
-test('owner falls back from assignee to PMO lead', () => {
+test('owner falls back from assignee to TPM lead', () => {
   const [a, b] = fixture().initiatives;
   assert.equal(generate.ownerOf(a), 'Avery Example');
   assert.equal(generate.ownerOf(b), 'Jordan Sample');
-  assert.equal(generate.ownerOf({ assignee: null, pmoLead: null }), 'Unassigned');
+  assert.equal(generate.ownerOf({ assignee: null, tpmLead: null }), 'Unassigned');
 });
 
 test('footer lists leads, UX only when present, and set dates only', () => {
@@ -172,10 +306,11 @@ test('footer lists leads, UX only when present, and set dates only', () => {
   assert.equal(generate.capabilityFooter(b), 'Eng lead: not set  ·  Product lead: Morgan Example');
 });
 
-test('layout keeps the pill clear of the title and the footer clear of the wordmark', () => {
+test('layout keeps the pill clear of the title and the footer clear of the logo', () => {
   const L = generate.LAYOUT;
   assert.equal(generate.rectsOverlap(L.title, L.pill), false);
-  assert.equal(generate.rectsOverlap(L.footer, L.wordmark), false);
+  assert.equal(generate.rectsOverlap(L.footer, L.logo), false);
+  assert.ok(L.logo.y + L.logo.h <= 7.5, 'logo stays on the page');
   assert.equal(generate.rectsOverlap(L.subline, L.body), false);
   const cards = generate.cardRects();
   for (let i = 0; i < cards.length; i++) {
@@ -361,6 +496,55 @@ test('CLI writes batches, and invalid data exits non-zero without writing', (t) 
   assert.equal(fail.status, 1);
   assert.match(fail.stderr, /slides_requests:/);
   assert.equal(fs.existsSync(path.join(dir, 'x')), false);
+});
+
+test('CLI --assets: a non-https URL exits 1 and writes nothing; https URLs reach the batches', (t) => {
+  const dir = tmpDir(t);
+  const run = (assetsFile, name) =>
+    spawnSync(
+      process.execPath,
+      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, name), '--assets', assetsFile],
+      { encoding: 'utf8' }
+    );
+  const badAssets = path.join(dir, 'bad-assets.json');
+  fs.writeFileSync(badAssets, '{"workiva-logo-steel.png":"http://x.example/a.png"}');
+  const bad = run(badAssets, 'y');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /public https URL/);
+  assert.equal(fs.existsSync(path.join(dir, 'y')), false);
+
+  const goodAssets = path.join(dir, 'good-assets.json');
+  fs.writeFileSync(
+    goodAssets,
+    JSON.stringify({
+      'workiva-logo-steel.png': 'https://assets.example/steel.png',
+      'workiva-logo-white.png': 'https://assets.example/white.png',
+    })
+  );
+  const good = run(goodAssets, 'ok');
+  assert.equal(good.status, 0, good.stderr);
+  const batch = fs.readFileSync(path.join(dir, 'ok', 'batch-03.json'), 'utf8');
+  assert.match(batch, /https:\/\/assets\.example\/(steel|white)\.png/);
+});
+
+test('a bad --assets path or file is reported as the assets file, not the data file', (t) => {
+  const dir = tmpDir(t);
+  const run = (assetsFile) =>
+    spawnSync(
+      process.execPath,
+      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, 'z'), '--assets', assetsFile],
+      { encoding: 'utf8' }
+    );
+  const missing = run(path.join(dir, 'nope.json'));
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /cannot read assets file .*nope\.json/);
+  assert.doesNotMatch(missing.stderr, /data file/);
+  const notJson = path.join(dir, 'assets.txt');
+  fs.writeFileSync(notJson, 'not json');
+  const broken = run(notJson);
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /assets file .*assets\.txt is not valid JSON/);
+  assert.equal(fs.existsSync(path.join(dir, 'z')), false);
 });
 
 test('the script has no PptxGenJS, vendor path, network call, or sibling-skill read', () => {
