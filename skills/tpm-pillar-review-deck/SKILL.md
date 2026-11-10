@@ -37,7 +37,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira. If Drive or Slides is missing, stop: there is no PPTX fallback. If Jira or Sheets is missing, say which slides will need manual input and ask whether to continue.
 - View access to the template, `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`. If `copy_file` says not found or permission denied, ask the user to request access to "Pillar Review Template".
-- Node.js. Nothing is installed.
+- `node` (the repo's `.nvmrc` major or newer) to build the Slides requests. Nothing is installed.
 
 ## Write gate
 

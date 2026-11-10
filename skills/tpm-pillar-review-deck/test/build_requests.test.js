@@ -241,6 +241,26 @@ test('validation rejects more rows than a table holds and impossible dates', () 
   assert.equal(build.parseDate('2026-02-30'), null);
 });
 
+test('product reviews must fall inside the review window', () => {
+  const data = example();
+  data.product_reviews[0].date = '2025-01-01';
+  assert.match(
+    errorsFor(data),
+    /product_reviews\[0\]\.date: must fall after the previous review and on or before this one/
+  );
+  data.product_reviews[0].date = data.review_date;
+  assert.equal(errorsFor(data), '');
+});
+
+test('L1 lead names are checked for type and length', () => {
+  const data = example();
+  data.initiatives[0].pm = 42;
+  data.initiatives[0].tpm = 'x'.repeat(81);
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.pm: must be a string/);
+  assert.match(errors, /initiatives\[0\]\.tpm: longer than 80 characters/);
+});
+
 test('validation needs remarks or evidence on a milestone', () => {
   const data = example();
   data.milestones[1].remarks = '';
@@ -275,6 +295,9 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
     assert.equal(build.main(['--data', bad, '--out-dir', dir]), 1);
     assert.match(out.join('\n'), /^build_requests: initiatives: expected at least one L1/m);
     assert.equal(build.main(['--data', EXAMPLE]), 2);
+    out.length = 0;
+    assert.equal(build.main(['--data', EXAMPLE, '--out-dir', 'bad\0dir']), 1);
+    assert.match(out.join('\n'), /^build_requests: --out-dir must be a non-empty directory path/m);
   } finally {
     console.log = log;
     console.error = err;

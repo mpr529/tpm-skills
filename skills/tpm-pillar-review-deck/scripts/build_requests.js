@@ -26,6 +26,7 @@ const LIMITS = {
   northStar: 120,
   capName: 48,
   capStatus: 30,
+  person: 80,
 };
 
 const ACTION_STATUS = {
@@ -251,16 +252,13 @@ function validate(data) {
     need(previous < review, 'review.previous_review_date', 'must be before review_date');
   }
   need(data.leads && typeof data.leads === 'object', 'review.leads', 'required');
-  for (const role of ['pm', 'eng', 'ux', 'tpm']) text(data.leads, role, 'review.leads');
+  for (const role of ['pm', 'eng', 'ux', 'tpm']) {
+    text(data.leads, role, 'review.leads', LIMITS.person);
+  }
   text(data, 'leadership', 'review');
-
-  list('milestones').forEach((m, i) => {
-    const where = `milestones[${i}]`;
-    text(m, 'l2', where, LIMITS.l2);
-    need(m && KEY_RE.test(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
-    text(m, 'gate', where);
-    date(m, 'date', where);
-    const d = m && parseDate(m.date);
+  const inWindow = (obj, where) => {
+    date(obj, 'date', where);
+    const d = obj && parseDate(obj.date);
     if (d && review && previous) {
       need(
         d > previous && d <= review,
@@ -268,6 +266,14 @@ function validate(data) {
         'must fall after the previous review and on or before this one'
       );
     }
+  };
+
+  list('milestones').forEach((m, i) => {
+    const where = `milestones[${i}]`;
+    text(m, 'l2', where, LIMITS.l2);
+    need(m && KEY_RE.test(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
+    text(m, 'gate', where);
+    inWindow(m, where);
     need(m && typeof m.remarks === 'string', `${where}.remarks`, 'required (may be "")');
     need(
       m && typeof m.evidence === 'string',
@@ -303,7 +309,7 @@ function validate(data) {
     text(r, 'gate', where);
     text(r, 'presenter', where);
     text(r, 'outcome', where, LIMITS.outcome);
-    date(r, 'date', where);
+    inWindow(r, where);
   });
 
   list('demo_candidates').forEach((c, i) => {
@@ -334,6 +340,7 @@ function validate(data) {
     optional(l1, 'tagline', where, LIMITS.tagline);
     optional(l1, 'vision', where, LIMITS.vision);
     optional(l1, 'north_star', where, LIMITS.northStar);
+    for (const role of ['pm', 'eng', 'uxd', 'tpm']) optional(l1, role, where, LIMITS.person);
     need(l1 && Array.isArray(l1.capabilities), `${where}.capabilities`, 'expected a list');
     ((l1 && l1.capabilities) || []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
@@ -636,11 +643,28 @@ function buildDeck(data) {
   };
 }
 
+// --out-dir comes from whoever runs the CLI and may live anywhere; what must not happen is a
+// write outside it. Only names the builder generates are written, directly inside that folder.
+function writeOutputFile(root, name, body) {
+  if (!/^[a-z0-9-]+\.json$/.test(name)) {
+    throw new Error(`refusing to write unexpected file name: ${name}`);
+  }
+  const target = path.resolve(root, name);
+  if (path.dirname(target) !== root) {
+    throw new Error(`refusing to write outside the output directory: ${name}`);
+  }
+  fs.writeFileSync(target, body);
+}
+
 function writeOutput(deck, outDir) {
-  fs.mkdirSync(outDir, { recursive: true });
+  if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.includes('\0')) {
+    throw new Error('--out-dir must be a non-empty directory path');
+  }
+  const root = path.resolve(outDir);
+  fs.mkdirSync(root, { recursive: true });
   const files = deck.batches.map((b, i) => {
     const file = `batch-${String(i + 1).padStart(2, '0')}.json`;
-    fs.writeFileSync(path.join(outDir, file), JSON.stringify(b.requests));
+    writeOutputFile(root, file, JSON.stringify(b.requests));
     return { file, label: b.label, pages: b.pages, requests: b.requests.length };
   });
   const plan = {
@@ -649,7 +673,7 @@ function writeOutput(deck, outDir) {
     slides: deck.slides,
     batches: files,
   };
-  fs.writeFileSync(path.join(outDir, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
+  writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
   return plan;
 }
 
@@ -694,7 +718,13 @@ function main(argv) {
     for (const line of err.errors || [err.message]) console.error(`build_requests: ${line}`);
     return 1;
   }
-  const plan = writeOutput(deck, args.outDir);
+  let plan;
+  try {
+    plan = writeOutput(deck, args.outDir);
+  } catch (err) {
+    console.error(`build_requests: ${err.message}`);
+    return 1;
+  }
   console.log(
     `${plan.title}: ${plan.slides.length} slides, ${plan.batches.length} batches in ${args.outDir}`
   );

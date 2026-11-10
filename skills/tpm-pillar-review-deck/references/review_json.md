@@ -13,7 +13,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `previous_review_date` | yes      | Before `review_date`. Opens the review window.                        |
 | `jira_as_of`           | yes      | The day the Jira data was read.                                       |
 | `quarter`              | yes      | Appendix column header, for example `Q4`.                             |
-| `leads`                | yes      | `{ "pm", "eng", "ux", "tpm" }`, one name each.                        |
+| `leads`                | yes      | `{ "pm", "eng", "ux", "tpm" }`, one name each, ≤ 80 characters.       |
 | `leadership`           | yes      | Senior P&T leadership attending, as one line.                         |
 | `milestones`           | yes      | 0–6 rows. Empty gives a "No stage gates reached" row.                 |
 | `previous_actions`     | yes      | 0–6 rows.                                                             |
@@ -29,11 +29,11 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 There is no `key_topics` field, and the script rejects one. Slides 5–7 and the agenda's key topic titles always get the template's bracketed prompts, which the TPM replaces in the deck.
 
-**`product_reviews[]`**: `l2` (≤ 60), `gate` (the PDLC stage gate), `presenter`, `outcome` (decision and outcome in one line, ≤ 160), `date`.
+**`product_reviews[]`**: `l2` (≤ 60), `gate` (the PDLC stage gate), `presenter`, `outcome` (decision and outcome in one line, ≤ 160), `date` (after `previous_review_date`, on or before `review_date`).
 
 **`demo_candidates[]`**: `l2` (≤ 60), `milestone` (gate reached or next), `presenter`, `why` (≤ 160), `ready` (`Now` or a date as text).
 
-**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 300; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm`, `north_star` (≤ 120), `capabilities[]`.
+**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 300; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
 
 **`capabilities[]`**: `key`, `name` (cut at 48 characters on the slide), `status` (short, such as `GA Jan 15` or `EAP Dec 3`; cut at 30), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
 
