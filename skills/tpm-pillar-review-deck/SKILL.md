@@ -1,19 +1,19 @@
 ---
 name: tpm-pillar-review-deck
 description: >-
-  Builds a pillar's Pillar Review deck in Google Slides from a clean template: title,
-  agenda, milestones achieved since the previous review with data and customer feedback
-  on each launch, the previous review's action items, three placeholder key topic slides
-  the TPM fills in, a product review rollup, demo candidates for All P&T Product Reveals, a
-  blank actions slide for the meeting, and an appendix with one L1/L2 hierarchy slide per
-  initiative. Reads the previous review's deck, Jira, and the Product Review Sign-Up
-  Sheet, and copies the template into Drive only after the TPM approves the content.
+  Builds a pillar's Pillar Review deck in Google Slides from a clean template: agenda,
+  milestones since the previous review with data and customer feedback, the previous
+  review's actions, three key topic slides, a product review rollup, demo candidates, a
+  blank actions slide, and an L1/L2 appendix. Reads the previous review's deck, Jira, the
+  Product Review Sign-Up Sheet, and the transcripts and decks of any prep meetings such as
+  Initiative Reviews, from which it proposes key topics for the TPM to pick and approve. Copies the template into
+  Drive only after the TPM approves the content.
   Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
-  "/tpm-pillar-review-deck".
+  "pillar review key topics", "/tpm-pillar-review-deck".
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.0.0
+version: 1.1.0
 updated: 2026-11-10
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
@@ -41,7 +41,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP. Nothing is copied or written until the user approves the Step 8 summary with an explicit yes. The template and the previous deck are read only. The skill never overwrites, trashes, or shares a file. If the title already exists, Step 8 asks, and an approved rebuild goes into a new file titled `<title> (2)`. It never writes to Jira or the Product Review Sign-Up Sheet.
+Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP. Nothing is copied or written until the user approves the Step 9 summary with an explicit yes. The template, the previous deck, and every prep meeting file are read only. The skill never overwrites, trashes, or shares a file. If the title already exists, Step 9 asks, and an approved rebuild goes into a new file titled `<title> (2)`. It never writes to Jira or the Product Review Sign-Up Sheet.
 
 ## Steps
 
@@ -51,26 +51,30 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 4. **Read Jira.** Resolve fields by name, then fetch the L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window.
 5. **Confirm milestones and collect evidence.** Show the candidate milestones (L2, gate, date). Ask the TPM to add or drop rows, then, for each launch, ask for data, metrics, or customer feedback. This step matters most: press for evidence, and leave `evidence` empty only when the TPM has none yet. Never invent a number or a quote.
 6. **Previous actions and product reviews.** Ask the status of each previous action (Done, In progress, Blocked, Dropped). Read the pillar's tab of the Product Review Sign-Up Sheet for the review window as in [data_sources.md](references/data_sources.md#product-review-sign-up-sheet).
-7. **Propose demo candidates.** Offer a list with a one-line reason each, as in [data_sources.md](references/data_sources.md#demo-candidates). The TPM confirms each row, the presenter, and the ready date. Do not propose, draft, or ask about key topics: the TPM writes slides 5–7 in the deck after it is built, and the build leaves bracketed prompts there.
-8. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
+7. **Propose demo candidates.** Offer a list with a one-line reason each, as in [data_sources.md](references/data_sources.md#demo-candidates). The TPM confirms each row, the presenter, and the ready date.
+8. **Key topics from prep meetings.** Ask which meetings the pillar held since the previous review to prepare for this one (Initiative Reviews, deep dives, or similar, on any day and cadence), and what they are called or where their files are. If there were none, or the TPM would rather write the topics in the deck, set `key_topics` to `[]`: slides 5–7 keep their prompts. Otherwise:
+   1. Find each meeting's transcript, pre-read deck, and Gemini notes in the review window as in [data_sources.md](references/data_sources.md#prep-meetings). Show what was found per meeting (files, dates) and ask for anything missing. Read them only.
+   2. Read each transcript in full and each deck; they are the record. Use Gemini's summary only to find passages, as in [data_sources.md](references/data_sources.md#which-source-to-trust). Propose up to five candidates in one table: working title, why it needs senior leadership now, related L2, suggested owner, and source (transcript timestamps or deck slide), plus any place the transcript and deck disagree. Use the candidate rules in [data_sources.md](references/data_sources.md#key-topics). Status, wins, and green items are not candidates.
+   3. The TPM picks up to three, orders them, and may add their own. For each pick, draft `horizon`, `context`, `options`, and `ask` only from what the transcript or deck says, as in [data_sources.md](references/data_sources.md#drafting-a-picked-topic). A field the sources do not support stays `""`, so its slide keeps the bracketed prompt. Show each draft and apply the TPM's edits; a topic goes into `review.json` only after the TPM approves its text.
+9. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
 
    ```bash
    node <skill-dir>/scripts/build_requests.js --data review.json --out-dir "$WORK/slides"
    ```
 
-   If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", previous actions with status, product reviews, demo candidates, and L1s with their L2 counts) plus the deck title, slide count, and folder. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
+   If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, product reviews, demo candidates, and L1s with their L2 counts) plus the deck title, slide count, and folder. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
 
-9. **Create and fill the deck.** Follow [slides_flow.md](references/slides_flow.md): copy the template, check its slide ids, send every batch in `plan.json` order, and view every slide's thumbnail.
-10. **Report.** The deck link, one line per slide from the check, the milestones still marked Data/feedback pending, a reminder that slides 5–7 and the agenda's key topic titles are for the TPM to fill in, and that slide 10 is captured live and becomes the next review's action check.
+10. **Create and fill the deck.** Follow [slides_flow.md](references/slides_flow.md): copy the template, check its slide ids, send every batch in `plan.json` order, and view every slide's thumbnail.
+11. **Report.** The deck link, one line per slide from the check, the milestones still marked Data/feedback pending, each key topic's source and any of its fields still showing a prompt, the key topic slides left as prompts for the TPM (delete one in the deck if the pillar has fewer topics), and that slide 10 is captured live and becomes the next review's action check.
 
 ## Quality rules
 
-1. Nothing is copied into Drive before the user says yes to the Step 8 summary, and the template and previous deck receive no writes.
+1. Nothing is copied into Drive before the user says yes to the Step 9 summary, and the template, previous deck, and prep meeting files receive no writes.
 2. Every request sent to Slides comes from a `batch-NN.json` that `scripts/build_requests.js` wrote. None is hand-written or edited.
 3. Every milestone falls inside the review window and was confirmed by the TPM. Each one has evidence from the TPM or shows Data/feedback pending. No metric or feedback is invented.
 4. Every previous action comes from the previous deck, with a status the TPM gave.
 5. Product review rows come from the sign-up sheet's pillar tab within the review window.
-6. The deck has exactly three key topic slides holding only the template's bracketed prompts; the agent suggests no key topics.
+6. The deck has exactly three key topic slides. Each filled one holds a topic the TPM picked or wrote and approved in Step 8. Every drafted fact traces to a transcript timestamp or a deck slide, not to Gemini's summary alone; every field those sources did not support, and every unused slide, keeps the template's bracketed prompt. No option, ask, date, or owner is invented, and no person is quoted unless the TPM asks.
 7. The appendix has one slide per confirmed L1, found through the pillar's Jira label or keys the user gave, with its L2s from Jira.
 8. Slide 10 (actions from the current review) is left for the meeting.
 9. The report says a slide was viewed only when its thumbnail was opened in this run.

@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 ---
 
@@ -11,6 +11,8 @@
 A Pillar Review is the recurring session where a product pillar's leads (PM, Eng, UX, TPM) meet senior P&T leadership. This skill builds the deck for it in Google Slides by copying a clean template and filling it from the previous review's deck, Jira, the Product Review Sign-Up Sheet, and the TPM's own input.
 
 The deck puts recent launches first and asks for evidence on each one. Every milestone row carries data, metrics, or customer feedback, or it says **Data/feedback pending** in amber so the gap is visible in the room. The goal is a habit of reviewing what shipped, not just what is planned.
+
+The Pillar Review is not a status walk-through: its middle is three key topics, the things senior leadership should decide, unblock, or hear about now. When a pillar holds prep meetings first (Initiative Reviews or deep dives, on whatever day and cadence it chooses), those meetings already surfaced the candidates. The skill treats each meeting's transcript and pre-read deck as the record, because the real conversation happens in the deep dive and Gemini's summary loses most of it. It proposes candidates with the timestamps or slides they came from, and drafts the ones the TPM picks. The TPM approves every word before it reaches the deck.
 
 ## When to use this skill
 
@@ -26,10 +28,10 @@ The order and look come from the Sustainability Pillar Review of Nov 4, 2026. Th
 | #       | Slide                                       | Filled from                                                                |
 | ------- | ------------------------------------------- | -------------------------------------------------------------------------- |
 | 1       | Title                                       | Pillar, review date, pillar leads, senior leadership, session id           |
-| 2       | Agenda                                      | Fixed items with times; a key topic titles prompt; appendix slide range    |
+| 2       | Agenda                                      | Fixed items with times; key topic titles (or a prompt); appendix range     |
 | 3       | Milestones achieved since previous review   | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence  |
 | 4       | Action items from previous review           | The previous deck's "Actions & Next Steps" table, with a status per item   |
-| 5–7     | Key topics (3)                              | Placeholders only; the TPM writes them in the deck                         |
+| 5–7     | Key topics (3)                              | Topics the TPM approved from prep meetings; else prompts for the TPM       |
 | 8       | Product review rollup                       | The pillar's tab of the Product Review Sign-Up Sheet, in the review window |
 | 9       | Demo candidates for All P&T Product Reveals | Proposed from milestones and product reviews; the TPM confirms             |
 | 10      | Actions & next steps from current review    | Left blank; captured live in the meeting                                   |
@@ -38,9 +40,9 @@ The order and look come from the Sustainability Pillar Review of Nov 4, 2026. Th
 
 Slide 10 is intentionally blank. The next review's slide 4 is read from it, so the loop closes from one review to the next.
 
-The key topic slides are always built with bracketed prompts such as `[Owner]`, and the agent suggests no topics. The TPM writes them in the deck after it is built: they are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call.
+The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and related L2. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
 
-The appendix L1s are the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`; the table is in [references/data_sources.md](references/data_sources.md#pillar--jira-label)). An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
+The appendix L1s are the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`, Data Foundation `data_foundation`; the table is in [references/data_sources.md](references/data_sources.md#pillar--jira-label)). An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
 
 ## How the deck is built
 
@@ -57,6 +59,7 @@ The script exists because the tables and appendix lists need exact character ran
 - Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
 - Read access to the template deck (`1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`, "Pillar Review Template"). The template lives in one person's My Drive. Before other TPMs use the skill, move it to a shared drive or share it with them as a viewer. Copying needs view access only.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
+- For drafted key topics: read access to each prep meeting's Gemini notes (with transcript) and pre-read deck. Gemini saves notes in the meeting organizer's Drive and shares them with invitees; the transcript is only there when transcription was on, so ask organizers to turn it on.
 
 ## Changing the template
 
@@ -71,7 +74,12 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Launches without evidence.** A milestone row with only "GA shipped" tells leadership nothing. Ask the TPM for adoption, usage, support volume, or customer quotes for each launch. If none exists yet, leave `evidence` empty so the row says Data/feedback pending. Never invent a metric.
 - **Wrong review window.** Milestones and product reviews must fall after the previous review and on or before this one. Using the quarter instead double-counts launches already shown last time.
 - **Stale previous actions.** Read the previous deck's actions table and ask the TPM for the current status of each. Do not mark an item Done because its due date passed.
-- **Filling in key topics.** The agent must not draft or suggest key topics, even from at-risk L2s. Leave the prompts for the TPM.
+- **Status as a key topic.** An at-risk L2 is not a key topic by itself. A topic needs something leadership can decide, unblock, or must hear now; the rest is already in the pre-read and the appendix.
+- **Filling gaps in a key topic.** When the reviews discussed no options or named no ask, leave that field empty so the prompt shows. Inventing options, asks, owners, or dates puts words in the leads' mouths in front of senior leadership.
+- **Drafting from Gemini's summary.** The summary, decisions, and next steps are a paraphrase: they drop the hard parts of the deep dive, merge speakers, and can call a discussion a decision. Draft from the transcript and the deck, and use the summary only to find passages.
+- **Hiding a disagreement.** The deck is written before the meeting and the meeting can change the plan. When the transcript and deck disagree, show both to the TPM.
+- **Trusting speech-to-text spelling.** Transcripts mishear product names, acronyms, and people's names. Use the deck's or Jira's spelling, and paraphrase rather than quote.
+- **Topics nobody picked.** Candidates go to the TPM as a list. Only the ones the TPM picks, in the order given, reach the deck.
 - **Missing L1s.** A TPMO Initiative without the pillar's label is not found. When the TPM expects an initiative that is missing, add it by key and suggest fixing the label in Jira.
 - **Missing Customer Zero dates.** A C0 written under a different heading or as `MM/DD/YY` is not read. Show the raw text to the TPM rather than guessing the date.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
@@ -88,6 +96,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes          |
-| ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release. |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                           |
+| ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-11-10 | TPM Skills Repository | Drafts the three key topic slides from the pillar's prep meetings (Initiative Reviews or similar, any day or cadence), treating transcripts and pre-read decks as the record and Gemini's summary as an index: proposes candidates with timestamps or slides, the TPM picks and approves each, and empty fields keep the prompts. Adds the Data Foundation label. |
+| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                                                                                                                                                                                                                                                  |

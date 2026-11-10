@@ -31,7 +31,7 @@ Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, fo
 
 Deck-wide, replaced everywhere in one pass: `PILLAR_UPPER`, `PILLAR`, `REVIEW_DATE_LONG`, `REVIEW_DATE_SHORT`, `SESSION_DATE`, `PREV_REVIEW_DATE`, `JIRA_AS_OF`, `QUARTER`, `PM_LEAD`, `ENG_LEAD`, `UX_LEAD`, `TPM_LEAD`, `LEADERSHIP`, `KEY_TOPIC_LIST`, `APPENDIX_SLIDES`.
 
-Per key topic page, always replaced with bracketed prompts for the TPM: `KT_TITLE`, `KT_HORIZON`, `KT_OWNER`, `KT_RELATED`, `KT_CONTEXT`, `KT_OPTIONS`, `KT_ASK`.
+Per key topic page, replaced with the approved `key_topics[]` text, or with bracketed prompts for the TPM where a field or the whole topic is missing: `KT_TITLE`, `KT_HORIZON`, `KT_OWNER`, `KT_RELATED`, `KT_CONTEXT`, `KT_OPTIONS`, `KT_ASK`. `KT_CONTEXT`, `KT_OPTIONS`, and `KT_ASK` sit in the `kt<N>_c0`, `_c1`, and `_c2` cards (9 pt, about 2.8 × 3.2 in).
 
 Per appendix page: `L1_KEY`, `L1_NAME`, `L1_TAGLINE`, `L1_VISION`, `L1_PM`, `L1_ENG`, `L1_UXD`, `L1_TPM`, `L1_NORTH_STAR`.
 

@@ -17,6 +17,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `leadership`           | yes      | Senior P&T leadership attending, as one line.                         |
 | `milestones`           | yes      | 0–6 rows. Empty gives a "No stage gates reached" row.                 |
 | `previous_actions`     | yes      | 0–6 rows.                                                             |
+| `key_topics`           | no       | 0–3 topics. Omitted or `[]` leaves slides 5–7 as prompts.             |
 | `product_reviews`      | yes      | 0–6 rows.                                                             |
 | `demo_candidates`      | yes      | 0–6 rows.                                                             |
 | `initiatives`          | yes      | At least 1 L1, in the order the appendix shows them.                  |
@@ -27,7 +28,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 **`previous_actions[]`**: `action` (≤ 160), `owner`, `due` (as written in the previous deck), `status`: one of `Done`, `In progress`, `Blocked`, `Dropped`.
 
-There is no `key_topics` field, and the script rejects one. Slides 5–7 and the agenda's key topic titles always get the template's bracketed prompts, which the TPM replaces in the deck.
+**`key_topics[]`** (optional, 0–3, in slide order): `title` (≤ 42), `source` (≤ 160; the transcript timestamps and deck slides the topic came from, or `Written by the TPM`), and optional `horizon` (≤ 40), `owner` (≤ 60), `related` (≤ 70), `context`, `options`, `ask`. Each of the last three must fit its card: about 15 lines of 34 characters, counting each line break as a new line. Topic N fills slide 4 + N, and the titles, joined by `; `, fill the agenda. A missing or `""` field, and every slide past the last topic, keep the template's bracketed prompts. `source` is not printed; `plan.json` `keyTopics` lists it with the fields left as prompts. Where each field comes from: [data_sources.md](data_sources.md#drafting-a-picked-topic).
 
 **`product_reviews[]`**: `l2` (≤ 60), `gate` (the PDLC stage gate), `presenter`, `outcome` (decision and outcome in one line, ≤ 160), `date` (after `previous_review_date`, on or before `review_date`).
 

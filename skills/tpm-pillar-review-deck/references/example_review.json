@@ -43,6 +43,18 @@
       "status": "In progress"
     }
   ],
+  "key_topics": [
+    {
+      "title": "ISSB disclosures EAP needs a data partner",
+      "horizon": "Decide by Dec 1 to keep a January EAP",
+      "owner": "Avery Lee",
+      "related": "TPMO-1103 ISSB disclosures",
+      "context": "The EAP depends on emissions factors from a partner we have not licensed. Without a license by Dec 1, the January EAP moves to Q2 and two committed customers wait.",
+      "options": "",
+      "ask": "Approve the partner license spend, or accept a Q2 EAP and tell the two customers now.",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns"
+    }
+  ],
   "product_reviews": [
     {
       "l2": "CSRD report builder",

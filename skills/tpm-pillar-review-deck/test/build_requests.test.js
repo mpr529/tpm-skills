@@ -84,19 +84,93 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   assert.equal(appendix.replaceText, '11–13');
 });
 
-test('key topic slides are always bracketed prompts for the TPM', () => {
-  const reqs = requests(build.buildDeck(example()), 'tokens on every slide').map(
+function tokenValues(data) {
+  const reqs = requests(build.buildDeck(data), 'tokens on every slide').map(
     (r) => r.replaceAllText
   );
-  const on = (page, token) =>
-    reqs.find((r) => r.pageObjectIds?.[0] === page && r.containsText.text === `{{${token}}}`)
-      .replaceText;
-  for (const n of [1, 2, 3]) {
+  return {
+    on: (page, token) =>
+      reqs.find((r) => r.pageObjectIds?.[0] === page && r.containsText.text === `{{${token}}}`)
+        .replaceText,
+    list: reqs.find((r) => r.containsText.text === '{{KEY_TOPIC_LIST}}').replaceText,
+  };
+}
+
+test('without key topics, every key topic slide gets the bracketed prompts', () => {
+  const none = example();
+  delete none.key_topics;
+  const empty = { ...example(), key_topics: [] };
+  for (const data of [none, empty]) {
+    const { on, list } = tokenValues(data);
+    for (const n of [1, 2, 3]) {
+      assert.equal(on(`kt${n}_pg`, 'KT_TITLE'), `[Key topic ${n}]`);
+      for (const token of build.KT_TOKENS) assert.match(on(`kt${n}_pg`, token), /^\[.*\]$/, token);
+    }
+    assert.equal(list, '[Key topic titles]');
+  }
+});
+
+test('an approved key topic fills its slide; empty fields and unused slides keep the prompts', () => {
+  const { on, list } = tokenValues(example());
+  assert.equal(on('kt1_pg', 'KT_TITLE'), 'ISSB disclosures EAP needs a data partner');
+  assert.equal(on('kt1_pg', 'KT_OWNER'), 'Avery Lee');
+  assert.equal(on('kt1_pg', 'KT_RELATED'), 'TPMO-1103 ISSB disclosures');
+  assert.match(on('kt1_pg', 'KT_CONTEXT'), /^The EAP depends on emissions factors/);
+  assert.match(on('kt1_pg', 'KT_ASK'), /^Approve the partner license spend/);
+  assert.equal(on('kt1_pg', 'KT_OPTIONS'), '[Options considered, recommended option first]');
+  for (const n of [2, 3]) {
     assert.equal(on(`kt${n}_pg`, 'KT_TITLE'), `[Key topic ${n}]`);
     for (const token of build.KT_TOKENS) assert.match(on(`kt${n}_pg`, token), /^\[.*\]$/, token);
   }
-  const list = reqs.find((r) => r.containsText.text === '{{KEY_TOPIC_LIST}}').replaceText;
-  assert.equal(list, '[Key topic titles]');
+  assert.equal(list, 'ISSB disclosures EAP needs a data partner');
+});
+
+test('key topic titles fill the agenda in order, and the plan lists each topic with its source', () => {
+  const data = example();
+  data.key_topics.push({ ...data.key_topics[0], title: 'Second topic', options: 'A, then B' });
+  const deck = build.buildDeck(data);
+  assert.equal(tokenValues(data).list, 'ISSB disclosures EAP needs a data partner; Second topic');
+  assert.deepEqual(
+    deck.slides.slice(4, 7).map((s) => s.label),
+    [
+      'Key topic 1: ISSB disclosures EAP needs a data partner',
+      'Key topic 2: Second topic',
+      'Key topic 3 (placeholder for the TPM)',
+    ]
+  );
+  assert.deepEqual(
+    deck.keyTopics.map((t) => [t.slide, t.prompts]),
+    [
+      ['kt1_pg', ['options']],
+      ['kt2_pg', []],
+    ]
+  );
+  assert.match(deck.keyTopics[0].source, /Initiative Review transcript/);
+});
+
+test('key topics are checked for count, required fields, and fit', () => {
+  const data = example();
+  const topic = data.key_topics[0];
+  data.key_topics = [
+    { ...topic, title: 'x'.repeat(43) },
+    { ...topic, source: '' },
+    { ...topic, context: 'word '.repeat(120) },
+    { ...topic, ask: 7 },
+  ];
+  const errors = errorsFor(data);
+  assert.match(errors, /key_topics: at most 3 key topic slides/);
+  assert.match(errors, /key_topics\[0\]\.title: longer than 42 characters/);
+  assert.match(errors, /key_topics\[1\]\.source: required/);
+  assert.match(errors, /key_topics\[2\]\.context: about 15 lines of 34 characters fit/);
+  assert.match(errors, /key_topics\[3\]\.ask: must be a string/);
+  data.key_topics = 'not a list';
+  assert.match(errorsFor(data), /key_topics: expected a list/);
+});
+
+test('card line estimate counts each paragraph as at least one line', () => {
+  assert.equal(build.cardLines('short'), 1);
+  assert.equal(build.cardLines('x'.repeat(35)), 2);
+  assert.equal(build.cardLines('• one\n• two\n\n• three'), 4);
 });
 
 test('a milestone without evidence says data/feedback pending in amber', () => {
@@ -220,13 +294,13 @@ test('validation reports every problem with its path', () => {
   data.milestones[0].date = '2026-09-01';
   data.milestones[1].key = 'not-a-key';
   data.previous_actions[0].status = 'Closed';
-  data.key_topics = [{ title: 'Drafted by the agent' }];
+  data.key_topics = [{ title: 'No source given' }];
   data.initiatives[0].capabilities[0].health = 'green';
   const errors = errorsFor(data);
   assert.match(errors, /milestones\[0\]\.date: must fall after the previous review/);
   assert.match(errors, /milestones\[1\]\.key/);
   assert.match(errors, /previous_actions\[0\]\.status: one of Done, In progress, Blocked, Dropped/);
-  assert.match(errors, /key_topics: remove it; the TPM writes the key topic slides/);
+  assert.match(errors, /key_topics\[0\]\.source: required/);
   assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.health/);
   assert.throws(() => build.buildDeck(data), /milestones\[0\]\.date/);
 });

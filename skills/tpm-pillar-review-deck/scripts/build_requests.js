@@ -27,6 +27,23 @@ const LIMITS = {
   capName: 48,
   capStatus: 30,
   person: 80,
+  ktTitle: 42,
+  ktHorizon: 40,
+  ktOwner: 60,
+  ktRelated: 70,
+  ktSource: 160,
+};
+
+// Each key topic card (Where we are, Options, Ask) holds about 15 lines of 34 characters at 9 pt.
+const CARD_LINE_CHARS = 34;
+const CARD_MAX_LINES = 15;
+const KT_FIELDS = {
+  KT_HORIZON: { key: 'horizon', max: LIMITS.ktHorizon },
+  KT_OWNER: { key: 'owner', max: LIMITS.ktOwner },
+  KT_RELATED: { key: 'related', max: LIMITS.ktRelated },
+  KT_CONTEXT: { key: 'context', card: true },
+  KT_OPTIONS: { key: 'options', card: true },
+  KT_ASK: { key: 'ask', card: true },
 };
 
 const ACTION_STATUS = {
@@ -122,7 +139,7 @@ const L1_TOKENS = [
   'L1_NORTH_STAR',
 ];
 
-// The TPM writes the key topic slides in the deck; the build only lays down these prompts.
+// Prompts for a key topic slide, or a field of one, that the TPM did not approve text for.
 const KT_PLACEHOLDERS = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
@@ -204,6 +221,14 @@ function truncate(text, max) {
 
 function or(value, fallback) {
   return isText(value) ? value.trim() : fallback;
+}
+
+// Rough wrapped-line count for a key topic card; each paragraph takes at least one line.
+function cardLines(text) {
+  return text
+    .trim()
+    .split('\n')
+    .reduce((n, line) => n + Math.max(1, Math.ceil(line.trim().length / CARD_LINE_CHARS)), 0);
 }
 
 // ── Validation ──
@@ -321,11 +346,34 @@ function validate(data) {
     text(c, 'ready', where);
   });
 
-  need(
-    !Object.hasOwn(data, 'key_topics'),
-    'key_topics',
-    'remove it; the TPM writes the key topic slides in the deck'
-  );
+  if (data.key_topics != null) {
+    need(
+      Array.isArray(data.key_topics),
+      'key_topics',
+      'expected a list (use [] when there is nothing)'
+    );
+  }
+  const topics = Array.isArray(data.key_topics) ? data.key_topics : [];
+  need(topics.length <= KT_COUNT, 'key_topics', `at most ${KT_COUNT} key topic slides; drop one`);
+  topics.forEach((t, i) => {
+    const where = `key_topics[${i}]`;
+    text(t, 'title', where, LIMITS.ktTitle);
+    text(t, 'source', where, LIMITS.ktSource);
+    for (const field of Object.values(KT_FIELDS)) {
+      if (field.max) {
+        optional(t, field.key, where, field.max);
+      } else if (t && t[field.key] != null) {
+        need(typeof t[field.key] === 'string', `${where}.${field.key}`, 'must be a string');
+        if (isText(t[field.key])) {
+          need(
+            cardLines(t[field.key]) <= CARD_MAX_LINES,
+            `${where}.${field.key}`,
+            `about ${CARD_MAX_LINES} lines of ${CARD_LINE_CHARS} characters fit; shorten it`
+          );
+        }
+      }
+    }
+  });
 
   const initiatives = data.initiatives;
   need(
@@ -526,6 +574,7 @@ function buildDeck(data) {
   }
 
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
+  const topics = data.key_topics || [];
   const lastSlide = FIXED_SLIDES + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
   const structure = [];
@@ -563,12 +612,21 @@ function buildDeck(data) {
     UX_LEAD: data.leads.ux.trim(),
     TPM_LEAD: data.leads.tpm.trim(),
     LEADERSHIP: data.leadership.trim(),
-    KEY_TOPIC_LIST: KT_PLACEHOLDERS.list,
+    KEY_TOPIC_LIST: topics.length
+      ? topics.map((t) => t.title.trim()).join('; ')
+      : KT_PLACEHOLDERS.list,
     APPENDIX_SLIDES: `${FIXED_SLIDES}–${lastSlide}`,
   };
   const tokens = DECK_TOKENS.map((t) => replace(t, deck[t]));
   for (let n = 1; n <= KT_COUNT; n++) {
+    const topic = topics[n - 1];
     const values = { ...KT_PLACEHOLDERS, KT_TITLE: `[Key topic ${n}]` };
+    if (topic) {
+      values.KT_TITLE = topic.title.trim();
+      for (const [token, field] of Object.entries(KT_FIELDS)) {
+        values[token] = or(topic[field.key], KT_PLACEHOLDERS[token]);
+      }
+    }
     for (const token of KT_TOKENS) tokens.push(replace(token, values[token], [`kt${n}_pg`]));
   }
   for (const l1 of l1s) {
@@ -625,9 +683,12 @@ function buildDeck(data) {
     ['s02_pg', 'Agenda'],
     ['s03_pg', 'Milestones achieved since previous review'],
     ['s04_pg', 'Action items from previous review'],
-    ['kt1_pg', 'Key topic 1 (placeholder for the TPM)'],
-    ['kt2_pg', 'Key topic 2 (placeholder for the TPM)'],
-    ['kt3_pg', 'Key topic 3 (placeholder for the TPM)'],
+    ...[1, 2, 3].map((n) => [
+      `kt${n}_pg`,
+      topics[n - 1]
+        ? `Key topic ${n}: ${topics[n - 1].title.trim()}`
+        : `Key topic ${n} (placeholder for the TPM)`,
+    ]),
     ['s10_pg', 'Product review rollup'],
     ['dm_pg', 'Demo candidates for All P&T Product Reveals'],
     ['s11_pg', 'Actions from current review'],
@@ -639,6 +700,14 @@ function buildDeck(data) {
     title: `${data.pillar.trim()} Pillar Review ${formatDate(data.review_date, 'title')}`,
     templatePages: TEMPLATE_PAGES,
     slides,
+    keyTopics: topics.map((t, i) => ({
+      slide: `kt${i + 1}_pg`,
+      title: t.title.trim(),
+      source: t.source.trim(),
+      prompts: Object.entries(KT_FIELDS)
+        .filter(([, field]) => !isText(t[field.key]))
+        .map(([, field]) => field.key),
+    })),
     batches,
   };
 }
@@ -675,6 +744,7 @@ function writeOutput(deck, outDir) {
     title: deck.title,
     templatePages: deck.templatePages,
     slides: deck.slides,
+    keyTopics: deck.keyTopics,
     batches: files,
   };
   writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
@@ -741,12 +811,14 @@ module.exports = {
   ACTION_STATUS,
   DECK_TOKENS,
   HEALTH,
+  KT_COUNT,
   KT_TOKENS,
   L1_TOKENS,
   MAX_CAPS,
   MAX_ROWS,
   TEMPLATE_PAGES,
   buildDeck,
+  cardLines,
   formatDate,
   gateStyle,
   main,
