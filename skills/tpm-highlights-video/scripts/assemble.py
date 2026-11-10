@@ -271,11 +271,32 @@ def hyperframes_argv(render: RenderTools, *rest: str) -> list[str]:
     return argv + list(rest)
 
 
+def extract_json_report(output: str) -> dict | None:
+    """The JSON object a HyperFrames `--json` command printed, or `None` if there is none.
+
+    HyperFrames can print status lines ahead of the report (for example a notice
+    about an HEVC recording), so the whole stdout is not valid JSON. The report
+    starts at the first line whose first character is `{`; indented braces belong
+    to a report that is already open and are never a start. Text after it is ignored.
+    """
+    decoder = json.JSONDecoder()
+    offset = 0
+    for line in output.splitlines(keepends=True):
+        if line.startswith("{"):
+            try:
+                data, _ = decoder.raw_decode(output, offset)
+            except ValueError:
+                data = None
+            if isinstance(data, dict):
+                return data
+        offset += len(line)
+    return None
+
+
 def parse_doctor(payload: str) -> tuple[tuple[str, bool, str], ...]:
     """Required checks from `hyperframes doctor --json` as `(name, ok, detail)`."""
-    try:
-        data = json.loads(payload)
-    except ValueError:
+    data = extract_json_report(payload)
+    if data is None:
         return ()
     checks = {c.get("name"): c for c in data.get("checks") or [] if isinstance(c, dict)}
     rows = []
@@ -2316,9 +2337,8 @@ IGNORED_CHECK_CODES = frozenset({"nested_structure_needs_subcomposition"})
 
 def summarize_check(stdout: str) -> tuple[int, int, list[str], bool]:
     """`(errors, warnings, messages, parsed)` from `hyperframes check --json`."""
-    try:
-        data = json.loads(stdout)
-    except ValueError:
+    data = extract_json_report(stdout)
+    if data is None:
         return 0, 0, [], False
     issues = []
 
@@ -2534,8 +2554,13 @@ def _render_body(
             or (proc.stderr or proc.stdout or "").strip()[-2000:]
         )
         log.save()
+        headline = (
+            f"hyperframes check found {n_errors or 'blocking'} error(s) in the composition."
+            if parsed
+            else "hyperframes check printed no JSON report, so the composition could not be verified."
+        )
         raise RenderError(
-            f"tpm-highlights-video: hyperframes check found {n_errors or 'blocking'} error(s) in the composition.\n\n"
+            f"tpm-highlights-video: {headline}\n\n"
             f"{detail}\n\n  Composition: {comp / 'index.html'}\n  Full log: {log.path}"
         )
     if n_warnings:
