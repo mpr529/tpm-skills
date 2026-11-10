@@ -76,38 +76,44 @@ function display(value) {
 
 const HEADING_LINE = /^h[1-6]\.\s*(.*)$/i;
 const PANEL = /\{panel:title=([^}|]*)[^}]*\}([\s\S]*?)\{panel\}/gi;
+const PANEL_MARK = /\{panel(?::[^}]*)?\}/gi;
 
 // Every heading (h1.–h6.) and {panel:title=...} block in a description, as { title, body }.
-// A heading's body runs to the next heading or panel.
+// A titled panel is cut out first, so the text around it still belongs to the heading above it.
+// An untitled panel is only a wrapper: its marks go and its text stays under the heading.
 function descriptionBlocks(desc) {
+  const panels = [...desc.matchAll(PANEL)].map((m) => ({ title: m[1].trim(), body: m[2] }));
   const headings = [];
   let current = null;
-  desc.split('\n').forEach((line) => {
-    const heading = line.match(HEADING_LINE);
-    if (heading) {
-      current = { title: heading[1].trim(), lines: [] };
-      headings.push(current);
-    } else if (/^\s*\{panel/i.test(line)) current = null;
-    else if (current) current.lines.push(line);
-  });
+  desc
+    .replace(PANEL, '\n')
+    .replace(PANEL_MARK, '')
+    .split('\n')
+    .forEach((line) => {
+      const heading = line.match(HEADING_LINE);
+      if (heading) {
+        current = { title: heading[1].trim(), lines: [] };
+        headings.push(current);
+      } else if (current) current.lines.push(line);
+    });
   return {
     headings: headings.map((h) => ({ title: h.title, body: h.lines.join('\n') })),
-    panels: [...desc.matchAll(PANEL)].map((m) => ({ title: m[1].trim(), body: m[2] })),
+    panels,
   };
 }
 
-// The raw text under the first heading, else panel, whose title is one of `names` (tried in
-// order, ignoring case); null when it is missing or empty.
+// The first non-empty text under a heading or panel whose title is one of `names` (tried in
+// order, ignoring case); null when every such block is missing or empty.
 function section(description, names) {
   if (!isText(description)) return null;
   const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
   for (const name of names) {
     const wanted = name.toLowerCase();
     const starts = (block) => block.title.toLowerCase() === wanted;
-    const block = headings.find(starts) || panels.find(starts);
-    if (!block) continue;
-    const text = block.body.trim();
-    return text && !EMPTY_SECTION.test(text) ? text : null;
+    const blocks = headings.filter(starts).concat(panels.filter(starts));
+    if (!blocks.length) continue;
+    const text = blocks.map((b) => b.body.trim()).find((t) => t && !EMPTY_SECTION.test(t));
+    return text || null;
   }
   return null;
 }

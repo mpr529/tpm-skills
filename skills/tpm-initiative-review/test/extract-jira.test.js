@@ -263,8 +263,8 @@ test('section and personSection read headings and panels, and treat placeholders
     'Ship it.'
   );
   assert.equal(extractJira.section(null, ['Vision']), null);
-  // Titles match exactly, ignoring case, so a longer title is not a match; a heading's text stops
-  // at the next panel.
+  // Titles match exactly, ignoring case, so a longer title is not a match; a titled panel is its
+  // own block, not part of the heading's text.
   const mixed =
     'h2. elevated risks & issues\nVendor delay.\n{panel:title=Blockers}\nNone\n{panel}\nh2. Vision Demo\nhttps://example.test/demo';
   assert.equal(extractJira.section(mixed, ['Elevated Risks & Issues']), 'Vendor delay.');
@@ -274,6 +274,32 @@ test('section and personSection read headings and panels, and treat placeholders
   // Names are plain text, not patterns.
   assert.equal(extractJira.section('h2. Risks (.*)\nx', ['Risks (.*)']), 'x');
   assert.equal(extractJira.section('h2. Risks abc\nx', ['Risks (.*)']), null);
+});
+
+test('section keeps the text around panels instead of dropping it', () => {
+  assert.equal(
+    extractJira.section(
+      'h2. Blockers\n{panel:bgColor=#ffffe0}\nWaiting on the roles API.\n{panel}',
+      ['Blockers']
+    ),
+    'Waiting on the roles API.'
+  );
+  assert.equal(
+    extractJira.section('h2. Blockers\n{panel:title=Detail}\nx\n{panel}\nSecond blocker.', [
+      'Blockers',
+    ]),
+    'Second blocker.'
+  );
+  assert.equal(
+    extractJira.section('h2. Blockers\n{panel:title=Blockers}\nWaiting on X.\n{panel}', [
+      'Blockers',
+    ]),
+    'Waiting on X.'
+  );
+  assert.equal(
+    extractJira.section('h2. Blockers\n\n{panel:title=Blockers}\nNone\n{panel}', ['Blockers']),
+    null
+  );
 });
 
 test('display reads user pickers, options, and plain values', () => {
