@@ -67,7 +67,7 @@ const LEAD_ROWS = [
 
 // ── Limits (rows that fit a slide) ──
 const MAX_ATTENTION_PER_SLIDE = 6;
-const MAX_REST_PER_SLIDE = 7;
+const MAX_REST_PER_SLIDE = 5;
 const MAX_NOTE_CHARS = 130;
 const MAX_NEXT = 6;
 const MAX_PRIOR = 6;
@@ -561,6 +561,7 @@ function mergeInputs(extract, authored) {
     baseline_date: au.baseline_date || ex.baseline_date,
     capabilities: capsOut,
     status_notes: au.status_notes || {},
+    next: Array.isArray(au.next) ? au.next.map((r) => ({ ...r, text: ex1(r.text) })) : au.next,
     moves: au.moves || [],
     signals: ex.signals || null,
   };
@@ -1222,7 +1223,7 @@ function buildDeck(data) {
       'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
       { x: MX, y: 6.62, w: 6.2, h: 0.4, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
     );
-    placeholder(s, 7.1, 6.52, 5.63, 0.5, `${INTRO_TODO}`, 8);
+    placeholder(s, 6.9, 6.5, 3.3, 0.52, `${INTRO_TODO}`, 8);
   }
 
   // 1. Status in 60 seconds

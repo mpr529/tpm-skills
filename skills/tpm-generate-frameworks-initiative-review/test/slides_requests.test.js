@@ -729,6 +729,16 @@ test('a status bullet can hold up to three lines, each on its own line under the
   );
 });
 
+test('key tokens expand in next-two-weeks rows', () => {
+  const base = authored();
+  const data = generate.mergeInputs(extract().data, {
+    ...base,
+    next: [{ type: 'Decision', when: 'This week', text: 'Pick a date for {TPMO-9103}.', who: '–' }],
+  });
+  assert.match(data.next[0].text, /\(TPMO-9103\)/);
+  assert.doesNotMatch(data.next[0].text, /[{}]/);
+});
+
 test('key tokens expand inside list-style status bullets and theme mitigations', () => {
   const data = generate.mergeInputs(extract().data, {
     ...authored(),
