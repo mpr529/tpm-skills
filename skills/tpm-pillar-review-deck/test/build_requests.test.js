@@ -165,10 +165,7 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const data = example();
   data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
     key: `TPMO-${2000 + i}`,
-    name:
-      i === 0
-        ? 'A capability name that is much longer than the appendix column allows'
-        : `Capability ${i}`,
+    name: i === 0 ? 'x'.repeat(40) : `Capability ${i}`,
     status: 'Planned',
     health: 'on_track',
   }));
@@ -178,7 +175,7 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const lines = fc.split('\n');
   assert.equal(lines.length, build.MAX_CAPS);
   assert.equal(lines.at(-1), '+4 more L2s in Jira');
-  assert.ok(lines[0].endsWith('…'));
+  assert.match(lines[0], /TPMO-2000/);
   assert.equal(sc.split('\n').length, build.MAX_CAPS);
 });
 
@@ -250,6 +247,42 @@ test('product reviews must fall inside the review window', () => {
   );
   data.product_reviews[0].date = data.review_date;
   assert.equal(errorsFor(data), '');
+});
+
+test('non-array capabilities collect every validation error', () => {
+  const data = example();
+  data.initiatives[0].capabilities = 'none';
+  data.initiatives[0].vision = 'x'.repeat(251);
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.capabilities: expected a list/);
+  assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
+  assert.doesNotMatch(errors, /forEach/);
+});
+
+test('table and title fields enforce length limits', () => {
+  const data = example();
+  data.leadership = 'x'.repeat(101);
+  data.milestones[0].gate = 'x'.repeat(29);
+  data.previous_actions[0].owner = 'x'.repeat(37);
+  data.product_reviews[0].presenter = 'x'.repeat(41);
+  data.demo_candidates[0].ready = 'x'.repeat(25);
+  data.initiatives[0].name = 'x'.repeat(81);
+  const errors = errorsFor(data);
+  assert.match(errors, /review\.leadership: longer than 100/);
+  assert.match(errors, /milestones\[0\]\.gate: longer than 28/);
+  assert.match(errors, /previous_actions\[0\]\.owner: longer than 36/);
+  assert.match(errors, /product_reviews\[0\]\.presenter: longer than 40/);
+  assert.match(errors, /demo_candidates\[0\]\.ready: longer than 24/);
+  assert.match(errors, /initiatives\[0\]\.name: longer than 80/);
+});
+
+test('L2 names longer than one appendix line and long visions are rejected', () => {
+  const data = example();
+  data.initiatives[0].capabilities[0].name = 'x'.repeat(41);
+  data.initiatives[0].vision = 'x'.repeat(251);
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.name: longer than 40 characters/);
+  assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
 });
 
 test('L1 lead names are checked for type and length', () => {

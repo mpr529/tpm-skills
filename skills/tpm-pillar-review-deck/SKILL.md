@@ -13,7 +13,7 @@ description: >-
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-10
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
@@ -41,7 +41,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP. Nothing is copied or written until the user approves the Step 8 summary with an explicit yes. The template and the previous deck are read only. The skill never overwrites, trashes, or shares a file. If the title already exists, Step 8 asks, and an approved rebuild goes into a new file titled `<title> (2)`. It never writes to Jira or the Product Review Sign-Up Sheet.
+Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP. Nothing is copied or written until the user approves the Step 8 summary with an explicit yes. The template and the previous deck are read only. The skill never overwrites, trashes, or shares a file. If the title already exists, Step 8 asks, and an approved rebuild goes into a new file titled `<title> (2)`. The same `(N)` suffix applies after a failed fill: ask the TPM to trash or rename the partly filled copy, fix `review.json`, rerun Step 8, and only then copy into `<title> (2)` or the next free suffix. It never writes to Jira or the Product Review Sign-Up Sheet.
 
 ## Steps
 

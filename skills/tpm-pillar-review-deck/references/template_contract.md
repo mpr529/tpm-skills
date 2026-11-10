@@ -25,7 +25,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `ns` north star, `th` table header bar, `h1` and `h2` column headers, `bg` list background, `fc` L2 list (keys and names), `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
 
-`fc` and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt.
+`fc` and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt; each L2 name must stay on one line (≤ 40 characters after the key), or the status column misaligns.
 
 ## Tokens
 

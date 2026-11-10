@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -55,7 +55,7 @@ The script exists because the tables and appendix lists need exact character ran
 
 - Google Drive and Google Slides MCPs, signed in. The Atlassian MCP for Jira. The Google Sheets MCP for the Product Review Sign-Up Sheet.
 - Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
-- Read access to the template deck (`1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`, "Pillar Review Template"). The template lives in one person's My Drive. Before other TPMs use the skill, move it to a shared drive or share it with them as a viewer. Copying needs view access only.
+- View access to the template deck (`1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`, "Pillar Review Template"). It is shared with all of Workiva as Viewer. Copying needs view access only.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
 
 ## Changing the template
@@ -76,6 +76,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Missing Customer Zero dates.** A C0 written under a different heading or as `MM/DD/YY` is not read. Show the raw text to the TPM rather than guessing the date.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
 - **Sending a batch twice.** Row inserts and text inserts are not idempotent. If a batch result was not seen, read the slide before resending.
+- **A failed fill mid-run.** A copy that stops partway through batches is still titled like a real review deck. Ask the TPM to trash or rename it before rebuilding; never leave it for the next run's "previous review" search to pick up.
 - **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. Merge rows or move detail to speaker notes instead of shrinking fonts.
 - **Template not shared.** `copy_file` fails with not found or permission denied when the template has not been shared with the TPM running the skill.
 
@@ -88,6 +89,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes          |
-| ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release. |
+| Version | Date       | Author                | Changes                                                                                  |
+| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard |
+| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                         |

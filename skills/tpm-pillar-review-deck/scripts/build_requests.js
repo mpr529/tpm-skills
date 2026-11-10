@@ -5,7 +5,8 @@
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
+
+const { resolveOutDir, writeOutputFile } = require('./slides_api.js');
 
 const USAGE = 'Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>';
 
@@ -22,11 +23,21 @@ const LIMITS = {
   outcome: 160,
   why: 160,
   tagline: 90,
-  vision: 300,
+  // The vision box sits above the leads line on appendix slides.
+  vision: 250,
   northStar: 120,
-  capName: 48,
+  // One line per L2 in the appendix list at 8 pt; longer names wrap and misalign the status column.
+  capName: 40,
   capStatus: 30,
   person: 80,
+  l1Name: 80,
+  leadership: 100,
+  gate: 28,
+  owner: 36,
+  due: 28,
+  presenter: 40,
+  demoMilestone: 28,
+  ready: 24,
 };
 
 const ACTION_STATUS = {
@@ -255,7 +266,7 @@ function validate(data) {
   for (const role of ['pm', 'eng', 'ux', 'tpm']) {
     text(data.leads, role, 'review.leads', LIMITS.person);
   }
-  text(data, 'leadership', 'review');
+  text(data, 'leadership', 'review', LIMITS.leadership);
   const inWindow = (obj, where) => {
     date(obj, 'date', where);
     const d = obj && parseDate(obj.date);
@@ -272,7 +283,7 @@ function validate(data) {
     const where = `milestones[${i}]`;
     text(m, 'l2', where, LIMITS.l2);
     need(m && KEY_RE.test(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
-    text(m, 'gate', where);
+    text(m, 'gate', where, LIMITS.gate);
     inWindow(m, where);
     need(m && typeof m.remarks === 'string', `${where}.remarks`, 'required (may be "")');
     need(
@@ -294,8 +305,8 @@ function validate(data) {
   list('previous_actions').forEach((a, i) => {
     const where = `previous_actions[${i}]`;
     text(a, 'action', where, LIMITS.action);
-    text(a, 'owner', where);
-    text(a, 'due', where);
+    text(a, 'owner', where, LIMITS.owner);
+    text(a, 'due', where, LIMITS.due);
     need(
       a && Object.hasOwn(ACTION_STATUS, a.status),
       `${where}.status`,
@@ -306,8 +317,8 @@ function validate(data) {
   list('product_reviews').forEach((r, i) => {
     const where = `product_reviews[${i}]`;
     text(r, 'l2', where, LIMITS.l2);
-    text(r, 'gate', where);
-    text(r, 'presenter', where);
+    text(r, 'gate', where, LIMITS.gate);
+    text(r, 'presenter', where, LIMITS.presenter);
     text(r, 'outcome', where, LIMITS.outcome);
     inWindow(r, where);
   });
@@ -315,10 +326,10 @@ function validate(data) {
   list('demo_candidates').forEach((c, i) => {
     const where = `demo_candidates[${i}]`;
     text(c, 'l2', where, LIMITS.l2);
-    text(c, 'milestone', where);
-    text(c, 'presenter', where);
+    text(c, 'milestone', where, LIMITS.demoMilestone);
+    text(c, 'presenter', where, LIMITS.presenter);
     text(c, 'why', where, LIMITS.why);
-    text(c, 'ready', where);
+    text(c, 'ready', where, LIMITS.ready);
   });
 
   need(
@@ -336,17 +347,17 @@ function validate(data) {
   (Array.isArray(initiatives) ? initiatives : []).forEach((l1, i) => {
     const where = `initiatives[${i}]`;
     need(l1 && KEY_RE.test(l1.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
-    text(l1, 'name', where);
+    text(l1, 'name', where, LIMITS.l1Name);
     optional(l1, 'tagline', where, LIMITS.tagline);
     optional(l1, 'vision', where, LIMITS.vision);
     optional(l1, 'north_star', where, LIMITS.northStar);
     for (const role of ['pm', 'eng', 'uxd', 'tpm']) optional(l1, role, where, LIMITS.person);
     need(l1 && Array.isArray(l1.capabilities), `${where}.capabilities`, 'expected a list');
-    ((l1 && l1.capabilities) || []).forEach((c, j) => {
+    (Array.isArray(l1 && l1.capabilities) ? l1.capabilities : []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
-      text(c, 'name', cw);
-      text(c, 'status', cw);
+      text(c, 'name', cw, LIMITS.capName);
+      text(c, 'status', cw, LIMITS.capStatus);
       need(
         c && Object.hasOwn(HEALTH, c.health),
         `${cw}.health`,
@@ -505,8 +516,9 @@ function capabilityLists(caps) {
   const sc = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
+    const name = truncate(c.name.trim().replace(/\s+/g, ' '), LIMITS.capName);
     fc.push(run(`${nl}${c.key}  `, 'ACCENT1', true, 8));
-    fc.push(run(truncate(c.name.trim(), LIMITS.capName), 'DARK2', false, 8));
+    fc.push(run(name, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
   });
@@ -574,14 +586,14 @@ function buildDeck(data) {
   for (const l1 of l1s) {
     const values = {
       L1_KEY: l1.key,
-      L1_NAME: l1.name.trim(),
-      L1_TAGLINE: or(l1.tagline, ''),
-      L1_VISION: or(l1.vision, 'Vision not documented in Jira.'),
+      L1_NAME: truncate(l1.name.trim(), LIMITS.l1Name),
+      L1_TAGLINE: truncate(or(l1.tagline, ''), LIMITS.tagline),
+      L1_VISION: truncate(or(l1.vision, 'Vision not documented in Jira.'), LIMITS.vision),
       L1_PM: or(l1.pm, '—'),
       L1_ENG: or(l1.eng, '—'),
       L1_UXD: or(l1.uxd, '—'),
       L1_TPM: or(l1.tpm, '—'),
-      L1_NORTH_STAR: or(l1.north_star, 'Not documented in Jira.'),
+      L1_NORTH_STAR: truncate(or(l1.north_star, 'Not documented in Jira.'), LIMITS.northStar),
     };
     for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
   }
@@ -643,28 +655,8 @@ function buildDeck(data) {
   };
 }
 
-// --out-dir comes from whoever runs the CLI and may live anywhere; what must not happen is a
-// write outside it. Only names the builder generates are written, directly inside that folder.
-function writeOutputFile(root, name, body) {
-  if (!/^[a-z0-9-]+\.json$/.test(name)) {
-    throw new Error(`refusing to write unexpected file name: ${name}`);
-  }
-  // `name` passed the pattern above and the dirname check below confines the write to `root`.
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  const target = path.resolve(root, name);
-  if (path.dirname(target) !== root) {
-    throw new Error(`refusing to write outside the output directory: ${name}`);
-  }
-  fs.writeFileSync(target, body);
-}
-
 function writeOutput(deck, outDir) {
-  if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.includes('\0')) {
-    throw new Error('--out-dir must be a non-empty directory path');
-  }
-  // The operator chooses --out-dir on the command line; any directory they name is allowed.
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  const root = path.resolve(outDir);
+  const root = resolveOutDir(outDir);
   fs.mkdirSync(root, { recursive: true });
   const files = deck.batches.map((b, i) => {
     const file = `batch-${String(i + 1).padStart(2, '0')}.json`;
