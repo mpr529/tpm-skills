@@ -649,6 +649,8 @@ function writeOutputFile(root, name, body) {
   if (!/^[a-z0-9-]+\.json$/.test(name)) {
     throw new Error(`refusing to write unexpected file name: ${name}`);
   }
+  // `name` passed the pattern above and the dirname check below confines the write to `root`.
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const target = path.resolve(root, name);
   if (path.dirname(target) !== root) {
     throw new Error(`refusing to write outside the output directory: ${name}`);
@@ -660,6 +662,8 @@ function writeOutput(deck, outDir) {
   if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.includes('\0')) {
     throw new Error('--out-dir must be a non-empty directory path');
   }
+  // The operator chooses --out-dir on the command line; any directory they name is allowed.
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const root = path.resolve(outDir);
   fs.mkdirSync(root, { recursive: true });
   const files = deck.batches.map((b, i) => {
