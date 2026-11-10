@@ -78,9 +78,11 @@ const HEADING_LINE = /^h[1-6]\.\s*(.*)$/i;
 // A panel mark on its own line: `{panel}` or `{panel:param=value|...}`.
 const PANEL_MARK_LINE = /^\{panel(?::([^}]*))?\}$/i;
 const PANEL_MARK = /(\{panel(?::[^}]*)?\})/gi;
-// A template hint: a whole line in square brackets that is not a `[text|url]` link or a
-// `[~user]` mention, such as `[Name of the solution-side PM]`.
+// A template hint: a whole line in square brackets, such as `[Name of the solution-side PM]`.
+// Not a hint: a `[text|url]` link, a `[~user]` mention, a bare `[TPMO-1234]` issue link, or a
+// bare `[https://...]` URL. Jira renders those as links, so they are content.
 const HINT_LINE = /^\[[^\]|~][^\]|]*\]$/;
+const BRACKETED_LINK = /^\[(?:[A-Z][A-Z0-9_]*-\d+|[a-z][a-z0-9+.-]*:\/\/[^\]\s]*)\]$/;
 
 // The `title` parameter of a panel mark, in any position (`{panel:bgColor=#fff|title=Risks}`).
 function panelTitle(params) {
@@ -95,7 +97,8 @@ function panelTitle(params) {
 // - A titled panel is its own block. Headings inside it are blocks too and end at the panel's
 //   close; after the close, text belongs to the heading above the panel again.
 // - An untitled panel is only a wrapper: its marks go and its text stays where it sits.
-// - Jira wiki markup does not nest panels, so a bare `{panel}` closes the open panel.
+// - Jira wiki markup does not nest panels, so a bare `{panel}` closes the open panel. A titled
+//   panel opened inside an untitled wrapper is still its own block.
 function descriptionBlocks(desc) {
   const headings = [];
   const panels = [];
@@ -118,7 +121,8 @@ function descriptionBlocks(desc) {
     const mark = line.trim().match(PANEL_MARK_LINE);
     if (mark) {
       if (panel && mark[1] === undefined) closePanel();
-      else if (!panel) panel = { title: panelTitle(mark[1]), lines: [] };
+      else if (!panel || (panel.title === null && panelTitle(mark[1]) !== null))
+        panel = { title: panelTitle(mark[1]), lines: [] };
       return;
     }
     const heading = line.match(HEADING_LINE);
@@ -155,11 +159,16 @@ function blocksFor(description) {
   return lastBlocks.blocks;
 }
 
+function isHintLine(line) {
+  const text = line.trim();
+  return HINT_LINE.test(text) && !BRACKETED_LINK.test(text);
+}
+
 // A block's text without template hint lines, trimmed.
 function blockText(body) {
   return body
     .split('\n')
-    .filter((line) => !HINT_LINE.test(line.trim()))
+    .filter((line) => !isHintLine(line))
     .join('\n')
     .trim();
 }

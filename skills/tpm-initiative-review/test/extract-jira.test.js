@@ -349,6 +349,26 @@ test('section treats a placeholder as the answer and drops template hint lines',
     '[Roadmap|https://example.test/roadmap]'
   );
   assert.equal(extractJira.personSection('h2. TPM Lead\n[~jane.doe]', ['TPM Lead']), '[~jane.doe]');
+  // A bare issue key or URL in brackets is a Jira link, so it is content, alone or among text.
+  ['[TPMO-1234]', '[https://example.test/x]'].forEach((link) => {
+    assert.equal(extractJira.section(`h2. Blockers\n${link}`, ['Blockers']), link);
+    assert.equal(
+      extractJira.section(`h2. Risks\nWaiting on:\n${link}\n[Describe the risk]`, ['Risks']),
+      `Waiting on:\n${link}`
+    );
+  });
+});
+
+test('section reads a titled panel opened inside an untitled wrapper panel', () => {
+  const wrapped =
+    'h2. Vision\nV.\n{panel:bgColor=#eee}\n{panel:title=Blockers}\nWaiting on X.\n{panel}\n{panel}';
+  assert.equal(extractJira.section(wrapped, ['Blockers']), 'Waiting on X.');
+  assert.equal(extractJira.section(wrapped, ['Vision']), 'V.');
+  // Text between the wrapper's marks stays with its heading, before and after the titled panel.
+  const around =
+    'h2. Vision\nV1.\n{panel}\nV2.\n{panel:title=Blockers}\nB.\n{panel}\nV3.\n{panel}\nV4.';
+  assert.equal(extractJira.section(around, ['Blockers']), 'B.');
+  assert.equal(extractJira.section(around, ['Vision']), 'V1.\nV2.\nV3.\nV4.');
 });
 
 test('section does not nest panels: a bare {panel} closes the open one, without a stray mark', () => {
