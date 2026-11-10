@@ -117,7 +117,7 @@ test('validate names each problem on a slides_requests: line', () => {
     delete d.why['TPMO-9108'];
     d.themes = [];
     d.next[0].type = 'Meeting';
-    d.initiative.subtitle = 'x'.repeat(161);
+    d.initiative.subtitle = 'x'.repeat(241);
     d.lead_drafts.fyi = ['x'.repeat(71)];
     d.moves = Array.from({ length: 6 }, () => ({
       epic: 'E',
@@ -136,7 +136,7 @@ test('validate names each problem on a slides_requests: line', () => {
   assert.ok(errors.some((e) => e.includes('why.TPMO-9108 needs tags and text')));
   assert.ok(errors.some((e) => e.includes('themes needs 1–5')));
   assert.ok(errors.some((e) => e.includes('next[0].type')));
-  assert.ok(errors.some((e) => e.includes('initiative.subtitle is 161 characters')));
+  assert.ok(errors.some((e) => e.includes('initiative.subtitle is 241 characters')));
   assert.ok(errors.some((e) => e.includes('lead_drafts.fyi has a line over 70 characters')));
   assert.ok(errors.some((e) => e.includes('moves needs 0–3')));
   assert.ok(errors.some((e) => e.includes('prior.rows[0].outcome')));
@@ -297,7 +297,10 @@ test('Done capabilities get a dark-green pill and the People column lists known 
   const text = table.map((s) => s.text).join('\n');
   assert.match(text, /^Done$/m);
   for (const role of ['PM', 'EM', 'Eng', 'UX', 'TPM']) assert.ok(text.includes(`${role}: `));
-  assert.ok(text.includes('Pat M.') && text.includes('Dana C.') && text.includes('Jo L.'));
+  assert.ok(
+    text.includes('Pat Morgan') && text.includes('Dana Cho') && text.includes('Riley Park'),
+    'People shows full First Last names'
+  );
 });
 
 function buildFiles() {
@@ -539,4 +542,45 @@ test("the leads' words slide nudges initiative leads to draft answers ahead", ()
   const { slides } = build(merged());
   const slide = slides.find((x) => x.text.includes('Biggest concerns right now'));
   assert.ok(slide.text.includes('a first draft of your answers before the review'));
+});
+
+test('a Done capability with a stale Critical health stays off Needs attention and the red count', () => {
+  const caps = [
+    { key: 'A-1', status: 'Closed', rag: 'Critical (Red)' },
+    { key: 'A-2', status: 'In Progress', rag: 'Critical (Red)' },
+    { key: 'A-3', status: 'In Progress', rag: 'At Risk (Yellow)' },
+  ];
+  assert.deepEqual(
+    generate.attentionCapabilities(caps).map((c) => c.key),
+    ['A-2', 'A-3']
+  );
+  assert.equal(generate.healthCounts(caps).red, 1);
+  assert.equal(generate.healthCounts(caps).done, 1);
+});
+
+test('empty moves are refused when the extract lists changes since the baseline', () => {
+  const data = merged((d) => {
+    d.moves = [];
+  });
+  data.signals = { moves: [{ key: 'TPMO-9101', field: 'GA Date', date: '2026-10-30' }] };
+  assert.ok(
+    generate.validate(data).some((e) => e.includes('moves is empty but the extract lists 1'))
+  );
+  data.signals = { moves: [] };
+  assert.ok(!generate.validate(data).some((e) => e.includes('moves is empty')));
+});
+
+test('prior focus rows and next rows accept up to six', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-26',
+      rows: Array.from({ length: 6 }, () => ({
+        type: 'Delivery',
+        focus: 'f',
+        outcome: 'Done',
+        happened: 'h',
+      })),
+    };
+  });
+  assert.deepEqual(generate.validate(data), []);
 });

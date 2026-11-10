@@ -16,7 +16,8 @@ Output keys:
   initiative    key, title, status, rag, assignee, status_update, leads, risks
   capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, roles, eap, ga,
                 update, status_update, blockers, risks, shared, moves). roles is a list of
-                {role, name} in the order PM, EM, Eng, UX, TPM; unknown roles are left out.
+                {role, name} in the order PM, EM, Eng, UX, TPM; unknown roles are left out. co is the Customer
+                Zero date from the description: ISO date, `YYYY-Qn`, `N/A`, `TBD` or null.
   baseline_date prior review date, else generated minus 14 days
   signals       em_load, role_load, quarter_clusters, green_with_written_risk, stale_updates,
                 passed_dates, provisional_language, moves
@@ -39,6 +40,14 @@ DEFAULT_FIELDS = {
     "ga": "customfield_39725",
     "ux_designer": "customfield_26220",
     "ux_researcher": "customfield_39722",
+}
+# Display names the Jira changelog uses for the fields whose moves we report. Override with
+# --fields (keys eap_name, ga_name, rag_names, status_name) if a site names them differently.
+DEFAULT_CHANGELOG_NAMES = {
+    "eap_name": "EAP Date",
+    "ga_name": "GA Date",
+    "rag_names": ["Program Status", "Program Status RAG"],
+    "status_name": "status",
 }
 ROLE_ORDER = ["PM", "EM", "Eng", "UX", "TPM"]
 LOAD_ROLES = ["EM", "Eng", "UX"]
@@ -113,24 +122,28 @@ def humanize_mentions(text):
     return re.sub(r"\[~([^\]]+)\]", one, text)
 
 
-def person_section(description, name):
-    """Leads sit under a heading as `h2. Product Manager` then the name on the next line."""
+def person_section(description, *names):
+    """Leads sit under a heading as `h2. Product Manager` then the name on the next line.
+
+    Pass several heading names to accept renamed templates; the first one that has a value wins.
+    """
     desc = description or ""
-    m = re.search(r"h2\.\s*" + re.escape(name) + r"\s*\n+\s*([^\n]+)", desc, re.I)
-    if not m or re.match(r"h\d\.", m.group(1).strip()):
-        return None
-    return m.group(1).strip()
+    for name in names:
+        m = re.search(r"h2\.\s*" + re.escape(name) + r"\s*\n+\s*([^\n]+)", desc, re.I)
+        if m and not re.match(r"h\d\.", m.group(1).strip()):
+            return m.group(1).strip()
+    return None
 
 
 def person_names(description, *headings):
-    """Names under any of the headings. Placeholders and `[~user]` mentions are dropped."""
+    """Names under any of the headings. Placeholders are dropped; `[~user]` mentions become names."""
     names = []
     for heading in headings:
         raw = person_section(description, heading)
         if (raw or "").strip().lower() in EMPTY_SECTION:
             continue
         for part in re.split(r"\s*(?:/|,|;|&| and )\s*", raw or ""):
-            part = re.sub(r"\[~[^\]]*\]", "", part).strip()
+            part = (humanize_mentions(part) or "").strip()
             if part.lower() not in EMPTY_SECTION and part not in names:
                 names.append(part)
     return names
@@ -138,12 +151,14 @@ def person_names(description, *headings):
 
 def build_roles(f, ids, desc):
     """Who is on a capability. Jira fields win; description headings fill the gaps."""
-    pm = display(f.get(ids["pm"])) or next(iter(person_names(desc, "Product Manager")), None)
+    pm = display(f.get(ids["pm"])) or next(
+        iter(person_names(desc, "Product Lead", "Product Manager")), None
+    )
     ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
     ux = [n for n in ux if n] or person_names(desc, "UX Lead", "UXD Lead", "UX Designer")
     ux = list(dict.fromkeys(ux))
     eng = person_names(desc, "Engineering Lead")
-    tpm = next(iter(person_names(desc, "PMO Lead")), None) or display(f.get("assignee"))
+    tpm = next(iter(person_names(desc, "TPM Lead", "PMO Lead")), None) or display(f.get("assignee"))
     found = {
         "PM": pm,
         "EM": display(f.get(ids["em"])),
@@ -191,8 +206,10 @@ def l2_keys(initiative):
     return keys
 
 
-def moves_since(issue, baseline):
+def moves_since(issue, baseline, names=None, seen=None):
     """Date, RAG and status changes recorded after the baseline."""
+    names = names or DEFAULT_CHANGELOG_NAMES
+    date_names = (names["eap_name"], names["ga_name"])
     out = []
     for history in (issue.get("changelog") or {}).get("histories", []):
         when = history["created"][:10]
@@ -200,7 +217,11 @@ def moves_since(issue, baseline):
             continue
         for item in history["items"]:
             name = item.get("field")
-            if name in ("EAP Date", "GA Date"):
+            if seen is not None:
+                seen["items"] += 1
+                if name in date_names or name in names["rag_names"] or name == names["status_name"]:
+                    seen["matched"] += 1
+            if name in date_names:
                 out.append(
                     {
                         "date": when,
@@ -209,11 +230,11 @@ def moves_since(issue, baseline):
                         "to": parse_changelog_date(item.get("toString")),
                     }
                 )
-            elif name in ("Program Status", "Program Status RAG", "status"):
+            elif name in names["rag_names"] or name == names["status_name"]:
                 out.append(
                     {
                         "date": when,
-                        "field": "RAG" if name != "status" else "Status",
+                        "field": "RAG" if name != names["status_name"] else "Status",
                         "from": item.get("fromString"),
                         "to": item.get("toString"),
                     }
@@ -221,7 +242,44 @@ def moves_since(issue, baseline):
     return out
 
 
-def build_capability(issue, ids, baseline):
+def customer_zero(description):
+    """Customer Zero (CO) date from its description heading, normalised.
+
+    Returns an ISO date, a quarter such as `2026-Q4`, short free text, or None when the section
+    is blank or still the unfilled template placeholder. `N/A` and `TBD` are kept as written so the
+    deck can tell "not applicable" from "not yet set".
+    """
+    m = re.search(
+        r"(?:h\d\.\s*|\*)Customer Zero(?: Date)?\*?[^\n]*\n+\s*([^\n]+)", description or "", re.I
+    )
+    raw = re.sub(r"[*_]", "", m.group(1)).strip() if m else ""
+    if not raw or raw.startswith("[") or re.match(r"h\d\.", raw):
+        return None
+    word = raw.lower().rstrip(".")
+    if word in ("n/a", "na", "none", "none recorded", "-"):
+        return "N/A"
+    if word in ("tbd", "tbh"):
+        return "TBD"
+    iso = re.match(r"(\d{4})-(\d{2})-(\d{2})\b", raw)
+    if iso:
+        return iso.group(0)
+    mdy = re.match(r"(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b", raw)
+    if mdy:
+        mo, dy, yr = (int(x) for x in mdy.groups())
+        try:
+            return date(yr + 2000 if yr < 100 else yr, mo, dy).isoformat()
+        except ValueError:
+            return None
+    q = re.match(r"(\d{4})\s*-?\s*Q([1-4])\b", raw, re.I) or None
+    if q:
+        return f"{q.group(1)}-Q{q.group(2)}"
+    q = re.match(r"Q([1-4])\s*-?\s*(\d{4})\b", raw, re.I)
+    if q:
+        return f"{q.group(2)}-Q{q.group(1)}"
+    return raw[:24]
+
+
+def build_capability(issue, ids, baseline, names=None, seen=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
     desc = f.get("description")
@@ -234,6 +292,7 @@ def build_capability(issue, ids, baseline):
         "pm": display(f.get(ids["pm"])),
         "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
+        "co": customer_zero(desc),
         "eap": f.get(ids["eap"]),
         "ga": f.get(ids["ga"]),
         "update": status_update_date(update_text),
@@ -245,7 +304,7 @@ def build_capability(issue, ids, baseline):
             for link in f.get("issuelinks", [])
             if link.get("type", {}).get("name") == "Contents" and "outwardIssue" in link
         ],
-        "moves": moves_since(issue, baseline),
+        "moves": moves_since(issue, baseline, names, seen),
     }
 
 
@@ -361,7 +420,17 @@ def main():
 
     f = initiative["fields"]
     desc = f.get("description")
-    caps = [build_capability(issues[k], ids, baseline) for k in keys]
+    names = dict(DEFAULT_CHANGELOG_NAMES)
+    names.update({k: v for k, v in ids.items() if k in DEFAULT_CHANGELOG_NAMES})
+    seen = {"items": 0, "matched": 0}
+    caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
+    if seen["items"] and not seen["matched"]:
+        print(
+            "extract_jira: warning: changelog entries since the baseline matched none of the "
+            "field names for EAP, GA, health or status; moves may be missing. Pass the display "
+            "names with --fields (eap_name, ga_name, rag_names, status_name).",
+            file=sys.stderr,
+        )
     out = {
         "initiative": {
             "key": initiative["key"],
@@ -371,12 +440,12 @@ def main():
             "assignee": display(f.get("assignee")),
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
             "leads": {
-                "pmo": humanize_mentions(person_section(desc, "PMO Lead")),
-                "product": humanize_mentions(person_section(desc, "Product Manager")),
-                "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
-                "ux": humanize_mentions(
-                    person_section(desc, "UX Lead") or person_section(desc, "UXD Lead")
+                "pmo": humanize_mentions(person_section(desc, "TPM Lead", "PMO Lead")),
+                "product": humanize_mentions(
+                    person_section(desc, "Product Lead", "Product Manager")
                 ),
+                "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
+                "ux": humanize_mentions(person_section(desc, "UX Lead", "UXD Lead")),
             },
             "risks": section(desc, "Elevated Risks & Issues"),
         },

@@ -182,7 +182,7 @@ class ExtractJiraTest(unittest.TestCase):
                 "EM": "Alex Rivera",
                 "Eng": "Sam Ortiz",
                 "UX": "Dana Cho",
-                "TPM": "Jo Lane",
+                "TPM": "Riley Park",
             },
         )
         self.assertEqual([r["role"] for r in caps["TPMO-9101"]["roles"]][:2], ["PM", "EM"])
@@ -199,13 +199,15 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(set(load), {"EM", "Eng", "UX"})
         self.assertIn("Dana Cho", load["UX"])
 
-    def test_person_names_drop_placeholders_mentions_and_empty_sections(self):
+    def test_person_names_convert_mentions_and_drop_placeholders_and_empty_sections(self):
         mod = load_module()
         desc = (
             "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\n"
             "h2. UX Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta\r\nTBD\r\n"
         )
-        self.assertEqual(mod.person_names(desc, "Engineering Lead"), ["Blake Roberts"])
+        self.assertEqual(
+            mod.person_names(desc, "Engineering Lead"), ["Brady Becker", "Blake Roberts"]
+        )
         self.assertEqual(mod.person_names(desc, "UX Lead", "UX Designer"), [])
         self.assertIsNone(mod.person_section(desc, "UX Designer"))
         self.assertEqual(mod.person_names(None, "UX Lead"), [])
@@ -213,6 +215,57 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(
             mod.person_names("h2. UX Lead\r\nChih Hsiao / tbh\r\n", "UX Lead"), ["Chih Hsiao"]
         )
+
+    def test_renamed_lead_headings_are_read_before_the_old_ones(self):
+        mod = load_module()
+        desc = "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n"
+        self.assertEqual(mod.person_section(desc, "TPM Lead", "PMO Lead"), "Ashley Guttormson")
+        self.assertEqual(
+            mod.person_names(desc, "Product Lead", "Product Manager"), ["Pete Marzullo"]
+        )
+        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\n"
+        self.assertEqual(mod.person_section(old, "TPM Lead", "PMO Lead"), "Jenna Smith")
+
+    def test_customer_zero_date_is_normalised(self):
+        mod = load_module()
+        cz = mod.customer_zero
+        self.assertEqual(cz("h2. Customer Zero Date\r\n\r\n2026-Q4\r\nh2. EAP\r\n"), "2026-Q4")
+        self.assertEqual(cz("*Customer Zero Date*\r\n\r\n12/31/2026\r\n"), "2026-12-31")
+        self.assertEqual(cz("h2. Customer Zero Date\r\n\r\nQ2 2027\r\n"), "2027-Q2")
+        self.assertEqual(cz("h2. Customer Zero Date\r\n\r\nN/A\r\n"), "N/A")
+        self.assertEqual(cz("h2. Customer Zero Date\r\n\r\nTBD\r\n"), "TBD")
+        self.assertIsNone(
+            cz("h2. Customer Zero Date\r\n[Customer Zero milestone, e.g. 2026-Q2]\r\n")
+        )
+        self.assertIsNone(cz("h2. Beta\r\nNo\r\n"))
+        self.assertIsNone(cz(None))
+
+    def test_changelog_field_names_can_be_overridden(self):
+        mod = load_module()
+        from datetime import date
+
+        issue = {
+            "changelog": {
+                "histories": [
+                    {
+                        "created": "2026-11-01T10:00:00",
+                        "items": [
+                            {
+                                "field": "GA Target",
+                                "fromString": "2026-12-01",
+                                "toString": "2027-01-15",
+                            }
+                        ],
+                    }
+                ]
+            }
+        }
+        seen = {"items": 0, "matched": 0}
+        self.assertEqual(mod.moves_since(issue, date(2026, 10, 26), None, seen), [])
+        self.assertEqual((seen["items"], seen["matched"]), (1, 0))
+        names = dict(mod.DEFAULT_CHANGELOG_NAMES, ga_name="GA Target")
+        moves = mod.moves_since(issue, date(2026, 10, 26), names)
+        self.assertEqual([m["field"] for m in moves], ["GA Target"])
 
     def test_humanize_mentions(self):
         mod = load_module()

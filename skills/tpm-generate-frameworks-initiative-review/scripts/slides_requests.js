@@ -61,18 +61,16 @@ const LEAD_ROWS = [
 
 // ── Limits (rows that fit a slide) ──
 const MAX_ATTENTION_PER_SLIDE = 6;
-const MAX_REST_PER_SLIDE = 9;
-const MAX_NEXT = 5;
+const MAX_REST_PER_SLIDE = 7;
+const MAX_NOTE_CHARS = 130;
+const MAX_NEXT = 6;
+const MAX_PRIOR = 6;
 const MAX_THEMES = 5;
 const MAX_MOVES = 3;
-const SUBTITLE_MAX = 160;
+const SUBTITLE_MAX = 240;
 const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
-// PptxGenJS reads table cell margins in inches. Points here once became 6-8 inch margins, which
-// PowerPoint ignores but Google Slides honors, pushing cell text out of its cells.
-const CELL_MARGIN = [0, 0.08, 0, 0.08];
-const CELL_MARGIN_WIDE = [0, 0.11, 0, 0.11];
 
 const SW = 13.33;
 const SH = 7.5;
@@ -88,6 +86,14 @@ function fmtDate(iso) {
   if (!isIso(iso)) return '–';
   const [y, m, d] = iso.split('-');
   return `${+m}/${+d}/${y.slice(2)}`;
+}
+
+/** Customer Zero cell: a date, a quarter such as `2026-Q4` (shown `Q4 2026`), `N/A`, `TBD` or a dash. */
+function fmtCo(co) {
+  if (isIso(co)) return fmtDate(co);
+  if (!isText(co)) return '–';
+  const q = co.match(/^(\d{4})-Q([1-4])$/);
+  return q ? `Q${q[2]} ${q[1]}` : co.trim();
 }
 
 function fmtMonthDay(iso) {
@@ -108,8 +114,9 @@ const isDone = (c) => c.status === 'Done' || c.status === 'Closed';
 
 /** Critical first, then At Risk, input order kept within each. */
 function attentionCapabilities(caps) {
-  const red = caps.filter((c) => ragClass(c.rag) === 'red');
-  const yellow = caps.filter((c) => ragClass(c.rag) === 'yellow');
+  const open = caps.filter((c) => !isDone(c));
+  const red = open.filter((c) => ragClass(c.rag) === 'red');
+  const yellow = open.filter((c) => ragClass(c.rag) === 'yellow');
   return [...red, ...yellow];
 }
 
@@ -129,7 +136,7 @@ function healthCounts(caps) {
   return {
     green: inProgress.filter((c) => ragClass(c.rag) === 'green').length,
     yellow: inProgress.filter((c) => ragClass(c.rag) === 'yellow').length,
-    red: caps.filter((c) => ragClass(c.rag) === 'red').length,
+    red: caps.filter((c) => !isDone(c) && ragClass(c.rag) === 'red').length,
     notStarted: caps.filter(
       (c) => !isDone(c) && c.status !== 'In Progress' && ragClass(c.rag) !== 'red'
     ).length,
@@ -203,7 +210,7 @@ function validate(data) {
     if (!isText(ini.subtitle)) err('initiative.subtitle is required');
     else if (ini.subtitle.length > SUBTITLE_MAX)
       err(
-        `initiative.subtitle is ${ini.subtitle.length} characters; the limit is ${SUBTITLE_MAX} so it fits on one line`
+        `initiative.subtitle is ${ini.subtitle.length} characters; the limit is ${SUBTITLE_MAX} so it fits on two lines`
       );
   }
   if (!isIso(data.generated)) err('generated must be YYYY-MM-DD');
@@ -223,8 +230,19 @@ function validate(data) {
       ['eap', 'ga', 'update'].forEach((f) => {
         if (c[f] != null && !isIso(c[f])) err(`${at}.${f} must be YYYY-MM-DD or null`);
       });
+      if (c.co != null && typeof c.co !== 'string') err(`${at}.co must be text or null`);
     });
     if (errors.length === before) {
+      const notes = data.status_notes || {};
+      Object.entries(notes).forEach(([k, v]) => {
+        if (!seen.has(k)) err(`status_notes.${k} is not a capability in this review`);
+        else if (!isText(v) || v.length > MAX_NOTE_CHARS)
+          err(`status_notes.${k} must be text of at most ${MAX_NOTE_CHARS} characters`);
+      });
+      restCapabilities(caps).forEach((c) => {
+        if (ragClass(c.rag) === 'green' && !isDone(c) && !isText(notes[c.key]))
+          err(`status_notes.${c.key} is required because ${c.key} is On Track`);
+      });
       attentionCapabilities(caps).forEach((c) => {
         const w = (data.why || {})[c.key];
         if (!w || !Array.isArray(w.tags) || w.tags.length === 0 || !isText(w.text)) {
@@ -240,6 +258,12 @@ function validate(data) {
     data.status_bullets.forEach((b, i) => {
       if (!isText(b.label) || !isText(b.text)) err(`status_bullets[${i}] needs label and text`);
     });
+  }
+  const extracted = (data.signals && data.signals.moves) || [];
+  if ((data.moves || []).length === 0 && extracted.length > 0) {
+    err(
+      `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0].key} ${extracted[0].field}); add them to moves, or the slide will wrongly say nothing moved`
+    );
   }
   if (list(data.moves, 'moves', 0, MAX_MOVES)) {
     data.moves.forEach((m, i) => {
@@ -303,7 +327,7 @@ function validate(data) {
   }
   if (data.prior != null) {
     if (!isIso(data.prior.date)) err('prior.date must be YYYY-MM-DD');
-    if (list(data.prior.rows, 'prior.rows', 1, MAX_NEXT)) {
+    if (list(data.prior.rows, 'prior.rows', 1, MAX_PRIOR)) {
       data.prior.rows.forEach((r, i) => {
         if (!FOCUS_TYPES.includes(r.type))
           err(`prior.rows[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
@@ -321,7 +345,7 @@ function validate(data) {
 function mergeInputs(extract, authored) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
-  const keep = ['key', 'name', 'status', 'rag', 'em', 'roles', 'eap', 'ga', 'update'];
+  const keep = ['key', 'name', 'status', 'rag', 'em', 'roles', 'co', 'eap', 'ga', 'update'];
   return {
     ...au,
     initiative: { ...ex.initiative, ...au.initiative },
@@ -331,7 +355,9 @@ function mergeInputs(extract, authored) {
       Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
     ),
     why: au.why || {},
+    status_notes: au.status_notes || {},
     moves: au.moves || [],
+    signals: ex.signals || null,
   };
 }
 
@@ -624,7 +650,6 @@ function slideAdapter(deck) {
           );
           slide.elements.push({ id: oid, kind: 'table', ...box });
         },
-        set background(_) {},
       };
       return api;
     },
@@ -634,7 +659,7 @@ function slideAdapter(deck) {
 function buildDeck(data) {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
-  const pptx = slideAdapter(deck);
+  const slides = slideAdapter(deck);
   const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
@@ -666,9 +691,8 @@ function buildDeck(data) {
   };
 
   function addSlide(kicker, title, pill) {
-    const s = pptx.addSlide(title);
+    const s = slides.addSlide(title);
     slideTitles.push(title);
-    s.background = { color: C.background };
     s.addImage({ flag: true, x: MX, y: 0.22, w: 0.29, h: 0.24 });
     s.addText(kicker, {
       x: 1.02,
@@ -928,10 +952,11 @@ function buildDeck(data) {
       x: MX,
       y: 1.22,
       w: 12.1,
-      h: 0.28,
+      h: 0.4,
       fontFace: FONT,
       fontSize: 11,
       color: C.steel,
+      valign: 'top',
       margin: 0,
     });
     card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds (drafted from Jira)');
@@ -1055,17 +1080,17 @@ function buildDeck(data) {
       border,
       fill: { color: C.paper },
       valign: 'middle',
-      margin: CELL_MARGIN,
     });
   }
 
   // 2-3. Capability health
-  const GRID = [2.5, 0.9, 3.58, 2.3, 0.95, 0.95, 0.95];
+  const GRID = [2.0, 0.9, 2.93, 2.5, 0.95, 0.95, 0.95, 0.95];
   const HEAD = [
     hc('Capability'),
     hc('Health'),
     hc('Status and why'),
     hc('People'),
+    hc('CO'),
     hc('EAP'),
     hc('GA'),
     hc('Updated'),
@@ -1078,15 +1103,15 @@ function buildDeck(data) {
     border,
     fill: { color: C.paper },
     valign: 'middle',
-    margin: CELL_MARGIN,
   };
-  const shortName = (n) => {
-    const p = String(n).split(' ');
-    return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
-  };
+  // Full `First Last`; a note in parentheses, such as `(contractor)`, is dropped.
+  const fullName = (n) =>
+    String(n)
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
   const who = (c, size = 8) => {
     const r = Object.fromEntries((c.roles || []).map((x) => [x.role, x.name]));
-    const item = (k) => (r[k] ? [{ t: k, v: r[k].split(' / ').map(shortName).join(' / ') }] : []);
+    const item = (k) => (r[k] ? [{ t: k, v: r[k].split(' / ').map(fullName).join(' / ') }] : []);
     const lines = [
       [...item('PM'), ...item('EM')],
       [...item('Eng'), ...item('UX')],
@@ -1177,6 +1202,7 @@ function buildDeck(data) {
           { text: w.text, options: { fontSize: 10.5, italic: true } },
         ]),
         who(c),
+        tc(fmtCo(c.co)),
         tc(fmtDate(c.eap)),
         tc(fmtDate(c.ga)),
         tc(c.update ? fmtMonthDay(c.update) : '–'),
@@ -1189,7 +1215,7 @@ function buildDeck(data) {
     });
     note(
       s,
-      `Reason tags: CAPACITY (engineering availability), DATE SLIP (committed date moved), DEPENDENCY (waiting on other work), DECISION (decision or owner not in place), EXTERNAL (customer or partner), SCOPE (requirements open). Why text is drawn from the Jira status update and blockers; the leads can edit.`,
+      `Reason tags: CAPACITY (engineering availability), DATE SLIP (committed date moved), DEPENDENCY (waiting on other work), DECISION (decision or owner not in place), EXTERNAL (customer or partner), SCOPE (requirements open). Why text is drawn from the Jira status update and blockers; the leads can edit. CO is the Customer Zero date.`,
       6.55
     );
   });
@@ -1200,20 +1226,37 @@ function buildDeck(data) {
       null
     );
     preReadTag(s);
-    const rh = Math.min(0.52, 5.4 / (page.length + 1));
+    const rh = Math.min(0.72, 5.0 / (page.length + 1));
+    const statusCell = (c) => {
+      const text = (data.status_notes || {})[c.key];
+      if (!text) return tc(c.status, { fontSize: 10 });
+      return tc([
+        {
+          text: c.status.toUpperCase(),
+          options: { fontSize: 8.5, bold: true, color: C.purple, breakLine: true },
+        },
+        { text, options: { fontSize: 9, italic: true } },
+      ]);
+    };
     const body = page.map((c) => [
       tc([
         { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
         { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
       ]),
       healthCell(c),
-      tc(c.status, { fontSize: 10 }),
+      statusCell(c),
       who(c, 8),
+      tc(fmtCo(c.co), { fontSize: 10 }),
       tc(fmtDate(c.eap), { fontSize: 10 }),
       tc(fmtDate(c.ga), { fontSize: 10 }),
       tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
     ]);
     s.addTable([HEAD].concat(body), { ...TBL, rowH: rh, h: (page.length + 1) * rh });
+    note(
+      s,
+      'CO is the Customer Zero date. Status notes are drawn from the latest Jira status update; the leads can edit.',
+      6.55
+    );
   });
 
   // 4. Across the capabilities
@@ -1449,7 +1492,6 @@ function buildDeck(data) {
         border,
         fill: { color: C.paper },
         valign: 'middle',
-        margin: CELL_MARGIN_WIDE,
       }
     );
     note(
@@ -1494,7 +1536,6 @@ function buildDeck(data) {
         border,
         fill: { color: C.paper },
         valign: 'middle',
-        margin: CELL_MARGIN_WIDE,
       }
     );
     note(
@@ -1640,6 +1681,7 @@ module.exports = {
   carriedSuffix,
   fileBaseName,
   fmtDate,
+  fmtCo,
   ragClass,
   validate,
   buildDeck,
