@@ -75,38 +75,116 @@ function display(value) {
 }
 
 const HEADING_LINE = /^h[1-6]\.\s*(.*)$/i;
-const PANEL = /\{panel:title=([^}|]*)[^}]*\}([\s\S]*?)\{panel\}/gi;
+// A panel mark on its own line: `{panel}` or `{panel:param=value|...}`.
+const PANEL_MARK_LINE = /^\{panel(?::([^}]*))?\}$/i;
+const PANEL_MARK = /(\{panel(?::[^}]*)?\})/gi;
+// A template hint: a whole line in square brackets, such as `[Name of the solution-side PM]`.
+// Not a hint: a `[text|url]` link, a `[~user]` mention, a bare `[TPMO-1234]` issue link, or a
+// bare `[https://...]` URL. Jira renders those as links, so they are content.
+const HINT_LINE = /^\[[^\]|~][^\]|]*\]$/;
+const BRACKETED_LINK = /^\[(?:[A-Z][A-Z0-9_]*-\d+|[a-z][a-z0-9+.-]*:\/\/[^\]\s]*)\]$/;
 
-// Every heading (h1.–h6.) and {panel:title=...} block in a description, as { title, body }.
-// A heading's body runs to the next heading or panel.
+// The `title` parameter of a panel mark, in any position (`{panel:bgColor=#fff|title=Risks}`).
+function panelTitle(params) {
+  const title = (params || '')
+    .split('|')
+    .map((p) => p.match(/^\s*title\s*=(.*)$/i))
+    .find(Boolean);
+  return title ? title[1].trim() : null;
+}
+
+// Every heading (h1.–h6.) and titled panel in a description, as { title, body }, in order.
+// - A titled panel is its own block. Headings inside it are blocks too and end at the panel's
+//   close; after the close, text belongs to the heading above the panel again.
+// - An untitled panel is only a wrapper: its marks go and its text stays where it sits.
+// - Jira wiki markup does not nest panels, so a bare `{panel}` closes the open panel. A titled
+//   panel opened inside an untitled wrapper is still its own block.
 function descriptionBlocks(desc) {
   const headings = [];
-  let current = null;
-  desc.split('\n').forEach((line) => {
-    const heading = line.match(HEADING_LINE);
-    if (heading) {
-      current = { title: heading[1].trim(), lines: [] };
-      headings.push(current);
-    } else if (/^\s*\{panel/i.test(line)) current = null;
-    else if (current) current.lines.push(line);
+  const panels = [];
+  let outer = null; // the heading outside any titled panel
+  let panel = null; // the open panel: { title (null when untitled), lines }
+  let inner = null; // a heading inside the open titled panel
+  const closePanel = () => {
+    if (panel && panel.title !== null)
+      panels.push({ title: panel.title, body: panel.lines.join('\n') });
+    panel = null;
+    inner = null;
+  };
+  // A panel mark becomes its own line; the text beside it on that line stays, and no blank
+  // lines are added.
+  const lines = desc.split('\n').flatMap((raw) => {
+    const parts = raw.split(PANEL_MARK);
+    return parts.length === 1 ? [raw] : parts.filter((part) => part.trim() !== '');
   });
+  lines.forEach((line) => {
+    const mark = line.trim().match(PANEL_MARK_LINE);
+    if (mark) {
+      if (panel && mark[1] === undefined) closePanel();
+      else if (!panel || (panel.title === null && panelTitle(mark[1]) !== null))
+        panel = { title: panelTitle(mark[1]), lines: [] };
+      return;
+    }
+    const heading = line.match(HEADING_LINE);
+    if (panel && panel.title !== null) {
+      panel.lines.push(line);
+      if (heading) {
+        inner = { title: heading[1].trim(), lines: [] };
+        headings.push(inner);
+      } else if (inner) inner.lines.push(line);
+      return;
+    }
+    if (heading) {
+      outer = { title: heading[1].trim(), lines: [] };
+      headings.push(outer);
+    } else if (outer) outer.lines.push(line);
+  });
+  closePanel();
   return {
     headings: headings.map((h) => ({ title: h.title, body: h.lines.join('\n') })),
-    panels: [...desc.matchAll(PANEL)].map((m) => ({ title: m[1].trim(), body: m[2] })),
+    panels,
   };
 }
 
-// The raw text under the first heading, else panel, whose title is one of `names` (tried in
-// order, ignoring case); null when it is missing or empty.
+// One description is read by several lookups in a row (risks, blockers, leads, dates, vision),
+// so the last parse is kept.
+let lastBlocks = { description: null, blocks: null };
+function blocksFor(description) {
+  if (lastBlocks.description !== description) {
+    lastBlocks = {
+      description,
+      blocks: descriptionBlocks(description.replace(/\r\n/g, '\n')),
+    };
+  }
+  return lastBlocks.blocks;
+}
+
+function isHintLine(line) {
+  const text = line.trim();
+  return HINT_LINE.test(text) && !BRACKETED_LINK.test(text);
+}
+
+// A block's text without template hint lines, trimmed.
+function blockText(body) {
+  return body
+    .split('\n')
+    .filter((line) => !isHintLine(line))
+    .join('\n')
+    .trim();
+}
+
+// The text under the first heading or panel whose title is one of `names` (tried in order,
+// ignoring case) and that has any text. A blank block falls through to the next same-named
+// one; a placeholder such as `None` is the answer, so it returns null without falling through.
 function section(description, names) {
   if (!isText(description)) return null;
-  const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
+  const { headings, panels } = blocksFor(description);
   for (const name of names) {
     const wanted = name.toLowerCase();
     const starts = (block) => block.title.toLowerCase() === wanted;
-    const block = headings.find(starts) || panels.find(starts);
-    if (!block) continue;
-    const text = block.body.trim();
+    const blocks = headings.filter(starts).concat(panels.filter(starts));
+    if (!blocks.length) continue;
+    const text = blocks.map((b) => blockText(b.body)).find(Boolean);
     return text && !EMPTY_SECTION.test(text) ? text : null;
   }
   return null;
@@ -138,7 +216,7 @@ function dateSection(description, names) {
 // The retired headings from RETIRED_HEADINGS that a description at `level` still uses.
 function retiredHeadings(description, level) {
   if (!isText(description)) return [];
-  const { headings, panels } = descriptionBlocks(description.replace(/\r\n/g, '\n'));
+  const { headings, panels } = blocksFor(description);
   const titles = headings.concat(panels).map((b) => b.title.toLowerCase());
   return RETIRED_HEADINGS.filter(
     (r) => r.levels.includes(level) && titles.includes(r.old.toLowerCase())
