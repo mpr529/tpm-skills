@@ -4,7 +4,7 @@
 # lives here only; Renovate bumps it. `--fix` applies fixes and formats instead of checking.
 set -euo pipefail
 
-RUFF_VERSION="0.17.3"
+RUFF_VERSION="0.17.4"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
