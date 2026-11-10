@@ -175,6 +175,48 @@ function capabilityName(cap, shortNames) {
   return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
 }
 
+const KEY_PATTERN = '[A-Z][A-Z0-9]+-\\d+';
+const KEY_TOKEN = new RegExp(`\\{(${KEY_PATTERN})\\}`, 'g');
+// A key that is not inside parentheses, so `Files (TPMO-1328)` passes and `TPMO-1328` does not.
+const BARE_KEY = new RegExp(`(?<!\\()\\b${KEY_PATTERN}\\b(?!\\))`);
+
+/** key → plain name: short_names first, else the capability's Jira name when it is short enough. */
+function keyNames(caps, shortNames) {
+  const names = {};
+  (caps || []).forEach((c) => {
+    const n = String(c.name || '').replace(/ \(capability\)\s*$/, '');
+    if (n && n.length <= NAME_MAX) names[c.key] = n;
+  });
+  Object.entries(shortNames || {}).forEach(([k, v]) => {
+    if (isText(v)) names[k] = v.trim();
+  });
+  return names;
+}
+
+/** `{TPMO-1}` becomes `Name (TPMO-1)` on its first mention in the text and `Name` after that. */
+function expandKeys(text, names) {
+  if (typeof text !== 'string') return text;
+  const seen = new Set();
+  return text.replace(KEY_TOKEN, (token, key) => {
+    if (!names[key]) return token;
+    if (seen.has(key)) return names[key];
+    seen.add(key);
+    return `${names[key]} (${key})`;
+  });
+}
+
+/** One line per theme reference: `Name · 1327`, at most three lines (two names and a count past that). */
+function refLines(refs, names) {
+  if (!Array.isArray(refs)) return [String(refs)];
+  const label = (k) => {
+    const n = names[k] || k;
+    const short = n.length > 24 ? `${n.slice(0, 23)}…` : n;
+    return `${short} · ${k.replace(/^TPMO-/, '')}`;
+  };
+  if (refs.length <= 3) return refs.map(label);
+  return [...refs.slice(0, 2).map(label), `+${refs.length - 2} more`];
+}
+
 function carriedSuffix(n) {
   if (!n) return '';
   return n > 1 ? `  [Carried over ${n}x]` : '  [Carried over]';
@@ -275,11 +317,44 @@ function validate(data) {
   }
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
-      ['refs', 'title', 'evidence', 'question'].forEach((f) => {
+      ['title', 'evidence', 'question'].forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
+      });
+      const names = data.key_names || {};
+      if (Array.isArray(t.refs)) {
+        if (t.refs.length === 0) err(`themes[${i}].refs is required`);
+        t.refs.forEach((k) => {
+          if (!new RegExp(`^${KEY_PATTERN}$`).test(k))
+            err(`themes[${i}].refs entry ${JSON.stringify(k)} is not a Jira key`);
+          else if (!names[k]) err(`themes[${i}].refs has no name for ${k}; add short_names.${k}`);
+        });
+      } else if (!isText(t.refs)) err(`themes[${i}].refs is required`);
+      ['evidence', 'question'].forEach((f) => {
+        const m = isText(t[f]) && t[f].match(BARE_KEY);
+        if (m)
+          err(
+            `themes[${i}].${f} shows ${m[0]} without a name; write {${m[0]}} so it reads Name (${m[0]})`
+          );
       });
     });
   }
+  const tokenFields = [
+    ...(data.themes || []).flatMap((t, i) =>
+      ['title', 'evidence', 'question'].map((f) => [`themes[${i}].${f}`, t[f]])
+    ),
+    ...(data.status_bullets || []).map((b, i) => [`status_bullets[${i}].text`, b.text]),
+    ...Object.entries(data.lead_drafts || {}).flatMap(([k, v]) =>
+      Array.isArray(v) ? v.map((line, i) => [`lead_drafts.${k}[${i}]`, line]) : []
+    ),
+    ...Object.entries(data.why || {}).map(([k, w]) => [`why.${k}.text`, w && w.text]),
+  ];
+  tokenFields.forEach(([where, text]) => {
+    (typeof text === 'string' ? [...text.matchAll(KEY_TOKEN)] : []).forEach((m) =>
+      err(
+        `${where} has {${m[1]}} but no name for it; add short_names.${m[1]} (names over ${NAME_MAX} characters also need a short name)`
+      )
+    );
+  });
   const drafts = data.lead_drafts || {};
   if (drafts.decisions != null)
     err('lead_drafts.decisions was removed; put those lines under lead_drafts.help');
@@ -346,15 +421,40 @@ function mergeInputs(extract, authored) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
   const keep = ['key', 'name', 'status', 'rag', 'em', 'roles', 'co', 'eap', 'ga', 'update'];
+  const capsOut = (ex.capabilities || []).map((c) =>
+    Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
+  );
+  const names = keyNames(capsOut, au.short_names);
+  const ex1 = (t) => expandKeys(t, names);
+  const drafts = au.lead_drafts && typeof au.lead_drafts === 'object' ? au.lead_drafts : null;
   return {
     ...au,
+    key_names: names,
+    themes: Array.isArray(au.themes)
+      ? au.themes.map((t) => ({
+          ...t,
+          title: ex1(t.title),
+          evidence: ex1(t.evidence),
+          question: ex1(t.question),
+        }))
+      : au.themes,
+    status_bullets: Array.isArray(au.status_bullets)
+      ? au.status_bullets.map((b) => ({ ...b, text: ex1(b.text) }))
+      : au.status_bullets,
+    lead_drafts: drafts
+      ? Object.fromEntries(
+          Object.entries(drafts).map(([k, v]) => [k, Array.isArray(v) ? v.map(ex1) : v])
+        )
+      : au.lead_drafts,
+    why: au.why
+      ? Object.fromEntries(
+          Object.entries(au.why).map(([k, w]) => [k, w && w.text ? { ...w, text: ex1(w.text) } : w])
+        )
+      : {},
     initiative: { ...ex.initiative, ...au.initiative },
     generated: au.generated || ex.generated,
     baseline_date: au.baseline_date || ex.baseline_date,
-    capabilities: (ex.capabilities || []).map((c) =>
-      Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
-    ),
-    why: au.why || {},
+    capabilities: capsOut,
     status_notes: au.status_notes || {},
     moves: au.moves || [],
     signals: ex.signals || null,
@@ -1319,11 +1419,12 @@ function buildDeck(data) {
         fill: { color: ACCENTS[i % 4] },
         line: { color: ACCENTS[i % 4] },
       });
+      const refRuns = refLines(t.refs, data.key_names || {}).map((line) => ({
+        text: line,
+        options: { fontSize: 8.5, color: C.blue, bold: true, breakLine: true },
+      }));
       s.addText(
-        [
-          { text: t.refs, options: { fontSize: 8.5, color: C.blue, bold: true, breakLine: true } },
-          { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } },
-        ],
+        [...refRuns, { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } }],
         { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
       );
       s.addText(t.evidence, {
@@ -1678,6 +1779,9 @@ module.exports = {
   pillFor,
   chunk,
   capabilityName,
+  keyNames,
+  expandKeys,
+  refLines,
   carriedSuffix,
   fileBaseName,
   fmtDate,

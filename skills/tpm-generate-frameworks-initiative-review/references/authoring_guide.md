@@ -41,6 +41,10 @@ Write one `why` per Critical or At Risk capability and none for the rest. `text`
 
 ## themes (1 to 5)
 
+### Names before numbers
+
+Readers recognize a name faster than a ticket number, and they still need the key to look it up in Jira. Never write a bare key in `evidence` or `question`. Write `{TPMO-123}` and the builder prints `Name (TPMO-123)` on the first mention in that text and `Name` after that. The same token works in `title`, `status_bullets`, `lead_drafts` and `why` text. `refs` is a list of keys, `["TPMO-1327", "TPMO-1328"]`; the slide shows each as `Name · 1327`, up to three lines. The name is `short_names[KEY]`, else the capability's Jira name when it is 46 characters or fewer. For a ticket that is not an L2, such as an L3, add its summary to `short_names`. A token with no name, or a bare key in theme `evidence` or `question`, fails validation. Keep each text under about 200 characters, since the names add length.
+
 A theme is something the line items do not show on their own. Draw each from `signals` or the L1 description. Write `evidence` as what Jira shows, with counts from the data, and `question` as one question to raise (it is a draft for the leads).
 
 | Source                                         | Theme to consider                                                                                                                                                                   |

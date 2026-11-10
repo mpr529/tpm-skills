@@ -43,9 +43,9 @@
   ],
   "themes": [
     {
-      "refs": "TPMO-9101 · 9103 · 9105 · 9108",
+      "refs": ["TPMO-9101", "TPMO-9103", "TPMO-9105", "TPMO-9108"],
       "title": "Team capacity",
-      "evidence": "One engineering manager owns 4 of 7 open capabilities, including both At Risk ones.",
+      "evidence": "{TPMO-9101} and {TPMO-9103} sit with one engineering manager, who also owns {TPMO-9101}.",
       "question": "Is the team staffed for year end?"
     },
     {

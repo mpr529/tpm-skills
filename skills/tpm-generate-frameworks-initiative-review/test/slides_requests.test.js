@@ -439,7 +439,7 @@ test('drafted text is italic, values from Jira are not, and the footer explains 
   assert.ok(italic(slides[1], 'One GA date moved'), 'slide 1 bullets are italic');
   assert.ok(italic(slides[2], 'Requirements for the retirement plan'), 'why text is italic');
   assert.ok(!slides[2].italic.includes('Alex Rivera'), 'a manager name from Jira is not italic');
-  assert.ok(italic(slides[4], 'One engineering manager owns'), 'theme evidence is italic');
+  assert.ok(italic(slides[4], 'sit with one engineering manager'), 'theme evidence is italic');
   assert.ok(
     italic(slides[6], 'TPMO-9101 API latency budget: confirm the start date'),
     'focus rows are italic'
@@ -583,4 +583,66 @@ test('prior focus rows and next rows accept up to six', () => {
     };
   });
   assert.deepEqual(generate.validate(data), []);
+});
+
+test('key tokens become Name (KEY) on first mention and the name after that', () => {
+  const names = { 'TPMO-1': 'TypeScript shell', 'TPMO-2': 'Files' };
+  assert.equal(
+    generate.expandKeys('{TPMO-1} and {TPMO-2} wait; {TPMO-1} first.', names),
+    'TypeScript shell (TPMO-1) and Files (TPMO-2) wait; TypeScript shell first.'
+  );
+  assert.equal(generate.expandKeys('{TPMO-9} stays', names), '{TPMO-9} stays');
+});
+
+test('keyNames prefers short_names and skips Jira names that are too long', () => {
+  const caps = [
+    { key: 'A-1', name: 'Short one' },
+    { key: 'A-2', name: 'x'.repeat(60) },
+  ];
+  assert.deepEqual(generate.keyNames(caps, { 'A-2': 'Second' }), {
+    'A-1': 'Short one',
+    'A-2': 'Second',
+  });
+  assert.deepEqual(generate.keyNames(caps, {}), { 'A-1': 'Short one' });
+});
+
+test('theme text expands tokens in the merged data and the sample still validates', () => {
+  const data = merged();
+  assert.match(data.themes[0].evidence, /\(TPMO-9101\)/);
+  assert.deepEqual(generate.validate(data), []);
+});
+
+test('a bare key in theme evidence is refused; Name (KEY) and {KEY} are accepted', () => {
+  const bare = merged((d) => {
+    d.themes[0].evidence = 'TPMO-9101 is At Risk.';
+  });
+  assert.ok(generate.validate(bare).some((e) => e.includes('shows TPMO-9101 without a name')));
+  const written = merged((d) => {
+    d.themes[0].evidence = 'Capacity (TPMO-9101) is At Risk.';
+  });
+  assert.deepEqual(generate.validate(written), []);
+});
+
+test('a token with no name is refused and points to short_names', () => {
+  const data = merged((d) => {
+    d.themes[0].evidence = '{TPMO-9999} is blocked.';
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('add short_names.TPMO-9999')));
+});
+
+test('theme refs list names with the key number and cap at three lines', () => {
+  const names = { 'TPMO-1': 'One', 'TPMO-2': 'Two', 'TPMO-3': 'Three', 'TPMO-4': 'Four' };
+  assert.deepEqual(generate.refLines(['TPMO-1', 'TPMO-2'], names), ['One · 1', 'Two · 2']);
+  assert.deepEqual(generate.refLines(['TPMO-1', 'TPMO-2', 'TPMO-3', 'TPMO-4'], names), [
+    'One · 1',
+    'Two · 2',
+    '+2 more',
+  ]);
+  assert.deepEqual(generate.refLines('TPMO-1 · 2', names), ['TPMO-1 · 2']);
+});
+
+test('built theme slide shows names in the reference line', () => {
+  const { slides } = build(merged());
+  const text = slides.map((s) => s.text).join('\n');
+  assert.ok(text.includes(' · 9101'), 'reference line carries the name and key number');
 });
