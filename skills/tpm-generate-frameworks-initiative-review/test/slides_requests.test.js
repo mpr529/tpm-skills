@@ -646,3 +646,183 @@ test('built theme slide shows names in the reference line', () => {
   const text = slides.map((s) => s.text).join('\n');
   assert.ok(text.includes(' · 9101'), 'reference line carries the name and key number');
 });
+
+const BASE = 'https://jira.example.com';
+
+test('Jira keys become their own linked runs, and a paragraph break stays on the last piece', () => {
+  const runs = generate.linkRuns(
+    [
+      { text: 'TPMO-9101 waits on FED-12 and', options: { italic: true, breakLine: true } },
+      { text: 'no key here', options: {} },
+    ],
+    BASE
+  );
+  assert.deepEqual(
+    runs.map((r) => [r.text, r.options.hyperlink && r.options.hyperlink.url, r.options.breakLine]),
+    [
+      ['TPMO-9101', `${BASE}/browse/TPMO-9101`, undefined],
+      [' waits on ', undefined, undefined],
+      ['FED-12', `${BASE}/browse/FED-12`, undefined],
+      [' and', undefined, true],
+      ['no key here', undefined, undefined],
+    ]
+  );
+  assert.ok(runs.every((r) => r.options.italic || r.text === 'no key here'));
+});
+
+test('without a Jira base URL keys stay plain text', () => {
+  const runs = [{ text: 'TPMO-9101 is late', options: {} }];
+  assert.equal(generate.linkRuns(runs, null), runs);
+  const { deck } = build(merged());
+  const links = deck.slides
+    .flatMap((s) => s.requests)
+    .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
+  assert.equal(links.length, 0);
+});
+
+test('the base URL is normalised and bad values are ignored', () => {
+  assert.equal(generate.normalizeBase(' https://jira.example.com/ '), 'https://jira.example.com');
+  assert.equal(generate.normalizeBase('https://example.com/jira'), 'https://example.com/jira');
+  assert.equal(generate.normalizeBase('jira.example.com'), null);
+  assert.equal(generate.normalizeBase(undefined), null);
+});
+
+test('every Jira key on a built slide links to its issue, in text boxes and table cells', () => {
+  const { deck } = build(
+    merged((d) => {
+      d.jira_base_url = BASE;
+    })
+  );
+  const styled = deck.slides
+    .flatMap((s) => s.requests)
+    .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
+  const urls = styled.map((r) => r.updateTextStyle.style.link.url);
+  assert.ok(urls.includes(`${BASE}/browse/TPMO-9001`));
+  assert.ok(urls.includes(`${BASE}/browse/TPMO-9101`));
+  assert.ok(
+    styled.some((r) => r.updateTextStyle.cellLocation),
+    'table cells carry links'
+  );
+});
+
+test('the extractor passes the Jira base URL through to the builder', () => {
+  const data = generate.mergeInputs({ jira_base_url: 'https://jira.example.com/' }, authored());
+  assert.equal(data.jira_base_url, BASE);
+});
+
+test('a status bullet can hold up to three lines, each on its own line under the label', () => {
+  const data = merged((d) => {
+    d.status_bullets[0].text = ['One GA date moved to 1/31/27.', 'Backfills are on hold.'];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const status = build(data).slides[1].text;
+  assert.match(
+    status,
+    /Slipped:\n {4}– One GA date moved to 1\/31\/27\.\n {4}– Backfills are on hold\./
+  );
+  const tooMany = merged((d) => {
+    d.status_bullets[1].text = ['a', 'b', 'c', 'd'];
+  });
+  assert.ok(
+    generate.validate(tooMany).some((e) => /status_bullets\[1\]\.text has 4 lines/.test(e))
+  );
+});
+
+test('key tokens expand inside list-style status bullets and theme mitigations', () => {
+  const data = generate.mergeInputs(extract().data, {
+    ...authored(),
+    status_bullets: [
+      { label: 'Slipped', text: ['{TPMO-9103} moved.', '{TPMO-9103} again.'] },
+      { label: 'Landing', text: 'Fine.' },
+      { label: 'Watch', text: 'Fine.' },
+    ],
+    themes: [
+      {
+        refs: ['TPMO-9103'],
+        title: 'Capacity',
+        evidence: 'Short on people.',
+        mitigation: 'Backfill {TPMO-9103} in Q1.',
+      },
+    ],
+  });
+  data.status_bullets[0].text.forEach((line) => assert.match(line, /\(TPMO-9103\)/));
+  assert.match(data.themes[0].mitigation, /\(TPMO-9103\)/);
+  assert.deepEqual(generate.validate(data), []);
+  const leftover = merged((d) => {
+    d.status_bullets[0].text = ['{TPMO-0000} is blocked.'];
+  });
+  assert.ok(generate.validate(leftover).some((e) => e.includes('add short_names.TPMO-0000')));
+});
+
+test('a bare key in a theme mitigation is refused', () => {
+  const data = merged((d) => {
+    d.themes[0].mitigation = 'TPMO-9101 gets a backfill.';
+  });
+  assert.ok(
+    generate.validate(data).some((e) => e.includes('themes[0].mitigation shows TPMO-9101'))
+  );
+});
+
+test('groups put a label row above each group and follow the group order', () => {
+  const data = merged((d) => {
+    d.groups = [
+      { label: 'Platform work', keys: ['TPMO-9104', 'TPMO-9103'] },
+      { label: 'Contributing', keys: ['TPMO-9105'] },
+    ];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const pages = generate.restRows(data.capabilities, data.groups, 7);
+  const flat = pages.flat().map((r) => r.label || r.cap.key);
+  assert.deepEqual(flat.slice(0, 5), [
+    'Platform work',
+    'TPMO-9103',
+    'TPMO-9104',
+    'Contributing',
+    'TPMO-9105',
+  ]);
+  assert.equal(flat[5], 'Other');
+  const text = build(data)
+    .slides.map((s) => s.text)
+    .join('\n');
+  assert.match(text, /Platform work/);
+  assert.match(text, /Contributing/);
+});
+
+test('a page that starts inside a group repeats its label as continued', () => {
+  const caps = merged().capabilities;
+  const groups = [{ label: 'Everything', keys: caps.map((c) => c.key) }];
+  const pages = generate.restRows(caps, groups, 3);
+  assert.ok(pages.length > 1);
+  assert.equal(pages[1][0].label, 'Everything (continued)');
+});
+
+test('groups refuse unknown and repeated keys', () => {
+  const data = merged((d) => {
+    d.groups = [
+      { label: 'A', keys: ['TPMO-9103', 'TPMO-0000'] },
+      { label: 'B', keys: ['TPMO-9103'] },
+    ];
+  });
+  const errors = generate.validate(data);
+  assert.ok(errors.some((e) => /TPMO-0000, which is not a capability/.test(e)));
+  assert.ok(errors.some((e) => /TPMO-9103, which is already in another group/.test(e)));
+});
+
+test('a theme can carry a mitigation, a question, or both, and needs at least one', () => {
+  const data = merged((d) => {
+    d.themes[0].mitigation = 'An engineer embeds with the team; backfill decision in Q1.';
+    delete d.themes[0].question;
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const risks = build(data).slides.find((s) => /What Jira shows/.test(s.text)).text;
+  assert.match(risks, /Mitigation \/ question to raise · draft/);
+  assert.match(risks, /Mitigation: An engineer embeds/);
+  const neither = merged((d) => {
+    delete d.themes[0].question;
+  });
+  assert.ok(
+    generate
+      .validate(neither)
+      .some((e) => /themes\[0\] needs a mitigation, a question, or both/.test(e))
+  );
+});

@@ -267,6 +267,15 @@ class ExtractJiraTest(unittest.TestCase):
         moves = mod.moves_since(issue, date(2026, 10, 26), names)
         self.assertEqual([m["field"] for m in moves], ["GA Target"])
 
+    def test_jira_base_url_comes_from_the_issue_self_url(self):
+        mod = load_module()
+        self.assertEqual(
+            mod.jira_base_url({"self": "https://jira.example.com/rest/api/2/issue/1"}),
+            "https://jira.example.com",
+        )
+        self.assertIsNone(mod.jira_base_url({}))
+        self.assertIsNone(mod.jira_base_url({"self": "not a url"}))
+
     def test_humanize_mentions(self):
         mod = load_module()
         self.assertEqual(mod.humanize_mentions("[~pete.marzullo]"), "Pete Marzullo")

@@ -71,6 +71,9 @@ const SUBTITLE_MAX = 240;
 const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
+const MAX_STATUS_ITEMS = 3;
+// Every Jira key printed on a slide links to its issue, when the Jira base URL is known.
+const KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/g;
 
 const SW = 13.33;
 const SH = 7.5;
@@ -168,6 +171,46 @@ function chunk(list, size) {
   const out = [];
   for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
   return out.length ? out : [[]];
+}
+
+/**
+ * Rows for the everything-else slides. With `groups`, each group gets a label row and its
+ * capabilities in the usual order; capabilities in no group follow under "Other". A page that
+ * starts inside a group repeats the label with "(continued)".
+ */
+function restRows(caps, groups, size) {
+  const rest = restCapabilities(caps);
+  let rows;
+  if (!Array.isArray(groups) || !groups.length) rows = rest.map((cap) => ({ cap }));
+  else {
+    rows = [];
+    const placed = new Set();
+    groups.forEach((g) => {
+      const members = rest.filter((c) => g.keys.includes(c.key));
+      if (!members.length) return;
+      rows.push({ label: g.label });
+      members.forEach((cap) => {
+        placed.add(cap.key);
+        rows.push({ cap, group: g.label });
+      });
+    });
+    const other = rest.filter((c) => !placed.has(c.key));
+    if (other.length) {
+      rows.push({ label: 'Other' });
+      other.forEach((cap) => rows.push({ cap, group: 'Other' }));
+    }
+  }
+  if (!rows.length) return [];
+  const pages = chunk(rows, size);
+  // A label never ends a page; it moves down to sit with its first capability.
+  for (let i = 0; i < pages.length - 1; i += 1) {
+    while (pages[i].length > 1 && pages[i][pages[i].length - 1].label) {
+      pages[i + 1].unshift(pages[i].pop());
+    }
+  }
+  return pages.map((page) =>
+    page[0].cap && page[0].group ? [{ label: `${page[0].group} (continued)` }, ...page] : page
+  );
 }
 
 function capabilityName(cap, shortNames) {
@@ -298,8 +341,34 @@ function validate(data) {
 
   if (list(data.status_bullets, 'status_bullets', 3, 3)) {
     data.status_bullets.forEach((b, i) => {
-      if (!isText(b.label) || !isText(b.text)) err(`status_bullets[${i}] needs label and text`);
+      const items = Array.isArray(b.text) ? b.text : [b.text];
+      if (!isText(b.label) || items.length === 0 || !items.every(isText))
+        err(`status_bullets[${i}] needs a label and text (one line, or a list of lines)`);
+      else if (items.length > MAX_STATUS_ITEMS)
+        err(
+          `status_bullets[${i}].text has ${items.length} lines; the limit is ${MAX_STATUS_ITEMS}`
+        );
     });
+  }
+  if (data.groups != null) {
+    if (!Array.isArray(data.groups)) err('groups must be an array');
+    else {
+      const capKeys = new Set((Array.isArray(caps) ? caps : []).map((c) => c.key));
+      const grouped = new Set();
+      data.groups.forEach((g, i) => {
+        if (!isText(g.label)) err(`groups[${i}].label is required`);
+        if (!Array.isArray(g.keys) || g.keys.length === 0)
+          err(`groups[${i}].keys needs at least one capability key`);
+        else
+          g.keys.forEach((k) => {
+            if (!capKeys.has(k))
+              err(`groups[${i}].keys has ${k}, which is not a capability in this review`);
+            else if (grouped.has(k))
+              err(`groups[${i}].keys has ${k}, which is already in another group`);
+            else grouped.add(k);
+          });
+      });
+    }
   }
   const extracted = (data.signals && data.signals.moves) || [];
   if ((data.moves || []).length === 0 && extracted.length > 0) {
@@ -317,9 +386,11 @@ function validate(data) {
   }
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
-      ['title', 'evidence', 'question'].forEach((f) => {
+      ['title', 'evidence'].forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
       });
+      if (!isText(t.question) && !isText(t.mitigation))
+        err(`themes[${i}] needs a mitigation, a question, or both`);
       const names = data.key_names || {};
       if (Array.isArray(t.refs)) {
         if (t.refs.length === 0) err(`themes[${i}].refs is required`);
@@ -329,7 +400,7 @@ function validate(data) {
           else if (!names[k]) err(`themes[${i}].refs has no name for ${k}; add short_names.${k}`);
         });
       } else if (!isText(t.refs)) err(`themes[${i}].refs is required`);
-      ['evidence', 'question'].forEach((f) => {
+      ['evidence', 'question', 'mitigation'].forEach((f) => {
         const m = isText(t[f]) && t[f].match(BARE_KEY);
         if (m)
           err(
@@ -340,9 +411,14 @@ function validate(data) {
   }
   const tokenFields = [
     ...(data.themes || []).flatMap((t, i) =>
-      ['title', 'evidence', 'question'].map((f) => [`themes[${i}].${f}`, t[f]])
+      ['title', 'evidence', 'question', 'mitigation'].map((f) => [`themes[${i}].${f}`, t[f]])
     ),
-    ...(data.status_bullets || []).map((b, i) => [`status_bullets[${i}].text`, b.text]),
+    ...(data.status_bullets || []).flatMap((b, i) =>
+      (Array.isArray(b.text) ? b.text : [b.text]).map((line, j) => [
+        `status_bullets[${i}].text[${j}]`,
+        line,
+      ])
+    ),
     ...Object.entries(data.lead_drafts || {}).flatMap(([k, v]) =>
       Array.isArray(v) ? v.map((line, i) => [`lead_drafts.${k}[${i}]`, line]) : []
     ),
@@ -417,6 +493,12 @@ function validate(data) {
 }
 
 /** extract.json holds the Jira facts; the authored file holds the judgment and wins on overlap. */
+/** `https://host/` or `https://host/jira` without a trailing slash; anything else is no base. */
+function normalizeBase(url) {
+  const u = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
+  return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
+}
+
 function mergeInputs(extract, authored) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
@@ -425,17 +507,19 @@ function mergeInputs(extract, authored) {
     Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
   );
   const names = keyNames(capsOut, au.short_names);
-  const ex1 = (t) => expandKeys(t, names);
+  const ex1 = (t) => (Array.isArray(t) ? t.map((x) => expandKeys(x, names)) : expandKeys(t, names));
   const drafts = au.lead_drafts && typeof au.lead_drafts === 'object' ? au.lead_drafts : null;
   return {
     ...au,
     key_names: names,
+    jira_base_url: normalizeBase(au.jira_base_url || ex.jira_base_url),
     themes: Array.isArray(au.themes)
       ? au.themes.map((t) => ({
           ...t,
           title: ex1(t.title),
           evidence: ex1(t.evidence),
           question: ex1(t.question),
+          mitigation: ex1(t.mitigation),
         }))
       : au.themes,
     status_bullets: Array.isArray(au.status_bullets)
@@ -471,7 +555,36 @@ function mergeInputs(extract, authored) {
 const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
 const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
 
-function slideAdapter(deck) {
+/** Splits runs so each Jira key is its own run with a link to the issue. Paragraph breaks stay on the last piece. */
+function linkRuns(runs, jiraBase) {
+  if (!jiraBase) return runs;
+  const out = [];
+  runs.forEach((run) => {
+    const text = run.text || '';
+    const pieces = [];
+    let last = 0;
+    for (const m of text.matchAll(KEY_IN_TEXT)) {
+      if (m.index > last) pieces.push({ text: text.slice(last, m.index) });
+      pieces.push({ text: m[0], url: `${jiraBase}/browse/${m[0]}` });
+      last = m.index + m[0].length;
+    }
+    if (!pieces.length) {
+      out.push(run);
+      return;
+    }
+    if (last < text.length) pieces.push({ text: text.slice(last) });
+    const { breakLine, ...rest } = run.options || {};
+    pieces.forEach((piece, i) => {
+      const options = { ...rest };
+      if (piece.url) options.hyperlink = { url: piece.url };
+      if (breakLine && i === pieces.length - 1) options.breakLine = breakLine;
+      out.push({ text: piece.text, options });
+    });
+  });
+  return out;
+}
+
+function slideAdapter(deck, jiraBase) {
   const asRuns = (content) =>
     typeof content === 'string'
       ? [{ text: content, options: {} }]
@@ -524,7 +637,7 @@ function slideAdapter(deck) {
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          const runs = withBullets(content);
+          const runs = linkRuns(withBullets(content), jiraBase);
           // slides_api.js styles the whole box from the box options. A box whose size lives on
           // its runs takes the first run's size as the base, so the base size is never missing.
           if (rest.fontSize === undefined) {
@@ -670,7 +783,7 @@ function slideAdapter(deck) {
                 bold: Boolean(opt.bold),
                 italic: Boolean(opt.italic),
               };
-              const runs = asRuns(cell.text);
+              const runs = linkRuns(asRuns(cell.text), jiraBase);
               let text = '';
               const spans = [];
               runs.forEach((run, i) => {
@@ -722,6 +835,10 @@ function slideAdapter(deck) {
                     f.push(flag);
                   }
                 });
+                if (ro.hyperlink && ro.hyperlink.url) {
+                  over.link = { url: ro.hyperlink.url };
+                  f.push('link');
+                }
                 if (!f.length || end <= start) return;
                 out.push({
                   updateTextStyle: {
@@ -759,7 +876,7 @@ function slideAdapter(deck) {
 function buildDeck(data) {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
-  const slides = slideAdapter(deck);
+  const slides = slideAdapter(deck, data.jira_base_url);
   const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
@@ -1062,27 +1179,56 @@ function buildDeck(data) {
     card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds (drafted from Jira)');
     const runs = [];
     data.status_bullets.forEach((b) => {
+      const items = Array.isArray(b.text) ? b.text : [b.text];
+      if (items.length === 1) {
+        runs.push({
+          text: `${b.label}: `,
+          options: {
+            bold: true,
+            bullet: { indent: 14 },
+            fontFace: FONT,
+            fontSize: 12.5,
+            color: C.steel,
+          },
+        });
+        runs.push({
+          text: items[0],
+          options: {
+            breakLine: true,
+            fontFace: FONT,
+            fontSize: 12.5,
+            italic: true,
+            color: C.steel,
+            paraSpaceAfter: 6,
+          },
+        });
+        return;
+      }
+      // Several items: the label on its own line, then one indented line per item.
       runs.push({
-        text: `${b.label}: `,
+        text: `${b.label}:`,
         options: {
           bold: true,
           bullet: { indent: 14 },
-          fontFace: FONT,
-          fontSize: 12.5,
-          color: C.steel,
-        },
-      });
-      runs.push({
-        text: b.text,
-        options: {
           breakLine: true,
           fontFace: FONT,
           fontSize: 12.5,
-          italic: true,
           color: C.steel,
-          paraSpaceAfter: 6,
         },
       });
+      items.forEach((item, j) =>
+        runs.push({
+          text: `    – ${item}`,
+          options: {
+            breakLine: true,
+            fontFace: FONT,
+            fontSize: 11.5,
+            italic: true,
+            color: C.steel,
+            paraSpaceAfter: j === items.length - 1 ? 6 : 0,
+          },
+        })
+      );
     });
     s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
     const n = healthCounts(caps);
@@ -1254,7 +1400,7 @@ function buildDeck(data) {
   const attention = attentionCapabilities(caps);
   const rest = restCapabilities(caps);
   const attentionPages = chunk(attention, MAX_ATTENTION_PER_SLIDE);
-  const restPages = rest.length ? chunk(rest, MAX_REST_PER_SLIDE) : [];
+  const restPages = rest.length ? restRows(caps, data.groups, MAX_REST_PER_SLIDE) : [];
   const totalPages = attentionPages.length + restPages.length;
   const crit = attention.filter((c) => ragClass(c.rag) === 'red').length;
   const risk = attention.length - crit;
@@ -1338,19 +1484,26 @@ function buildDeck(data) {
         { text, options: { fontSize: 9, italic: true } },
       ]);
     };
-    const body = page.map((c) => [
-      tc([
-        { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
-        { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
-      ]),
-      healthCell(c),
-      statusCell(c),
-      who(c, 8),
-      tc(fmtCo(c.co), { fontSize: 10 }),
-      tc(fmtDate(c.eap), { fontSize: 10 }),
-      tc(fmtDate(c.ga), { fontSize: 10 }),
-      tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
-    ]);
+    const labelRow = (label) => [
+      tc(label, { fontSize: 9.5, bold: true, color: C.purple, fill: { color: C.background } }),
+      ...GRID.slice(1).map(() => tc('', { fill: { color: C.background } })),
+    ];
+    const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap)));
+    function capRow(c) {
+      return [
+        tc([
+          { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
+          { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
+        ]),
+        healthCell(c),
+        statusCell(c),
+        who(c, 8),
+        tc(fmtCo(c.co), { fontSize: 10 }),
+        tc(fmtDate(c.eap), { fontSize: 10 }),
+        tc(fmtDate(c.ga), { fontSize: 10 }),
+        tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
+      ];
+    }
     s.addTable([HEAD].concat(body), { ...TBL, rowH: rh, h: (page.length + 1) * rh });
     note(
       s,
@@ -1389,7 +1542,7 @@ function buildDeck(data) {
       color: C.blue,
       margin: 0,
     });
-    s.addText('Question to raise · draft', {
+    s.addText('Mitigation / question to raise · draft', {
       x: 9.2,
       y: 1.28,
       w: 3.4,
@@ -1439,7 +1592,16 @@ function buildDeck(data) {
         valign: 'middle',
         margin: 0,
       });
-      s.addText(t.question, {
+      const answer = [];
+      if (isText(t.mitigation)) {
+        answer.push({ text: 'Mitigation: ', options: { bold: true, italic: false } });
+        answer.push({ text: t.mitigation, options: { breakLine: isText(t.question) } });
+      }
+      if (isText(t.question)) {
+        answer.push({ text: 'Q: ', options: { bold: true, italic: false } });
+        answer.push({ text: t.question, options: {} });
+      }
+      s.addText(answer, {
         x: 9.2,
         y,
         w: 3.4,
@@ -1744,6 +1906,7 @@ function main() {
     process.exit(2);
   }
   const data = mergeInputs(readJson(args.extract), readJson(args.authored));
+  if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env.JIRA_BASE_URL);
   const errors = validate(data);
   if (errors.length) {
     console.error(errors.join('\n'));
@@ -1773,6 +1936,9 @@ if (require.main === module) {
 
 module.exports = {
   mergeInputs,
+  linkRuns,
+  normalizeBase,
+  restRows,
   attentionCapabilities,
   restCapabilities,
   healthCounts,

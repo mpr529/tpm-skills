@@ -13,6 +13,7 @@ Prints nothing on success except the output path. Exit codes: 2 bad input, 3 ini
 epics missing from the inputs (the message lists the keys to fetch), 1 anything else.
 
 Output keys:
+  jira_base_url the Jira host taken from the initiative's `self` URL, or null
   initiative    key, title, status, rag, assignee, status_update, leads, risks
   capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, roles, eap, ga,
                 update, status_update, blockers, risks, shared, moves). roles is a list of
@@ -54,6 +55,12 @@ LOAD_ROLES = ["EM", "Eng", "UX"]
 EMPTY_SECTION = {"", "-", "none", "n/a", "na", "tbd", "tbh", "none recorded", "none recorded."}
 STALE_DAYS = 14
 OPEN_DONE = {"Done", "Closed"}
+
+
+def jira_base_url(issue):
+    """`https://host` from an issue's `self` URL, so slides can link keys without a hardcoded host."""
+    m = re.match(r"(https?://[^/\s]+)/", (issue or {}).get("self") or "")
+    return m.group(1) if m else None
 
 
 def fail(code, msg):
@@ -449,6 +456,7 @@ def main():
             },
             "risks": section(desc, "Elevated Risks & Issues"),
         },
+        "jira_base_url": jira_base_url(initiative),
         "generated": generated.isoformat(),
         "baseline_date": baseline.isoformat(),
         "capabilities": caps,
