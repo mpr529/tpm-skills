@@ -18,7 +18,7 @@ Escape a `'` in the pillar name as `\'`. Pick the most recent deck dated before 
 | `previous_actions`     | The table on the slide titled "Actions & Next Steps from Current Review" (`s11_tb` in decks built from the template). Skip `[Captured live]` and empty rows. |
 | `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                       |
 
-With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. `previous_actions` is `[]`.
+With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`; a quarter-start window pulls in every launch of the quarter, and the milestones table holds six rows. `previous_actions` is `[]`.
 
 The status of each previous action comes from the TPM, not from the old deck. Ask for Done, In progress, Blocked, or Dropped for each.
 
@@ -59,26 +59,28 @@ There is no Customer Zero custom field. Each L2's C0 date is in its description,
 | Section text                         | C0 date                                                       |
 | ------------------------------------ | ------------------------------------------------------------- |
 | `2026-08-31`                         | that day                                                      |
+| `11/09/2026` (four-digit year)       | that day                                                      |
 | `Yes`, `TBD`                         | planned, no date: not a milestone; status may say `C0 TBD`    |
 | `No`, `N/A`, `none`, `-`, `—`, empty | no C0                                                         |
 | anything else, including `12/31/26`  | not parsed: show the raw text to the TPM and ask for the date |
 
 Do not guess a two-digit year.
 
-**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the Product Manager / Product Lead, Engineering Lead, UXD Lead, and PMO Lead headings (→ `pm`, `eng`, `uxd`, `tpm`), and a North Star heading when present. Write a `tagline` of at most 90 characters from the vision, and show it to the TPM as a draft.
+**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the Product Manager / Product Lead, Engineering Lead, UXD Lead (or UX Lead), and PMO Lead headings (→ `pm`, `eng`, `uxd`, `tpm`), and a North Star heading when present. Write a `tagline` of at most 90 characters from the vision, shorten a vision over 250 characters keeping its specifics, and show both to the TPM as drafts.
 
 **L2s.** For each L1, `jira_search_issues` with `issue in linkedIssues("<L1 KEY>", "is made up of") AND issuetype = Epic`, fields `summary, description, status, the health field, the EAP and GA date fields, Next Milestone`. Do not fetch an L1 with `issuelinks`; TPMO issues can carry over 1,000 links. Keep Jira's order.
 
 | `capabilities[]` field | From                                                                                                                                                 |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                 | A short name of at most 40 characters that the team uses, such as the one in the pre-read deck; shorten the Jira summary rather than cutting it      |
 | `status`               | The next gate not yet passed with its date (`GA Jan 15`); else the Next Milestone; else the Jira status                                              |
 | `health`               | Status category Done → `done`. Else Program Status: Green → `on_track`, Yellow → `at_risk`, Red → `delayed`, unset, N/A, or Gray → `not_in_delivery` |
 
-**Milestones.** An L2 whose C0 (from the description), EAP, or GA date falls after `previous_review_date` and on or before `review_date` is a candidate, one row per gate reached. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. Empty `evidence` prints Data/feedback pending.
+**Milestones.** An L2 whose C0 (from the description), EAP, or GA date falls after `previous_review_date` and on or before `review_date` is a candidate, one row per gate reached. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. When a pre-read deck dates a launch differently from Jira, show both and use the date the TPM confirms. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. Empty `evidence` prints Data/feedback pending.
 
 ## Product Review Sign-Up Sheet
 
-Spreadsheet id `1S_qb40suE0AtZcb94jUxCbCFZcGFjyuuVnq5Gh1B3T8`. One tab per pillar group: `Reports & Framework Pillars`, `Financial Reporting`, `Sustainability`, `AI & Data`. List tabs with `get_spreadsheet` (`fields` `["sheets.properties.title"]`) and pick the tab whose name matches the pillar. If none matches, ask. Read it with `get_values`. Row 3 is the header:
+Spreadsheet id `1S_qb40suE0AtZcb94jUxCbCFZcGFjyuuVnq5Gh1B3T8`. One tab per pillar group: `Reports & Framework Pillars`, `Financial Reporting`, `Sustainability`, `AI & Data`. A pillar's L2s can be reviewed in another pillar group's session, so read every tab: list them with `get_spreadsheet` (`fields` `["sheets.properties.title"]`), skip `Instructions`, and read each with `get_values`. Keep rows whose Initiative (L1) names one of the confirmed L1s by key or name. Row 3 is the header, and tabs differ (some have no Conditions column), so find each column by its header name:
 
 `Review Date | Topic | Project / Capability (L2) | Initiative (L1) | Product Manager | PDLC Stage Gate | Decision to be Made | Product Leader (Decision Maker) | Meeting Outcome | Conditions | Follow-Up Item (Owner, Due MM/DD/YY)`
 
@@ -147,15 +149,15 @@ Not candidates: status, wins (they belong on the milestones slide), green items,
 
 Write plain sentences for executives, from the sources only:
 
-| `key_topics[]` field | From                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `title`              | The decision or risk in at most 42 characters, not the team name                                                         |
-| `horizon`            | When it bites: the date or quarter the sources give; `""` when they give none                                            |
-| `context`            | Where we are: what changed, the evidence, and why it needs leadership now                                                |
-| `options`            | The options the meeting discussed, recommended first; `""` when none were discussed                                      |
-| `ask`                | The decision or support needed, and by when, as the meeting framed it; `""` when it named none                           |
-| `owner`              | Who brings it to the room; the user confirms the name                                                                    |
-| `related`            | The L2 key and name, such as `TPMO-123 Data Hub`                                                                         |
-| `source`             | Transcript timestamps and deck slides, such as `FR Initiative Review transcript Nov 10, 00:29–00:32; pre-read: Concerns` |
+| `key_topics[]` field | From                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`              | The decision or risk in at most 42 characters, not the team name                                                                                                 |
+| `horizon`            | When it bites: the date or quarter the sources give; `""` when they give none                                                                                    |
+| `context`            | Where we are: what changed, the evidence, and why it needs leadership now                                                                                        |
+| `options`            | The options the meeting discussed, recommended first; `""` when none were discussed                                                                              |
+| `ask`                | Only an ask someone in the room put to senior leadership or the Pillar Review, and by when; a next step, follow-up, or need you infer is not an ask, so use `""` |
+| `owner`              | Who brings it to the room; the user confirms the name                                                                                                            |
+| `related`            | The L2 key and name, such as `TPMO-123 Data Hub`                                                                                                                 |
+| `source`             | Transcript timestamps and deck slides, such as `FR Initiative Review transcript Nov 10, 00:29–00:32; pre-read: Concerns`                                         |
 
 A field left `""` keeps its bracketed prompt for the TPM to fill in the deck. Do not fill a gap with your own option, ask, date, or owner. Paraphrase what people said; quote someone on a slide only when the user asks for that quote.

@@ -239,10 +239,7 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const data = example();
   data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
     key: `TPMO-${2000 + i}`,
-    name:
-      i === 0
-        ? 'A capability name that is much longer than the appendix column allows'
-        : `Capability ${i}`,
+    name: i === 0 ? 'A short name that fills the full column.' : `Capability ${i}`,
     status: 'Planned',
     health: 'on_track',
   }));
@@ -252,7 +249,7 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const lines = fc.split('\n');
   assert.equal(lines.length, build.MAX_CAPS);
   assert.equal(lines.at(-1), '+4 more L2s in Jira');
-  assert.ok(lines[0].endsWith('…'));
+  assert.ok(lines[0].endsWith('column.'), 'a 40-character name is not cut');
   assert.equal(sc.split('\n').length, build.MAX_CAPS);
 });
 
@@ -324,6 +321,18 @@ test('product reviews must fall inside the review window', () => {
   );
   data.product_reviews[0].date = data.review_date;
   assert.equal(errorsFor(data), '');
+});
+
+test('L2 names longer than one appendix line and long visions are rejected', () => {
+  const data = example();
+  data.initiatives[0].capabilities[0].name = 'x'.repeat(41);
+  data.initiatives[0].vision = 'x'.repeat(251);
+  const errors = errorsFor(data);
+  assert.match(
+    errors,
+    /initiatives\[0\]\.capabilities\[0\]\.name: longer than 40 characters; use the short name/
+  );
+  assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
 });
 
 test('L1 lead names are checked for type and length', () => {

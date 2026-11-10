@@ -22,9 +22,10 @@ const LIMITS = {
   outcome: 160,
   why: 160,
   tagline: 90,
-  vision: 300,
+  vision: 250,
   northStar: 120,
-  capName: 48,
+  // One line per L2 in the appendix list at 8 pt; longer names wrap and misalign the status column.
+  capName: 40,
   capStatus: 30,
   person: 80,
   ktTitle: 42,
@@ -394,6 +395,13 @@ function validate(data) {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
       text(c, 'name', cw);
+      if (c && isText(c.name)) {
+        need(
+          c.name.trim().length <= LIMITS.capName,
+          `${cw}.name`,
+          `longer than ${LIMITS.capName} characters; use the short name the team uses`
+        );
+      }
       text(c, 'status', cw);
       need(
         c && Object.hasOwn(HEALTH, c.health),

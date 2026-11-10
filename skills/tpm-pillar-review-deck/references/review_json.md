@@ -34,9 +34,9 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 **`demo_candidates[]`**: `l2` (≤ 60), `milestone` (gate reached or next), `presenter`, `why` (≤ 160), `ready` (`Now` or a date as text).
 
-**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 300; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
+**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
 
-**`capabilities[]`**: `key`, `name` (cut at 48 characters on the slide), `status` (short, such as `GA Jan 15` or `EAP Dec 3`; cut at 30), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
+**`capabilities[]`**: `key`, `name` (≤ 40, the short name the team uses, so each L2 fits one line and its status lines up), `status` (short, such as `GA Jan 15` or `EAP Dec 3`; cut at 30), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
 
 ## Output
 
