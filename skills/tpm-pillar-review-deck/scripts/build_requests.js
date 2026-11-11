@@ -34,7 +34,8 @@ const LIMITS = {
   capName: 40,
   capStatus: 30,
   person: 80,
-  ktTitle: 42,
+  // 46-character titles fit one line in the first live deck.
+  ktTitle: 48,
   ktHorizon: 40,
   ktOwner: 60,
   ktRelated: 70,
@@ -44,6 +45,9 @@ const LIMITS = {
   boardSaid: 16,
   boardNow: 78,
   boardNext: 62,
+  solution: 22,
+  effort: 30,
+  effortNow: 70,
 };
 
 // A key topic card (Where we are, Options, Ask) fits 15 lines of 34 characters at 9 pt; the cap
@@ -125,6 +129,26 @@ const BOARD_COLUMN_WIDTHS = [1920240, 1051560, 2240280, 1828800, 1005840];
 // Five two-line rows fill the slide above its note.
 const BOARD_MAX_ROWS = 5;
 
+// Key efforts by solution: a second copy of the product review slide, after the board slide. Rows
+// group the pillar's L2s into capability-level efforts under the solution each one serves.
+const SOLUTION_PAGE = 'sl_pg';
+const SOLUTION_IDS = Object.fromEntries(
+  Object.keys(BOARD_IDS).map((id) => [id, id.replace(/^s10_/, 'sl_')])
+);
+const SOLUTION_HEADER = ['Solution', 'Key effort', 'Status', 'Where it stands', 'Board'];
+const SOLUTION_COLUMN_WIDTHS = [1463040, 2011680, 914400, 2743200, 914400];
+const SOLUTION_MAX_ROWS = 6;
+const HEALTH_LABELS = {
+  on_track: 'On track',
+  at_risk: 'At risk',
+  delayed: 'Delayed',
+  not_in_delivery: 'Not in delivery',
+  done: 'Shipped',
+};
+// Pages copied from the product review slide take its note prefix.
+const COPIED_PAGES = [BOARD_PAGE, SOLUTION_PAGE];
+const JIRA_KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/;
+
 // Text shapes the builder owns outside the tables: [shape id, template text, shorter text].
 // New decks swap the template text for the shorter text, page by page, before the tokens; an
 // update rewrites the whole shape when its text differs. Keep in step with
@@ -199,6 +223,7 @@ const L1_SOURCE =
 const KT_SWAPS = [
   ['  Pillar key topic', ''],
   ['Time Horizon: ', 'When: '],
+  ['Related L2: ', 'Supports: '],
 ];
 const L1_ELEMENTS = [
   'eb',
@@ -261,7 +286,7 @@ const KT_PLACEHOLDERS = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
   KT_OWNER: '[Owner]',
-  KT_RELATED: '[TPMO key and L2 name]',
+  KT_RELATED: '[Solution or launch it supports]',
   KT_CONTEXT: '[Where we are: what changed and why it needs senior leadership now]',
   KT_OPTIONS: '[Options considered, recommended option first]',
   KT_ASK: '[The decision or support needed from senior leadership]',
@@ -475,6 +500,13 @@ function validate(data) {
   topics.forEach((t, i) => {
     const where = `key_topics[${i}]`;
     text(t, 'title', where, LIMITS.ktTitle);
+    if (t && isText(t.related)) {
+      need(
+        !JIRA_KEY_IN_TEXT.test(t.related),
+        `${where}.related`,
+        'name the solution or launch it supports, without a Jira key'
+      );
+    }
     text(t, 'source', where, LIMITS.ktSource);
     for (const field of Object.values(KT_FIELDS)) {
       if (field.max) {
@@ -519,7 +551,9 @@ function validate(data) {
         `${where}.key`,
         'expected a Jira key such as TPMO-123, or ""'
       );
-      text(it, 'said', where, LIMITS.boardSaid);
+      // An Add row has nothing on the board deck; its cell stays empty.
+      if (it && it.call === 'Add') optional(it, 'said', where, LIMITS.boardSaid);
+      else text(it, 'said', where, LIMITS.boardSaid);
       need(
         it && (it.status == null || it.status === '' || Object.hasOwn(BOARD_STATUS, it.status)),
         `${where}.status`,
@@ -532,6 +566,58 @@ function validate(data) {
         `${where}.call`,
         `one of ${Object.keys(BOARD_CALLS).join(', ')}`
       );
+    });
+  }
+
+  if (data.solutions != null) {
+    const rows = Array.isArray(data.solutions) ? data.solutions : [];
+    need(
+      rows.length > 0,
+      'solutions',
+      'expected a list of key efforts (leave it out when there is nothing)'
+    );
+    need(
+      rows.length <= SOLUTION_MAX_ROWS,
+      'solutions',
+      `at most ${SOLUTION_MAX_ROWS} rows fit; group L2s into fewer efforts`
+    );
+    const seen = new Set();
+    let previous = null;
+    rows.forEach((r, i) => {
+      const where = `solutions[${i}]`;
+      text(r, 'solution', where, LIMITS.solution);
+      text(r, 'effort', where, LIMITS.effort);
+      text(r, 'now', where, LIMITS.effortNow);
+      need(
+        r && Array.isArray(r.l2s) && r.l2s.length > 0 && r.l2s.every((k) => KEY_RE.test(k)),
+        `${where}.l2s`,
+        'expected the Jira keys of the L2s in this effort'
+      );
+      need(
+        r && Object.hasOwn(HEALTH, r.health),
+        `${where}.health`,
+        `one of ${Object.keys(HEALTH).join(', ')}`
+      );
+      need(r && typeof r.on_board === 'boolean', `${where}.on_board`, 'expected true or false');
+      for (const key of ['solution', 'effort', 'now']) {
+        if (r && isText(r[key])) {
+          need(
+            !JIRA_KEY_IN_TEXT.test(r[key]),
+            `${where}.${key}`,
+            'no Jira keys on the slide; they go in l2s'
+          );
+        }
+      }
+      if (r && isText(r.solution)) {
+        const name = r.solution.trim();
+        need(
+          name === previous || !seen.has(name),
+          `${where}.solution`,
+          "keep a solution's rows together"
+        );
+        seen.add(name);
+        previous = name;
+      }
     });
   }
 
@@ -602,6 +688,7 @@ function writeRuns(target, runs, clear) {
   const reqs = [];
   if (clear) reqs.push({ deleteText: { ...target, textRange: { type: 'ALL' } } });
   const full = runs.map((r) => r.text).join('');
+  if (full === '') return reqs;
   reqs.push({ insertText: { ...target, insertionIndex: 0, text: full } });
   let i = 0;
   for (const span of runs) {
@@ -672,14 +759,16 @@ function demoRow(c) {
   ];
 }
 
+// The Jira key stays in review.json for the mapping; executives read the board's name only.
 function boardRow(it) {
   const call = BOARD_CALLS[it.call];
-  const item = [run(it.item.trim(), 'DARK2', true, 8.5)];
-  if (isText(it.key)) item.push(run(`\n${it.key}`, 'ACCENT1', true, 7));
-  const said = [run(it.said.trim(), 'DARK2', false, 8.5)];
-  if (isText(it.status)) said.push(run(`\n${it.status}`, BOARD_STATUS[it.status], true, 8.5));
+  const said = isText(it.said) ? [run(it.said.trim(), 'DARK2', false, 8.5)] : [];
+  if (isText(it.status)) {
+    const nl = said.length ? '\n' : '';
+    said.push(run(`${nl}${it.status}`, BOARD_STATUS[it.status], true, 8.5));
+  }
   return [
-    item,
+    [run(it.item.trim(), 'DARK2', true, 8.5)],
     said,
     [run(it.now.trim(), 'DARK2', false, 8.5)],
     [run(it.next.trim(), 'DARK2', false, 8.5)],
@@ -687,26 +776,53 @@ function boardRow(it) {
   ];
 }
 
-function boardRequests(items) {
-  const reqs = BOARD_COLUMN_WIDTHS.map((magnitude, c) => ({
+// A solution is named on its first row only, so its efforts read as one group.
+function solutionRows(items) {
+  return items.map((it, i) => {
+    const first = i === 0 || items[i - 1].solution.trim() !== it.solution.trim();
+    return [
+      first ? [run(it.solution.trim(), 'DARK2', true, 8.5)] : [],
+      [run(it.effort.trim(), 'DARK2', false, 8.5)],
+      [run(HEALTH_LABELS[it.health], HEALTH[it.health], true, 8.5)],
+      [run(it.now.trim(), 'DARK2', false, 8.5)],
+      it.on_board ? [run('On board', 'ACCENT1', true, 8.5)] : [],
+    ];
+  });
+}
+
+function widthRequests(tableId, widths) {
+  return widths.map((magnitude, c) => ({
     updateTableColumnProperties: {
-      objectId: 'bd_tb',
+      objectId: tableId,
       columnIndices: [c],
       tableColumnProperties: { columnWidth: { magnitude, unit: 'EMU' } },
       fields: 'columnWidth',
     },
   }));
-  BOARD_HEADER.forEach((label, c) => {
-    const target = { objectId: 'bd_tb', cellLocation: { rowIndex: 0, columnIndex: c } };
-    reqs.push(...writeRuns(target, [run(label, 'DARK2', true, 8.5)], true));
+}
+
+function headerRuns(labels) {
+  return labels.map((label) => [run(label, 'DARK2', true, 8.5)]);
+}
+
+// A table on a copy of the product review slide: new widths, a new header, then the rows.
+function copiedTableRequests(tableId, header, widths, body) {
+  const reqs = widthRequests(tableId, widths);
+  headerRuns(header).forEach((runs, c) => {
+    const target = { objectId: tableId, cellLocation: { rowIndex: 0, columnIndex: c } };
+    reqs.push(...writeRuns(target, runs, true));
   });
-  items.map(boardRow).forEach((cells, r) => {
+  body.forEach((cells, r) => {
     cells.forEach((runs, c) => {
-      const target = { objectId: 'bd_tb', cellLocation: { rowIndex: r + 1, columnIndex: c } };
+      const target = { objectId: tableId, cellLocation: { rowIndex: r + 1, columnIndex: c } };
       reqs.push(...writeRuns(target, runs, r === 0));
     });
   });
   return reqs;
+}
+
+function boardRequests(items) {
+  return copiedTableRequests('bd_tb', BOARD_HEADER, BOARD_COLUMN_WIDTHS, items.map(boardRow));
 }
 
 // The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
@@ -746,7 +862,12 @@ function agendaRows(slides, keyTopicCount) {
     (sl) => sl.objectId === 's12_pg' || /^l1_\d{2}_pg$/.test(sl.objectId)
   );
   const rows = [['Shipped since last review', '~10 min', String(at('s03_pg'))]];
-  if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
+  const copies = slides.filter((sl) => COPIED_PAGES.includes(sl.objectId));
+  if (copies.length === 2) rows.push(['Board roadmap and key efforts', '~10 min', span(copies)]);
+  else if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
+  else if (at(SOLUTION_PAGE)) {
+    rows.push(['Key efforts by solution', '~5 min', String(at(SOLUTION_PAGE))]);
+  }
   rows.push(["Last review's actions", '~5 min', String(at('s04_pg'))]);
   if (kts.length) {
     const label = keyTopicCount ? `Key topics (${keyTopicCount})` : 'Key topics';
@@ -766,7 +887,7 @@ function pageOf(shapeId) {
 }
 
 // Every owned text shape with its template text and the text the builder writes there.
-function ownedText(data, hasBoard, l1Pages) {
+function ownedText(data, hasBoard, hasSolutions, l1Pages) {
   const list = SHORT_TEXT.map(([id, template, short]) => ({ id, template, short }));
   list.push({
     id: 's04_nt',
@@ -792,6 +913,23 @@ function ownedText(data, hasBoard, l1Pages) {
       }
     );
   }
+  if (hasSolutions) {
+    const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
+    list.push(
+      { id: 'sl_ti', template: from.s10_ti, short: 'Key Efforts by Solution' },
+      {
+        id: 'sl_su',
+        template: from.s10_su,
+        short: 'Our biggest efforts for each solution, on the board deck or not.',
+      },
+      {
+        id: 'sl_nt',
+        template: from.s10_nt,
+        short:
+          'Efforts group L2s by capability. Status from Jira, {{JIRA_AS_OF}}. Board marks items on the BoD update.',
+      }
+    );
+  }
   list.push({ id: 's12_su', template: APPENDIX_NOTE, short: APPENDIX_NOTE });
   for (const page of l1Pages) {
     list.push({ id: page.replace(/_pg$/, '_src'), template: L1_SOURCE, short: L1_SOURCE });
@@ -809,13 +947,14 @@ function swapReq(page, from, to) {
   };
 }
 
-function conciseRequests(data, hasBoard) {
+function conciseRequests(data, hasBoard, hasSolutions) {
   const reqs = [];
-  for (const t of ownedText(data, hasBoard, [])) {
+  for (const t of ownedText(data, hasBoard, hasSolutions, [])) {
     if (t.template !== t.short) reqs.push(swapReq(t.page, t.template, t.short));
   }
   for (const [page, prefix] of Object.entries(NOTE_PREFIXES)) reqs.push(swapReq(page, prefix, ''));
   if (hasBoard) reqs.push(swapReq(BOARD_PAGE, NOTE_PREFIXES.s10_pg, ''));
+  if (hasSolutions) reqs.push(swapReq(SOLUTION_PAGE, NOTE_PREFIXES.s10_pg, ''));
   for (let n = 1; n <= KT_COUNT; n++) {
     for (const [from, to] of KT_SWAPS) reqs.push(swapReq(`kt${n}_pg`, from, to));
   }
@@ -928,24 +1067,32 @@ function buildDeck(data) {
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
   const topics = data.key_topics || [];
   const board = data.board ? data.board.items : null;
-  const fixedSlides = FIXED_SLIDES + (board ? 1 : 0);
+  const solutions = data.solutions || null;
+  const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0);
   const lastSlide = fixedSlides + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
-  // The board slide is copied before any row goes into the product review table it copies.
+  // The board and key effort slides are copied before any row goes into the product review
+  // table they copy, then moved after the milestones in that order.
   const structure = [];
-  if (board) {
-    structure.push({ duplicateObject: { objectId: 's10_pg', objectIds: BOARD_IDS } });
-    structure.push({ updateSlidesPosition: { slideObjectIds: [BOARD_PAGE], insertionIndex: 3 } });
-    if (board.length > 1) {
+  const copies = [
+    [board, BOARD_PAGE, BOARD_IDS, 'bd_tb'],
+    [solutions, SOLUTION_PAGE, SOLUTION_IDS, 'sl_tb'],
+  ].filter(([rows]) => rows);
+  copies.forEach(([rows, pageId, objectIds, tableObjectId], i) => {
+    structure.push({ duplicateObject: { objectId: 's10_pg', objectIds } });
+    structure.push({ updateSlidesPosition: { slideObjectIds: [pageId], insertionIndex: 3 + i } });
+    if (rows.length > 1) {
       structure.push({
         insertTableRows: {
-          tableObjectId: 'bd_tb',
+          tableObjectId,
           cellLocation: { rowIndex: 1, columnIndex: 0 },
           insertBelow: true,
-          number: board.length - 1,
+          number: rows.length - 1,
         },
       });
     }
+  });
+  if (copies.length) {
     structure.push({
       insertTableRows: {
         tableObjectId: 's02_tb',
@@ -1022,6 +1169,7 @@ function buildDeck(data) {
     ['s02_pg', 'Agenda'],
     ['s03_pg', 'Shipped since last review'],
     ...(board ? [[BOARD_PAGE, 'Board roadmap check']] : []),
+    ...(solutions ? [[SOLUTION_PAGE, 'Key efforts by solution']] : []),
     ['s04_pg', "Last review's actions"],
     ...[1, 2, 3].map((n) => [
       `kt${n}_pg`,
@@ -1043,7 +1191,7 @@ function buildDeck(data) {
     {
       label: 'shorter slide text',
       pages: [],
-      requests: conciseRequests(data, Boolean(board)),
+      requests: conciseRequests(data, Boolean(board), Boolean(solutions)),
     },
     { label: 'tokens on every slide', pages: [], requests: tokens },
     {
@@ -1058,6 +1206,20 @@ function buildDeck(data) {
     },
     ...(board
       ? [{ label: 'board roadmap table', pages: [BOARD_PAGE], requests: boardRequests(board) }]
+      : []),
+    ...(solutions
+      ? [
+          {
+            label: 'key efforts table',
+            pages: [SOLUTION_PAGE],
+            requests: copiedTableRequests(
+              'sl_tb',
+              SOLUTION_HEADER,
+              SOLUTION_COLUMN_WIDTHS,
+              solutionRows(solutions)
+            ),
+          },
+        ]
       : []),
     {
       label: 'previous actions table',
@@ -1098,6 +1260,7 @@ const UPDATE_SECTIONS = [
   'agenda',
   'milestones',
   'board',
+  'solutions',
   'previous_actions',
   'key_topics',
   'product_reviews',
@@ -1110,6 +1273,7 @@ const SLIDE_LABELS = {
   s02_pg: 'Agenda',
   s03_pg: 'Shipped since last review',
   [BOARD_PAGE]: 'Board roadmap check',
+  [SOLUTION_PAGE]: 'Key efforts by solution',
   s04_pg: "Last review's actions",
   s10_pg: 'Product reviews',
   dm_pg: 'Demo candidates',
@@ -1246,29 +1410,44 @@ function buildUpdate(data, snapshot, options = {}) {
   const out = Object.fromEntries(UPDATE_SECTIONS.map((s) => [s, []]));
   const topics = data.key_topics || [];
   const board = data.board && want('board') ? data.board.items : null;
+  const solutions = data.solutions && want('solutions') ? data.solutions : null;
 
-  if (board && !page(BOARD_PAGE)) {
-    const source = page('s10_pg');
-    const copy = copyPage(source, BOARD_IDS);
-    deck.pages.splice(deck.pages.indexOf(source) + 1, 0, copy);
-    const at = deck.pages.indexOf(page('s03_pg')) + 1;
-    structure.push({ duplicateObject: { objectId: 's10_pg', objectIds: BOARD_IDS } });
-    structure.push({ updateSlidesPosition: { slideObjectIds: [BOARD_PAGE], insertionIndex: at } });
-    moveSlide(deck.pages, copy, at);
-    changes.push({
-      ref: BOARD_PAGE,
-      slide: at + 1,
-      where: 'Board roadmap check',
-      before: '',
-      after: 'New slide after Shipped since last review',
-    });
-  } else if (!data.board && page(BOARD_PAGE)) {
-    skipped.push({
-      ref: BOARD_PAGE,
-      where: 'Board roadmap check',
-      reason: 'review.json has no board block; the slide is left as it is',
-    });
-  }
+  // A missing board or key efforts slide is copied from the product review slide and moved
+  // after the milestones (and the board slide, for key efforts).
+  const ensureCopy = (rows, pageId, objectIds, name, after) => {
+    if (rows && !page(pageId)) {
+      const source = page('s10_pg');
+      const copy = copyPage(source, objectIds);
+      deck.pages.splice(deck.pages.indexOf(source) + 1, 0, copy);
+      const anchor = after.map(page).find(Boolean);
+      const at = deck.pages.indexOf(anchor) + 1;
+      structure.push({ duplicateObject: { objectId: 's10_pg', objectIds } });
+      structure.push({ updateSlidesPosition: { slideObjectIds: [pageId], insertionIndex: at } });
+      moveSlide(deck.pages, copy, at);
+      changes.push({
+        ref: pageId,
+        slide: deck.pages.indexOf(copy) + 1,
+        where: name,
+        before: '',
+        after: `New slide after ${SLIDE_LABELS[anchor.id]}`,
+      });
+    } else if (
+      !rows &&
+      page(pageId) &&
+      want(name === 'Board roadmap check' ? 'board' : 'solutions')
+    ) {
+      skipped.push({
+        ref: pageId,
+        where: name,
+        reason: 'review.json has nothing for this slide; it is left as it is',
+      });
+    }
+  };
+  ensureCopy(board, BOARD_PAGE, BOARD_IDS, 'Board roadmap check', ['s03_pg']);
+  ensureCopy(solutions, SOLUTION_PAGE, SOLUTION_IDS, 'Key efforts by solution', [
+    BOARD_PAGE,
+    's03_pg',
+  ]);
 
   const number = (id) => deck.pages.findIndex((p) => p.id === id) + 1;
   const label = (id) => {
@@ -1437,15 +1616,17 @@ function buildUpdate(data, snapshot, options = {}) {
 
   const values = tokenValues(data);
   const hasBoard = Boolean(data.board && page(BOARD_PAGE));
+  const hasSolutions = Boolean(data.solutions && page(SOLUTION_PAGE));
   for (const t of ownedText(
     data,
     hasBoard,
+    hasSolutions,
     l1Pages.map((p) => p.id)
   )) {
     const section = t.id === 's12_su' || t.id.startsWith('l1_') ? 'appendix' : 'text';
     if (!want(section)) continue;
     const prefix = t.id.endsWith('_nt')
-      ? NOTE_PREFIXES[t.page === BOARD_PAGE ? 's10_pg' : t.page]
+      ? NOTE_PREFIXES[COPIED_PAGES.includes(t.page) ? 's10_pg' : t.page]
       : null;
     syncText(section, t.page, t.id, fillTokens(t.short, values), prefix);
   }
@@ -1473,6 +1654,20 @@ function buildUpdate(data, snapshot, options = {}) {
       skipped.push({ ref: pageId, where: `Key topic ${n}`, reason: 'the slide was deleted' });
       continue;
     }
+    const slide = number(pageId);
+    // The title and the When, Owner, and Supports lines are the builder's: a prompt is filled and
+    // other text that differs from review.json is listed as a change. The three cards are the
+    // TPM's: only a prompt is filled there.
+    const lines = {
+      title: () => p.shapes.get(`kt${n}_ti`),
+      horizon: () =>
+        (/^(?:When|Time Horizon): (.*)$/.exec(p.shapes.get(`kt${n}_su`) || '') || [])[1],
+      owner: () =>
+        (/^Owner: (.*?) {2,}(?:Related L2|Supports): /.exec(p.shapes.get(`kt${n}_own`) || '') ||
+          [])[1],
+      related: () =>
+        (/ {2,}(?:Related L2|Supports): (.*)$/.exec(p.shapes.get(`kt${n}_own`) || '') || [])[1],
+    };
     const fields = [
       ['title', `[Key topic ${n}]`, topic.title],
       ...Object.entries(KT_FIELDS).map(([token, f]) => [
@@ -1487,27 +1682,45 @@ function buildUpdate(data, snapshot, options = {}) {
       const where = `Key topic ${n}, ${key}`;
       const text = value.trim();
       const strings = pageStrings(p);
-      if (strings.some((t) => t.includes(prompt))) {
-        if (isKept(ref, { slide: number(pageId), where, deck: prompt, review: text })) continue;
-        changes.push({ ref, slide: number(pageId), where, before: prompt, after: text });
-        out.key_topics.push(swapReq(pageId, prompt, text));
-        applySwap(p, prompt, text);
-      } else if (!strings.some((t) => t.includes(text))) {
+      const current = lines[key] ? lines[key]() : null;
+      let from = null;
+      if (strings.some((t) => t.includes(prompt))) from = prompt;
+      else if (lines[key] && isText(current) && current !== text) {
+        if (current.includes('\n') || count(strings.join('\u0000'), current) > 1) {
+          skipped.push({
+            ref,
+            slide,
+            where,
+            reason: 'the deck text has several paragraphs or appears twice; edit it in the deck',
+          });
+          continue;
+        }
+        from = current;
+      } else if (!lines[key] && !strings.some((t) => t.includes(text))) {
         skipped.push({
           ref,
-          slide: number(pageId),
+          slide,
           where,
-          reason: 'the deck already has other text here; edit it in the deck',
+          reason: 'the card already has other text; edit it in the deck',
         });
       }
+      if (!from) continue;
+      if (isKept(ref, { slide, where, deck: from, review: text })) continue;
+      changes.push({ ref, slide, where, before: from, after: text });
+      out.key_topics.push(swapReq(pageId, from, text));
+      applySwap(p, from, text);
     }
   }
 
   const slides = deck.pages.map((p, i) => ({ number: i + 1, objectId: p.id, label: label(p.id) }));
   if (want('agenda')) {
-    const filled = slides.filter((sl) => {
+    // A slide the TPM added between key topics is a key topic too.
+    const kts = slides.filter((sl) => /^kt\d_pg$/.test(sl.objectId));
+    const span = kts.length ? slides.slice(kts[0].number - 1, kts.at(-1).number) : [];
+    const filled = span.filter((sl) => {
       const kt = /^kt(\d)_pg$/.exec(sl.objectId);
-      const title = kt && page(sl.objectId).shapes.get(`kt${kt[1]}_ti`);
+      if (!kt) return true;
+      const title = page(sl.objectId).shapes.get(`kt${kt[1]}_ti`);
       return isText(title) && !title.startsWith('[Key topic');
     }).length;
     syncTable('agenda', 's02_pg', 's02_tb', agendaCells(agendaRows(slides, filled)));
@@ -1518,8 +1731,14 @@ function buildUpdate(data, snapshot, options = {}) {
   }
   if (board) {
     syncTable('board', BOARD_PAGE, 'bd_tb', board.map(boardRow), {
-      header: BOARD_HEADER.map((h) => [run(h, 'DARK2', true, 8.5)]),
+      header: headerRuns(BOARD_HEADER),
       widths: BOARD_COLUMN_WIDTHS,
+    });
+  }
+  if (solutions) {
+    syncTable('solutions', SOLUTION_PAGE, 'sl_tb', solutionRows(solutions), {
+      header: headerRuns(SOLUTION_HEADER),
+      widths: SOLUTION_COLUMN_WIDTHS,
     });
   }
   if (want('appendix')) {
@@ -1533,11 +1752,12 @@ function buildUpdate(data, snapshot, options = {}) {
   if (problems.length) throw invalid(problems);
 
   const batches = [
-    { label: 'structure: board slide and table rows', pages: [], requests: structure },
+    { label: 'structure: board and key effort slides, table rows', pages: [], requests: structure },
     { label: 'shorter slide text', pages: [], requests: out.text },
     { label: 'agenda', pages: ['s02_pg'], requests: out.agenda },
     { label: 'milestones table', pages: ['s03_pg'], requests: out.milestones },
     { label: 'board roadmap table', pages: [BOARD_PAGE], requests: out.board },
+    { label: 'key efforts table', pages: [SOLUTION_PAGE], requests: out.solutions },
     { label: 'previous actions table', pages: ['s04_pg'], requests: out.previous_actions },
     { label: 'key topic prompts', pages: [], requests: out.key_topics },
     { label: 'product review table', pages: ['s10_pg'], requests: out.product_reviews },

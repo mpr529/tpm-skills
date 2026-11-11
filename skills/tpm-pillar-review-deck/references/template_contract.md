@@ -25,6 +25,10 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title, subtitle, and note are swapped, `bd_tb`'s header row is rewritten, and one row is added to the agenda table. Every later slide moves down one.
 
+## Key efforts by solution (`sl_pg`)
+
+When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title, subtitle, and note are swapped, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
+
 ## Shorter slide text
 
 Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `NOTE_PREFIXES`, `PREVIOUS_ACTIONS_NOTE`, `APPENDIX_NOTE`, `L1_SOURCE`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
@@ -33,8 +37,10 @@ Batch 2 swaps these template strings, each on its own page, before the tokens. I
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
 | `s03_pg`          | Milestones Achieved since Previous Review                        | Shipped Since Last Review             |
 | `s04_pg`          | Action Items from Previous Review                                | Last Review's Actions                 |
-| `kt1_pg`–`kt3_pg` | `  Pillar key topic`, `Time Horizon: `                           | removed, `When: `                     |
+| `kt1_pg`–`kt3_pg` | `  Pillar key topic`, `Time Horizon: `, `Related L2: `           | removed, `When: `, `Supports: `       |
 | `s10_pg`          | Product Review Rollup                                            | Product Reviews                       |
+| `bd_pg`           | Product Review Rollup (the copy's title)                         | Board Roadmap Check                   |
+| `sl_pg`           | Product Review Rollup (the copy's title)                         | Key Efforts by Solution               |
 | `dm_pg`           | Demo Candidates for All P&T Product Reveals                      | Demo Candidates                       |
 | `s11_pg`          | Actions & Next Steps from Current Review                         | Today's Actions                       |
 | each table slide  | The subtitle and note, and the `Section N · ~X min.` note prefix | One short line; the prefix is removed |
@@ -43,7 +49,7 @@ The agenda table is rewritten from the slide list: number, short item name, time
 
 ## Update mode
 
-`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow. `kt1_pg`–`kt3_pg` and `bd_pg` may be missing. It writes the tables by cell; the `_ti`, `_su`, and `_nt` shapes on slides 3, 4, 8, 9, 10, and the board slide; `s12_su`; each `l1_NN_src`, `l1_NN_fc`, and `l1_NN_sc`; and the key topic prompts. The ids and strings above are what it compares against, so a template change reaches update mode too.
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell; the `_ti`, `_su`, and `_nt` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides; `s12_su`; each `l1_NN_src`, `l1_NN_fc`, and `l1_NN_sc`; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 

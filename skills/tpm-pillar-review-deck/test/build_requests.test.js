@@ -33,7 +33,7 @@ function errorsFor(data) {
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
-  assert.equal(deck.slides.length, 14);
+  assert.equal(deck.slides.length, 15);
   assert.deepEqual(
     deck.slides.slice(-2).map((s) => s.objectId),
     ['l1_01_pg', 'l1_02_pg']
@@ -49,6 +49,7 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
     inserts.map((r) => [r.tableObjectId, r.number]),
     [
       ['bd_tb', 1],
+      ['sl_tb', 1],
       ['s02_tb', 1],
       ['s03_tb', 2],
       ['s04_tb', 1],
@@ -84,7 +85,7 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
   assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
   const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
-  assert.equal(appendix.replaceText, '12–14', 'the board slide moves the appendix down one');
+  assert.equal(appendix.replaceText, '13–15', 'the board and key effort slides move it down two');
 });
 
 function tokenValues(data) {
@@ -117,7 +118,7 @@ test('an approved key topic fills its slide; empty fields and unused slides keep
   const { on, list } = tokenValues(example());
   assert.equal(on('kt1_pg', 'KT_TITLE'), 'ISSB disclosures EAP needs a data partner');
   assert.equal(on('kt1_pg', 'KT_OWNER'), 'Avery Lee');
-  assert.equal(on('kt1_pg', 'KT_RELATED'), 'TPMO-1103 ISSB disclosures');
+  assert.equal(on('kt1_pg', 'KT_RELATED'), 'ISSB filers on the regulatory reporting launch');
   assert.match(on('kt1_pg', 'KT_CONTEXT'), /^The EAP depends on emissions factors/);
   assert.match(on('kt1_pg', 'KT_ASK'), /^Approve the partner license spend/);
   assert.equal(on('kt1_pg', 'KT_OPTIONS'), '[Options considered, recommended option first]');
@@ -155,14 +156,14 @@ test('key topics are checked for count, required fields, and fit', () => {
   const data = example();
   const topic = data.key_topics[0];
   data.key_topics = [
-    { ...topic, title: 'x'.repeat(43) },
+    { ...topic, title: 'x'.repeat(49) },
     { ...topic, source: '' },
     { ...topic, context: 'word '.repeat(120) },
     { ...topic, ask: 7 },
   ];
   const errors = errorsFor(data);
   assert.match(errors, /key_topics: at most 3 key topic slides/);
-  assert.match(errors, /key_topics\[0\]\.title: longer than 42 characters/);
+  assert.match(errors, /key_topics\[0\]\.title: longer than 48 characters/);
   assert.match(errors, /key_topics\[1\]\.source: required/);
   assert.match(errors, /key_topics\[2\]\.context: about 9 lines of 34 characters fit/);
   assert.match(errors, /key_topics\[3\]\.ask: must be a string/);
@@ -173,8 +174,8 @@ test('key topics are checked for count, required fields, and fit', () => {
 test('the board roadmap check copies the product review slide and lands after the milestones', () => {
   const deck = build.buildDeck(example());
   assert.deepEqual(
-    deck.slides.slice(0, 5).map((s) => s.objectId),
-    ['s01_pg', 's02_pg', 's03_pg', 'bd_pg', 's04_pg']
+    deck.slides.slice(0, 6).map((s) => s.objectId),
+    ['s01_pg', 's02_pg', 's03_pg', 'bd_pg', 'sl_pg', 's04_pg']
   );
   const structure = requests(deck, 'structure: table rows and appendix slides');
   assert.equal(structure[0].duplicateObject.objectId, 's10_pg');
@@ -202,7 +203,7 @@ test('the board roadmap check copies the product review slide and lands after th
     'Call',
   ]);
   const [item, said, , , call] = insertedText(reqs, 'bd_tb', 2);
-  assert.equal(item, 'ISSB disclosures\nTPMO-1103');
+  assert.equal(item, 'ISSB disclosures', 'no Jira key on the board slide');
   assert.equal(said, 'EAP · Jan\nOn Track');
   assert.equal(call, 'Redirect');
   const callStyle = reqs.find(
@@ -218,9 +219,10 @@ test('the board roadmap check copies the product review slide and lands after th
   assert.ok(text.some((r) => /Oct BoD update/.test(r.replaceAllText.replaceText)));
 });
 
-test('without a board block there is no board slide and the agenda keeps seven rows', () => {
+test('without board or key effort blocks there is no copy slide and the agenda keeps seven rows', () => {
   const data = example();
   delete data.board;
+  delete data.solutions;
   const deck = build.buildDeck(data);
   assert.ok(!deck.slides.some((s) => s.objectId === 'bd_pg'));
   assert.ok(!deck.batches.some((b) => b.label === 'board roadmap table'));
@@ -240,10 +242,18 @@ test('the agenda is rewritten from the slide list, with short names and slide nu
   const agenda = requests(build.buildDeck(example()), 'agenda');
   const row = (n) => insertedText(agenda, 's02_tb', n);
   assert.deepEqual(row(1), ['1', 'Shipped since last review', '~10 min', '3']);
-  assert.deepEqual(row(2), ['2', 'Board roadmap check', '~10 min', '4']);
-  assert.deepEqual(row(3), ['3', "Last review's actions", '~5 min', '5']);
-  assert.deepEqual(row(4), ['4', 'Key topics (1)', '~30 min', '6–8']);
-  assert.deepEqual(row(8), ['8', 'Appendix: L1/L2 hierarchy', 'Reference', '12–14']);
+  assert.deepEqual(row(2), ['2', 'Board roadmap and key efforts', '~10 min', '4–5']);
+  assert.deepEqual(row(3), ['3', "Last review's actions", '~5 min', '6']);
+  assert.deepEqual(row(4), ['4', 'Key topics (1)', '~30 min', '7–9']);
+  assert.deepEqual(row(8), ['8', 'Appendix: L1/L2 hierarchy', 'Reference', '13–15']);
+  const boardOnly = example();
+  delete boardOnly.solutions;
+  const only = requests(build.buildDeck(boardOnly), 'agenda');
+  assert.deepEqual(insertedText(only, 's02_tb', 2), ['2', 'Board roadmap check', '~10 min', '4']);
+  const solutionsOnly = example();
+  delete solutionsOnly.board;
+  const sol = requests(build.buildDeck(solutionsOnly), 'agenda');
+  assert.deepEqual(insertedText(sol, 's02_tb', 2), ['2', 'Key efforts by solution', '~5 min', '4']);
   const cleared = agenda.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation.rowIndex);
   assert.ok(!cleared.includes(8), 'the inserted row is empty and is not cleared');
 });
@@ -285,6 +295,101 @@ test('Move up and Hold calls are bold green and bold red', () => {
     assert.equal(style.foregroundColor.opaqueColor.themeColor, color, call);
     assert.equal(style.bold, true);
   }
+});
+
+test('key efforts by solution: grouped rows, status colors, and the board marker', () => {
+  const data = example();
+  data.solutions.splice(1, 0, {
+    solution: 'Regulatory reporting',
+    effort: 'Double materiality rework',
+    l2s: ['TPMO-1104'],
+    health: 'delayed',
+    now: 'Sizing in progress.',
+    on_board: false,
+  });
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'key efforts table');
+  assert.deepEqual(insertedText(reqs, 'sl_tb', 0), [
+    'Solution',
+    'Key effort',
+    'Status',
+    'Where it stands',
+    'Board',
+  ]);
+  assert.deepEqual(insertedText(reqs, 'sl_tb', 1), [
+    'Regulatory reporting',
+    'CSRD and ISSB report builders',
+    'At risk',
+    'CSRD GA shipped Oct 21; ISSB EAP needs a data license by Dec 1.',
+    'On board',
+  ]);
+  assert.deepEqual(insertedText(reqs, 'sl_tb', 2), [
+    'Double materiality rework',
+    'Delayed',
+    'Sizing in progress.',
+  ]);
+  assert.equal(insertedText(reqs, 'sl_tb', 3)[0], 'Carbon accounting');
+  const cleared = reqs.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation);
+  assert.ok(
+    cleared.every((c) => c.rowIndex <= 1),
+    'only the copied row is cleared'
+  );
+  const status = reqs.find(
+    (r) =>
+      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
+      r.updateTextStyle.cellLocation.columnIndex === 2
+  ).updateTextStyle.style;
+  assert.equal(status.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
+  const widths = reqs.filter((r) => r.updateTableColumnProperties);
+  const total = widths.reduce(
+    (n, r) => n + r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude,
+    0
+  );
+  assert.equal(total, 8046720);
+  const text = requests(deck, 'shorter slide text').filter((r) =>
+    r.replaceAllText.pageObjectIds.includes('sl_pg')
+  );
+  assert.ok(text.some((r) => r.replaceAllText.replaceText === 'Key Efforts by Solution'));
+});
+
+test('key efforts are checked for count, grouping, health, and Jira keys in the text', () => {
+  const data = example();
+  data.solutions.push({ ...data.solutions[0], effort: 'TPMO-1105 rework', l2s: [] });
+  data.solutions.push(...Array.from({ length: 4 }, () => ({ ...data.solutions[1] })));
+  data.solutions[1].health = 'green';
+  const errors = errorsFor(data);
+  assert.match(errors, /solutions: at most 6 rows fit/);
+  assert.match(errors, /solutions\[1\]\.health: one of on_track/);
+  assert.match(errors, /solutions\[2\]\.l2s: expected the Jira keys/);
+  assert.match(errors, /solutions\[2\]\.effort: no Jira keys on the slide/);
+  assert.match(errors, /solutions\[2\]\.solution: keep a solution's rows together/);
+});
+
+test('an Add row leaves the board deck cell empty, and key topics name a solution, not a key', () => {
+  const data = example();
+  data.board.items.push({
+    item: 'Supplier emissions intake',
+    key: 'TPMO-1102',
+    said: '',
+    status: '',
+    now: 'Customer Zero Oct 28.',
+    next: 'Add for the next board update.',
+    call: 'Add',
+  });
+  assert.equal(errorsFor(data), '');
+  const reqs = requests(build.buildDeck(data), 'board roadmap table');
+  const said = reqs.filter(
+    (r) =>
+      (r.insertText || r.deleteText) &&
+      (r.insertText || r.deleteText).cellLocation.rowIndex === 3 &&
+      (r.insertText || r.deleteText).cellLocation.columnIndex === 1
+  );
+  assert.deepEqual(said, [], 'an inserted, empty cell gets no requests');
+  data.board.items[2].call = 'Redirect';
+  assert.match(errorsFor(data), /board\.items\[2\]\.said: required/);
+  const keyed = example();
+  keyed.key_topics[0].related = 'TPMO-1103 ISSB disclosures';
+  assert.match(errorsFor(keyed), /key_topics\[0\]\.related: name the solution or launch/);
 });
 
 test('board items are checked for count, calls, status, and length', () => {
@@ -509,7 +614,7 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
   try {
     assert.equal(build.main(['--data', EXAMPLE, '--out-dir', dir]), 0);
     const plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
-    assert.equal(plan.batches.length, 10);
+    assert.equal(plan.batches.length, 11);
     for (const b of plan.batches) {
       const reqs = JSON.parse(fs.readFileSync(path.join(dir, b.file), 'utf8'));
       assert.ok(Array.isArray(reqs) && reqs.length === b.requests);
@@ -910,9 +1015,10 @@ test('hand edits show as changes with the deck text, and --keep leaves them', ()
   assert.equal(cell(model, 'bd_tb', 1, 3), 'Report as shipped, with week-1 adoption.');
 });
 
-test('an update adds the board slide to a deck built without one and renumbers the agenda', () => {
+test('an update adds the board and key effort slides to a deck built without them', () => {
   const noBoard = example();
   delete noBoard.board;
+  delete noBoard.solutions;
   const model = built(noBoard);
   assert.equal(findElement(model, 's02_tb').rows.length, 8);
   const plan = update(model, example());
@@ -933,17 +1039,22 @@ test('an update adds the board slide to a deck built without one and renumbers t
     },
     { updateSlidesPosition: { slideObjectIds: ['bd_pg'], insertionIndex: 3 } },
   ]);
+  assert.deepEqual(plan.batches[0].requests[3], {
+    updateSlidesPosition: { slideObjectIds: ['sl_pg'], insertionIndex: 4 },
+  });
   assert.equal(model[3].objectId, 'bd_pg');
+  assert.equal(model[4].objectId, 'sl_pg');
   assert.equal(findElement(model, 'bd_ti').text, 'Board Roadmap Check');
+  assert.equal(findElement(model, 'sl_ti').text, 'Key Efforts by Solution');
   assert.equal(cell(model, 'bd_tb', 0, 4), 'Call');
-  assert.equal(cell(model, 'bd_tb', 2, 0), 'ISSB disclosures\nTPMO-1103');
+  assert.equal(cell(model, 'bd_tb', 2, 0), 'ISSB disclosures');
   assert.deepEqual(
     findElement(model, 's02_tb')
       .rows.map((r) => r[1])
       .slice(1, 4),
-    ['Shipped since last review', 'Board roadmap check', "Last review's actions"]
+    ['Shipped since last review', 'Board roadmap and key efforts', "Last review's actions"]
   );
-  assert.equal(cell(model, 's02_tb', 8, 3), '12–14');
+  assert.equal(cell(model, 's02_tb', 8, 3), '13–15');
   const fresh = built(example());
   assert.deepEqual(
     model.map((p) => p.objectId),
@@ -953,11 +1064,12 @@ test('an update adds the board slide to a deck built without one and renumbers t
   assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
 });
 
-test('key topics: an update fills prompts and never overwrites text in the deck', () => {
+test('key topics: an update fills prompts, syncs the title and lines, never rewrites cards', () => {
   const data = example();
   const model = built(data);
   findElement(model, 'kt1_c0').text = 'WHERE WE ARE\n\nRewritten by the TPM.';
   data.key_topics[0].owner = 'Avery Lee and Jordan Park';
+  data.key_topics[0].related = 'ISSB filers';
   data.key_topics[0].context = 'A newer draft.';
   data.key_topics.push({
     title: 'Double materiality rework',
@@ -965,13 +1077,21 @@ test('key topics: an update fills prompts and never overwrites text in the deck'
     ask: 'Fund two engineers in Q1.',
   });
   const plan = update(model, data);
-  const refs = plan.changes.map((c) => c.ref);
-  assert.ok(refs.includes('kt2_pg:title') && refs.includes('kt2_pg:ask'));
-  assert.ok(!refs.includes('kt1_pg:owner'), 'kt1 owner was filled at build time');
+  const change = (ref) => plan.changes.find((c) => c.ref === ref);
+  assert.ok(change('kt2_pg:title') && change('kt2_pg:ask'));
+  assert.deepEqual(
+    [change('kt1_pg:owner').before, change('kt1_pg:owner').after],
+    ['Avery Lee', 'Avery Lee and Jordan Park']
+  );
+  assert.equal(change('kt1_pg:related').before, 'ISSB filers on the regulatory reporting launch');
+  assert.equal(
+    findElement(model, 'kt1_own').text,
+    'Owner: Avery Lee and Jordan Park    Supports: ISSB filers'
+  );
   assert.equal(findElement(model, 'kt1_c0').text, 'WHERE WE ARE\n\nRewritten by the TPM.');
   assert.deepEqual(
     plan.skipped.filter((s) => s.ref.startsWith('kt1')).map((s) => s.ref),
-    ['kt1_pg:owner', 'kt1_pg:context']
+    ['kt1_pg:context']
   );
   assert.equal(findElement(model, 'kt2_ti').text, 'Double materiality rework');
   assert.equal(findElement(model, 'kt2_c2').text, 'ASK OF LEADERSHIP\n\nFund two engineers in Q1.');
@@ -980,6 +1100,21 @@ test('key topics: an update fills prompts and never overwrites text in the deck'
     'OPTIONS\n\n[Options considered, recommended option first]'
   );
   assert.equal(cell(model, 's02_tb', 4, 1), 'Key topics (2)');
+  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+});
+
+test('a slide the TPM added among the key topics counts as one in the agenda', () => {
+  const model = built(example());
+  const added = {
+    objectId: 'added_pg',
+    elements: [shape('added_ti', 'Design and research staffing')],
+  };
+  model.splice(model.findIndex((p) => p.objectId === 'kt1_pg') + 1, 0, added);
+  const plan = update(model, example());
+  assert.equal(cell(model, 's02_tb', 4, 1), 'Key topics (2)');
+  assert.equal(cell(model, 's02_tb', 4, 3), '7–10');
+  assert.equal(cell(model, 's02_tb', 5, 3), '11');
+  assert.ok(plan.slides.some((s) => s.label === 'Slide added in the deck (added_pg)'));
 });
 
 test('a deck built before the shorter text gets it from an update, prefixes and all', () => {

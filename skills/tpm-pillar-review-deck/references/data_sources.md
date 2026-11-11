@@ -123,18 +123,37 @@ One row per board item that leadership should hear about, at most five, in this 
 | `Shipped`          | A board item delivered since the last board update                                                                             |
 | `On plan`          | Everything matches; include it only when there is room                                                                         |
 
-| `board.items[]` field | From                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------- |
-| `item`                | The tile's name, shortened to 34 characters                                               |
-| `key`                 | The L2 the user confirmed, or `""` for another team's item                                |
-| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `Not on deck` for `Add` |
-| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                   |
-| `now`                 | What is true now, from Jira or a prep meeting, in one line                                |
-| `next`                | The line to give the board next month, in one line; the user approves it                  |
+| `board.items[]` field | From                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `item`                | The tile's name, shortened to 34 characters                                                                                      |
+| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                    |
+| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next") |
+| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                          |
+| `now`                 | What is true now, from Jira or a prep meeting, in one line                                                                       |
+| `next`                | The line to give the board next month, in one line; the user approves it                                                         |
+
+The board slide shows no Jira keys: executives know the board's names, not ticket numbers. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
+
+## Key efforts by solution
+
+The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about revenue: by the solution it serves.
+
+1. **Solutions.** Ask the TPM which solutions or launches the pillar's work serves, in the names leadership uses (a solution line such as Financial Reporting or Sustainability, a named launch, or Platform for shared work). Do not take them from Jira L1 names.
+2. **Efforts.** Group the L2s into a few capability-level efforts per solution, the "big rocks" (one line for BI, one for data products, one for a data hub), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Include the board items too, so each solution's picture is whole, and mark them.
+3. **Rows.** Propose up to six rows. The TPM confirms every row, its solution, and its wording.
+
+| `solutions[]` field | From                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solution`          | The solution or launch, at most 22 characters; rows of one solution sit together and it prints once                                            |
+| `effort`            | The effort in leadership's words, at most 30 characters, no Jira keys                                                                          |
+| `l2s`               | The Jira keys of the L2s in the effort; not printed                                                                                            |
+| `health`            | The worst health among those L2s in Jira, unless a prep meeting says otherwise: `on_track`, `at_risk`, `delayed`, `not_in_delivery`, or `done` |
+| `now`               | Where it stands, from Jira or a prep meeting, at most 70 characters: the win or the risk                                                       |
+| `on_board`          | `true` when the effort is on the board deck (Step 6 mapped it), so the slide marks it                                                          |
 
 ## Demo candidates
 
-Propose from this window's GA and EAP milestones and from product reviews that ended in a go. The TPM confirms each row, the presenter, and the ready date.
+Propose from this window's GA and EAP milestones and from product reviews that ended in a go. Leave out an L2 already shown at an All P&T Product Reveal unless it has changed enough to show again; ask the TPM when it last showed. When what is built is not ready to demo, the row can still go in as a prototype: say `Prototype` in `milestone`. The TPM confirms each row, the presenter, and the ready date.
 
 ## Prep meetings
 
@@ -179,21 +198,23 @@ A key topic is something senior P&T leadership should decide, unblock, or hear a
 - a change of scope or strategy the leads aligned on that leadership has not heard;
 - a hard problem the deep dive left unsolved that needs a call above the pillar.
 
-Not candidates: status, wins (they belong on the milestones slide), green items, actions the pillar can close on its own, and people topics such as staffing debates or performance. Merge items about the same L2 or decision from different meetings into one candidate. Rank by how much leadership can change the outcome now.
+Not candidates: status, wins (they belong on the milestones slide), green items, actions the pillar can close on its own, an internal risk the team is already mitigating, and people topics such as performance. A staffing or coverage gap that blocks the pillar's work (design or research coverage, for example) can be a candidate: draft it with the lead who owns that function, who approves every word, and name no individual on the slide. Merge items about the same L2 or decision from different meetings into one candidate. Rank by how much leadership can change the outcome now.
+
+Tie each candidate to the solution or launch it serves, so leadership sees who it is for and why it matters. A topic does not need an ask: leadership hearing about a risk before it surprises them is reason enough.
 
 ### Drafting a picked topic
 
 Write for an executive who will read the slide in ten seconds, from the sources only. Each card holds at most three short bullets (`• `), one point per line; lead with the decision or the risk. The builder rejects a card longer than about nine lines.
 
-| `key_topics[]` field | From                                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`              | The decision or risk in at most 42 characters, not the team name                                                                                                 |
-| `horizon`            | When it bites: the date or quarter the sources give; `""` when they give none                                                                                    |
-| `context`            | Where we are: what changed, the evidence, and why it needs leadership now                                                                                        |
-| `options`            | The options the meeting discussed, recommended first; `""` when none were discussed                                                                              |
-| `ask`                | Only an ask someone in the room put to senior leadership or the Pillar Review, and by when; a next step, follow-up, or need you infer is not an ask, so use `""` |
-| `owner`              | Who brings it to the room; the user confirms the name                                                                                                            |
-| `related`            | The L2 key and name, such as `TPMO-123 Data Hub`                                                                                                                 |
-| `source`             | Transcript timestamps and deck slides, such as `FR Initiative Review transcript Nov 10, 00:29–00:32; pre-read: Concerns`                                         |
+| `key_topics[]` field | From                                                                                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`              | The decision or risk in at most 48 characters, not the team name                                                                                                                                                                                                             |
+| `horizon`            | When it bites: the date or quarter the sources give; `""` when they give none                                                                                                                                                                                                |
+| `context`            | Where we are: what changed, the evidence, and why it needs leadership now                                                                                                                                                                                                    |
+| `options`            | The options the meeting discussed, recommended first; `""` when none were discussed                                                                                                                                                                                          |
+| `ask`                | Only an ask someone in the room put to senior leadership or the Pillar Review, and by when; a next step, follow-up, or need you infer is not an ask, so use `""`. When the room agreed there is no ask, say so, such as `No ask: the de-risking work is under way, not done` |
+| `owner`              | Who brings it to the room; the user confirms the name                                                                                                                                                                                                                        |
+| `related`            | The solution or launch it supports, printed after `Supports:`, such as `Financial Reporting: SEC filers`; no Jira key                                                                                                                                                        |
+| `source`             | Transcript timestamps and deck slides, such as `FR Initiative Review transcript Nov 10, 00:29–00:32; pre-read: Concerns`                                                                                                                                                     |
 
 A field left `""` keeps its bracketed prompt for the TPM to fill in the deck. Do not fill a gap with your own option, ask, date, or owner. Paraphrase what people said; quote someone on a slide only when the user asks for that quote.
