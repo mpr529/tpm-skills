@@ -6,8 +6,8 @@ description: >-
   "initiative review deck", "/tpm-initiative-review". Not for: the curated
   TPMO portfolio deck (use tpm-initiative-report) or a written program status
   report (use tpm-status-report).
-version: 1.2.0
-updated: 2026-11-05
+version: 1.2.1
+updated: 2026-11-11
 author: TPM Skills Repository
 tags: [tpm, stakeholder, share-out, jira, google-slides, initiative, capability]
 ---
