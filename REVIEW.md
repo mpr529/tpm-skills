@@ -130,6 +130,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `checks / marketplace-sync (advisory)` in `marketplace-sync.yml` packs this repo and runs
+  Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master`, on every
+  PR and daily at 06:00 UTC, an hour before their nightly sync. It is advisory, not part of
+  `merge-requirements`. A red run whose errors name `plugins/tpm-skills/` or `tpm-skills
+  danglingLinks` is ours to fix before merge. Push back on copying their checks into the job
+  instead of running theirs.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
@@ -177,8 +183,10 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - Anything in BUGBOT's [Do not flag](.cursor/BUGBOT.md#do-not-flag) table.
 - Style and formatting. Oxfmt formats on commit and CI fails on any diff.
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
-  bumps, changelog shape, README rows, and the marketplace listing. If the gate is green, do not
-  re-raise them.
+  bumps, changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
+  in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
+  green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
+  needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
   zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
