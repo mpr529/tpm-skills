@@ -1,20 +1,20 @@
 ---
 name: tpm-pillar-review-deck
 description: >-
-  Builds a pillar's Pillar Review deck in Google Slides from a clean template, in short
-  scannable slides: agenda, launches since the last review with evidence, a board roadmap
-  check against the latest BoD update, last review's actions, three key topics, product
-  reviews, demo candidates, a blank actions slide, and an L1/L2 appendix. Reads the last
-  review's deck, the board update deck, Jira, the Product Review Sign-Up Sheet, and prep
-  meeting transcripts and decks, and proposes board rows and key topics for the TPM to
-  approve. Copies the template into Drive only after the TPM approves the content.
+  Builds a pillar's Pillar Review deck in Google Slides in short, scannable slides: agenda,
+  launches since the last review with evidence, a board roadmap check against the BoD
+  update, last review's actions, three key topics, product reviews, demo candidates, an
+  actions slide, and an L1/L2 appendix. Reads the last review's deck, the BoD update, Jira,
+  the Product Review Sign-Up Sheet, and prep meeting transcripts and decks; proposes board
+  rows and key topics for the TPM to approve. Copies the template only once the TPM
+  approves, or updates a deck it built in place, keeping the TPM's edits.
   Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
-  "pillar review key topics", "/tpm-pillar-review-deck".
+  "update the pillar review deck", "pillar review key topics", "/tpm-pillar-review-deck".
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
 version: 1.1.0
-updated: 2026-11-10
+updated: 2026-11-11
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
@@ -41,11 +41,11 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP. Nothing is copied or written until the user approves the Step 10 summary with an explicit yes. The template, the previous deck, the board update deck, and every prep meeting file are read only. The skill never overwrites, trashes, or shares a file. If the title already exists, Step 10 asks, and an approved rebuild goes into a new file titled `<title> (2)`. It never writes to Jira or the Product Review Sign-Up Sheet.
+Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP; nothing is copied or written until the user approves the Step 10 summary with an explicit yes. An update edits only the deck the TPM names, one this skill built, and only after the TPM approves its change list ([Update an existing deck](#update-an-existing-deck), step 4). The template, the previous deck, the board update deck, and every prep meeting file are read only. The skill never trashes, replaces, or shares a file, and an update never deletes a slide. If the title already exists, Step 10 offers to update that deck instead, or to create `<title> (2)`. It never writes to Jira or the Product Review Sign-Up Sheet.
 
 ## Steps
 
-1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one.
+1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one. If the TPM already has this review's deck and wants it changed, follow [Update an existing deck](#update-an-existing-deck) instead: never build a copy to change a deck.
 2. **Find the previous review.** Search Drive as in [data_sources.md](references/data_sources.md#previous-pillar-review-deck) and confirm the deck with the user. Read `previous_review_date`, the previous actions, the leads, and leadership from it. With no previous deck, ask for the window start.
 3. **Find the pillar's L1s.** Look the pillar up in the [Pillar → Jira label table](references/data_sources.md#pillar--jira-label) and search TPMO Initiatives with that label. Show the list (key, name, status) and let the user drop initiatives or add keys. A pillar not in the table needs its label or explicit L1 keys from the user; never guess either.
 4. **Read Jira.** Resolve fields by name, then fetch the L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window.
@@ -59,14 +59,32 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
    3. The TPM picks up to three, orders them, and may add their own. For each pick, draft `horizon`, `context`, `options`, and `ask` only from what the transcript or deck says, as in [data_sources.md](references/data_sources.md#drafting-a-picked-topic). A field the sources do not support stays `""`, so its slide keeps the bracketed prompt. Show each draft and apply the TPM's edits; a topic goes into `review.json` only after the TPM approves its text.
 10. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
 
-   ```bash
-   node <skill-dir>/scripts/build_requests.js --data review.json --out-dir "$WORK/slides"
-   ```
+    ```bash
+    node <skill-dir>/scripts/build_requests.js --data review.json --out-dir "$WORK/slides"
+    ```
 
-   If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, product reviews, demo candidates, and L1s with their L2 counts) plus the deck title, slide count, and folder. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
+    If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, product reviews, demo candidates, and L1s with their L2 counts) plus the deck title, slide count, and folder. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to update that deck ([Update an existing deck](#update-an-existing-deck)) or create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
 
 11. **Create and fill the deck.** Follow [slides_flow.md](references/slides_flow.md): copy the template, check its slide ids, send every batch in `plan.json` order, and view every slide's thumbnail.
 12. **Report.** The deck link, one line per slide from the check, the milestones still marked Data/feedback pending, each key topic's source and any of its fields still showing a prompt, the key topic slides left as prompts for the TPM (delete one in the deck if the pillar has fewer topics), and that today's actions slide is captured live and becomes the next review's action check.
+
+## Update an existing deck
+
+Use this when the TPM wants a deck this skill built brought up to date: fresh Jira data, new evidence, action statuses, a board slide, or a key topic approved after the build. Edit their deck; the TPM may have changed it by hand since the build.
+
+1. **Get the deck and the data.** Ask for the deck link. Start from the `review.json` the deck was built from when this session has it; otherwise collect it again with Steps 2–9, as far as the TPM wants to refresh. Sections the TPM leaves alone still need valid data, and `--only` keeps them from being written.
+2. **Read the deck.** `read_presentation` with the fields in [slides_flow.md](references/slides_flow.md#update-an-existing-deck), saved unchanged as `deck.json`. Read only.
+3. **Build the change list.**
+
+   ```bash
+   node <skill-dir>/scripts/build_requests.js --data review.json --deck deck.json --out-dir "$WORK/update"
+   ```
+
+   Add `--only <section,...>` to refresh part of the deck ([review_json.md](references/review_json.md#update-mode) lists the sections). Fix each `build_requests:` line in `review.json` and rerun. A `deck:` error means the deck is not one this skill built, or its L1 list or order changed: say so and stop.
+
+4. **Approve the changes.** Show `plan.json` `changes` as one table (slide, where, now in the deck, after the update), then `skipped` with each reason. A change whose current text is not what the skill wrote is probably the TPM's own edit. Ask which changes to leave as they are, rerun with `--keep <ref,...>`, and show the table again. Ask: "Apply these N changes to <deck title>?" Do not continue without a yes.
+5. **Send and check.** Follow [slides_flow.md](references/slides_flow.md#update-an-existing-deck): the first batch carries the snapshot's revision id, and every changed slide's thumbnail is viewed.
+6. **Report.** The deck link, the changes made, what was kept or skipped and why, and one line per slide viewed.
 
 ## Quality rules
 
@@ -80,6 +98,7 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 8. The appendix has one slide per confirmed L1, found through the pillar's Jira label or keys the user gave, with its L2s from Jira.
 9. The actions slide for the current review is left for the meeting.
 10. The report says a slide was viewed only when its thumbnail was opened in this run.
+11. An update writes only to the deck the TPM named, only after they approve its change list, and only the changes in that list; every change the TPM chose to keep is passed with `--keep`. It never rewrites key topic text that is not a prompt, the title slide, footers, or today's actions table, and never deletes a slide.
 
 ## Related skills
 

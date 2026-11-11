@@ -27,7 +27,7 @@ When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into
 
 ## Shorter slide text
 
-Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `CONCISE_TEXT`, `NOTE_PREFIXES`, and `PREVIOUS_ACTIONS_NOTE` in the script to match, or the old text stays on the slide.
+Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `NOTE_PREFIXES`, `PREVIOUS_ACTIONS_NOTE`, `APPENDIX_NOTE`, `L1_SOURCE`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
 
 | Page              | Template text                                                    | Becomes                               |
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
@@ -40,6 +40,10 @@ Batch 2 swaps these template strings, each on its own page, before the tokens. I
 | each table slide  | The subtitle and note, and the `Section N · ~X min.` note prefix | One short line; the prefix is removed |
 
 The agenda table is rewritten from the slide list: number, short item name, time, and slide numbers.
+
+## Update mode
+
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow. `kt1_pg`–`kt3_pg` and `bd_pg` may be missing. It writes the tables by cell; the `_ti`, `_su`, and `_nt` shapes on slides 3, 4, 8, 9, 10, and the board slide; `s12_su`; each `l1_NN_src`, `l1_NN_fc`, and `l1_NN_sc`; and the key topic prompts. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 

@@ -1,6 +1,6 @@
 # Google Slides flow
 
-How the batch files from [`scripts/build_requests.js`](../scripts/build_requests.js) become the review deck. The script writes the requests; you copy the template, send the batches, and check the slides.
+How the batch files from [`scripts/build_requests.js`](../scripts/build_requests.js) become the review deck. The script writes the requests; you copy the template, send the batches, and check the slides. To change a deck the skill already built, follow [Update an existing deck](#update-an-existing-deck) instead; never copy the template again to change a deck.
 
 **Tools.** Google Drive MCP `copy_file` and the Drive search tool. Google Slides MCP `read_presentation`, `read_slide_page`, `read_slide_page_thumbnail`, `update_presentation`. Match a tool by the name after the last `__`; the prefix depends on the host. If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it before the first write.
 
@@ -13,3 +13,23 @@ How the batch files from [`scripts/build_requests.js`](../scripts/build_requests
 5. **Check every slide.** `read_slide_page_thumbnail` with `thumbnailProperties.thumbnailSize` `MEDIUM`, download the `contentUrl` with curl right away (it expires in about 30 minutes), and open the PNG. Look for text that spills or is cut off, leftover `{{TOKENS}}` or template placeholders such as `[L2 capability]`, rows out of order, and wrong colors. If a slide is wrong, fix `review.json` and rebuild from step 1; do not patch elements by hand.
 6. **Never** read OAuth tokens, the Keychain, `state.vscdb`, or `~/.google_workspace_mcp`, or call Google's REST API yourself. The thumbnail download is the only curl.
 7. **Report** the link `https://docs.google.com/presentation/d/<presentationId>/edit` and one line per slide: `Slide N: thumbnail viewed` (with what you fixed, if anything) or `Slide N: not viewed`.
+
+## Update an existing deck
+
+1. **Read the deck.** `read_presentation` with `presentationId` = the deck's id and these `fields`, then save the result unchanged as `deck.json`:
+
+   ```json
+   [
+     "presentationId",
+     "title",
+     "revisionId",
+     "slides(objectId,pageElements(objectId,shape(text(textElements(textRun(content)))),table(rows,columns,tableColumns(columnWidth),tableRows(tableCells(text(textElements(textRun(content))))))))"
+   ]
+   ```
+
+   Read the deck again before every rebuild. A snapshot goes stale as soon as anyone edits the deck.
+
+2. **Send each batch in `plan.json` order**, unchanged, to `plan.json` `presentationId`. Pass `writeControl` `{ "requiredRevisionId": "<plan.json requiredRevisionId>" }` with the first batch only. If the first batch is rejected because the revision changed, someone edited the deck after you read it: read it again, rebuild, and show the change list again. A plan with no batches has nothing to send.
+3. **If a later batch fails**, quote the error, read the deck again, and rebuild. An update compares the deck with `review.json`, so the rebuild lists only what is still left; show it to the TPM and send it. Never resend an old batch.
+4. **Check every changed slide.** View the thumbnail of each slide named in `plan.json` `changes` (its `slide` number), as in step 5 above, plus the agenda when slides were added. If a slide is wrong, fix `review.json` and rebuild from a fresh read; do not patch elements by hand.
+5. **Report** the link and one line per changed slide: `Slide N: thumbnail viewed` or `Slide N: not viewed`.

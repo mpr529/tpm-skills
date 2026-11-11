@@ -1,13 +1,18 @@
-// Builds the Google Slides requests that fill a copy of the Pillar Review template from review.json.
+// Builds the Google Slides requests that fill a copy of the Pillar Review template from review.json,
+// or, with --deck, the requests that bring a deck it already built up to date in place.
 // Schema: references/review_json.md (sample: references/example_review.json).
 // Template object ids and tokens: references/template_contract.md.
 // Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>
+//          [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 
-const USAGE = 'Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>';
+const USAGE = [
+  'Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>',
+  '         [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]',
+].join('\n');
 
 const FONT = 'Inter';
 const MAX_ROWS = 6;
@@ -118,9 +123,11 @@ const BOARD_COLUMN_WIDTHS = [1920240, 1051560, 2240280, 1828800, 1005840];
 // Five two-line rows fill the slide above its note.
 const BOARD_MAX_ROWS = 5;
 
-// Template text replaced with shorter text, page by page, before the tokens. Keep in step with
+// Text shapes the builder owns outside the tables: [shape id, template text, shorter text].
+// New decks swap the template text for the shorter text, page by page, before the tokens; an
+// update rewrites the whole shape when its text differs. Keep in step with
 // references/template_contract.md: a template edit that changes one of these strings turns its
-// replacement into a no-op.
+// swap into a no-op.
 const NOTE_PREFIXES = {
   s03_pg: 'Section 1 · ~10 min. ',
   s04_pg: 'Section 2 · ~5 min. ',
@@ -128,60 +135,69 @@ const NOTE_PREFIXES = {
   dm_pg: 'Section 5 · ~5 min. ',
   s11_pg: 'Section 6 · ~5 min. ',
 };
-const CONCISE_TEXT = [
-  ['s03_pg', 'Milestones Achieved since Previous Review', 'Shipped Since Last Review'],
+const SHORT_TEXT = [
+  ['s03_ti', 'Milestones Achieved since Previous Review', 'Shipped Since Last Review'],
   [
-    's03_pg',
+    's03_su',
     'Stage gates and releases reached since {{PREV_REVIEW_DATE}}',
     'Gates reached since {{PREV_REVIEW_DATE}}, and the evidence behind each',
   ],
   [
-    's03_pg',
+    's03_nt',
     'Filled from Jira (C0, EAP, and GA dates and status updates as of {{JIRA_AS_OF}}). Every launch row carries data or customer feedback, or says it is pending. Discussion notes: [AI drafts after the meeting, only for topics discussed]',
     'Dates from Jira, {{JIRA_AS_OF}}. Amber means we still owe data or customer feedback.',
   ],
-  ['s04_pg', 'Action Items from Previous Review', "Last Review's Actions"],
+  ['s04_ti', 'Action Items from Previous Review', "Last Review's Actions"],
   [
-    's04_pg',
+    's04_su',
     'Closing the loop on commitments from the last review.',
     'Where each commitment stands.',
   ],
-  ['s10_pg', 'Product Review Rollup', 'Product Reviews'],
+  ['s10_ti', 'Product Review Rollup', 'Product Reviews'],
   [
-    's10_pg',
+    's10_su',
     'Product reviews since the previous review: stage gate, decision sought, and outcome.',
     'Since {{PREV_REVIEW_DATE}}: the gate, the decision, the outcome.',
   ],
   [
-    's10_pg',
+    's10_nt',
     'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
     'From the Product Review Sign-Up Sheet.',
   ],
-  ['dm_pg', 'Demo Candidates for All P&T Product Reveals', 'Demo Candidates'],
+  ['dm_ti', 'Demo Candidates for All P&T Product Reveals', 'Demo Candidates'],
   [
-    'dm_pg',
+    'dm_su',
     'Recent launches and reviewed work worth showing all of P&T, with a presenter and a ready date.',
     'Worth showing at All P&T Product Reveals.',
   ],
   [
-    'dm_pg',
+    'dm_nt',
     'Proposed from milestones achieved and product reviews; pillar leads confirm each candidate and presenter. Discussion notes: [AI drafts after the meeting]',
     'Leads confirm each candidate and presenter.',
   ],
-  ['s11_pg', 'Actions & Next Steps from Current Review', "Today's Actions"],
+  ['s11_ti', 'Actions & Next Steps from Current Review', "Today's Actions"],
   [
-    's11_pg',
+    's11_su',
     'Actions and decisions from today’s discussion, with an owner and a due date for each.',
     'An owner and a due date for each.',
   ],
   [
-    's11_pg',
+    's11_nt',
     "Give each action an owner and a due date. The next review's action item check reads this slide. Session ID: {{PILLAR}} {{SESSION_DATE}}. Discussion notes: [AI drafts after the meeting]",
     'The next review starts from this list. Session ID: {{PILLAR}} {{SESSION_DATE}}.',
   ],
 ];
 const PREVIOUS_ACTIONS_NOTE =
   'From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]';
+// Kept as the template has them; an update refreshes their Jira date.
+const APPENDIX_NOTE =
+  'One slide per L1 initiative with its L2 capabilities, from Jira as of {{JIRA_AS_OF}}.';
+const L1_SOURCE =
+  'Health and C0/EAP/GA dates from Jira ({{JIRA_AS_OF}}). C0 = Customer Zero, EAP = early access, GA = general availability.';
+const KT_SWAPS = [
+  ['  Pillar key topic', ''],
+  ['Time Horizon: ', 'When: '],
+];
 const L1_ELEMENTS = [
   'eb',
   'ti',
@@ -692,15 +708,18 @@ function boardRequests(items) {
 }
 
 // The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
+function agendaCells(rows) {
+  return rows.map(([label, time, slides], r) => [
+    [run(String(r + 1), 'ACCENT1', true, 11)],
+    [run(label, 'DARK2', true, 11)],
+    [run(time, 'DARK2', false, 11)],
+    [run(slides, 'DARK2', false, 11)],
+  ]);
+}
+
 function agendaRequests(rows, templateRows) {
   const reqs = [];
-  rows.forEach(([label, time, slides], r) => {
-    const cells = [
-      [run(String(r + 1), 'ACCENT1', true, 11)],
-      [run(label, 'DARK2', true, 11)],
-      [run(time, 'DARK2', false, 11)],
-      [run(slides, 'DARK2', false, 11)],
-    ];
+  agendaCells(rows).forEach((cells, r) => {
     cells.forEach((runs, c) => {
       const target = { objectId: 's02_tb', cellLocation: { rowIndex: r + 1, columnIndex: c } };
       reqs.push(...writeRuns(target, runs, r < templateRows));
@@ -709,43 +728,94 @@ function agendaRequests(rows, templateRows) {
   return reqs;
 }
 
-function conciseRequests(data, hasBoard) {
-  const reqs = [];
-  const swap = (page, from, to) =>
-    reqs.push({
-      replaceAllText: {
-        containsText: { text: from, matchCase: true },
-        replaceText: to,
-        pageObjectIds: [page],
-      },
-    });
-  for (const [page, from, to] of CONCISE_TEXT) swap(page, from, to);
-  swap(
-    's04_pg',
-    PREVIOUS_ACTIONS_NOTE,
-    data.previous_actions.length
-      ? "From the {{PREV_REVIEW_DATE}} review's actions slide."
-      : 'Nothing open from an earlier review.'
+// Agenda rows from the slide list: short name, time, and slide numbers.
+function agendaRows(slides, keyTopicCount) {
+  const at = (page) => {
+    const slide = slides.find((sl) => sl.objectId === page);
+    return slide ? slide.number : null;
+  };
+  const span = (list) => {
+    const a = list[0].number;
+    const b = list.at(-1).number;
+    return a === b ? String(a) : `${a}–${b}`;
+  };
+  const kts = slides.filter((sl) => /^kt\d_pg$/.test(sl.objectId));
+  const appendix = slides.filter(
+    (sl) => sl.objectId === 's12_pg' || /^l1_\d{2}_pg$/.test(sl.objectId)
   );
-  for (const [page, prefix] of Object.entries(NOTE_PREFIXES)) swap(page, prefix, '');
-  for (let n = 1; n <= KT_COUNT; n++) {
-    swap(`kt${n}_pg`, '  Pillar key topic', '');
-    swap(`kt${n}_pg`, 'Time Horizon: ', 'When: ');
+  const rows = [['Shipped since last review', '~10 min', String(at('s03_pg'))]];
+  if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
+  rows.push(["Last review's actions", '~5 min', String(at('s04_pg'))]);
+  if (kts.length) {
+    const label = keyTopicCount ? `Key topics (${keyTopicCount})` : 'Key topics';
+    rows.push([label, '~30 min', span(kts)]);
   }
+  rows.push(
+    ['Product reviews', '~5 min', String(at('s10_pg'))],
+    ['Demo candidates', '~5 min', String(at('dm_pg'))],
+    ["Today's actions", '~5 min', String(at('s11_pg'))],
+    ['Appendix: L1/L2 hierarchy', 'Reference', span(appendix)]
+  );
+  return rows;
+}
+
+function pageOf(shapeId) {
+  return `${shapeId.slice(0, shapeId.lastIndexOf('_'))}_pg`;
+}
+
+// Every owned text shape with its template text and the text the builder writes there.
+function ownedText(data, hasBoard, l1Pages) {
+  const list = SHORT_TEXT.map(([id, template, short]) => ({ id, template, short }));
+  list.push({
+    id: 's04_nt',
+    template: PREVIOUS_ACTIONS_NOTE,
+    short: data.previous_actions.length
+      ? "From the {{PREV_REVIEW_DATE}} review's actions slide."
+      : 'Nothing open from an earlier review.',
+  });
   if (hasBoard) {
     const update = data.board.update.trim();
-    swap(BOARD_PAGE, 'Product Review Rollup', 'Board Roadmap Check');
-    swap(
-      BOARD_PAGE,
-      'Product reviews since the previous review: stage gate, decision sought, and outcome.',
-      `Our items on the ${update}, and what to tell the board next.`
+    const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
+    list.push(
+      { id: 'bd_ti', template: from.s10_ti, short: 'Board Roadmap Check' },
+      {
+        id: 'bd_su',
+        template: from.s10_su,
+        short: `Our items on the ${update}, and what to tell the board next.`,
+      },
+      {
+        id: 'bd_nt',
+        template: from.s10_nt,
+        short: `Board columns from the ${update}; Now from Jira and the prep meetings.`,
+      }
     );
-    swap(BOARD_PAGE, NOTE_PREFIXES.s10_pg, '');
-    swap(
-      BOARD_PAGE,
-      'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
-      `Board columns from the ${update}; Now from Jira and the prep meetings.`
-    );
+  }
+  list.push({ id: 's12_su', template: APPENDIX_NOTE, short: APPENDIX_NOTE });
+  for (const page of l1Pages) {
+    list.push({ id: page.replace(/_pg$/, '_src'), template: L1_SOURCE, short: L1_SOURCE });
+  }
+  return list.map((t) => ({ ...t, page: pageOf(t.id) }));
+}
+
+function swapReq(page, from, to) {
+  return {
+    replaceAllText: {
+      containsText: { text: from, matchCase: true },
+      replaceText: to,
+      pageObjectIds: [page],
+    },
+  };
+}
+
+function conciseRequests(data, hasBoard) {
+  const reqs = [];
+  for (const t of ownedText(data, hasBoard, [])) {
+    if (t.template !== t.short) reqs.push(swapReq(t.page, t.template, t.short));
+  }
+  for (const [page, prefix] of Object.entries(NOTE_PREFIXES)) reqs.push(swapReq(page, prefix, ''));
+  if (hasBoard) reqs.push(swapReq(BOARD_PAGE, NOTE_PREFIXES.s10_pg, ''));
+  for (let n = 1; n <= KT_COUNT; n++) {
+    for (const [from, to] of KT_SWAPS) reqs.push(swapReq(`kt${n}_pg`, from, to));
   }
   return reqs;
 }
@@ -810,13 +880,48 @@ function capabilityLists(caps) {
   return { fc, sc };
 }
 
+function keyTopicPlan(topics) {
+  return topics.map((t, i) => ({
+    slide: `kt${i + 1}_pg`,
+    title: t.title.trim(),
+    source: t.source.trim(),
+    prompts: Object.entries(KT_FIELDS)
+      .filter(([, field]) => !isText(t[field.key]))
+      .map(([, field]) => field.key),
+  }));
+}
+
+function tokenValues(data) {
+  return {
+    PILLAR_UPPER: data.pillar.trim().toUpperCase(),
+    PILLAR: data.pillar.trim(),
+    REVIEW_DATE_LONG: formatDate(data.review_date, 'long'),
+    REVIEW_DATE_SHORT: formatDate(data.review_date, 'short'),
+    SESSION_DATE: data.review_date,
+    PREV_REVIEW_DATE: formatDate(data.previous_review_date, 'short'),
+    JIRA_AS_OF: formatDate(data.jira_as_of, 'short'),
+    QUARTER: data.quarter.trim(),
+    PM_LEAD: data.leads.pm.trim(),
+    ENG_LEAD: data.leads.eng.trim(),
+    UX_LEAD: data.leads.ux.trim(),
+    TPM_LEAD: data.leads.tpm.trim(),
+    LEADERSHIP: data.leadership.trim(),
+  };
+}
+
+function fillTokens(text, values) {
+  return text.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, name) => (name in values ? values[name] : m));
+}
+
+function invalid(errors) {
+  const err = new Error(errors.join('\n'));
+  err.errors = errors;
+  return err;
+}
+
 function buildDeck(data) {
   const errors = validate(data);
-  if (errors.length) {
-    const err = new Error(errors.join('\n'));
-    err.errors = errors;
-    throw err;
-  }
+  if (errors.length) throw invalid(errors);
 
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
   const topics = data.key_topics || [];
@@ -869,19 +974,7 @@ function buildDeck(data) {
   // Batch 2: tokens. Deck-wide tokens go first so typed text that happens to contain a
   // token is never replaced a second time.
   const deck = {
-    PILLAR_UPPER: data.pillar.trim().toUpperCase(),
-    PILLAR: data.pillar.trim(),
-    REVIEW_DATE_LONG: formatDate(data.review_date, 'long'),
-    REVIEW_DATE_SHORT: formatDate(data.review_date, 'short'),
-    SESSION_DATE: data.review_date,
-    PREV_REVIEW_DATE: formatDate(data.previous_review_date, 'short'),
-    JIRA_AS_OF: formatDate(data.jira_as_of, 'short'),
-    QUARTER: data.quarter.trim(),
-    PM_LEAD: data.leads.pm.trim(),
-    ENG_LEAD: data.leads.eng.trim(),
-    UX_LEAD: data.leads.ux.trim(),
-    TPM_LEAD: data.leads.tpm.trim(),
-    LEADERSHIP: data.leadership.trim(),
+    ...tokenValues(data),
     KEY_TOPIC_LIST: topics.length
       ? topics.map((t) => t.title.trim()).join('; ')
       : KT_PLACEHOLDERS.list,
@@ -941,21 +1034,7 @@ function buildDeck(data) {
     ...l1s.map((l1) => [l1.page, `Appendix: ${l1.key} ${l1.name.trim()}`]),
   ].map(([objectId, label], i) => ({ number: i + 1, objectId, label }));
 
-  const at = (page) => slides.find((sl) => sl.objectId === page).number;
-  const agenda = [
-    ['Shipped since last review', '~10 min', String(at('s03_pg'))],
-    ...(board ? [['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]] : []),
-    ["Last review's actions", '~5 min', String(at('s04_pg'))],
-    [
-      topics.length ? `Key topics (${topics.length})` : 'Key topics',
-      '~30 min',
-      `${at('kt1_pg')}–${at('kt3_pg')}`,
-    ],
-    ['Product reviews', '~5 min', String(at('s10_pg'))],
-    ['Demo candidates', '~5 min', String(at('dm_pg'))],
-    ["Today's actions", '~5 min', String(at('s11_pg'))],
-    ['Appendix: L1/L2 hierarchy', 'Reference', `${fixedSlides}–${lastSlide}`],
-  ];
+  const agenda = agendaRows(slides, topics.length);
 
   const batches = [
     { label: 'structure: table rows and appendix slides', pages: [], requests: structure },
@@ -1000,14 +1079,482 @@ function buildDeck(data) {
     title: `${data.pillar.trim()} Pillar Review ${formatDate(data.review_date, 'title')}`,
     templatePages: TEMPLATE_PAGES,
     slides,
-    keyTopics: topics.map((t, i) => ({
-      slide: `kt${i + 1}_pg`,
-      title: t.title.trim(),
-      source: t.source.trim(),
-      prompts: Object.entries(KT_FIELDS)
-        .filter(([, field]) => !isText(t[field.key]))
-        .map(([, field]) => field.key),
-    })),
+    keyTopics: keyTopicPlan(topics),
+    batches,
+  };
+}
+
+// ── Update mode: refresh a deck the skill already built, in place ──
+//
+// The agent reads the deck with read_presentation and saves the result as the snapshot. The
+// builder compares the snapshot's text with review.json and writes only what differs, so the
+// TPM's other edits stay. Every overwrite is listed in plan.json `changes` for the TPM to approve;
+// refs passed in `keep` are left as they are. Text is compared, not styles.
+
+const UPDATE_SECTIONS = [
+  'text',
+  'agenda',
+  'milestones',
+  'board',
+  'previous_actions',
+  'key_topics',
+  'product_reviews',
+  'demo_candidates',
+  'appendix',
+];
+const UPDATE_PAGES = ['s02_pg', 's03_pg', 's04_pg', 's10_pg', 'dm_pg', 's11_pg', 's12_pg'];
+const SLIDE_LABELS = {
+  s01_pg: 'Title',
+  s02_pg: 'Agenda',
+  s03_pg: 'Shipped since last review',
+  [BOARD_PAGE]: 'Board roadmap check',
+  s04_pg: "Last review's actions",
+  s10_pg: 'Product reviews',
+  dm_pg: 'Demo candidates',
+  s11_pg: "Today's actions",
+  s12_pg: 'Appendix divider',
+};
+const SHAPE_NAMES = {
+  ti: 'title',
+  su: 'subtitle',
+  nt: 'note',
+  src: 'source line',
+  fc: 'L2 list',
+  sc: 'status list',
+};
+// Column widths come back from the API rounded, so a few EMU either way is a match.
+const WIDTH_TOLERANCE = 1000;
+
+function textOf(text) {
+  const els = (text && text.textElements) || [];
+  const all = els
+    .map((e) => (e.textRun ? e.textRun.content : e.autoText ? e.autoText.content : ''))
+    .join('');
+  return all.endsWith('\n') ? all.slice(0, -1) : all;
+}
+
+function cellText(runs) {
+  return runs.map((r) => r.text).join('');
+}
+
+function readSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.slides)) {
+    throw invalid(['deck: expected the read_presentation result, with slides']);
+  }
+  if (!isText(snapshot.revisionId)) {
+    throw invalid(['deck: revisionId is missing; read the deck with the fields in slides_flow.md']);
+  }
+  const pages = snapshot.slides.map((slide) => {
+    const shapes = new Map();
+    const tables = new Map();
+    for (const el of slide.pageElements || []) {
+      if (el.table) {
+        tables.set(el.objectId, {
+          rows: (el.table.tableRows || []).map((row) =>
+            (row.tableCells || []).map((cell) => textOf(cell.text))
+          ),
+          widths: (el.table.tableColumns || []).map((c) => (c.columnWidth || {}).magnitude || 0),
+        });
+      } else if (el.shape) {
+        shapes.set(el.objectId, textOf(el.shape.text));
+      }
+    }
+    return { id: slide.objectId, shapes, tables };
+  });
+  return {
+    title: isText(snapshot.title) ? snapshot.title : null,
+    presentationId: isText(snapshot.presentationId) ? snapshot.presentationId : null,
+    revisionId: snapshot.revisionId,
+    pages,
+  };
+}
+
+function pageStrings(page) {
+  return [...page.shapes.values(), ...[...page.tables.values()].flatMap((t) => t.rows.flat())];
+}
+
+function count(haystack, needle) {
+  return haystack.split(needle).length - 1;
+}
+
+// Mirrors a replaceAllText on the page so later steps compare against what the deck will hold.
+function applySwap(page, from, to) {
+  for (const [id, text] of page.shapes) page.shapes.set(id, text.split(from).join(to));
+  for (const table of page.tables.values()) {
+    table.rows = table.rows.map((row) => row.map((text) => text.split(from).join(to)));
+  }
+}
+
+function moveSlide(pages, slide, insertionIndex) {
+  const from = pages.indexOf(slide);
+  pages.splice(from, 1);
+  pages.splice(from < insertionIndex ? insertionIndex - 1 : insertionIndex, 0, slide);
+}
+
+function copyPage(page, ids) {
+  const id = (old) => ids[old] || old;
+  return {
+    id: id(page.id),
+    shapes: new Map([...page.shapes].map(([k, v]) => [id(k), v])),
+    tables: new Map(
+      [...page.tables].map(([k, t]) => [
+        id(k),
+        { rows: t.rows.map((r) => [...r]), widths: [...t.widths] },
+      ])
+    ),
+  };
+}
+
+function buildUpdate(data, snapshot, options = {}) {
+  const errors = validate(data);
+  if (errors.length) throw invalid(errors);
+  const only = options.only || UPDATE_SECTIONS;
+  const unknown = only.filter((s) => !UPDATE_SECTIONS.includes(s));
+  if (unknown.length) throw invalid([`only: unknown section ${unknown.join(', ')}`]);
+  const want = (section) => only.includes(section);
+  const keep = new Set(options.keep || []);
+  const used = new Set();
+  const deck = readSnapshot(snapshot);
+  const page = (id) => deck.pages.find((p) => p.id === id);
+
+  const problems = [];
+  for (const id of UPDATE_PAGES) {
+    if (!page(id)) problems.push(`deck: slide ${id} is missing; update a deck this skill built`);
+  }
+  const l1Pages = deck.pages.filter((p) => /^l1_\d{2}_pg$/.test(p.id));
+  if (l1Pages.length !== data.initiatives.length) {
+    problems.push(
+      `deck: the appendix has ${l1Pages.length} L1 slides and review.json has ${data.initiatives.length}; build a new deck to change the L1 list`
+    );
+  } else {
+    data.initiatives.forEach((l1, i) => {
+      const p = l1Pages[i];
+      const eyebrow = p.shapes.get(p.id.replace(/_pg$/, '_eb')) || '';
+      if (p.id !== l1Ids(i).page || !eyebrow.includes(l1.key)) {
+        problems.push(`deck: appendix slide ${i + 1} is not ${l1.key}; keep the deck's L1 order`);
+      }
+    });
+  }
+  if (problems.length) throw invalid(problems);
+
+  const changes = [];
+  const kept = [];
+  const skipped = [];
+  const structure = [];
+  const out = Object.fromEntries(UPDATE_SECTIONS.map((s) => [s, []]));
+  const topics = data.key_topics || [];
+  const board = data.board && want('board') ? data.board.items : null;
+
+  if (board && !page(BOARD_PAGE)) {
+    const source = page('s10_pg');
+    const copy = copyPage(source, BOARD_IDS);
+    deck.pages.splice(deck.pages.indexOf(source) + 1, 0, copy);
+    const at = deck.pages.indexOf(page('s03_pg')) + 1;
+    structure.push({ duplicateObject: { objectId: 's10_pg', objectIds: BOARD_IDS } });
+    structure.push({ updateSlidesPosition: { slideObjectIds: [BOARD_PAGE], insertionIndex: at } });
+    moveSlide(deck.pages, copy, at);
+    changes.push({
+      ref: BOARD_PAGE,
+      slide: at + 1,
+      where: 'Board roadmap check',
+      before: '',
+      after: 'New slide after Shipped since last review',
+    });
+  } else if (!data.board && page(BOARD_PAGE)) {
+    skipped.push({
+      ref: BOARD_PAGE,
+      where: 'Board roadmap check',
+      reason: 'review.json has no board block; the slide is left as it is',
+    });
+  }
+
+  const number = (id) => deck.pages.findIndex((p) => p.id === id) + 1;
+  const label = (id) => {
+    if (SLIDE_LABELS[id]) return SLIDE_LABELS[id];
+    const kt = /^kt(\d)_pg$/.exec(id);
+    if (kt) return `Key topic ${kt[1]}`;
+    const l1 = /^l1_(\d{2})_pg$/.exec(id);
+    if (l1) return `Appendix: ${data.initiatives[Number(l1[1]) - 1].key}`;
+    return `Slide added in the deck (${id})`;
+  };
+  const shapeWhere = (pageId, id) => {
+    const suffix = id.slice(id.lastIndexOf('_') + 1);
+    return `${label(pageId)}, ${SHAPE_NAMES[suffix] || id}`;
+  };
+  const isKept = (ref, entry) => {
+    if (!keep.has(ref)) return false;
+    used.add(ref);
+    kept.push({ ref, ...entry });
+    return true;
+  };
+
+  // A whole text shape, rewritten through replaceAllText so it keeps its style.
+  const syncText = (section, pageId, id, expected, prefix) => {
+    const p = page(pageId);
+    if (!p) return;
+    const where = shapeWhere(pageId, id);
+    if (!p.shapes.has(id)) {
+      skipped.push({ ref: id, slide: number(pageId), where, reason: 'not on the slide' });
+      return;
+    }
+    const before = p.shapes.get(id);
+    let current = before;
+    const reqs = [];
+    if (prefix && current.startsWith(prefix)) {
+      reqs.push(swapReq(pageId, prefix, ''));
+      current = current.slice(prefix.length);
+    }
+    if (current !== expected) {
+      if (current === '' || current.includes('\n')) {
+        skipped.push({
+          ref: id,
+          slide: number(pageId),
+          where,
+          reason: 'the deck text is empty or has several paragraphs; edit it in the deck',
+        });
+        return;
+      }
+      if (count(pageStrings(p).join('\u0000'), current) > 1) {
+        skipped.push({
+          ref: id,
+          slide: number(pageId),
+          where,
+          reason: 'the same text appears elsewhere on the slide; edit it in the deck',
+        });
+        return;
+      }
+      reqs.push(swapReq(pageId, current, expected));
+    }
+    if (!reqs.length) return;
+    if (isKept(id, { slide: number(pageId), where, deck: before, review: expected })) return;
+    changes.push({ ref: id, slide: number(pageId), where, before, after: expected });
+    for (const r of reqs) {
+      out[section].push(r);
+      applySwap(p, r.replaceAllText.containsText.text, r.replaceAllText.replaceText);
+    }
+  };
+
+  // A styled shape (the appendix L2 lists), cleared and rewritten.
+  const syncRuns = (section, pageId, id, runs) => {
+    const p = page(pageId);
+    const current = p.shapes.get(id);
+    const next = cellText(runs);
+    const where = shapeWhere(pageId, id);
+    if (current === undefined) {
+      skipped.push({ ref: id, slide: number(pageId), where, reason: 'not on the slide' });
+      return;
+    }
+    if (current === next) return;
+    if (isKept(id, { slide: number(pageId), where, deck: current, review: next })) return;
+    changes.push({ ref: id, slide: number(pageId), where, before: current, after: next });
+    out[section].push(...writeRuns({ objectId: id }, runs, current !== ''));
+    p.shapes.set(id, next);
+  };
+
+  // A table: rows added or removed at the bottom, then each cell that differs rewritten.
+  const syncTable = (section, pageId, tableId, body, opts = {}) => {
+    const p = page(pageId);
+    const table = p && p.tables.get(tableId);
+    if (!table) {
+      problems.push(`deck: table ${tableId} is missing from ${pageId}`);
+      return;
+    }
+    const cols = body[0].length;
+    if (table.rows[0].length !== cols) {
+      problems.push(`deck: ${tableId} has ${table.rows[0].length} columns; expected ${cols}`);
+      return;
+    }
+    const slide = number(pageId);
+    const names = opts.header ? opts.header.map(cellText) : table.rows[0];
+    const have = table.rows.length - 1;
+    if (body.length > have) {
+      structure.push({
+        insertTableRows: {
+          tableObjectId: tableId,
+          cellLocation: { rowIndex: have, columnIndex: 0 },
+          insertBelow: true,
+          number: body.length - have,
+        },
+      });
+      for (let r = have; r < body.length; r++) table.rows.push(new Array(cols).fill(''));
+    }
+    for (let r = have; r > body.length; r--) {
+      structure.push({
+        deleteTableRow: { tableObjectId: tableId, cellLocation: { rowIndex: r, columnIndex: 0 } },
+      });
+      changes.push({
+        ref: `${tableId}:${r}`,
+        slide,
+        where: `${label(pageId)}, row ${r} removed`,
+        before: table.rows[r].filter(Boolean).join(' | '),
+        after: '',
+      });
+      table.rows.pop();
+    }
+    if (opts.widths) {
+      const off = opts.widths.some(
+        (w, c) => Math.abs((table.widths[c] || 0) - w) > WIDTH_TOLERANCE
+      );
+      const ref = `${tableId}:widths`;
+      const entry = { slide, where: `${label(pageId)}, column widths` };
+      if (off && !isKept(ref, { ...entry, deck: table.widths.join(', ') })) {
+        changes.push({
+          ref,
+          ...entry,
+          before: table.widths.join(', '),
+          after: opts.widths.join(', '),
+        });
+        opts.widths.forEach((magnitude, c) => {
+          out[section].push({
+            updateTableColumnProperties: {
+              objectId: tableId,
+              columnIndices: [c],
+              tableColumnProperties: { columnWidth: { magnitude, unit: 'EMU' } },
+              fields: 'columnWidth',
+            },
+          });
+        });
+        table.widths = [...opts.widths];
+      }
+    }
+    const write = (r, c, runs) => {
+      const current = table.rows[r][c];
+      const next = cellText(runs);
+      if (current === next) return;
+      const ref = `${tableId}:${r}:${c}`;
+      const where = `${label(pageId)}, ${r ? `row ${r}` : 'header'}, ${names[c]}`;
+      if (isKept(ref, { slide, where, deck: current, review: next })) return;
+      changes.push({ ref, slide, where, before: current, after: next });
+      const target = { objectId: tableId, cellLocation: { rowIndex: r, columnIndex: c } };
+      out[section].push(...writeRuns(target, runs, current !== ''));
+      table.rows[r][c] = next;
+    };
+    if (opts.header) opts.header.forEach((runs, c) => write(0, c, runs));
+    body.forEach((cells, i) => cells.forEach((runs, c) => write(i + 1, c, runs)));
+  };
+
+  const values = tokenValues(data);
+  const hasBoard = Boolean(data.board && page(BOARD_PAGE));
+  for (const t of ownedText(
+    data,
+    hasBoard,
+    l1Pages.map((p) => p.id)
+  )) {
+    const section = t.id === 's12_su' || t.id.startsWith('l1_') ? 'appendix' : 'text';
+    if (!want(section)) continue;
+    const prefix = t.id.endsWith('_nt')
+      ? NOTE_PREFIXES[t.page === BOARD_PAGE ? 's10_pg' : t.page]
+      : null;
+    syncText(section, t.page, t.id, fillTokens(t.short, values), prefix);
+  }
+
+  for (let n = 1; n <= KT_COUNT; n++) {
+    const pageId = `kt${n}_pg`;
+    const p = page(pageId);
+    const topic = topics[n - 1];
+    if (p && want('text')) {
+      for (const [from, to] of KT_SWAPS) {
+        if (!pageStrings(p).some((t) => t.includes(from))) continue;
+        out.text.push(swapReq(pageId, from, to));
+        applySwap(p, from, to);
+        changes.push({
+          ref: pageId,
+          slide: number(pageId),
+          where: `Key topic ${n}, label`,
+          before: from,
+          after: to,
+        });
+      }
+    }
+    if (!topic || !want('key_topics')) continue;
+    if (!p) {
+      skipped.push({ ref: pageId, where: `Key topic ${n}`, reason: 'the slide was deleted' });
+      continue;
+    }
+    const fields = [
+      ['title', `[Key topic ${n}]`, topic.title],
+      ...Object.entries(KT_FIELDS).map(([token, f]) => [
+        f.key,
+        KT_PLACEHOLDERS[token],
+        topic[f.key],
+      ]),
+    ];
+    for (const [key, prompt, value] of fields) {
+      if (!isText(value)) continue;
+      const ref = `${pageId}:${key}`;
+      const where = `Key topic ${n}, ${key}`;
+      const text = value.trim();
+      const strings = pageStrings(p);
+      if (strings.some((t) => t.includes(prompt))) {
+        if (isKept(ref, { slide: number(pageId), where, deck: prompt, review: text })) continue;
+        changes.push({ ref, slide: number(pageId), where, before: prompt, after: text });
+        out.key_topics.push(swapReq(pageId, prompt, text));
+        applySwap(p, prompt, text);
+      } else if (!strings.some((t) => t.includes(text))) {
+        skipped.push({
+          ref,
+          slide: number(pageId),
+          where,
+          reason: 'the deck already has other text here; edit it in the deck',
+        });
+      }
+    }
+  }
+
+  const slides = deck.pages.map((p, i) => ({ number: i + 1, objectId: p.id, label: label(p.id) }));
+  if (want('agenda')) {
+    const filled = slides.filter((sl) => {
+      const kt = /^kt(\d)_pg$/.exec(sl.objectId);
+      const title = kt && page(sl.objectId).shapes.get(`kt${kt[1]}_ti`);
+      return isText(title) && !title.startsWith('[Key topic');
+    }).length;
+    syncTable('agenda', 's02_pg', 's02_tb', agendaCells(agendaRows(slides, filled)));
+  }
+  for (const key of Object.keys(TABLES)) {
+    const pageId = pageOf(TABLES[key]);
+    if (want(key)) syncTable(key, pageId, TABLES[key], tableRows(key, data[key]));
+  }
+  if (board) {
+    syncTable('board', BOARD_PAGE, 'bd_tb', board.map(boardRow), {
+      header: BOARD_HEADER.map((h) => [run(h, 'DARK2', true, 8.5)]),
+      widths: BOARD_COLUMN_WIDTHS,
+    });
+  }
+  if (want('appendix')) {
+    data.initiatives.forEach((l1, i) => {
+      const { prefix, page: pageId } = l1Ids(i);
+      const lists = capabilityLists(l1.capabilities);
+      syncRuns('appendix', pageId, `${prefix}_fc`, lists.fc);
+      syncRuns('appendix', pageId, `${prefix}_sc`, lists.sc);
+    });
+  }
+  if (problems.length) throw invalid(problems);
+
+  const batches = [
+    { label: 'structure: board slide and table rows', pages: [], requests: structure },
+    { label: 'shorter slide text', pages: [], requests: out.text },
+    { label: 'agenda', pages: ['s02_pg'], requests: out.agenda },
+    { label: 'milestones table', pages: ['s03_pg'], requests: out.milestones },
+    { label: 'board roadmap table', pages: [BOARD_PAGE], requests: out.board },
+    { label: 'previous actions table', pages: ['s04_pg'], requests: out.previous_actions },
+    { label: 'key topic prompts', pages: [], requests: out.key_topics },
+    { label: 'product review table', pages: ['s10_pg'], requests: out.product_reviews },
+    { label: 'demo candidates table', pages: ['dm_pg'], requests: out.demo_candidates },
+    { label: 'appendix', pages: l1Pages.map((p) => p.id), requests: out.appendix },
+  ].filter((b) => b.requests.length);
+
+  return {
+    mode: 'update',
+    title:
+      deck.title || `${data.pillar.trim()} Pillar Review ${formatDate(data.review_date, 'title')}`,
+    presentationId: deck.presentationId,
+    requiredRevisionId: deck.revisionId,
+    slides,
+    keyTopics: keyTopicPlan(topics),
+    changes,
+    kept,
+    skipped,
+    unusedKeep: [...keep].filter((ref) => !used.has(ref)),
     batches,
   };
 }
@@ -1040,24 +1587,57 @@ function writeOutput(deck, outDir) {
     writeOutputFile(root, file, JSON.stringify(b.requests));
     return { file, label: b.label, pages: b.pages, requests: b.requests.length };
   });
-  const plan = {
-    title: deck.title,
-    templatePages: deck.templatePages,
-    slides: deck.slides,
-    keyTopics: deck.keyTopics,
-    batches: files,
-  };
+  const plan =
+    deck.mode === 'update'
+      ? {
+          mode: 'update',
+          title: deck.title,
+          presentationId: deck.presentationId,
+          requiredRevisionId: deck.requiredRevisionId,
+          slides: deck.slides,
+          keyTopics: deck.keyTopics,
+          changes: deck.changes,
+          kept: deck.kept,
+          skipped: deck.skipped,
+          unusedKeep: deck.unusedKeep,
+          batches: files,
+        }
+      : {
+          title: deck.title,
+          templatePages: deck.templatePages,
+          slides: deck.slides,
+          keyTopics: deck.keyTopics,
+          batches: files,
+        };
   writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
   return plan;
 }
 
+const KEEP_REF = /^[a-z0-9_]+(:\d+:\d+|:widths|:[a-z]+)?$/;
+
+function list(value, flag) {
+  if (typeof value !== 'string' || value.trim() === '') throw new Error(`${flag} needs a value`);
+  return value
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
 function parseArgs(argv) {
-  const args = {};
+  const args = { keep: [], only: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--data') args.data = argv[++i];
     else if (argv[i] === '--out-dir') args.outDir = argv[++i];
+    else if (argv[i] === '--deck') args.deck = argv[++i];
+    else if (argv[i] === '--keep') args.keep.push(...list(argv[++i], '--keep'));
+    else if (argv[i] === '--only') args.only = [...(args.only || []), ...list(argv[++i], '--only')];
     else if (argv[i] === '--help' || argv[i] === '-h') args.help = true;
     else throw new Error(`unknown argument: ${argv[i]}`);
+  }
+  const bad = args.keep.filter((ref) => !KEEP_REF.test(ref));
+  if (bad.length) throw new Error(`--keep: not a ref from plan.json changes: ${bad.join(', ')}`);
+  if (!args.deck && (args.keep.length || args.only)) {
+    throw new Error('--keep and --only need --deck');
   }
   return args;
 }
@@ -1085,9 +1665,20 @@ function main(argv) {
     console.error(`build_requests: cannot read ${args.data}: ${err.message}`);
     return 1;
   }
+  let snapshot;
+  if (args.deck) {
+    try {
+      snapshot = JSON.parse(fs.readFileSync(args.deck, 'utf8'));
+    } catch (err) {
+      console.error(`build_requests: cannot read ${args.deck}: ${err.message}`);
+      return 1;
+    }
+  }
   let deck;
   try {
-    deck = buildDeck(data);
+    deck = snapshot
+      ? buildUpdate(data, snapshot, { keep: args.keep, only: args.only })
+      : buildDeck(data);
   } catch (err) {
     for (const line of err.errors || [err.message]) console.error(`build_requests: ${line}`);
     return 1;
@@ -1098,6 +1689,15 @@ function main(argv) {
   } catch (err) {
     console.error(`build_requests: ${err.message}`);
     return 1;
+  }
+  if (plan.mode === 'update') {
+    console.log(
+      `${plan.title}: ${plan.changes.length} changes, ${plan.kept.length} kept, ${plan.skipped.length} skipped, ${plan.batches.length} batches in ${args.outDir}`
+    );
+    for (const ref of plan.unusedKeep) {
+      console.log(`build_requests: --keep ${ref} matched nothing that differs`);
+    }
+    return 0;
   }
   console.log(
     `${plan.title}: ${plan.slides.length} slides, ${plan.batches.length} batches in ${args.outDir}`
@@ -1118,7 +1718,9 @@ module.exports = {
   MAX_CAPS,
   MAX_ROWS,
   TEMPLATE_PAGES,
+  UPDATE_SECTIONS,
   buildDeck,
+  buildUpdate,
   cardLines,
   formatDate,
   gateStyle,

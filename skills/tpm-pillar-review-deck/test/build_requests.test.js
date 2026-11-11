@@ -228,7 +228,10 @@ test('without a board block there is no board slide and the agenda keeps seven r
   const rows = new Set(
     agenda.filter((r) => r.insertText).map((r) => r.insertText.cellLocation.rowIndex)
   );
-  assert.deepEqual([...rows].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(
+    [...rows].sort((a, b) => a - b),
+    [1, 2, 3, 4, 5, 6, 7]
+  );
   const appendix = insertedText(agenda, 's02_tb', 7);
   assert.deepEqual(appendix, ['7', 'Appendix: L1/L2 hierarchy', 'Reference', '11–13']);
 });
@@ -500,6 +503,571 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
     out.length = 0;
     assert.equal(build.main(['--data', EXAMPLE, '--out-dir', 'bad\0dir']), 1);
     assert.match(out.join('\n'), /^build_requests: --out-dir must be a non-empty directory path/m);
+  } finally {
+    console.log = log;
+    console.error = err;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ── Update mode ──
+// A small stand-in for the Slides API: it applies the requests this builder sends to a model of
+// the template, so a built deck can be read back as a snapshot and updated.
+
+function shape(objectId, text) {
+  return { objectId, text };
+}
+
+function table(objectId, header, bodyRows) {
+  const rows = [header, ...Array.from({ length: bodyRows }, () => header.map(() => '[Row]'))];
+  return { objectId, rows, widths: header.map(() => 1000000) };
+}
+
+function tableSlide(prefix, title, subtitle, note, header, bodyRows = 1) {
+  return {
+    objectId: `${prefix}_pg`,
+    elements: [
+      shape(`${prefix}_eb`, '{{PILLAR_UPPER}} PILLAR REVIEW'),
+      shape(`${prefix}_ti`, title),
+      shape(`${prefix}_su`, subtitle),
+      table(`${prefix}_tb`, header, bodyRows),
+      shape(`${prefix}_nt`, note),
+      shape(`${prefix}_ft`, '{{PILLAR}} Pillar Review  |  {{REVIEW_DATE_SHORT}}'),
+    ],
+  };
+}
+
+function templateModel() {
+  const tmpl = (id) => SHORT.find(([shapeId]) => shapeId === id)[1];
+  const note = (page, id) => `${PREFIXES[page]}${tmpl(id)}`;
+  const kt = (n) => ({
+    objectId: `kt${n}_pg`,
+    elements: [
+      shape(`kt${n}_ti`, '{{KT_TITLE}}  Pillar key topic'),
+      shape(`kt${n}_su`, 'Time Horizon: {{KT_HORIZON}}'),
+      shape(`kt${n}_c0`, 'WHERE WE ARE\n\n{{KT_CONTEXT}}'),
+      shape(`kt${n}_c1`, 'OPTIONS\n\n{{KT_OPTIONS}}'),
+      shape(`kt${n}_c2`, 'ASK OF LEADERSHIP\n\n{{KT_ASK}}'),
+      shape(`kt${n}_own`, 'Owner: {{KT_OWNER}}    Related L2: {{KT_RELATED}}'),
+    ],
+  });
+  return [
+    { objectId: 's01_pg', elements: [shape('s01_ti', '{{PILLAR}} Pillar Review')] },
+    {
+      objectId: 's02_pg',
+      elements: [
+        shape('s02_ti', 'Agenda'),
+        table('s02_tb', ['#', 'Agenda item', 'Time', 'Slides'], 7),
+      ],
+    },
+    tableSlide('s03', tmpl('s03_ti'), tmpl('s03_su'), note('s03_pg', 's03_nt'), [
+      'L2',
+      'Gate',
+      'Date',
+      'Remarks',
+    ]),
+    tableSlide(
+      's04',
+      tmpl('s04_ti'),
+      tmpl('s04_su'),
+      `${PREFIXES.s04_pg}From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]`,
+      ['Action', 'Owner', 'Due', 'Status']
+    ),
+    kt(1),
+    kt(2),
+    kt(3),
+    tableSlide('s10', tmpl('s10_ti'), tmpl('s10_su'), note('s10_pg', 's10_nt'), [
+      'L2',
+      'Gate',
+      'Presenter',
+      'Outcome',
+      'Date',
+    ]),
+    tableSlide('dm', tmpl('dm_ti'), tmpl('dm_su'), note('dm_pg', 'dm_nt'), [
+      'L2',
+      'Milestone',
+      'Presenter',
+      'Why',
+      'Ready',
+    ]),
+    tableSlide(
+      's11',
+      tmpl('s11_ti'),
+      tmpl('s11_su'),
+      note('s11_pg', 's11_nt'),
+      ['Action', 'Owner', 'Due', 'Status'],
+      5
+    ),
+    {
+      objectId: 's12_pg',
+      elements: [
+        shape('s12_ti', 'Appendix: L1/L2 Hierarchy'),
+        shape(
+          's12_su',
+          'One slide per L1 initiative with its L2 capabilities, from Jira as of {{JIRA_AS_OF}}.'
+        ),
+      ],
+    },
+    {
+      objectId: 's13_pg',
+      elements: [
+        ['eb', '{{PILLAR_UPPER}}  |  INITIATIVES  |  {{L1_KEY}}'],
+        ['ti', '{{L1_NAME}}'],
+        ['ld', '{{L1_TAGLINE}}'],
+        ['ds', '{{L1_VISION}}'],
+        ['pp', 'PM {{L1_PM}}   ENG {{L1_ENG}}\nUXD {{L1_UXD}}   TPM {{L1_TPM}}'],
+        ['ns', 'NORTH STAR METRIC\n{{L1_NORTH_STAR}}'],
+        ['th', ''],
+        ['h1', 'Capability (L2)'],
+        ['h2', '{{QUARTER}} status'],
+        ['bg', ''],
+        ['fc', 'TPMO-000  [L2 capability name]'],
+        ['sc', '● [Next milestone]'],
+        ['lg', '● On track'],
+        [
+          'src',
+          'Health and C0/EAP/GA dates from Jira ({{JIRA_AS_OF}}). C0 = Customer Zero, EAP = early access, GA = general availability.',
+        ],
+        ['ft', '{{PILLAR}} Pillar Review  |  {{REVIEW_DATE_SHORT}}'],
+      ].map(([suffix, text]) => shape(`s13_${suffix}`, text)),
+    },
+  ];
+}
+
+const SHORT = [
+  ['s03_ti', 'Milestones Achieved since Previous Review'],
+  ['s03_su', 'Stage gates and releases reached since {{PREV_REVIEW_DATE}}'],
+  [
+    's03_nt',
+    'Filled from Jira (C0, EAP, and GA dates and status updates as of {{JIRA_AS_OF}}). Every launch row carries data or customer feedback, or says it is pending. Discussion notes: [AI drafts after the meeting, only for topics discussed]',
+  ],
+  ['s04_ti', 'Action Items from Previous Review'],
+  ['s04_su', 'Closing the loop on commitments from the last review.'],
+  ['s10_ti', 'Product Review Rollup'],
+  [
+    's10_su',
+    'Product reviews since the previous review: stage gate, decision sought, and outcome.',
+  ],
+  [
+    's10_nt',
+    'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
+  ],
+  ['dm_ti', 'Demo Candidates for All P&T Product Reveals'],
+  [
+    'dm_su',
+    'Recent launches and reviewed work worth showing all of P&T, with a presenter and a ready date.',
+  ],
+  [
+    'dm_nt',
+    'Proposed from milestones achieved and product reviews; pillar leads confirm each candidate and presenter. Discussion notes: [AI drafts after the meeting]',
+  ],
+  ['s11_ti', 'Actions & Next Steps from Current Review'],
+  [
+    's11_su',
+    'Actions and decisions from today’s discussion, with an owner and a due date for each.',
+  ],
+  [
+    's11_nt',
+    "Give each action an owner and a due date. The next review's action item check reads this slide. Session ID: {{PILLAR}} {{SESSION_DATE}}. Discussion notes: [AI drafts after the meeting]",
+  ],
+];
+const PREFIXES = {
+  s03_pg: 'Section 1 · ~10 min. ',
+  s04_pg: 'Section 2 · ~5 min. ',
+  s10_pg: 'Section 4 · ~5 min. ',
+  dm_pg: 'Section 5 · ~5 min. ',
+  s11_pg: 'Section 6 · ~5 min. ',
+};
+
+function findElement(model, objectId) {
+  for (const page of model) {
+    const el = page.elements.find((e) => e.objectId === objectId);
+    if (el) return el;
+  }
+  throw new Error(`no element ${objectId}`);
+}
+
+function textTarget(model, req) {
+  const el = findElement(model, req.objectId);
+  if (!req.cellLocation) {
+    return { get: () => el.text, set: (t) => (el.text = t) };
+  }
+  const { rowIndex, columnIndex } = req.cellLocation;
+  assert.ok(
+    el.rows[rowIndex] && columnIndex < el.rows[rowIndex].length,
+    `no cell ${rowIndex},${columnIndex}`
+  );
+  return {
+    get: () => el.rows[rowIndex][columnIndex],
+    set: (t) => (el.rows[rowIndex][columnIndex] = t),
+  };
+}
+
+function apply(model, reqs) {
+  for (const req of reqs) {
+    const [kind, r] = Object.entries(req)[0];
+    if (kind === 'duplicateObject') {
+      const i = model.findIndex((p) => p.objectId === r.objectId);
+      const id = (old) => {
+        assert.ok(r.objectIds[old], `duplicate of ${r.objectId} leaves ${old} unmapped`);
+        return r.objectIds[old];
+      };
+      const copy = structuredClone(model[i]);
+      copy.objectId = id(copy.objectId);
+      for (const el of copy.elements) el.objectId = id(el.objectId);
+      model.splice(i + 1, 0, copy);
+    } else if (kind === 'updateSlidesPosition') {
+      const slide = model.find((p) => p.objectId === r.slideObjectIds[0]);
+      const from = model.indexOf(slide);
+      model.splice(from, 1);
+      model.splice(from < r.insertionIndex ? r.insertionIndex - 1 : r.insertionIndex, 0, slide);
+    } else if (kind === 'deleteObject') {
+      model.splice(
+        model.findIndex((p) => p.objectId === r.objectId),
+        1
+      );
+    } else if (kind === 'insertTableRows') {
+      const el = findElement(model, r.tableObjectId);
+      const blank = () => el.rows[0].map(() => '');
+      el.rows.splice(r.cellLocation.rowIndex + 1, 0, ...Array.from({ length: r.number }, blank));
+    } else if (kind === 'deleteTableRow') {
+      findElement(model, r.tableObjectId).rows.splice(r.cellLocation.rowIndex, 1);
+    } else if (kind === 'updateTableColumnProperties') {
+      findElement(model, r.objectId).widths[r.columnIndices[0]] =
+        r.tableColumnProperties.columnWidth.magnitude;
+    } else if (kind === 'replaceAllText') {
+      const pages = model.filter((p) => !r.pageObjectIds || r.pageObjectIds.includes(p.objectId));
+      const swap = (t) => t.split(r.containsText.text).join(r.replaceText);
+      for (const p of pages) {
+        for (const el of p.elements) {
+          if (el.rows) el.rows = el.rows.map((row) => row.map(swap));
+          else el.text = swap(el.text);
+        }
+      }
+    } else if (kind === 'deleteText') {
+      const t = textTarget(model, r);
+      assert.notEqual(t.get(), '', `deleteText on empty ${r.objectId}`);
+      t.set('');
+    } else if (kind === 'insertText') {
+      assert.equal(r.insertionIndex, 0);
+      const t = textTarget(model, r);
+      t.set(r.text + t.get());
+    } else if (kind === 'updateTextStyle') {
+      const t = textTarget(model, r);
+      assert.ok(r.textRange.endIndex <= t.get().length, `style past the end of ${r.objectId}`);
+    } else {
+      throw new Error(`the stand-in does not handle ${kind}`);
+    }
+  }
+  return model;
+}
+
+// The model as read_presentation returns it.
+function snapshotOf(model, revisionId = 'rev-1') {
+  const text = (t) =>
+    t === '' ? undefined : { textElements: [{}, { textRun: { content: `${t}\n` } }] };
+  return {
+    presentationId: 'deck-1',
+    revisionId,
+    slides: model.map((p) => ({
+      objectId: p.objectId,
+      pageElements: p.elements.map((el) =>
+        el.rows
+          ? {
+              objectId: el.objectId,
+              table: {
+                rows: el.rows.length,
+                columns: el.rows[0].length,
+                tableColumns: el.widths.map((magnitude) => ({
+                  columnWidth: { magnitude, unit: 'EMU' },
+                })),
+                tableRows: el.rows.map((row) => ({
+                  tableCells: row.map((t) => (t ? { text: text(t) } : {})),
+                })),
+              },
+            }
+          : { objectId: el.objectId, shape: el.text ? { text: text(el.text) } : {} }
+      ),
+    })),
+  };
+}
+
+function built(data, skip = []) {
+  const deck = build.buildDeck(data);
+  const model = templateModel();
+  for (const b of deck.batches) if (!skip.includes(b.label)) apply(model, b.requests);
+  return model;
+}
+
+function update(model, data, options) {
+  const plan = build.buildUpdate(data, snapshotOf(model), options);
+  for (const b of plan.batches) apply(model, b.requests);
+  return plan;
+}
+
+function cell(model, tableId, row, col) {
+  return findElement(model, tableId).rows[row][col];
+}
+
+test('an update against the deck it just built changes nothing', () => {
+  const model = built(example());
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(plan.changes, []);
+  assert.deepEqual(plan.batches, []);
+  assert.equal(plan.requiredRevisionId, 'rev-1');
+  assert.equal(plan.presentationId, 'deck-1');
+  assert.deepEqual(
+    plan.slides.map((s) => s.objectId),
+    build.buildDeck(example()).slides.map((s) => s.objectId)
+  );
+});
+
+test('an update rewrites only what differs, adds and removes rows, and lands idempotent', () => {
+  const model = built(example());
+  const data = example();
+  data.milestones[1].evidence = 'Internal ESG team filed its first supplier batch.';
+  data.product_reviews.push({
+    ...data.product_reviews[0],
+    l2: 'ISSB disclosures',
+    date: '2026-10-30',
+  });
+  data.demo_candidates = [];
+  data.jira_as_of = '2026-11-04';
+  data.initiatives[0].capabilities[1].status = 'EAP Feb 2027';
+  const plan = update(model, data);
+  const refs = plan.changes.map((c) => c.ref);
+  assert.ok(refs.includes('s03_tb:2:3'));
+  assert.ok(refs.includes('s10_tb:2:0'));
+  assert.ok(refs.includes('dm_tb:1:0'));
+  assert.ok(refs.includes('s03_nt') && refs.includes('s12_su') && refs.includes('l1_01_src'));
+  assert.ok(refs.includes('l1_01_sc'));
+  assert.ok(!refs.some((r) => r.startsWith('s04_tb') || r.startsWith('bd_tb')));
+  const ms = plan.changes.find((c) => c.ref === 's03_tb:2:3');
+  assert.equal(ms.where, 'Shipped since last review, row 2, Remarks');
+  assert.match(ms.before, /Data\/feedback pending/);
+  assert.match(ms.after, /first supplier batch/);
+  const structure = plan.batches[0].requests;
+  assert.deepEqual(
+    structure.map((r) => Object.keys(r)[0]),
+    ['insertTableRows']
+  );
+  assert.equal(cell(model, 'dm_tb', 1, 0), 'No demo candidates this review');
+  assert.equal(
+    findElement(model, 's03_nt').text,
+    'Dates from Jira, Nov 4, 2026. Amber means we still owe data or customer feedback.'
+  );
+  assert.match(findElement(model, 'l1_01_sc').text, /EAP Feb 2027/);
+  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+
+  data.product_reviews.pop();
+  const shrink = update(model, data);
+  assert.deepEqual(shrink.batches[0].requests, [
+    { deleteTableRow: { tableObjectId: 's10_tb', cellLocation: { rowIndex: 2, columnIndex: 0 } } },
+  ]);
+  assert.equal(shrink.changes[0].where, 'Product reviews, row 2 removed');
+  assert.equal(findElement(model, 's10_tb').rows.length, 2);
+});
+
+test('hand edits show as changes with the deck text, and --keep leaves them', () => {
+  const model = built(example());
+  findElement(model, 'bd_tb').rows[1][3] = 'Report as shipped, with week-1 adoption.';
+  findElement(model, 's10_su').text = 'Two reviews since the last session.';
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(
+    plan.changes.map((c) => [c.ref, c.before]),
+    [
+      ['s10_su', 'Two reviews since the last session.'],
+      ['bd_tb:1:3', 'Report as shipped, with week-1 adoption.'],
+    ]
+  );
+  const kept = update(model, example(), { keep: ['bd_tb:1:3', 's10_su', 'bd_tb:9:9'] });
+  assert.deepEqual(kept.changes, []);
+  assert.deepEqual(
+    kept.kept.map((k) => k.ref),
+    ['s10_su', 'bd_tb:1:3']
+  );
+  assert.deepEqual(kept.unusedKeep, ['bd_tb:9:9']);
+  assert.equal(cell(model, 'bd_tb', 1, 3), 'Report as shipped, with week-1 adoption.');
+});
+
+test('an update adds the board slide to a deck built without one and renumbers the agenda', () => {
+  const noBoard = example();
+  delete noBoard.board;
+  const model = built(noBoard);
+  assert.equal(findElement(model, 's02_tb').rows.length, 8);
+  const plan = update(model, example());
+  assert.deepEqual(plan.batches[0].requests.slice(0, 2), [
+    {
+      duplicateObject: {
+        objectId: 's10_pg',
+        objectIds: {
+          s10_pg: 'bd_pg',
+          s10_eb: 'bd_eb',
+          s10_ti: 'bd_ti',
+          s10_su: 'bd_su',
+          s10_tb: 'bd_tb',
+          s10_nt: 'bd_nt',
+          s10_ft: 'bd_ft',
+        },
+      },
+    },
+    { updateSlidesPosition: { slideObjectIds: ['bd_pg'], insertionIndex: 3 } },
+  ]);
+  assert.equal(model[3].objectId, 'bd_pg');
+  assert.equal(findElement(model, 'bd_ti').text, 'Board Roadmap Check');
+  assert.equal(cell(model, 'bd_tb', 0, 4), 'Call');
+  assert.equal(cell(model, 'bd_tb', 2, 0), 'ISSB disclosures\nTPMO-1103');
+  assert.deepEqual(
+    findElement(model, 's02_tb')
+      .rows.map((r) => r[1])
+      .slice(1, 4),
+    ['Shipped since last review', 'Board roadmap check', "Last review's actions"]
+  );
+  assert.equal(cell(model, 's02_tb', 8, 3), '12–14');
+  const fresh = built(example());
+  assert.deepEqual(
+    model.map((p) => p.objectId),
+    fresh.map((p) => p.objectId)
+  );
+  assert.deepEqual(findElement(model, 'bd_tb').rows, findElement(fresh, 'bd_tb').rows);
+  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+});
+
+test('key topics: an update fills prompts and never overwrites text in the deck', () => {
+  const data = example();
+  const model = built(data);
+  findElement(model, 'kt1_c0').text = 'WHERE WE ARE\n\nRewritten by the TPM.';
+  data.key_topics[0].owner = 'Avery Lee and Jordan Park';
+  data.key_topics[0].context = 'A newer draft.';
+  data.key_topics.push({
+    title: 'Double materiality rework',
+    source: 'Written by the TPM',
+    ask: 'Fund two engineers in Q1.',
+  });
+  const plan = update(model, data);
+  const refs = plan.changes.map((c) => c.ref);
+  assert.ok(refs.includes('kt2_pg:title') && refs.includes('kt2_pg:ask'));
+  assert.ok(!refs.includes('kt1_pg:owner'), 'kt1 owner was filled at build time');
+  assert.equal(findElement(model, 'kt1_c0').text, 'WHERE WE ARE\n\nRewritten by the TPM.');
+  assert.deepEqual(
+    plan.skipped.filter((s) => s.ref.startsWith('kt1')).map((s) => s.ref),
+    ['kt1_pg:owner', 'kt1_pg:context']
+  );
+  assert.equal(findElement(model, 'kt2_ti').text, 'Double materiality rework');
+  assert.equal(findElement(model, 'kt2_c2').text, 'ASK OF LEADERSHIP\n\nFund two engineers in Q1.');
+  assert.equal(
+    findElement(model, 'kt2_c1').text,
+    'OPTIONS\n\n[Options considered, recommended option first]'
+  );
+  assert.equal(cell(model, 's02_tb', 4, 1), 'Key topics (2)');
+});
+
+test('a deck built before the shorter text gets it from an update, prefixes and all', () => {
+  const model = built(example(), ['shorter slide text']);
+  assert.match(findElement(model, 's03_nt').text, /^Section 1 · ~10 min\. Filled from Jira/);
+  const plan = update(model, example(), { only: ['text'] });
+  assert.ok(plan.batches.every((b) => b.label === 'shorter slide text'));
+  const fresh = built(example());
+  for (const id of [
+    's03_ti',
+    's03_nt',
+    's04_nt',
+    's10_su',
+    'dm_nt',
+    's11_nt',
+    'bd_ti',
+    'bd_nt',
+    'kt1_ti',
+    'kt2_su',
+  ]) {
+    assert.equal(findElement(model, id).text, findElement(fresh, id).text, id);
+  }
+  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+});
+
+test('--only limits an update to the named sections', () => {
+  const model = built(example());
+  const data = example();
+  data.previous_actions[1].status = 'Done';
+  data.demo_candidates[0].ready = 'Nov 20';
+  assert.ok(build.UPDATE_SECTIONS.includes('previous_actions'));
+  const plan = update(model, data, { only: ['previous_actions'] });
+  assert.deepEqual(
+    plan.changes.map((c) => c.ref),
+    ['s04_tb:2:3']
+  );
+  assert.equal(cell(model, 'dm_tb', 1, 4), 'Now');
+  assert.throws(
+    () => build.buildUpdate(data, snapshotOf(model), { only: ['tables'] }),
+    /unknown section tables/
+  );
+});
+
+test('an update stops on a deck it did not build, a changed L1 list, or a missing revision', () => {
+  const model = built(example());
+  const data = example();
+  data.initiatives.pop();
+  assert.throws(
+    () => build.buildUpdate(data, snapshotOf(model)),
+    /appendix has 2 L1 slides and review.json has 1/
+  );
+  const swapped = example();
+  swapped.initiatives.reverse();
+  assert.throws(
+    () => build.buildUpdate(swapped, snapshotOf(model)),
+    /appendix slide 1 is not TPMO-1002/
+  );
+  const foreign = snapshotOf(model);
+  foreign.slides = foreign.slides.filter((s) => s.objectId !== 's10_pg');
+  assert.throws(() => build.buildUpdate(example(), foreign), /slide s10_pg is missing/);
+  const noRevision = snapshotOf(model);
+  delete noRevision.revisionId;
+  assert.throws(() => build.buildUpdate(example(), noRevision), /revisionId is missing/);
+});
+
+test('update text swaps skip shapes they cannot rewrite safely', () => {
+  const model = built(example());
+  findElement(model, 'dm_su').text = 'Leads confirm each candidate and presenter.';
+  findElement(model, 's04_su').text = 'Line one\nLine two';
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(
+    plan.skipped.map((s) => s.ref),
+    ['s04_su', 'dm_su']
+  );
+  assert.ok(!plan.changes.some((c) => c.ref === 'dm_su' || c.ref === 's04_su'));
+});
+
+test('CLI update writes only batches with requests and the change list', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-review-update-'));
+  const log = console.log;
+  const err = console.error;
+  const out = [];
+  console.log = (m) => out.push(m);
+  console.error = (m) => out.push(m);
+  try {
+    const model = built(example());
+    findElement(model, 'bd_tb').rows[2][2] = 'Edited by hand.';
+    const snap = path.join(dir, 'deck.json');
+    fs.writeFileSync(snap, JSON.stringify(snapshotOf(model, 'rev-9')));
+    const args = ['--data', EXAMPLE, '--deck', snap, '--out-dir', dir];
+    assert.equal(build.main(args), 0);
+    let plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
+    assert.equal(plan.mode, 'update');
+    assert.equal(plan.requiredRevisionId, 'rev-9');
+    assert.deepEqual(
+      plan.changes.map((c) => c.ref),
+      ['bd_tb:2:2']
+    );
+    assert.deepEqual(
+      plan.batches.map((b) => b.label),
+      ['board roadmap table']
+    );
+    assert.equal(build.main([...args, '--keep', 'bd_tb:2:2,s03_tb:1:1']), 0);
+    plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
+    assert.deepEqual(plan.batches, []);
+    assert.match(out.join('\n'), /--keep s03_tb:1:1 matched nothing that differs/);
+    assert.equal(build.main(['--data', EXAMPLE, '--keep', 'x', '--out-dir', dir]), 2);
+    assert.equal(build.main([...args, '--keep', 'not a ref']), 2);
   } finally {
     console.log = log;
     console.error = err;

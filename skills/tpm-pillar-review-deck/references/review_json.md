@@ -57,3 +57,25 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 10. Appendix L2 lists.
 
 `plan.json` holds the deck `title`, the `templatePages` to check, the final `slides` list (number, object id, label), `keyTopics`, and each batch's file, label, and request count.
+
+## Update mode
+
+With `--deck <deck.json>` (the deck's `read_presentation` result, read as in [slides_flow.md](slides_flow.md#update-an-existing-deck)), the script compares that deck with `review.json` and writes requests only for text that differs. It compares text, not styles, and leaves everything else in the deck as it is.
+
+| Flag                   | Effect                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--deck <deck.json>`   | Update mode. The deck must be one this skill built, with the same L1s in the same order.                                                                                                                            |
+| `--keep <ref,...>`     | Leaves these `changes` refs as they are in the deck, such as `bd_tb:1:2` (table, row, column), `s03_su` (a shape), or `kt1_pg:owner`. Repeatable.                                                                   |
+| `--only <section,...>` | Writes only these sections: `text`, `agenda`, `milestones`, `board`, `previous_actions`, `key_topics`, `product_reviews`, `demo_candidates`, `appendix`. The rest of `review.json` is still validated, not written. |
+
+What each section writes:
+
+- **Tables** (agenda, milestones, board, previous actions, product reviews, demo candidates): rows are added or removed at the bottom so the table matches `review.json`, then each cell whose text differs is cleared and rewritten in the builder's style. The agenda follows the deck's actual slide order, so a deleted key topic slide or an added board slide renumbers it.
+- **`board`**: adds the board slide after the milestones when the deck has none, and sets its column widths. A deck with a board slide and a `review.json` without `board` keeps the slide; it is listed in `skipped`.
+- **`text`**: each slide's title, subtitle, and note from [template_contract.md](template_contract.md#shorter-slide-text), rewritten whole through `replaceAllText` so it keeps its style. A shape with several paragraphs, or whose text appears twice on its slide, is skipped.
+- **`key_topics`**: fills a field only where the slide still shows its bracketed prompt. Text already in a key topic slide is never rewritten; a field whose text differs from `review.json` is listed in `skipped`.
+- **`appendix`**: each L1's L2 and status lists, the appendix note, and each L1's source line (the Jira date).
+
+Never written: the title slide, eyebrows, footers, L1 names, visions, and leads, today's actions table, and any slide the TPM added. No slide is deleted.
+
+`plan.json` then holds `mode` (`update`), `title`, `presentationId`, `requiredRevisionId` (the snapshot's revision, for the first batch), `slides` (the deck's order after the update), `keyTopics`, `changes`, `kept`, `skipped`, `unusedKeep` (keep refs that matched nothing), and the batches. Each change has `ref`, `slide`, `where`, `before` (the deck now), and `after`; a removed row has `after` `""`. Only batches with requests are written, in the build order above, with the key topic prompts after the previous actions.
