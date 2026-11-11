@@ -16,6 +16,8 @@ const USAGE = [
 
 const FONT = 'Inter';
 const MAX_ROWS = 6;
+// Milestone rows are one or two lines with no pending marker, so seven fit.
+const TABLE_MAX_ROWS = { milestones: 7 };
 const MAX_CAPS = 11;
 const KT_COUNT = 3;
 const FIXED_SLIDES = 11;
@@ -47,10 +49,11 @@ const LIMITS = {
   // Now and Next are one-line phrases an executive reads at a glance.
   boardNow: 36,
   boardNext: 18,
-  solution: 20,
+  // A use case name and the key efforts' Now and Next may wrap once.
+  solution: 24,
   effort: 34,
-  effortNow: 36,
-  effortNext: 18,
+  effortNow: 60,
+  effortNext: 40,
 };
 
 // A key topic card (Where we are, Options, Ask) fits 15 lines of 34 characters at 9 pt; the cap
@@ -129,7 +132,7 @@ const BOARD_CALLS = {
 // The board and key effort slides share one layout: solution, item, status, now, and call or next,
 // in the same column widths (EMU, summing to the product review table's 8.8 in), so they read as a
 // pair. The board's Next is a short line under the call.
-const BOARD_HEADER = ['Solution', 'Board item', 'Board says', 'Now', 'Call'];
+const BOARD_HEADER = ['Initiative/Use Case (L1)', 'Board item', 'Board says', 'Now', 'Call'];
 const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
 const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
 // Six two-line rows fill the slide above its note.
@@ -144,7 +147,9 @@ const SOLUTION_PAGE = 'sl_pg';
 const SOLUTION_IDS = Object.fromEntries(
   Object.keys(BOARD_IDS).map((id) => [id, id.replace(/^s10_/, 'sl_')])
 );
-const SOLUTION_HEADER = ['Solution', 'Key effort', 'Status', 'Now', 'Next'];
+const SOLUTION_HEADER = ['Initiative/Use Case (L1)', 'Capability (L2)', 'Status', 'Now', 'Next'];
+// Key efforts read from the most urgent down: at risk, then in progress, then not started.
+const HEALTH_ORDER = { delayed: 0, at_risk: 1, on_track: 2, not_in_delivery: 3, done: 4 };
 const SOLUTION_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
 // One-line rows, with the note gone, fit eight.
 const SOLUTION_MAX_ROWS = 8;
@@ -421,7 +426,8 @@ function validate(data) {
     const value = data[key];
     need(Array.isArray(value), key, 'expected a list (use [] when there is nothing)');
     if (Array.isArray(value)) {
-      need(value.length <= MAX_ROWS, key, `at most ${MAX_ROWS} rows fit; merge or drop rows`);
+      const max = TABLE_MAX_ROWS[key] || MAX_ROWS;
+      need(value.length <= max, key, `at most ${max} rows fit; merge or drop rows`);
     }
     return Array.isArray(value) ? value : [];
   };
@@ -618,7 +624,7 @@ function validate(data) {
       text(r, 'solution', where, LIMITS.solution);
       text(r, 'effort', where, LIMITS.effort);
       text(r, 'now', where, LIMITS.effortNow);
-      text(r, 'next', where, LIMITS.effortNext);
+      optional(r, 'next', where, LIMITS.effortNext);
       need(
         r && Array.isArray(r.l2s) && r.l2s.length > 0 && r.l2s.every((k) => KEY_RE.test(k)),
         `${where}.l2s`,
@@ -637,7 +643,6 @@ function validate(data) {
       );
       checkNoKeys(r, ['solution', 'effort', 'now', 'next'], where, need);
     });
-    checkGrouped(rows, 'solutions', need);
   }
 
   // Groups name what the work drives, in one order for both slides, and hold every L2 and ask.
@@ -665,14 +670,14 @@ function validate(data) {
         if (!home.has(k)) home.set(k, i);
       }
     });
-    const follow = (rows, where, keysOf) => {
+    const follow = (rows, where, keysOf, ordered) => {
       let last = -1;
       rows.forEach((r, i) => {
         if (!r || !isText(r.solution)) return;
         const g = at.get(r.solution.trim());
         need(g !== undefined, `${where}[${i}].solution`, 'expected the name of a group');
         if (g === undefined) return;
-        need(g >= last, `${where}[${i}].solution`, 'list rows in the order of groups');
+        if (ordered) need(g >= last, `${where}[${i}].solution`, 'list rows in the order of groups');
         last = Math.max(last, g);
         for (const k of keysOf(r)) {
           need(
@@ -684,10 +689,10 @@ function validate(data) {
       });
     };
     if (data.board && Array.isArray(data.board.items)) {
-      follow(data.board.items, 'board.items', boardKeys);
+      follow(data.board.items, 'board.items', boardKeys, true);
     }
     if (Array.isArray(data.solutions)) {
-      follow(data.solutions, 'solutions', (r) => (Array.isArray(r.l2s) ? r.l2s : []));
+      follow(data.solutions, 'solutions', (r) => (Array.isArray(r.l2s) ? r.l2s : []), false);
     }
   }
 
@@ -790,7 +795,6 @@ function milestoneRow(m) {
   if (isText(m.remarks)) body.push(run(m.remarks.trim(), 'DARK2', false, 8));
   const sep = body.length ? '\n' : '';
   if (isText(m.evidence)) body.push(run(sep + m.evidence.trim(), 'DARK2', false, 8));
-  else body.push(run(`${sep}Data/feedback pending`, 'ACCENT2', true, 8));
   return [
     [run(m.l2.trim(), 'DARK2', true, 8)],
     [run(m.gate.trim(), gate.color, gate.bold, 8)],
@@ -829,6 +833,27 @@ function demoRow(c) {
   ];
 }
 
+// Key effort rows by urgency: each use case's rows stay together, use cases ordered by their most
+// urgent row (ties keep the order of `groups`, then of review.json), and rows within one the same way.
+function orderEfforts(rows, groups) {
+  const names = (groups || []).map((g) => g.name.trim());
+  const blocks = new Map();
+  for (const r of rows) {
+    const name = r.solution.trim();
+    if (!blocks.has(name)) blocks.set(name, []);
+    blocks.get(name).push(r);
+  }
+  const rank = (r) => HEALTH_ORDER[r.health];
+  return [...blocks]
+    .map(([name, list], i) => ({
+      at: names.includes(name) ? names.indexOf(name) : names.length + i,
+      top: Math.min(...list.map(rank)),
+      rows: [...list].sort((a, b) => rank(a) - rank(b)),
+    }))
+    .sort((a, b) => a.top - b.top || a.at - b.at)
+    .flatMap((b) => b.rows);
+}
+
 // A solution is named on its first row only, so its rows read as one group.
 function startsGroup(items, i) {
   return i === 0 || items[i - 1].solution.trim() !== items[i].solution.trim();
@@ -863,7 +888,7 @@ function solutionRows(items) {
     [run(it.effort.trim(), 'DARK2', false, 8.5)],
     [run(HEALTH_LABELS[it.health], HEALTH[it.health], true, 8.5)],
     [run(it.now.trim(), 'DARK2', false, 8.5)],
-    [run(it.next.trim(), 'DARK2', false, 8.5)],
+    isText(it.next) ? [run(it.next.trim(), 'DARK2', false, 8.5)] : [],
   ]);
 }
 
@@ -988,7 +1013,7 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'bd_su',
         template: from.s10_su,
-        short: `Our items on the ${data.board.update.trim()}, by solution, and what to tell the board next.`,
+        short: `Our items on the ${data.board.update.trim()}, by use case, and what to tell the board next.`,
       }
     );
   }
@@ -998,7 +1023,7 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'sl_su',
         template: from.s10_su,
-        short: "Pillar work the board deck doesn't show, by solution.",
+        short: "Pillar work the board deck doesn't show, by use case.",
       }
     );
   }
@@ -1038,11 +1063,13 @@ function notesBlocks(data, pageIds) {
   const asOf = values.JIRA_AS_OF;
   const lines = (...rows) => [NOTES_HEADING, ...rows.filter(isText)].join('\n');
   const keyed = (name, keys) => `${name.trim()}: ${keys.join(', ')}`;
+  const owed = data.milestones.filter((m) => !isText(m.evidence)).map((m) => m.l2.trim());
   const blocks = new Map();
   blocks.set(
     's03_pg',
     lines(
-      `Dates from Jira, ${asOf}. Amber means we still owe data or customer feedback.`,
+      `Dates from Jira, ${asOf}.`,
+      owed.length ? `No data or customer feedback yet: ${owed.join(', ')}.` : '',
       ...data.milestones.map((m) => keyed(m.l2, [m.key]))
     )
   );
@@ -1069,7 +1096,7 @@ function notesBlocks(data, pageIds) {
       SOLUTION_PAGE,
       lines(
         `Status from Jira, ${asOf}.`,
-        ...data.solutions.map((r) => keyed(r.effort, r.l2s)),
+        ...orderEfforts(data.solutions, data.groups).map((r) => keyed(r.effort, r.l2s)),
         hidden.length ? 'Not on the board or key efforts slides:' : '',
         ...hidden.map((g) => keyed(g.name, g.keys))
       )
@@ -1230,7 +1257,7 @@ function buildDeck(data) {
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
   const topics = data.key_topics || [];
   const board = data.board ? data.board.items : null;
-  const solutions = data.solutions || null;
+  const solutions = data.solutions ? orderEfforts(data.solutions, data.groups) : null;
   const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0);
   const lastSlide = fixedSlides + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
@@ -1614,7 +1641,8 @@ function buildUpdate(data, snapshot, options = {}) {
   const out = Object.fromEntries(UPDATE_SECTIONS.map((s) => [s, []]));
   const topics = data.key_topics || [];
   const board = data.board && want('board') ? data.board.items : null;
-  const solutions = data.solutions && want('solutions') ? data.solutions : null;
+  const solutions =
+    data.solutions && want('solutions') ? orderEfforts(data.solutions, data.groups) : null;
 
   // A missing board or key efforts slide is copied from the product review slide and moved
   // after the milestones (and the board slide, for key efforts).

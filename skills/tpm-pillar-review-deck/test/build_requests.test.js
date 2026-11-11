@@ -203,7 +203,7 @@ test('the board roadmap check copies the product review slide and lands after th
   );
   assert.equal(total, 8046720, 'the copied table keeps its overall width');
   assert.deepEqual(insertedText(reqs, 'bd_tb', 0), [
-    'Solution',
+    'Initiative/Use Case (L1)',
     'Board item',
     'Board says',
     'Now',
@@ -316,8 +316,8 @@ test('key efforts by solution: grouped rows, status colors, and wider gaps betwe
   const deck = build.buildDeck(data);
   const reqs = requests(deck, 'key efforts table');
   assert.deepEqual(insertedText(reqs, 'sl_tb', 0), [
-    'Solution',
-    'Key effort',
+    'Initiative/Use Case (L1)',
+    'Capability (L2)',
     'Status',
     'Now',
     'Next',
@@ -382,10 +382,50 @@ test('key efforts are checked for count, grouping, health, and Jira keys in the 
   assert.match(errors, /solutions\[1\]\.health: one of on_track/);
   assert.match(errors, /solutions\[2\]\.l2s: expected the Jira keys/);
   assert.match(errors, /solutions\[2\]\.effort: no Jira keys on the slide/);
-  assert.match(errors, /solutions\[2\]\.solution: keep a solution's rows together/);
   const overlap = example();
   overlap.solutions[0].l2s = ['TPMO-1103'];
   assert.match(errorsFor(overlap), /solutions\[0\]\.l2s: TPMO-1103 is on the board slide already/);
+});
+
+test('key efforts run from at risk to on track to not started, use cases kept together', () => {
+  const data = example();
+  data.groups.push({ name: 'Platform', l2s: ['TPMO-1201', 'TPMO-1202'] });
+  data.solutions = [
+    { ...data.solutions[1], effort: 'Supplier intake', health: 'not_in_delivery' },
+    {
+      solution: 'Platform',
+      effort: 'Ingestion',
+      l2s: ['TPMO-1201'],
+      health: 'on_track',
+      now: 'Live in staging',
+      next: '',
+    },
+    {
+      solution: 'Platform',
+      effort: 'Key rotation',
+      l2s: ['TPMO-1202'],
+      health: 'at_risk',
+      now: 'Spike not started',
+    },
+    { ...data.solutions[0], health: 'on_track' },
+  ];
+  assert.equal(errorsFor(data), '');
+  const reqs = requests(build.buildDeck(data), 'key efforts table');
+  const rows = [1, 2, 3, 4].map((r) => insertedText(reqs, 'sl_tb', r));
+  assert.deepEqual(
+    rows.map((r) => r.slice(0, 3)),
+    [
+      ['Platform', 'Key rotation', 'At risk'],
+      ['Ingestion', 'On track', 'Live in staging'],
+      ['Regulatory reporting', 'Double materiality rework', 'On track'],
+      ['Carbon accounting', 'Supplier intake', 'Not started'],
+    ]
+  );
+  assert.equal(rows[1].length, 3, 'an empty Next leaves its cell empty');
+  const borders = requests(build.buildDeck(data), 'row groups')
+    .filter((r) => r.updateTableBorderProperties.objectId === 'sl_tb')
+    .map((r) => r.updateTableBorderProperties.tableBorderProperties.weight.magnitude);
+  assert.deepEqual(borders, [19050, 57150, 57150]);
 });
 
 test('groups hold every key once and set one row order for both slides', () => {
@@ -415,7 +455,7 @@ test('groups hold every key once and set one row order for both slides', () => {
   assert.match(errors, /groups\[2\]\.l2s: expected the Jira keys/);
   assert.match(errors, /board\.items\[1\]\.solution: expected the name of a group/);
   assert.match(errors, /solutions\[0\]: TPMO-1104 is in group Regulatory reporting/);
-  assert.match(errors, /solutions\[1\]\.solution: list rows in the order of groups/);
+  assert.doesNotMatch(errors, /solutions\[1\]\.solution/);
   const wide = example();
   wide.board.items[0].l2s = ['TPMO-1106'];
   wide.groups[0].l2s.push('TPMO-1106');
@@ -492,7 +532,7 @@ test('card line estimate counts each paragraph as at least one line', () => {
   assert.equal(build.cardLines('• one\n• two\n\n• three'), 4);
 });
 
-test('a milestone without evidence says data/feedback pending in amber', () => {
+test('a milestone without evidence shows only its remarks; the notes say what is owed', () => {
   const reqs = requests(build.buildDeck(example()), 'milestones table');
   const [withData, pending] = [1, 2].map((row) =>
     reqs.find(
@@ -501,16 +541,12 @@ test('a milestone without evidence says data/feedback pending in amber', () => {
     )
   );
   assert.match(withData.insertText.text, /42 tenants/);
-  assert.doesNotMatch(withData.insertText.text, /pending/);
-  assert.match(pending.insertText.text, /\nData\/feedback pending$/);
-  const amber = reqs.find(
-    (r) =>
-      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
-      r.updateTextStyle.cellLocation.columnIndex === 3 &&
-      r.updateTextStyle.style.foregroundColor.opaqueColor.themeColor === 'ACCENT2'
+  assert.doesNotMatch(pending.insertText.text, /pending|\n/);
+  assert.ok(
+    !reqs.some((r) => r.updateTextStyle?.style.foregroundColor.opaqueColor.themeColor === 'ACCENT2')
   );
-  assert.ok(amber);
-  assert.equal(amber.updateTextStyle.style.bold, true);
+  const notes = findElement(built(example()), 's03_pg_sn').text;
+  assert.match(notes, /\nNo data or customer feedback yet: Supplier emissions intake\.\n/);
 });
 
 test('only the template row is cleared; inserted rows are written into empty cells', () => {
@@ -627,6 +663,11 @@ test('validation rejects more rows than a table holds and impossible dates', () 
   data.review_date = '2026-02-30';
   const errors = errorsFor(data);
   assert.match(errors, /demo_candidates: at most 6 rows/);
+  const seven = example();
+  seven.milestones = Array.from({ length: 7 }, () => seven.milestones[0]);
+  assert.equal(errorsFor(seven), '');
+  seven.milestones.push(seven.milestones[0]);
+  assert.match(errorsFor(seven), /milestones: at most 7 rows/);
   assert.match(errors, /review\.review_date: expected a YYYY-MM-DD date/);
   assert.equal(build.parseDate('2026-02-30'), null);
 });
@@ -1087,7 +1128,7 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   assert.ok(!refs.some((r) => r.startsWith('s04_tb') || r.startsWith('bd_tb')));
   const ms = plan.changes.find((c) => c.ref === 's03_tb:2:3');
   assert.equal(ms.where, 'Shipped since last review, row 2, Remarks');
-  assert.match(ms.before, /Data\/feedback pending/);
+  assert.doesNotMatch(ms.before, /pending/);
   assert.match(ms.after, /first supplier batch/);
   const structure = plan.batches[0].requests;
   assert.deepEqual(
@@ -1302,7 +1343,8 @@ test('speaker notes carry every Jira key under a heading and keep the TPM text a
     notes('s03_pg'),
     [
       'Reference',
-      'Dates from Jira, Nov 3, 2026. Amber means we still owe data or customer feedback.',
+      'Dates from Jira, Nov 3, 2026.',
+      'No data or customer feedback yet: Supplier emissions intake.',
       'CSRD report builder: TPMO-1101',
       'Supplier emissions intake: TPMO-1102',
     ].join('\n')
@@ -1325,7 +1367,7 @@ test('speaker notes carry every Jira key under a heading and keep the TPM text a
     [
       'Open with the GA numbers.',
       'Reference',
-      'Dates from Jira, Nov 3, 2026. Amber means we still owe data or customer feedback.',
+      'Dates from Jira, Nov 3, 2026.',
       'CSRD report builder: TPMO-1101',
     ].join('\n')
   );

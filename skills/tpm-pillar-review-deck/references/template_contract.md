@@ -29,7 +29,7 @@ When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into
 
 When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title and subtitle are swapped, its note is deleted, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
 
-Both copies use one layout: Solution, item, status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
+Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (at risk, on track, not started). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
 
 ## Shorter slide text
 
@@ -83,7 +83,6 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 | Gate Customer Zero, C0, EAP, Beta   | `ACCENT4` bold                           |
 | Any other gate                      | `LIGHT2` regular                         |
 | Table body text                     | `DARK2`, 8 pt (8.5 pt on slides 8 and 9) |
-| Data/feedback pending               | `ACCENT2` bold                           |
 | Action status Done / In progress    | `ACCENT3` / `ACCENT1` bold               |
 | Action status Blocked / Dropped     | `ACCENT5` / `ACCENT6` bold               |
 | Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot    |
