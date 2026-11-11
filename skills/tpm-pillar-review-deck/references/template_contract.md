@@ -23,13 +23,13 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 ## Board roadmap check (`bd_pg`)
 
-When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title and subtitle are swapped, its note is deleted, `bd_tb`'s header row is rewritten, and one row is added to the agenda table. Every later slide moves down one.
+When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title and subtitle are swapped, its note is deleted, `bd_tb`'s header row is rewritten with header columns 2 and 3 merged into one Current representation cell (the covered cell is emptied first, since a merge keeps every cell's text), and one row is added to the agenda table. Every later slide moves down one.
 
 ## Key efforts by solution (`sl_pg`)
 
 When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title and subtitle are swapped, its note is deleted, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
 
-Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (at risk, on track, not started). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
+Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), board says or status, Now (headed Status on the board slide), and the call (headed Action, with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (at risk, on track, not started). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
 
 ## Shorter slide text
 
@@ -56,7 +56,7 @@ Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `d
 
 ## Update mode
 
-`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell, and gives a 4-column `s03_tb` its use case column first; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc`, and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell, reading each cell's column from its `location` (a merged cell hides the cells it covers), gives a 4-column `s03_tb` its use case column first, and merges an older board header; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc`, and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 

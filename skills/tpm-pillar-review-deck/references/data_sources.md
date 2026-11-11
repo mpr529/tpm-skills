@@ -138,18 +138,18 @@ One row per board item that leadership should hear about, at most six, under its
 | `Shipped`          | A board item delivered since the last board update                                                                             |
 | `On plan`          | Everything matches; include it only when there is room                                                                         |
 
-| `board.items[]` field | From                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `solution`            | The group the item's L2 is in, from `groups`; rows of one group sit together                                                                            |
-| `item`                | The tile's name, at most 50 characters; it may wrap once, beside the two-line status and call                                                           |
-| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                                           |
-| `l2s`                 | Optional: the other L2s a combined row covers, such as `Entity 360 + Reporting Obligations`; not printed                                                |
-| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next")                        |
-| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                                                 |
-| `now`                 | What is true now, from Jira or a prep meeting, as a phrase of at most 36 characters: the one fact that matters, such as `C0 Nov 9; GA waits on pricing` |
-| `next`                | What to tell the board next month, at most 18 characters, printed under the call, such as `to Dec` or `keep late Q1`; the user approves it              |
+| `board.items[]` field | From                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solution`            | The group the item's L2 is in, from `groups`; rows of one group sit together                                                                       |
+| `item`                | The tile's name, at most 50 characters; it may wrap once, beside the two-line status and call                                                      |
+| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                                      |
+| `l2s`                 | Optional: the other L2s a combined row covers, such as `Entity 360 + Reporting Obligations`; not printed                                           |
+| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next")                   |
+| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                                            |
+| `now`                 | Printed under Status: what is true now, from Jira or a prep meeting, as a phrase of at most 36 characters, such as `C0 Nov 9; GA waits on pricing` |
+| `next`                | What to tell the board next month, at most 18 characters, printed under the call, such as `to Dec` or `keep late Q1`; the user approves it         |
 
-Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. The keys go in the slide's speaker notes. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
+The slide's columns are Initiative/Use Case (L1); Current representation, which spans `item` and `said` and shows the work as the board deck does today, so `said` and `status` copy the board deck and never today's status; Status, which is `now`; and Action, the call with `next` under it. Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. The keys go in the slide's speaker notes. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
 
 ## Key efforts by solution
 

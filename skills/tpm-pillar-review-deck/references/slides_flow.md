@@ -24,7 +24,7 @@ How the batch files from [`scripts/build_requests.js`](../scripts/build_requests
      "presentationId",
      "title",
      "revisionId",
-     "slides(objectId,pageElements(objectId,shape(text(textElements(textRun(content)))),table(rows,columns,tableColumns(columnWidth),tableRows(tableCells(text(textElements(textRun(content))))))),slideProperties(notesPage(notesProperties(speakerNotesObjectId),pageElements(objectId,shape(text(textElements(textRun(content))))))))"
+     "slides(objectId,pageElements(objectId,shape(text(textElements(textRun(content)))),table(rows,columns,tableColumns(columnWidth),tableRows(tableCells(location,columnSpan,text(textElements(textRun(content))))))),slideProperties(notesPage(notesProperties(speakerNotesObjectId),pageElements(objectId,shape(text(textElements(textRun(content))))))))"
    ]
    ```
 

@@ -131,8 +131,18 @@ const BOARD_CALLS = {
 };
 // The board and key effort slides share one layout: solution, item, status, now, and call or next,
 // in the same column widths (EMU, summing to the product review table's 8.8 in), so they read as a
-// pair. The board's Next is a short line under the call.
-const BOARD_HEADER = ['Initiative/Use Case (L1)', 'Board item', 'Board says', 'Now', 'Call'];
+// pair. The board's Next is a short line under the call. One header, Current representation, spans
+// the board item and what the board says: together they are how the board deck shows the work today.
+const BOARD_HEADER = ['Initiative/Use Case (L1)', 'Current representation', '', 'Status', 'Action'];
+const BOARD_HEADER_MERGE = { column: 1, span: 2 };
+// What plan.json calls each board column, since the merged header names two of them at once.
+const BOARD_COLUMN_NAMES = [
+  'Initiative/Use Case (L1)',
+  'Board item',
+  'Board says',
+  'Status',
+  'Action',
+];
 const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
 const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
 // Six two-line rows fill the slide above its note.
@@ -978,16 +988,31 @@ function widthRequests(tableId, widths) {
 }
 
 function headerRuns(labels) {
-  return labels.map((label) => [run(label, 'DARK2', true, 8.5)]);
+  return labels.map((label) => (label ? [run(label, 'DARK2', true, 8.5)] : []));
 }
 
-// A table on a copy of the product review slide: new widths, a new header, then the rows.
-function copiedTableRequests(tableId, header, widths, body) {
+function mergeHeaderRequest(tableId, merge) {
+  return {
+    mergeTableCells: {
+      objectId: tableId,
+      tableRange: {
+        location: { rowIndex: 0, columnIndex: merge.column },
+        rowSpan: 1,
+        columnSpan: merge.span,
+      },
+    },
+  };
+}
+
+// A table on a copy of the product review slide: new widths, a new header, then the rows. A merged
+// header cell's neighbours are emptied first, because merging keeps the text of every cell.
+function copiedTableRequests(tableId, header, widths, body, merge) {
   const reqs = widthRequests(tableId, widths);
   headerRuns(header).forEach((runs, c) => {
     const target = { objectId: tableId, cellLocation: { rowIndex: 0, columnIndex: c } };
     reqs.push(...writeRuns(target, runs, true));
   });
+  if (merge) reqs.push(mergeHeaderRequest(tableId, merge));
   body.forEach((cells, r) => {
     cells.forEach((runs, c) => {
       const target = { objectId: tableId, cellLocation: { rowIndex: r + 1, columnIndex: c } };
@@ -998,7 +1023,13 @@ function copiedTableRequests(tableId, header, widths, body) {
 }
 
 function boardRequests(items) {
-  return copiedTableRequests('bd_tb', BOARD_HEADER, BOARD_COLUMN_WIDTHS, boardRows(items));
+  return copiedTableRequests(
+    'bd_tb',
+    BOARD_HEADER,
+    BOARD_COLUMN_WIDTHS,
+    boardRows(items),
+    BOARD_HEADER_MERGE
+  );
 }
 
 // The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
@@ -1072,7 +1103,7 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'bd_su',
         template: from.s10_su,
-        short: `Our items on the ${data.board.update.trim()}, by use case, and what to tell the board next.`,
+        short: `Pillar work represented on the ${data.board.update.trim()}.`,
       }
     );
   }
@@ -1082,7 +1113,7 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'sl_su',
         template: from.s10_su,
-        short: "Pillar work the board deck doesn't show, by use case.",
+        short: `Pillar work the ${data.board ? data.board.update.trim() : 'board deck'} doesn't show.`,
       }
     );
   }
@@ -1137,10 +1168,12 @@ function notesBlocks(data, pageIds) {
     blocks.set(
       BOARD_PAGE,
       lines(
-        `Board columns from the ${data.board.update.trim()}; Now from Jira and the prep meetings.`,
-        ...data.board.items
-          .filter((it) => boardKeys(it).length)
-          .map((it) => keyed(it.item, boardKeys(it)))
+        `Current representation from the ${data.board.update.trim()}; Status from Jira and the prep meetings; Action is the call and the line for the next board update.`,
+        ...data.board.items.map((it) =>
+          boardKeys(it).length
+            ? keyed(it.item, boardKeys(it))
+            : `${it.item.trim()}: another team's item, no pillar L2`
+        )
       )
     );
   }
@@ -1609,10 +1642,23 @@ function readSnapshot(snapshot) {
     const tables = new Map();
     for (const el of slide.pageElements || []) {
       if (el.table) {
+        // A merged cell hides the cells it covers: the API leaves them out of the row, so each
+        // cell goes to its own column and the covered ones are recorded, empty.
+        const covered = new Set();
+        const rows = (el.table.tableRows || []).map((row, r) => {
+          const cells = row.tableCells || [];
+          if (!cells.every((cell) => cell.location)) return cells.map((cell) => textOf(cell.text));
+          const out = new Array(el.table.columns || cells.length).fill('');
+          for (const cell of cells) {
+            const c = cell.location.columnIndex || 0;
+            out[c] = textOf(cell.text);
+            for (let k = 1; k < (cell.columnSpan || 1); k++) covered.add(`${r}:${c + k}`);
+          }
+          return out;
+        });
         tables.set(el.objectId, {
-          rows: (el.table.tableRows || []).map((row) =>
-            (row.tableCells || []).map((cell) => textOf(cell.text))
-          ),
+          rows,
+          covered,
           widths: (el.table.tableColumns || []).map((c) => (c.columnWidth || {}).magnitude || 0),
         });
       } else if (el.shape) {
@@ -1854,7 +1900,7 @@ function buildUpdate(data, snapshot, options = {}) {
       return;
     }
     const slide = number(pageId);
-    const names = opts.header ? opts.header.map(cellText) : table.rows[0];
+    const names = opts.names || (opts.header ? opts.header.map(cellText) : table.rows[0]);
     const have = table.rows.length - 1;
     if (body.length > have) {
       structure.push({
@@ -1907,6 +1953,7 @@ function buildUpdate(data, snapshot, options = {}) {
       }
     }
     const write = (r, c, runs) => {
+      if (table.covered && table.covered.has(`${r}:${c}`)) return;
       const current = table.rows[r][c];
       const next = cellText(runs);
       if (current === next) return;
@@ -1919,6 +1966,20 @@ function buildUpdate(data, snapshot, options = {}) {
       table.rows[r][c] = next;
     };
     if (opts.header) opts.header.forEach((runs, c) => write(0, c, runs));
+    const m = opts.merge;
+    if (m && !(table.covered && table.covered.has(`0:${m.column + 1}`))) {
+      const ref = `${tableId}:merge`;
+      const entry = {
+        slide,
+        where: `${label(pageId)}, header, ${names[m.column]} spans ${m.span}`,
+      };
+      if (!isKept(ref, { ...entry, deck: 'separate cells' })) {
+        changes.push({ ref, ...entry, before: 'separate cells', after: 'one merged cell' });
+        out[section].push(mergeHeaderRequest(tableId, m));
+        table.covered = table.covered || new Set();
+        for (let k = 1; k < m.span; k++) table.covered.add(`0:${m.column + k}`);
+      }
+    }
     body.forEach((cells, i) => cells.forEach((runs, c) => write(i + 1, c, runs)));
   };
 
@@ -2064,10 +2125,12 @@ function buildUpdate(data, snapshot, options = {}) {
     rows,
     items,
     header,
-    widths = COPY_COLUMN_WIDTHS
+    widths = COPY_COLUMN_WIDTHS,
+    merge = null,
+    names = null
   ) => {
     const before = changes.length;
-    syncTable(section, pageId, tableId, rows, { header: headerRuns(header), widths });
+    syncTable(section, pageId, tableId, rows, { header: headerRuns(header), widths, merge, names });
     const touched = changes
       .slice(before)
       .some((c) => c.ref.startsWith(`${tableId}:`) && !c.ref.endsWith(':widths'));
@@ -2106,7 +2169,19 @@ function buildUpdate(data, snapshot, options = {}) {
       MILESTONE_COLUMN_WIDTHS
     );
   }
-  if (board) syncGrouped('board', BOARD_PAGE, 'bd_tb', boardRows(board), board, BOARD_HEADER);
+  if (board) {
+    syncGrouped(
+      'board',
+      BOARD_PAGE,
+      'bd_tb',
+      boardRows(board),
+      board,
+      BOARD_HEADER,
+      BOARD_COLUMN_WIDTHS,
+      BOARD_HEADER_MERGE,
+      BOARD_COLUMN_NAMES
+    );
+  }
   if (solutions) {
     syncGrouped(
       'solutions',

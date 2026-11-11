@@ -204,11 +204,23 @@ test('the board roadmap check copies the product review slide and lands after th
   assert.equal(total, 8046720, 'the copied table keeps its overall width');
   assert.deepEqual(insertedText(reqs, 'bd_tb', 0), [
     'Initiative/Use Case (L1)',
-    'Board item',
-    'Board says',
-    'Now',
-    'Call',
+    'Current representation',
+    'Status',
+    'Action',
   ]);
+  const clear = reqs.findIndex(
+    (r) =>
+      r.deleteText?.objectId === 'bd_tb' &&
+      r.deleteText.cellLocation.rowIndex === 0 &&
+      r.deleteText.cellLocation.columnIndex === 2
+  );
+  const merge = reqs.findIndex((r) => r.mergeTableCells);
+  assert.ok(clear >= 0 && merge > clear, 'the covered header cell is emptied before the merge');
+  assert.deepEqual(reqs[merge].mergeTableCells.tableRange, {
+    location: { rowIndex: 0, columnIndex: 1 },
+    rowSpan: 1,
+    columnSpan: 2,
+  });
   assert.equal(insertedText(reqs, 'bd_tb', 1)[0], 'Regulatory reporting');
   const [item, said, now, call] = insertedText(reqs, 'bd_tb', 2);
   assert.equal(item, 'ISSB disclosures', 'no Jira key, and the solution prints once');
@@ -1007,6 +1019,10 @@ function textTarget(model, req) {
     el.rows[rowIndex] && columnIndex < el.rows[rowIndex].length,
     `no cell ${rowIndex},${columnIndex}`
   );
+  assert.ok(
+    !(el.spans || {})[`${rowIndex}:${columnIndex}`]?.covered,
+    `cell ${rowIndex},${columnIndex} of ${req.objectId} is inside a merged cell`
+  );
   return {
     get: () => el.rows[rowIndex][columnIndex],
     set: (t) => (el.rows[rowIndex][columnIndex] = t),
@@ -1076,6 +1092,16 @@ function apply(model, reqs) {
       const at = r.insertionIndex || 0;
       assert.ok(at <= t.get().length, `insertText past the end of ${r.objectId}`);
       t.set(t.get().slice(0, at) + r.text + t.get().slice(at));
+    } else if (kind === 'mergeTableCells') {
+      // Slides keeps every merged cell's text, so the builder empties the covered ones first.
+      const el = findElement(model, r.objectId);
+      const { rowIndex, columnIndex } = r.tableRange.location;
+      el.spans = el.spans || {};
+      el.spans[`${rowIndex}:${columnIndex}`] = { span: r.tableRange.columnSpan };
+      for (let k = 1; k < r.tableRange.columnSpan; k++) {
+        assert.equal(el.rows[rowIndex][columnIndex + k], '', 'merging a cell that still has text');
+        el.spans[`${rowIndex}:${columnIndex + k}`] = { covered: true };
+      }
     } else if (kind === 'updateTableBorderProperties') {
       const el = findElement(model, r.objectId);
       el.borders = el.borders || {};
@@ -1125,8 +1151,19 @@ function snapshotOf(model, revisionId = 'rev-1') {
                 tableColumns: el.widths.map((magnitude) => ({
                   columnWidth: { magnitude, unit: 'EMU' },
                 })),
-                tableRows: el.rows.map((row) => ({
-                  tableCells: row.map((t) => (t ? { text: text(t) } : {})),
+                // The API leaves the cells a merge covers out of the row.
+                tableRows: el.rows.map((row, r) => ({
+                  tableCells: row
+                    .map((t, c) => {
+                      const span = (el.spans || {})[`${r}:${c}`];
+                      if (span && span.covered) return null;
+                      return {
+                        location: { rowIndex: r, columnIndex: c },
+                        columnSpan: span ? span.span : 1,
+                        ...(t ? { text: text(t) } : {}),
+                      };
+                    })
+                    .filter(Boolean),
                 })),
               },
             }
@@ -1267,7 +1304,12 @@ test('an update adds the board and key effort slides to a deck built without the
   assert.equal(model[4].objectId, 'sl_pg');
   assert.equal(findElement(model, 'bd_ti').text, 'Board Roadmap Check');
   assert.equal(findElement(model, 'sl_ti').text, 'Key Efforts by Solution');
-  assert.equal(cell(model, 'bd_tb', 0, 4), 'Call');
+  assert.equal(cell(model, 'bd_tb', 0, 4), 'Action');
+  assert.equal(cell(model, 'bd_tb', 0, 1), 'Current representation');
+  assert.ok(
+    findElement(model, 'bd_tb').spans['0:2'].covered,
+    'the header spans item and board says'
+  );
   assert.equal(cell(model, 'bd_tb', 2, 1), 'ISSB disclosures');
   assert.equal(findElement(model, 'bd_tb').borders[2], 19050, 'same solution: thin border');
   assert.deepEqual(
@@ -1416,6 +1458,36 @@ test('an L2 another pillar builds is left off the slides and named in its L1 not
   const errors = errorsFor(data);
   assert.match(errors, /initiatives\[0\]\.excluded\[0\]\.key: expected a Jira key/);
   assert.match(errors, /initiatives\[0\]\.excluded\[0\]\.owner: required/);
+});
+
+test('an update merges an older board header, reads merged cells by column, and lands idempotent', () => {
+  const model = built(example());
+  const bd = findElement(model, 'bd_tb');
+  // An older deck: five separate header cells with the old labels.
+  delete bd.spans;
+  bd.rows[0] = ['Initiative/Use Case (L1)', 'Board item', 'Board says', 'Now', 'Call'];
+  const plan = update(model, example(), { only: ['board'] });
+  assert.deepEqual(
+    plan.changes.map((c) => c.ref),
+    ['bd_tb:0:1', 'bd_tb:0:2', 'bd_tb:0:3', 'bd_tb:0:4', 'bd_tb:merge']
+  );
+  assert.deepEqual(bd.rows[0], [
+    'Initiative/Use Case (L1)',
+    'Current representation',
+    '',
+    'Status',
+    'Action',
+  ]);
+  assert.ok(bd.spans['0:2'].covered);
+  const again = build.buildUpdate(example(), snapshotOf(model), { only: ['board'] });
+  assert.deepEqual(again.changes, [], 'the merged header reads back as the builder wrote it');
+  bd.rows[2][2] = 'GA · Feb';
+  const edit = build.buildUpdate(example(), snapshotOf(model), { only: ['board'] });
+  assert.deepEqual(
+    edit.changes.map((c) => [c.ref, c.where]),
+    [['bd_tb:2:2', 'Board roadmap check, row 2, Board says']],
+    'body cells keep their own column names'
+  );
 });
 
 test('speaker notes carry every Jira key under a heading and keep the TPM text above it', () => {
