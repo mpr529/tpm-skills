@@ -126,7 +126,10 @@ test('an approved key topic fills its slide; empty fields and unused slides keep
   assert.equal(on('kt1_pg', 'KT_TITLE'), 'ISSB disclosures EAP needs a data partner');
   assert.equal(on('kt1_pg', 'KT_OWNER'), 'Avery Lee');
   assert.equal(on('kt1_pg', 'KT_RELATED'), 'ISSB filers on the regulatory reporting launch');
-  assert.match(on('kt1_pg', 'KT_CONTEXT'), /^EAP needs an unlicensed partner's emissions factors\n/);
+  assert.match(
+    on('kt1_pg', 'KT_CONTEXT'),
+    /^EAP needs an unlicensed partner's emissions factors\n/
+  );
   assert.match(on('kt1_pg', 'KT_ASK'), /^Approve the partner license spend/);
   assert.equal(on('kt1_pg', 'KT_OPTIONS'), '[Options considered, recommended option first]');
   for (const n of [2, 3]) {
