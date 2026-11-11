@@ -33,7 +33,7 @@ function errorsFor(data) {
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
-  assert.equal(deck.slides.length, 13);
+  assert.equal(deck.slides.length, 14);
   assert.deepEqual(
     deck.slides.slice(-2).map((s) => s.objectId),
     ['l1_01_pg', 'l1_02_pg']
@@ -48,14 +48,17 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   assert.deepEqual(
     inserts.map((r) => [r.tableObjectId, r.number]),
     [
+      ['bd_tb', 1],
+      ['s02_tb', 1],
       ['s03_tb', 2],
       ['s04_tb', 1],
     ]
   );
-  const dups = reqs.filter((r) => r.duplicateObject).map((r) => r.duplicateObject.objectIds.s13_pg);
+  const l1Dups = reqs.filter((r) => r.duplicateObject?.objectId === 's13_pg');
+  const dups = l1Dups.map((r) => r.duplicateObject.objectIds.s13_pg);
   assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
   assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
-  const ids = reqs.find((r) => r.duplicateObject).duplicateObject.objectIds;
+  const ids = l1Dups[0].duplicateObject.objectIds;
   assert.equal(ids.s13_fc, 'l1_02_fc');
   assert.equal(Object.keys(ids).length, 16);
 });
@@ -81,7 +84,7 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
   assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
   const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
-  assert.equal(appendix.replaceText, '11–13');
+  assert.equal(appendix.replaceText, '12–14', 'the board slide moves the appendix down one');
 });
 
 function tokenValues(data) {
@@ -131,7 +134,7 @@ test('key topic titles fill the agenda in order, and the plan lists each topic w
   const deck = build.buildDeck(data);
   assert.equal(tokenValues(data).list, 'ISSB disclosures EAP needs a data partner; Second topic');
   assert.deepEqual(
-    deck.slides.slice(4, 7).map((s) => s.label),
+    deck.slides.filter((s) => /^kt\d_pg$/.test(s.objectId)).map((s) => s.label),
     [
       'Key topic 1: ISSB disclosures EAP needs a data partner',
       'Key topic 2: Second topic',
@@ -161,10 +164,126 @@ test('key topics are checked for count, required fields, and fit', () => {
   assert.match(errors, /key_topics: at most 3 key topic slides/);
   assert.match(errors, /key_topics\[0\]\.title: longer than 42 characters/);
   assert.match(errors, /key_topics\[1\]\.source: required/);
-  assert.match(errors, /key_topics\[2\]\.context: about 15 lines of 34 characters fit/);
+  assert.match(errors, /key_topics\[2\]\.context: about 9 lines of 34 characters fit/);
   assert.match(errors, /key_topics\[3\]\.ask: must be a string/);
   data.key_topics = 'not a list';
   assert.match(errorsFor(data), /key_topics: expected a list/);
+});
+
+test('the board roadmap check copies the product review slide and lands after the milestones', () => {
+  const deck = build.buildDeck(example());
+  assert.deepEqual(
+    deck.slides.slice(0, 5).map((s) => s.objectId),
+    ['s01_pg', 's02_pg', 's03_pg', 'bd_pg', 's04_pg']
+  );
+  const structure = requests(deck, 'structure: table rows and appendix slides');
+  assert.equal(structure[0].duplicateObject.objectId, 's10_pg');
+  assert.equal(structure[0].duplicateObject.objectIds.s10_tb, 'bd_tb');
+  assert.deepEqual(structure[1], {
+    updateSlidesPosition: { slideObjectIds: ['bd_pg'], insertionIndex: 3 },
+  });
+  const firstProductRowInsert = structure.findIndex(
+    (r) => r.insertTableRows?.tableObjectId === 's10_tb'
+  );
+  assert.ok(firstProductRowInsert === -1 || firstProductRowInsert > 0, 'copy before rows go in');
+  const reqs = requests(deck, 'board roadmap table');
+  const widths = reqs.filter((r) => r.updateTableColumnProperties);
+  assert.equal(widths.length, 5);
+  const total = widths.reduce(
+    (n, r) => n + r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude,
+    0
+  );
+  assert.equal(total, 8046720, 'the copied table keeps its overall width');
+  assert.deepEqual(insertedText(reqs, 'bd_tb', 0), [
+    'Board item',
+    'Board deck says',
+    'Now',
+    'Next board update',
+    'Call',
+  ]);
+  const [item, said, , , call] = insertedText(reqs, 'bd_tb', 2);
+  assert.equal(item, 'ISSB disclosures\nTPMO-1103');
+  assert.equal(said, 'EAP · Jan\nOn Track');
+  assert.equal(call, 'Redirect');
+  const callStyle = reqs.find(
+    (r) =>
+      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
+      r.updateTextStyle.cellLocation.columnIndex === 4
+  );
+  assert.equal(callStyle.updateTextStyle.style.foregroundColor.opaqueColor.themeColor, 'ACCENT2');
+  const text = requests(deck, 'shorter slide text').filter((r) =>
+    r.replaceAllText.pageObjectIds.includes('bd_pg')
+  );
+  assert.ok(text.some((r) => r.replaceAllText.replaceText === 'Board Roadmap Check'));
+  assert.ok(text.some((r) => /Oct BoD update/.test(r.replaceAllText.replaceText)));
+});
+
+test('without a board block there is no board slide and the agenda keeps seven rows', () => {
+  const data = example();
+  delete data.board;
+  const deck = build.buildDeck(data);
+  assert.ok(!deck.slides.some((s) => s.objectId === 'bd_pg'));
+  assert.ok(!deck.batches.some((b) => b.label === 'board roadmap table'));
+  const agenda = requests(deck, 'agenda');
+  const rows = new Set(
+    agenda.filter((r) => r.insertText).map((r) => r.insertText.cellLocation.rowIndex)
+  );
+  assert.deepEqual([...rows].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7]);
+  const appendix = insertedText(agenda, 's02_tb', 7);
+  assert.deepEqual(appendix, ['7', 'Appendix: L1/L2 hierarchy', 'Reference', '11–13']);
+});
+
+test('the agenda is rewritten from the slide list, with short names and slide numbers', () => {
+  const agenda = requests(build.buildDeck(example()), 'agenda');
+  const row = (n) => insertedText(agenda, 's02_tb', n);
+  assert.deepEqual(row(1), ['1', 'Shipped since last review', '~10 min', '3']);
+  assert.deepEqual(row(2), ['2', 'Board roadmap check', '~10 min', '4']);
+  assert.deepEqual(row(3), ['3', "Last review's actions", '~5 min', '5']);
+  assert.deepEqual(row(4), ['4', 'Key topics (1)', '~30 min', '6–8']);
+  assert.deepEqual(row(8), ['8', 'Appendix: L1/L2 hierarchy', 'Reference', '12–14']);
+  const cleared = agenda.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation.rowIndex);
+  assert.ok(!cleared.includes(8), 'the inserted row is empty and is not cleared');
+});
+
+test('long template titles and notes are swapped for short ones, page by page, before the tokens', () => {
+  const deck = build.buildDeck(example());
+  const labels = deck.batches.map((b) => b.label);
+  assert.ok(labels.indexOf('shorter slide text') < labels.indexOf('tokens on every slide'));
+  const swaps = requests(deck, 'shorter slide text').map((r) => r.replaceAllText);
+  for (const r of swaps) assert.equal(r.pageObjectIds.length, 1, r.containsText.text);
+  const to = (from) => swaps.find((r) => r.containsText.text === from).replaceText;
+  assert.equal(to('Milestones Achieved since Previous Review'), 'Shipped Since Last Review');
+  assert.equal(to('Demo Candidates for All P&T Product Reveals'), 'Demo Candidates');
+  assert.equal(to('Section 1 · ~10 min. '), '');
+  const keyTopicSuffix = swaps.filter((r) => r.containsText.text === '  Pillar key topic');
+  assert.equal(keyTopicSuffix.length, 3);
+  const noPrevious = { ...example(), previous_actions: [] };
+  const note = requests(build.buildDeck(noPrevious), 'shorter slide text')
+    .map((r) => r.replaceAllText)
+    .find((r) => r.containsText.text.startsWith('From the Actions slide of'));
+  assert.equal(note.replaceText, 'Nothing open from an earlier review.');
+});
+
+test('board items are checked for count, calls, status, and length', () => {
+  const data = example();
+  const item = data.board.items[0];
+  data.board.items = [
+    { ...item, call: 'Maybe' },
+    { ...item, status: 'Green' },
+    { ...item, now: 'x'.repeat(91) },
+    { ...item, key: 'not-a-key' },
+    item,
+    item,
+    item,
+  ];
+  const errors = errorsFor(data);
+  assert.match(errors, /board\.items: at most 5 rows fit/);
+  assert.match(errors, /board\.items\[0\]\.call: one of Ships this month, Redirect/);
+  assert.match(errors, /board\.items\[1\]\.status: one of On Track, At Risk, Critical/);
+  assert.match(errors, /board\.items\[2\]\.now: longer than 78 characters/);
+  assert.match(errors, /board\.items\[3\]\.key/);
+  data.board = { update: 'Oct BoD update', items: [] };
+  assert.match(errorsFor(data), /board\.items: expected at least one item/);
 });
 
 test('card line estimate counts each paragraph as at least one line', () => {
@@ -367,7 +486,7 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
   try {
     assert.equal(build.main(['--data', EXAMPLE, '--out-dir', dir]), 0);
     const plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
-    assert.equal(plan.batches.length, 7);
+    assert.equal(plan.batches.length, 10);
     for (const b of plan.batches) {
       const reqs = JSON.parse(fs.readFileSync(path.join(dir, b.file), 'utf8'));
       assert.ok(Array.isArray(reqs) && reqs.length === b.requests);

@@ -94,7 +94,41 @@ Keep rows whose Review Date (written like `Wed Nov 4, 2026`) falls in the review
 | `outcome`                 | Meeting Outcome, with Conditions when set, in one line; else Decision to be Made + "(outcome not recorded)" |
 | `date`                    | Review Date as `YYYY-MM-DD`                                                                                 |
 
-List open Follow-Up Items in the Step 9 summary so the TPM sees them. They do not go in the table.
+List open Follow-Up Items in the Step 10 summary so the TPM sees them. They do not go in the table.
+
+## Board update deck
+
+P&T reports to the Board of Directors monthly in a deck titled like `<Month> Product, Tech, Growth BoD Update`. Use the link the user gives; otherwise search Drive for `title contains 'BoD Update'` and pick the latest. Read it only.
+
+| Slide                                       | What it holds                                                                                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| On-Time Delivery: `<Month>` Roadmap Items   | Per area, what shipped and what slipped last month; an asterisk marks a delivery that was not on the roadmap                            |
+| Agentic Roadmap and Platform Transformation | Month columns (such as Nov, Dec, Jan, Later Q1), one row band per area, one tile per item with a gate pill (EAP or GA) and a status bar |
+| Appendix, marked with last month's name     | Last month's versions of the same slides: what the board was told before                                                                |
+
+Read each tile's month from its column, its area from its row band, and its status from the bar color: green On Track, amber At Risk, red Critical. `read_slide_page` returns positions and fills; a large thumbnail confirms the reading. Tiles name capabilities in the board's words, not Jira's, so match them to L2s by meaning and confirm every match with the user. A pillar's dependency can sit in another area's row (a Growth item that needs the pillar's platform work, for example).
+
+## Board roadmap rows
+
+One row per board item that leadership should hear about, at most five, in this order:
+
+| `call`             | When                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Ships this month` | The board deck puts the item in the current month: say whether it lands                                                        |
+| `Redirect`         | Jira or a prep meeting disagrees with the board's month, gate, or status, or the item was on last month's deck and is now gone |
+| `Dependency`       | Another team's board item waits on the pillar's work, and that work is at risk                                                 |
+| `Add`              | A pillar launch or gate in the next two months that the board deck does not show                                               |
+| `Shipped`          | A board item delivered since the last board update                                                                             |
+| `On plan`          | Everything matches; include it only when there is room                                                                         |
+
+| `board.items[]` field | From                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `item`                | The tile's name, shortened to 34 characters                                               |
+| `key`                 | The L2 the user confirmed, or `""` for another team's item                                |
+| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `Not on deck` for `Add` |
+| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                   |
+| `now`                 | What is true now, from Jira or a prep meeting, in one line                                |
+| `next`                | The line to give the board next month, in one line; the user approves it                  |
 
 ## Demo candidates
 
@@ -147,7 +181,7 @@ Not candidates: status, wins (they belong on the milestones slide), green items,
 
 ### Drafting a picked topic
 
-Write plain sentences for executives, from the sources only:
+Write for an executive who will read the slide in ten seconds, from the sources only. Each card holds at most three short bullets (`• `), one point per line; lead with the decision or the risk. The builder rejects a card longer than about nine lines.
 
 | `key_topics[]` field | From                                                                                                                                                             |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

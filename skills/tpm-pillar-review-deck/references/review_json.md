@@ -17,7 +17,8 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `leadership`           | yes      | Senior P&T leadership attending, as one line.                         |
 | `milestones`           | yes      | 0–6 rows. Empty gives a "No stage gates reached" row.                 |
 | `previous_actions`     | yes      | 0–6 rows.                                                             |
-| `key_topics`           | no       | 0–3 topics. Omitted or `[]` leaves slides 5–7 as prompts.             |
+| `key_topics`           | no       | 0–3 topics. Omitted or `[]` leaves the key topic slides as prompts.   |
+| `board`                | no       | Board roadmap check. Omitted means no board slide.                    |
 | `product_reviews`      | yes      | 0–6 rows.                                                             |
 | `demo_candidates`      | yes      | 0–6 rows.                                                             |
 | `initiatives`          | yes      | At least 1 L1, in the order the appendix shows them.                  |
@@ -28,7 +29,9 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 **`previous_actions[]`**: `action` (≤ 160), `owner`, `due` (as written in the previous deck), `status`: one of `Done`, `In progress`, `Blocked`, `Dropped`.
 
-**`key_topics[]`** (optional, 0–3, in slide order): `title` (≤ 42), `source` (≤ 160; the transcript timestamps and deck slides the topic came from, or `Written by the TPM`), and optional `horizon` (≤ 40), `owner` (≤ 60), `related` (≤ 70), `context`, `options`, `ask`. Each of the last three must fit its card: about 15 lines of 34 characters, counting each line break as a new line. Topic N fills slide 4 + N, and the titles, joined by `; `, fill the agenda. A missing or `""` field, and every slide past the last topic, keep the template's bracketed prompts. `source` is not printed; `plan.json` `keyTopics` lists it with the fields left as prompts. Where each field comes from: [data_sources.md](data_sources.md#drafting-a-picked-topic).
+**`key_topics[]`** (optional, 0–3, in slide order): `title` (≤ 42), `source` (≤ 160; the transcript timestamps and deck slides the topic came from, or `Written by the TPM`), and optional `horizon` (≤ 40), `owner` (≤ 60), `related` (≤ 70), `context`, `options`, `ask`. Each of the last three must fit its card: about 9 lines of 34 characters, counting each line break as a new line, so write up to three short bullets. Topic N fills key topic slide N, and the titles, joined by `; `, fill the agenda. A missing or `""` field, and every slide past the last topic, keep the template's bracketed prompts. `source` is not printed; `plan.json` `keyTopics` lists it with the fields left as prompts. Where each field comes from: [data_sources.md](data_sources.md#drafting-a-picked-topic).
+
+**`board`** (optional): `update` (≤ 40; the board deck's name as said in the room, such as `Oct BoD update`) and `items[]` (1–5), each with `item` (≤ 34), `key` (an L2 key, or `""` for another team's item), `said` (≤ 16, such as `EAP · Nov`), `status` (`On Track`, `At Risk`, `Critical`, or `""`), `now` (≤ 78, two lines), `next` (≤ 62, two lines), and `call`: one of `Ships this month`, `Redirect`, `Dependency`, `Add`, `Shipped`, `On plan`. The board slide is a copy of the product review slide placed after the milestones; it moves every later slide down one. Where each field comes from: [data_sources.md](data_sources.md#board-roadmap-rows).
 
 **`product_reviews[]`**: `l2` (≤ 60), `gate` (the PDLC stage gate), `presenter`, `outcome` (decision and outcome in one line, ≤ 160), `date` (after `previous_review_date`, on or before `review_date`).
 
@@ -40,14 +43,17 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 ## Output
 
-`--out-dir` receives `plan.json` and `batch-01.json` to `batch-07.json`:
+`--out-dir` receives `plan.json` and one `batch-NN.json` per step, in this order:
 
-1. Structure: table rows, appendix slides, and deleting the prototype.
-2. Tokens on every slide.
-3. Milestones table.
-4. Previous actions table.
-5. Product review table.
-6. Demo candidates table.
-7. Appendix L2 lists.
+1. Structure: the board slide copy, table rows, appendix slides, and deleting the prototype.
+2. Shorter slide text: template titles, subtitles, and notes swapped page by page.
+3. Tokens on every slide.
+4. Agenda, rewritten from the slide list.
+5. Milestones table.
+6. Board roadmap table, when `board` is set.
+7. Previous actions table.
+8. Product review table.
+9. Demo candidates table.
+10. Appendix L2 lists.
 
-`plan.json` holds the deck `title`, the `templatePages` to check, the final `slides` list (number, object id, label), and each batch's file, label, and request count.
+`plan.json` holds the deck `title`, the `templatePages` to check, the final `slides` list (number, object id, label), `keyTopics`, and each batch's file, label, and request count.

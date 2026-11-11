@@ -25,20 +25,27 @@ Use a different skill for a named-initiative stakeholder share-out (`tpm-initiat
 
 The order and look come from the Sustainability Pillar Review of Nov 4, 2026. The template is a clean copy of that deck: the same layout and theme, with every Sustainability-specific value replaced by a `{{TOKEN}}` or a placeholder row.
 
-| #       | Slide                                       | Filled from                                                                |
-| ------- | ------------------------------------------- | -------------------------------------------------------------------------- |
-| 1       | Title                                       | Pillar, review date, pillar leads, senior leadership, session id           |
-| 2       | Agenda                                      | Fixed items with times; key topic titles (or a prompt); appendix range     |
-| 3       | Milestones achieved since previous review   | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence  |
-| 4       | Action items from previous review           | The previous deck's "Actions & Next Steps" table, with a status per item   |
-| 5–7     | Key topics (3)                              | Topics the TPM approved from prep meetings; else prompts for the TPM       |
-| 8       | Product review rollup                       | Product Review Sign-Up Sheet rows for the pillar's L1s, any tab, in window |
-| 9       | Demo candidates for All P&T Product Reveals | Proposed from milestones and product reviews; the TPM confirms             |
-| 10      | Actions & next steps from current review    | Left blank; captured live in the meeting                                   |
-| 11      | Appendix divider                            | Jira as-of date                                                            |
-| 12 to N | One slide per L1 initiative                 | Jira: name, vision, leads, north star, and every L2 with status and health |
+| #       | Slide                                            | Filled from                                                                 |
+| ------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| 1       | Title                                            | Pillar, review date, pillar leads, senior leadership, session id            |
+| 2       | Agenda                                           | Short item names, times, and slide numbers, rewritten from the slide list   |
+| 3       | Shipped since last review                        | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence   |
+| 4       | Board roadmap check (when a board deck is given) | The latest BoD update's items for the pillar against Jira and prep meetings |
+| 5       | Last review's actions                            | The previous deck's actions table, with a status per item                   |
+| 6–8     | Key topics (3)                                   | Topics the TPM approved from prep meetings; else prompts for the TPM        |
+| 9       | Product reviews                                  | Product Review Sign-Up Sheet rows for the pillar's L1s, any tab, in window  |
+| 10      | Demo candidates                                  | Proposed from milestones and product reviews; the TPM confirms              |
+| 11      | Today's actions                                  | Left blank; captured live in the meeting                                    |
+| 12      | Appendix divider                                 | Jira as-of date                                                             |
+| 13 to N | One slide per L1 initiative                      | Jira: name, vision, leads, north star, and every L2 with status and health  |
 
-Slide 10 is intentionally blank. The next review's slide 4 is read from it, so the loop closes from one review to the next.
+Without a board deck, slide 4 is left out and the slides after it move up one.
+
+Today's actions slide is intentionally blank. The next review's "Last review's actions" slide is read from it, so the loop closes from one review to the next.
+
+The deck is written for executives who scan. Slide titles are short and state the point, template subtitles and notes are cut to one line, and key topic cards hold at most three short bullets each. The aim is a deck that starts conversations, not one that walks through status.
+
+The board roadmap check keeps the pillar honest with what the Board of Directors was told. P&T's monthly BoD update shows a roadmap by month with a status per item. The slide takes the pillar's items on it and calls each one: ships this month, redirect (the date, gate, or status no longer holds, or the item quietly left the roadmap), dependency, add (a launch the board deck misses), shipped, or on plan. Each row carries a draft line for the next board update, which the TPM approves.
 
 The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and related L2. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
 
@@ -71,6 +78,11 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Common failure modes
 
+- **Board items matched by name only.** The board deck names capabilities in its own words. Confirm every match to an L2 with the TPM before comparing dates.
+- **Repeating the board's status.** The board column says what the board was told; the Now column must come from Jira or a prep meeting. When the two disagree, that is the row's point.
+- **Items that quietly leave the roadmap.** Compare with last month's slides in the board deck's appendix. An item the board heard about that is now gone needs a Redirect row.
+- **Walls of text.** A card that needs more than three bullets is two topics or a pre-read. Cut it rather than shrink the font.
+
 - **Long L2 names in the appendix.** A name longer than one line wraps, and every status below it then sits next to the wrong L2. The builder rejects names over 40 characters; write the short name the team uses.
 - **Launches without evidence.** A milestone row with only "GA shipped" tells leadership nothing. Ask the TPM for adoption, usage, support volume, or customer quotes for each launch. If none exists yet, leave `evidence` empty so the row says Data/feedback pending. Never invent a metric.
 - **Wrong review window.** Milestones and product reviews must fall after the previous review and on or before this one. Using the quarter instead double-counts launches already shown last time.
@@ -97,7 +109,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1.0   | 2026-11-10 | TPM Skills Repository | Drafts the three key topic slides from the pillar's prep meetings (Initiative Reviews or similar, any day or cadence), treating transcripts and pre-read decks as the record and Gemini's summary as an index: proposes candidates with timestamps or slides, the TPM picks and approves each, and empty fields keep the prompts. Reads product reviews from every sheet tab by header name, reads `MM/DD/YYYY` Customer Zero dates and the `UX Lead` heading, and caps L2 names at 40 characters and visions at 250 so appendix rows stay aligned. Adds the Data Foundation label. |
-| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-11-10 | TPM Skills Repository | Drafts the three key topic slides from the pillar's prep meetings (Initiative Reviews or similar, any day or cadence), treating transcripts and pre-read decks as the record and Gemini's summary as an index: proposes candidates with timestamps or slides, the TPM picks and approves each, and empty fields keep the prompts. Reads product reviews from every sheet tab by header name, reads `MM/DD/YYYY` Customer Zero dates and the `UX Lead` heading, and caps L2 names at 40 characters and visions at 250 so appendix rows stay aligned. Adds an optional board roadmap check against the monthly BoD update, rewrites the agenda from the slide list, and shortens slide titles, notes, and key topic cards for executives. Adds the Data Foundation label. |
+| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

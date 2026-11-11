@@ -55,6 +55,29 @@
       "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns"
     }
   ],
+  "board": {
+    "update": "Oct BoD update",
+    "items": [
+      {
+        "item": "CSRD report builder",
+        "key": "TPMO-1101",
+        "said": "GA · Oct",
+        "status": "On Track",
+        "now": "GA shipped Oct 21; 42 tenants enabled in week 1.",
+        "next": "Report as shipped.",
+        "call": "Shipped"
+      },
+      {
+        "item": "ISSB disclosures",
+        "key": "TPMO-1103",
+        "said": "EAP · Jan",
+        "status": "On Track",
+        "now": "At risk: the EAP needs a data partner license by Dec 1.",
+        "next": "At Risk; Jan EAP holds only if the license is approved Dec 1.",
+        "call": "Redirect"
+      }
+    ]
+  },
   "product_reviews": [
     {
       "l2": "CSRD report builder",

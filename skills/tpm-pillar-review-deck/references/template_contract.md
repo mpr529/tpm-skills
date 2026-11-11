@@ -11,7 +11,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 | #   | Page id  | Slide                                       | Ids the script writes                                  |
 | --- | -------- | ------------------------------------------- | ------------------------------------------------------ |
 | 1   | `s01_pg` | Title                                       | tokens only                                            |
-| 2   | `s02_pg` | Agenda                                      | tokens only                                            |
+| 2   | `s02_pg` | Agenda                                      | `s02_tb`: 4 columns, header plus 7 rows, rewritten     |
 | 3   | `s03_pg` | Milestones achieved since previous review   | `s03_tb`: 4 columns, header row plus 1 placeholder row |
 | 4   | `s04_pg` | Action items from previous review           | `s04_tb`: 4 columns, header row plus 1 placeholder row |
 | 5–7 | `kt1_pg` | Key topics 1–3 (`kt2_pg`, `kt3_pg`)         | tokens only, scoped to each page                       |
@@ -20,6 +20,26 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 | 10  | `s11_pg` | Actions & next steps from current review    | tokens only; `s11_tb` is left for the meeting          |
 | 11  | `s12_pg` | Appendix divider                            | tokens only                                            |
 | 12  | `s13_pg` | L1 prototype                                | duplicated once per L1 as `l1_NN_pg`, then deleted     |
+
+## Board roadmap check (`bd_pg`)
+
+When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title, subtitle, and note are swapped, `bd_tb`'s header row is rewritten, and one row is added to the agenda table. Every later slide moves down one.
+
+## Shorter slide text
+
+Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `CONCISE_TEXT`, `NOTE_PREFIXES`, and `PREVIOUS_ACTIONS_NOTE` in the script to match, or the old text stays on the slide.
+
+| Page              | Template text                                                    | Becomes                               |
+| ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
+| `s03_pg`          | Milestones Achieved since Previous Review                        | Shipped Since Last Review             |
+| `s04_pg`          | Action Items from Previous Review                                | Last Review's Actions                 |
+| `kt1_pg`–`kt3_pg` | `  Pillar key topic`, `Time Horizon: `                           | removed, `When: `                     |
+| `s10_pg`          | Product Review Rollup                                            | Product Reviews                       |
+| `dm_pg`           | Demo Candidates for All P&T Product Reveals                      | Demo Candidates                       |
+| `s11_pg`          | Actions & Next Steps from Current Review                         | Today's Actions                       |
+| each table slide  | The subtitle and note, and the `Section N · ~X min.` note prefix | One short line; the prefix is removed |
+
+The agenda table is rewritten from the slide list: number, short item name, time, and slide numbers.
 
 ## Appendix prototype (`s13_pg`)
 

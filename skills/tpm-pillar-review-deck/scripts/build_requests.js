@@ -14,6 +14,7 @@ const MAX_ROWS = 6;
 const MAX_CAPS = 11;
 const KT_COUNT = 3;
 const FIXED_SLIDES = 11;
+const AGENDA_TEMPLATE_ROWS = 7;
 
 const LIMITS = {
   l2: 60,
@@ -33,11 +34,17 @@ const LIMITS = {
   ktOwner: 60,
   ktRelated: 70,
   ktSource: 160,
+  boardUpdate: 40,
+  boardItem: 34,
+  boardSaid: 16,
+  boardNow: 78,
+  boardNext: 62,
 };
 
-// Each key topic card (Where we are, Options, Ask) holds about 15 lines of 34 characters at 9 pt.
+// A key topic card (Where we are, Options, Ask) fits 15 lines of 34 characters at 9 pt; the cap
+// is lower so each card reads in a glance: three short bullets, not a paragraph.
 const CARD_LINE_CHARS = 34;
-const CARD_MAX_LINES = 15;
+const CARD_MAX_LINES = 9;
 const KT_FIELDS = {
   KT_HORIZON: { key: 'horizon', max: LIMITS.ktHorizon },
   KT_OWNER: { key: 'owner', max: LIMITS.ktOwner },
@@ -84,6 +91,97 @@ const TEMPLATE_PAGES = [
   's13_pg',
 ];
 const L1_PAGE = 's13_pg';
+
+// The board roadmap check is a copy of the product review slide, placed after the milestones.
+const BOARD_PAGE = 'bd_pg';
+const BOARD_IDS = {
+  s10_pg: 'bd_pg',
+  s10_eb: 'bd_eb',
+  s10_ti: 'bd_ti',
+  s10_su: 'bd_su',
+  s10_tb: 'bd_tb',
+  s10_nt: 'bd_nt',
+  s10_ft: 'bd_ft',
+};
+const BOARD_STATUS = { 'On Track': 'ACCENT1', 'At Risk': 'ACCENT2', Critical: 'ACCENT5' };
+const BOARD_CALLS = {
+  'Ships this month': { color: 'ACCENT1', bold: true },
+  Redirect: { color: 'ACCENT2', bold: true },
+  Dependency: { color: 'ACCENT5', bold: true },
+  Add: { color: 'ACCENT4', bold: true },
+  Shipped: { color: 'ACCENT3', bold: true },
+  'On plan': { color: 'LIGHT2', bold: false },
+};
+const BOARD_HEADER = ['Board item', 'Board deck says', 'Now', 'Next board update', 'Call'];
+// Column widths in EMU, summing to the product review table's 8.8 in, so Now and Next get room.
+const BOARD_COLUMN_WIDTHS = [1920240, 1051560, 2240280, 1828800, 1005840];
+// Five two-line rows fill the slide above its note.
+const BOARD_MAX_ROWS = 5;
+
+// Template text replaced with shorter text, page by page, before the tokens. Keep in step with
+// references/template_contract.md: a template edit that changes one of these strings turns its
+// replacement into a no-op.
+const NOTE_PREFIXES = {
+  s03_pg: 'Section 1 · ~10 min. ',
+  s04_pg: 'Section 2 · ~5 min. ',
+  s10_pg: 'Section 4 · ~5 min. ',
+  dm_pg: 'Section 5 · ~5 min. ',
+  s11_pg: 'Section 6 · ~5 min. ',
+};
+const CONCISE_TEXT = [
+  ['s03_pg', 'Milestones Achieved since Previous Review', 'Shipped Since Last Review'],
+  [
+    's03_pg',
+    'Stage gates and releases reached since {{PREV_REVIEW_DATE}}',
+    'Gates reached since {{PREV_REVIEW_DATE}}, and the evidence behind each',
+  ],
+  [
+    's03_pg',
+    'Filled from Jira (C0, EAP, and GA dates and status updates as of {{JIRA_AS_OF}}). Every launch row carries data or customer feedback, or says it is pending. Discussion notes: [AI drafts after the meeting, only for topics discussed]',
+    'Dates from Jira, {{JIRA_AS_OF}}. Amber means we still owe data or customer feedback.',
+  ],
+  ['s04_pg', 'Action Items from Previous Review', "Last Review's Actions"],
+  [
+    's04_pg',
+    'Closing the loop on commitments from the last review.',
+    'Where each commitment stands.',
+  ],
+  ['s10_pg', 'Product Review Rollup', 'Product Reviews'],
+  [
+    's10_pg',
+    'Product reviews since the previous review: stage gate, decision sought, and outcome.',
+    'Since {{PREV_REVIEW_DATE}}: the gate, the decision, the outcome.',
+  ],
+  [
+    's10_pg',
+    'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
+    'From the Product Review Sign-Up Sheet.',
+  ],
+  ['dm_pg', 'Demo Candidates for All P&T Product Reveals', 'Demo Candidates'],
+  [
+    'dm_pg',
+    'Recent launches and reviewed work worth showing all of P&T, with a presenter and a ready date.',
+    'Worth showing at All P&T Product Reveals.',
+  ],
+  [
+    'dm_pg',
+    'Proposed from milestones achieved and product reviews; pillar leads confirm each candidate and presenter. Discussion notes: [AI drafts after the meeting]',
+    'Leads confirm each candidate and presenter.',
+  ],
+  ['s11_pg', 'Actions & Next Steps from Current Review', "Today's Actions"],
+  [
+    's11_pg',
+    'Actions and decisions from today’s discussion, with an owner and a due date for each.',
+    'An owner and a due date for each.',
+  ],
+  [
+    's11_pg',
+    "Give each action an owner and a due date. The next review's action item check reads this slide. Session ID: {{PILLAR}} {{SESSION_DATE}}. Discussion notes: [AI drafts after the meeting]",
+    'The next review starts from this list. Session ID: {{PILLAR}} {{SESSION_DATE}}.',
+  ],
+];
+const PREVIOUS_ACTIONS_NOTE =
+  'From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]';
 const L1_ELEMENTS = [
   'eb',
   'ti',
@@ -376,6 +474,49 @@ function validate(data) {
     }
   });
 
+  if (data.board != null) {
+    const b = data.board;
+    need(
+      typeof b === 'object' && !Array.isArray(b),
+      'board',
+      'expected an object with update and items (leave it out when there is nothing)'
+    );
+    text(b, 'update', 'board', LIMITS.boardUpdate);
+    const items = b && Array.isArray(b.items) ? b.items : [];
+    need(
+      b && Array.isArray(b.items) && items.length > 0,
+      'board.items',
+      'expected at least one item'
+    );
+    need(
+      items.length <= BOARD_MAX_ROWS,
+      'board.items',
+      `at most ${BOARD_MAX_ROWS} rows fit; keep the ones leadership should hear about`
+    );
+    items.forEach((it, i) => {
+      const where = `board.items[${i}]`;
+      text(it, 'item', where, LIMITS.boardItem);
+      need(
+        it && (it.key == null || it.key === '' || KEY_RE.test(it.key)),
+        `${where}.key`,
+        'expected a Jira key such as TPMO-123, or ""'
+      );
+      text(it, 'said', where, LIMITS.boardSaid);
+      need(
+        it && (it.status == null || it.status === '' || Object.hasOwn(BOARD_STATUS, it.status)),
+        `${where}.status`,
+        `one of ${Object.keys(BOARD_STATUS).join(', ')}, or ""`
+      );
+      text(it, 'now', where, LIMITS.boardNow);
+      text(it, 'next', where, LIMITS.boardNext);
+      need(
+        it && Object.hasOwn(BOARD_CALLS, it.call),
+        `${where}.call`,
+        `one of ${Object.keys(BOARD_CALLS).join(', ')}`
+      );
+    });
+  }
+
   const initiatives = data.initiatives;
   need(
     Array.isArray(initiatives) && initiatives.length > 0,
@@ -513,6 +654,102 @@ function demoRow(c) {
   ];
 }
 
+function boardRow(it) {
+  const call = BOARD_CALLS[it.call];
+  const item = [run(it.item.trim(), 'DARK2', true, 8.5)];
+  if (isText(it.key)) item.push(run(`\n${it.key}`, 'ACCENT1', true, 7));
+  const said = [run(it.said.trim(), 'DARK2', false, 8.5)];
+  if (isText(it.status)) said.push(run(`\n${it.status}`, BOARD_STATUS[it.status], true, 8.5));
+  return [
+    item,
+    said,
+    [run(it.now.trim(), 'DARK2', false, 8.5)],
+    [run(it.next.trim(), 'DARK2', false, 8.5)],
+    [run(it.call, call.color, call.bold, 8.5)],
+  ];
+}
+
+function boardRequests(items) {
+  const reqs = BOARD_COLUMN_WIDTHS.map((magnitude, c) => ({
+    updateTableColumnProperties: {
+      objectId: 'bd_tb',
+      columnIndices: [c],
+      tableColumnProperties: { columnWidth: { magnitude, unit: 'EMU' } },
+      fields: 'columnWidth',
+    },
+  }));
+  BOARD_HEADER.forEach((label, c) => {
+    const target = { objectId: 'bd_tb', cellLocation: { rowIndex: 0, columnIndex: c } };
+    reqs.push(...writeRuns(target, [run(label, 'DARK2', true, 8.5)], true));
+  });
+  items.map(boardRow).forEach((cells, r) => {
+    cells.forEach((runs, c) => {
+      const target = { objectId: 'bd_tb', cellLocation: { rowIndex: r + 1, columnIndex: c } };
+      reqs.push(...writeRuns(target, runs, r === 0));
+    });
+  });
+  return reqs;
+}
+
+// The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
+function agendaRequests(rows, templateRows) {
+  const reqs = [];
+  rows.forEach(([label, time, slides], r) => {
+    const cells = [
+      [run(String(r + 1), 'ACCENT1', true, 11)],
+      [run(label, 'DARK2', true, 11)],
+      [run(time, 'DARK2', false, 11)],
+      [run(slides, 'DARK2', false, 11)],
+    ];
+    cells.forEach((runs, c) => {
+      const target = { objectId: 's02_tb', cellLocation: { rowIndex: r + 1, columnIndex: c } };
+      reqs.push(...writeRuns(target, runs, r < templateRows));
+    });
+  });
+  return reqs;
+}
+
+function conciseRequests(data, hasBoard) {
+  const reqs = [];
+  const swap = (page, from, to) =>
+    reqs.push({
+      replaceAllText: {
+        containsText: { text: from, matchCase: true },
+        replaceText: to,
+        pageObjectIds: [page],
+      },
+    });
+  for (const [page, from, to] of CONCISE_TEXT) swap(page, from, to);
+  swap(
+    's04_pg',
+    PREVIOUS_ACTIONS_NOTE,
+    data.previous_actions.length
+      ? "From the {{PREV_REVIEW_DATE}} review's actions slide."
+      : 'Nothing open from an earlier review.'
+  );
+  for (const [page, prefix] of Object.entries(NOTE_PREFIXES)) swap(page, prefix, '');
+  for (let n = 1; n <= KT_COUNT; n++) {
+    swap(`kt${n}_pg`, '  Pillar key topic', '');
+    swap(`kt${n}_pg`, 'Time Horizon: ', 'When: ');
+  }
+  if (hasBoard) {
+    const update = data.board.update.trim();
+    swap(BOARD_PAGE, 'Product Review Rollup', 'Board Roadmap Check');
+    swap(
+      BOARD_PAGE,
+      'Product reviews since the previous review: stage gate, decision sought, and outcome.',
+      `Our items on the ${update}, and what to tell the board next.`
+    );
+    swap(BOARD_PAGE, NOTE_PREFIXES.s10_pg, '');
+    swap(
+      BOARD_PAGE,
+      'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
+      `Board columns from the ${update}; Now from Jira and the prep meetings.`
+    );
+  }
+  return reqs;
+}
+
 const ROW_BUILDERS = {
   milestones: { build: milestoneRow, cols: 4, size: 8 },
   previous_actions: { build: actionRow, cols: 4, size: 8 },
@@ -583,9 +820,34 @@ function buildDeck(data) {
 
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
   const topics = data.key_topics || [];
-  const lastSlide = FIXED_SLIDES + l1s.length;
+  const board = data.board ? data.board.items : null;
+  const fixedSlides = FIXED_SLIDES + (board ? 1 : 0);
+  const lastSlide = fixedSlides + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
+  // The board slide is copied before any row goes into the product review table it copies.
   const structure = [];
+  if (board) {
+    structure.push({ duplicateObject: { objectId: 's10_pg', objectIds: BOARD_IDS } });
+    structure.push({ updateSlidesPosition: { slideObjectIds: [BOARD_PAGE], insertionIndex: 3 } });
+    if (board.length > 1) {
+      structure.push({
+        insertTableRows: {
+          tableObjectId: 'bd_tb',
+          cellLocation: { rowIndex: 1, columnIndex: 0 },
+          insertBelow: true,
+          number: board.length - 1,
+        },
+      });
+    }
+    structure.push({
+      insertTableRows: {
+        tableObjectId: 's02_tb',
+        cellLocation: { rowIndex: AGENDA_TEMPLATE_ROWS, columnIndex: 0 },
+        insertBelow: true,
+        number: 1,
+      },
+    });
+  }
   for (const [key, tableObjectId] of Object.entries(TABLES)) {
     const n = Math.max(1, data[key].length);
     if (n > 1) {
@@ -623,7 +885,7 @@ function buildDeck(data) {
     KEY_TOPIC_LIST: topics.length
       ? topics.map((t) => t.title.trim()).join('; ')
       : KT_PLACEHOLDERS.list,
-    APPENDIX_SLIDES: `${FIXED_SLIDES}–${lastSlide}`,
+    APPENDIX_SLIDES: `${fixedSlides}–${lastSlide}`,
   };
   const tokens = DECK_TOKENS.map((t) => replace(t, deck[t]));
   for (let n = 1; n <= KT_COUNT; n++) {
@@ -660,14 +922,62 @@ function buildDeck(data) {
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_sc` }, lists.sc, true));
   }
 
+  const slides = [
+    ['s01_pg', 'Title'],
+    ['s02_pg', 'Agenda'],
+    ['s03_pg', 'Shipped since last review'],
+    ...(board ? [[BOARD_PAGE, 'Board roadmap check']] : []),
+    ['s04_pg', "Last review's actions"],
+    ...[1, 2, 3].map((n) => [
+      `kt${n}_pg`,
+      topics[n - 1]
+        ? `Key topic ${n}: ${topics[n - 1].title.trim()}`
+        : `Key topic ${n} (placeholder for the TPM)`,
+    ]),
+    ['s10_pg', 'Product reviews'],
+    ['dm_pg', 'Demo candidates'],
+    ['s11_pg', "Today's actions"],
+    ['s12_pg', 'Appendix divider'],
+    ...l1s.map((l1) => [l1.page, `Appendix: ${l1.key} ${l1.name.trim()}`]),
+  ].map(([objectId, label], i) => ({ number: i + 1, objectId, label }));
+
+  const at = (page) => slides.find((sl) => sl.objectId === page).number;
+  const agenda = [
+    ['Shipped since last review', '~10 min', String(at('s03_pg'))],
+    ...(board ? [['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]] : []),
+    ["Last review's actions", '~5 min', String(at('s04_pg'))],
+    [
+      topics.length ? `Key topics (${topics.length})` : 'Key topics',
+      '~30 min',
+      `${at('kt1_pg')}–${at('kt3_pg')}`,
+    ],
+    ['Product reviews', '~5 min', String(at('s10_pg'))],
+    ['Demo candidates', '~5 min', String(at('dm_pg'))],
+    ["Today's actions", '~5 min', String(at('s11_pg'))],
+    ['Appendix: L1/L2 hierarchy', 'Reference', `${fixedSlides}–${lastSlide}`],
+  ];
+
   const batches = [
     { label: 'structure: table rows and appendix slides', pages: [], requests: structure },
+    {
+      label: 'shorter slide text',
+      pages: [],
+      requests: conciseRequests(data, Boolean(board)),
+    },
     { label: 'tokens on every slide', pages: [], requests: tokens },
+    {
+      label: 'agenda',
+      pages: ['s02_pg'],
+      requests: agendaRequests(agenda, AGENDA_TEMPLATE_ROWS),
+    },
     {
       label: 'milestones table',
       pages: ['s03_pg'],
       requests: tableRequests('milestones', data.milestones),
     },
+    ...(board
+      ? [{ label: 'board roadmap table', pages: [BOARD_PAGE], requests: boardRequests(board) }]
+      : []),
     {
       label: 'previous actions table',
       pages: ['s04_pg'],
@@ -685,24 +995,6 @@ function buildDeck(data) {
     },
     { label: 'appendix L2 lists', pages: l1s.map((l1) => l1.page), requests: appendix },
   ];
-
-  const slides = [
-    ['s01_pg', 'Title'],
-    ['s02_pg', 'Agenda'],
-    ['s03_pg', 'Milestones achieved since previous review'],
-    ['s04_pg', 'Action items from previous review'],
-    ...[1, 2, 3].map((n) => [
-      `kt${n}_pg`,
-      topics[n - 1]
-        ? `Key topic ${n}: ${topics[n - 1].title.trim()}`
-        : `Key topic ${n} (placeholder for the TPM)`,
-    ]),
-    ['s10_pg', 'Product review rollup'],
-    ['dm_pg', 'Demo candidates for All P&T Product Reveals'],
-    ['s11_pg', 'Actions from current review'],
-    ['s12_pg', 'Appendix divider'],
-    ...l1s.map((l1) => [l1.page, `Appendix: ${l1.key} ${l1.name.trim()}`]),
-  ].map(([objectId, label], i) => ({ number: i + 1, objectId, label }));
 
   return {
     title: `${data.pillar.trim()} Pillar Review ${formatDate(data.review_date, 'title')}`,
@@ -817,6 +1109,7 @@ if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
 module.exports = {
   ACTION_STATUS,
+  BOARD_CALLS,
   DECK_TOKENS,
   HEALTH,
   KT_COUNT,
