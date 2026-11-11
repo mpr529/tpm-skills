@@ -90,4 +90,4 @@ Exit codes: 1 bad arguments; 2 unusable input (an unreadable file, a key that is
 
 ## Sample
 
-[`../test/fixtures/shareout_sample.json`](../test/fixtures/shareout_sample.json) is a complete synthetic example: two initiatives, one with three L2s (one SHARED, one with no health and empty sections) and one with none. [`jira_initiatives.json`](../test/fixtures/jira_initiatives.json) and [`jira_epics.json`](../test/fixtures/jira_epics.json) are synthetic `jira_batch_get_issues` results for the same initiatives. The smoke test and unit tests use them.
+The skill's `test/fixtures/` folder in the tpm-skills repository holds synthetic samples. The installed plugin does not include it. `shareout_sample.json` is a complete example: two initiatives, one with three L2s (one SHARED, one with no health and empty sections) and one with none. `jira_initiatives.json` and `jira_epics.json` are synthetic `jira_batch_get_issues` results for the same initiatives. The smoke test and unit tests use them.
