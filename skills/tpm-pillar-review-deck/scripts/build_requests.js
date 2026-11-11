@@ -113,6 +113,7 @@ const BOARD_CALLS = {
   'Ships this month': { color: 'ACCENT1', bold: true },
   Redirect: { color: 'ACCENT2', bold: true },
   'Move up': { color: 'ACCENT1', bold: true },
+  Hold: { color: 'ACCENT5', bold: true },
   Dependency: { color: 'ACCENT5', bold: true },
   Add: { color: 'ACCENT4', bold: true },
   Shipped: { color: 'ACCENT3', bold: true },

@@ -117,6 +117,7 @@ One row per board item that leadership should hear about, at most five, in this 
 | `Ships this month` | The board deck puts the item in the current month: say whether it lands                                                        |
 | `Redirect`         | Jira or a prep meeting disagrees with the board's month, gate, or status, or the item was on last month's deck and is now gone |
 | `Move up`          | Jira or a prep meeting puts the item in an earlier month than the board deck: say the new month                                |
+| `Hold`             | Keep the board's date for now while an open decision or dependency settles: say what settles it and when                       |
 | `Dependency`       | Another team's board item waits on the pillar's work, and that work is at risk                                                 |
 | `Add`              | A pillar launch or gate in the next two months that the board deck does not show                                               |
 | `Shipped`          | A board item delivered since the last board update                                                                             |

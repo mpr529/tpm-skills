@@ -267,19 +267,24 @@ test('long template titles and notes are swapped for short ones, page by page, b
   assert.equal(note.replaceText, 'Nothing open from an earlier review.');
 });
 
-test('a board item moving earlier is called Move up, in bold green', () => {
-  const data = example();
-  data.board.items[1].call = 'Move up';
-  assert.equal(errorsFor(data), '');
-  const reqs = requests(build.buildDeck(data), 'board roadmap table');
-  assert.equal(insertedText(reqs, 'bd_tb', 2)[4], 'Move up');
-  const style = reqs.find(
-    (r) =>
-      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
-      r.updateTextStyle.cellLocation.columnIndex === 4
-  ).updateTextStyle.style;
-  assert.equal(style.foregroundColor.opaqueColor.themeColor, 'ACCENT1');
-  assert.equal(style.bold, true);
+test('Move up and Hold calls are bold green and bold red', () => {
+  for (const [call, color] of [
+    ['Move up', 'ACCENT1'],
+    ['Hold', 'ACCENT5'],
+  ]) {
+    const data = example();
+    data.board.items[1].call = call;
+    assert.equal(errorsFor(data), '');
+    const reqs = requests(build.buildDeck(data), 'board roadmap table');
+    assert.equal(insertedText(reqs, 'bd_tb', 2)[4], call);
+    const style = reqs.find(
+      (r) =>
+        r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
+        r.updateTextStyle.cellLocation.columnIndex === 4
+    ).updateTextStyle.style;
+    assert.equal(style.foregroundColor.opaqueColor.themeColor, color, call);
+    assert.equal(style.bold, true);
+  }
 });
 
 test('board items are checked for count, calls, status, and length', () => {
