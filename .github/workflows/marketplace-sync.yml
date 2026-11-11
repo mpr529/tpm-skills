@@ -72,15 +72,15 @@ jobs:
 
       # Replaces the tpm-skills release their lockfile pins with this checkout's
       # tarball, built the way the release is (`pnpm pack`, which applies the
-      # `files` list in package.json). gha-setup-credentials sets
-      # NPM_CONFIG_IGNORE_SCRIPTS, so packing skips `prepare` (Husky) and needs no
-      # install of this repo.
+      # `files` list in package.json). `--ignore-scripts` skips `prepare` (Husky),
+      # so packing needs no install of this repo. The file list matches a plain
+      # `pnpm pack`.
       - name: Install this tpm-skills tarball in ai-marketplace
         run: |
           set -euo pipefail
           pack="$RUNNER_TEMP/pack"
           mkdir -p "$pack"
-          (cd tpm-skills && pnpm pack --pack-destination "$pack")
+          (cd tpm-skills && pnpm pack --ignore-scripts --pack-destination "$pack")
           dest=ai-marketplace/node_modules/@workiva/tpm-skills
           rm -rf "$dest"
           mkdir -p "$dest"
