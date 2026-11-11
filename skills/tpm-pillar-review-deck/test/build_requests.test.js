@@ -1402,6 +1402,22 @@ test('an update deletes the gray notes an older deck has and drops the key from 
   assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
 });
 
+test('an L2 another pillar builds is left off the slides and named in its L1 notes', () => {
+  const data = example();
+  data.initiatives[0].excluded = [{ key: 'TPMO-1199', name: 'Managed Links', owner: 'R&P' }];
+  assert.equal(errorsFor(data), '');
+  const model = built(data);
+  assert.ok(!/Managed Links/.test(findElement(model, 'l1_01_fc').text));
+  assert.match(
+    findElement(model, 'l1_01_pg_sn').text,
+    /\nLinked to this L1 in Jira but owned by another pillar:\nManaged Links: TPMO-1199 \(R&P\)$/
+  );
+  data.initiatives[0].excluded = [{ key: 'x', name: 'Managed Links' }];
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.excluded\[0\]\.key: expected a Jira key/);
+  assert.match(errors, /initiatives\[0\]\.excluded\[0\]\.owner: required/);
+});
+
 test('speaker notes carry every Jira key under a heading and keep the TPM text above it', () => {
   const model = built(example());
   const notes = (id) => findElement(model, `${id}_sn`).text;

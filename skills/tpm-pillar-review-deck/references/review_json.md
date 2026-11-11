@@ -43,7 +43,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 **`demo_candidates[]`**: `l2` (≤ 60), `milestone` (gate reached or next), `presenter`, `why` (≤ 160), `ready` (`Now` or a date as text).
 
-**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
+**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`, and optional `excluded[]`: L2s Jira links to the L1 that another pillar's teams build, each `{ key, name, owner }` (owner such as `R&P`). They are left off every slide and listed in the L1's speaker notes; see [data_sources.md](data_sources.md#pillar--jira-label).
 
 **`capabilities[]`**: `key` (in the speaker notes, not on the slide), `name` (≤ 40, the short name the team uses, so each L2 fits one line and its status lines up), `status` (short, such as `GA Jan 15` or `EAP Dec 3`; cut at 30), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
 

@@ -26,19 +26,21 @@ The status of each previous action comes from the TPM, not from the old deck. As
 
 There is no Pillar field in Jira. A pillar's L1s are the TPMO Initiatives carrying its label:
 
-| Pillar          | Label             |
-| --------------- | ----------------- |
-| Intelligence    | `pxf`             |
-| Platform        | `platform`        |
-| GRC             | `grc`             |
-| Sustainability  | `sm`              |
-| Data Foundation | `data_foundation` |
+| Pillar          | Label             | Team projects                                   |
+| --------------- | ----------------- | ----------------------------------------------- |
+| Intelligence    | `pxf`             | ask the TPM                                     |
+| Platform        | `platform`        | ask the TPM                                     |
+| GRC             | `grc`             | ask the TPM                                     |
+| Sustainability  | `sm`              | ask the TPM                                     |
+| Data Foundation | `data_foundation` | BITOOL, CUBE, SCM, DPLT, DPS, SUS, PM, CEREBRAL |
 
 ```text
 project = TPMO AND issuetype = Initiative AND labels = "<label>" ORDER BY key ASC
 ```
 
 Fetch with `jira_search_issues`, fields `summary, status`, and paginate until a page returns fewer than `max_results`. Do not filter by status in the query. Show every result with its status, preselect the ones whose status category is not Done, and let the user drop or add initiatives. The appendix follows the confirmed order.
+
+**Whose work an L2 is.** A label or an L1 link does not make an L2 the pillar's work: its child epics do. Count the project keys of each L2's child epics (`is made up of`). When most sit outside the pillar's team projects, another pillar's teams build it (Managed Links work sits in LK, owned by R&P): leave the L2 off the milestones, board, and key efforts slides and out of its L1's appendix list, record it in that L1's `excluded` with the owning pillar, and tell the TPM its Jira label or L1 link may need fixing. An L2 with no child epics yet is the TPM's call. For a pillar with no team projects listed, ask the TPM, or look the projects up in the P&T Taxonomy sheet.
 
 A pillar not in the table: ask for its label or for explicit L1 keys. Never guess a label or invent keys. If the user confirms a new label, offer to add the row to this table in a follow-up change; do not edit the skill during the run.
 

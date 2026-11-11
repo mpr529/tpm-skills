@@ -722,6 +722,16 @@ function validate(data) {
     optional(l1, 'north_star', where, LIMITS.northStar);
     for (const role of ['pm', 'eng', 'uxd', 'tpm']) optional(l1, role, where, LIMITS.person);
     need(l1 && Array.isArray(l1.capabilities), `${where}.capabilities`, 'expected a list');
+    // L2s Jira links to the L1 that another pillar's teams own: off the slides, named in the notes.
+    if (l1 && l1.excluded != null) {
+      need(Array.isArray(l1.excluded), `${where}.excluded`, 'expected a list');
+      (Array.isArray(l1.excluded) ? l1.excluded : []).forEach((x, j) => {
+        const xw = `${where}.excluded[${j}]`;
+        need(x && KEY_RE.test(x.key || ''), `${xw}.key`, 'expected a Jira key such as TPMO-123');
+        text(x, 'name', xw, LIMITS.capName);
+        text(x, 'owner', xw, LIMITS.person);
+      });
+    }
     ((l1 && l1.capabilities) || []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
@@ -1169,7 +1179,9 @@ function notesBlocks(data, pageIds) {
       lines(
         `Health and C0/EAP/GA dates from Jira (${asOf}). C0 = Customer Zero, EAP = early access, GA = general availability.`,
         keyed(l1.name, [l1.key]),
-        ...l1.capabilities.map((c) => keyed(c.name, [c.key]))
+        ...l1.capabilities.map((c) => keyed(c.name, [c.key])),
+        (l1.excluded || []).length ? 'Linked to this L1 in Jira but owned by another pillar:' : '',
+        ...(l1.excluded || []).map((x) => `${keyed(x.name, [x.key])} (${x.owner.trim()})`)
       )
     );
   });
