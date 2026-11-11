@@ -43,11 +43,13 @@ const LIMITS = {
   boardUpdate: 40,
   boardItem: 34,
   boardSaid: 16,
-  boardNow: 78,
-  boardNext: 62,
-  solution: 22,
-  effort: 30,
-  effortNow: 70,
+  // Now and Next are one-line phrases an executive reads at a glance.
+  boardNow: 36,
+  boardNext: 18,
+  solution: 20,
+  effort: 34,
+  effortNow: 36,
+  effortNext: 18,
 };
 
 // A key topic card (Where we are, Options, Ask) fits 15 lines of 34 characters at 9 pt; the cap
@@ -123,11 +125,17 @@ const BOARD_CALLS = {
   Shipped: { color: 'ACCENT3', bold: true },
   'On plan': { color: 'LIGHT2', bold: false },
 };
-const BOARD_HEADER = ['Board item', 'Board deck says', 'Now', 'Next board update', 'Call'];
-// Column widths in EMU, summing to the product review table's 8.8 in, so Now and Next get room.
-const BOARD_COLUMN_WIDTHS = [1920240, 1051560, 2240280, 1828800, 1005840];
-// Five two-line rows fill the slide above its note.
-const BOARD_MAX_ROWS = 5;
+// The board and key effort slides share one layout: solution, item, status, now, and call or next,
+// in the same column widths (EMU, summing to the product review table's 8.8 in), so they read as a
+// pair. The board's Next is a short line under the call.
+const BOARD_HEADER = ['Solution', 'Board item', 'Board says', 'Now', 'Call'];
+const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
+const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
+// Six two-line rows fill the slide above its note.
+const BOARD_MAX_ROWS = 6;
+// The border above a row: thin inside a solution, a wider gap where the next solution starts.
+const ROW_GAP = 19050;
+const GROUP_GAP = 57150;
 
 // Key efforts by solution: a second copy of the product review slide, after the board slide. Rows
 // group the pillar's L2s into capability-level efforts under the solution each one serves.
@@ -135,14 +143,14 @@ const SOLUTION_PAGE = 'sl_pg';
 const SOLUTION_IDS = Object.fromEntries(
   Object.keys(BOARD_IDS).map((id) => [id, id.replace(/^s10_/, 'sl_')])
 );
-const SOLUTION_HEADER = ['Solution', 'Key effort', 'Status', 'Where it stands', 'Board'];
-const SOLUTION_COLUMN_WIDTHS = [1463040, 2011680, 914400, 2743200, 914400];
+const SOLUTION_HEADER = ['Solution', 'Key effort', 'Status', 'Now', 'Next'];
+const SOLUTION_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
 const SOLUTION_MAX_ROWS = 6;
 const HEALTH_LABELS = {
   on_track: 'On track',
   at_risk: 'At risk',
   delayed: 'Delayed',
-  not_in_delivery: 'Not in delivery',
+  not_in_delivery: 'Not started',
   done: 'Shipped',
 };
 // Pages copied from the product review slide take its note prefix.
@@ -375,6 +383,31 @@ function cardLines(text) {
 
 // ── Validation ──
 
+// Rows of one solution sit together, so the slide can name each solution once.
+function checkGrouped(rows, where, need) {
+  const seen = new Set();
+  let previous = null;
+  rows.forEach((r, i) => {
+    if (!r || !isText(r.solution)) return;
+    const name = r.solution.trim();
+    need(
+      name === previous || !seen.has(name),
+      `${where}[${i}].solution`,
+      "keep a solution's rows together"
+    );
+    seen.add(name);
+    previous = name;
+  });
+}
+
+function checkNoKeys(r, keys, where, need) {
+  for (const key of keys) {
+    if (r && isText(r[key])) {
+      need(!JIRA_KEY_IN_TEXT.test(r[key]), `${where}.${key}`, 'no Jira keys on the slide');
+    }
+  }
+}
+
 function validate(data) {
   const errors = [];
   const need = (cond, where, msg) => {
@@ -545,7 +578,9 @@ function validate(data) {
     );
     items.forEach((it, i) => {
       const where = `board.items[${i}]`;
+      text(it, 'solution', where, LIMITS.solution);
       text(it, 'item', where, LIMITS.boardItem);
+      checkNoKeys(it, ['solution', 'item', 'now', 'next'], where, need);
       need(
         it && (it.key == null || it.key === '' || KEY_RE.test(it.key)),
         `${where}.key`,
@@ -567,6 +602,7 @@ function validate(data) {
         `one of ${Object.keys(BOARD_CALLS).join(', ')}`
       );
     });
+    checkGrouped(items, 'board.items', need);
   }
 
   if (data.solutions != null) {
@@ -581,44 +617,37 @@ function validate(data) {
       'solutions',
       `at most ${SOLUTION_MAX_ROWS} rows fit; group L2s into fewer efforts`
     );
-    const seen = new Set();
-    let previous = null;
+    // The board slide already shows its items; this slide is for everything else.
+    const boardKeys = new Set(
+      (data.board && Array.isArray(data.board.items) ? data.board.items : [])
+        .map((it) => it && it.key)
+        .filter(isText)
+    );
     rows.forEach((r, i) => {
       const where = `solutions[${i}]`;
       text(r, 'solution', where, LIMITS.solution);
       text(r, 'effort', where, LIMITS.effort);
       text(r, 'now', where, LIMITS.effortNow);
+      text(r, 'next', where, LIMITS.effortNext);
       need(
         r && Array.isArray(r.l2s) && r.l2s.length > 0 && r.l2s.every((k) => KEY_RE.test(k)),
         `${where}.l2s`,
         'expected the Jira keys of the L2s in this effort'
+      );
+      const onBoard = r && Array.isArray(r.l2s) ? r.l2s.filter((k) => boardKeys.has(k)) : [];
+      need(
+        onBoard.length === 0,
+        `${where}.l2s`,
+        `${onBoard.join(', ')} is on the board slide already; list only work the board deck does not show`
       );
       need(
         r && Object.hasOwn(HEALTH, r.health),
         `${where}.health`,
         `one of ${Object.keys(HEALTH).join(', ')}`
       );
-      need(r && typeof r.on_board === 'boolean', `${where}.on_board`, 'expected true or false');
-      for (const key of ['solution', 'effort', 'now']) {
-        if (r && isText(r[key])) {
-          need(
-            !JIRA_KEY_IN_TEXT.test(r[key]),
-            `${where}.${key}`,
-            'no Jira keys on the slide; they go in l2s'
-          );
-        }
-      }
-      if (r && isText(r.solution)) {
-        const name = r.solution.trim();
-        need(
-          name === previous || !seen.has(name),
-          `${where}.solution`,
-          "keep a solution's rows together"
-        );
-        seen.add(name);
-        previous = name;
-      }
+      checkNoKeys(r, ['solution', 'effort', 'now', 'next'], where, need);
     });
+    checkGrouped(rows, 'solutions', need);
   }
 
   const initiatives = data.initiatives;
@@ -759,35 +788,57 @@ function demoRow(c) {
   ];
 }
 
-// The Jira key stays in review.json for the mapping; executives read the board's name only.
-function boardRow(it) {
-  const call = BOARD_CALLS[it.call];
-  const said = isText(it.said) ? [run(it.said.trim(), 'DARK2', false, 8.5)] : [];
-  if (isText(it.status)) {
-    const nl = said.length ? '\n' : '';
-    said.push(run(`${nl}${it.status}`, BOARD_STATUS[it.status], true, 8.5));
-  }
-  return [
-    [run(it.item.trim(), 'DARK2', true, 8.5)],
-    said,
-    [run(it.now.trim(), 'DARK2', false, 8.5)],
-    [run(it.next.trim(), 'DARK2', false, 8.5)],
-    [run(it.call, call.color, call.bold, 8.5)],
-  ];
+// A solution is named on its first row only, so its rows read as one group.
+function startsGroup(items, i) {
+  return i === 0 || items[i - 1].solution.trim() !== items[i].solution.trim();
 }
 
-// A solution is named on its first row only, so its efforts read as one group.
-function solutionRows(items) {
+function solutionCell(items, i) {
+  return startsGroup(items, i) ? [run(items[i].solution.trim(), 'DARK2', true, 8.5)] : [];
+}
+
+// The Jira key stays in review.json for the mapping; executives read the board's name only.
+function boardRows(items) {
   return items.map((it, i) => {
-    const first = i === 0 || items[i - 1].solution.trim() !== it.solution.trim();
+    const call = BOARD_CALLS[it.call];
+    const said = isText(it.said) ? [run(it.said.trim(), 'DARK2', false, 8.5)] : [];
+    if (isText(it.status)) {
+      const nl = said.length ? '\n' : '';
+      said.push(run(`${nl}${it.status}`, BOARD_STATUS[it.status], true, 8.5));
+    }
     return [
-      first ? [run(it.solution.trim(), 'DARK2', true, 8.5)] : [],
-      [run(it.effort.trim(), 'DARK2', false, 8.5)],
-      [run(HEALTH_LABELS[it.health], HEALTH[it.health], true, 8.5)],
+      solutionCell(items, i),
+      [run(it.item.trim(), 'DARK2', false, 8.5)],
+      said,
       [run(it.now.trim(), 'DARK2', false, 8.5)],
-      it.on_board ? [run('On board', 'ACCENT1', true, 8.5)] : [],
+      [run(it.call, call.color, call.bold, 8.5), run(`\n${it.next.trim()}`, 'DARK2', false, 8.5)],
     ];
   });
+}
+
+function solutionRows(items) {
+  return items.map((it, i) => [
+    solutionCell(items, i),
+    [run(it.effort.trim(), 'DARK2', false, 8.5)],
+    [run(HEALTH_LABELS[it.health], HEALTH[it.health], true, 8.5)],
+    [run(it.now.trim(), 'DARK2', false, 8.5)],
+    [run(it.next.trim(), 'DARK2', false, 8.5)],
+  ]);
+}
+
+// A wider gap above the first row of each solution after the first, so groups stand apart.
+function groupBorderRequests(tableId, items) {
+  return items.slice(1).map((it, j) => ({
+    updateTableBorderProperties: {
+      objectId: tableId,
+      tableRange: { location: { rowIndex: j + 2, columnIndex: 0 }, rowSpan: 1, columnSpan: 5 },
+      borderPosition: 'TOP',
+      tableBorderProperties: {
+        weight: { magnitude: startsGroup(items, j + 1) ? GROUP_GAP : ROW_GAP, unit: 'EMU' },
+      },
+      fields: 'weight',
+    },
+  }));
 }
 
 function widthRequests(tableId, widths) {
@@ -822,7 +873,7 @@ function copiedTableRequests(tableId, header, widths, body) {
 }
 
 function boardRequests(items) {
-  return copiedTableRequests('bd_tb', BOARD_HEADER, BOARD_COLUMN_WIDTHS, items.map(boardRow));
+  return copiedTableRequests('bd_tb', BOARD_HEADER, BOARD_COLUMN_WIDTHS, boardRows(items));
 }
 
 // The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
@@ -904,7 +955,7 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'bd_su',
         template: from.s10_su,
-        short: `Our items on the ${update}, and what to tell the board next.`,
+        short: `Our items on the ${update}, by solution, and what to tell the board next.`,
       },
       {
         id: 'bd_nt',
@@ -920,13 +971,12 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       {
         id: 'sl_su',
         template: from.s10_su,
-        short: 'Our biggest efforts for each solution, on the board deck or not.',
+        short: "Pillar work the board deck doesn't show, by solution.",
       },
       {
         id: 'sl_nt',
         template: from.s10_nt,
-        short:
-          'Efforts group L2s by capability. Status from Jira, {{JIRA_AS_OF}}. Board marks items on the BoD update.',
+        short: 'Status from Jira, {{JIRA_AS_OF}}. Board deck items are on the board roadmap slide.',
       }
     );
   }
@@ -1238,6 +1288,18 @@ function buildDeck(data) {
     },
     { label: 'appendix L2 lists', pages: l1s.map((l1) => l1.page), requests: appendix },
   ];
+  // Border weights go last, in their own batch, so text never waits on them.
+  const groups = [
+    ...(board ? groupBorderRequests('bd_tb', board) : []),
+    ...(solutions ? groupBorderRequests('sl_tb', solutions) : []),
+  ];
+  if (groups.length) {
+    batches.push({
+      label: 'row groups',
+      pages: [...(board ? [BOARD_PAGE] : []), ...(solutions ? [SOLUTION_PAGE] : [])],
+      requests: groups,
+    });
+  }
 
   return {
     title: `${data.pillar.trim()} Pillar Review ${formatDate(data.review_date, 'title')}`,
@@ -1729,17 +1791,29 @@ function buildUpdate(data, snapshot, options = {}) {
     const pageId = pageOf(TABLES[key]);
     if (want(key)) syncTable(key, pageId, TABLES[key], tableRows(key, data[key]));
   }
-  if (board) {
-    syncTable('board', BOARD_PAGE, 'bd_tb', board.map(boardRow), {
-      header: headerRuns(BOARD_HEADER),
-      widths: BOARD_COLUMN_WIDTHS,
+  // Row group borders are rewritten whenever a table's text or rows change.
+  const groups = [];
+  const syncGrouped = (section, pageId, tableId, rows, items, header) => {
+    const before = changes.length;
+    syncTable(section, pageId, tableId, rows, {
+      header: headerRuns(header),
+      widths: COPY_COLUMN_WIDTHS,
     });
-  }
+    const touched = changes
+      .slice(before)
+      .some((c) => c.ref.startsWith(`${tableId}:`) && !c.ref.endsWith(':widths'));
+    if (touched) groups.push(...groupBorderRequests(tableId, items));
+  };
+  if (board) syncGrouped('board', BOARD_PAGE, 'bd_tb', boardRows(board), board, BOARD_HEADER);
   if (solutions) {
-    syncTable('solutions', SOLUTION_PAGE, 'sl_tb', solutionRows(solutions), {
-      header: headerRuns(SOLUTION_HEADER),
-      widths: SOLUTION_COLUMN_WIDTHS,
-    });
+    syncGrouped(
+      'solutions',
+      SOLUTION_PAGE,
+      'sl_tb',
+      solutionRows(solutions),
+      solutions,
+      SOLUTION_HEADER
+    );
   }
   if (want('appendix')) {
     data.initiatives.forEach((l1, i) => {
@@ -1763,6 +1837,7 @@ function buildUpdate(data, snapshot, options = {}) {
     { label: 'product review table', pages: ['s10_pg'], requests: out.product_reviews },
     { label: 'demo candidates table', pages: ['dm_pg'], requests: out.demo_candidates },
     { label: 'appendix', pages: l1Pages.map((p) => p.id), requests: out.appendix },
+    { label: 'row groups', pages: [BOARD_PAGE, SOLUTION_PAGE], requests: groups },
   ].filter((b) => b.requests.length);
 
   return {

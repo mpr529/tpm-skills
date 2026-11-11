@@ -196,16 +196,18 @@ test('the board roadmap check copies the product review slide and lands after th
   );
   assert.equal(total, 8046720, 'the copied table keeps its overall width');
   assert.deepEqual(insertedText(reqs, 'bd_tb', 0), [
+    'Solution',
     'Board item',
-    'Board deck says',
+    'Board says',
     'Now',
-    'Next board update',
     'Call',
   ]);
-  const [item, said, , , call] = insertedText(reqs, 'bd_tb', 2);
-  assert.equal(item, 'ISSB disclosures', 'no Jira key on the board slide');
+  assert.equal(insertedText(reqs, 'bd_tb', 1)[0], 'Regulatory reporting');
+  const [item, said, now, call] = insertedText(reqs, 'bd_tb', 2);
+  assert.equal(item, 'ISSB disclosures', 'no Jira key, and the solution prints once');
   assert.equal(said, 'EAP · Jan\nOn Track');
-  assert.equal(call, 'Redirect');
+  assert.equal(now, 'Needs a data license by Dec 1');
+  assert.equal(call, 'Redirect\nShow At Risk', 'the next board line sits under the call');
   const callStyle = reqs.find(
     (r) =>
       r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
@@ -286,7 +288,7 @@ test('Move up and Hold calls are bold green and bold red', () => {
     data.board.items[1].call = call;
     assert.equal(errorsFor(data), '');
     const reqs = requests(build.buildDeck(data), 'board roadmap table');
-    assert.equal(insertedText(reqs, 'bd_tb', 2)[4], call);
+    assert.equal(insertedText(reqs, 'bd_tb', 2)[3], `${call}\nShow At Risk`);
     const style = reqs.find(
       (r) =>
         r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
@@ -297,15 +299,15 @@ test('Move up and Hold calls are bold green and bold red', () => {
   }
 });
 
-test('key efforts by solution: grouped rows, status colors, and the board marker', () => {
+test('key efforts by solution: grouped rows, status colors, and wider gaps between solutions', () => {
   const data = example();
   data.solutions.splice(1, 0, {
     solution: 'Regulatory reporting',
-    effort: 'Double materiality rework',
-    l2s: ['TPMO-1104'],
-    health: 'delayed',
-    now: 'Sizing in progress.',
-    on_board: false,
+    effort: 'Taxonomy refresh',
+    l2s: ['TPMO-1105'],
+    health: 'not_in_delivery',
+    now: 'Waiting on the 2027 taxonomy',
+    next: 'Start Q1',
   });
   const deck = build.buildDeck(data);
   const reqs = requests(deck, 'key efforts table');
@@ -313,20 +315,21 @@ test('key efforts by solution: grouped rows, status colors, and the board marker
     'Solution',
     'Key effort',
     'Status',
-    'Where it stands',
-    'Board',
+    'Now',
+    'Next',
   ]);
   assert.deepEqual(insertedText(reqs, 'sl_tb', 1), [
     'Regulatory reporting',
-    'CSRD and ISSB report builders',
-    'At risk',
-    'CSRD GA shipped Oct 21; ISSB EAP needs a data license by Dec 1.',
-    'On board',
-  ]);
-  assert.deepEqual(insertedText(reqs, 'sl_tb', 2), [
     'Double materiality rework',
     'Delayed',
-    'Sizing in progress.',
+    'Sizing under way',
+    'Estimate Nov 18',
+  ]);
+  assert.deepEqual(insertedText(reqs, 'sl_tb', 2), [
+    'Taxonomy refresh',
+    'Not started',
+    'Waiting on the 2027 taxonomy',
+    'Start Q1',
   ]);
   assert.equal(insertedText(reqs, 'sl_tb', 3)[0], 'Carbon accounting');
   const cleared = reqs.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation);
@@ -336,16 +339,29 @@ test('key efforts by solution: grouped rows, status colors, and the board marker
   );
   const status = reqs.find(
     (r) =>
-      r.updateTextStyle?.cellLocation?.rowIndex === 2 &&
+      r.updateTextStyle?.cellLocation?.rowIndex === 1 &&
       r.updateTextStyle.cellLocation.columnIndex === 2
   ).updateTextStyle.style;
   assert.equal(status.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
-  const widths = reqs.filter((r) => r.updateTableColumnProperties);
-  const total = widths.reduce(
-    (n, r) => n + r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude,
-    0
+  const widths = reqs
+    .filter((r) => r.updateTableColumnProperties)
+    .map((r) => r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude);
+  const board = requests(deck, 'board roadmap table')
+    .filter((r) => r.updateTableColumnProperties)
+    .map((r) => r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude);
+  assert.deepEqual(widths, board, 'the two slides share column widths');
+  assert.equal(
+    widths.reduce((n, w) => n + w, 0),
+    8046720
   );
-  assert.equal(total, 8046720);
+  const borders = requests(deck, 'row groups')
+    .map((r) => r.updateTableBorderProperties)
+    .filter((r) => r.objectId === 'sl_tb')
+    .map((r) => [r.tableRange.location.rowIndex, r.tableBorderProperties.weight.magnitude]);
+  assert.deepEqual(borders, [
+    [2, 19050],
+    [3, 57150],
+  ]);
   const text = requests(deck, 'shorter slide text').filter((r) =>
     r.replaceAllText.pageObjectIds.includes('sl_pg')
   );
@@ -363,17 +379,22 @@ test('key efforts are checked for count, grouping, health, and Jira keys in the 
   assert.match(errors, /solutions\[2\]\.l2s: expected the Jira keys/);
   assert.match(errors, /solutions\[2\]\.effort: no Jira keys on the slide/);
   assert.match(errors, /solutions\[2\]\.solution: keep a solution's rows together/);
+  const overlap = example();
+  overlap.solutions[0].l2s = ['TPMO-1103'];
+  assert.match(errorsFor(overlap), /solutions\[0\]\.l2s: TPMO-1103 is on the board slide already/);
 });
 
 test('an Add row leaves the board deck cell empty, and key topics name a solution, not a key', () => {
   const data = example();
+  data.solutions = data.solutions.filter((r) => !r.l2s.includes('TPMO-1102'));
   data.board.items.push({
+    solution: 'Carbon accounting',
     item: 'Supplier emissions intake',
     key: 'TPMO-1102',
     said: '',
     status: '',
-    now: 'Customer Zero Oct 28.',
-    next: 'Add for the next board update.',
+    now: 'Customer Zero Oct 28',
+    next: 'Add as shipped',
     call: 'Add',
   });
   assert.equal(errorsFor(data), '');
@@ -382,7 +403,7 @@ test('an Add row leaves the board deck cell empty, and key topics name a solutio
     (r) =>
       (r.insertText || r.deleteText) &&
       (r.insertText || r.deleteText).cellLocation.rowIndex === 3 &&
-      (r.insertText || r.deleteText).cellLocation.columnIndex === 1
+      (r.insertText || r.deleteText).cellLocation.columnIndex === 2
   );
   assert.deepEqual(said, [], 'an inserted, empty cell gets no requests');
   data.board.items[2].call = 'Redirect';
@@ -398,18 +419,20 @@ test('board items are checked for count, calls, status, and length', () => {
   data.board.items = [
     { ...item, call: 'Maybe' },
     { ...item, status: 'Green' },
-    { ...item, now: 'x'.repeat(91) },
-    { ...item, key: 'not-a-key' },
+    { ...item, now: 'x'.repeat(37), next: 'TPMO-1 slips' },
+    { ...item, key: 'not-a-key', solution: 'Carbon accounting' },
     item,
     item,
     item,
   ];
   const errors = errorsFor(data);
-  assert.match(errors, /board\.items: at most 5 rows fit/);
+  assert.match(errors, /board\.items: at most 6 rows fit/);
   assert.match(errors, /board\.items\[0\]\.call: one of Ships this month, Redirect/);
   assert.match(errors, /board\.items\[1\]\.status: one of On Track, At Risk, Critical/);
-  assert.match(errors, /board\.items\[2\]\.now: longer than 78 characters/);
+  assert.match(errors, /board\.items\[2\]\.now: longer than 36 characters/);
+  assert.match(errors, /board\.items\[2\]\.next: no Jira keys on the slide/);
   assert.match(errors, /board\.items\[3\]\.key/);
+  assert.match(errors, /board\.items\[4\]\.solution: keep a solution's rows together/);
   data.board = { update: 'Oct BoD update', items: [] };
   assert.match(errorsFor(data), /board\.items: expected at least one item/);
 });
@@ -614,7 +637,7 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
   try {
     assert.equal(build.main(['--data', EXAMPLE, '--out-dir', dir]), 0);
     const plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));
-    assert.equal(plan.batches.length, 11);
+    assert.equal(plan.batches.length, 12);
     for (const b of plan.batches) {
       const reqs = JSON.parse(fs.readFileSync(path.join(dir, b.file), 'utf8'));
       assert.ok(Array.isArray(reqs) && reqs.length === b.requests);
@@ -877,6 +900,10 @@ function apply(model, reqs) {
       assert.equal(r.insertionIndex, 0);
       const t = textTarget(model, r);
       t.set(r.text + t.get());
+    } else if (kind === 'updateTableBorderProperties') {
+      const el = findElement(model, r.objectId);
+      el.borders = el.borders || {};
+      el.borders[r.tableRange.location.rowIndex] = r.tableBorderProperties.weight.magnitude;
     } else if (kind === 'updateTextStyle') {
       const t = textTarget(model, r);
       assert.ok(r.textRange.endIndex <= t.get().length, `style past the end of ${r.objectId}`);
@@ -1047,7 +1074,8 @@ test('an update adds the board and key effort slides to a deck built without the
   assert.equal(findElement(model, 'bd_ti').text, 'Board Roadmap Check');
   assert.equal(findElement(model, 'sl_ti').text, 'Key Efforts by Solution');
   assert.equal(cell(model, 'bd_tb', 0, 4), 'Call');
-  assert.equal(cell(model, 'bd_tb', 2, 0), 'ISSB disclosures');
+  assert.equal(cell(model, 'bd_tb', 2, 1), 'ISSB disclosures');
+  assert.equal(findElement(model, 'bd_tb').borders[2], 19050, 'same solution: thin border');
   assert.deepEqual(
     findElement(model, 's02_tb')
       .rows.map((r) => r[1])
@@ -1215,7 +1243,7 @@ test('CLI update writes only batches with requests and the change list', () => {
     );
     assert.deepEqual(
       plan.batches.map((b) => b.label),
-      ['board roadmap table']
+      ['board roadmap table', 'row groups']
     );
     assert.equal(build.main([...args, '--keep', 'bd_tb:2:2,s03_tb:1:1']), 0);
     plan = JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8'));

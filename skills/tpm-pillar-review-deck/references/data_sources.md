@@ -110,7 +110,7 @@ Read each tile's month from its column, its area from its row band, and its stat
 
 ## Board roadmap rows
 
-One row per board item that leadership should hear about, at most five, in this order:
+One row per board item that leadership should hear about, at most six, grouped by solution in the same order as the key efforts slide, and within a solution in this order:
 
 | `call`             | When                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -123,33 +123,34 @@ One row per board item that leadership should hear about, at most five, in this 
 | `Shipped`          | A board item delivered since the last board update                                                                             |
 | `On plan`          | Everything matches; include it only when there is room                                                                         |
 
-| `board.items[]` field | From                                                                                                                             |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `item`                | The tile's name, shortened to 34 characters                                                                                      |
-| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                    |
-| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next") |
-| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                          |
-| `now`                 | What is true now, from Jira or a prep meeting, in one line                                                                       |
-| `next`                | The line to give the board next month, in one line; the user approves it                                                         |
+| `board.items[]` field | From                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solution`            | The solution the item serves, at most 20 characters, in the same words as the key efforts slide; rows of one solution sit together                      |
+| `item`                | The tile's name, shortened to 34 characters                                                                                                             |
+| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                                           |
+| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next")                        |
+| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                                                 |
+| `now`                 | What is true now, from Jira or a prep meeting, as a phrase of at most 36 characters: the one fact that matters, such as `C0 Nov 9; GA waits on pricing` |
+| `next`                | What to tell the board next month, at most 18 characters, printed under the call, such as `to Dec` or `keep late Q1`; the user approves it              |
 
-The board slide shows no Jira keys: executives know the board's names, not ticket numbers. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
+Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
 
 ## Key efforts by solution
 
-The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about revenue: by the solution it serves.
+The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about revenue: by the solution it serves. It pairs with the board slide: the same solutions in the same order and the same columns, with the board items on the board slide and everything else here, so nothing shows twice.
 
 1. **Solutions.** Ask the TPM which solutions or launches the pillar's work serves, in the names leadership uses (a solution line such as Financial Reporting or Sustainability, a named launch, or Platform for shared work). Do not take them from Jira L1 names.
-2. **Efforts.** Group the L2s into a few capability-level efforts per solution, the "big rocks" (one line for BI, one for data products, one for a data hub), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Include the board items too, so each solution's picture is whole, and mark them.
+2. **Efforts.** Group the L2s into a few capability-level efforts per solution, the "big rocks" (one line for BI, one for data products, one for a data hub), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Leave out the board items: they are on the board slide, and the builder rejects an effort whose L2 is a board row's key.
 3. **Rows.** Propose up to six rows. The TPM confirms every row, its solution, and its wording.
 
 | `solutions[]` field | From                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `solution`          | The solution or launch, at most 22 characters; rows of one solution sit together and it prints once                                            |
-| `effort`            | The effort in leadership's words, at most 30 characters, no Jira keys                                                                          |
+| `solution`          | The solution or launch, at most 20 characters; rows of one solution sit together and it prints once                                            |
+| `effort`            | The effort in leadership's words, at most 34 characters, no Jira keys                                                                          |
 | `l2s`               | The Jira keys of the L2s in the effort; not printed                                                                                            |
 | `health`            | The worst health among those L2s in Jira, unless a prep meeting says otherwise: `on_track`, `at_risk`, `delayed`, `not_in_delivery`, or `done` |
-| `now`               | Where it stands, from Jira or a prep meeting, at most 70 characters: the win or the risk                                                       |
-| `on_board`          | `true` when the effort is on the board deck (Step 6 mapped it), so the slide marks it                                                          |
+| `now`               | Where it stands, from Jira or a prep meeting, as a phrase of at most 36 characters: the win or the risk                                        |
+| `next`              | The next milestone and when, at most 18 characters, such as `GA Q1` or `Plan Nov 20`                                                           |
 
 ## Demo candidates
 

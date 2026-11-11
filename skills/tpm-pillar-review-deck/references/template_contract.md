@@ -29,6 +29,8 @@ When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into
 
 When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title, subtitle, and note are swapped, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
 
+Both copies use one layout: Solution, item, status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. A solution's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
+
 ## Shorter slide text
 
 Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `NOTE_PREFIXES`, `PREVIOUS_ACTIONS_NOTE`, `APPENDIX_NOTE`, `L1_SOURCE`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
