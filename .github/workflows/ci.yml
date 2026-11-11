@@ -176,23 +176,13 @@ jobs:
           path: tpm-skills
           persist-credentials: false
 
-      # Workiva/ai-marketplace is private, so checking it out needs an org token
-      # rather than this repo's GITHUB_TOKEN.
-      - uses: Workiva/gha-setup-credentials@v3.0.6
-        with:
-          keys: |
-            FEF_GH_TOKEN
-
-      # Their lockfile pins skill sources to git+ssh://, so pnpm needs an SSH key.
+      # The only credential this PR-triggered job loads: the SSH key ai-marketplace's
+      # own PR CI uses, because its lockfile pins skill sources to git+ssh://. The
+      # same key clones the private repo, so no org GitHub token is needed here.
       - uses: Workiva/gha-setup-credentials/git@v3.0.6
 
-      - uses: actions/checkout@v7
-        with:
-          repository: Workiva/ai-marketplace
-          ref: master
-          path: ai-marketplace
-          token: ${{ env.FEF_GH_TOKEN }}
-          persist-credentials: false
+      - name: Clone Workiva/ai-marketplace master
+        run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
 
       - uses: Workiva/gha-ts/setup-node@v1.7.8
         with:
