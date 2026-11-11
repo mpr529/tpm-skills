@@ -23,35 +23,40 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 ## Board roadmap check (`bd_pg`)
 
-When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title, subtitle, and note are swapped, `bd_tb`'s header row is rewritten, and one row is added to the agenda table. Every later slide moves down one.
+When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into `s10_tb`, with ids `bd_pg`, `bd_eb`, `bd_ti`, `bd_su`, `bd_tb`, `bd_nt`, and `bd_ft`, and moves `bd_pg` to slide 4 (index 3). Its title and subtitle are swapped, its note is deleted, `bd_tb`'s header row is rewritten, and one row is added to the agenda table. Every later slide moves down one.
 
 ## Key efforts by solution (`sl_pg`)
 
-When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title, subtitle, and note are swapped, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
+When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title and subtitle are swapped, its note is deleted, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
 
-Both copies use one layout: Solution, item, status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. A solution's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
+Both copies use one layout: Solution, item, status, Now, and Call (with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
 
 ## Shorter slide text
 
-Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `NOTE_PREFIXES`, `PREVIOUS_ACTIONS_NOTE`, `APPENDIX_NOTE`, `L1_SOURCE`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
+Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `APPENDIX_NOTE`, `L1_EYEBROW_KEY`, `L1_EYEBROW`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
 
-| Page              | Template text                                                    | Becomes                               |
-| ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| `s03_pg`          | Milestones Achieved since Previous Review                        | Shipped Since Last Review             |
-| `s04_pg`          | Action Items from Previous Review                                | Last Review's Actions                 |
-| `kt1_pg`–`kt3_pg` | `  Pillar key topic`, `Time Horizon: `, `Related L2: `           | removed, `When: `, `Supports: `       |
-| `s10_pg`          | Product Review Rollup                                            | Product Reviews                       |
-| `bd_pg`           | Product Review Rollup (the copy's title)                         | Board Roadmap Check                   |
-| `sl_pg`           | Product Review Rollup (the copy's title)                         | Key Efforts by Solution               |
-| `dm_pg`           | Demo Candidates for All P&T Product Reveals                      | Demo Candidates                       |
-| `s11_pg`          | Actions & Next Steps from Current Review                         | Today's Actions                       |
-| each table slide  | The subtitle and note, and the `Section N · ~X min.` note prefix | One short line; the prefix is removed |
+| Page              | Template text                                          | Becomes                         |
+| ----------------- | ------------------------------------------------------ | ------------------------------- |
+| `s03_pg`          | Milestones Achieved since Previous Review              | Shipped Since Last Review       |
+| `s04_pg`          | Action Items from Previous Review                      | Last Review's Actions           |
+| `kt1_pg`–`kt3_pg` | `  Pillar key topic`, `Time Horizon: `, `Related L2: ` | removed, `When: `, `Supports: ` |
+| `s10_pg`          | Product Review Rollup                                  | Product Reviews                 |
+| `bd_pg`           | Product Review Rollup (the copy's title)               | Board Roadmap Check             |
+| `sl_pg`           | Product Review Rollup (the copy's title)               | Key Efforts by Solution         |
+| `dm_pg`           | Demo Candidates for All P&T Product Reveals            | Demo Candidates                 |
+| `s11_pg`          | Actions & Next Steps from Current Review               | Today's Actions                 |
+| each table slide  | The subtitle                                           | One short line                  |
+| each `l1_NN_pg`   | `  \|  {{L1_KEY}}` in the eyebrow                      | removed                         |
 
 The agenda table is rewritten from the slide list: number, short item name, time, and slide numbers.
 
+## Gray notes and speaker notes
+
+Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `dm_nt`, `s11_nt`, and the copies' `bd_nt` and `sl_nt`) and each appendix source line (`l1_NN_src`), after the copies are made. What they said goes in each slide's speaker notes, with every Jira key behind the slide, under a first line that reads `Reference`. Speaker notes ids are picked by Slides, so a new deck gets its notes from an update with `--only notes` once it exists (`plan.json` `followUp`).
+
 ## Update mode
 
-`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell; the `_ti`, `_su`, and `_nt` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides; `s12_su`; each `l1_NN_src`, `l1_NN_fc`, and `l1_NN_sc`; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc`, and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 

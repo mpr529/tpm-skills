@@ -41,7 +41,8 @@ const LIMITS = {
   ktRelated: 70,
   ktSource: 160,
   boardUpdate: 40,
-  boardItem: 34,
+  // Board rows are two lines tall (status and next sit under), so an item may wrap once.
+  boardItem: 50,
   boardSaid: 16,
   // Now and Next are one-line phrases an executive reads at a glance.
   boardNow: 36,
@@ -145,7 +146,8 @@ const SOLUTION_IDS = Object.fromEntries(
 );
 const SOLUTION_HEADER = ['Solution', 'Key effort', 'Status', 'Now', 'Next'];
 const SOLUTION_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
-const SOLUTION_MAX_ROWS = 6;
+// One-line rows, with the note gone, fit eight.
+const SOLUTION_MAX_ROWS = 8;
 const HEALTH_LABELS = {
   on_track: 'On track',
   at_risk: 'At risk',
@@ -153,33 +155,26 @@ const HEALTH_LABELS = {
   not_in_delivery: 'Not started',
   done: 'Shipped',
 };
-// Pages copied from the product review slide take its note prefix.
 const COPIED_PAGES = [BOARD_PAGE, SOLUTION_PAGE];
 const JIRA_KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/;
+
+// The gray note under each table and each appendix source line are deleted; what they said, and
+// every Jira key, goes in the speaker notes under this heading line. Text above the heading is
+// the TPM's and is never touched.
+const FOOTNOTES = ['s03_nt', 's04_nt', 's10_nt', 'dm_nt', 's11_nt'];
+const NOTES_HEADING = 'Reference';
 
 // Text shapes the builder owns outside the tables: [shape id, template text, shorter text].
 // New decks swap the template text for the shorter text, page by page, before the tokens; an
 // update rewrites the whole shape when its text differs. Keep in step with
 // references/template_contract.md: a template edit that changes one of these strings turns its
 // swap into a no-op.
-const NOTE_PREFIXES = {
-  s03_pg: 'Section 1 · ~10 min. ',
-  s04_pg: 'Section 2 · ~5 min. ',
-  s10_pg: 'Section 4 · ~5 min. ',
-  dm_pg: 'Section 5 · ~5 min. ',
-  s11_pg: 'Section 6 · ~5 min. ',
-};
 const SHORT_TEXT = [
   ['s03_ti', 'Milestones Achieved since Previous Review', 'Shipped Since Last Review'],
   [
     's03_su',
     'Stage gates and releases reached since {{PREV_REVIEW_DATE}}',
     'Gates reached since {{PREV_REVIEW_DATE}}, and the evidence behind each',
-  ],
-  [
-    's03_nt',
-    'Filled from Jira (C0, EAP, and GA dates and status updates as of {{JIRA_AS_OF}}). Every launch row carries data or customer feedback, or says it is pending. Discussion notes: [AI drafts after the meeting, only for topics discussed]',
-    'Dates from Jira, {{JIRA_AS_OF}}. Amber means we still owe data or customer feedback.',
   ],
   ['s04_ti', 'Action Items from Previous Review', "Last Review's Actions"],
   [
@@ -193,21 +188,11 @@ const SHORT_TEXT = [
     'Product reviews since the previous review: stage gate, decision sought, and outcome.',
     'Since {{PREV_REVIEW_DATE}}: the gate, the decision, the outcome.',
   ],
-  [
-    's10_nt',
-    'From the Product Review Sign-Up Sheet ({{PILLAR}} tab), reviews from {{PREV_REVIEW_DATE}} to {{REVIEW_DATE_SHORT}}. Conditions and follow-ups carry into the Actions slide. Discussion notes: [AI drafts after the meeting]',
-    'From the Product Review Sign-Up Sheet.',
-  ],
   ['dm_ti', 'Demo Candidates for All P&T Product Reveals', 'Demo Candidates'],
   [
     'dm_su',
     'Recent launches and reviewed work worth showing all of P&T, with a presenter and a ready date.',
     'Worth showing at All P&T Product Reveals.',
-  ],
-  [
-    'dm_nt',
-    'Proposed from milestones achieved and product reviews; pillar leads confirm each candidate and presenter. Discussion notes: [AI drafts after the meeting]',
-    'Leads confirm each candidate and presenter.',
   ],
   ['s11_ti', 'Actions & Next Steps from Current Review', "Today's Actions"],
   [
@@ -215,19 +200,13 @@ const SHORT_TEXT = [
     'Actions and decisions from today’s discussion, with an owner and a due date for each.',
     'An owner and a due date for each.',
   ],
-  [
-    's11_nt',
-    "Give each action an owner and a due date. The next review's action item check reads this slide. Session ID: {{PILLAR}} {{SESSION_DATE}}. Discussion notes: [AI drafts after the meeting]",
-    'The next review starts from this list. Session ID: {{PILLAR}} {{SESSION_DATE}}.',
-  ],
 ];
-const PREVIOUS_ACTIONS_NOTE =
-  'From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]';
-// Kept as the template has them; an update refreshes their Jira date.
+// Kept as the template has it; an update refreshes its Jira date.
 const APPENDIX_NOTE =
   'One slide per L1 initiative with its L2 capabilities, from Jira as of {{JIRA_AS_OF}}.';
-const L1_SOURCE =
-  'Health and C0/EAP/GA dates from Jira ({{JIRA_AS_OF}}). C0 = Customer Zero, EAP = early access, GA = general availability.';
+// The appendix eyebrow without the L1 key, which moves to the speaker notes.
+const L1_EYEBROW_KEY = '  |  {{L1_KEY}}';
+const L1_EYEBROW = '{{PILLAR_UPPER}}  |  INITIATIVES';
 const KT_SWAPS = [
   ['  Pillar key topic', ''],
   ['Time Horizon: ', 'When: '],
@@ -400,6 +379,14 @@ function checkGrouped(rows, where, need) {
   });
 }
 
+// Every L2 a board row covers: its key, plus any others the row names.
+function boardKeys(it) {
+  return [
+    ...(it && isText(it.key) ? [it.key] : []),
+    ...(it && Array.isArray(it.l2s) ? it.l2s : []),
+  ];
+}
+
 function checkNoKeys(r, keys, where, need) {
   for (const key of keys) {
     if (r && isText(r[key])) {
@@ -461,9 +448,9 @@ function validate(data) {
     const d = obj && parseDate(obj.date);
     if (d && review && previous) {
       need(
-        d > previous && d <= review,
+        d >= previous && d <= review,
         `${where}.date`,
-        'must fall after the previous review and on or before this one'
+        'must fall on or after the previous review and on or before this one'
       );
     }
   };
@@ -586,6 +573,11 @@ function validate(data) {
         `${where}.key`,
         'expected a Jira key such as TPMO-123, or ""'
       );
+      need(
+        it && (it.l2s == null || (Array.isArray(it.l2s) && it.l2s.every((k) => KEY_RE.test(k)))),
+        `${where}.l2s`,
+        'expected the Jira keys of the other L2s in this row'
+      );
       // An Add row has nothing on the board deck; its cell stays empty.
       if (it && it.call === 'Add') optional(it, 'said', where, LIMITS.boardSaid);
       else text(it, 'said', where, LIMITS.boardSaid);
@@ -618,10 +610,8 @@ function validate(data) {
       `at most ${SOLUTION_MAX_ROWS} rows fit; group L2s into fewer efforts`
     );
     // The board slide already shows its items; this slide is for everything else.
-    const boardKeys = new Set(
-      (data.board && Array.isArray(data.board.items) ? data.board.items : [])
-        .map((it) => it && it.key)
-        .filter(isText)
+    const onBoardSlide = new Set(
+      (data.board && Array.isArray(data.board.items) ? data.board.items : []).flatMap(boardKeys)
     );
     rows.forEach((r, i) => {
       const where = `solutions[${i}]`;
@@ -634,7 +624,7 @@ function validate(data) {
         `${where}.l2s`,
         'expected the Jira keys of the L2s in this effort'
       );
-      const onBoard = r && Array.isArray(r.l2s) ? r.l2s.filter((k) => boardKeys.has(k)) : [];
+      const onBoard = r && Array.isArray(r.l2s) ? r.l2s.filter((k) => onBoardSlide.has(k)) : [];
       need(
         onBoard.length === 0,
         `${where}.l2s`,
@@ -648,6 +638,57 @@ function validate(data) {
       checkNoKeys(r, ['solution', 'effort', 'now', 'next'], where, need);
     });
     checkGrouped(rows, 'solutions', need);
+  }
+
+  // Groups name what the work drives, in one order for both slides, and hold every L2 and ask.
+  if (data.groups != null) {
+    const groups = Array.isArray(data.groups) ? data.groups : [];
+    need(groups.length > 0, 'groups', 'expected a list (leave it out when there is nothing)');
+    const at = new Map();
+    const home = new Map();
+    groups.forEach((g, i) => {
+      const where = `groups[${i}]`;
+      text(g, 'name', where, LIMITS.solution);
+      checkNoKeys(g, ['name'], where, need);
+      if (g && isText(g.name)) {
+        need(!at.has(g.name.trim()), `${where}.name`, 'used by another group');
+        at.set(g.name.trim(), i);
+      }
+      const keys = g && Array.isArray(g.l2s) ? g.l2s : [];
+      need(
+        keys.length > 0 && keys.every((k) => KEY_RE.test(k)),
+        `${where}.l2s`,
+        'expected the Jira keys of the L2s and asks in this group'
+      );
+      for (const k of keys) {
+        need(!home.has(k), `${where}.l2s`, `${k} is in another group too`);
+        if (!home.has(k)) home.set(k, i);
+      }
+    });
+    const follow = (rows, where, keysOf) => {
+      let last = -1;
+      rows.forEach((r, i) => {
+        if (!r || !isText(r.solution)) return;
+        const g = at.get(r.solution.trim());
+        need(g !== undefined, `${where}[${i}].solution`, 'expected the name of a group');
+        if (g === undefined) return;
+        need(g >= last, `${where}[${i}].solution`, 'list rows in the order of groups');
+        last = Math.max(last, g);
+        for (const k of keysOf(r)) {
+          need(
+            home.get(k) === g,
+            `${where}[${i}]`,
+            home.has(k) ? `${k} is in group ${groups[home.get(k)].name}` : `${k} is in no group`
+          );
+        }
+      });
+    };
+    if (data.board && Array.isArray(data.board.items)) {
+      follow(data.board.items, 'board.items', boardKeys);
+    }
+    if (Array.isArray(data.solutions)) {
+      follow(data.solutions, 'solutions', (r) => (Array.isArray(r.l2s) ? r.l2s : []));
+    }
   }
 
   const initiatives = data.initiatives;
@@ -751,7 +792,7 @@ function milestoneRow(m) {
   if (isText(m.evidence)) body.push(run(sep + m.evidence.trim(), 'DARK2', false, 8));
   else body.push(run(`${sep}Data/feedback pending`, 'ACCENT2', true, 8));
   return [
-    [run(m.l2.trim(), 'DARK2', true, 8), run(`\n${m.key}`, 'ACCENT1', true, 7)],
+    [run(m.l2.trim(), 'DARK2', true, 8)],
     [run(m.gate.trim(), gate.color, gate.bold, 8)],
     [run(formatDate(m.date, 'day'), 'DARK2', true, 8)],
     body,
@@ -940,49 +981,30 @@ function pageOf(shapeId) {
 // Every owned text shape with its template text and the text the builder writes there.
 function ownedText(data, hasBoard, hasSolutions, l1Pages) {
   const list = SHORT_TEXT.map(([id, template, short]) => ({ id, template, short }));
-  list.push({
-    id: 's04_nt',
-    template: PREVIOUS_ACTIONS_NOTE,
-    short: data.previous_actions.length
-      ? "From the {{PREV_REVIEW_DATE}} review's actions slide."
-      : 'Nothing open from an earlier review.',
-  });
+  const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
   if (hasBoard) {
-    const update = data.board.update.trim();
-    const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
     list.push(
       { id: 'bd_ti', template: from.s10_ti, short: 'Board Roadmap Check' },
       {
         id: 'bd_su',
         template: from.s10_su,
-        short: `Our items on the ${update}, by solution, and what to tell the board next.`,
-      },
-      {
-        id: 'bd_nt',
-        template: from.s10_nt,
-        short: `Board columns from the ${update}; Now from Jira and the prep meetings.`,
+        short: `Our items on the ${data.board.update.trim()}, by solution, and what to tell the board next.`,
       }
     );
   }
   if (hasSolutions) {
-    const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
     list.push(
       { id: 'sl_ti', template: from.s10_ti, short: 'Key Efforts by Solution' },
       {
         id: 'sl_su',
         template: from.s10_su,
         short: "Pillar work the board deck doesn't show, by solution.",
-      },
-      {
-        id: 'sl_nt',
-        template: from.s10_nt,
-        short: 'Status from Jira, {{JIRA_AS_OF}}. Board deck items are on the board roadmap slide.',
       }
     );
   }
   list.push({ id: 's12_su', template: APPENDIX_NOTE, short: APPENDIX_NOTE });
   for (const page of l1Pages) {
-    list.push({ id: page.replace(/_pg$/, '_src'), template: L1_SOURCE, short: L1_SOURCE });
+    list.push({ id: page.replace(/_pg$/, '_eb'), template: L1_EYEBROW, short: L1_EYEBROW });
   }
   return list.map((t) => ({ ...t, page: pageOf(t.id) }));
 }
@@ -997,18 +1019,94 @@ function swapReq(page, from, to) {
   };
 }
 
-function conciseRequests(data, hasBoard, hasSolutions) {
+function conciseRequests(data, hasBoard, hasSolutions, l1Pages) {
   const reqs = [];
   for (const t of ownedText(data, hasBoard, hasSolutions, [])) {
     if (t.template !== t.short) reqs.push(swapReq(t.page, t.template, t.short));
   }
-  for (const [page, prefix] of Object.entries(NOTE_PREFIXES)) reqs.push(swapReq(page, prefix, ''));
-  if (hasBoard) reqs.push(swapReq(BOARD_PAGE, NOTE_PREFIXES.s10_pg, ''));
-  if (hasSolutions) reqs.push(swapReq(SOLUTION_PAGE, NOTE_PREFIXES.s10_pg, ''));
+  for (const page of l1Pages) reqs.push(swapReq(page, L1_EYEBROW_KEY, ''));
   for (let n = 1; n <= KT_COUNT; n++) {
     for (const [from, to] of KT_SWAPS) reqs.push(swapReq(`kt${n}_pg`, from, to));
   }
   return reqs;
+}
+
+// The speaker notes block for each slide: the sources the gray notes used to name, then every
+// Jira key behind the slide, one "name: key" line each.
+function notesBlocks(data, pageIds) {
+  const values = tokenValues(data);
+  const asOf = values.JIRA_AS_OF;
+  const lines = (...rows) => [NOTES_HEADING, ...rows.filter(isText)].join('\n');
+  const keyed = (name, keys) => `${name.trim()}: ${keys.join(', ')}`;
+  const blocks = new Map();
+  blocks.set(
+    's03_pg',
+    lines(
+      `Dates from Jira, ${asOf}. Amber means we still owe data or customer feedback.`,
+      ...data.milestones.map((m) => keyed(m.l2, [m.key]))
+    )
+  );
+  if (data.board) {
+    blocks.set(
+      BOARD_PAGE,
+      lines(
+        `Board columns from the ${data.board.update.trim()}; Now from Jira and the prep meetings.`,
+        ...data.board.items
+          .filter((it) => boardKeys(it).length)
+          .map((it) => keyed(it.item, boardKeys(it)))
+      )
+    );
+  }
+  if (data.solutions) {
+    const shown = new Set([
+      ...data.solutions.flatMap((r) => r.l2s),
+      ...(data.board ? data.board.items.flatMap(boardKeys) : []),
+    ]);
+    const hidden = (data.groups || [])
+      .map((g) => ({ name: g.name, keys: g.l2s.filter((k) => !shown.has(k)) }))
+      .filter((g) => g.keys.length);
+    blocks.set(
+      SOLUTION_PAGE,
+      lines(
+        `Status from Jira, ${asOf}.`,
+        ...data.solutions.map((r) => keyed(r.effort, r.l2s)),
+        hidden.length ? 'Not on the board or key efforts slides:' : '',
+        ...hidden.map((g) => keyed(g.name, g.keys))
+      )
+    );
+  }
+  if (data.previous_actions.length) {
+    blocks.set('s04_pg', lines(`From the ${values.PREV_REVIEW_DATE} review's actions slide.`));
+  }
+  blocks.set('s10_pg', lines(`From the Product Review Sign-Up Sheet (${values.PILLAR} tab).`));
+  blocks.set('dm_pg', lines('Leads confirm each candidate and presenter.'));
+  blocks.set(
+    's11_pg',
+    lines(
+      `The next review starts from this list. Session ID: ${values.PILLAR} ${values.SESSION_DATE}.`
+    )
+  );
+  data.initiatives.forEach((l1, i) => {
+    blocks.set(
+      l1Ids(i).page,
+      lines(
+        `Health and C0/EAP/GA dates from Jira (${asOf}). C0 = Customer Zero, EAP = early access, GA = general availability.`,
+        keyed(l1.name, [l1.key]),
+        ...l1.capabilities.map((c) => keyed(c.name, [c.key]))
+      )
+    );
+  });
+  return new Map([...blocks].filter(([id]) => pageIds.includes(id)));
+}
+
+// Where the builder's block starts in a slide's notes, or -1.
+function notesStart(text) {
+  let at = 0;
+  for (const line of text.split('\n')) {
+    if (line === NOTES_HEADING) return at;
+    at += line.length + 1;
+  }
+  return -1;
 }
 
 const ROW_BUILDERS = {
@@ -1059,8 +1157,7 @@ function capabilityLists(caps) {
   const sc = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    fc.push(run(`${nl}${c.key}  `, 'ACCENT1', true, 8));
-    fc.push(run(truncate(c.name.trim(), LIMITS.capName), 'DARK2', false, 8));
+    fc.push(run(`${nl}${truncate(c.name.trim(), LIMITS.capName)}`, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
   });
@@ -1069,6 +1166,22 @@ function capabilityLists(caps) {
     sc.push(run('\n ', 'LIGHT2', false, 8));
   }
   return { fc, sc };
+}
+
+// Each group with its rows on the board and key efforts slides, and the keys neither shows.
+function groupPlan(data) {
+  return (data.groups || []).map((g) => {
+    const name = g.name.trim();
+    const board = data.board ? data.board.items.filter((it) => it.solution.trim() === name) : [];
+    const efforts = (data.solutions || []).filter((r) => r.solution.trim() === name);
+    const shown = new Set([...board.flatMap(boardKeys), ...efforts.flatMap((r) => r.l2s)]);
+    return {
+      name,
+      board: board.map((it) => it.item.trim()),
+      keyEfforts: efforts.map((r) => r.effort.trim()),
+      notShown: g.l2s.filter((k) => !shown.has(k)),
+    };
+  });
 }
 
 function keyTopicPlan(topics) {
@@ -1169,6 +1282,13 @@ function buildDeck(data) {
     structure.push({ duplicateObject: { objectId: L1_PAGE, objectIds: l1.ids } });
   }
   structure.push({ deleteObject: { objectId: L1_PAGE } });
+  // The gray notes go after the copies are made, so every copy loses its note too.
+  const footnotes = [
+    ...FOOTNOTES,
+    ...copies.map(([, , objectIds]) => objectIds.s10_nt),
+    ...l1s.map((l1) => `${l1.prefix}_src`),
+  ];
+  for (const objectId of footnotes) structure.push({ deleteObject: { objectId } });
 
   // Batch 2: tokens. Deck-wide tokens go first so typed text that happens to contain a
   // token is never replaced a second time.
@@ -1241,7 +1361,12 @@ function buildDeck(data) {
     {
       label: 'shorter slide text',
       pages: [],
-      requests: conciseRequests(data, Boolean(board), Boolean(solutions)),
+      requests: conciseRequests(
+        data,
+        Boolean(board),
+        Boolean(solutions),
+        l1s.map((l1) => l1.page)
+      ),
     },
     { label: 'tokens on every slide', pages: [], requests: tokens },
     {
@@ -1306,6 +1431,9 @@ function buildDeck(data) {
     templatePages: TEMPLATE_PAGES,
     slides,
     keyTopics: keyTopicPlan(topics),
+    groups: groupPlan(data),
+    followUp:
+      'Read the deck and run update mode with --only notes to fill the speaker notes: a new deck has no notes ids until it exists.',
     batches,
   };
 }
@@ -1328,6 +1456,7 @@ const UPDATE_SECTIONS = [
   'product_reviews',
   'demo_candidates',
   'appendix',
+  'notes',
 ];
 const UPDATE_PAGES = ['s02_pg', 's03_pg', 's04_pg', 's10_pg', 'dm_pg', 's11_pg', 's12_pg'];
 const SLIDE_LABELS = {
@@ -1343,6 +1472,7 @@ const SLIDE_LABELS = {
   s12_pg: 'Appendix divider',
 };
 const SHAPE_NAMES = {
+  eb: 'eyebrow',
   ti: 'title',
   su: 'subtitle',
   nt: 'note',
@@ -1387,7 +1517,17 @@ function readSnapshot(snapshot) {
         shapes.set(el.objectId, textOf(el.shape.text));
       }
     }
-    return { id: slide.objectId, shapes, tables };
+    // Speaker notes: null text means the read left them out, so they are not written.
+    const np = slide.slideProperties && slide.slideProperties.notesPage;
+    const notesId = np && np.notesProperties && np.notesProperties.speakerNotesObjectId;
+    let notes = null;
+    if (notesId) {
+      const el = Array.isArray(np.pageElements)
+        ? np.pageElements.find((e) => e.objectId === notesId)
+        : null;
+      notes = { id: notesId, text: el ? textOf(el.shape && el.shape.text) : null };
+    }
+    return { id: slide.objectId, shapes, tables, notes };
   });
   return {
     title: isText(snapshot.title) ? snapshot.title : null,
@@ -1423,6 +1563,7 @@ function copyPage(page, ids) {
   const id = (old) => ids[old] || old;
   return {
     id: id(page.id),
+    notes: null,
     shapes: new Map([...page.shapes].map(([k, v]) => [id(k), v])),
     tables: new Map(
       [...page.tables].map(([k, t]) => [
@@ -1458,7 +1599,8 @@ function buildUpdate(data, snapshot, options = {}) {
     data.initiatives.forEach((l1, i) => {
       const p = l1Pages[i];
       const eyebrow = p.shapes.get(p.id.replace(/_pg$/, '_eb')) || '';
-      if (p.id !== l1Ids(i).page || !eyebrow.includes(l1.key)) {
+      const title = p.shapes.get(p.id.replace(/_pg$/, '_ti')) || '';
+      if (p.id !== l1Ids(i).page || !(eyebrow.includes(l1.key) || title === l1.name.trim())) {
         problems.push(`deck: appendix slide ${i + 1} is not ${l1.key}; keep the deck's L1 order`);
       }
     });
@@ -1479,6 +1621,11 @@ function buildUpdate(data, snapshot, options = {}) {
   const ensureCopy = (rows, pageId, objectIds, name, after) => {
     if (rows && !page(pageId)) {
       const source = page('s10_pg');
+      objectIds = Object.fromEntries(
+        Object.entries(objectIds).filter(
+          ([old]) => old === 's10_pg' || source.shapes.has(old) || source.tables.has(old)
+        )
+      );
       const copy = copyPage(source, objectIds);
       deck.pages.splice(deck.pages.indexOf(source) + 1, 0, copy);
       const anchor = after.map(page).find(Boolean);
@@ -1532,7 +1679,7 @@ function buildUpdate(data, snapshot, options = {}) {
   };
 
   // A whole text shape, rewritten through replaceAllText so it keeps its style.
-  const syncText = (section, pageId, id, expected, prefix) => {
+  const syncText = (section, pageId, id, expected) => {
     const p = page(pageId);
     if (!p) return;
     const where = shapeWhere(pageId, id);
@@ -1541,12 +1688,8 @@ function buildUpdate(data, snapshot, options = {}) {
       return;
     }
     const before = p.shapes.get(id);
-    let current = before;
+    const current = before;
     const reqs = [];
-    if (prefix && current.startsWith(prefix)) {
-      reqs.push(swapReq(pageId, prefix, ''));
-      current = current.slice(prefix.length);
-    }
     if (current !== expected) {
       if (current === '' || current.includes('\n')) {
         skipped.push({
@@ -1679,6 +1822,25 @@ function buildUpdate(data, snapshot, options = {}) {
   const values = tokenValues(data);
   const hasBoard = Boolean(data.board && page(BOARD_PAGE));
   const hasSolutions = Boolean(data.solutions && page(SOLUTION_PAGE));
+  // The gray notes and appendix source lines are deleted; their text is in the speaker notes.
+  const footnotes = [
+    ...FOOTNOTES,
+    BOARD_IDS.s10_nt,
+    SOLUTION_IDS.s10_nt,
+    ...l1Pages.map((p) => p.id.replace(/_pg$/, '_src')),
+  ];
+  for (const id of footnotes) {
+    const section = id.startsWith('l1_') ? 'appendix' : 'text';
+    const p = page(pageOf(id));
+    if (!want(section) || !p || !p.shapes.has(id)) continue;
+    const slide = number(p.id);
+    const where = shapeWhere(p.id, id);
+    const before = p.shapes.get(id);
+    if (isKept(id, { slide, where, deck: before, review: '' })) continue;
+    changes.push({ ref: id, slide, where, before, after: '' });
+    out[section].push({ deleteObject: { objectId: id } });
+    p.shapes.delete(id);
+  }
   for (const t of ownedText(
     data,
     hasBoard,
@@ -1687,10 +1849,7 @@ function buildUpdate(data, snapshot, options = {}) {
   )) {
     const section = t.id === 's12_su' || t.id.startsWith('l1_') ? 'appendix' : 'text';
     if (!want(section)) continue;
-    const prefix = t.id.endsWith('_nt')
-      ? NOTE_PREFIXES[COPIED_PAGES.includes(t.page) ? 's10_pg' : t.page]
-      : null;
-    syncText(section, t.page, t.id, fillTokens(t.short, values), prefix);
+    syncText(section, t.page, t.id, fillTokens(t.short, values));
   }
 
   for (let n = 1; n <= KT_COUNT; n++) {
@@ -1823,6 +1982,46 @@ function buildUpdate(data, snapshot, options = {}) {
       syncRuns('appendix', pageId, `${prefix}_sc`, lists.sc);
     });
   }
+  // Speaker notes: the builder's block runs from its heading line to the end; text above is kept.
+  if (want('notes')) {
+    for (const [pageId, block] of notesBlocks(
+      data,
+      deck.pages.map((p) => p.id)
+    )) {
+      const p = page(pageId);
+      const ref = `${pageId}:notes`;
+      const slide = number(pageId);
+      const where = `${label(pageId)}, speaker notes`;
+      if (!p.notes || p.notes.text === null) {
+        const reason = p.notes
+          ? 'the read left out the speaker notes; read the deck with the fields in slides_flow.md'
+          : 'the slide is new; run the update again after this one to fill its notes';
+        skipped.push({ ref, slide, where, reason });
+        continue;
+      }
+      const text = p.notes.text;
+      const start = notesStart(text);
+      const before = start < 0 ? '' : text.slice(start);
+      if (before === block) continue;
+      if (isKept(ref, { slide, where, deck: before, review: block })) continue;
+      changes.push({ ref, slide, where, before, after: block });
+      const objectId = p.notes.id;
+      if (start >= 0) {
+        out.notes.push({
+          deleteText: {
+            objectId,
+            textRange: { type: 'FIXED_RANGE', startIndex: start, endIndex: text.length },
+          },
+        });
+        out.notes.push({ insertText: { objectId, insertionIndex: start, text: block } });
+        p.notes.text = text.slice(0, start) + block;
+      } else {
+        const add = text ? `\n${block}` : block;
+        out.notes.push({ insertText: { objectId, insertionIndex: text.length, text: add } });
+        p.notes.text = text + add;
+      }
+    }
+  }
   if (problems.length) throw invalid(problems);
 
   const batches = [
@@ -1837,6 +2036,7 @@ function buildUpdate(data, snapshot, options = {}) {
     { label: 'product review table', pages: ['s10_pg'], requests: out.product_reviews },
     { label: 'demo candidates table', pages: ['dm_pg'], requests: out.demo_candidates },
     { label: 'appendix', pages: l1Pages.map((p) => p.id), requests: out.appendix },
+    { label: 'speaker notes', pages: [], requests: out.notes },
     { label: 'row groups', pages: [BOARD_PAGE, SOLUTION_PAGE], requests: groups },
   ].filter((b) => b.requests.length);
 
@@ -1848,6 +2048,7 @@ function buildUpdate(data, snapshot, options = {}) {
     requiredRevisionId: deck.revisionId,
     slides,
     keyTopics: keyTopicPlan(topics),
+    groups: groupPlan(data),
     changes,
     kept,
     skipped,
@@ -1893,6 +2094,7 @@ function writeOutput(deck, outDir) {
           requiredRevisionId: deck.requiredRevisionId,
           slides: deck.slides,
           keyTopics: deck.keyTopics,
+          groups: deck.groups,
           changes: deck.changes,
           kept: deck.kept,
           skipped: deck.skipped,
@@ -1904,6 +2106,8 @@ function writeOutput(deck, outDir) {
           templatePages: deck.templatePages,
           slides: deck.slides,
           keyTopics: deck.keyTopics,
+          groups: deck.groups,
+          followUp: deck.followUp,
           batches: files,
         };
   writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);

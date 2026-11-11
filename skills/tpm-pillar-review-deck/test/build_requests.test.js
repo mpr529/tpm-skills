@@ -58,7 +58,14 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   const l1Dups = reqs.filter((r) => r.duplicateObject?.objectId === 's13_pg');
   const dups = l1Dups.map((r) => r.duplicateObject.objectIds.s13_pg);
   assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
-  assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
+  const deletes = reqs.slice(reqs.findIndex((r) => r.deleteObject));
+  assert.deepEqual(
+    deletes.map((r) => r.deleteObject.objectId),
+    ['s13_pg', 's03_nt', 's04_nt', 's10_nt', 'dm_nt', 's11_nt', 'bd_nt', 'sl_nt'].concat([
+      'l1_01_src',
+      'l1_02_src',
+    ])
+  );
   const ids = l1Dups[0].duplicateObject.objectIds;
   assert.equal(ids.s13_fc, 'l1_02_fc');
   assert.equal(Object.keys(ids).length, 16);
@@ -260,7 +267,7 @@ test('the agenda is rewritten from the slide list, with short names and slide nu
   assert.ok(!cleared.includes(8), 'the inserted row is empty and is not cleared');
 });
 
-test('long template titles and notes are swapped for short ones, page by page, before the tokens', () => {
+test('long template titles are swapped for short ones, page by page, before the tokens', () => {
   const deck = build.buildDeck(example());
   const labels = deck.batches.map((b) => b.label);
   assert.ok(labels.indexOf('shorter slide text') < labels.indexOf('tokens on every slide'));
@@ -269,14 +276,10 @@ test('long template titles and notes are swapped for short ones, page by page, b
   const to = (from) => swaps.find((r) => r.containsText.text === from).replaceText;
   assert.equal(to('Milestones Achieved since Previous Review'), 'Shipped Since Last Review');
   assert.equal(to('Demo Candidates for All P&T Product Reveals'), 'Demo Candidates');
-  assert.equal(to('Section 1 · ~10 min. '), '');
+  assert.equal(to('  |  {{L1_KEY}}'), '');
+  assert.ok(!swaps.some((r) => r.containsText.text.startsWith('Section 1')));
   const keyTopicSuffix = swaps.filter((r) => r.containsText.text === '  Pillar key topic');
   assert.equal(keyTopicSuffix.length, 3);
-  const noPrevious = { ...example(), previous_actions: [] };
-  const note = requests(build.buildDeck(noPrevious), 'shorter slide text')
-    .map((r) => r.replaceAllText)
-    .find((r) => r.containsText.text.startsWith('From the Actions slide of'));
-  assert.equal(note.replaceText, 'Nothing open from an earlier review.');
 });
 
 test('Move up and Hold calls are bold green and bold red', () => {
@@ -301,6 +304,7 @@ test('Move up and Hold calls are bold green and bold red', () => {
 
 test('key efforts by solution: grouped rows, status colors, and wider gaps between solutions', () => {
   const data = example();
+  data.groups[0].l2s.push('TPMO-1105');
   data.solutions.splice(1, 0, {
     solution: 'Regulatory reporting',
     effort: 'Taxonomy refresh',
@@ -371,10 +375,10 @@ test('key efforts by solution: grouped rows, status colors, and wider gaps betwe
 test('key efforts are checked for count, grouping, health, and Jira keys in the text', () => {
   const data = example();
   data.solutions.push({ ...data.solutions[0], effort: 'TPMO-1105 rework', l2s: [] });
-  data.solutions.push(...Array.from({ length: 4 }, () => ({ ...data.solutions[1] })));
+  data.solutions.push(...Array.from({ length: 6 }, () => ({ ...data.solutions[1] })));
   data.solutions[1].health = 'green';
   const errors = errorsFor(data);
-  assert.match(errors, /solutions: at most 6 rows fit/);
+  assert.match(errors, /solutions: at most 8 rows fit/);
   assert.match(errors, /solutions\[1\]\.health: one of on_track/);
   assert.match(errors, /solutions\[2\]\.l2s: expected the Jira keys/);
   assert.match(errors, /solutions\[2\]\.effort: no Jira keys on the slide/);
@@ -382,6 +386,51 @@ test('key efforts are checked for count, grouping, health, and Jira keys in the 
   const overlap = example();
   overlap.solutions[0].l2s = ['TPMO-1103'];
   assert.match(errorsFor(overlap), /solutions\[0\]\.l2s: TPMO-1103 is on the board slide already/);
+});
+
+test('groups hold every key once and set one row order for both slides', () => {
+  assert.deepEqual(build.buildDeck(example()).groups, [
+    {
+      name: 'Regulatory reporting',
+      board: ['CSRD report builder', 'ISSB disclosures'],
+      keyEfforts: ['Double materiality rework'],
+      notShown: [],
+    },
+    {
+      name: 'Carbon accounting',
+      board: [],
+      keyEfforts: ['Supplier emissions intake'],
+      notShown: ['TPMO-1106'],
+    },
+  ]);
+  const data = example();
+  data.groups[1].l2s.push('TPMO-1101');
+  data.groups.push({ name: 'TPMO-9 work', l2s: [] });
+  data.solutions[0].solution = 'Carbon accounting';
+  data.solutions[1].solution = 'Regulatory reporting';
+  data.board.items[1].solution = 'Disclosures';
+  const errors = errorsFor(data);
+  assert.match(errors, /groups\[1\]\.l2s: TPMO-1101 is in another group too/);
+  assert.match(errors, /groups\[2\]\.name: no Jira keys on the slide/);
+  assert.match(errors, /groups\[2\]\.l2s: expected the Jira keys/);
+  assert.match(errors, /board\.items\[1\]\.solution: expected the name of a group/);
+  assert.match(errors, /solutions\[0\]: TPMO-1104 is in group Regulatory reporting/);
+  assert.match(errors, /solutions\[1\]\.solution: list rows in the order of groups/);
+  const wide = example();
+  wide.board.items[0].l2s = ['TPMO-1106'];
+  wide.groups[0].l2s.push('TPMO-1106');
+  wide.groups[1].l2s.pop();
+  assert.equal(errorsFor(wide), '');
+  assert.deepEqual(build.buildDeck(wide).groups[1].notShown, []);
+  wide.solutions[0].l2s = ['TPMO-1106'];
+  assert.match(errorsFor(wide), /TPMO-1106 is on the board slide already/);
+  const notes = build.buildUpdate(example(), snapshotOf(built(example())), { only: ['notes'] });
+  assert.deepEqual(notes.changes, []);
+  const model = built(example());
+  assert.match(
+    findElement(model, 'sl_pg_sn').text,
+    /\nNot on the board or key efforts slides:\nCarbon accounting: TPMO-1106$/
+  );
 });
 
 test('an Add row leaves the board deck cell empty, and key topics name a solution, not a key', () => {
@@ -564,7 +613,7 @@ test('validation reports every problem with its path', () => {
   data.key_topics = [{ title: 'No source given' }];
   data.initiatives[0].capabilities[0].health = 'green';
   const errors = errorsFor(data);
-  assert.match(errors, /milestones\[0\]\.date: must fall after the previous review/);
+  assert.match(errors, /milestones\[0\]\.date: must fall on or after the previous review/);
   assert.match(errors, /milestones\[1\]\.key/);
   assert.match(errors, /previous_actions\[0\]\.status: one of Done, In progress, Blocked, Dropped/);
   assert.match(errors, /key_topics\[0\]\.source: required/);
@@ -587,9 +636,12 @@ test('product reviews must fall inside the review window', () => {
   data.product_reviews[0].date = '2025-01-01';
   assert.match(
     errorsFor(data),
-    /product_reviews\[0\]\.date: must fall after the previous review and on or before this one/
+    /product_reviews\[0\]\.date: must fall on or after the previous review and on or before this one/
   );
   data.product_reviews[0].date = data.review_date;
+  assert.equal(errorsFor(data), '');
+  // A gate on the day of the last review came after its deck was built, so it counts here.
+  data.product_reviews[0].date = data.previous_review_date;
   assert.equal(errorsFor(data), '');
 });
 
@@ -831,8 +883,16 @@ function findElement(model, objectId) {
   for (const page of model) {
     const el = page.elements.find((e) => e.objectId === objectId);
     if (el) return el;
+    if (page.notes && page.notes.objectId === objectId) return page.notes;
   }
   throw new Error(`no element ${objectId}`);
+}
+
+// Every slide has a speaker notes shape, with an id the API picks.
+function withNotes(model) {
+  for (const page of model)
+    page.notes = page.notes || { objectId: `${page.objectId}_sn`, text: '' };
+  return model;
 }
 
 function textTarget(model, req) {
@@ -863,6 +923,7 @@ function apply(model, reqs) {
       const copy = structuredClone(model[i]);
       copy.objectId = id(copy.objectId);
       for (const el of copy.elements) el.objectId = id(el.objectId);
+      if (copy.notes) copy.notes.objectId = `${copy.objectId}_sn`;
       model.splice(i + 1, 0, copy);
     } else if (kind === 'updateSlidesPosition') {
       const slide = model.find((p) => p.objectId === r.slideObjectIds[0]);
@@ -870,10 +931,13 @@ function apply(model, reqs) {
       model.splice(from, 1);
       model.splice(from < r.insertionIndex ? r.insertionIndex - 1 : r.insertionIndex, 0, slide);
     } else if (kind === 'deleteObject') {
-      model.splice(
-        model.findIndex((p) => p.objectId === r.objectId),
-        1
-      );
+      const i = model.findIndex((p) => p.objectId === r.objectId);
+      if (i >= 0) model.splice(i, 1);
+      else {
+        const page = model.find((p) => p.elements.some((e) => e.objectId === r.objectId));
+        assert.ok(page, `no object ${r.objectId} to delete`);
+        page.elements = page.elements.filter((e) => e.objectId !== r.objectId);
+      }
     } else if (kind === 'insertTableRows') {
       const el = findElement(model, r.tableObjectId);
       const blank = () => el.rows[0].map(() => '');
@@ -895,11 +959,16 @@ function apply(model, reqs) {
     } else if (kind === 'deleteText') {
       const t = textTarget(model, r);
       assert.notEqual(t.get(), '', `deleteText on empty ${r.objectId}`);
-      t.set('');
+      if (r.textRange && r.textRange.type === 'FIXED_RANGE') {
+        const { startIndex, endIndex } = r.textRange;
+        assert.ok(endIndex <= t.get().length, `deleteText past the end of ${r.objectId}`);
+        t.set(t.get().slice(0, startIndex) + t.get().slice(endIndex));
+      } else t.set('');
     } else if (kind === 'insertText') {
-      assert.equal(r.insertionIndex, 0);
       const t = textTarget(model, r);
-      t.set(r.text + t.get());
+      const at = r.insertionIndex || 0;
+      assert.ok(at <= t.get().length, `insertText past the end of ${r.objectId}`);
+      t.set(t.get().slice(0, at) + r.text + t.get().slice(at));
     } else if (kind === 'updateTableBorderProperties') {
       const el = findElement(model, r.objectId);
       el.borders = el.borders || {};
@@ -923,6 +992,22 @@ function snapshotOf(model, revisionId = 'rev-1') {
     revisionId,
     slides: model.map((p) => ({
       objectId: p.objectId,
+      ...(p.notes
+        ? {
+            slideProperties: {
+              notesPage: {
+                notesProperties: { speakerNotesObjectId: p.notes.objectId },
+                pageElements: [
+                  { objectId: `${p.objectId}_np`, shape: {} },
+                  {
+                    objectId: p.notes.objectId,
+                    shape: p.notes.text ? { text: text(p.notes.text) } : {},
+                  },
+                ],
+              },
+            },
+          }
+        : {}),
       pageElements: p.elements.map((el) =>
         el.rows
           ? {
@@ -944,10 +1029,15 @@ function snapshotOf(model, revisionId = 'rev-1') {
   };
 }
 
+// A new deck as the flow leaves it: the build batches, then the speaker notes pass.
 function built(data, skip = []) {
   const deck = build.buildDeck(data);
-  const model = templateModel();
+  const model = withNotes(templateModel());
   for (const b of deck.batches) if (!skip.includes(b.label)) apply(model, b.requests);
+  if (!skip.includes('speaker notes')) {
+    const notes = build.buildUpdate(data, snapshotOf(model), { only: ['notes'] });
+    for (const b of notes.batches) apply(model, b.requests);
+  }
   return model;
 }
 
@@ -991,7 +1081,8 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   assert.ok(refs.includes('s03_tb:2:3'));
   assert.ok(refs.includes('s10_tb:2:0'));
   assert.ok(refs.includes('dm_tb:1:0'));
-  assert.ok(refs.includes('s03_nt') && refs.includes('s12_su') && refs.includes('l1_01_src'));
+  assert.ok(refs.includes('s03_pg:notes') && refs.includes('s12_su'));
+  assert.ok(refs.includes('l1_01_pg:notes'));
   assert.ok(refs.includes('l1_01_sc'));
   assert.ok(!refs.some((r) => r.startsWith('s04_tb') || r.startsWith('bd_tb')));
   const ms = plan.changes.find((c) => c.ref === 's03_tb:2:3');
@@ -1004,10 +1095,7 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
     ['insertTableRows']
   );
   assert.equal(cell(model, 'dm_tb', 1, 0), 'No demo candidates this review');
-  assert.equal(
-    findElement(model, 's03_nt').text,
-    'Dates from Jira, Nov 4, 2026. Amber means we still owe data or customer feedback.'
-  );
+  assert.match(findElement(model, 's03_pg_sn').text, /^Reference\nDates from Jira, Nov 4, 2026\./);
   assert.match(findElement(model, 'l1_01_sc').text, /EAP Feb 2027/);
   assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
 
@@ -1059,7 +1147,6 @@ test('an update adds the board and key effort slides to a deck built without the
           s10_ti: 'bd_ti',
           s10_su: 'bd_su',
           s10_tb: 'bd_tb',
-          s10_nt: 'bd_nt',
           s10_ft: 'bd_ft',
         },
       },
@@ -1089,6 +1176,17 @@ test('an update adds the board and key effort slides to a deck built without the
     fresh.map((p) => p.objectId)
   );
   assert.deepEqual(findElement(model, 'bd_tb').rows, findElement(fresh, 'bd_tb').rows);
+  // A new copy has no notes id until it exists, so a second update writes its notes.
+  assert.deepEqual(
+    plan.skipped.filter((s) => s.ref.endsWith(':notes')).map((s) => s.ref),
+    ['bd_pg:notes', 'sl_pg:notes']
+  );
+  const second = update(model, example());
+  assert.deepEqual(
+    second.changes.map((c) => c.ref),
+    ['bd_pg:notes', 'sl_pg:notes']
+  );
+  assert.equal(findElement(model, 'bd_pg_sn').text, findElement(fresh, 'bd_pg_sn').text);
   assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
 });
 
@@ -1145,27 +1243,103 @@ test('a slide the TPM added among the key topics counts as one in the agenda', (
   assert.ok(plan.slides.some((s) => s.label === 'Slide added in the deck (added_pg)'));
 });
 
-test('a deck built before the shorter text gets it from an update, prefixes and all', () => {
+test('a deck built before the shorter text gets it from an update', () => {
   const model = built(example(), ['shorter slide text']);
-  assert.match(findElement(model, 's03_nt').text, /^Section 1 · ~10 min\. Filled from Jira/);
-  const plan = update(model, example(), { only: ['text'] });
-  assert.ok(plan.batches.every((b) => b.label === 'shorter slide text'));
+  assert.equal(findElement(model, 's03_ti').text, 'Milestones Achieved since Previous Review');
+  const plan = update(model, example(), { only: ['text', 'appendix'] });
+  assert.deepEqual(
+    plan.batches.map((b) => b.label),
+    ['shorter slide text', 'appendix']
+  );
   const fresh = built(example());
   for (const id of [
     's03_ti',
-    's03_nt',
-    's04_nt',
+    's04_su',
     's10_su',
-    'dm_nt',
-    's11_nt',
+    'dm_su',
     'bd_ti',
-    'bd_nt',
+    'sl_su',
     'kt1_ti',
-    'kt2_su',
+    'l1_01_eb',
   ]) {
     assert.equal(findElement(model, id).text, findElement(fresh, id).text, id);
   }
   assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+});
+
+test('an update deletes the gray notes an older deck has and drops the key from L1 eyebrows', () => {
+  const model = built(example());
+  const page = (id) => model.find((p) => p.objectId === id);
+  page('s03_pg').elements.push(shape('s03_nt', 'Dates from Jira, Nov 3, 2026.'));
+  page('bd_pg').elements.push(shape('bd_nt', 'Board columns from the Oct BoD update.'));
+  page('l1_01_pg').elements.push(shape('l1_01_src', 'Health and dates from Jira.'));
+  findElement(model, 'l1_02_eb').text = 'SUSTAINABILITY  |  INITIATIVES  |  TPMO-1002';
+  const kept = build.buildUpdate(example(), snapshotOf(model), { keep: ['bd_nt'] });
+  assert.deepEqual(
+    kept.kept.map((k) => k.ref),
+    ['bd_nt']
+  );
+  const plan = update(model, example());
+  assert.deepEqual(
+    plan.changes.map((c) => [c.ref, c.after]),
+    [
+      ['s03_nt', ''],
+      ['bd_nt', ''],
+      ['l1_01_src', ''],
+      ['l1_02_eb', 'SUSTAINABILITY  |  INITIATIVES'],
+    ]
+  );
+  for (const id of ['s03_nt', 'bd_nt', 'l1_01_src']) {
+    assert.throws(() => findElement(model, id), /no element/);
+  }
+  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+});
+
+test('speaker notes carry every Jira key under a heading and keep the TPM text above it', () => {
+  const model = built(example());
+  const notes = (id) => findElement(model, `${id}_sn`).text;
+  assert.equal(
+    notes('s03_pg'),
+    [
+      'Reference',
+      'Dates from Jira, Nov 3, 2026. Amber means we still owe data or customer feedback.',
+      'CSRD report builder: TPMO-1101',
+      'Supplier emissions intake: TPMO-1102',
+    ].join('\n')
+  );
+  assert.match(notes('bd_pg'), /\nISSB disclosures: TPMO-1103$/m);
+  assert.match(notes('l1_01_pg'), /\nRegulatory reporting: TPMO-1001\n/);
+  assert.ok(
+    !findElement(model, 's03_tb')
+      .rows.flat()
+      .some((t) => /TPMO-/.test(t))
+  );
+  assert.ok(!/TPMO-/.test(findElement(model, 'l1_01_fc').text));
+  findElement(model, 's03_pg_sn').text = `Open with the GA numbers.\n${notes('s03_pg')}`;
+  const data = example();
+  data.milestones.pop();
+  const plan = update(model, data, { only: ['notes'] });
+  assert.equal(plan.changes[0].ref, 's03_pg:notes');
+  assert.equal(
+    notes('s03_pg'),
+    [
+      'Open with the GA numbers.',
+      'Reference',
+      'Dates from Jira, Nov 3, 2026. Amber means we still owe data or customer feedback.',
+      'CSRD report builder: TPMO-1101',
+    ].join('\n')
+  );
+  findElement(model, 'dm_pg_sn').text = 'Ask Dana to demo.';
+  update(model, data, { only: ['notes'] });
+  assert.equal(
+    notes('dm_pg'),
+    'Ask Dana to demo.\nReference\nLeads confirm each candidate and presenter.'
+  );
+  const snap = snapshotOf(model);
+  for (const slide of snap.slides) delete slide.slideProperties.notesPage.pageElements;
+  const blind = build.buildUpdate(example(), snap, { only: ['notes'] });
+  assert.deepEqual(blind.batches, []);
+  assert.match(blind.skipped[0].reason, /read left out the speaker notes/);
 });
 
 test('--only limits an update to the named sections', () => {
@@ -1210,7 +1384,7 @@ test('an update stops on a deck it did not build, a changed L1 list, or a missin
 
 test('update text swaps skip shapes they cannot rewrite safely', () => {
   const model = built(example());
-  findElement(model, 'dm_su').text = 'Leads confirm each candidate and presenter.';
+  findElement(model, 'dm_su').text = 'Demo Candidates';
   findElement(model, 's04_su').text = 'Line one\nLine two';
   const plan = build.buildUpdate(example(), snapshotOf(model));
   assert.deepEqual(

@@ -55,6 +55,10 @@
       "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns"
     }
   ],
+  "groups": [
+    { "name": "Regulatory reporting", "l2s": ["TPMO-1101", "TPMO-1103", "TPMO-1104"] },
+    { "name": "Carbon accounting", "l2s": ["TPMO-1102", "TPMO-1106"] }
+  ],
   "board": {
     "update": "Oct BoD update",
     "items": [

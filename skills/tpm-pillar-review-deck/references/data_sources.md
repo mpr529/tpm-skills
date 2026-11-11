@@ -18,7 +18,7 @@ Escape a `'` in the pillar name as `\'`. Pick the most recent deck dated before 
 | `previous_actions`     | The table on the slide titled "Actions & Next Steps from Current Review" (`s11_tb` in decks built from the template). Skip `[Captured live]` and empty rows. |
 | `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                       |
 
-With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`; a quarter-start window pulls in every launch of the quarter, and the milestones table holds six rows. `previous_actions` is `[]`.
+With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`, or the day of a launch the pillar wants counted; a quarter-start window pulls in every launch of the quarter, and the milestones table holds six rows. `previous_actions` is `[]`. The window includes `previous_review_date` itself: the previous deck was built before that day's gates.
 
 The status of each previous action comes from the TPM, not from the old deck. Ask for Done, In progress, Blocked, or Dropped for each.
 
@@ -108,9 +108,20 @@ P&T reports to the Board of Directors monthly in a deck titled like `<Month> Pro
 
 Read each tile's month from its column, its area from its row band, and its status from the bar color: green On Track, amber At Risk, red Critical. `read_slide_page` returns positions and fills; a large thumbnail confirms the reading. Tiles name capabilities in the board's words, not Jira's, so match them to L2s by meaning and confirm every match with the user. A pillar's dependency can sit in another area's row (a Growth item that needs the pillar's platform work, for example).
 
+## Grouping the work
+
+Leadership reads the pillar's work by what it drives, not by L1, so the board and key efforts slides share one list of groups (`groups` in `review.json`). Build it before either slide:
+
+1. **Collect the work.** Every in-flight L2 under the pillar's L1s, plus the asks other teams logged with the pillar: for Data Foundation, issues labeled `df-ask`; for another pillar, ask the TPM for its label. When the TPM names the pillar's Jira board, it is the fullest list; read its issues as well.
+2. **Find each item's outcome.** Read each item's `partly makes up` links (`jira_get_issue_links`, or `issuelinks` on the issue). An L2 that also makes up an L1 outside the pillar, such as Agentic Multi-Entity Reporting or Enhanced Audit Logs, drives that outcome: group by it. Items that make up the same outside L1 share a group, even across teams.
+3. **Group the rest by capability family.** What drives no outside L1 groups by the family the team uses (Data products, BI, Builder Data Hub). Shared platform work no slide shows can sit in a Platform group so it is still listed.
+4. **Name and order.** Names are what leadership calls the outcome, at most 20 characters, no Jira keys. Order the groups by what leadership should hear first. Each key sits in one group.
+
+Show the groups as a table (name, keys and short names, where each came from) and ask the TPM to rename, merge, split, or move keys. Every board row and key effort sits under one of the approved groups, in the order of `groups`; the builder rejects a row whose key is in another group. `plan.json` `groups` lists each group's rows and the keys neither slide shows, so the TPM sees what is left off.
+
 ## Board roadmap rows
 
-One row per board item that leadership should hear about, at most six, grouped by solution in the same order as the key efforts slide, and within a solution in this order:
+One row per board item that leadership should hear about, at most six, under its group in the order of `groups`, and within a group in this order:
 
 | `call`             | When                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -125,27 +136,27 @@ One row per board item that leadership should hear about, at most six, grouped b
 
 | `board.items[]` field | From                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `solution`            | The solution the item serves, at most 20 characters, in the same words as the key efforts slide; rows of one solution sit together                      |
-| `item`                | The tile's name, shortened to 34 characters                                                                                                             |
+| `solution`            | The group the item's L2 is in, from `groups`; rows of one group sit together                                                                            |
+| `item`                | The tile's name, at most 50 characters; it may wrap once, beside the two-line status and call                                                           |
 | `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                                           |
+| `l2s`                 | Optional: the other L2s a combined row covers, such as `Entity 360 + Reporting Obligations`; not printed                                                |
 | `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next")                        |
 | `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                                                 |
 | `now`                 | What is true now, from Jira or a prep meeting, as a phrase of at most 36 characters: the one fact that matters, such as `C0 Nov 9; GA waits on pricing` |
 | `next`                | What to tell the board next month, at most 18 characters, printed under the call, such as `to Dec` or `keep late Q1`; the user approves it              |
 
-Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
+Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. The keys go in the slide's speaker notes. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
 
 ## Key efforts by solution
 
-The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about revenue: by the solution it serves. It pairs with the board slide: the same solutions in the same order and the same columns, with the board items on the board slide and everything else here, so nothing shows twice.
+The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about it: by what it drives. It pairs with the board slide: the same groups ([Grouping the work](#grouping-the-work)) in the same order and the same columns, with the board items on the board slide and everything else here, so nothing shows twice.
 
-1. **Solutions.** Ask the TPM which solutions or launches the pillar's work serves, in the names leadership uses (a solution line such as Financial Reporting or Sustainability, a named launch, or Platform for shared work). Do not take them from Jira L1 names.
-2. **Efforts.** Group the L2s into a few capability-level efforts per solution, the "big rocks" (one line for BI, one for data products, one for a data hub), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Leave out the board items: they are on the board slide, and the builder rejects an effort whose L2 is a board row's key.
-3. **Rows.** Propose up to six rows. The TPM confirms every row, its solution, and its wording.
+1. **Efforts.** Within each group, combine L2s and asks into a few efforts, the "big rocks" (one line for the activity data work, one for the BYOK asks), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Leave out the board items: they are on the board slide, and the builder rejects an effort whose L2 is a board row's key.
+2. **Rows.** Propose up to eight rows, every group with in-flight work getting at least one row on one of the two slides. The TPM confirms every row and its wording, and each key `plan.json` `groups` lists as not shown.
 
 | `solutions[]` field | From                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `solution`          | The solution or launch, at most 20 characters; rows of one solution sit together and it prints once                                            |
+| `solution`          | The group, from `groups`; rows of one group sit together and its name prints once                                                              |
 | `effort`            | The effort in leadership's words, at most 34 characters, no Jira keys                                                                          |
 | `l2s`               | The Jira keys of the L2s in the effort; not printed                                                                                            |
 | `health`            | The worst health among those L2s in Jira, unless a prep meeting says otherwise: `on_track`, `at_risk`, `delayed`, `not_in_delivery`, or `done` |

@@ -10,9 +10,10 @@ How the batch files from [`scripts/build_requests.js`](../scripts/build_requests
 4. **Send each batch in `plan.json` order.** One `update_presentation` call per `batch-NN.json`, with the file's array as `requests`. Send them yourself in this chat, unchanged: do not edit, merge, reorder, or hand-write requests.
    - A failed batch applies nothing. Quote the error, fix `review.json`, rebuild into a new folder, copy the template again under the same title with ` (retry)`, and start over. Row and text inserts are not idempotent, so never resend a batch to a deck that already took part of the run.
    - If you did not see a batch's result, `read_slide_page` one of its pages first. If the batch's text is there, do not send it again.
-5. **Check every slide.** `read_slide_page_thumbnail` with `thumbnailProperties.thumbnailSize` `MEDIUM`, download the `contentUrl` with curl right away (it expires in about 30 minutes), and open the PNG. Look for text that spills or is cut off, leftover `{{TOKENS}}` or template placeholders such as `[L2 capability]`, rows out of order, and wrong colors. If a slide is wrong, fix `review.json` and rebuild from step 1; do not patch elements by hand.
-6. **Never** read OAuth tokens, the Keychain, `state.vscdb`, or `~/.google_workspace_mcp`, or call Google's REST API yourself. The thumbnail download is the only curl.
-7. **Report** the link `https://docs.google.com/presentation/d/<presentationId>/edit` and one line per slide: `Slide N: thumbnail viewed` (with what you fixed, if anything) or `Slide N: not viewed`.
+5. **Fill the speaker notes.** Read the new deck as in [Update an existing deck](#update-an-existing-deck), step 1, run `build_requests.js --data review.json --deck deck.json --only notes --out-dir "$WORK/notes"`, and send its batches as in that section's step 2. Its change list is only the notes, so it needs no second approval.
+6. **Check every slide.** `read_slide_page_thumbnail` with `thumbnailProperties.thumbnailSize` `MEDIUM`, download the `contentUrl` with curl right away (it expires in about 30 minutes), and open the PNG. Look for text that spills or is cut off, leftover `{{TOKENS}}` or template placeholders such as `[L2 capability]`, rows out of order, and wrong colors. If a slide is wrong, fix `review.json` and rebuild from step 1; do not patch elements by hand.
+7. **Never** read OAuth tokens, the Keychain, `state.vscdb`, or `~/.google_workspace_mcp`, or call Google's REST API yourself. The thumbnail download is the only curl.
+8. **Report** the link `https://docs.google.com/presentation/d/<presentationId>/edit` and one line per slide: `Slide N: thumbnail viewed` (with what you fixed, if anything) or `Slide N: not viewed`.
 
 ## Update an existing deck
 
@@ -23,13 +24,13 @@ How the batch files from [`scripts/build_requests.js`](../scripts/build_requests
      "presentationId",
      "title",
      "revisionId",
-     "slides(objectId,pageElements(objectId,shape(text(textElements(textRun(content)))),table(rows,columns,tableColumns(columnWidth),tableRows(tableCells(text(textElements(textRun(content))))))))"
+     "slides(objectId,pageElements(objectId,shape(text(textElements(textRun(content)))),table(rows,columns,tableColumns(columnWidth),tableRows(tableCells(text(textElements(textRun(content))))))),slideProperties(notesPage(notesProperties(speakerNotesObjectId),pageElements(objectId,shape(text(textElements(textRun(content))))))))"
    ]
    ```
 
-   Read the deck again before every rebuild. A snapshot goes stale as soon as anyone edits the deck.
+   Read the deck again before every rebuild. A snapshot goes stale as soon as anyone edits the deck. A read without the `slideProperties` part leaves the speaker notes out, and the update skips them.
 
 2. **Send each batch in `plan.json` order**, unchanged, to `plan.json` `presentationId`. Pass `writeControl` `{ "requiredRevisionId": "<plan.json requiredRevisionId>" }` with the first batch only. If the first batch is rejected because the revision changed, someone edited the deck after you read it: read it again, rebuild, and show the change list again. A plan with no batches has nothing to send.
 3. **If a later batch fails**, quote the error, read the deck again, and rebuild. An update compares the deck with `review.json`, so the rebuild lists only what is still left; show it to the TPM and send it. Never resend an old batch.
-4. **Check every changed slide.** View the thumbnail of each slide named in `plan.json` `changes` (its `slide` number), as in step 5 above, plus the agenda when slides were added. If a slide is wrong, fix `review.json` and rebuild from a fresh read; do not patch elements by hand.
+4. **Check every changed slide.** View the thumbnail of each slide named in `plan.json` `changes` (its `slide` number), as in step 6 above, plus the agenda when slides were added. If a slide is wrong, fix `review.json` and rebuild from a fresh read; do not patch elements by hand.
 5. **Report** the link and one line per changed slide: `Slide N: thumbnail viewed` or `Slide N: not viewed`.
