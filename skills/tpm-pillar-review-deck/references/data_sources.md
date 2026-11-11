@@ -220,7 +220,7 @@ Tie each candidate to the solution or launch it serves, so leadership sees who i
 
 ### Drafting a picked topic
 
-Write for an executive who will read the slide in ten seconds, from the sources only. Each card holds at most three short bullets (`• `), one point per line; lead with the decision or the risk. The builder rejects a card longer than about nine lines.
+Write for an executive who will read the slide in ten seconds, from the sources only. Write phrases, not sentences: one point per line, each fitting one line of the card (about 40 characters), with no bullet glyph and a blank line between groups, such as where it stands, then what is open. A short label may lead a point (`At Risk:`, `Goal:`, `Open:`). Lead with the decision or the risk. For example, not "CRR adoption of Fact Repository is At Risk. Scope and L3s are not set, and the goal is GA by year end." but `At Risk: scope and L3s not set` and `Goal: GA by year end`. The builder rejects a card longer than about nine lines, or a point that wraps more than once.
 
 | `key_topics[]` field | From                                                                                                                                                                                                                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

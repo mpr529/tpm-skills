@@ -56,10 +56,12 @@ const LIMITS = {
   effortNext: 40,
 };
 
-// A key topic card (Where we are, Options, Ask) fits 15 lines of 34 characters at 9 pt; the cap
-// is lower so each card reads in a glance: three short bullets, not a paragraph.
-const CARD_LINE_CHARS = 34;
+// A key topic card (Where we are, Options, Ask) fits about 15 lines of 40 characters at 9 pt (the
+// live deck's cards wrap near 40); the cap is lower so each card reads in a glance. Each point is a
+// phrase on its own line, and a line may wrap once at most: longer is a sentence.
+const CARD_LINE_CHARS = 40;
 const CARD_MAX_LINES = 9;
+const CARD_POINT_LINES = 2;
 const KT_FIELDS = {
   KT_HORIZON: { key: 'horizon', max: LIMITS.ktHorizon },
   KT_OWNER: { key: 'owner', max: LIMITS.ktOwner },
@@ -565,6 +567,11 @@ function validate(data) {
             cardLines(t[field.key]) <= CARD_MAX_LINES,
             `${where}.${field.key}`,
             `about ${CARD_MAX_LINES} lines of ${CARD_LINE_CHARS} characters fit; shorten it`
+          );
+          need(
+            t[field.key].split('\n').every((line) => cardLines(line) <= CARD_POINT_LINES),
+            `${where}.${field.key}`,
+            `a point runs past ${CARD_POINT_LINES} lines; write a phrase, one point per line`
           );
         }
       }

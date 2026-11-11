@@ -126,7 +126,7 @@ test('an approved key topic fills its slide; empty fields and unused slides keep
   assert.equal(on('kt1_pg', 'KT_TITLE'), 'ISSB disclosures EAP needs a data partner');
   assert.equal(on('kt1_pg', 'KT_OWNER'), 'Avery Lee');
   assert.equal(on('kt1_pg', 'KT_RELATED'), 'ISSB filers on the regulatory reporting launch');
-  assert.match(on('kt1_pg', 'KT_CONTEXT'), /^The EAP depends on emissions factors/);
+  assert.match(on('kt1_pg', 'KT_CONTEXT'), /^EAP needs an unlicensed partner's emissions factors\n/);
   assert.match(on('kt1_pg', 'KT_ASK'), /^Approve the partner license spend/);
   assert.equal(on('kt1_pg', 'KT_OPTIONS'), '[Options considered, recommended option first]');
   for (const n of [2, 3]) {
@@ -172,7 +172,8 @@ test('key topics are checked for count, required fields, and fit', () => {
   assert.match(errors, /key_topics: at most 3 key topic slides/);
   assert.match(errors, /key_topics\[0\]\.title: longer than 48 characters/);
   assert.match(errors, /key_topics\[1\]\.source: required/);
-  assert.match(errors, /key_topics\[2\]\.context: about 9 lines of 34 characters fit/);
+  assert.match(errors, /key_topics\[2\]\.context: about 9 lines of 40 characters fit/);
+  assert.match(errors, /key_topics\[2\]\.context: a point runs past 2 lines/);
   assert.match(errors, /key_topics\[3\]\.ask: must be a string/);
   data.key_topics = 'not a list';
   assert.match(errorsFor(data), /key_topics: expected a list/);
@@ -540,7 +541,8 @@ test('board items are checked for count, calls, status, and length', () => {
 
 test('card line estimate counts each paragraph as at least one line', () => {
   assert.equal(build.cardLines('short'), 1);
-  assert.equal(build.cardLines('x'.repeat(35)), 2);
+  assert.equal(build.cardLines('x'.repeat(40)), 1);
+  assert.equal(build.cardLines('x'.repeat(41)), 2);
   assert.equal(build.cardLines('• one\n• two\n\n• three'), 4);
 });
 
