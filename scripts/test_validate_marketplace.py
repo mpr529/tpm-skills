@@ -374,6 +374,31 @@ class MainTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("validate_marketplace: OK", out.getvalue())
 
+    def test_main_applies_dangling_links(self) -> None:
+        target = "skills/tpm-status-report/test/fixtures/sample.json"
+        with _repo(VALID_MANIFEST, {"tpm-status-report": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
+            ref = skills_root / "tpm-status-report" / "references" / "guide.md"
+            ref.parent.mkdir(parents=True)
+            ref.write_text("[s](../test/fixtures/sample.json)", encoding="utf-8")
+            patches = [
+                mock.patch.object(validate_marketplace, "MANIFEST_PATH", manifest),
+                mock.patch.object(validate_marketplace, "REPO_ROOT", root),
+                mock.patch.object(validate_marketplace, "SKILLS", skills_root),
+                mock.patch.object(validate_marketplace, "DANGLING_LINKS", (target,)),
+            ]
+            with contextlib.ExitStack() as stack:
+                for patch in patches:
+                    stack.enter_context(patch)
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = main()
+            self.assertEqual(code, 0, err.getvalue())
+            self.assertIn("validate_marketplace: OK", out.getvalue())
+
     def test_main_reports_errors(self) -> None:
         with _repo(VALID_MANIFEST) as (manifest, root, skills_root):
             patches = [
