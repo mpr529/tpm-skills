@@ -11,9 +11,6 @@ name: Marketplace sync check
 # so read the errors before acting. One that names `plugins/tpm-skills/` or
 # `tpm-skills danglingLinks` is ours. Anything else is theirs (ai-enablement owns
 # the repo).
-#
-# The 06:00 UTC run checks our `master` an hour before their sync. GitHub emails a
-# failed scheduled run to whoever last changed the cron line below.
 
 on:
   pull_request:
@@ -22,8 +19,6 @@ on:
   push:
     branches:
       - 'master'
-  schedule:
-    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:

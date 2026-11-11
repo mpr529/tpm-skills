@@ -132,7 +132,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
 - `checks / marketplace-sync (advisory)` in `marketplace-sync.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master`, on every
-  PR and daily at 06:00 UTC, an hour before their nightly sync. It is advisory, not part of
+  PR and every push to `master`. It is advisory, not part of
   `merge-requirements`. A red run whose errors name `plugins/tpm-skills/` or `tpm-skills
   danglingLinks` is ours to fix before merge. Push back on copying their checks into the job
   instead of running theirs.
