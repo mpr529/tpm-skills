@@ -135,7 +135,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   (not tags). It fails the build `merge-requirements` waits on. An error that names
   `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break on
   their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
-  their checks into the job instead of running theirs.
+  their checks into the job instead of running theirs. Their `master` is unpinned, so
+  `marketplace-sync-install` (git SSH key, Artifactory login) runs none of their scripts, and
+  `marketplace-sync` runs them with `permissions: {}` and no credentials. Push back on any step
+  that runs their code in the install job, or adds a credential or OIDC to the run job.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
