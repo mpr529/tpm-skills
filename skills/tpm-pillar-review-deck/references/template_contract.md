@@ -8,18 +8,18 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 `plan.json` `templatePages` repeats this list. The copied deck's `slides.objectId` must match it exactly before batch 1 is sent.
 
-| #   | Page id  | Slide                                       | Ids the script writes                                  |
-| --- | -------- | ------------------------------------------- | ------------------------------------------------------ |
-| 1   | `s01_pg` | Title                                       | tokens only                                            |
-| 2   | `s02_pg` | Agenda                                      | `s02_tb`: 4 columns, header plus 7 rows, rewritten     |
-| 3   | `s03_pg` | Milestones achieved since previous review   | `s03_tb`: 4 columns, header row plus 1 placeholder row |
-| 4   | `s04_pg` | Action items from previous review           | `s04_tb`: 4 columns, header row plus 1 placeholder row |
-| 5–7 | `kt1_pg` | Key topics 1–3 (`kt2_pg`, `kt3_pg`)         | tokens only, scoped to each page                       |
-| 8   | `s10_pg` | Product review rollup                       | `s10_tb`: 5 columns, header row plus 1 placeholder row |
-| 9   | `dm_pg`  | Demo candidates for All P&T Product Reveals | `dm_tb`: 5 columns, header row plus 1 placeholder row  |
-| 10  | `s11_pg` | Actions & next steps from current review    | tokens only; `s11_tb` is left for the meeting          |
-| 11  | `s12_pg` | Appendix divider                            | tokens only                                            |
-| 12  | `s13_pg` | L1 prototype                                | duplicated once per L1 as `l1_NN_pg`, then deleted     |
+| #   | Page id  | Slide                                       | Ids the script writes                                                                                 |
+| --- | -------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | `s01_pg` | Title                                       | tokens only                                                                                           |
+| 2   | `s02_pg` | Agenda                                      | `s02_tb`: 4 columns, header plus 7 rows, rewritten                                                    |
+| 3   | `s03_pg` | Milestones achieved since previous review   | `s03_tb`: 4 columns, header row plus 1 placeholder row; batch 1 inserts a use case column on the left |
+| 4   | `s04_pg` | Action items from previous review           | `s04_tb`: 4 columns, header row plus 1 placeholder row                                                |
+| 5–7 | `kt1_pg` | Key topics 1–3 (`kt2_pg`, `kt3_pg`)         | tokens only, scoped to each page                                                                      |
+| 8   | `s10_pg` | Product review rollup                       | `s10_tb`: 5 columns, header row plus 1 placeholder row                                                |
+| 9   | `dm_pg`  | Demo candidates for All P&T Product Reveals | `dm_tb`: 5 columns, header row plus 1 placeholder row                                                 |
+| 10  | `s11_pg` | Actions & next steps from current review    | tokens only; `s11_tb` is left for the meeting                                                         |
+| 11  | `s12_pg` | Appendix divider                            | tokens only                                                                                           |
+| 12  | `s13_pg` | L1 prototype                                | duplicated once per L1 as `l1_NN_pg`, then deleted                                                    |
 
 ## Board roadmap check (`bd_pg`)
 
@@ -56,7 +56,7 @@ Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `d
 
 ## Update mode
 
-`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc`, and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
+`--deck` reads a deck the skill built, not the template. It needs `s02_pg`, `s03_pg`, `s04_pg`, `s10_pg`, `dm_pg`, `s11_pg`, and `s12_pg`, and one `l1_NN_pg` per L1 in order, with the L1 key in its `l1_NN_eb` eyebrow or the L1 name as its `l1_NN_ti` title. `kt1_pg`–`kt3_pg`, `bd_pg`, and `sl_pg` may be missing, and slides the TPM added are left alone. It writes the tables by cell, and gives a 4-column `s03_tb` its use case column first; the `_ti` and `_su` shapes on the milestones, previous actions, product review, demo, actions, board, and key efforts slides, and deletes their `_nt` notes; `s12_su`; each `l1_NN_eb`, `l1_NN_fc`, and `l1_NN_sc`, and deletes each `l1_NN_src`; each slide's speaker notes from the `Reference` line down; and on each key topic slide `kt<N>_ti`, the value after `When: ` in `kt<N>_su`, the owner and the value after `Supports: ` in `kt<N>_own`, and the prompts in the three cards. The ids and strings above are what it compares against, so a template change reaches update mode too.
 
 ## Appendix prototype (`s13_pg`)
 

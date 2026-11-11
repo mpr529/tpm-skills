@@ -537,7 +537,7 @@ test('a milestone without evidence shows only its remarks; the notes say what is
   const [withData, pending] = [1, 2].map((row) =>
     reqs.find(
       (r) =>
-        r.insertText?.cellLocation.rowIndex === row && r.insertText.cellLocation.columnIndex === 3
+        r.insertText?.cellLocation.rowIndex === row && r.insertText.cellLocation.columnIndex === 4
     )
   );
   assert.match(withData.insertText.text, /42 tenants/);
@@ -552,8 +552,69 @@ test('a milestone without evidence shows only its remarks; the notes say what is
 test('only the template row is cleared; inserted rows are written into empty cells', () => {
   const reqs = requests(build.buildDeck(example()), 'milestones table');
   const cleared = reqs.filter((r) => r.deleteText).map((r) => r.deleteText.cellLocation.rowIndex);
-  assert.deepEqual(cleared, [1, 1, 1, 1]);
-  assert.equal(insertedText(reqs, 's03_tb', 2).length, 4);
+  // The use case column is inserted empty, so its header and first cell are never cleared.
+  assert.deepEqual(cleared, [0, 0, 0, 0, 1, 1, 1, 1]);
+  assert.equal(insertedText(reqs, 's03_tb', 2).length, 5);
+});
+
+test('the milestones table leads with the use case, grouped like the board and key efforts', () => {
+  const data = example();
+  data.milestones.push({
+    ...data.milestones[0],
+    l2: 'Taxonomy pack',
+    key: 'TPMO-1104',
+    date: '2026-10-30',
+  });
+  data.milestones.push({
+    ...data.milestones[1],
+    l2: 'Partner feed',
+    key: 'TPMO-1999',
+    solution: 'Partners',
+  });
+  const deck = build.buildDeck(data);
+  const structure = requests(deck, 'structure: table rows and appendix slides');
+  assert.ok(structure.some((r) => r.insertTableColumns?.tableObjectId === 's03_tb'));
+  const reqs = requests(deck, 'milestones table');
+  assert.deepEqual(insertedText(reqs, 's03_tb', 0), [
+    'Initiative/Use Case (L1)',
+    'Capability (L2)',
+    'Stage gate',
+    'Date',
+    'Remarks + Data/Metrics + Feedback',
+  ]);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((r) => insertedText(reqs, 's03_tb', r).slice(0, 2)),
+    [
+      ['Regulatory reporting', 'Taxonomy pack'],
+      ['CSRD report builder', 'GA'],
+      ['Carbon accounting', 'Supplier emissions intake'],
+      ['Partners', 'Partner feed'],
+    ]
+  );
+  const widths = reqs
+    .filter((r) => r.updateTableColumnProperties)
+    .map((r) => r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude);
+  assert.equal(
+    widths.reduce((n, w) => n + w, 0),
+    8046720
+  );
+  assert.equal(widths[0], 1463040, 'the use case column matches the board and key efforts');
+  const borders = requests(deck, 'row groups')
+    .filter((r) => r.updateTableBorderProperties.objectId === 's03_tb')
+    .map((r) => r.updateTableBorderProperties.tableBorderProperties.weight.magnitude);
+  assert.deepEqual(borders, [19050, 57150, 57150]);
+});
+
+test('an update adds the use case column to a deck built without it', () => {
+  const model = built(example());
+  const table = findElement(model, 's03_tb');
+  table.rows = table.rows.map((r) => r.slice(1));
+  table.widths = table.widths.slice(1);
+  const plan = update(model, example());
+  assert.ok(plan.changes.some((c) => c.ref === 's03_tb:column'));
+  assert.ok(plan.batches[0].requests.some((r) => r.insertTableColumns));
+  assert.deepEqual(findElement(model, 's03_tb').rows, findElement(built(example()), 's03_tb').rows);
+  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
 });
 
 test('gate and status styles follow the template color map', () => {
@@ -573,7 +634,7 @@ test('empty tables get one "none" row instead of the template placeholder', () =
   data.milestones = [];
   data.product_reviews = [];
   const deck = build.buildDeck(data);
-  assert.deepEqual(insertedText(requests(deck, 'milestones table'), 's03_tb'), [
+  assert.deepEqual(insertedText(requests(deck, 'milestones table'), 's03_tb', 1), [
     'No stage gates reached since the previous review',
     '—',
     '—',
@@ -983,6 +1044,11 @@ function apply(model, reqs) {
       const el = findElement(model, r.tableObjectId);
       const blank = () => el.rows[0].map(() => '');
       el.rows.splice(r.cellLocation.rowIndex + 1, 0, ...Array.from({ length: r.number }, blank));
+    } else if (kind === 'insertTableColumns') {
+      const el = findElement(model, r.tableObjectId);
+      const at = r.cellLocation.columnIndex + (r.insertRight ? 1 : 0);
+      for (const row of el.rows) row.splice(at, 0, ...Array.from({ length: r.number }, () => ''));
+      el.widths.splice(at, 0, ...Array.from({ length: r.number }, () => 0));
     } else if (kind === 'deleteTableRow') {
       findElement(model, r.tableObjectId).rows.splice(r.cellLocation.rowIndex, 1);
     } else if (kind === 'updateTableColumnProperties') {
@@ -1119,15 +1185,15 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   data.initiatives[0].capabilities[1].status = 'EAP Feb 2027';
   const plan = update(model, data);
   const refs = plan.changes.map((c) => c.ref);
-  assert.ok(refs.includes('s03_tb:2:3'));
+  assert.ok(refs.includes('s03_tb:2:4'));
   assert.ok(refs.includes('s10_tb:2:0'));
   assert.ok(refs.includes('dm_tb:1:0'));
   assert.ok(refs.includes('s03_pg:notes') && refs.includes('s12_su'));
   assert.ok(refs.includes('l1_01_pg:notes'));
   assert.ok(refs.includes('l1_01_sc'));
   assert.ok(!refs.some((r) => r.startsWith('s04_tb') || r.startsWith('bd_tb')));
-  const ms = plan.changes.find((c) => c.ref === 's03_tb:2:3');
-  assert.equal(ms.where, 'Shipped since last review, row 2, Remarks');
+  const ms = plan.changes.find((c) => c.ref === 's03_tb:2:4');
+  assert.equal(ms.where, 'Shipped since last review, row 2, Remarks + Data/Metrics + Feedback');
   assert.doesNotMatch(ms.before, /pending/);
   assert.match(ms.after, /first supplier batch/);
   const structure = plan.batches[0].requests;

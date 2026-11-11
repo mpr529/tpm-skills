@@ -27,7 +27,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 ## Rows
 
-**`milestones[]`**: `l2` (≤ 60 characters), `key` (the L2's Jira key, in the speaker notes, not on the slide), `gate` (`GA`, `EAP`, `Customer Zero`, or another stage name), `date` (on or after `previous_review_date`, on or before `review_date`), `remarks` (what shipped), `evidence` (metrics, adoption, or customer feedback; `""` when none yet). `remarks` and `evidence` together are at most 220 characters and at least one is non-empty. Empty `evidence` prints nothing; the speaker notes list the launch as still owing data or feedback.
+**`milestones[]`**: optional `solution` (≤ 24; the Initiative/Use Case (L1) the launch belongs to; omitted, it is the group holding `key`, else the pillar L1 listing `key`), `l2` (≤ 60 characters), `key` (the L2's Jira key, in the speaker notes, not on the slide), `gate` (`GA`, `EAP`, `Customer Zero`, or another stage name), `date` (on or after `previous_review_date`, on or before `review_date`), `remarks` (what shipped), `evidence` (metrics, adoption, or customer feedback; `""` when none yet). `remarks` and `evidence` together are at most 220 characters and at least one is non-empty. Empty `evidence` prints nothing; the speaker notes list the launch as still owing data or feedback. The table mirrors the board and key efforts slides: Initiative/Use Case (L1), Capability (L2), stage gate, date, and remarks, with each use case's launches together (use cases in the order of `groups`, newest launch first) and its name printed once.
 
 **`previous_actions[]`**: `action` (≤ 160), `owner`, `due` (as written in the previous deck), `status`: one of `Done`, `In progress`, `Blocked`, `Dropped`.
 
@@ -51,7 +51,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 `--out-dir` receives `plan.json` and one `batch-NN.json` per step, in this order:
 
-1. Structure: the board and key effort slide copies, table rows, appendix slides, deleting the prototype, then deleting the gray notes and appendix source lines.
+1. Structure: the board and key effort slide copies, the milestones table's use case column, table rows, appendix slides, deleting the prototype, then deleting the gray notes and appendix source lines.
 2. Shorter slide text: template titles and subtitles swapped page by page, and the L1 key cut from each appendix eyebrow.
 3. Tokens on every slide.
 4. Agenda, rewritten from the slide list.

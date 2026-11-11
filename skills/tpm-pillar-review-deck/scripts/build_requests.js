@@ -148,6 +148,15 @@ const SOLUTION_IDS = Object.fromEntries(
   Object.keys(BOARD_IDS).map((id) => [id, id.replace(/^s10_/, 'sl_')])
 );
 const SOLUTION_HEADER = ['Initiative/Use Case (L1)', 'Capability (L2)', 'Status', 'Now', 'Next'];
+// The milestones table mirrors the pair: use case first, then the L2, over the same 8.8 in.
+const MILESTONE_HEADER = [
+  'Initiative/Use Case (L1)',
+  'Capability (L2)',
+  'Stage gate',
+  'Date',
+  'Remarks + Data/Metrics + Feedback',
+];
+const MILESTONE_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 640080, 2834640];
 // Key efforts read from the most urgent down: at risk, then in progress, then not started.
 const HEALTH_ORDER = { delayed: 0, at_risk: 1, on_track: 2, not_in_delivery: 3, done: 4 };
 const SOLUTION_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
@@ -464,6 +473,8 @@ function validate(data) {
   list('milestones').forEach((m, i) => {
     const where = `milestones[${i}]`;
     text(m, 'l2', where, LIMITS.l2);
+    optional(m, 'solution', where, LIMITS.solution);
+    checkNoKeys(m, ['solution'], where, need);
     need(m && KEY_RE.test(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
     text(m, 'gate', where);
     inWindow(m, where);
@@ -789,13 +800,14 @@ function run(text, colorName, bold, size) {
   return { text, color: colorName, bold, size };
 }
 
-function milestoneRow(m) {
+function milestoneRow(m, i, items) {
   const gate = gateStyle(m.gate);
   const body = [];
   if (isText(m.remarks)) body.push(run(m.remarks.trim(), 'DARK2', false, 8));
   const sep = body.length ? '\n' : '';
   if (isText(m.evidence)) body.push(run(sep + m.evidence.trim(), 'DARK2', false, 8));
   return [
+    solutionCell(items, i, 8),
     [run(m.l2.trim(), 'DARK2', true, 8)],
     [run(m.gate.trim(), gate.color, gate.bold, 8)],
     [run(formatDate(m.date, 'day'), 'DARK2', true, 8)],
@@ -859,8 +871,45 @@ function startsGroup(items, i) {
   return i === 0 || items[i - 1].solution.trim() !== items[i].solution.trim();
 }
 
-function solutionCell(items, i) {
-  return startsGroup(items, i) ? [run(items[i].solution.trim(), 'DARK2', true, 8.5)] : [];
+function solutionCell(items, i, size = 8.5) {
+  const name = items[i].solution.trim();
+  return startsGroup(items, i) && name ? [run(name, 'DARK2', true, size)] : [];
+}
+
+// Each milestone's use case (its own `solution`, else its key's group, else the pillar L1 it is
+// under), with use cases in the order of `groups` and each one's launches newest first.
+function orderMilestones(data) {
+  const home = new Map();
+  for (const l1 of data.initiatives) {
+    for (const c of l1.capabilities) if (!home.has(c.key)) home.set(c.key, l1.name.trim());
+  }
+  for (const g of data.groups || []) for (const k of g.l2s) home.set(k, g.name.trim());
+  const names = (data.groups || []).map((g) => g.name.trim());
+  const rows = data.milestones.map((m, at) => ({
+    ...m,
+    solution: isText(m.solution) ? m.solution.trim() : home.get(m.key) || '',
+    at,
+  }));
+  const first = new Map();
+  for (const r of rows) if (!first.has(r.solution)) first.set(r.solution, first.size);
+  const rank = (name) =>
+    names.includes(name) ? names.indexOf(name) : names.length + first.get(name);
+  return rows.sort(
+    (a, b) => rank(a.solution) - rank(b.solution) || b.date.localeCompare(a.date) || a.at - b.at
+  );
+}
+
+function milestoneRequests(rows) {
+  const target = (r, c) => ({ objectId: 's03_tb', cellLocation: { rowIndex: r, columnIndex: c } });
+  const reqs = widthRequests('s03_tb', MILESTONE_COLUMN_WIDTHS);
+  // The use case column is inserted empty, so only the template's own cells are cleared.
+  headerRuns(MILESTONE_HEADER).forEach((runs, c) =>
+    reqs.push(...writeRuns(target(0, c), runs, c > 0))
+  );
+  rows.forEach((cells, r) => {
+    cells.forEach((runs, c) => reqs.push(...writeRuns(target(r + 1, c), runs, r === 0 && c > 0)));
+  });
+  return reqs;
 }
 
 // The Jira key stays in review.json for the mapping; executives read the board's name only.
@@ -1063,14 +1112,15 @@ function notesBlocks(data, pageIds) {
   const asOf = values.JIRA_AS_OF;
   const lines = (...rows) => [NOTES_HEADING, ...rows.filter(isText)].join('\n');
   const keyed = (name, keys) => `${name.trim()}: ${keys.join(', ')}`;
-  const owed = data.milestones.filter((m) => !isText(m.evidence)).map((m) => m.l2.trim());
+  const shipped = orderMilestones(data);
+  const owed = shipped.filter((m) => !isText(m.evidence)).map((m) => m.l2.trim());
   const blocks = new Map();
   blocks.set(
     's03_pg',
     lines(
       `Dates from Jira, ${asOf}.`,
       owed.length ? `No data or customer feedback yet: ${owed.join(', ')}.` : '',
-      ...data.milestones.map((m) => keyed(m.l2, [m.key]))
+      ...shipped.map((m) => keyed(m.l2, [m.key]))
     )
   );
   if (data.board) {
@@ -1137,20 +1187,23 @@ function notesStart(text) {
 }
 
 const ROW_BUILDERS = {
-  milestones: { build: milestoneRow, cols: 4, size: 8 },
+  milestones: { build: milestoneRow, cols: 5, size: 8, emptyCol: 1 },
   previous_actions: { build: actionRow, cols: 4, size: 8 },
   product_reviews: { build: reviewRow, cols: 5, size: 8.5 },
   demo_candidates: { build: demoRow, cols: 5, size: 8.5 },
 };
 
 function tableRows(key, items) {
-  const { build, cols, size } = ROW_BUILDERS[key];
+  const { build, cols, size, emptyCol = 0 } = ROW_BUILDERS[key];
   if (items.length === 0) {
-    const row = [[run(EMPTY_ROW[key], 'LIGHT2', false, size)]];
-    for (let c = 1; c < cols; c++) row.push([run('—', 'LIGHT2', false, size)]);
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      if (c < emptyCol) row.push([]);
+      else row.push([run(c === emptyCol ? EMPTY_ROW[key] : '—', 'LIGHT2', false, size)]);
+    }
     return [row];
   }
-  return items.map(build);
+  return items.map((it, i) => build(it, i, items));
 }
 
 function tableRequests(key, items) {
@@ -1258,6 +1311,7 @@ function buildDeck(data) {
   const topics = data.key_topics || [];
   const board = data.board ? data.board.items : null;
   const solutions = data.solutions ? orderEfforts(data.solutions, data.groups) : null;
+  const milestones = orderMilestones(data);
   const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0);
   const lastSlide = fixedSlides + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
@@ -1292,6 +1346,14 @@ function buildDeck(data) {
       },
     });
   }
+  structure.push({
+    insertTableColumns: {
+      tableObjectId: 's03_tb',
+      cellLocation: { rowIndex: 0, columnIndex: 0 },
+      insertRight: false,
+      number: 1,
+    },
+  });
   for (const [key, tableObjectId] of Object.entries(TABLES)) {
     const n = Math.max(1, data[key].length);
     if (n > 1) {
@@ -1404,7 +1466,7 @@ function buildDeck(data) {
     {
       label: 'milestones table',
       pages: ['s03_pg'],
-      requests: tableRequests('milestones', data.milestones),
+      requests: milestoneRequests(tableRows('milestones', milestones)),
     },
     ...(board
       ? [{ label: 'board roadmap table', pages: [BOARD_PAGE], requests: boardRequests(board) }]
@@ -1442,13 +1504,14 @@ function buildDeck(data) {
   ];
   // Border weights go last, in their own batch, so text never waits on them.
   const groups = [
+    ...groupBorderRequests('s03_tb', milestones),
     ...(board ? groupBorderRequests('bd_tb', board) : []),
     ...(solutions ? groupBorderRequests('sl_tb', solutions) : []),
   ];
   if (groups.length) {
     batches.push({
       label: 'row groups',
-      pages: [...(board ? [BOARD_PAGE] : []), ...(solutions ? [SOLUTION_PAGE] : [])],
+      pages: ['s03_pg', ...(board ? [BOARD_PAGE] : []), ...(solutions ? [SOLUTION_PAGE] : [])],
       requests: groups,
     });
   }
@@ -1976,21 +2039,61 @@ function buildUpdate(data, snapshot, options = {}) {
   }
   for (const key of Object.keys(TABLES)) {
     const pageId = pageOf(TABLES[key]);
-    if (want(key)) syncTable(key, pageId, TABLES[key], tableRows(key, data[key]));
+    if (key !== 'milestones' && want(key)) {
+      syncTable(key, pageId, TABLES[key], tableRows(key, data[key]));
+    }
   }
   // Row group borders are rewritten whenever a table's text or rows change.
   const groups = [];
-  const syncGrouped = (section, pageId, tableId, rows, items, header) => {
+  const syncGrouped = (
+    section,
+    pageId,
+    tableId,
+    rows,
+    items,
+    header,
+    widths = COPY_COLUMN_WIDTHS
+  ) => {
     const before = changes.length;
-    syncTable(section, pageId, tableId, rows, {
-      header: headerRuns(header),
-      widths: COPY_COLUMN_WIDTHS,
-    });
+    syncTable(section, pageId, tableId, rows, { header: headerRuns(header), widths });
     const touched = changes
       .slice(before)
       .some((c) => c.ref.startsWith(`${tableId}:`) && !c.ref.endsWith(':widths'));
     if (touched) groups.push(...groupBorderRequests(tableId, items));
   };
+  if (want('milestones')) {
+    // A deck built before the use case column gets it, inserted on the left.
+    const table = page('s03_pg').tables.get('s03_tb');
+    if (table && table.rows[0].length === MILESTONE_HEADER.length - 1) {
+      structure.push({
+        insertTableColumns: {
+          tableObjectId: 's03_tb',
+          cellLocation: { rowIndex: 0, columnIndex: 0 },
+          insertRight: false,
+          number: 1,
+        },
+      });
+      for (const row of table.rows) row.unshift('');
+      table.widths.unshift(0);
+      changes.push({
+        ref: 's03_tb:column',
+        slide: number('s03_pg'),
+        where: `${label('s03_pg')}, new first column`,
+        before: '',
+        after: MILESTONE_HEADER[0],
+      });
+    }
+    const milestones = orderMilestones(data);
+    syncGrouped(
+      'milestones',
+      's03_pg',
+      's03_tb',
+      tableRows('milestones', milestones),
+      milestones,
+      MILESTONE_HEADER,
+      MILESTONE_COLUMN_WIDTHS
+    );
+  }
   if (board) syncGrouped('board', BOARD_PAGE, 'bd_tb', boardRows(board), board, BOARD_HEADER);
   if (solutions) {
     syncGrouped(
@@ -2065,7 +2168,7 @@ function buildUpdate(data, snapshot, options = {}) {
     { label: 'demo candidates table', pages: ['dm_pg'], requests: out.demo_candidates },
     { label: 'appendix', pages: l1Pages.map((p) => p.id), requests: out.appendix },
     { label: 'speaker notes', pages: [], requests: out.notes },
-    { label: 'row groups', pages: [BOARD_PAGE, SOLUTION_PAGE], requests: groups },
+    { label: 'row groups', pages: ['s03_pg', BOARD_PAGE, SOLUTION_PAGE], requests: groups },
   ].filter((b) => b.requests.length);
 
   return {
