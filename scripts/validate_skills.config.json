@@ -8,6 +8,7 @@
     "tpm-heads-up-write": ["google-drive"],
     "tpm-initiative-report": ["google-drive"],
     "tpm-initiative-review": ["google-drive"],
+    "tpm-pillar-review-deck": ["google-drive"],
     "tpm-program-plan": ["jira"],
     "tpm-raid-log": ["google-drive"],
     "tpm-sprint-review-slide": ["google-drive"]
