@@ -18,7 +18,7 @@ Escape a `'` in the pillar name as `\'`. Pick the most recent deck dated before 
 | `previous_actions`     | The table on the slide titled "Actions & Next Steps from Current Review" (`s11_tb` in decks built from the template). Skip `[Captured live]` and empty rows. |
 | `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                       |
 
-With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`, or the day of a launch the pillar wants counted; a quarter-start window pulls in every launch of the quarter, and the milestones table holds six rows. `previous_actions` is `[]`. The window includes `previous_review_date` itself: the previous deck was built before that day's gates.
+With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`, or the day of a launch the pillar wants counted; a quarter-start window pulls in every launch of the quarter, and the milestones table holds seven rows. `previous_actions` is `[]`. The window includes `previous_review_date` itself: the previous deck was built before that day's gates.
 
 The status of each previous action comes from the TPM, not from the old deck. Ask for Done, In progress, Blocked, or Dropped for each.
 
@@ -26,13 +26,14 @@ The status of each previous action comes from the TPM, not from the old deck. As
 
 There is no Pillar field in Jira. A pillar's L1s are the TPMO Initiatives carrying its label:
 
-| Pillar          | Label             | Team projects                                   |
-| --------------- | ----------------- | ----------------------------------------------- |
-| Intelligence    | `pxf`             | ask the TPM                                     |
-| Platform        | `platform`        | ask the TPM                                     |
-| GRC             | `grc`             | ask the TPM                                     |
-| Sustainability  | `sm`              | ask the TPM                                     |
-| Data Foundation | `data_foundation` | BITOOL, CUBE, SCM, DPLT, DPS, SUS, PM, CEREBRAL |
+| Pillar                                                 | Label             | Team projects                                   |
+| ------------------------------------------------------ | ----------------- | ----------------------------------------------- |
+| Intelligence                                           | `pxf`             | ask the TPM                                     |
+| Platform                                               | `platform`        | ask the TPM                                     |
+| GRC                                                    | `grc`             | ask the TPM                                     |
+| Sustainability                                         | `sm`              | ask the TPM                                     |
+| Data Foundation                                        | `data_foundation` | BITOOL, CUBE, SCM, DPLT, DPS, SUS, PM, CEREBRAL |
+| Financial Reporting, Reports & Framework (R&P), others | ask the TPM       | ask the TPM                                     |
 
 ```text
 project = TPMO AND issuetype = Initiative AND labels = "<label>" ORDER BY key ASC
@@ -40,7 +41,7 @@ project = TPMO AND issuetype = Initiative AND labels = "<label>" ORDER BY key AS
 
 Fetch with `jira_search_issues`, fields `summary, status`, and paginate until a page returns fewer than `max_results`. Do not filter by status in the query. Show every result with its status, preselect the ones whose status category is not Done, and let the user drop or add initiatives. The appendix follows the confirmed order.
 
-**Whose work an L2 is.** A label or an L1 link does not make an L2 the pillar's work: its child epics do. Count the project keys of each L2's child epics (`is made up of`). When most sit outside the pillar's team projects, another pillar's teams build it (Managed Links work sits in LK, owned by R&P): leave the L2 off the milestones, board, and key efforts slides and out of its L1's appendix list, record it in that L1's `excluded` with the owning pillar, and tell the TPM its Jira label or L1 link may need fixing. An L2 with no child epics yet is the TPM's call. For a pillar with no team projects listed, ask the TPM, or look the projects up in the P&T Taxonomy sheet.
+**Whose work an L2 is.** A label or an L1 link does not make an L2 the pillar's work: its child epics do. Count the project keys of each L2's child epics (`is made up of`). When most sit outside the pillar's team projects, another pillar's teams build it (a Data Foundation example: Managed Links work sits in the LK project, owned by the Reports & Framework pillar, R&P): leave the L2 off the milestones, board, and key efforts slides and out of its L1's appendix list, record it in that L1's `excluded` with the owning pillar, and tell the TPM its Jira label or L1 link may need fixing. An L2 with no child epics yet is the TPM's call. For a pillar with no team projects listed, ask the TPM, or look the projects up in the P&T Taxonomy sheet; with neither, skip the ownership check, keep every labeled L2, and say so in the report.
 
 A pillar not in the table: ask for its label or for explicit L1 keys. Never guess a label or invent keys. If the user confirms a new label, offer to add the row to this table in a follow-up change; do not edit the skill during the run.
 
@@ -56,7 +57,7 @@ Resolve field ids with `jira_get_fields` by name. Use the fallback id only when 
 | GA date          | `GA Date`                                   | `customfield_39725` |
 | Next milestone   | `Next Milestone`                            | none                |
 
-There is no Customer Zero custom field. Each L2's C0 date is in its description, under the `Customer Zero Date` heading (Jira wiki markup: a line starting `h2. ` or `h3. `; the section runs to the next such heading). Read the first date in that section:
+There is no Customer Zero custom field. Each L2's C0 date is in its description, under the `Customer Zero Date` heading (Jira wiki markup: a line starting `h2. ` or `h3. `; the section runs to the next such heading). When no L2 of the pillar has the heading, ask the TPM for C0 dates or leave C0 milestones out, and say which. Read the first date in that section:
 
 | Section text                         | C0 date                                                       |
 | ------------------------------------ | ------------------------------------------------------------- |
@@ -110,14 +111,14 @@ P&T reports to the Board of Directors monthly in a deck titled like `<Month> Pro
 | Agentic Roadmap and Platform Transformation | Month columns (such as Nov, Dec, Jan, Later Q1), one row band per area, one tile per item with a gate pill (EAP or GA) and a status bar |
 | Appendix, marked with last month's name     | Last month's versions of the same slides: what the board was told before                                                                |
 
-Read each tile's month from its column, its area from its row band, and its status from the bar color: green On Track, amber At Risk, red Critical. `read_slide_page` returns positions and fills; a large thumbnail confirms the reading. Tiles name capabilities in the board's words, not Jira's, so match them to L2s by meaning and confirm every match with the user. A pillar's dependency can sit in another area's row (a Growth item that needs the pillar's platform work, for example).
+Slide names and layout change month to month: find the slides by content, and ask the TPM which area rows are the pillar's. Read each tile's month from its column, its area from its row band, and its status from the bar color: green On Track, amber At Risk, red Critical. `read_slide_page` returns positions and fills; a large thumbnail confirms the reading. Tiles name capabilities in the board's words, not Jira's, so match them to L2s by meaning and confirm every match with the user. A pillar's dependency can sit in another area's row (a Growth item that needs the pillar's platform work, for example).
 
 ## Grouping the work
 
 Leadership reads the pillar's work by what it drives, not by L1, so the board and key efforts slides share one list of groups (`groups` in `review.json`). Build it before either slide:
 
-1. **Collect the work.** Every in-flight L2 under the pillar's L1s, plus the asks other teams logged with the pillar: for Data Foundation, issues labeled `df-ask`; for another pillar, ask the TPM for its label. When the TPM names the pillar's Jira board, it is the fullest list; read its issues as well.
-2. **Read each item's Capability Group.** Most L2s name one under a `Capability Group` heading in their description (Data Product, Workiva BI, NextGen Carbon EAP, Sustainability Intelligent Projects EAP). L1s group their L2s the same way under bold headings in the description's `Scope` section. These are the groupings the owning teams use; start from them.
+1. **Collect the work.** Every in-flight L2 under the pillar's L1s, plus the asks other teams logged with the pillar: for Data Foundation, issues labeled `df-ask`; for another pillar, ask the TPM for its label, and with none, skip asks and say so. When the TPM names the pillar's Jira board, it is the fullest list; read its issues as well.
+2. **Read each item's Capability Group.** Most L2s name one under a `Capability Group` heading in their description (Data Product, Workiva BI, NextGen Carbon EAP, Sustainability Intelligent Projects EAP). L1s group their L2s the same way under bold headings in the description's `Scope` section. These are the groupings the owning teams use; start from them. (The values above are Data Foundation's.) With no `Capability Group` heading, group by the L1's Scope headings, else by L1.
 3. **Find the outcome each item drives.** Read each item's links (`jira_get_issue_links`, or `issuelinks` on the issue). An L2 that also `partly makes up` an L1 outside the pillar (Agentic Multi-Entity Reporting, Enhanced Audit Logs) drives that use case: group by it. An ask from another team, or an L2 with no outside L1, follows its `is a dependency for` link to the L2 it unblocks and takes that L2's group: SUS-574 (carbon data into Fact Repo) unblocks Carbon Data to Fact Repo, Capability Group NextGen Carbon EAP, so it groups under NextGen Carbon, not under the Sustainability L1 that consumes the carbon data later. What drives nothing outside the pillar groups by its Capability Group. Shared platform work no slide shows can sit in a Platform group so it is still listed.
 4. **Name and order.** Names are the initiative or use case leadership knows (the outside L1's short name, such as Agentic MER or Agentic Sustainability), at most 24 characters, no Jira keys. They print under the Initiative/Use Case (L1) header. Order the groups by what leadership should hear first. Each key sits in one group.
 
@@ -125,7 +126,7 @@ Show the groups as a table (name, keys and short names, where each came from) an
 
 ## Board roadmap rows
 
-One row per board item that leadership should hear about, at most six, under its group in the order of `groups`, and within a group in this order:
+One row for every tile in the pillar's row band (and every other area's tile that waits on the pillar), plus `Add` rows, at most seven, under its group in the order of `groups`. The slide says it shows the pillar's work on the board deck, so a tile is never dropped for having nothing new, and a tile's L2 never goes on the key efforts slide instead. More than seven: combine tiles of one L2 into one row (`l2s`), then ask the TPM which to merge. Within a group, rows run in this order:
 
 | `call`             | When                                                                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -136,7 +137,7 @@ One row per board item that leadership should hear about, at most six, under its
 | `Dependency`       | Another team's board item waits on the pillar's work, and that work is at risk                                                 |
 | `Add`              | A pillar launch or gate in the next two months that the board deck does not show                                               |
 | `Shipped`          | A board item delivered since the last board update                                                                             |
-| `On plan`          | Everything matches; include it only when there is room                                                                         |
+| `On plan`          | Everything matches                                                                                                             |
 
 | `board.items[]` field | From                                                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

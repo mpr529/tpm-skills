@@ -29,7 +29,7 @@ When `review.json` has `board`, batch 1 copies `s10_pg` before any row goes into
 
 When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, with ids `sl_pg`, `sl_eb`, `sl_ti`, `sl_su`, `sl_tb`, `sl_nt`, and `sl_ft`, and moves it right after the board slide (slide 5), or to slide 4 without one. Its title and subtitle are swapped, its note is deleted, and `sl_tb`'s header and column widths are rewritten. With both slides, they share one agenda row.
 
-Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), board says or status, Now (headed Status on the board slide), and the call (headed Action, with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (at risk, on track, not started). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
+Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), board says or status, Now (headed Status on the board slide), and the call (headed Action, with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (delayed, at risk, on track, not started, shipped). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
 
 ## Shorter slide text
 
@@ -60,7 +60,7 @@ Batch 1 deletes the gray note under each table (`s03_nt`, `s04_nt`, `s10_nt`, `d
 
 ## Appendix prototype (`s13_pg`)
 
-Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `ns` north star, `th` table header bar, `h1` and `h2` column headers, `bg` list background, `fc` L2 list (keys and names), `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
+Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `ns` north star, `th` table header bar, `h1` and `h2` column headers, `bg` list background, `fc` L2 list (names), `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
 
 `fc` and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt.
 
@@ -78,7 +78,6 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 
 | Use                                 | Style                                    |
 | ----------------------------------- | ---------------------------------------- |
-| TPMO key                            | `ACCENT1` bold                           |
 | Gate GA                             | `ACCENT1` bold                           |
 | Gate Customer Zero, C0, EAP, Beta   | `ACCENT4` bold                           |
 | Any other gate                      | `LIGHT2` regular                         |

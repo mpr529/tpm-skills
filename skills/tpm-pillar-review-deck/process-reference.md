@@ -50,7 +50,7 @@ The board roadmap check keeps the pillar honest with what the Board of Directors
 
 The board deck is a hand-picked cross-section, so a lot of a pillar's work, some of it large and strategic, never appears there. The key efforts slide follows it and gives that work a place to show wins and risks. Rows are organized by what the work drives, since that is how leadership ties work to solutions and use cases, and each effort combines L2s and asks (one line for the activity data work, one for the BYOK asks) rather than listing Jira tickets. The groups come first: an L2 that also makes up an outcome outside the pillar, such as Agentic Multi-Entity Reporting, groups under that outcome; other work groups by capability family (Data products, BI, Builder Data Hub); and asks other teams logged with the pillar join the group they serve. The TPM approves the groups, and the plan lists every key neither slide shows. The two slides are a pair: the same groups under an Initiative/Use Case (L1) column, the same columns and widths, and a wider gap where each group starts. The key efforts slide reads from the top down by urgency, at risk first, then on track, then not started, so leadership sees the risks before the routine. Board items sit on the board slide and everything else on the key efforts slide, so nothing shows twice. This came from the first Data Foundation review's prep, where the leads found the board view too thin to cover the pillar's work, asked for the two slides to read as one, and then for groups that show leadership the solutions and use cases the work drives.
 
-The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and related L2. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
+The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and the solution or launch it supports. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
 
 The appendix L1s are the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`, Data Foundation `data_foundation`; the table is in [references/data_sources.md](references/data_sources.md#pillar--jira-label)). An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
 
@@ -87,7 +87,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Common failure modes
 
-- **Jira keys and L2 lists on executive slides.** Leadership cannot make sense of ticket numbers. Name the board item, the effort, or the solution; keep keys in `review.json` and the appendix.
+- **Jira keys and L2 lists on executive slides.** Leadership cannot make sense of ticket numbers. Name the board item, the effort, or the solution; keep keys in `review.json` and the speaker notes.
 - **Work that is not on the board deck.** It still needs a place to report wins and risks. Put it on the key efforts slide under its solution instead of stretching the board slide.
 - **A key topic with no "who is it for".** Tie each topic to the solution or launch it serves; without that, leadership cannot judge how much it matters.
 - **Repeating a demo.** An L2 already shown at a P&T Product Reveal is not a candidate again until it changes enough. Label a demo of unfinished work as a prototype.
@@ -97,7 +97,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Board items matched by name only.** The board deck names capabilities in its own words. Confirm every match to an L2 with the TPM before comparing dates.
 - **Repeating the board's status.** The board column says what the board was told; the Now column must come from Jira or a prep meeting. When the two disagree, that is the row's point.
 - **Items that quietly leave the roadmap.** Compare with last month's slides in the board deck's appendix. An item the board heard about that is now gone needs a Redirect row.
-- **Walls of text.** A card that needs more than three bullets is two topics or a pre-read. Cut it rather than shrink the font.
+- **Walls of text.** A card that runs past about nine one-line phrases is two topics or a pre-read. Cut it rather than shrink the font.
 
 - **Long L2 names in the appendix.** A name longer than one line wraps, and every status below it then sits next to the wrong L2. The builder rejects names over 40 characters; write the short name the team uses.
 - **Launches without evidence.** A milestone row with only "GA shipped" tells leadership nothing. Ask the TPM for adoption, usage, support volume, or customer quotes for each launch. If none exists yet, leave `evidence` empty; the speaker notes then list the launch as owing it. Never invent a metric.
@@ -113,7 +113,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Missing Customer Zero dates.** A C0 written under a different heading or as `MM/DD/YY` is not read. Show the raw text to the TPM rather than guessing the date.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
 - **Sending a batch twice.** Row inserts and text inserts are not idempotent. If a batch result was not seen, read the slide before resending.
-- **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. Merge rows or move detail to speaker notes instead of shrinking fonts.
+- **Overflowing slides.** Each table holds six rows (milestones and the board seven, key efforts eight), and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. Merge rows or move detail to speaker notes instead of shrinking fonts.
 - **Template not shared.** `copy_file` fails with not found or permission denied when the template has not been shared with the TPM running the skill.
 
 ## Related skills

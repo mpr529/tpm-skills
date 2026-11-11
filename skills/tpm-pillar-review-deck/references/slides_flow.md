@@ -6,7 +6,7 @@ How the batch files from [`scripts/build_requests.js`](../scripts/build_requests
 
 1. **Copy the template.** `copy_file` with `fileId` = the template id ([template_contract.md](template_contract.md)), `title` = the approved title, and `parentId` = the previous deck's folder when there is one (else omit it for My Drive). Keep the returned `id` as the `presentationId`. Edit only this copy. Do not write to the template or the previous deck, trash any file, or share anything.
 2. **Check the copy.** `read_presentation` with `fields` `["slides.objectId"]`. The ids must equal `plan.json` `templatePages`, in order. If they differ, the template has changed: stop and tell the user. Do not send a batch.
-3. **Write a checklist** such as `/tmp/<presentationId>-check.md`, one line per `plan.json` slide. Tick a line only after viewing that slide's latest thumbnail.
+3. **Write a checklist** such as `$WORK/check.md`, one line per `plan.json` slide. Tick a line only after viewing that slide's latest thumbnail.
 4. **Send each batch in `plan.json` order.** One `update_presentation` call per `batch-NN.json`, with the file's array as `requests`. Send them yourself in this chat, unchanged: do not edit, merge, reorder, or hand-write requests.
    - A failed batch applies nothing. Quote the error, fix `review.json`, rebuild into a new folder, copy the template again under the same title with ` (retry)`, and start over. Row and text inserts are not idempotent, so never resend a batch to a deck that already took part of the run.
    - If you did not see a batch's result, `read_slide_page` one of its pages first. If the batch's text is there, do not send it again.

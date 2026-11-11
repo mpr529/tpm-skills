@@ -529,9 +529,10 @@ test('board items are checked for count, calls, status, and length', () => {
     item,
     item,
     item,
+    item,
   ];
   const errors = errorsFor(data);
-  assert.match(errors, /board\.items: at most 6 rows fit/);
+  assert.match(errors, /board\.items: at most 7 rows fit/);
   assert.match(errors, /board\.items\[0\]\.call: one of Ships this month, Redirect/);
   assert.match(errors, /board\.items\[1\]\.status: one of On Track, At Risk, Critical/);
   assert.match(errors, /board\.items\[2\]\.now: longer than 36 characters/);

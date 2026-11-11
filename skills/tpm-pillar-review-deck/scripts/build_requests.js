@@ -147,8 +147,8 @@ const BOARD_COLUMN_NAMES = [
 ];
 const COPY_COLUMN_WIDTHS = [1463040, 2103120, 1005840, 2194560, 1280160];
 const BOARD_COLUMN_WIDTHS = COPY_COLUMN_WIDTHS;
-// Six two-line rows fill the slide above its note.
-const BOARD_MAX_ROWS = 6;
+// Seven two-line rows fit above the footer once the gray note is gone.
+const BOARD_MAX_ROWS = 7;
 // The border above a row: thin inside a solution, a wider gap where the next solution starts.
 const ROW_GAP = 19050;
 const GROUP_GAP = 57150;
@@ -595,7 +595,7 @@ function validate(data) {
     need(
       items.length <= BOARD_MAX_ROWS,
       'board.items',
-      `at most ${BOARD_MAX_ROWS} rows fit; keep the ones leadership should hear about`
+      `at most ${BOARD_MAX_ROWS} rows fit; combine tiles of one L2 into one row`
     );
     items.forEach((it, i) => {
       const where = `board.items[${i}]`;
@@ -1205,7 +1205,7 @@ function notesBlocks(data, pageIds) {
   if (data.previous_actions.length) {
     blocks.set('s04_pg', lines(`From the ${values.PREV_REVIEW_DATE} review's actions slide.`));
   }
-  blocks.set('s10_pg', lines(`From the Product Review Sign-Up Sheet (${values.PILLAR} tab).`));
+  blocks.set('s10_pg', lines('From the Product Review Sign-Up Sheet, all tabs.'));
   blocks.set('dm_pg', lines('Leads confirm each candidate and presenter.'));
   blocks.set(
     's11_pg',
