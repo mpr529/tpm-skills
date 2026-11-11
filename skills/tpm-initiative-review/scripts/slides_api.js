@@ -579,4 +579,6 @@ module.exports = {
   rgbColor,
   shapeTypeFor,
   createDeck,
+  resolveOutDir,
+  writeOutputFile,
 };

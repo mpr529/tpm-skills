@@ -26,20 +26,24 @@ as_root() {
 
 # Installs the pnpm that package.json `packageManager` names, with its links in
 # $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
-# the repo root. Corepack pulls @pnpm/exe.* from the npm registry, and that
-# tarball is missing on Artifactory: `corepack prepare` can exit 0 while the
-# pnpm it leaves fails. So check the version pnpm reports, and fall back to
-# pnpm's GitHub release.
+# the repo root. Prefer Corepack when the Node build ships it. Node 26 from nvm
+# often omits corepack entirely; skip straight to the GitHub release in that
+# case. When Corepack is present, it pulls @pnpm/exe.* from the npm registry,
+# and that tarball is missing on Artifactory: `corepack prepare` can exit 0
+# while the pnpm it leaves fails. So check the version pnpm reports, and fall
+# back to pnpm's GitHub release.
 ensure_pnpm() {
   local node_bin="$1" version
   version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
   if pnpm --version 2>/dev/null | grep -qxF "$version"; then
     return 0
   fi
-  corepack enable
-  if corepack prepare "pnpm@${version}" --activate 2>/dev/null &&
-    pnpm --version 2>/dev/null | grep -qxF "$version"; then
-    return 0
+  if command -v corepack >/dev/null 2>&1; then
+    corepack enable
+    if corepack prepare "pnpm@${version}" --activate 2>/dev/null &&
+      pnpm --version 2>/dev/null | grep -qxF "$version"; then
+      return 0
+    fi
   fi
   install_pnpm_standalone "$version" "$node_bin"
   pnpm --version | grep -qxF "$version"

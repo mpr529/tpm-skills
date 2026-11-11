@@ -32,9 +32,9 @@
     {
       "file": "references/vendor/gsap.min.js",
       "packages": [
-        "gsap@3.15.0"
+        "gsap@3.15.1"
       ],
-      "sha256": "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
+      "sha256": "3d1bea374ab1b703cc5c4105358eec63c4465efdc573931dc116e34a0a190c1b"
     }
   ]
 }

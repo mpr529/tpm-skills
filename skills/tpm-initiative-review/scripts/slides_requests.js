@@ -6,7 +6,16 @@
 const fs = require('fs');
 const { createDeck } = require('./slides_api.js');
 
-const USAGE = 'Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir>';
+const USAGE =
+  'Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir> [--assets <urls.json>]';
+// The Workiva logo is optional: Slides can only fetch an image from a public https URL, so the
+// user supplies it as { "<file name>": "<https URL>" } (`--assets`). Without it the slides keep the
+// text wordmark. Steel on light slides, white on the colored section dividers.
+const LOGO_FILES = {
+  steel: 'workiva-logo-steel.png',
+  white: 'workiva-logo-white.png',
+};
+const LOGO_ASPECT = 1697 / 743;
 
 // ── Layout (inches) ──
 const SW = 13.33;
@@ -40,6 +49,7 @@ const LAYOUT = {
   subline: { x: MX, y: 1.4, w: SW - 2 * MX, h: 0.32 },
   body: { x: MX, y: 1.86, w: SW - 2 * MX, h: 4.74 },
   wordmark: { x: SW - MX - 1.3, y: 6.82, w: 1.3, h: 0.4 },
+  logo: { x: SW - MX - 1.0, y: 6.8, w: 1.0, h: +(1.0 / LOGO_ASPECT).toFixed(3) },
 };
 LAYOUT.footer = { x: MX, y: 6.82, w: LAYOUT.wordmark.x - 0.3 - MX, h: 0.4 };
 
@@ -121,9 +131,33 @@ function healthPill(rag) {
   return { text: value, fill: C.grey, color: C.white };
 }
 
+// Parses a date written with "/", "." or "-" between its parts as month/day/year ("10/27/2026",
+// "10.27.26") or year/month/day ("2026-10-27", "2026/10/27") to a UTC Date; null otherwise.
+function parseDate(text) {
+  if (!isText(text)) return null;
+  const t = text.trim();
+  let y;
+  let m;
+  let d;
+  let match = t.match(/^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/);
+  if (match) [, y, , m, d] = match.map(Number);
+  else {
+    match = t.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/);
+    if (!match) return null;
+    [, m, , d, y] = match.map(Number);
+    if (y < 100) y += 2000;
+  }
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STALE_DAYS = 14;
+const CLOSED_STATUS = /^(done|closed|resolved|cancell?ed|won'?t do)$/i;
+
 function ownerOf(initiative) {
   if (isText(initiative.assignee)) return initiative.assignee.trim();
-  if (isText(initiative.pmoLead)) return initiative.pmoLead.trim();
+  if (isText(initiative.tpmLead)) return initiative.tpmLead.trim();
   return 'Unassigned';
 }
 
@@ -458,7 +492,7 @@ function validateData(data) {
       if (seen.has(initiative.key)) errors.push(`${at}.key is a duplicate`);
       seen.add(initiative.key);
     }
-    ['assignee', 'pmoLead', 'rag', 'vision'].forEach((f) =>
+    ['assignee', 'tpmLead', 'rag', 'vision'].forEach((f) =>
       checkNullableText(errors, initiative, f, at)
     );
     if (!Array.isArray(initiative.capabilities)) {
@@ -478,6 +512,37 @@ function validateData(data) {
   return errors;
 }
 
+// Review signals for the delivery note, measured from pulledAt:
+// stale — an In Progress L2 whose Status Update is dated more than STALE_DAYS days earlier;
+// unreadable — the Status Update date text of an In Progress L2 that parseDate cannot read, so
+//   its age was not checked;
+// passed — an L2 that is not done or closed with an EAP or GA date before pulledAt.
+function capabilitySignals(capability, pulledAt) {
+  const today = parseDate(pulledAt);
+  const signals = { stale: null, unreadable: null, passed: [] };
+  if (!today) return signals;
+  const dateText = capability.statusUpdateDate || splitStatusUpdate(capability.statusUpdate).date;
+  if (/^in progress$/i.test(capability.status.trim()) && isText(dateText)) {
+    const updated = parseDate(dateText);
+    if (!updated) signals.unreadable = dateText.trim();
+    else {
+      const age = Math.round((today - updated) / DAY_MS);
+      if (age > STALE_DAYS) signals.stale = age;
+    }
+  }
+  if (!CLOSED_STATUS.test(capability.status.trim())) {
+    const m = capability.milestones || {};
+    [
+      ['EAP', m.eap],
+      ['GA', m.ga],
+    ].forEach(([label, value]) => {
+      const when = parseDate(value);
+      if (when && when < today) signals.passed.push(`${label} ${value.trim()}`);
+    });
+  }
+  return signals;
+}
+
 // Non-fatal notes for the delivery note.
 function dataWarnings(data) {
   const warnings = [];
@@ -490,22 +555,36 @@ function dataWarnings(data) {
     initiative.capabilities.forEach((capability) => {
       if (!clean(splitStatusUpdate(capability.statusUpdate).text))
         warnings.push(`${capability.key} has no Status Update in the data`);
+      const signals = capabilitySignals(capability, data.pulledAt);
+      if (signals.stale !== null)
+        warnings.push(
+          `${capability.key} is In Progress and its Status Update is ${signals.stale} days old`
+        );
+      if (signals.unreadable !== null)
+        warnings.push(
+          `${capability.key} is In Progress and its Status Update date [${signals.unreadable}] could not be read, so its age was not checked`
+        );
+      if (signals.passed.length)
+        warnings.push(
+          `${capability.key} is ${capability.status.trim()} with a passed milestone date: ${signals.passed.join(', ')}`
+        );
     });
   });
   return warnings;
 }
 
 function parseArgs(argv) {
-  const out = { dataPath: null, outDir: null, errors: [] };
+  const out = { dataPath: null, outDir: null, assetsPath: null, errors: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--data' || arg === '--out-dir') {
+    if (arg === '--data' || arg === '--out-dir' || arg === '--assets') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) {
         out.errors.push(`${arg} needs a value. ${USAGE}`);
         continue;
       }
       if (arg === '--data') out.dataPath = value;
+      else if (arg === '--assets') out.assetsPath = value;
       else out.outDir = value;
     } else {
       out.errors.push(`unknown argument ${arg}. ${USAGE}`);
@@ -518,18 +597,45 @@ function parseArgs(argv) {
   return out;
 }
 
-function readData(file) {
+function readData(file, label = 'data file') {
   let text;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (err) {
-    throw new Error(`cannot read data file ${file}: ${err.message}`, { cause: err });
+    throw new Error(`cannot read ${label} ${file}: ${err.message}`, { cause: err });
   }
   try {
     return JSON.parse(text);
   } catch (err) {
-    throw new Error(`data file ${file} is not valid JSON: ${err.message}`, { cause: err });
+    throw new Error(`${label} ${file} is not valid JSON: ${err.message}`, { cause: err });
   }
+}
+
+function validateAssets(assets) {
+  if (!assets || typeof assets !== 'object' || Array.isArray(assets)) {
+    return ['assets must be a JSON object of { "<file name>": "<https URL>" }'];
+  }
+  const known = Object.values(LOGO_FILES);
+  const errors = [];
+  Object.entries(assets).forEach(([file, url]) => {
+    if (!known.includes(file)) {
+      errors.push(`assets["${file}"] is not a known image (use: ${known.join(', ')})`);
+    }
+    if (typeof url !== 'string' || !/^https:\/\/\S+$/.test(url)) {
+      errors.push(`assets["${file}"] must be a public https URL`);
+    }
+  });
+  return errors;
+}
+
+function loadAssets(assetsPath) {
+  if (!assetsPath) return {};
+  const assets = readData(assetsPath, 'assets file');
+  const errors = validateAssets(assets);
+  if (errors.length) {
+    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
+  }
+  return assets;
 }
 
 // ── Rendering ──
@@ -548,10 +654,16 @@ function addWordmark(slide, color) {
   });
 }
 
+function addLogo(deck, slide, variant) {
+  const url = deck.brand && deck.brand[LOGO_FILES[variant]];
+  if (url) slide.image({ url, ...LAYOUT.logo, alt: 'Workiva' });
+  else addWordmark(slide, variant === 'white' ? C.white : C.text);
+}
+
 function contentSlide(deck, label) {
   const slide = deck.addSlide({ label, background: C.background });
   slide.shape({ type: 'rect', ...LAYOUT.bar, fill: C.blue });
-  addWordmark(slide, C.text);
+  addLogo(deck, slide, 'steel');
   return slide;
 }
 
@@ -691,7 +803,7 @@ function renderCover(deck, data) {
     ],
     { x: 1.0, y: 4.5, w: 11, h: 0.8, fontSize: 16, color: C.muted, valign: 'top' }
   );
-  addWordmark(slide, C.text);
+  addLogo(deck, slide, 'steel');
 }
 
 function renderAgenda(deck, data) {
@@ -751,7 +863,7 @@ function renderDivider(deck, initiative, accent) {
     fontSize: 18,
     color: C.white,
   });
-  addWordmark(slide, C.white);
+  addLogo(deck, slide, 'white');
 }
 
 function renderOverview(deck, initiative) {
@@ -837,8 +949,10 @@ function deckTitle(data) {
 }
 
 // Builds the deck in memory. Returns { deck, plan, trimmed }; `trimmed` lists slide labels with cut text.
-function buildDeck(data) {
+// `assets` maps brand image names to public https URLs (see LOGO_FILES).
+function buildDeck(data, assets = {}) {
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
+  deck.brand = assets;
   const plan = slidePlan(data);
   const trimmed = [];
   plan.forEach((entry) => {
@@ -854,10 +968,10 @@ function buildDeck(data) {
 }
 
 // Validates, builds, lints, and writes plan.json plus one batch-NN.json per slide.
-function writeBatches(data, outDir) {
+function writeBatches(data, outDir, assets = {}) {
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  const { deck, plan, trimmed } = buildDeck(data);
+  const { deck, plan, trimmed } = buildDeck(data, assets);
   const lint = deck.lint();
   if (lint.errors.length) {
     throw Object.assign(new Error('the builder produced an invalid deck'), { errors: lint.errors });
@@ -889,7 +1003,7 @@ function main() {
     return fail(errors.concat('see references/live_data_format.md; no batch was written'));
   }
   try {
-    const { plan, warnings } = writeBatches(data, args.outDir);
+    const { plan, warnings } = writeBatches(data, args.outDir, loadAssets(args.assetsPath));
     warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
     console.log(`wrote ${plan.slideCount} batch files and plan.json to ${args.outDir}`);
     plan.slides.forEach((s) =>
@@ -905,12 +1019,16 @@ if (require.main === module) main();
 module.exports = {
   C,
   LAYOUT,
+  LOGO_FILES,
+  validateAssets,
   PLACEHOLDERS,
   CAPABILITY_COLS,
   isEmptySection,
   clean,
   splitStatusUpdate,
   healthPill,
+  parseDate,
+  capabilitySignals,
   ownerOf,
   initiativeKicker,
   capabilityKicker,
