@@ -10,7 +10,12 @@ Find it with the Drive search tool (`search_files` on the claude.ai connector; `
 title contains '<Pillar> Pillar Review' and mimeType = 'application/vnd.google-apps.presentation'
 ```
 
-Escape a `'` in the pillar name as `\'`. Pick the most recent deck dated before this review (the title ends in `M-D-YY`) and confirm it with the user. Exclude the template and any scratch copies. Read it only, with `read_presentation`; never write to it.
+Escape a `'` in the pillar name as `\'`. Read it only, with `read_presentation`; never write to it. To choose the deck:
+
+1. Keep titles of the form `<Pillar> Pillar Review M-D-YY`, optionally followed by a copy suffix ` (2)`, ` (3)`, and so on (a rebuild or a retry after a failed fill). Drop the template, scratch copies, and any title marked `DO NOT USE` or `partial`.
+2. Take the most recent date before this review.
+3. If several decks share that date, prefer the highest suffix, since the skill names each approved rebuild with the next one. A copy whose actions slide still shows `{{` tokens or the `[Captured live]` placeholder in every row was never finished. Skip it.
+4. Show the chosen deck's title and link, plus any other decks with the same date, and confirm with the user before reading it.
 
 | Field                  | Where in the previous deck                                                                                                                                   |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -76,7 +76,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Missing Customer Zero dates.** A C0 written under a different heading or as `MM/DD/YY` is not read. Show the raw text to the TPM rather than guessing the date.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
 - **Sending a batch twice.** Row inserts and text inserts are not idempotent. If a batch result was not seen, read the slide before resending.
-- **A failed fill mid-run.** A copy that stops partway through batches is still titled like a real review deck. Ask the TPM to trash or rename it before rebuilding; never leave it for the next run's "previous review" search to pick up.
+- **A failed fill mid-run.** A copy that stops partway through batches is still titled like a real review deck. Ask the TPM to trash or rename it before rebuilding; never leave it for the next run's "previous review" search to pick up. That search accepts the ` (N)` suffix and prefers the highest one for a date, so a good rebuild is found even when an older copy with the same date is left behind.
 - **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. Merge rows or move detail to speaker notes instead of shrinking fonts.
 - **Template not shared.** `copy_file` fails with not found or permission denied when the template has not been shared with the TPM running the skill.
 
@@ -89,7 +89,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                  |
-| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------- |
-| 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard |
-| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                         |
+| Version | Date       | Author                | Changes                                                                                                                                      |
+| ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard; previous-review search accepts `(N)` copy suffixes |
+| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                             |
