@@ -6,11 +6,11 @@ description: >-
   "review this before I send it", "gut check this update", "critique my status report",
   "get feedback on this draft", "stress test this document", "what would stakeholders
   think of this", "persona panel review", "is this ready to send",
-  "multi-perspective feedback". Not for: code pull requests (use tpm-guided-review),
+  "multi-perspective feedback". Not for: code pull requests (use the host's code review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.4
-updated: 2026-10-29
+version: 1.1.5
+updated: 2026-11-12
 author: TPM Skills Repository
 tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
@@ -236,5 +236,3 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
-- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)

@@ -8,8 +8,8 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.0
-updated: 2026-10-29
+version: 1.2.1
+updated: 2026-11-12
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---
@@ -134,4 +134,3 @@ In this skill, each round is one step, and the synthesizer is a step with one su
 - **`tpm-raid-log`** — promote splits to Decisions or Risks; see [`../tpm-raid-log/SKILL.md`](../tpm-raid-log/SKILL.md)
 - **`tpm-status-report`** — stress-test exec narrative after debate; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - **`tpm-program-plan`** — apply debate output to milestones, dependencies, or scope trades; see [`../tpm-program-plan/SKILL.md`](../tpm-program-plan/SKILL.md)
-- **`tpm-dev-team`** — after debate, hand a decided design to the virtual implementation pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)

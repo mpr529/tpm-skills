@@ -149,29 +149,6 @@ class RelatedSkillsTests(unittest.TestCase):
                     self.assertIn(skill, related[other], f"{other} has no Related link to {skill}")
 
 
-class GuidedReviewProfileTests(unittest.TestCase):
-    LIVE_FILE_PHRASE = "cite the live file, not this profile"
-    DENYLIST = (
-        "ci-extras",
-        "npm run format",
-        "npm run ci",
-        "no git pre-commit hooks",
-        "build:gas",
-        "build:help",
-        "generated files are committed",
-    )
-
-    def test_profiles_point_at_live_files_and_drop_known_rot(self) -> None:
-        root = REPO_ROOT / "skills" / "tpm-guided-review" / "references"
-        for name in ("repo_tpm_skills.md", "repo_tpm_utility_apps.md"):
-            with self.subTest(profile=name):
-                text = (root / name).read_text(encoding="utf-8")
-                self.assertIn(self.LIVE_FILE_PHRASE, text.lower())
-                lowered = text.lower()
-                for banned in self.DENYLIST:
-                    self.assertNotIn(banned.lower(), lowered, banned)
-
-
 class LeftoverReferenceTests(unittest.TestCase):
     """Shipped skills and top-level docs must not point at retired tooling (installer, skills, bots).
 
