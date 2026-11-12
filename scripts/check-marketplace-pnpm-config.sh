@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Guard for CI's `checks / marketplace-sync-install`. That job runs `pnpm install` in an
+# unpinned checkout of Workiva/ai-marketplace beside the git SSH key and the Artifactory
+# login. pnpm loads hooks from `.pnpmfile.*`, a `pnpmfile:` setting, and every entry in
+# `configDependencies`, and `--config.ignore-scripts=true` stops none of them.
+#
+# This is a fail-closed parse of their `pnpm-workspace.yaml`, not a search for bad text:
+# YAML can spell one key many ways (`{pnpmfile: x}`, `? pnpmfile`, `&a pnpmfile: x`, a
+# leading BOM), so any line this script cannot classify is an error. It accepts only:
+#   - ASCII text (after one leading BOM and CRLF line ends), no tabs, no control bytes;
+#   - top-level keys in plain block style (`key:`) that are on ALLOWED_KEYS below;
+#   - under `configDependencies:`, exactly one entry, `'@workiva/pnpm-plugin-config'`
+#     (quoted, as YAML requires for `@`) with a version, optionally followed by
+#     `+<integrity>`; `link:`, `file:`, `workspace:` and other sources are rejected;
+#   - under any other key, indented lines or `- ` items of any content.
+# Everything else fails: flow style (`{ }` `[ ]`), `?` complex keys, anchors (`&`),
+# aliases (`*`), tags (`!`), quoted or duplicate top-level keys, document markers,
+# indented first lines. It also fails on a `.pnpmfile.*` or `pnpmfile.*` in the checkout
+# root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
+#
+# When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
+# and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
+#
+# Usage: check-marketplace-pnpm-config.sh <ai-marketplace-checkout>
+set -euo pipefail
+export LC_ALL=C
+
+ALLOWED_KEYS="configDependencies packages catalog catalogs overrides minimumReleaseAge minimumReleaseAgeExclude minimumReleaseAgeStrict allowBuilds onlyBuiltDependencies ignoredBuiltDependencies neverBuiltDependencies patchedDependencies packageExtensions peerDependencyRules autoInstallPeers strictPeerDependencies"
+
+dir="${1:?usage: check-marketplace-pnpm-config.sh <ai-marketplace-checkout>}"
+workspace="$dir/pnpm-workspace.yaml"
+failed=0
+
+fail() {
+  echo "::error::$1" >&2
+  failed=1
+}
+
+if [ ! -f "$workspace" ]; then
+  fail "$workspace is missing; cannot check its pnpm config dependencies"
+  exit 1
+fi
+
+for pnpmfile in "$dir"/.pnpmfile.* "$dir"/pnpmfile.*; do
+  if [ -e "$pnpmfile" ] || [ -L "$pnpmfile" ]; then
+    fail "$(basename "$pnpmfile") exists in the ai-marketplace checkout; pnpm would run it beside the credentials"
+  fi
+done
+
+content="$(mktemp)"
+trap 'rm -f "$content"' EXIT
+# pnpm's YAML parser drops a leading BOM, so the line-based checks below must too.
+if [ "$(head -c 3 "$workspace" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
+  tail -c +4 "$workspace" >"$content"
+else
+  cat "$workspace" >"$content"
+fi
+cr="$(printf '\r')"
+sed "s/${cr}\$//" "$content" >"$content.lf"
+mv "$content.lf" "$content"
+
+if grep -an '[^[:print:]]' "$content" >/dev/null; then
+  fail "pnpm-workspace.yaml has a tab, control character or non-ASCII byte on line(s) $(grep -an '[^[:print:]]' "$content" | cut -d: -f1 | tr '\n' ' ')and cannot be checked"
+fi
+
+awk -v allowed="$ALLOWED_KEYS" '
+function bad(msg) {
+  print "::error::pnpm-workspace.yaml line " NR ": " msg > "/dev/stderr"
+  failed = 1
+}
+BEGIN {
+  sq = "\047"
+  n = split(allowed, list, " ")
+  for (i = 1; i <= n; i++) ok_key[list[i]] = 1
+  version = "[0-9][0-9A-Za-z.+/=_-]*"
+  plugin = "@workiva/pnpm-plugin-config"
+  entry_sq = "^  " sq plugin sq ":[[:space:]]+(" version "|" sq version sq "|\"" version "\")([[:space:]]+#.*)?$"
+  entry_dq = "^  \"" plugin "\":[[:space:]]+(" version "|" sq version sq "|\"" version "\")([[:space:]]+#.*)?$"
+  mode = ""
+}
+/^[[:space:]]*$/ { next }
+/^[[:space:]]*#/ { next }
+/^[^[:space:]]/ {
+  if ($0 ~ /^-([[:space:]]|$)/) {
+    if (mode != "block") bad("a list item outside a block key it can belong to")
+    next
+  }
+  if ($0 !~ /^[A-Za-z][A-Za-z0-9]*:([[:space:]]|$)/) {
+    bad("cannot classify this line (flow style, ? key, anchor, alias, tag, quoted key, document marker, or other): " $0)
+    mode = "unknown"
+    next
+  }
+  key = $0
+  sub(/:.*/, "", key)
+  rest = substr($0, length(key) + 2)
+  if (!(key in ok_key)) {
+    bad("top-level key " key " is not on the allowlist in check-marketplace-pnpm-config.sh")
+  }
+  if (key in seen) bad("duplicate top-level key " key)
+  seen[key] = 1
+  if (rest ~ /^[[:space:]]*(#.*)?$/) {
+    mode = (key == "configDependencies") ? "cfg" : "block"
+  } else if (key != "configDependencies" && rest ~ /^[[:space:]]+[A-Za-z0-9]/) {
+    mode = "inline"
+  } else {
+    bad("the value of " key " is not a plain block mapping or a plain scalar: " $0)
+    mode = "unknown"
+  }
+  next
+}
+{
+  if (mode == "") { bad("the first content line is indented"); mode = "unknown"; next }
+  if (mode == "unknown") next
+  if (mode == "inline") { bad("an indented line follows a plain scalar value and cannot be classified: " $0); next }
+  if (mode == "cfg") {
+    if ($0 ~ entry_sq || $0 ~ entry_dq) {
+      if (plugin_seen) bad("configDependencies lists @workiva/pnpm-plugin-config twice")
+      plugin_seen = 1
+    } else {
+      bad("configDependencies may only list " plugin " with a version, optionally followed by +<integrity>: " $0)
+    }
+  }
+}
+END { exit failed }
+' "$content" || failed=1
+
+exit "$failed"
