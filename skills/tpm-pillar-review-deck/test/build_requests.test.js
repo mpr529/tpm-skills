@@ -33,10 +33,10 @@ function errorsFor(data) {
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
-  assert.equal(deck.slides.length, 13);
+  assert.equal(deck.slides.length, 14);
   assert.deepEqual(
-    deck.slides.slice(-2).map((s) => s.objectId),
-    ['l1_01_pg', 'l1_02_pg']
+    deck.slides.slice(-3).map((s) => s.objectId),
+    ['l1_01_pg', 'l1_02_pg', 'l1_03_pg']
   );
 });
 
@@ -53,10 +53,10 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
     ]
   );
   const dups = reqs.filter((r) => r.duplicateObject).map((r) => r.duplicateObject.objectIds.s13_pg);
-  assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
+  assert.deepEqual(dups, ['l1_03_pg', 'l1_02_pg', 'l1_01_pg']);
   assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
   const ids = reqs.find((r) => r.duplicateObject).duplicateObject.objectIds;
-  assert.equal(ids.s13_fc, 'l1_02_fc');
+  assert.equal(ids.s13_fc, 'l1_03_fc');
   assert.equal(Object.keys(ids).length, 16);
 });
 
@@ -77,11 +77,15 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   const taglines = reqs
     .filter((r) => r.containsText.text === '{{L1_TAGLINE}}')
     .map((r) => r.replaceText);
-  assert.deepEqual(taglines, ['Every major sustainability framework in one workflow.', '']);
+  assert.deepEqual(taglines, [
+    'Every major sustainability framework in one workflow.',
+    '',
+    'Platform L1. Only Sustainability L2s are listed.',
+  ]);
   const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
   assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
   const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
-  assert.equal(appendix.replaceText, '11–13');
+  assert.equal(appendix.replaceText, '11–14');
 });
 
 test('key topic slides are always bracketed prompts for the TPM', () => {
