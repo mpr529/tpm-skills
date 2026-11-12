@@ -161,7 +161,9 @@ class FinalizeDeckTest(unittest.TestCase):
         _, requests = run(deck())
         s = swaps(requests)
         self.assertEqual(
-            s[" · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira"],
+            s[
+                " · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira"
+            ],
             "",
         )
         self.assertEqual(s["Draft from Jira · confirm or delete"], "From Jira")
