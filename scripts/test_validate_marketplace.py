@@ -14,6 +14,7 @@ import validate_marketplace
 from validate_marketplace import (
     collect_errors,
     installable_skills,
+    linked_paths,
     main,
     parse_manifest,
 )
@@ -284,6 +285,73 @@ class CollectErrorsTests(unittest.TestCase):
             )
 
 
+class PublishedLinkTests(unittest.TestCase):
+    """Mirrors checkComponentLinks in Workiva/ai-marketplace scripts/validate-marketplace.ts."""
+
+    REF = "skills/tpm-status-report/references/guide.md"
+
+    def _errors(self, text: str, files: dict[str, str] | None = None, dangling=()):
+        with _repo(VALID_MANIFEST, {"tpm-status-report": False}) as (manifest, root, skills_root):
+            for rel, body in {self.REF: text, **(files or {})}.items():
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(body, encoding="utf-8")
+            return collect_errors(manifest, root, skills_root, dangling)
+
+    def test_link_into_test_folder_is_reported(self) -> None:
+        errors = self._errors(
+            "[sample](../test/fixtures/sample.json)",
+            {"skills/tpm-status-report/test/fixtures/sample.json": "{}"},
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn("skills/tpm-status-report/test/fixtures/sample.json", errors[0])
+        self.assertIn("does not ship", errors[0])
+
+    def test_backticked_relative_path_into_test_folder_is_reported(self) -> None:
+        errors = self._errors("See `../test/fixtures/sample.json`.")
+        self.assertEqual(len(errors), 1)
+
+    def test_link_into_evals_folder_is_reported(self) -> None:
+        errors = self._errors(
+            "[case](../evals/case.md)", {"skills/tpm-status-report/evals/case.md": "x"}
+        )
+        self.assertEqual(len(errors), 1)
+
+    def test_link_outside_the_plugin_is_reported(self) -> None:
+        errors = self._errors("[readme](../../../../README.md)")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("points outside the plugin", errors[0])
+
+    def test_link_to_a_skill_the_plugin_does_not_list_is_reported(self) -> None:
+        errors = self._errors(
+            "[other](../../other-skill/SKILL.md)", {"skills/other-skill/README.md": "x"}
+        )
+        self.assertEqual(len(errors), 1)
+
+    def test_published_targets_and_plain_names_pass(self) -> None:
+        text = (
+            "[skill](../SKILL.md), `../references/`, [web](https://example.com/a/../b), "
+            "[anchor](#top), and the `test/fixtures/` folder are fine."
+        )
+        self.assertEqual(self._errors(text), [])
+
+    def test_allowlisted_dangling_link_passes(self) -> None:
+        target = "skills/tpm-status-report/test/fixtures/sample.json"
+        errors = self._errors("[s](../test/fixtures/sample.json)", dangling=(target,))
+        self.assertEqual(errors, [])
+
+    def test_stale_allowlist_entry_is_reported(self) -> None:
+        errors = self._errors("No links.", dangling=("skills/tpm-status-report/test/x.json",))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("matches no dangling link", errors[0])
+
+    def test_linked_paths_strips_anchors_and_skips_urls(self) -> None:
+        self.assertEqual(
+            linked_paths("[a](../b.md#c) [d](mailto:x@y.z) [e](/abs) `./f.json`"),
+            ["../b.md", "./f.json"],
+        )
+
+
 class MainTests(unittest.TestCase):
     def test_main_reports_ok(self) -> None:
         with _repo(VALID_MANIFEST, {"tpm-status-report": False}) as (
@@ -295,6 +363,7 @@ class MainTests(unittest.TestCase):
                 mock.patch.object(validate_marketplace, "MANIFEST_PATH", manifest),
                 mock.patch.object(validate_marketplace, "REPO_ROOT", root),
                 mock.patch.object(validate_marketplace, "SKILLS", skills_root),
+                mock.patch.object(validate_marketplace, "DANGLING_LINKS", ()),
             ]
             with contextlib.ExitStack() as stack:
                 for patch in patches:
@@ -303,6 +372,31 @@ class MainTests(unittest.TestCase):
                 with contextlib.redirect_stdout(out):
                     code = main()
             self.assertEqual(code, 0)
+            self.assertIn("validate_marketplace: OK", out.getvalue())
+
+    def test_main_applies_dangling_links(self) -> None:
+        target = "skills/tpm-status-report/test/fixtures/sample.json"
+        with _repo(VALID_MANIFEST, {"tpm-status-report": False}) as (
+            manifest,
+            root,
+            skills_root,
+        ):
+            ref = skills_root / "tpm-status-report" / "references" / "guide.md"
+            ref.parent.mkdir(parents=True)
+            ref.write_text("[s](../test/fixtures/sample.json)", encoding="utf-8")
+            patches = [
+                mock.patch.object(validate_marketplace, "MANIFEST_PATH", manifest),
+                mock.patch.object(validate_marketplace, "REPO_ROOT", root),
+                mock.patch.object(validate_marketplace, "SKILLS", skills_root),
+                mock.patch.object(validate_marketplace, "DANGLING_LINKS", (target,)),
+            ]
+            with contextlib.ExitStack() as stack:
+                for patch in patches:
+                    stack.enter_context(patch)
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = main()
+            self.assertEqual(code, 0, err.getvalue())
             self.assertIn("validate_marketplace: OK", out.getvalue())
 
     def test_main_reports_errors(self) -> None:

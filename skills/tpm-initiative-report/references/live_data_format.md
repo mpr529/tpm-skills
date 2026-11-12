@@ -46,7 +46,7 @@ An initiative with an empty Status Update still renders ("No Status Update in Ji
 
 ## Sample
 
-[`../test/fixtures/live_data_sample.json`](../test/fixtures/live_data_sample.json) is a complete example (a May 2026 snapshot). The unit tests use it. Do not publish a deck built from it.
+The skill's `test/fixtures/live_data_sample.json` in the tpm-skills repository is a complete example (a May 2026 snapshot). The installed plugin does not include it. The unit tests use it. Do not publish a deck built from it.
 
 ## Brand images (`--assets`)
 
