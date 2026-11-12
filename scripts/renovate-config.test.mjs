@@ -163,6 +163,14 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   });
 });
 
+test('renovate holds npm updates for at least pnpm minimumReleaseAge (1 day)', () => {
+  const rule = readRenovateConfig().packageRules.find(
+    (candidate) => candidate.matchDatasources?.includes('npm') && candidate.minimumReleaseAge
+  );
+  assert.ok(rule, 'expected an npm minimumReleaseAge packageRule in renovate.json');
+  assert.equal(rule.minimumReleaseAge, '1 day');
+});
+
 test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
   const renovate = readRenovateConfig();
   assert.equal(renovate.lockFileMaintenance?.enabled, true);
