@@ -27,7 +27,9 @@ CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 WORKFLOWS = REPO_ROOT / ".github/workflows"
 MARKETPLACE_GUARD_SCRIPT = REPO_ROOT / "scripts" / "check-marketplace-pnpm-config.sh"
-MARKETPLACE_GUARD_COMMAND = "bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace"
+MARKETPLACE_GUARD_COMMAND = (
+    "bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace"
+)
 
 
 def load_workflow(path: Path) -> dict:
@@ -337,7 +339,9 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertEqual(len(guards), 1, "one guard step runs the pnpm config check")
         clone = next(i for i, r in enumerate(runs) if "git clone" in r)
         install = next(i for i, r in enumerate(runs) if r.startswith("pnpm install"))
-        pnpm_setup = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("pnpm/action-setup@"))
+        pnpm_setup = next(
+            i for i, s in enumerate(steps) if s.get("uses", "").startswith("pnpm/action-setup@")
+        )
         # Their checkout must exist to be checked, and no pnpm may start before the check.
         self.assertLess(clone, guards[0])
         self.assertLess(guards[0], pnpm_setup)
@@ -449,7 +453,9 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
 
     PLUGIN = "'@workiva/pnpm-plugin-config': 2.0.30+sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
 
-    def run_guard(self, workspace: str | None, files: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
+    def run_guard(
+        self, workspace: str | None, files: tuple[str, ...] = ()
+    ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
             if workspace is not None:
                 (Path(tmp) / "pnpm-workspace.yaml").write_text(workspace)
@@ -467,22 +473,30 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
         self.assertIn(message, proc.stderr)
 
     def test_allows_only_the_workiva_plugin(self) -> None:
-        proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\nminimumReleaseAgeExclude:\n  - foo\n")
+        proc = self.run_guard(
+            f"configDependencies:\n  {self.PLUGIN}\nminimumReleaseAgeExclude:\n  - foo\n"
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_allows_a_workspace_with_no_config_dependencies(self) -> None:
         self.assertEqual(self.run_guard("packages:\n  - .\n").returncode, 0)
 
     def test_blocks_any_other_config_dependency(self) -> None:
-        proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\n  evil-plugin: 1.0.0+sha512-abc\n")
+        proc = self.run_guard(
+            f"configDependencies:\n  {self.PLUGIN}\n  evil-plugin: 1.0.0+sha512-abc\n"
+        )
         self.assertBlocked(proc, "evil-plugin")
 
     def test_blocks_the_plugin_name_with_a_different_source(self) -> None:
-        proc = self.run_guard("configDependencies:\n  '@workiva/pnpm-plugin-config':\n    tarball: https://example.com/x.tgz\n")
+        proc = self.run_guard(
+            "configDependencies:\n  '@workiva/pnpm-plugin-config':\n    tarball: https://example.com/x.tgz\n"
+        )
         self.assertBlocked(proc, "configDependencies has an entry other than")
 
     def test_blocks_a_lookalike_scope(self) -> None:
-        proc = self.run_guard("configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n")
+        proc = self.run_guard(
+            "configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n"
+        )
         self.assertBlocked(proc, "configDependencies has an entry other than")
 
     def test_blocks_flow_style_config_dependencies(self) -> None:
@@ -490,7 +504,11 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
         self.assertBlocked(proc, "not a plain block mapping")
 
     def test_blocks_a_pnpmfile_setting(self) -> None:
-        for setting in ("pnpmfile: hooks.cjs", "globalPnpmfile: hooks.cjs", "  pnpmfile: hooks.cjs"):
+        for setting in (
+            "pnpmfile: hooks.cjs",
+            "globalPnpmfile: hooks.cjs",
+            "  pnpmfile: hooks.cjs",
+        ):
             with self.subTest(setting=setting):
                 proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\n{setting}\n")
                 self.assertBlocked(proc, "sets a pnpmfile")
