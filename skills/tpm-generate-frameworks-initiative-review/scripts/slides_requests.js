@@ -1548,7 +1548,7 @@ function buildDeck(data) {
       null
     );
     preReadTag(s);
-    const rh = Math.min(0.72, 5.0 / (page.length + 1));
+    const rh = Math.min(0.72, (5.0 - 0.34) / page.length);
     const statusCell = (c) => {
       const text = (data.status_notes || {})[c.key];
       if (!text) return tc(c.status, { fontSize: 10 });
@@ -1580,7 +1580,11 @@ function buildDeck(data) {
         tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
       ];
     }
-    s.addTable([HEAD].concat(body), { ...TBL, rowH: rh, h: (page.length + 1) * rh });
+    s.addTable([HEAD].concat(body), {
+      ...TBL,
+      rowH: [0.34].concat(page.map(() => rh)),
+      h: 0.34 + page.length * rh,
+    });
     note(
       s,
       'CO is the Customer Zero date. Status notes are drawn from the latest Jira status update; the leads can edit.',
