@@ -768,7 +768,7 @@ snapshots:
             f"{{integrity: {self.PLUGIN_INTEGRITY}, type: git}}",
             f"{{integrity: {self.PLUGIN_INTEGRITY}, repo: https://evil.example.com/x.git}}",
             f"{{tarball: {self.REGISTRY}x.tgz}}",
-            "{integrity: sha1-abc}",
+            "{integrity: sha256-abc}",
         ):
             with self.subTest(resolution=resolution):
                 lockfile = self.REAL_LOCKFILE.replace(
