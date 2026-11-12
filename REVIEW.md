@@ -147,9 +147,11 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   BOM-hidden line, and any line it cannot classify fail, and so does a root `.npmrc` (pnpm reads
   its registry, which would let the one config dependency come from another host), `.pnpmfile.*`,
   or `pnpmfile.*`. The guard also reads their `pnpm-lock.yaml`, because pnpm fetches a config
-  dependency from the `tarball:` the lockfile names: every `resolution:` line must be
-  `{integrity: sha512-...}`, optionally with a `tarball:` under our Artifactory npm registry, so a
-  tarball on another host, a git or directory source, or a backslash fails. The guard checks the version's shape, not its value, so the plugin's version is
+  dependency from the `tarball:` the lockfile names: every line that mentions `resolution` or `tarball`,
+  in any case or quoting, must be the one-line `    resolution: {integrity: sha512-...}`, optionally
+  with a `tarball:` under our Artifactory npm registry. A tarball on another host, a git or
+  directory source, a block, explicit-key (`? resolution`), quoted or flow spelling, a `?` key,
+  anchor, alias, tag, unbalanced quote, or a backslash fails. The guard checks the version's shape, not its value, so the plugin's version is
   not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
   is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
   version published to Artifactory. Push back on

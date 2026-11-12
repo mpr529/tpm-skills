@@ -792,6 +792,113 @@ snapshots:
                 )
                 self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
 
+    PLUGIN_RESOLUTION = (
+        f"    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}"
+        "@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}\n"
+    )
+
+    def test_blocks_every_yaml_spelling_of_a_redirected_resolution(self) -> None:
+        # Each spelling was run on pnpm 11.16, which fetched the config dependency from the
+        # tarball URL; the first is the explicit-key form Bugbot reported on 0f5eedd.
+        integrity = self.PLUGIN_INTEGRITY
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        anchor = f"x-r: &r {{integrity: {integrity}, tarball: {evil}}}\n\n"
+        spellings = {
+            "explicit key": (
+                f"    ? resolution\n    : {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit key with a block value": (
+                f"    ? resolution\n    : integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "block mapping": (
+                f"    resolution:\n      integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "double-quoted keys": (
+                f'    "resolution": {{"integrity": {integrity}, "tarball": "{evil}"}}\n',
+                "",
+            ),
+            "single-quoted keys": (
+                f"    'resolution': {{'integrity': {integrity}, 'tarball': '{evil}'}}\n",
+                "",
+            ),
+            "tag": (f"    resolution: !!map {{integrity: {integrity}, tarball: {evil}}}\n", ""),
+            "flow package entry": (
+                f"  {{resolution: {{integrity: {integrity}, tarball: {evil}}}}}\n",
+                "",
+            ),
+            "flow mapping over two lines": (
+                f"    resolution: {{integrity: {integrity},\n      tarball: {evil}}}\n",
+                "",
+            ),
+            "trailing comment": (
+                f"    resolution: {{integrity: {integrity}, tarball: {evil}}} # x\n",
+                "",
+            ),
+            "three-space indent": (
+                f"   resolution: {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit tarball key": (
+                f"    resolution: {{integrity: {integrity}, ? tarball : {evil}}}\n",
+                "",
+            ),
+            "alias to an anchored mapping": ("    resolution: *r\n", anchor),
+            "merge key": ("    resolution: {<<: *r}\n", anchor),
+        }
+        for name, (resolution, preamble) in spellings.items():
+            with self.subTest(spelling=name):
+                lockfile = self.REAL_LOCKFILE.replace(self.PLUGIN_RESOLUTION, resolution).replace(
+                    "packages:\n\n  '@reflink", preamble + "packages:\n\n  '@reflink", 1
+                )
+                self.assertNotEqual(lockfile, self.REAL_LOCKFILE)
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_explicit_keys_anchors_aliases_and_tags_anywhere_in_the_lockfile(self) -> None:
+        for extra, reason in (
+            ("  ? settings\n  : 1\n", "explicit key"),
+            ("  - ? a\n", "explicit key"),
+            ("  a: &anchor 1\n", "anchor, alias or tag"),
+            ("  b: *anchor\n", "anchor, alias or tag"),
+            ("  c: !!str 1\n", "anchor, alias or tag"),
+            ("  d: {e: &x 1}\n", "anchor, alias or tag"),
+            ("  f: [*x]\n", "anchor, alias or tag"),
+            ("  g: it's\n", "quote"),
+            ('  h: "y\n', "quote"),
+        ):
+            with self.subTest(extra=extra):
+                lockfile = self.REAL_LOCKFILE + extra
+                self.assertBlocked(self.REAL_WORKSPACE, reason, lockfile=lockfile)
+
+    def test_blocks_any_line_that_mentions_tarball_or_resolution(self) -> None:
+        for extra in (
+            "  resolution:\n",
+            "  Resolution: {}\n",
+            "  TARBALL: https://evil.example.com/x.tgz\n",
+            "  'tarball': x\n",
+            "  '@scope/some-resolution-helper@1.0.0':\n",
+            "  note: tarball\n",
+            "  # resolution\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_passes_quoted_punctuation_that_looks_like_yaml_syntax(self) -> None:
+        extra = (
+            "  specifier: '*'\n"
+            "  range: '>=1 <2 || ^3'\n"
+            "  bang: '!x'\n"
+            "  amp: 'a & b'\n"
+            "  question: '? x'\n"
+            "  cpu: [x64]\n"
+            "  engines: {node: '>= 10'}\n"
+        )
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE + extra)
+
     def test_blocks_yaml_escapes_and_control_bytes_in_the_lockfile(self) -> None:
         # A double-quoted key could spell `tarball` or `resolution` through an escape.
         for extra in (

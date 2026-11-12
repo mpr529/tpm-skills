@@ -21,12 +21,16 @@
 # indented first lines. It also fails on a `.npmrc`, `.pnpmfile.*` or `pnpmfile.*` in the
 # checkout root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
 #
-# It reads `pnpm-lock.yaml` too, because pnpm fetches a config dependency from the
-# `tarball:` the lockfile names. Every `resolution:` line there must be exactly
-# `{integrity: sha512-...}`, optionally with `tarball: ARTIFACTORY_NPM_PREFIX...`; a `tarball:`
-# on another host, `type:`/`repo:`/`directory:` sources, and a backslash (YAML escapes could
-# spell `resolution` another way) fail. A missing lockfile passes: `--frozen-lockfile` then
-# fails the install, and the plugin is fetched from the registry the credentials name.
+# It reads `pnpm-lock.yaml` too, because pnpm 11 fetches a config dependency from the
+# `tarball:` the lockfile names, in any YAML spelling (block, `? resolution`, quoted keys,
+# flow, tags, aliases). Fail-closed again: every line that mentions `resolution` or `tarball`,
+# in any case, must be exactly `    resolution: {integrity: sha512-...}`, optionally with
+# `, tarball: ARTIFACTORY_NPM_PREFIX...`, so the key can only be spelled one way. Backslashes
+# and non-ASCII (escapes could spell either word), `?` keys, anchors, aliases, tags and an odd
+# number of quotes on a line also fail. The words are matched anywhere, so a package whose
+# name contains `resolution` also fails; handle that false positive here, with a test.
+# A missing lockfile passes: `--frozen-lockfile` then fails the install, and the plugin is
+# fetched from the registry the credentials name.
 #
 # When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
 # and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
@@ -153,11 +157,26 @@ if [ -e "$lockfile" ] || [ -L "$lockfile" ]; then
       gsub(/[.]/, "[.]", pattern)
       canonical = "^    resolution: \\{integrity: " sri "(, tarball: " pattern "[A-Za-z0-9@._~+/-]+)?\\}$"
     }
-    /resolution[\047"]?[[:space:]]*:/ {
+    function bad(why) {
+      print "::error::pnpm-lock.yaml line " NR ": " why ": " $0 > "/dev/stderr"
+      failed = 1
+    }
+    tolower($0) ~ /tarball|resolution/ {
       if ($0 !~ canonical || $0 ~ /[.][.]/) {
-        print "::error::pnpm-lock.yaml line " NR ": a resolution that is not {integrity: sha512-...} with an optional tarball under " prefix ": " $0 > "/dev/stderr"
-        failed = 1
+        bad("a line that mentions resolution or tarball must be a single-line {integrity: sha512-...} resolution with an optional tarball under " prefix)
       }
+    }
+    {
+      line = $0
+      if (gsub(/\047/, "", line) % 2 == 1 || gsub(/"/, "", line) % 2 == 1) {
+        bad("an odd number of quote characters, so the quoting cannot be classified")
+        next
+      }
+      line = $0
+      gsub(/\047[^\047]*\047/, "", line)
+      gsub(/"[^"]*"/, "", line)
+      if (line ~ /^[[:space:]-]*[?]([[:space:]]|$)/) bad("a ? explicit key")
+      if (line ~ /(^|[[:space:]]|[{,]|[[])[&*!][^[:space:]]/) bad("an anchor, alias or tag")
     }
     END { exit failed }
     ' "$lockfile" || failed=1
