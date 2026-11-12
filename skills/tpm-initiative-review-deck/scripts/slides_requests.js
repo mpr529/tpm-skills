@@ -510,7 +510,7 @@ function validate(data) {
 }
 
 /** extract.json holds the Jira facts; the authored file holds the judgment and wins on overlap. */
-/** `https://host/` or `https://host/jira` without a trailing slash; anything else is no base. */
+/** An http(s) base URL, with or without a path, minus any trailing slash; anything else is no base. */
 /** Speaker notes for the "How to use this deck" slide: how to clear the template material. */
 function speakerNotes(key) {
   return [

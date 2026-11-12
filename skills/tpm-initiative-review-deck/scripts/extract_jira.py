@@ -58,7 +58,7 @@ OPEN_DONE = {"Done", "Closed"}
 
 
 def jira_base_url(issue):
-    """`https://host` from an issue's `self` URL, so slides can link keys without a hardcoded host."""
+    """The scheme and host of an issue's `self` URL, so slides can link keys without a hardcoded host."""
     m = re.match(r"(https?://[^/\s]+)/", (issue or {}).get("self") or "")
     return m.group(1) if m else None
 

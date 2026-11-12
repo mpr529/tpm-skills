@@ -202,7 +202,8 @@ class FinalizeDeckTest(unittest.TestCase):
             "slides": [
                 {
                     "objectId": "s1",
-                    "pageElements": [shape("t", "Concerns, asks and FYIs"),
+                    "pageElements": [
+                        shape("t", "Concerns, asks and FYIs"),
                         shape("f", "TPMO-1 Initiative Review · Generated 2026-11-09"),
                     ],
                 },
