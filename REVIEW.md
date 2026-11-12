@@ -130,6 +130,18 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
+  Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
+  and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
+  names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
+  on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
+  their checks into the job instead of running theirs. Their `master` is unpinned, so
+  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off;
+  only pnpm (the version their `packageManager` names) and its config dependency
+  (`@workiva/pnpm-plugin-config`, plus any `.pnpmfile.cjs` or `pnpmfile:` setting they add) run
+  beside the credentials. `marketplace-sync` runs their scripts with `permissions: {}` and no
+  credentials. Push back on any step that runs their code in the install job, or adds a credential
+  or OIDC to the run job.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
