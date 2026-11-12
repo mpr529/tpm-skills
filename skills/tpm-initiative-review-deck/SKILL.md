@@ -1,0 +1,92 @@
+---
+name: tpm-initiative-review-deck
+description: >-
+  Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
+  Triggers: "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
+  Not for: a stakeholder share-out of several named initiatives (use tpm-initiative-review), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
+version: 1.0.0
+updated: 2026-11-12
+author: TPM Skills Repository
+tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
+---
+
+# tpm-initiative-review-deck
+
+Full human context and failure modes: [process-reference.md](process-reference.md).
+Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).
+Input shape for the builder: [references/review_data_format.md](references/review_data_format.md).
+How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
+Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
+
+## Task detection
+
+Run this when a TPM or initiative lead wants the initiative review deck for one TPMO initiative and can name its Jira key and the Google Drive folder the deck should go in, or is willing to be asked for them.
+
+Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
+
+Do not run it for a share-out covering several named initiatives (`tpm-initiative-review`), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
+
+## Requirements
+
+- Jira through the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, for example `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). If it is missing or a Jira call fails, stop and tell the user. Do not build a deck from `test/fixtures/` or data left over from an earlier run.
+- The Google Drive MCP and the Google Slides MCP, both signed in. The deck is built in Google Slides; there is no PPTX fallback. If either is missing, stop and tell the user.
+- Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The slide requests are written only by `<skill-dir>/scripts/slides_requests.js`. Nothing is installed.
+
+## Write gate
+
+Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
+
+## Steps
+
+1. **Get the initiative key and the output folder.** Both are required input. If either is missing, ask in one message "Which initiative ticket (TPMO-XXXX) should I build the review for, and which Google Drive folder (link) should the deck go in?" and stop until they answer. Take one key and check it matches `^TPMO-\d+$` before it goes into any Drive query; otherwise ask again. Do not pick it from a dashboard, a pillar, or a label. Take the folder id from the link (`https://drive.google.com/drive/folders/<FOLDER_ID>`, optionally ending in `?usp=...`); a link that is not a Drive folder link (a file, a Doc, a shortcut) is not accepted, so ask again. Confirm the folder with the Drive `get_file_metadata` tool: `mimeType` must be `application/vnd.google-apps.folder`, `trashed` false, and `capabilities.canAddChildren` true (a folder you can add to often has `canEdit` false, so do not test `canEdit`). If not, say so and stop. Never fall back to a default folder or My Drive root.
+2. **Confirm it is an Initiative.** Fetch the key with `jira_batch_get_issues`. If it is not an Initiative, say what it is and stop. Do not walk up to a parent or down into children.
+3. **Resolve fields and the link type by name.** Call `jira_get_fields` and `jira_get_link_types`. Use the fallback field ids in [references/deck_contract.md](references/deck_contract.md#jira-fields) only when a name is missing or ambiguous, say so in the delivery note, and pass changed ids to the extractor with `--fields`. The changelog moves match fields by display name (`EAP Date`, `GA Date`, `Program Status`, `status`); if the site names them differently, add `eap_name`, `ga_name`, `rag_names` (a list) or `status_name` to the same file. The extractor warns when no changelog entry matched. An L2 is a `Contents` link on the initiative whose inward issue is an Epic.
+4. **Fetch the initiative and its L2 epics together.** Call `jira_batch_get_issues` once with the initiative key plus every L2 key, `expand: "changelog"`, and the fields in the contract. The result is usually too large to read inline and is saved to a file; use that file path. If the result came back inline, write it unchanged to a temporary file. Do not paste or retype Jira data into a file. Check `failed` in the result: if any issue came back with an error such as "Jira authentication failed", fetch just those keys again in smaller batches and pass every result file to the extractor in Step 6.
+5. **Set the dates and find the previous deck.** `GENERATED` is today's date (`date +%F`). Search the output folder with the Drive search tool (`search_files` on the claude.ai Google Drive connector) for Google Slides files whose title contains `<KEY> Initiative Review` with `FOLDER_ID` as the parent. Decks are titled `<KEY> Initiative Review <YYYY-MM-DD>`; take the newest whose date is strictly before `GENERATED`, ignoring any other title.
+   - With none, there is no previous review (`PRIOR_DATE` empty).
+   - Otherwise `PRIOR_DATE` is that deck's date. Call `read_presentation` for it with `fields` `["slides.objectId","slides.pageElements.shape.text.textElements.textRun.content","slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.content"]`, save the result unchanged to `$WORK/prior.json` (it is usually saved to a file for you; otherwise write it unchanged), and run `python3 <skill-dir>/scripts/prior_review.py "$WORK/prior.json"` to read the focus rows the leads committed to. If that exits 4, treat the deck as having no focus slide, tell the user, and continue without a prior review.
+6. **Extract the Jira facts.**
+
+   ```bash
+   python3 <skill-dir>/scripts/extract_jira.py --initiative-key <KEY> --generated <GENERATED> [--prior-date <PRIOR_DATE>] [--fields fields.json] --out "$WORK/extract.json" <result files>
+   ```
+
+   Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`.
+
+7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
+8. **Build the Slides requests.**
+
+   ```bash
+   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides"
+   ```
+
+   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
+   - Do not write Slides requests by hand and do not build the deck from another library.
+   - Keep the slide list and the `warning` lines it prints for the delivery note.
+
+9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `FOLDER_ID`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes as in step 4 of the flow, for the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`. These notes tell leads how to clear the template material.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+
+## Finalize
+
+For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). The deck marks every open item with a pale yellow fill and a purple `TO DO` tag. Finalize clears all of it in one pass; the leads do not clear anything by hand. Asking for it is the go-ahead: no second confirmation.
+
+1. **Read the deck.** Call `read_presentation` with the deck id and field mask `title,slides.objectId,slides.pageElements.objectId,slides.pageElements.shape.shapeProperties,slides.pageElements.shape.text.textElements.textRun.content,slides.pageElements.table.tableRows.tableCells.tableCellProperties,slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.content`. Save the result to `$WORK/deck.json` unchanged.
+2. **Build the cleanup.** Run `python3 <skill-dir>/scripts/finalize_deck.py --deck "$WORK/deck.json" --out "$WORK/cleanup.json"`. It first checks the deck is an initiative review deck (title `<KEY> Initiative Review <date>` and the footer marker); if not it exits 4 and changes nothing, so stop and tell the user. Otherwise it clears the yellow on drafted boxes and cells (white fill, no dashed outline), drops every `TO DO` tag and the "confirm or delete" line while leaving the text, deletes the intro "Before you send" note, and replaces the template wording (the footer clause, the "· draft" column labels). Bracketed text is never cleared or deleted, and its box stays yellow so an unanswered placeholder does not look finished. Say in one line what it is about to change (its first output line) before step 3; this is a heads-up, not a question.
+3. **Apply.** Send `$WORK/cleanup.json` as one `update_presentation` call to that deck.
+4. **Report what was uncertain, in your reply, not in the deck.** Read the script's output and give the user two short lists: what was cleared without a sign-off (drafts that still carried the "confirm or delete" tag, and drafted table cells), and what is left for a lead (bracketed text, still yellow). Run the script again with `--strict` on a fresh read; exit 3 means bracketed text remains. Report the link, and say a slide was viewed only when its thumbnail was opened in this run.
+
+## Quality rules
+
+- No Jira key means no deck. No output folder link means no deck. No Jira access means no deck. No Drive or Slides MCP means no deck.
+- Every request sent to Slides comes from a `batch-NN.json` that `scripts/slides_requests.js` wrote from `extract.json` and `review.json`. No hand-written requests, no hand edits to the deck.
+- The file name and the Drive title are `<KEY> Initiative Review <YYYY-MM-DD>` (the generation date), and every slide footer shows the key and that date.
+- Health text is the stored Program Status RAG. An unset value shows "–". The initiative pill is the initiative's own RAG; with none, it is the worst in-progress capability and says "(computed)".
+- Every Critical or At Risk capability has a `why` with tags from the fixed list and text drawn from its status update, blockers or risks. On Track and other capabilities get no `why`.
+- Every Jira key on a slide links to its issue when the extract has a `jira_base_url`; `scripts/slides_requests.js` adds the links. Each drafted sentence restates one Jira source and never joins facts from two issues.
+- Slide 1 is the fixed "How to use this deck" slide and is never edited per initiative. The "Moved since" window on the status slide starts at the previous deck's date, or 14 days before the generation date when there is no previous deck.
+- The last-review slide appears only when a previous deck was found. A prior outcome other than `[Confirm]` cites Jira evidence in `happened`. A `Dropped` outcome is never inferred.
+- A row that is Not done carries into the next-2-weeks rows with its `carried` count increased by one.
+- Draft content is labeled "draft from Jira" on the slide. Placeholders for the leads stay in brackets. Do not invent a risk, theme, owner or date.
+- Nothing is created in Drive before the user confirms in Step 9, and an existing file is never overwritten.
+- The deck uses only the Workiva palette; `scripts/slides_requests.js` enforces it.
