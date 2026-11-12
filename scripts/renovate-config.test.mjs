@@ -163,16 +163,16 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   });
 });
 
-test('renovate holds only the pnpm plugin for 1 day, not every npm package', () => {
+test('renovate holds the pnpm plugin for 4 days, like every other npm package', () => {
   const rules = readRenovateConfig().packageRules.filter((rule) => rule.minimumReleaseAge);
   const pluginRule = rules.find((rule) =>
     rule.matchPackageNames?.includes('@workiva/pnpm-plugin-config')
   );
   assert.ok(pluginRule, 'expected a minimumReleaseAge packageRule for @workiva/pnpm-plugin-config');
-  assert.equal(pluginRule.minimumReleaseAge, '1 day');
+  assert.equal(pluginRule.minimumReleaseAge, '4 days');
   assert.ok(pluginRule.matchManagers?.includes('custom.jsonata'));
-  // A rule with no package filter would shorten the preset's 4 day wait for every npm package,
-  // while pnpm still rejects anything under the plugin's 4 days at install.
+  // Other npm packages inherit the preset's 4 days, which matches pnpm. A rule with no package
+  // filter would override that for all of them.
   assert.deepEqual(
     rules.filter((rule) => !rule.matchPackageNames?.length),
     []

@@ -97,10 +97,10 @@
       }
     },
     {
-      "description": "pnpm gates configDependencies at its own 1 day default (the plugin's 4 day policy is not loaded yet when it installs), but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold only the plugin for 1 day; every other npm package keeps the preset's 4 days, which matches the plugin's pnpm setting.",
+      "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for 4 days, like every other npm package (the preset default, and the age the plugin sets in pnpm), so it follows the same supply-chain policy and always clears pnpm's 1 day floor.",
       "matchManagers": ["custom.jsonata"],
       "matchPackageNames": ["@workiva/pnpm-plugin-config"],
-      "minimumReleaseAge": "1 day"
+      "minimumReleaseAge": "4 days"
     },
     {
       "description": "One PR for devEngines.runtime + engines.node bumps",
