@@ -103,6 +103,11 @@
       "minimumReleaseAge": "4 days"
     },
     {
+      "description": "uv excludes anything newer than 7 days (exclude-newer in .github/pyproject.toml), longer than the preset's 4 days. Hold Python packages for 7 days so Renovate never proposes a version uv will reject.",
+      "matchDatasources": ["pypi"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "One PR for devEngines.runtime + engines.node bumps",
       "matchPackageNames": ["node"],
       "groupName": "node",
