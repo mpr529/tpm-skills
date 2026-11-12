@@ -84,7 +84,8 @@ def focus_rows(presentation):
             )
         return out
     fail(
-        4, "no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found"
+        4,
+        "no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found",
     )
 
 
