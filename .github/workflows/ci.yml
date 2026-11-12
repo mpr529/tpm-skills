@@ -202,10 +202,12 @@ jobs:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
 
-      # Scripts off, so no lifecycle script from their checkout runs here.
+      # Scripts and pnpm hooks off. `ignore-pnpmfile` also disables the hooks that
+      # config dependencies such as @workiva/pnpm-plugin-config bring, so no code
+      # from their checkout or its config dependencies runs beside the credentials.
       - name: Install ai-marketplace dependencies
         working-directory: ai-marketplace
-        run: pnpm install --frozen-lockfile --config.ignore-scripts=true
+        run: pnpm install --frozen-lockfile --config.ignore-scripts=true --config.ignore-pnpmfile=true
 
       # Replaces the tpm-skills release their lockfile pins with this checkout's
       # tarball, built the way the release is (`pnpm pack`, which applies the

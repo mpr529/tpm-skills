@@ -301,7 +301,7 @@ class CiWorkflowTests(unittest.TestCase):
         allowed = (
             r"^set -euo pipefail$",
             r"^git clone --depth 1 --branch master git@github\.com:Workiva/ai-marketplace\.git ai-marketplace$",
-            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true$",
+            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true --config\.ignore-pnpmfile=true$",
             r'^pack="\$RUNNER_TEMP/pack"$',
             r'^mkdir -p "\$pack"$',
             r'^\(cd tpm-skills && pnpm --config\.ignore-scripts=true pack --pack-destination "\$pack"\)$',
@@ -313,7 +313,9 @@ class CiWorkflowTests(unittest.TestCase):
             r'^tar -czf "\$RUNNER_TEMP/ai-marketplace\.tgz" --exclude=\.git ai-marketplace$',
         )
         lines = [line.strip() for r in runs for line in r.splitlines() if line.strip()]
-        self.assertTrue(any("pnpm install" in line for line in lines))
+        install_lines = [line for line in lines if line.startswith("pnpm install")]
+        self.assertEqual(len(install_lines), 1)
+        self.assertIn("--config.ignore-pnpmfile=true", install_lines[0])
         for line in lines:
             with self.subTest(command=line):
                 self.assertTrue(

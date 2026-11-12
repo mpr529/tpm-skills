@@ -136,10 +136,11 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
   on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
   their checks into the job instead of running theirs. Their `master` is unpinned, so
-  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off;
-  only pnpm (the version their `packageManager` names) and its config dependency
-  (`@workiva/pnpm-plugin-config`, plus any `.pnpmfile.cjs` or `pnpmfile:` setting they add) run
-  beside the credentials. `marketplace-sync` runs their scripts with `permissions: {}` and no
+  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts and
+  pnpm hooks off (`--config.ignore-pnpmfile=true`, which also skips the `.pnpmfile.cjs` hooks and the
+  hooks of config dependencies such as `@workiva/pnpm-plugin-config`). Only pnpm (the version their
+  `packageManager` names) runs beside the credentials; a config dependency is downloaded, not run.
+  `marketplace-sync` runs their scripts with `permissions: {}` and no
   credentials. Push back on any step that runs their code in the install job, or adds a credential
   or OIDC to the run job.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
