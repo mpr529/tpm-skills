@@ -71,9 +71,8 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 ## Related skills
 
-- `tpm-initiative-report`: the curated TPMO portfolio deck.
-- `tpm-status-report`: a written program status report with RAG by dimension.
-- `tpm-sprint-review-slide`: a one-slide sprint review built through the same Google Slides flow.
+- [`tpm-initiative-report`](../tpm-initiative-report/SKILL.md): the curated TPMO portfolio deck.
+- [`tpm-status-report`](../tpm-status-report/SKILL.md): a written program status report with RAG by dimension.
 
 ## Changelog
 
