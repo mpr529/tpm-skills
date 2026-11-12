@@ -139,9 +139,16 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off,
   but pnpm (the version their `packageManager` names) and the hook of their one config dependency,
   `@workiva/pnpm-plugin-config`, run beside the credentials. A guard step
-  (`scripts/check-marketplace-pnpm-config.sh`, text tools only) runs before any pnpm and fails on
-  any other `configDependencies` entry, a `pnpmfile:` setting, or a root `.pnpmfile.*`. The accepted
-  risk is a malicious plugin version published to Artifactory. Push back on
+  (`scripts/check-marketplace-pnpm-config.sh`, text tools only) runs before any pnpm and parses
+  their `pnpm-workspace.yaml` fail-closed: it accepts only ASCII, plain block-style top-level keys
+  on an allowlist (so no `pnpmfile:`), and one `configDependencies` entry,
+  `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>` (not `link:`,
+  `file:`, or any other source). Flow style, `?` keys, anchors, aliases, tags, quoted keys, tabs, a
+  BOM-hidden line, and any line it cannot classify fail, and so does a root `.pnpmfile.*` or
+  `pnpmfile.*`. The guard checks the version's shape, not its value, so the plugin's version is
+  not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
+  is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
+  version published to Artifactory. Push back on
   `--config.ignore-pnpmfile=true` there: it drops the plugin's hooks (its release-age exclusion for
   `@workiva/*`), and the frozen install then fails on the supply-chain policy and the lockfile's
   `pnpmfileChecksum`. Their validator also skips the plugin-sync drift check without

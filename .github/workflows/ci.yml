@@ -195,9 +195,10 @@ jobs:
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
 
-      # Text tools only, from this checkout: nothing of theirs runs. Fails before any
-      # pnpm starts if their checkout would load a pnpmfile or a config dependency
-      # other than @workiva/pnpm-plugin-config.
+      # Text tools only, from this checkout: nothing of theirs runs. A fail-closed parse
+      # of their pnpm-workspace.yaml: it fails before any pnpm starts unless the file is
+      # plain block-style YAML on the script's key allowlist whose only config dependency
+      # is @workiva/pnpm-plugin-config, and no root pnpmfile exists.
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
@@ -220,7 +221,7 @@ jobs:
       # `--config.ignore-pnpmfile=true`: it also drops that plugin's hooks, and the
       # frozen install then fails on the supply-chain policy and the lockfile's
       # `pnpmfileChecksum`. The guard step above fails on any other config dependency
-      # or pnpmfile. The accepted risk is a malicious plugin version on Artifactory.
+      # or pnpmfile, or on YAML it cannot classify. The accepted risk is a malicious plugin version on Artifactory.
       - name: Install ai-marketplace dependencies
         working-directory: ai-marketplace
         run: pnpm install --frozen-lockfile --config.ignore-scripts=true
