@@ -278,6 +278,8 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = load_workflow(CI_WORKFLOW)
         job = workflow["jobs"]["marketplace-sync-install"]
         self.assertEqual(job["name"], "checks / marketplace-sync-install")
+        # Tag pushes skip the gate so a break on their `master` cannot block a release.
+        self.assertEqual(job["if"], "github.ref_type != 'tag'")
         self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write"})
         steps = job_steps(workflow, "marketplace-sync-install")
         uses = [s.get("uses", "") for s in steps]
@@ -293,23 +295,39 @@ class CiWorkflowTests(unittest.TestCase):
             any("git clone" in r and "Workiva/ai-marketplace.git" in r for r in runs),
             "the install job clones ai-marketplace over SSH",
         )
-        # Their `master` is unpinned: nothing from it may run beside a credential.
-        installs = [line for r in runs for line in r.splitlines() if "pnpm" in line]
-        self.assertTrue(any("pnpm install" in line for line in installs))
-        for line in installs:
+        # Their `master` is unpinned: nothing from it may run beside a credential, so
+        # every `run` line must be one of the known commands. A deny-list misses
+        # `pnpm test`, `npx tsx`, `node ./scripts/...`, and the like.
+        allowed = (
+            r"^set -euo pipefail$",
+            r"^git clone --depth 1 --branch master git@github\.com:Workiva/ai-marketplace\.git ai-marketplace$",
+            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true$",
+            r'^pack="\$RUNNER_TEMP/pack"$',
+            r'^mkdir -p "\$pack"$',
+            r'^\(cd tpm-skills && pnpm --config\.ignore-scripts=true pack --pack-destination "\$pack"\)$',
+            r"^dest=ai-marketplace/node_modules/@workiva/tpm-skills$",
+            r'^rm -rf "\$dest"$',
+            r'^mkdir -p "\$dest"$',
+            r'^tar -xzf "\$pack"/workiva-tpm-skills-\*\.tgz -C "\$dest" --strip-components=1$',
+            r"""^node -p "'Installed @workiva/tpm-skills ' \+ require\('\./\$dest/package\.json'\)\.version"$""",
+            r'^tar -czf "\$RUNNER_TEMP/ai-marketplace\.tgz" --exclude=\.git ai-marketplace$',
+        )
+        lines = [line.strip() for r in runs for line in r.splitlines() if line.strip()]
+        self.assertTrue(any("pnpm install" in line for line in lines))
+        for line in lines:
             with self.subTest(command=line):
-                if re.search(r"\bpnpm\b.*\b(install|pack)\b", line):
-                    self.assertIn("--config.ignore-scripts=true", line)
-        for run in runs:
-            with self.subTest(run=run):
-                self.assertNotRegex(run, r"\bnode\s+scripts/")
-                self.assertNotRegex(run, r"\bpnpm\s+(run|exec|dlx)\b")
+                self.assertTrue(
+                    any(re.match(pattern, line) for pattern in allowed),
+                    "an install-job command outside the allowlist runs beside the credentials",
+                )
 
     def test_marketplace_sync_job_runs_their_scripts_with_no_credentials(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         job = workflow["jobs"]["marketplace-sync"]
         self.assertEqual(job["name"], "checks / marketplace-sync")
         self.assertEqual(job["needs"], "marketplace-sync-install")
+        # Skipped on tags through `needs`; an `if` here (`always()`) could run it anyway.
+        self.assertNotIn("if", job)
         self.assertEqual(job["permissions"], {})
         self.assertNotIn("env", job)
         self.assertNotIn("secrets", job)
@@ -330,6 +348,20 @@ class CiWorkflowTests(unittest.TestCase):
                 with self.subTest(step="setup-node"):
                     self.assertFalse({"registry-url", "token", "always-auth"} & set(step["with"]))
             self.assertNotIn("env", step)
+
+        # The job exists to run their two scripts; swapping one for `echo skip` or
+        # another script must fail here, not pass quietly.
+        run_steps = [s for s in steps if "run" in s]
+        self.assertEqual(
+            [s["run"].strip() for s in run_steps],
+            [
+                'tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"',
+                "node scripts/sync-skill-plugins.ts",
+                "node scripts/validate-marketplace.ts",
+            ],
+        )
+        for step in run_steps[1:]:
+            self.assertEqual(step.get("working-directory"), "ai-marketplace")
 
         text = json.dumps(job).lower()
         for credential in (

@@ -262,8 +262,9 @@ jobs:
         working-directory: ai-marketplace
         run: node scripts/sync-skill-plugins.ts
 
-      # Without `pnpm run fetch:vendored` the drift check skips vendored plugins,
-      # which tpm-skills does not affect.
+      # Without `pnpm run fetch:vendored` their validator skips the plugin-tree drift
+      # check entirely, for tpm-skills too (the log says "skipped the plugin sync
+      # check, missing inputs"). Their nightly runs it first.
       - name: Validate marketplace (ai-marketplace validate:marketplace)
         working-directory: ai-marketplace
         run: node scripts/validate-marketplace.ts
