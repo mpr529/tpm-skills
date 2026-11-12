@@ -69,7 +69,7 @@ There is no Customer Zero custom field. Each L2's C0 date is in its description,
 
 Do not guess a two-digit year.
 
-**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the Product Manager / Product Lead, Engineering Lead, UXD Lead (or UX Lead), and PMO Lead headings (→ `pm`, `eng`, `uxd`, `tpm`), and a North Star heading when present. Write a `tagline` of at most 90 characters from the vision, shorten a vision over 250 characters keeping its specifics, and show both to the TPM as drafts.
+**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the Product Manager / Product Lead, Engineering Lead, UXD Lead (or UX Lead), and PMO Lead headings (→ `pm`, `eng`, `uxd`, `tpm`), and a North Star heading when present. Write a `tagline` of at most 90 characters from the vision, shorten a vision over 250 characters keeping its specifics, and show both to the TPM as drafts, each shortened vision next to Jira's text so the TPM approves the change knowingly; the speaker notes keep that L1's key, where the full vision is.
 
 **L2s.** For each L1, `jira_search_issues` with `issue in linkedIssues("<L1 KEY>", "is made up of") AND issuetype = Epic`, fields `summary, description, status, the health field, the EAP and GA date fields, Next Milestone`. Do not fetch an L1 with `issuelinks`; TPMO issues can carry over 1,000 links. Keep Jira's order.
 

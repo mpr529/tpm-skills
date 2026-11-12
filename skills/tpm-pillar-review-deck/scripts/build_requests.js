@@ -378,12 +378,31 @@ function or(value, fallback) {
   return isText(value) ? value.trim() : fallback;
 }
 
-// Rough wrapped-line count for a key topic card; each paragraph takes at least one line.
+// Wrapped-line count for a key topic card. Slides wraps at spaces, so words fill each line up to
+// CARD_LINE_CHARS; a word longer than a line breaks across lines. Each paragraph takes one line.
+function wrappedLines(line, width) {
+  let lines = 1;
+  let used = 0;
+  for (const word of line.trim().split(/\s+/).filter(Boolean)) {
+    if (used && used + 1 + word.length > width) {
+      lines += 1;
+      used = 0;
+    }
+    if (word.length > width) {
+      lines += Math.ceil(word.length / width) - (used ? 0 : 1);
+      used = word.length % width || width;
+      continue;
+    }
+    used += (used ? 1 : 0) + word.length;
+  }
+  return lines;
+}
+
 function cardLines(text) {
   return text
     .trim()
     .split('\n')
-    .reduce((n, line) => n + Math.max(1, Math.ceil(line.trim().length / CARD_LINE_CHARS)), 0);
+    .reduce((n, line) => n + wrappedLines(line, CARD_LINE_CHARS), 0);
 }
 
 // ── Validation ──
@@ -1289,7 +1308,7 @@ function capabilityLists(caps) {
   const sc = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    fc.push(run(`${nl}${truncate(c.name.trim(), LIMITS.capName)}`, 'DARK2', false, 8));
+    fc.push(run(`${nl}${c.name.trim()}`, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
   });
@@ -1482,7 +1501,7 @@ function buildDeck(data) {
     ...(board ? [[BOARD_PAGE, 'Board roadmap check']] : []),
     ...(solutions ? [[SOLUTION_PAGE, 'Key efforts by solution']] : []),
     ['s04_pg', "Last review's actions"],
-    ...[1, 2, 3].map((n) => [
+    ...Array.from({ length: KT_COUNT }, (_, i) => i + 1).map((n) => [
       `kt${n}_pg`,
       topics[n - 1]
         ? `Key topic ${n}: ${topics[n - 1].title.trim()}`

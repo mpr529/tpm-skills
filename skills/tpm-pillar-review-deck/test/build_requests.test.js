@@ -547,6 +547,9 @@ test('card line estimate counts each paragraph as at least one line', () => {
   assert.equal(build.cardLines('short'), 1);
   assert.equal(build.cardLines('x'.repeat(40)), 1);
   assert.equal(build.cardLines('x'.repeat(41)), 2);
+  // Slides wraps at spaces: 20 four-letter words (99 characters) need three 40-character lines.
+  assert.equal(build.cardLines(Array(20).fill('word').join(' ')), 3);
+  assert.equal(build.cardLines(`${'a'.repeat(39)} bb`), 2, 'a word that does not fit moves down');
   assert.equal(build.cardLines('• one\n• two\n\n• three'), 4);
 });
 
@@ -1494,6 +1497,18 @@ test('an update merges an older board header, reads merged cells by column, and 
     [['bd_tb:2:2', 'Board roadmap check, row 2, Board says']],
     'body cells keep their own column names'
   );
+});
+
+test('deleting an unused key topic slide renumbers the agenda on an --only agenda update', () => {
+  const model = built(example());
+  const row = (label) => findElement(model, 's02_tb').rows.find((r) => r[1].startsWith(label));
+  const before = { topics: row('Key topics')[3], appendix: row('Appendix')[3] };
+  apply(model, [{ deleteObject: { objectId: 'kt3_pg' } }]);
+  update(model, example(), { only: ['agenda'] });
+  const [a, b] = before.topics.split('–').map(Number);
+  assert.equal(row('Key topics')[3], `${a}–${b - 1}`);
+  const [x, y] = before.appendix.split('–').map(Number);
+  assert.equal(row('Appendix')[3], `${x - 1}–${y - 1}`);
 });
 
 test('speaker notes carry every Jira key under a heading and keep the TPM text above it', () => {
