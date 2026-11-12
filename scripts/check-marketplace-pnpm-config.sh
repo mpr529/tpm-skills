@@ -3,8 +3,9 @@
 # unpinned checkout of Workiva/ai-marketplace beside the git SSH key and the Artifactory
 # login. pnpm loads hooks from `.pnpmfile.*`, a `pnpmfile:` setting, and every entry in
 # `configDependencies`, and `--config.ignore-scripts=true` stops none of them. A project
-# `.npmrc` sets the registry that `configDependencies` are fetched from, so it can serve the
-# allowed plugin name from another host.
+# `.npmrc` sets the registry that `configDependencies` are fetched from, and so does a
+# `tarball:` in `pnpm-lock.yaml`, so either can serve the allowed plugin name from another
+# host.
 #
 # This is a fail-closed parse of their `pnpm-workspace.yaml`, not a search for bad text:
 # YAML can spell one key many ways (`{pnpmfile: x}`, `? pnpmfile`, `&a pnpmfile: x`, a
@@ -20,6 +21,13 @@
 # indented first lines. It also fails on a `.npmrc`, `.pnpmfile.*` or `pnpmfile.*` in the
 # checkout root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
 #
+# It reads `pnpm-lock.yaml` too, because pnpm fetches a config dependency from the
+# `tarball:` the lockfile names. Every `resolution:` line there must be exactly
+# `{integrity: sha512-...}`, optionally with `tarball: ARTIFACTORY_NPM_PREFIX...`; a `tarball:`
+# on another host, `type:`/`repo:`/`directory:` sources, and a backslash (YAML escapes could
+# spell `resolution` another way) fail. A missing lockfile passes: `--frozen-lockfile` then
+# fails the install, and the plugin is fetched from the registry the credentials name.
+#
 # When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
 # and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
 #
@@ -27,6 +35,7 @@
 set -euo pipefail
 export LC_ALL=C
 
+ARTIFACTORY_NPM_PREFIX="https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
 ALLOWED_KEYS="configDependencies packages catalog catalogs overrides minimumReleaseAge minimumReleaseAgeExclude minimumReleaseAgeStrict allowBuilds onlyBuiltDependencies ignoredBuiltDependencies neverBuiltDependencies patchedDependencies packageExtensions peerDependencyRules autoInstallPeers strictPeerDependencies"
 
 dir="${1:?usage: check-marketplace-pnpm-config.sh <ai-marketplace-checkout>}"
@@ -129,5 +138,30 @@ BEGIN {
 }
 END { exit failed }
 ' "$content" || failed=1
+
+lockfile="$dir/pnpm-lock.yaml"
+if [ -e "$lockfile" ] || [ -L "$lockfile" ]; then
+  if [ ! -f "$lockfile" ]; then
+    fail "pnpm-lock.yaml is not a regular file; cannot check where pnpm would fetch config dependencies from"
+  elif grep -an '[^[:print:]]\|\\' "$lockfile" >/dev/null; then
+    fail "pnpm-lock.yaml has a tab, control character, non-ASCII byte or backslash on line(s) $(grep -an '[^[:print:]]\|\\' "$lockfile" | cut -d: -f1 | tr '\n' ' ')and cannot be checked"
+  else
+    awk -v prefix="$ARTIFACTORY_NPM_PREFIX" '
+    BEGIN {
+      sri = "sha512-[A-Za-z0-9+/=]+"
+      pattern = prefix
+      gsub(/[.]/, "[.]", pattern)
+      canonical = "^    resolution: \\{integrity: " sri "(, tarball: " pattern "[A-Za-z0-9@._~+/-]+)?\\}$"
+    }
+    /resolution[\047"]?[[:space:]]*:/ {
+      if ($0 !~ canonical || $0 ~ /[.][.]/) {
+        print "::error::pnpm-lock.yaml line " NR ": a resolution that is not {integrity: sha512-...} with an optional tarball under " prefix ": " $0 > "/dev/stderr"
+        failed = 1
+      }
+    }
+    END { exit failed }
+    ' "$lockfile" || failed=1
+  fi
+fi
 
 exit "$failed"

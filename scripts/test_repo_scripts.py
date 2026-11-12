@@ -456,14 +456,79 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
     ENTRY = "'@workiva/pnpm-plugin-config'"
     INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
     BOM = "\ufeff"
+    REGISTRY = "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
+    PLUGIN_INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+    # Trimmed from Workiva/ai-marketplace's pnpm-lock.yaml: two documents, the plugin and
+    # a package with a tarball under our Artifactory, and an integrity-only package.
+    REAL_LOCKFILE = f"""---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies:
+      '@workiva/pnpm-plugin-config':
+        specifier: 2.0.30
+        version: 2.0.30
+    packageManagerDependencies:
+      pnpm:
+        specifier: 11.16.0
+        version: 11.16.0
+
+packages:
+
+  '@reflink/reflink@0.1.19':
+    resolution: {{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}}
+    engines: {{node: '>= 10'}}
+
+  '@workiva/pnpm-plugin-config@2.0.30':
+    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}
+
+snapshots:
+
+  '@workiva/pnpm-plugin-config@2.0.30': {{}}
+
+---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+pnpmfileChecksum: sha256-x2foE0rqPKIw7H1XV9ItsvD5OxGFKaL2Ces3HKDjR8A=
+
+importers:
+
+  .:
+    dependencies:
+      '@workiva/tpm-skills':
+        specifier: ~0.2.111
+        version: 0.2.111
+
+packages:
+
+  '@workiva/tpm-skills@0.2.111':
+    resolution: {{integrity: sha512-8z0xrO09yfbHjS1ui3ebWTg28nXq7KmA5SH7Q9+eNBsluxrzBViZ82q+s/waXMDPGZkOFjUp86DvKzFowoNG/w==, tarball: {REGISTRY}@workiva/tpm-skills/-/@workiva/tpm-skills-0.2.111.tgz}}
+    engines: {{node: ^26.0.0}}
+
+snapshots:
+
+  '@workiva/tpm-skills@0.2.111': {{}}
+"""
 
     def run_guard(
         self,
         workspace: str | bytes | None,
         files: tuple[str, ...] = (),
         broken_symlinks: tuple[str, ...] = (),
+        lockfile: str | None = None,
+        directories: tuple[str, ...] = (),
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
+            if lockfile is not None:
+                (Path(tmp) / "pnpm-lock.yaml").write_text(lockfile)
+            for name in directories:
+                (Path(tmp) / name).mkdir()
             if workspace is not None:
                 data = workspace.encode("utf-8") if isinstance(workspace, str) else workspace
                 (Path(tmp) / "pnpm-workspace.yaml").write_bytes(data)
@@ -653,6 +718,101 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
 
     def test_blocks_a_broken_symlink_named_npmrc(self) -> None:
         self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", broken_symlinks=(".npmrc",))
+
+    def test_blocks_an_empty_or_directory_npmrc(self) -> None:
+        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", directories=(".npmrc",))
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "pnpm-workspace.yaml").write_text(self.REAL_WORKSPACE)
+            (Path(tmp) / ".npmrc").write_text("")
+            proc = subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn(".npmrc exists", proc.stderr)
+
+    def test_passes_the_real_ai_marketplace_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE)
+
+    def test_passes_without_a_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=None)
+
+    def test_blocks_a_plugin_tarball_on_another_host(self) -> None:
+        for host in (
+            "http://127.0.0.1:18082/plugin.tgz",
+            "https://evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeastXjfrog.io/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io.evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/../../evil-repo/x.tgz",
+            "file:../plugin.tgz",
+        ):
+            with self.subTest(host=host):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+                    host,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_tarball_on_another_host_for_any_package(self) -> None:
+        lockfile = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/tpm-skills", "https://evil.example.com/tpm-skills"
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_git_and_directory_resolutions(self) -> None:
+        for resolution in (
+            "{type: git, repo: https://evil.example.com/x.git, commit: abc123}",
+            "{directory: ../plugin, type: directory}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, type: git}}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, repo: https://evil.example.com/x.git}}",
+            f"{{tarball: {self.REGISTRY}x.tgz}}",
+            "{integrity: sha1-abc}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    "{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_resolution_that_is_not_one_canonical_line(self) -> None:
+        for resolution in (
+            f"    resolution:\n      integrity: {self.PLUGIN_INTEGRITY}\n      tarball: https://evil.example.com/x.tgz",
+            f"      resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}",
+            f"    'resolution': {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"    resolution : {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"  {{resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}}}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"    resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: {self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_yaml_escapes_and_control_bytes_in_the_lockfile(self) -> None:
+        # A double-quoted key could spell `tarball` or `resolution` through an escape.
+        for extra in (
+            '  "\\u0072esolution": {tarball: https://evil.example.com/x.tgz}\n',
+            '  "\\x74arball": https://evil.example.com/x.tgz\n',
+            "  a:\tb\n",
+            "  caf\u00e9: 1\n",
+            "  a: b\x0bc\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "cannot be checked", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_blocks_a_lockfile_that_is_not_a_regular_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", broken_symlinks=("pnpm-lock.yaml",)
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", directories=("pnpm-lock.yaml",)
+        )
 
     def test_fails_closed_without_a_workspace_file(self) -> None:
         self.assertBlocked(None, "is missing")

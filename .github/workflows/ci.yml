@@ -198,7 +198,10 @@ jobs:
       # Text tools only, from this checkout: nothing of theirs runs. A fail-closed parse
       # of their pnpm-workspace.yaml: it fails before any pnpm starts unless the file is
       # plain block-style YAML on the script's key allowlist whose only config dependency
-      # is @workiva/pnpm-plugin-config, and no root pnpmfile exists.
+      # is @workiva/pnpm-plugin-config, no root .npmrc or pnpmfile exists, and every
+      # resolution in their pnpm-lock.yaml is an integrity or a tarball on our Artifactory
+      # (an .npmrc registry or a lockfile tarball could serve that plugin name from
+      # another host).
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
