@@ -170,7 +170,11 @@ test('renovate holds the pnpm plugin for 4 days, like every other npm package', 
   );
   assert.ok(pluginRule, 'expected a minimumReleaseAge packageRule for @workiva/pnpm-plugin-config');
   assert.equal(pluginRule.minimumReleaseAge, '4 days');
-  assert.ok(pluginRule.matchManagers?.includes('custom.jsonata'));
+  // Scoping to one manager (custom.jsonata) would skip the gate whenever another manager bumps
+  // configDependencies, so the rule is keyed on package and file with no manager filter.
+  assert.deepEqual(pluginRule.matchFileNames, ['pnpm-workspace.yaml']);
+  assert.equal(pluginRule.matchManagers, undefined);
+  assert.equal(pluginRule.matchDatasources, undefined);
   // Other npm packages inherit the preset's 4 days, which matches pnpm. A rule with no package
   // filter would override that for all of them.
   assert.deepEqual(

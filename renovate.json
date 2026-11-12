@@ -97,9 +97,9 @@
       }
     },
     {
-      "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for 4 days, like every other npm package (the preset default, and the age the plugin sets in pnpm), so it follows the same supply-chain policy and always clears pnpm's 1 day floor.",
-      "matchManagers": ["custom.jsonata"],
+      "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for 4 days, like every other npm package (the preset default, and the age the plugin sets in pnpm), so it follows the same supply-chain policy and always clears pnpm's 1 day floor. No manager filter: whichever manager (pnpm, npm, or the gha-renovate jsonata manager) bumps configDependencies in pnpm-workspace.yaml gets the gate.",
       "matchPackageNames": ["@workiva/pnpm-plugin-config"],
+      "matchFileNames": ["pnpm-workspace.yaml"],
       "minimumReleaseAge": "4 days"
     },
     {
