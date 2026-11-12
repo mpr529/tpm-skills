@@ -333,7 +333,12 @@ function validate(data) {
           err(`status_notes.${k} must be text of at most ${MAX_NOTE_CHARS} characters`);
       });
       restCapabilities(caps).forEach((c) => {
-        if (ragClass(c.rag) === 'green' && !isDone(c) && isText(c.status_update) && !isText(notes[c.key]))
+        if (
+          ragClass(c.rag) === 'green' &&
+          !isDone(c) &&
+          isText(c.status_update) &&
+          !isText(notes[c.key])
+        )
           err(`status_notes.${c.key} is required because ${c.key} is On Track`);
       });
       attentionCapabilities(caps).forEach((c) => {

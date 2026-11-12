@@ -884,5 +884,8 @@ test('the intro slide carries a Before you send box and the CLI writes speaker n
 
 test('standards that look like keys are not linked', () => {
   const runs = generate.linkRuns([{ text: 'IFRS-17 and TPMO-5', options: {} }], BASE);
-  assert.deepEqual(runs.map((r) => r.text), ['IFRS-17 and ', 'TPMO-5']);
+  assert.deepEqual(
+    runs.map((r) => r.text),
+    ['IFRS-17 and ', 'TPMO-5']
+  );
 });
