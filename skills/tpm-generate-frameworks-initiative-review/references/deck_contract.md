@@ -54,12 +54,12 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 Everything a lead has to resolve is marked the same way, so nothing is left behind by accident:
 
-- **Yellow fill** (`FFF1BF`, a tint of the brand orange) on bracketed boxes, on the "confirm or delete" draft boxes of the leads' words slide, on the "Likely focus" cells of the next-2-weeks table and on `[Confirm]` outcomes. Each is one shape or table cell, so a lead clears one fill to confirm it.
+- **Yellow fill** (`FFF1BF`, a tint of the brand orange) on bracketed boxes, on the "confirm or delete" draft boxes of the leads' words slide, on the "Likely focus" cells of the next-2-weeks table and on `[Confirm]` outcomes. Each is one shape or table cell, so finalize can clear each fill.
 - **A purple `TO DO` tag** at the start of each bracketed box and each draft box.
 - **A "Before you send" box** on the intro slide, itself a yellow `TO DO` box.
 - **Speaker notes** on the intro slide (`speaker-notes.json`, written next to the batches) that say how to clear the material with the skill's finalize mode.
 
-Finalize mode (`scripts/finalize_deck.py`) treats yellow fill, the `TO DO` tag and text that starts with `[` as unresolved. It deletes only boxes whose text is still the template placeholder, plus the intro note, and rewrites the footer clause and the "· draft" column labels. It never deletes a draft or any text a lead wrote.
+Finalize mode (`scripts/finalize_deck.py`) clears every yellow fill and dashed outline, drops every `TO DO` tag and the "confirm or delete" line, deletes the intro note and rewrites the footer clause and the "· draft" column labels. It never deletes or rewrites text, and it leaves text that starts with `[` untouched. What it cleared without a sign-off and any bracketed text left are reported in the chat reply, not in the deck.
 
 ## Links
 

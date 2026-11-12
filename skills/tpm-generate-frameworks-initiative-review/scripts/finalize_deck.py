@@ -1,34 +1,27 @@
 #!/usr/bin/env python3
-"""Find what an initiative lead still has to resolve in a review deck and build the cleanup.
+"""Clean up a review deck once its leads are done and say what was uncertain.
 
 Input is a `read_presentation` result for the deck (the JSON the Slides MCP returns, with or
-without its `content` wrapper). The deck marks every open item in the same way: a pale yellow
-fill (the `todo` tint) and a purple `TO DO` tag on the bracketed boxes. A lead clears the fill
-when they confirm a draft.
-
-Report: for each slide, every unresolved item, as one of
-  placeholder  a bracketed box nobody filled in (tag `TO DO` and the template text unchanged;
-               the builder draws it as one yellow, dashed shape, so one id is deleted)
-  draft        yellow fill still on a drafted box or table cell
-  bracket      text that still starts with `[`
-  note         the "Before you send" box on the intro slide
+without its `content` wrapper). The deck marks every open item with a pale yellow fill (the
+`todo` tint) and a purple `TO DO` tag. The leads' text is theirs: this never deletes or rewrites it.
 
 Cleanup (--out): Slides batchUpdate requests that
-  - delete each unfilled placeholder together with its dashed outline, and the intro note
+  - clear the yellow everywhere: each marked box or cell goes white and loses its dashed outline
+  - drop every `TO DO` tag (and the "confirm or delete" line) and leave the text in place
+  - delete the intro "Before you send" note
   - replace the footer and column wording that only explains the template
-It never deletes a draft or any text a lead wrote. Send the requests only after the user says yes.
+Bracketed text is never cleared or deleted; it stays so the lead can still fill it in.
 
---clear-yellow also clears the yellow: every draft box and cell is set to white, its dashed outline
-is removed, and the "TO DO  confirm or delete" tag is dropped, so the end user does not clear each
-one by hand. It is for when the leads have confirmed everything. It keeps the text, so anything a
-lead never looked at stays in the deck, and that is why the report lists every item first and the
-request is sent only after the user says yes. Bracketed text is never cleared.
+Report (stdout, for the person running the skill, not the deck): what was cleared, and what was
+uncertain, in two lists:
+  cleared without a sign-off  drafts that still carried the "confirm or delete" tag, so nobody
+                              marked them confirmed, plus drafted table cells, which carry no tag
+  left for a lead             bracketed text that was never filled in
 
-Exit codes: 0 report written (or, with --strict, nothing unresolved), 2 bad input,
-3 --strict and something is still unresolved after the planned cleanup.
+Exit codes: 0 report written (or, with --strict, no bracketed text left), 2 bad input,
+3 --strict and bracketed text is still in the deck.
 
-Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json]
-                        [--clear-yellow] [--strict]
+Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json] [--strict]
 """
 
 import argparse
@@ -97,31 +90,28 @@ def scan(deck):
     """Returns (items, deletions, texts). Items are dicts; deletions are object ids."""
     items, deletions, texts = [], [], []
     for number, slide in enumerate(deck["slides"], start=1):
-        elements = slide.get("pageElements", [])
-        for el in elements:
+        for el in slide.get("pageElements", []):
             shape, table = el.get("shape"), el.get("table")
             if shape:
                 text = text_of(shape.get("text"))
                 texts.append(text)
-                fill = is_todo_fill((shape.get("shapeProperties") or {}).get("shapeBackgroundFill"))
-                if text.startswith(TODO_TAG):
-                    body = text[len(TODO_TAG) :].strip()
-                    if body.startswith(INTRO_NOTE_START):
-                        items.append(_item(number, "note", text, el["objectId"], True))
-                        deletions.append(el["objectId"])
-                        continue
-                    if body.startswith("[") and body.endswith("]"):
-                        items.append(_item(number, "placeholder", body, el["objectId"], True))
-                        deletions.append(el["objectId"])
-                        continue
+                props = shape.get("shapeProperties") or {}
+                body = text[len(TODO_TAG) :].strip() if text.startswith(TODO_TAG) else text
+                if text.startswith(TODO_TAG) and body.startswith(INTRO_NOTE_START):
+                    items.append(_item(number, "note", text, el["objectId"]))
+                    deletions.append(el["objectId"])
+                    continue
+                fill = is_todo_fill(props.get("shapeBackgroundFill"))
+                kind = "bracket" if body.startswith("[") else "draft" if fill else None
+                if kind is None:
+                    continue
+                shown = body.removeprefix("confirm or delete").strip().lstrip("•").strip()
+                item = _item(number, kind, shown or body, el["objectId"])
                 if fill:
-                    outline = (shape.get("shapeProperties") or {}).get("outline", {})
-                    dashed = outline.get("dashStyle")
-                    item = _item(number, "draft", text, el["objectId"], False)
+                    dashed = (props.get("outline") or {}).get("dashStyle")
                     item["shape"] = {"id": el["objectId"], "dashed": dashed not in (None, "SOLID")}
-                    items.append(item)
-                elif text.startswith("["):
-                    items.append(_item(number, "bracket", text, el["objectId"], False))
+                item["tagged"] = DRAFT_TAG.strip() in text
+                items.append(item)
             elif table:
                 for r, row in enumerate(table.get("tableRows", [])):
                     for c, cell in enumerate(row.get("tableCells", [])):
@@ -129,27 +119,24 @@ def scan(deck):
                         texts.append(text)
                         where = f"{el['objectId']} r{r + 1}c{c + 1}"
                         props = cell.get("tableCellProperties") or {}
-                        if is_todo_fill(props.get("tableCellBackgroundFill")):
-                            item = _item(number, "draft", text, where, False)
+                        fill = is_todo_fill(props.get("tableCellBackgroundFill"))
+                        kind = "bracket" if text.startswith("[") else "draft" if fill else None
+                        if kind is None:
+                            continue
+                        item = _item(number, kind, text, where)
+                        if fill:
                             item["cell"] = {"id": el["objectId"], "row": r, "col": c}
-                            items.append(item)
-                        elif text.startswith("["):
-                            items.append(_item(number, "bracket", text, where, False))
+                        item["tagged"] = False
+                        items.append(item)
     return items, list(dict.fromkeys(deletions)), texts
 
 
-def _item(slide, kind, text, where, deletable):
-    return {
-        "slide": slide,
-        "kind": kind,
-        "where": where,
-        "text": snippet(text),
-        "deletable": deletable,
-    }
+def _item(slide, kind, text, where):
+    return {"slide": slide, "kind": kind, "where": where, "text": snippet(text)}
 
 
 def clear_requests(items):
-    """Requests that turn each yellow draft white and drop its dashed outline."""
+    """Requests that turn each yellow box or cell white and drop its dashed outline."""
     reqs = []
     white = {"solidFill": {"color": {"rgbColor": WHITE}}}
     for item in items:
@@ -193,30 +180,25 @@ def clear_requests(items):
     return reqs
 
 
-def requests_for(deletions, texts, items=None, clear=False):
+def replace_all(old, new):
+    return {
+        "replaceAllText": {
+            "containsText": {"text": old, "matchCase": True},
+            "replaceText": new,
+        }
+    }
+
+
+def requests_for(deletions, texts, items):
     blob = "\n".join(texts)
     reqs = [{"deleteObject": {"objectId": oid}} for oid in deletions]
-    if clear:
-        reqs += clear_requests(items or [])
-    for old, new in REPLACEMENTS:
-        if old in blob:
-            reqs.append(
-                {
-                    "replaceAllText": {
-                        "containsText": {"text": old, "matchCase": True},
-                        "replaceText": new,
-                    }
-                }
-            )
-    if clear and any(DRAFT_TAG.strip() in t for t in texts):
-        reqs.append(
-            {
-                "replaceAllText": {
-                    "containsText": {"text": DRAFT_TAG, "matchCase": True},
-                    "replaceText": "",
-                }
-            }
-        )
+    reqs += clear_requests(items)
+    # The "confirm or delete" line goes whole; every other tag loses only its label.
+    if DRAFT_TAG.strip() in blob:
+        reqs.append(replace_all(DRAFT_TAG, ""))
+    if TODO_TAG in blob:
+        reqs.append(replace_all(f"{TODO_TAG}  ", ""))
+    reqs += [replace_all(old, new) for old, new in REPLACEMENTS if old in blob]
     return reqs
 
 
@@ -225,38 +207,42 @@ def main():
     ap.add_argument("--deck", required=True, help="read_presentation JSON for the deck")
     ap.add_argument("--out", help="write the cleanup batchUpdate requests here")
     ap.add_argument("--report", help="write the report as JSON here")
-    ap.add_argument(
-        "--clear-yellow",
-        action="store_true",
-        help="also turn every remaining yellow draft white and drop its TO DO tag",
-    )
-    ap.add_argument("--strict", action="store_true", help="exit 3 if anything stays unresolved")
+    ap.add_argument("--strict", action="store_true", help="exit 3 if bracketed text remains")
     args = ap.parse_args()
 
     deck = load(args.deck)
     items, deletions, texts = scan(deck)
-    reqs = requests_for(deletions, texts, items, args.clear_yellow)
+    reqs = requests_for(deletions, texts, items)
 
-    cleared = [i for i in items if args.clear_yellow and i["kind"] == "draft"]
-    open_items = [i for i in items if not i["deletable"] and i not in cleared]
-    for i in items:
-        mark = "will delete" if i["deletable"] else "will clear" if i in cleared else "needs a lead"
-        print(f"slide {i['slide']}: {i['kind']} ({mark}): {i['text']}")
-    wording = [r for r in reqs if "replaceAllText" in r]
+    drafts = [i for i in items if i["kind"] == "draft"]
+    unsigned = [i for i in drafts if i["tagged"] or "cell" in i]
+    brackets = [i for i in items if i["kind"] == "bracket"]
+    notes = [i for i in items if i["kind"] == "note"]
     print(
-        f"{len(items)} unresolved item(s): {len(open_items)} need a lead, "
-        f"{len(cleared)} yellow drafts the cleanup clears, "
-        f"{len(items) - len(open_items) - len(cleared)} unfilled boxes or notes it deletes; "
-        f"{len(wording)} template wording change(s)"
+        f"Cleared the yellow on {len([i for i in items if 'shape' in i or 'cell' in i])} item(s), "
+        f"dropped the TO DO tags, deleted {len(notes)} intro note(s)."
     )
+    if unsigned:
+        print("Cleared without a sign-off (nobody marked these confirmed):")
+        for i in unsigned:
+            print(f"  slide {i['slide']}: {i['text']}")
+    if brackets:
+        print("Left for a lead (bracketed text, not cleared):")
+        for i in brackets:
+            print(f"  slide {i['slide']}: {i['text']}")
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(reqs, fh, indent=2, ensure_ascii=False)
         print(args.out)
     if args.report:
         with open(args.report, "w", encoding="utf-8") as fh:
-            json.dump({"items": items, "requests": len(reqs)}, fh, indent=2, ensure_ascii=False)
-    if args.strict and open_items:
+            json.dump(
+                {"items": items, "unsigned": unsigned, "brackets": brackets, "requests": len(reqs)},
+                fh,
+                indent=2,
+                ensure_ascii=False,
+            )
+    if args.strict and brackets:
         sys.exit(3)
 
 

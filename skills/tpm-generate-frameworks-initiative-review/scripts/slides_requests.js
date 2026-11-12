@@ -30,7 +30,7 @@ const C = {
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
 const TODO_TAG = 'TO DO';
 const INTRO_TODO =
-  'Before you send: clear the yellow from each item you confirm and fill the brackets. Then ask Claude to finalize the deck.';
+  'Before you send: fill the brackets and edit or delete any draft you do not want. Then ask Claude to finalize the deck; it clears the yellow.';
 
 // ── Vocabulary ──
 const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
@@ -515,11 +515,11 @@ function speakerNotes(key) {
   return [
     'Clearing the template material before you send this deck',
     '',
-    'Yellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: confirm one by clearing its yellow fill, or edit or delete it.',
+    'Yellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: edit or delete the ones you do not want.',
     '',
-    'When no yellow is left, open Claude Code and say: "Finalize the ' +
+    'When the content is ready, open Claude Code and say: "Finalize the ' +
       key +
-      ' deck" with this deck\'s link. The skill tpm-generate-frameworks-initiative-review checks the deck and lists what is still open by slide. After you say yes it deletes boxes you left empty, removes the TO DO note on this slide, and strips the footer and column wording that explains the drafts. It never deletes text you confirmed.',
+      ' deck" with this deck\'s link. The skill tpm-generate-frameworks-initiative-review clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.',
     '',
     'Then delete these notes if you do not want them in the pre-read.',
   ].join('\n');

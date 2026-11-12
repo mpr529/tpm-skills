@@ -115,57 +115,23 @@ def run(deck_json, *args, wrap=True):
         return proc, requests
 
 
+def swaps(requests):
+    return {
+        r["replaceAllText"]["containsText"]["text"]: r["replaceAllText"]["replaceText"]
+        for r in requests
+        if "replaceAllText" in r
+    }
+
+
 class FinalizeDeckTest(unittest.TestCase):
-    def test_reports_each_kind_of_open_item_by_slide(self):
-        proc, _ = run(deck())
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        out = proc.stdout
-        self.assertIn("slide 1: note (will delete)", out)
-        self.assertIn("slide 2: placeholder (will delete): [The one or two things", out)
-        self.assertIn("slide 2: draft (needs a lead): We lack a UX owner", out)
-        self.assertIn("slide 2: draft (needs a lead): TO DO confirm or delete • Still yellow", out)
-        self.assertIn("slide 2: bracket (needs a lead): [Leads: still has brackets]", out)
-        self.assertIn("slide 2: draft (needs a lead): Pick a pilot", out)
-
-    def test_leaves_confirmed_text_alone(self):
+    def test_clears_the_yellow_by_default_and_keeps_every_box(self):
         proc, requests = run(deck())
-        self.assertNotIn("A draft the lead kept", proc.stdout)
-        self.assertNotIn("Confirmed row", proc.stdout)
-        deleted = [r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r]
-        for oid in ("confirmed", "written-box", "draft", "retyped", "tbl"):
-            self.assertNotIn(oid, deleted)
-
-    def test_deletes_only_unfilled_boxes_and_the_intro_note(self):
-        _, requests = run(deck())
-        deleted = sorted(r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r)
-        self.assertEqual(deleted, ["empty-box", "intro-note"])
-
-    def test_replaces_template_wording_once_each_across_the_deck(self):
-        _, requests = run(deck())
-        swaps = {
-            r["replaceAllText"]["containsText"]["text"]: r["replaceAllText"]["replaceText"]
-            for r in requests
-            if "replaceAllText" in r
-        }
-        self.assertEqual(
-            swaps[
-                " · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira"
-            ],
-            "",
-        )
-        self.assertEqual(swaps["Draft from Jira · confirm or delete"], "From Jira")
-        self.assertEqual(swaps["Likely focus · draft from Jira"], "Likely focus")
-        self.assertNotIn("Question to raise · draft", swaps)
-
-    def test_clear_yellow_whitens_drafts_and_drops_the_tag_but_not_text(self):
-        proc, requests = run(deck(), "--clear-yellow")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("will clear", proc.stdout)
         fills = [r["updateShapeProperties"] for r in requests if "updateShapeProperties" in r]
         ids = {f["objectId"] for f in fills}
-        self.assertEqual(ids, {"written-box", "draft"})
-        outline = [f for f in fills if "outline" in f["fields"]]
-        self.assertEqual([f["objectId"] for f in outline], ["written-box"])
+        self.assertEqual(ids, {"empty-box", "written-box", "draft"})
+        outlined = sorted(f["objectId"] for f in fills if "outline" in f["fields"])
+        self.assertEqual(outlined, ["empty-box", "written-box"])
         cells = [
             r["updateTableCellProperties"] for r in requests if "updateTableCellProperties" in r
         ]
@@ -174,24 +140,53 @@ class FinalizeDeckTest(unittest.TestCase):
             for c in cells
         ]
         self.assertEqual(where, [(1, 1)])
-        self.assertTrue(
-            any(
-                r.get("replaceAllText", {}).get("containsText", {}).get("text")
-                == "TO DO  confirm or delete\n"
-                for r in requests
-            )
-        )
-        deleted = {r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r}
-        self.assertFalse(deleted & ids)
 
-    def test_clear_yellow_leaves_bracket_text_for_a_lead(self):
-        proc, _ = run(deck(), "--clear-yellow", "--strict")
-        self.assertEqual(proc.returncode, 3)
-        self.assertIn("bracket (needs a lead)", proc.stdout)
-
-    def test_clear_yellow_is_off_by_default(self):
+    def test_deletes_only_the_intro_note(self):
         _, requests = run(deck())
-        self.assertFalse(any("updateShapeProperties" in r for r in requests))
+        deleted = [r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r]
+        self.assertEqual(deleted, ["intro-note"])
+
+    def test_drops_the_tags_and_leaves_the_text(self):
+        _, requests = run(deck())
+        s = swaps(requests)
+        self.assertEqual(s["TO DO  confirm or delete\n"], "")
+        self.assertEqual(s["TO DO  "], "")
+        order = [
+            r["replaceAllText"]["containsText"]["text"] for r in requests if "replaceAllText" in r
+        ]
+        self.assertLess(order.index("TO DO  confirm or delete\n"), order.index("TO DO  "))
+        self.assertFalse(any("deleteText" in r or "insertText" in r for r in requests))
+
+    def test_replaces_template_wording_once_each_across_the_deck(self):
+        _, requests = run(deck())
+        s = swaps(requests)
+        self.assertEqual(
+            s[" · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira"],
+            "",
+        )
+        self.assertEqual(s["Draft from Jira · confirm or delete"], "From Jira")
+        self.assertEqual(s["Likely focus · draft from Jira"], "Likely focus")
+        self.assertNotIn("Question to raise · draft", s)
+
+    def test_reports_what_was_uncertain_in_two_lists(self):
+        proc, _ = run(deck())
+        out = proc.stdout
+        self.assertIn("Cleared without a sign-off", out)
+        self.assertIn("slide 2: Still yellow", out)
+        self.assertIn("Pick a pilot", out)
+        self.assertIn("Left for a lead", out)
+        self.assertIn("[The one or two things", out)
+        self.assertIn("[Leads: still has brackets]", out)
+        self.assertNotIn("We lack a UX owner", out)
+
+    def test_bracketed_text_is_never_deleted(self):
+        _, requests = run(deck())
+        deleted = {r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r}
+        self.assertFalse(deleted & {"empty-box", "retyped"})
+
+    def test_strict_exits_3_while_bracketed_text_remains(self):
+        proc, _ = run(deck(), "--strict")
+        self.assertEqual(proc.returncode, 3)
 
     def test_a_finished_deck_has_nothing_to_report_and_passes_strict(self):
         done = {
@@ -201,12 +196,7 @@ class FinalizeDeckTest(unittest.TestCase):
         }
         proc, requests = run(done, "--strict")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("0 unresolved item(s)", proc.stdout)
         self.assertEqual(requests, [])
-
-    def test_strict_exits_3_while_a_lead_item_remains(self):
-        proc, _ = run(deck(), "--strict")
-        self.assertEqual(proc.returncode, 3)
 
     def test_accepts_a_deck_without_the_content_wrapper(self):
         proc, _ = run(deck(), wrap=False)
