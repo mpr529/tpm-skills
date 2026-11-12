@@ -274,6 +274,86 @@ class CiWorkflowTests(unittest.TestCase):
         for step in job["steps"]:
             self.assertNotIn("cache", step.get("uses", ""))
 
+    def test_marketplace_sync_install_job_holds_the_credentials_and_runs_no_scripts(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["marketplace-sync-install"]
+        self.assertEqual(job["name"], "checks / marketplace-sync-install")
+        self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write"})
+        steps = job_steps(workflow, "marketplace-sync-install")
+        uses = [s.get("uses", "") for s in steps]
+        for credential_setup in (
+            "Workiva/gha-setup-credentials/git@",
+            "Workiva/gha-setup-credentials/javascript@",
+        ):
+            with self.subTest(uses=credential_setup):
+                self.assertTrue(any(ref.startswith(credential_setup) for ref in uses))
+        self.assertTrue(any(ref.startswith("actions/upload-artifact@") for ref in uses))
+        runs = [s.get("run", "") for s in steps]
+        self.assertTrue(
+            any("git clone" in r and "Workiva/ai-marketplace.git" in r for r in runs),
+            "the install job clones ai-marketplace over SSH",
+        )
+        # Their `master` is unpinned: nothing from it may run beside a credential.
+        installs = [line for r in runs for line in r.splitlines() if "pnpm" in line]
+        self.assertTrue(any("pnpm install" in line for line in installs))
+        for line in installs:
+            with self.subTest(command=line):
+                if re.search(r"\bpnpm\b.*\b(install|pack)\b", line):
+                    self.assertIn("--config.ignore-scripts=true", line)
+        for run in runs:
+            with self.subTest(run=run):
+                self.assertNotRegex(run, r"\bnode\s+scripts/")
+                self.assertNotRegex(run, r"\bpnpm\s+(run|exec|dlx)\b")
+
+    def test_marketplace_sync_job_runs_their_scripts_with_no_credentials(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["marketplace-sync"]
+        self.assertEqual(job["name"], "checks / marketplace-sync")
+        self.assertEqual(job["needs"], "marketplace-sync-install")
+        self.assertEqual(job["permissions"], {})
+        self.assertNotIn("env", job)
+        self.assertNotIn("secrets", job)
+
+        steps = job_steps(workflow, "marketplace-sync")
+        used = [s["uses"] for s in steps if "uses" in s]
+        downloads = [ref for ref in used if ref.startswith("actions/download-artifact@")]
+        self.assertEqual(len(downloads), 1)
+        self.assertEqual(
+            next(s for s in steps if s.get("uses") == downloads[0])["with"]["name"],
+            "ai-marketplace-prepared",
+        )
+        self.assertEqual(
+            [ref for ref in used if not ref.startswith("actions/setup-node@")], downloads
+        )
+        for step in steps:
+            if step.get("uses", "").startswith("actions/setup-node@"):
+                with self.subTest(step="setup-node"):
+                    self.assertFalse({"registry-url", "token", "always-auth"} & set(step["with"]))
+            self.assertNotIn("env", step)
+
+        text = json.dumps(job).lower()
+        for credential in (
+            "gha-setup-credentials",
+            "id-token",
+            "ssh",
+            "git@",
+            "artifactory",
+            "jfrog",
+            "npmrc",
+            "npm_token",
+            "node_auth_token",
+            "gh_token",
+            "github_token",
+            "github.token",
+            "secrets.",
+            "persist-credentials",
+            "checkout@",
+            "git clone",
+            "pnpm install",
+        ):
+            with self.subTest(credential=credential):
+                self.assertNotIn(credential, text)
+
 
 BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
 # Bugbot truncates each rules file at 30,000 characters (cursor.com/docs/bugbot).
