@@ -648,6 +648,12 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
             self.REAL_WORKSPACE, ".pnpmfile.cjs exists", broken_symlinks=(".pnpmfile.cjs",)
         )
 
+    def test_blocks_an_npmrc_in_the_checkout(self) -> None:
+        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", files=(".npmrc",))
+
+    def test_blocks_a_broken_symlink_named_npmrc(self) -> None:
+        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", broken_symlinks=(".npmrc",))
+
     def test_fails_closed_without_a_workspace_file(self) -> None:
         self.assertBlocked(None, "is missing")
 

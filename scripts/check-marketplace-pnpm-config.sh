@@ -2,7 +2,9 @@
 # Guard for CI's `checks / marketplace-sync-install`. That job runs `pnpm install` in an
 # unpinned checkout of Workiva/ai-marketplace beside the git SSH key and the Artifactory
 # login. pnpm loads hooks from `.pnpmfile.*`, a `pnpmfile:` setting, and every entry in
-# `configDependencies`, and `--config.ignore-scripts=true` stops none of them.
+# `configDependencies`, and `--config.ignore-scripts=true` stops none of them. A project
+# `.npmrc` sets the registry that `configDependencies` are fetched from, so it can serve the
+# allowed plugin name from another host.
 #
 # This is a fail-closed parse of their `pnpm-workspace.yaml`, not a search for bad text:
 # YAML can spell one key many ways (`{pnpmfile: x}`, `? pnpmfile`, `&a pnpmfile: x`, a
@@ -15,8 +17,8 @@
 #   - under any other key, indented lines or `- ` items of any content.
 # Everything else fails: flow style (`{ }` `[ ]`), `?` complex keys, anchors (`&`),
 # aliases (`*`), tags (`!`), quoted or duplicate top-level keys, document markers,
-# indented first lines. It also fails on a `.pnpmfile.*` or `pnpmfile.*` in the checkout
-# root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
+# indented first lines. It also fails on a `.npmrc`, `.pnpmfile.*` or `pnpmfile.*` in the
+# checkout root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
 #
 # When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
 # and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
@@ -46,6 +48,10 @@ for pnpmfile in "$dir"/.pnpmfile.* "$dir"/pnpmfile.*; do
     fail "$(basename "$pnpmfile") exists in the ai-marketplace checkout; pnpm would run it beside the credentials"
   fi
 done
+
+if [ -e "$dir/.npmrc" ] || [ -L "$dir/.npmrc" ]; then
+  fail ".npmrc exists in the ai-marketplace checkout; pnpm reads its registry, so it could fetch @workiva/pnpm-plugin-config from another host and run that code beside the credentials"
+fi
 
 content="$(mktemp)"
 trap 'rm -f "$content"' EXIT

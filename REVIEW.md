@@ -144,8 +144,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   on an allowlist (so no `pnpmfile:`), and one `configDependencies` entry,
   `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>` (not `link:`,
   `file:`, or any other source). Flow style, `?` keys, anchors, aliases, tags, quoted keys, tabs, a
-  BOM-hidden line, and any line it cannot classify fail, and so does a root `.pnpmfile.*` or
-  `pnpmfile.*`. The guard checks the version's shape, not its value, so the plugin's version is
+  BOM-hidden line, and any line it cannot classify fail, and so does a root `.npmrc` (pnpm reads
+  its registry, which would let the one config dependency come from another host), `.pnpmfile.*`,
+  or `pnpmfile.*`. The guard checks the version's shape, not its value, so the plugin's version is
   not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
   is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
   version published to Artifactory. Push back on
