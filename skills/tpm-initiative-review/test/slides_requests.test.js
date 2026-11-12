@@ -1,553 +1,891 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const generate = require('../scripts/slides_requests.js');
 
-const FIXTURE = path.join(__dirname, 'fixtures/shareout_sample.json');
+const FIXTURES = path.join(__dirname, 'fixtures');
 const SCRIPT = path.join(__dirname, '../scripts/slides_requests.js');
+const EXTRACT = path.join(__dirname, '../scripts/extract_jira.py');
+const PRIOR = path.join(__dirname, '../scripts/prior_review.py');
+const PALETTE = new Set([
+  'FCF4E8',
+  'FFF1BF',
+  'FFFFFF',
+  '333333',
+  '0074E8',
+  '8C4CBD',
+  '66CC66',
+  'FBAD17',
+  'C0392B',
+  '1F7A3D',
+]);
 
-function fixture() {
-  return JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+function authored() {
+  return JSON.parse(fs.readFileSync(path.join(FIXTURES, 'authored.json'), 'utf8'));
 }
 
-test('the sample fixture is valid', () => {
-  assert.deepEqual(generate.validateData(fixture()), []);
-});
-
-test('slidePlan: cover, agenda, then divider + overview + one slide per L2, no asks rollup', () => {
-  const plan = generate.slidePlan(fixture());
-  assert.deepEqual(
-    plan.map((e) => e.type),
+function extract() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-'));
+  const out = path.join(dir, 'extract.json');
+  const run = childProcess.spawnSync(
+    'python3',
     [
-      'cover',
-      'agenda',
-      'divider',
-      'overview',
-      'capability',
-      'capability',
-      'capability',
-      'divider',
-      'overview',
-    ]
+      '-I',
+      EXTRACT,
+      '--initiative-key',
+      'TPMO-9001',
+      '--generated',
+      '2026-11-03',
+      '--out',
+      out,
+      path.join(FIXTURES, 'jira_initiative.json'),
+      path.join(FIXTURES, 'jira_epics.json'),
+    ],
+    { encoding: 'utf8' }
   );
-  assert.deepEqual(
-    plan.filter((e) => e.type === 'capability').map((e) => e.capability.key),
-    ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']
-  );
-  assert.deepEqual(
-    plan.filter((e) => e.type === 'divider').map((e) => e.accent),
-    ['0074E8', '8C4CBD']
-  );
-});
-
-test('slidePlan keeps the initiatives in the order given', () => {
-  const data = fixture();
-  data.initiatives.reverse();
-  const keys = generate
-    .slidePlan(data)
-    .filter((e) => e.type === 'overview')
-    .map((e) => e.initiative.key);
-  assert.deepEqual(keys, ['TPMO-1002', 'TPMO-1001']);
-});
-
-test('capability table height counts the header row; no table for 0 L2s', () => {
-  assert.equal(generate.tableHeight(3, 0.4), 1.6);
-  assert.equal(generate.capabilityTableLayout(0), null);
-  for (const n of [1, 3, 8, 12, 16]) {
-    const t = generate.capabilityTableLayout(n);
-    assert.ok(Math.abs(t.h - (n + 1) * t.rowH) < 0.002, `n=${n}`);
-    assert.ok(t.y + t.h <= generate.LAYOUT.footer.y, `n=${n} table reaches the footer`);
-    assert.ok(Math.abs(t.colW.reduce((a, b) => a + b, 0) - t.w) < 0.01, `n=${n} colW`);
-    assert.ok(t.rowH >= generate.minRowHeight(t.fontSize) - 0.001, `n=${n} row shorter than text`);
-    assert.equal(t.overflows, false);
-  }
-  assert.equal(generate.capabilityTableLayout(30).overflows, true);
-});
-
-test('table fonts shrink with the L2 count and never go below the 7 pt floor', () => {
-  const sizes = [1, 8, 12, 14, 16, 18, 20].map((n) => generate.capabilityTableLayout(n).fontSize);
-  assert.deepEqual(
-    sizes,
-    [...sizes].sort((a, b) => b - a)
-  );
-  assert.equal(sizes[0], 11);
-  assert.ok(Math.min(...sizes) >= 7);
-});
-
-test('healthPill: stored words on the pill; unset and N/A are grey', () => {
-  assert.deepEqual(generate.healthPill(null), {
-    text: 'Health not set',
-    fill: '6E7781',
-    color: 'FFFFFF',
-  });
-  assert.equal(generate.healthPill('').text, 'Health not set');
-  assert.equal(generate.healthPill('N/A').text, 'Not started');
-  assert.equal(generate.healthPill('n/a').fill, generate.healthPill(null).fill);
-  assert.equal(generate.healthPill('Green').fill, '3DAA6B');
-  assert.equal(generate.healthPill('Yellow').fill, 'FBAD17');
-  assert.equal(generate.healthPill('Red').fill, 'C0392B');
-  assert.equal(generate.healthPill('Red').text, 'Red');
-  assert.notEqual(generate.healthPill('Blue').text, 'On Track');
-});
-
-test("healthPill: Jira's Program Status options get their color and keep their words", () => {
-  assert.deepEqual(generate.healthPill('On Track (Green)'), {
-    text: 'On Track (Green)',
-    fill: '3DAA6B',
-    color: 'FFFFFF',
-  });
-  assert.deepEqual(generate.healthPill('At Risk (Yellow)'), {
-    text: 'At Risk (Yellow)',
-    fill: 'FBAD17',
-    color: '333333',
-  });
-  assert.equal(generate.healthPill('Critical (Red)').fill, 'C0392B');
-  assert.equal(generate.healthPill('N/A (Gray)').text, 'Not started');
-  assert.equal(generate.healthPill('Paused (Blue)').fill, '6E7781');
-  assert.equal(generate.healthPill('Reddish').fill, '6E7781');
-});
-
-test('parseDate reads bracketed and ISO dates and rejects impossible ones', () => {
-  assert.equal(generate.parseDate('10/27/2026').toISOString().slice(0, 10), '2026-10-27');
-  assert.equal(generate.parseDate('9/2/26').toISOString().slice(0, 10), '2026-09-02');
-  assert.equal(generate.parseDate('2027-02-01').toISOString().slice(0, 10), '2027-02-01');
-  assert.equal(generate.parseDate('2026-02-30'), null);
-  assert.equal(generate.parseDate('Design review 2026-11-20'), null);
-  assert.equal(generate.parseDate(null), null);
-});
-
-test('capabilitySignals flags stale In Progress updates and passed dates on open L2s', () => {
-  const cap = {
-    status: 'In Progress',
-    statusUpdate: '[10/1/2026] Old news.',
-    milestones: { eap: '2026-10-15', ga: '2027-02-01' },
-  };
-  assert.deepEqual(generate.capabilitySignals(cap, '2026-11-04'), {
-    stale: 34,
-    unreadable: null,
-    passed: ['EAP 2026-10-15'],
-  });
-  // Exactly 14 days is not stale; a not-started L2 is never stale; a done L2 has no passed dates.
-  assert.equal(
-    generate.capabilitySignals({ ...cap, statusUpdate: '[10/21/2026] x' }, '2026-11-04').stale,
-    null
-  );
-  assert.equal(generate.capabilitySignals({ ...cap, status: 'Open' }, '2026-11-04').stale, null);
-  assert.deepEqual(generate.capabilitySignals({ ...cap, status: 'Done' }, '2026-11-04').passed, []);
-  assert.deepEqual(generate.capabilitySignals({ status: 'Open' }, '2026-11-04'), {
-    stale: null,
-    unreadable: null,
-    passed: [],
-  });
-});
-
-test('capabilitySignals flags a passed GA date, a 15-day-old update, and not a same-day EAP', () => {
-  const cap = { status: 'In Progress', statusUpdate: '[10/20/2026] x', milestones: {} };
-  assert.deepEqual(
-    generate.capabilitySignals({ status: 'Open', milestones: { ga: '2026-11-03' } }, '2026-11-04')
-      .passed,
-    ['GA 2026-11-03']
-  );
-  assert.deepEqual(
-    generate.capabilitySignals({ status: 'Open', milestones: { eap: '2026-11-04' } }, '2026-11-04')
-      .passed,
-    []
-  );
-  assert.equal(generate.capabilitySignals(cap, '2026-11-04').stale, 15);
-});
-
-test('the stale check reads every date style the Status Update card accepts', () => {
-  ['[10.27.2026] old', '[2026/10/27] old', '[10-27-2026] old', '[2026-10-27] old'].forEach(
-    (statusUpdate) => {
-      const cap = { status: 'In Progress', statusUpdate, milestones: {} };
-      const signals = generate.capabilitySignals(cap, '2026-12-01');
-      assert.equal(signals.stale, 35, statusUpdate);
-      assert.equal(signals.unreadable, null, statusUpdate);
-    }
-  );
-  assert.equal(generate.parseDate('10.27.26').toISOString().slice(0, 10), '2026-10-27');
-  assert.equal(generate.parseDate('2026/10/27').toISOString().slice(0, 10), '2026-10-27');
-  assert.equal(generate.parseDate('10/27.2026'), null);
-});
-
-test('an In Progress Status Update date that cannot be read is named in a warning', () => {
-  const data = fixture();
-  const [inbox] = data.initiatives[0].capabilities;
-  inbox.statusUpdate = '[2026.13.45] Old news.';
-  inbox.statusUpdateDate = '2026.13.45';
-  const cap = { status: 'In Progress', statusUpdate: '[2026.13.45] x', milestones: {} };
-  assert.equal(generate.capabilitySignals(cap, '2026-12-01').unreadable, '2026.13.45');
-  assert.equal(
-    generate.capabilitySignals({ ...cap, status: 'Open' }, '2026-12-01').unreadable,
-    null
-  );
-  assert.ok(
-    generate
-      .dataWarnings(data)
-      .includes(
-        'TPMO-1101 is In Progress and its Status Update date [2026.13.45] could not be read, so its age was not checked'
-      )
-  );
-});
-
-test('dataWarnings names stale updates and passed dates for the delivery note', () => {
-  const data = fixture();
-  data.pulledAt = '2026-12-01';
-  assert.deepEqual(generate.dataWarnings(data), [
-    'TPMO-1101 is In Progress and its Status Update is 35 days old',
-    'TPMO-1101 is In Progress with a passed milestone date: EAP 2026-11-16',
-    'TPMO-1102 has no Status Update in the data',
-  ]);
-});
-
-test('the logo comes from --assets URLs, steel on light slides and white on dividers', () => {
-  const urls = {
-    'workiva-logo-steel.png': 'https://assets.example/steel.png',
-    'workiva-logo-white.png': 'https://assets.example/white.png',
-  };
-  const { deck, plan } = generate.buildDeck(fixture(), urls);
-  const imageUrls = (slide) =>
-    slide.requests.filter((r) => r.createImage).map((r) => r.createImage.url);
-  deck.slides.forEach((slide, i) => {
-    const divider = plan[i].type === 'divider';
-    assert.deepEqual(
-      imageUrls(slide),
-      [divider ? urls['workiva-logo-white.png'] : urls['workiva-logo-steel.png']],
-      `slide ${i + 1} (${slide.label})`
-    );
-  });
-  const plain = generate.buildDeck(fixture()).deck;
-  plain.slides.forEach((slide) => assert.deepEqual(imageUrls(slide), []));
-  assert.ok(
-    plain.slides.every((s) => JSON.stringify(s.requests).includes('workiva')),
-    'text wordmark without --assets'
-  );
-});
-
-test('validateAssets accepts only the two logo names with public https URLs', () => {
-  assert.deepEqual(
-    generate.validateAssets({ 'workiva-logo-steel.png': 'https://assets.example/a.png' }),
-    []
-  );
-  assert.match(
-    generate.validateAssets({ 'other.png': 'https://assets.example/a.png' })[0],
-    /not a known image/
-  );
-  assert.match(
-    generate.validateAssets({ 'workiva-logo-white.png': 'http://assets.example/a.png' })[0],
-    /public https URL/
-  );
-  assert.match(generate.validateAssets([])[0], /JSON object/);
-});
-
-test('empty risks and blockers get the placeholder lines; asks is only the placeholder', () => {
-  const [, cap] = fixture().initiatives[0].capabilities;
-  const cards = generate.capabilityCards(cap);
-  assert.deepEqual(
-    cards.map((c) => c.title),
-    ['Quick status', 'Risks and concerns', 'Blockers', 'Asks of leadership']
-  );
-  const text = (c) => c.lines.map((l) => l.text);
-  assert.deepEqual(text(cards[1]), [
-    'None recorded in Jira.',
-    '[Add anything the team wants leadership to hear]',
-  ]);
-  assert.deepEqual(text(cards[2]), ['None recorded.', '[Add a blocker here if one comes up]']);
-  assert.deepEqual(text(cards[3]), ['[Add a decision or support needed from leadership]']);
-  assert.ok(text(cards[0]).includes('No Status Update in Jira.'));
-});
-
-test('filled cards keep Jira text, the bracketed date, and set milestones only', () => {
-  const [cap, , third] = fixture().initiatives[0].capabilities;
-  const [quick, risks, blockers, asks] = generate.capabilityCards(cap);
-  const quickText = quick.lines.map((l) => l.text).join('\n');
-  assert.match(quickText, /^Jira status: In Progress/);
-  assert.match(quickText, /\[10\/27\/2026\] Beta cohort/);
-  assert.match(quickText, /Bulk reassign shipped/);
-  assert.match(quickText, /EAP 2026-11-16 · GA 2027-02-01/);
-  assert.doesNotMatch(quickText, /TBD|Next milestone/);
-  assert.match(risks.lines[0].text, /Search latency/);
-  assert.equal(blockers.lines[0].text, 'None recorded.');
-  assert.equal(asks.lines.length, 1);
-  const thirdQuick = generate.capabilityCards(third)[0].lines.map((l) => l.text);
-  assert.ok(thirdQuick.some((t) => t.startsWith('Design review moved')));
-  assert.ok(!thirdQuick.some((t) => t.startsWith('[')));
-});
-
-test('SHARED kicker names the other parents; unshared kicker does not', () => {
-  const init = fixture().initiatives[0];
-  assert.equal(
-    generate.capabilityKicker(init, init.capabilities[1]),
-    'L2 CAPABILITY · TPMO-1001 · TPMO-1102 · SHARED with TPMO-1003'
-  );
-  assert.equal(
-    generate.capabilityKicker(init, init.capabilities[0]),
-    'L2 CAPABILITY · TPMO-1001 · TPMO-1101'
-  );
-  assert.equal(generate.initiativeKicker(init), 'L1 INITIATIVE · TPMO-1001');
-});
-
-test('owner falls back from assignee to TPM lead', () => {
-  const [a, b] = fixture().initiatives;
-  assert.equal(generate.ownerOf(a), 'Avery Example');
-  assert.equal(generate.ownerOf(b), 'Jordan Sample');
-  assert.equal(generate.ownerOf({ assignee: null, tpmLead: null }), 'Unassigned');
-});
-
-test('footer lists leads, UX only when present, and set dates only', () => {
-  const [a, b] = fixture().initiatives[0].capabilities;
-  assert.equal(
-    generate.capabilityFooter(a),
-    'Eng lead: Casey Example  ·  Product lead: Morgan Example  ·  UX lead: Taylor Example  ·  EAP 2026-11-16  ·  GA 2027-02-01'
-  );
-  assert.equal(generate.capabilityFooter(b), 'Eng lead: not set  ·  Product lead: Morgan Example');
-});
-
-test('layout keeps the pill clear of the title and the footer clear of the logo', () => {
-  const L = generate.LAYOUT;
-  assert.equal(generate.rectsOverlap(L.title, L.pill), false);
-  assert.equal(generate.rectsOverlap(L.footer, L.logo), false);
-  assert.ok(L.logo.y + L.logo.h <= 7.5, 'logo stays on the page');
-  assert.equal(generate.rectsOverlap(L.subline, L.body), false);
-  const cards = generate.cardRects();
-  for (let i = 0; i < cards.length; i++) {
-    assert.ok(cards[i].y + cards[i].h <= L.footer.y, `card ${i} reaches the footer`);
-    for (let j = i + 1; j < cards.length; j++)
-      assert.equal(generate.rectsOverlap(cards[i], cards[j]), false, `cards ${i},${j}`);
-  }
-});
-
-test('fitText shrinks, then trims whole words with an ellipsis', () => {
-  const short = generate.fitText('Short text', 5, 1, 9, 14);
-  assert.deepEqual(short, { text: 'Short text', fontSize: 14, trimmed: false });
-  const long = generate.fitText('word '.repeat(2000).trim(), 5, 1, 9, 14);
-  assert.equal(long.fontSize, 9);
-  assert.equal(long.trimmed, true);
-  assert.match(long.text, / …$/);
-});
-
-test('fitLines cuts only the longest line so status and dates stay', () => {
-  const lines = [
-    { text: 'Jira status: In Progress', placeholder: false },
-    { text: 'update '.repeat(3000).trim(), placeholder: false },
-    { text: 'EAP 2026-11-16 · GA 2027-02-01', placeholder: false },
-  ];
-  const fitted = generate.fitLines(lines, 5, 2, 9, 14);
-  assert.equal(fitted.trimmed, true);
-  assert.equal(fitted.lines[0].text, lines[0].text);
-  assert.equal(fitted.lines[2].text, lines[2].text);
-  assert.match(fitted.lines[1].text, /^update update .* …$/);
-});
-
-test('validateData reports one line per problem', () => {
-  assert.deepEqual(generate.validateData([]), ['data must be a JSON object']);
-  assert.deepEqual(generate.validateData({ pulledAt: '2026-10-29', initiatives: [] }), [
-    'initiatives must be a non-empty array, in the order the user named them',
-  ]);
-  const data = fixture();
-  data.pulledAt = '10/29/2026';
-  data.initiatives[1].key = 'TPMO-1001';
-  delete data.initiatives[1].capabilities;
-  const caps = data.initiatives[0].capabilities;
-  caps[0].statusUpdateDate = '10/28/2026';
-  caps[1].sharedWith = ['TPMO-1001'];
-  caps[2].name = '';
-  caps[2].rag = 3;
-  const errors = generate.validateData(data);
-  assert.deepEqual(errors, [
-    'pulledAt must be the date the data was pulled, as YYYY-MM-DD',
-    'initiatives[0] (TPMO-1001).capabilities[0] (TPMO-1101).statusUpdateDate must be "10/27/2026", the bracketed date at the start of statusUpdate',
-    'initiatives[0] (TPMO-1001).capabilities[1] (TPMO-1102).sharedWith[0] lists its own initiative TPMO-1001',
-    'initiatives[0] (TPMO-1001).capabilities[2] (TPMO-1103).name must be a non-empty string',
-    'initiatives[0] (TPMO-1001).capabilities[2] (TPMO-1103).rag must be a string or null',
-    'initiatives[1] (TPMO-1001).key is a duplicate',
-    'initiatives[1] (TPMO-1001).capabilities must be an array (use [] when no L2s are linked)',
-  ]);
-});
-
-test('validateData catches a null statusUpdateDate when the text has a bracketed date', () => {
-  const data = fixture();
-  data.initiatives[0].capabilities[0].statusUpdateDate = null;
-  assert.deepEqual(generate.validateData(data), [
-    'initiatives[0] (TPMO-1001).capabilities[0] (TPMO-1101).statusUpdateDate is null but statusUpdate starts with the date [10/27/2026]',
-  ]);
-});
-
-test('parseArgs needs --data and --out-dir and rejects anything else', () => {
-  assert.equal(generate.parseArgs(['--data', 'a.json', '--out-dir', 'out']).errors.length, 0);
-  assert.equal(generate.parseArgs([]).errors.length, 1);
-  assert.match(generate.parseArgs(['--data', 'a.json']).errors[0], /--out-dir is required/);
-  assert.match(generate.parseArgs(['--data', 'a.json', '--out', 'b.pptx']).errors[0], /unknown/);
-});
-
-function tmpDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shareout-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
+  assert.equal(run.status, 0, run.stderr);
+  return { dir, out, data: JSON.parse(fs.readFileSync(out, 'utf8')) };
 }
 
-const inserted = (requests) => requests.filter((r) => r.insertText).map((r) => r.insertText.text);
+function merged(patch) {
+  const { data } = extract();
+  const base = generate.mergeInputs(data, authored());
+  return patch ? patch(base) || base : base;
+}
 
-test('buildDeck makes one slide per plan entry, each lint-clean, in plan order', () => {
-  const { deck, plan } = generate.buildDeck(fixture());
-  assert.equal(deck.slides.length, 9);
-  assert.equal(deck.slides.length, plan.length);
-  assert.deepEqual(deck.lint().errors, []);
+const hexOf = (c) =>
+  [c.red, c.green, c.blue]
+    .map((v) =>
+      Math.round((v || 0) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+    .toUpperCase();
+
+// What a built slide says: the text of every box, the substrings set in italic, the colors it
+// uses, and where its elements sit (in authored inches).
+const textKey = (req) =>
+  req.cellLocation
+    ? `${req.objectId}:${req.cellLocation.rowIndex}:${req.cellLocation.columnIndex}`
+    : req.objectId;
+
+function readSlide(deck, slide) {
+  const text = new Map();
+  const italic = [];
+  const colors = new Set();
+  const walk = (value) => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!value || typeof value !== 'object') return;
+    if ('red' in value || 'green' in value || 'blue' in value) colors.add(hexOf(value));
+    Object.values(value).forEach(walk);
+  };
+  slide.requests.forEach((req) => {
+    walk(req);
+    if (req.insertText) text.set(textKey(req.insertText), req.insertText.text);
+  });
+  slide.requests.forEach((req) => {
+    const u = req.updateTextStyle;
+    if (!u || !u.style.italic) return;
+    const full = text.get(textKey(u)) || '';
+    const r = u.textRange;
+    italic.push(r.type === 'ALL' ? full : full.slice(r.startIndex, r.endIndex));
+  });
+  const inch = (emu) => emu / (914400 * deck.ptScale);
+  return {
+    text: [...text.values()].join('\n'),
+    italic,
+    colors,
+    boxes: slide.elements.map((el) => ({ kind: el.kind, bottom: inch(el.y + el.h) })),
+  };
+}
+
+function build(data) {
+  const { deck, slideTitles } = generate.buildDeck(data);
+  return { deck, slideTitles, slides: deck.slides.map((s) => readSlide(deck, s)) };
+}
+
+test('the sample data validates', () => {
+  assert.deepEqual(generate.validate(merged()), []);
+});
+
+test('validate names each problem on a slides_requests: line', () => {
+  const bad = merged((d) => {
+    d.why['TPMO-9101'] = { tags: ['VIBES'], text: 'x' };
+    delete d.why['TPMO-9108'];
+    d.themes = [];
+    d.next[0].type = 'Meeting';
+    d.initiative.subtitle = 'x'.repeat(241);
+    d.lead_drafts.fyi = ['x'.repeat(71)];
+    d.moves = Array.from({ length: 6 }, () => ({
+      epic: 'E',
+      change: 'c',
+      when: '1/1',
+      direction: 'Date Pushed Out',
+    }));
+    d.prior = {
+      date: '2026-10-20',
+      rows: [{ type: 'Decision', focus: 'f', outcome: 'Maybe', happened: 'h' }],
+    };
+  });
+  const errors = generate.validate(bad);
+  assert.ok(errors.every((e) => e.startsWith('slides_requests: ')));
+  assert.ok(errors.some((e) => e.includes('why.TPMO-9101.tags')));
+  assert.ok(errors.some((e) => e.includes('why.TPMO-9108 needs tags and text')));
+  assert.ok(errors.some((e) => e.includes('themes needs 1–5')));
+  assert.ok(errors.some((e) => e.includes('next[0].type')));
+  assert.ok(errors.some((e) => e.includes('initiative.subtitle is 241 characters')));
+  assert.ok(errors.some((e) => e.includes('lead_drafts.fyi has a line over 70 characters')));
+  assert.ok(errors.some((e) => e.includes('moves needs 0–3')));
+  assert.ok(errors.some((e) => e.includes('prior.rows[0].outcome')));
+});
+
+test('a Critical or At Risk capability without a why is refused; On Track needs none', () => {
+  const data = merged();
+  const flagged = generate.attentionCapabilities(data.capabilities).map((c) => c.key);
+  assert.deepEqual(flagged, ['TPMO-9102', 'TPMO-9101', 'TPMO-9108']);
+  assert.equal(Object.keys(data.why).length, 3);
+});
+
+test('attention rows list Critical first; the rest run in progress, open, then done', () => {
+  const { capabilities } = merged();
   assert.deepEqual(
-    deck.slides.map((s) => s.label),
-    plan.map((e) => generate.slideLabel(e))
+    generate.attentionCapabilities(capabilities).map((c) => c.key),
+    ['TPMO-9102', 'TPMO-9101', 'TPMO-9108']
   );
-});
-
-test('writeBatches writes plan.json and one compact batch per slide', (t) => {
-  const out = path.join(tmpDir(t), 'nested', 'slides');
-  const { plan, warnings } = generate.writeBatches(fixture(), out);
-  assert.equal(plan.slideCount, 9);
-  assert.equal(plan.title, 'Stakeholder share-out: TPMO-1001, TPMO-1002 (2026-10-29)');
-  assert.ok(warnings.includes('TPMO-1102 has no Status Update in the data'));
-  const onDisk = JSON.parse(fs.readFileSync(path.join(out, 'plan.json'), 'utf8'));
   assert.deepEqual(
-    onDisk.slides.map((s) => s.batch),
-    Array.from({ length: 9 }, (_, i) => `batch-0${i + 1}.json`)
+    generate.restCapabilities(capabilities).map((c) => c.key),
+    ['TPMO-9103', 'TPMO-9104', 'TPMO-9105', 'TPMO-9106', 'TPMO-9107']
   );
-  for (const s of onDisk.slides) {
-    const text = fs.readFileSync(path.join(out, s.batch), 'utf8');
-    assert.ok(!text.includes('\n'), `${s.batch} is not compact`);
-    const requests = JSON.parse(text);
-    assert.ok(Array.isArray(requests));
-    assert.equal(requests.length, s.requests);
-    assert.deepEqual(Object.keys(requests[0]), ['createSlide']);
-  }
 });
 
-test('the content slides carry the contract text, the health words, and the SHARED marker', (t) => {
-  const { deck } = generate.buildDeck(fixture());
-  const texts = deck.slides.map((s) => inserted(s.requests).join('\n'));
-  assert.match(texts[0], /STAKEHOLDER SHARE-OUT/);
-  assert.match(texts[0], /Data pulled from Jira on October 29, 2026/);
-  assert.match(texts[3], /TPMO-1102 Reusable Evidence Library · SHARED/);
-  assert.match(texts[3], /Yellow/);
-  assert.match(texts[3], /Health not set/);
-  assert.match(texts[5], /SHARED with TPMO-1003/);
-  assert.match(texts[5], /\[Add a decision or support needed from leadership\]/);
-  assert.match(texts[8], /Not started/);
-  assert.match(texts[8], /No L2 capabilities are linked/);
-  assert.doesNotMatch(texts.join('\n'), /On Track/);
-  void t;
-});
-
-test('overview table has a header row plus one row per L2; an empty initiative has none', () => {
-  const { deck } = generate.buildDeck(fixture());
-  const tables = (slide) => slide.requests.filter((r) => r.createTable).map((r) => r.createTable);
-  const [created] = tables(deck.slides[3]);
-  assert.equal(created.rows, 4);
-  assert.equal(created.columns, 4);
-  assert.deepEqual(tables(deck.slides[8]), []);
-  const rowHeights = deck.slides[3].requests
-    .filter((r) => r.updateTableRowProperties)
-    .map((r) => r.updateTableRowProperties);
-  const layout = generate.capabilityTableLayout(3);
-  assert.equal(rowHeights[0].tableRowProperties.minRowHeight.unit, 'EMU');
-  assert.ok(rowHeights[0].tableRowProperties.minRowHeight.magnitude > 0);
-  assert.ok(layout.rowH > 0);
-});
-
-test('every text run is set in Roboto', () => {
-  const { deck } = generate.buildDeck(fixture());
-  const families = new Set();
-  for (const slide of deck.slides)
-    for (const r of slide.requests)
-      if (r.updateTextStyle && r.updateTextStyle.style.fontFamily)
-        families.add(r.updateTextStyle.style.fontFamily);
-  assert.deepEqual([...families], ['Roboto']);
-});
-
-test('writeBatches refuses invalid data and writes nothing', (t) => {
-  const out = path.join(tmpDir(t), 'bad');
-  assert.throws(
-    () => generate.writeBatches({ initiatives: [] }, out),
-    (err) => err.errors.length >= 1
+test('health counts and the pill', () => {
+  const data = merged();
+  assert.deepEqual(generate.healthCounts(data.capabilities), {
+    green: 3,
+    yellow: 2,
+    red: 1,
+    notStarted: 1,
+    done: 1,
+  });
+  assert.deepEqual(generate.pillFor(data.initiative, data.capabilities), {
+    text: 'On Track',
+    tone: 'green',
+  });
+  // Computed from in-progress capabilities only: the Critical one here is On Hold.
+  assert.deepEqual(generate.pillFor({ rag: null }, data.capabilities), {
+    text: 'At Risk (computed)',
+    tone: 'yellow',
+  });
+  const critical = [{ key: 'A-1', status: 'In Progress', rag: 'Critical (Red)' }];
+  assert.deepEqual(generate.pillFor({ rag: null }, critical), {
+    text: 'Critical (computed)',
+    tone: 'red',
+  });
+  assert.equal(
+    generate.pillFor({ rag: null }, [{ key: 'A-1', status: 'Not Started', rag: null }]),
+    null
   );
-  assert.equal(fs.existsSync(out), false);
 });
 
-test('CLI writes batches, and invalid data exits non-zero without writing', (t) => {
-  const dir = tmpDir(t);
-  const ok = spawnSync(
-    process.execPath,
-    [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, 'ok')],
+test('chunk keeps one page for an empty list and splits long ones', () => {
+  assert.deepEqual(generate.chunk([], 6), [[]]);
+  assert.deepEqual(
+    generate.chunk([1, 2, 3, 4, 5, 6, 7], 6).map((p) => p.length),
+    [4, 3]
+  );
+  const nineteen = Array.from({ length: 19 }, (_, i) => i);
+  assert.deepEqual(
+    generate.chunk(nineteen, 17).map((p) => p.length),
+    [10, 9]
+  );
+  assert.deepEqual(
+    generate.chunk([1, 2, 3, 4, 5, 6], 6).map((p) => p.length),
+    [6]
+  );
+});
+
+test('without a prior review the deck has 8 slides and says 14 days', () => {
+  const { slideTitles, slides } = build(merged());
+  assert.equal(slideTitles.length, 8);
+  assert.ok(slides[1].text.includes('Moved in the last 14 days (since 10/20)'));
+  assert.ok(!slides.some((x) => x.text.includes('Did last review')));
+});
+
+test('with a prior review the deck adds the last-focus slide and says last review', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-20',
+      rows: [
+        {
+          type: 'Decision',
+          focus: 'TPMO-9101 confirm start',
+          outcome: 'Not done',
+          happened: 'No change since the last review',
+        },
+      ],
+    };
+  });
+  const { slideTitles, slides } = build(data);
+  assert.equal(slideTitles.length, 9);
+  assert.equal(slideTitles[6], "Did last review's focus happen?");
+  assert.ok(slides[1].text.includes('Moved since last review (10/20)'));
+  assert.ok(slides[6].text.includes('Not done'));
+});
+
+test('every slide names the Jira key and the generation date; a carried row is marked', () => {
+  const { slides } = build(merged());
+  slides.forEach((x) =>
+    assert.ok(x.text.includes('TPMO-9001 Initiative Review · Generated 2026-11-03'))
+  );
+  assert.ok(slides[6].text.includes('[Carried over 2x]'));
+  assert.ok(!slides.some((x) => /prototype/i.test(x.text)));
+});
+
+test('more than six flagged capabilities split across slides and renumber the pages', () => {
+  const data = merged((d) => {
+    for (let i = 0; i < 6; i++) {
+      const key = `TPMO-95${i}`;
+      d.capabilities.push({
+        key,
+        name: `Extra ${i}`,
+        status: 'In Progress',
+        rag: 'At Risk (Yellow)',
+        em: 'Alex Rivera',
+        eap: null,
+        ga: null,
+        update: '2026-11-02',
+      });
+      d.why[key] = { tags: ['CAPACITY'], text: 'Short on people.' };
+    }
+  });
+  const { slideTitles, slides } = build(data);
+  assert.equal(slideTitles.filter((t) => t.startsWith('Needs attention')).length, 2);
+  assert.ok(slides[2].text.includes('CAPABILITY HEALTH · 1 OF 3'));
+  assert.ok(slides[4].text.includes('CAPABILITY HEALTH · 3 OF 3'));
+});
+
+test('slide colors stay inside the Workiva palette (no greys)', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-20',
+      rows: ['Done', 'Partial', 'Not done', 'Dropped', '[Confirm]'].map((outcome) => ({
+        type: 'Decision',
+        focus: 'f',
+        outcome,
+        happened: 'h',
+      })),
+    };
+  });
+  const { slides } = build(data);
+  const used = new Set(slides.flatMap((x) => [...x.colors]));
+  assert.deepEqual(
+    [...used].filter((c) => !PALETTE.has(c)),
+    []
+  );
+});
+
+test('Done capabilities get a dark-green pill and the People column lists known roles', () => {
+  const { slides } = build(merged());
+  const table = slides.slice(2, 4);
+  assert.ok(
+    table.some((s) => s.colors.has('1F7A3D')),
+    'Done pill uses the dark green'
+  );
+  const text = table.map((s) => s.text).join('\n');
+  assert.match(text, /^Done$/m);
+  for (const role of ['PM', 'EM', 'Eng', 'UX', 'TPM']) assert.ok(text.includes(`${role}: `));
+  assert.ok(
+    text.includes('Pat Morgan') && text.includes('Dana Cho') && text.includes('Riley Park'),
+    'People shows full First Last names'
+  );
+});
+
+function buildFiles() {
+  const { dir, out } = extract();
+  const authoredPath = path.join(dir, 'authored.json');
+  fs.writeFileSync(authoredPath, JSON.stringify(authored()));
+  return { dir, out, authoredPath, outDir: path.join(dir, 'slides') };
+}
+
+test('CLI writes one batch per slide and a plan, prints the slide list, and refuses bad data', () => {
+  const { dir, out, authoredPath, outDir } = buildFiles();
+  const ok = childProcess.spawnSync(
+    'node',
+    [SCRIPT, '--extract', out, '--authored', authoredPath, '--out-dir', outDir],
     { encoding: 'utf8' }
   );
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout, /wrote 9 batch files/);
-  assert.ok(fs.existsSync(path.join(dir, 'ok', 'batch-09.json')));
-  const bad = path.join(dir, 'bad.json');
-  fs.writeFileSync(bad, '{"initiatives": []}');
-  const fail = spawnSync(
-    process.execPath,
-    [SCRIPT, '--data', bad, '--out-dir', path.join(dir, 'x')],
-    {
-      encoding: 'utf8',
-    }
+  assert.match(ok.stdout, /slide 2: Example Platform Reliability/);
+  const plan = JSON.parse(fs.readFileSync(path.join(outDir, 'plan.json'), 'utf8'));
+  assert.equal(plan.title, 'TPMO-9001 Initiative Review 2026-11-03');
+  assert.equal(plan.slideCount, 8);
+  plan.slides.forEach((s) => {
+    const batch = JSON.parse(fs.readFileSync(path.join(outDir, s.batch), 'utf8'));
+    assert.ok(Array.isArray(batch) && batch.length > 10);
+    assert.equal(batch[0].createSlide.objectId, s.objectId);
+  });
+
+  const bad = authored();
+  bad.why = {};
+  fs.writeFileSync(authoredPath, JSON.stringify(bad));
+  const badDir = path.join(dir, 'bad');
+  const fail = childProcess.spawnSync(
+    'node',
+    [SCRIPT, '--extract', out, '--authored', authoredPath, '--out-dir', badDir],
+    { encoding: 'utf8' }
   );
   assert.equal(fail.status, 1);
-  assert.match(fail.stderr, /slides_requests:/);
-  assert.equal(fs.existsSync(path.join(dir, 'x')), false);
+  assert.match(fail.stderr, /slides_requests: why\.TPMO-9102 needs tags and text/);
+  assert.ok(!fs.existsSync(badDir));
+
+  const usage = childProcess.spawnSync('node', [SCRIPT], { encoding: 'utf8' });
+  assert.equal(usage.status, 2);
 });
 
-test('CLI --assets: a non-https URL exits 1 and writes nothing; https URLs reach the batches', (t) => {
-  const dir = tmpDir(t);
-  const run = (assetsFile, name) =>
-    spawnSync(
-      process.execPath,
-      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, name), '--assets', assetsFile],
-      { encoding: 'utf8' }
-    );
-  const badAssets = path.join(dir, 'bad-assets.json');
-  fs.writeFileSync(badAssets, '{"workiva-logo-steel.png":"http://x.example/a.png"}');
-  const bad = run(badAssets, 'y');
-  assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /public https URL/);
-  assert.equal(fs.existsSync(path.join(dir, 'y')), false);
-
-  const goodAssets = path.join(dir, 'good-assets.json');
-  fs.writeFileSync(
-    goodAssets,
-    JSON.stringify({
-      'workiva-logo-steel.png': 'https://assets.example/steel.png',
-      'workiva-logo-white.png': 'https://assets.example/white.png',
+test('the built slides pass the layout lint: ids are valid and nothing runs off the page', () => {
+  const { deck } = build(
+    merged((d) => {
+      d.prior = {
+        date: '2026-10-20',
+        rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+      };
     })
   );
-  const good = run(goodAssets, 'ok');
-  assert.equal(good.status, 0, good.stderr);
-  const batch = fs.readFileSync(path.join(dir, 'ok', 'batch-03.json'), 'utf8');
-  assert.match(batch, /https:\/\/assets\.example\/(steel|white)\.png/);
+  assert.deepEqual(deck.lint().errors, []);
 });
 
-test('a bad --assets path or file is reported as the assets file, not the data file', (t) => {
-  const dir = tmpDir(t);
-  const run = (assetsFile) =>
-    spawnSync(
-      process.execPath,
-      [SCRIPT, '--data', FIXTURE, '--out-dir', path.join(dir, 'z'), '--assets', assetsFile],
-      { encoding: 'utf8' }
-    );
-  const missing = run(path.join(dir, 'nope.json'));
-  assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /cannot read assets file .*nope\.json/);
-  assert.doesNotMatch(missing.stderr, /data file/);
-  const notJson = path.join(dir, 'assets.txt');
-  fs.writeFileSync(notJson, 'not json');
-  const broken = run(notJson);
-  assert.equal(broken.status, 1);
-  assert.match(broken.stderr, /assets file .*assets\.txt is not valid JSON/);
-  assert.equal(fs.existsSync(path.join(dir, 'z')), false);
+test('the next-2-weeks rows of a built slide read back through prior_review.py with their carried counts', () => {
+  // Rebuild what read_presentation returns for the built slide: the title text and the table.
+  const { deck } = build(merged());
+  const focus = deck.slides[6];
+  const cells = new Map();
+  let title = '';
+  focus.requests.forEach((req) => {
+    const ins = req.insertText;
+    if (!ins) return;
+    if (ins.cellLocation) {
+      cells.set(`${ins.cellLocation.rowIndex}:${ins.cellLocation.columnIndex}`, ins.text);
+    } else if (/focus be in the next 2 weeks/.test(ins.text)) {
+      title = ins.text;
+    }
+  });
+  const rowCount = Math.max(...[...cells.keys()].map((k) => Number(k.split(':')[0]))) + 1;
+  const tableRows = Array.from({ length: rowCount }, (_, r) => ({
+    tableCells: [0, 1, 2, 3].map((c) => ({
+      text: { textElements: [{ textRun: { content: cells.get(`${r}:${c}`) || '\n' } }] },
+    })),
+  }));
+  const slide = {
+    pageElements: [
+      { shape: { text: { textElements: [{ textRun: { content: title } }] } } },
+      { table: { tableRows } },
+    ],
+  };
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'prior-')), 'presentation.json');
+  fs.writeFileSync(file, JSON.stringify({ content: { slides: [slide] } }));
+  const read = childProcess.spawnSync('python3', ['-I', PRIOR, file], { encoding: 'utf8' });
+  assert.equal(read.status, 0, read.stderr);
+  const rows = JSON.parse(read.stdout).rows;
+  assert.deepEqual(
+    rows.map((r) => [r.type, r.carried]),
+    [
+      ['Decision', 0],
+      ['Check-in', 2],
+    ]
+  );
+  assert.equal(rows[1].focus, 'TPMO-9108 Runbook automation: schedule the security review.');
+  assert.equal(rows[1].who, 'Sam Chen');
 });
 
-test('the script has no PptxGenJS, vendor path, network call, or sibling-skill read', () => {
-  const src = fs.readFileSync(SCRIPT, 'utf8');
-  assert.doesNotMatch(src, /pptxgen|vendor|https?:\/\/|fetch\(|tpm-initiative-report/i);
+test('slide 5 has four prompts, no decisions row, with drafts and no overflow past the safe area', () => {
+  const { slideTitles, slides } = build(merged());
+  const slide5 = slides[5];
+  assert.equal(slideTitles[5], 'Concerns, asks and FYIs');
+  for (const label of [
+    'Biggest concerns right now',
+    'Questions we can’t answer yet',
+    'What we need from pillar leads',
+    'FYI, no action needed',
+  ])
+    assert.ok(slide5.text.includes(label), label);
+  assert.ok(!slide5.text.includes('Decisions needed from pillar leads'));
+  assert.ok(slide5.text.includes('TPMO-9101: confirm the start date; Alex Rivera, by 11/10'));
+  const content = slide5.boxes.map((b) => b.bottom).filter((b) => b < 7);
+  assert.ok(
+    Math.max(...content) <= 6.72,
+    `content reaches ${Math.max(...content)} inches; the safe area ends at 6.71`
+  );
+});
+
+test('slide 1 says it is a pre-read', () => {
+  const { slides } = build(merged());
+  assert.ok(slides[1].text.includes('STATUS IN 60 SECONDS · PRE-READ'));
+  assert.ok(slides[1].text.includes('PRE-READ - before the review'));
+});
+
+test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
+  const data = merged((d) => {
+    d.lead_drafts = { ...d.lead_drafts, decisions: ['x'] };
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('lead_drafts.decisions was removed')));
+});
+
+test('drafted text is italic, values from Jira are not, and the footer explains it', () => {
+  const { slides } = build(merged());
+  const italic = (x, needle) => x.italic.some((t) => t.includes(needle));
+  assert.ok(italic(slides[1], 'One GA date moved'), 'slide 1 bullets are italic');
+  assert.ok(italic(slides[2], 'Requirements for the retirement plan'), 'why text is italic');
+  assert.ok(!slides[2].italic.includes('Alex Rivera'), 'a manager name from Jira is not italic');
+  assert.ok(italic(slides[4], 'sit with one engineering manager'), 'theme evidence is italic');
+  assert.ok(
+    italic(slides[6], 'TPMO-9101 API latency budget: confirm the start date'),
+    'focus rows are italic'
+  );
+  slides.forEach((x) => assert.ok(x.text.includes('Italic text is drafted from Jira')));
+});
+
+test('slide 4 is titled for what it holds: risks that span capabilities', () => {
+  const { slideTitles } = build(merged());
+  assert.equal(slideTitles[4], 'Risks that span capabilities');
+});
+
+test('a column with more than six milestones is refused so it cannot overflow its card', () => {
+  const data = merged((d) => {
+    d.coming[0].items = Array.from({ length: 7 }, (_, i) => ({
+      when: `12/${i + 1}`,
+      text: 't',
+      key: 'TPMO-9101',
+      tags: [],
+    }));
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('coming[0].items needs 1–6')));
+});
+
+test('the flag mark is a flipped right triangle', () => {
+  const { deck } = build(merged());
+  const create = deck.slides[1].requests.find(
+    (r) => r.createShape && r.createShape.shapeType === 'RIGHT_TRIANGLE'
+  );
+  assert.ok(create, 'slide 1 draws the flag as a right triangle');
+  assert.ok(create.createShape.elementProperties.transform.scaleY < 0);
+  assert.ok(!fs.existsSync(path.join(__dirname, '../references/vendor')));
+});
+
+test('no request carries a null or NaN value, which the Slides API would reject', () => {
+  const { deck } = build(
+    merged((d) => {
+      d.prior = {
+        date: '2026-10-20',
+        rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+      };
+    })
+  );
+  deck.slides.forEach((slide) => {
+    const body = JSON.stringify(slide.requests);
+    assert.ok(!/null|NaN/.test(body), `${slide.id} has a null or NaN value`);
+  });
+});
+
+test('move directions use the long labels; the old short ones are refused', () => {
+  const ok = merged();
+  assert.ok(ok.moves.some((m) => m.direction === 'Date Pushed Out'));
+  const { slides } = build(ok);
+  assert.ok(slides[1].text.includes('Date Pushed Out'));
+  const bad = merged((d) => {
+    d.moves[0].direction = 'Later';
+  });
+  assert.ok(generate.validate(bad).some((e) => e.includes('direction')));
+});
+
+test('slide 1 explains how to use the deck: pre-read, discussion, and what each lead does', () => {
+  const { slideTitles, slides } = build(merged());
+  assert.equal(slideTitles[0], 'How to use this deck');
+  const t = slides[0].text;
+  assert.ok(t.includes('HOW TO USE THIS DECK'));
+  assert.ok(t.includes('The review is a conversation.'));
+  assert.ok(t.includes('Read before the review'));
+  assert.ok(t.includes('Discuss in the review'));
+  assert.ok(t.includes('Questions, updates and new action items on any of them are welcome'));
+  assert.ok(t.includes('Come with questions or decisions, not a request for a walkthrough.'));
+  assert.ok(t.includes('Initiative leads, before the review'));
+  assert.ok(t.includes('Pillar leads, before the review'));
+  assert.ok(!t.includes("Last review's focus"), 'no prior review, so no such slide to point at');
+});
+
+test('the intro names the last-review slide only when the deck has one', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-20',
+      rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
+    };
+  });
+  assert.ok(build(data).slides[0].text.includes("Last review's focus"));
+});
+
+test('the pre-read sections carry the tag and the discussion sections do not', () => {
+  const { slideTitles, slides } = build(merged());
+  const tagged = slides.map((x) => x.text.includes('PRE-READ - before the review'));
+  slideTitles.forEach((title, i) => {
+    const preRead =
+      i === 1 ||
+      title.startsWith('Needs attention') ||
+      title.startsWith('On track') ||
+      title === 'Risks that span capabilities';
+    assert.equal(tagged[i], preRead, `${title}: pre-read tag`);
+  });
+});
+
+test("the leads' words slide nudges initiative leads to draft answers ahead", () => {
+  const { slides } = build(merged());
+  const slide = slides.find((x) => x.text.includes('Biggest concerns right now'));
+  assert.ok(slide.text.includes('a first draft of your answers before the review'));
+});
+
+test('a Done capability with a stale Critical health stays off Needs attention and the red count', () => {
+  const caps = [
+    { key: 'A-1', status: 'Closed', rag: 'Critical (Red)' },
+    { key: 'A-2', status: 'In Progress', rag: 'Critical (Red)' },
+    { key: 'A-3', status: 'In Progress', rag: 'At Risk (Yellow)' },
+  ];
+  assert.deepEqual(
+    generate.attentionCapabilities(caps).map((c) => c.key),
+    ['A-2', 'A-3']
+  );
+  assert.equal(generate.healthCounts(caps).red, 1);
+  assert.equal(generate.healthCounts(caps).done, 1);
+});
+
+test('empty moves are refused when the extract lists changes since the baseline', () => {
+  const data = merged((d) => {
+    d.moves = [];
+  });
+  data.signals = { moves: [{ key: 'TPMO-9101', field: 'GA Date', date: '2026-10-30' }] };
+  assert.ok(
+    generate.validate(data).some((e) => e.includes('moves is empty but the extract lists 1'))
+  );
+  data.signals = { moves: [] };
+  assert.ok(!generate.validate(data).some((e) => e.includes('moves is empty')));
+});
+
+test('prior focus rows and next rows accept up to six', () => {
+  const data = merged((d) => {
+    d.prior = {
+      date: '2026-10-26',
+      rows: Array.from({ length: 6 }, () => ({
+        type: 'Delivery',
+        focus: 'f',
+        outcome: 'Done',
+        happened: 'h',
+      })),
+    };
+  });
+  assert.deepEqual(generate.validate(data), []);
+});
+
+test('key tokens become Name (KEY) on first mention and the name after that', () => {
+  const names = { 'TPMO-1': 'TypeScript shell', 'TPMO-2': 'Files' };
+  assert.equal(
+    generate.expandKeys('{TPMO-1} and {TPMO-2} wait; {TPMO-1} first.', names),
+    'TypeScript shell (TPMO-1) and Files (TPMO-2) wait; TypeScript shell first.'
+  );
+  assert.equal(generate.expandKeys('{TPMO-9} stays', names), '{TPMO-9} stays');
+});
+
+test('keyNames prefers short_names and skips Jira names that are too long', () => {
+  const caps = [
+    { key: 'A-1', name: 'Short one' },
+    { key: 'A-2', name: 'x'.repeat(60) },
+  ];
+  assert.deepEqual(generate.keyNames(caps, { 'A-2': 'Second' }), {
+    'A-1': 'Short one',
+    'A-2': 'Second',
+  });
+  assert.deepEqual(generate.keyNames(caps, {}), { 'A-1': 'Short one' });
+});
+
+test('theme text expands tokens in the merged data and the sample still validates', () => {
+  const data = merged();
+  assert.match(data.themes[0].evidence, /\(TPMO-9101\)/);
+  assert.deepEqual(generate.validate(data), []);
+});
+
+test('a bare key in theme evidence is refused; Name (KEY) and {KEY} are accepted', () => {
+  const bare = merged((d) => {
+    d.themes[0].evidence = 'TPMO-9101 is At Risk.';
+  });
+  assert.ok(generate.validate(bare).some((e) => e.includes('shows TPMO-9101 without a name')));
+  const written = merged((d) => {
+    d.themes[0].evidence = 'Capacity (TPMO-9101) is At Risk.';
+  });
+  assert.deepEqual(generate.validate(written), []);
+});
+
+test('a token with no name is refused and points to short_names', () => {
+  const data = merged((d) => {
+    d.themes[0].evidence = '{TPMO-9999} is blocked.';
+  });
+  assert.ok(generate.validate(data).some((e) => e.includes('add short_names.TPMO-9999')));
+});
+
+test('theme refs list names with the key number and cap at three lines', () => {
+  const names = { 'TPMO-1': 'One', 'TPMO-2': 'Two', 'TPMO-3': 'Three', 'TPMO-4': 'Four' };
+  assert.deepEqual(generate.refLines(['TPMO-1', 'TPMO-2'], names), ['One · 1', 'Two · 2']);
+  assert.deepEqual(generate.refLines(['TPMO-1', 'TPMO-2', 'TPMO-3', 'TPMO-4'], names), [
+    'One · 1',
+    'Two · 2',
+    '+2 more',
+  ]);
+  assert.deepEqual(generate.refLines('TPMO-1 · 2', names), ['TPMO-1 · 2']);
+});
+
+test('built theme slide shows names in the reference line', () => {
+  const { slides } = build(merged());
+  const text = slides.map((s) => s.text).join('\n');
+  assert.ok(text.includes(' · 9101'), 'reference line carries the name and key number');
+});
+
+const BASE = 'https://jira.example.com';
+
+test('Jira keys become their own linked runs, and a paragraph break stays on the last piece', () => {
+  const runs = generate.linkRuns(
+    [
+      { text: 'TPMO-9101 waits on TPMO-9102 and', options: { italic: true, breakLine: true } },
+      { text: 'no key here', options: {} },
+    ],
+    BASE
+  );
+  assert.deepEqual(
+    runs.map((r) => [r.text, r.options.hyperlink && r.options.hyperlink.url, r.options.breakLine]),
+    [
+      ['TPMO-9101', `${BASE}/browse/TPMO-9101`, undefined],
+      [' waits on ', undefined, undefined],
+      ['TPMO-9102', `${BASE}/browse/TPMO-9102`, undefined],
+      [' and', undefined, true],
+      ['no key here', undefined, undefined],
+    ]
+  );
+  assert.ok(runs.every((r) => r.options.italic || r.text === 'no key here'));
+});
+
+test('without a Jira base URL keys stay plain text', () => {
+  const runs = [{ text: 'TPMO-9101 is late', options: {} }];
+  assert.equal(generate.linkRuns(runs, null), runs);
+  const { deck } = build(merged());
+  const links = deck.slides
+    .flatMap((s) => s.requests)
+    .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
+  assert.equal(links.length, 0);
+});
+
+test('the base URL is normalised and bad values are ignored', () => {
+  assert.equal(generate.normalizeBase(' https://jira.example.com/ '), 'https://jira.example.com');
+  assert.equal(generate.normalizeBase('https://example.com/jira'), 'https://example.com/jira');
+  assert.equal(generate.normalizeBase('jira.example.com'), null);
+  assert.equal(generate.normalizeBase(undefined), null);
+});
+
+test('every Jira key on a built slide links to its issue, in text boxes and table cells', () => {
+  const { deck } = build(
+    merged((d) => {
+      d.jira_base_url = BASE;
+    })
+  );
+  const styled = deck.slides
+    .flatMap((s) => s.requests)
+    .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
+  const urls = styled.map((r) => r.updateTextStyle.style.link.url);
+  assert.ok(urls.includes(`${BASE}/browse/TPMO-9001`));
+  assert.ok(urls.includes(`${BASE}/browse/TPMO-9101`));
+  assert.ok(
+    styled.some((r) => r.updateTextStyle.cellLocation),
+    'table cells carry links'
+  );
+});
+
+test('the extractor passes the Jira base URL through to the builder', () => {
+  const data = generate.mergeInputs({ jira_base_url: 'https://jira.example.com/' }, authored());
+  assert.equal(data.jira_base_url, BASE);
+});
+
+test('a status bullet can hold up to three lines, each on its own line under the label', () => {
+  const data = merged((d) => {
+    d.status_bullets[0].text = ['One GA date moved to 1/31/27.', 'Backfills are on hold.'];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const status = build(data).slides[1].text;
+  assert.match(
+    status,
+    /Slipped:\n {4}– One GA date moved to 1\/31\/27\.\n {4}– Backfills are on hold\./
+  );
+  const tooMany = merged((d) => {
+    d.status_bullets[1].text = ['a', 'b', 'c', 'd'];
+  });
+  assert.ok(
+    generate.validate(tooMany).some((e) => /status_bullets\[1\]\.text has 4 lines/.test(e))
+  );
+});
+
+test('key tokens expand in next-two-weeks rows', () => {
+  const base = authored();
+  const data = generate.mergeInputs(extract().data, {
+    ...base,
+    next: [{ type: 'Decision', when: 'This week', text: 'Pick a date for {TPMO-9103}.', who: '–' }],
+  });
+  assert.match(data.next[0].text, /\(TPMO-9103\)/);
+  assert.doesNotMatch(data.next[0].text, /[{}]/);
+});
+
+test('key tokens expand inside list-style status bullets and theme mitigations', () => {
+  const data = generate.mergeInputs(extract().data, {
+    ...authored(),
+    status_bullets: [
+      { label: 'Slipped', text: ['{TPMO-9103} moved.', '{TPMO-9103} again.'] },
+      { label: 'Landing', text: 'Fine.' },
+      { label: 'Watch', text: 'Fine.' },
+    ],
+    themes: [
+      {
+        refs: ['TPMO-9103'],
+        title: 'Capacity',
+        evidence: 'Short on people.',
+        mitigation: 'Backfill {TPMO-9103} in Q1.',
+      },
+    ],
+  });
+  data.status_bullets[0].text.forEach((line) => assert.match(line, /\(TPMO-9103\)/));
+  assert.match(data.themes[0].mitigation, /\(TPMO-9103\)/);
+  assert.deepEqual(generate.validate(data), []);
+  const leftover = merged((d) => {
+    d.status_bullets[0].text = ['{TPMO-0000} is blocked.'];
+  });
+  assert.ok(generate.validate(leftover).some((e) => e.includes('add short_names.TPMO-0000')));
+});
+
+test('a bare key in a theme mitigation is refused', () => {
+  const data = merged((d) => {
+    d.themes[0].mitigation = 'TPMO-9101 gets a backfill.';
+  });
+  assert.ok(
+    generate.validate(data).some((e) => e.includes('themes[0].mitigation shows TPMO-9101'))
+  );
+});
+
+test('groups put a label row above each group and follow the group order', () => {
+  const data = merged((d) => {
+    d.groups = [
+      { label: 'Platform work', keys: ['TPMO-9104', 'TPMO-9103'] },
+      { label: 'Contributing', keys: ['TPMO-9105'] },
+    ];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const pages = generate.restRows(data.capabilities, data.groups, 7);
+  const flat = pages.flat().map((r) => r.label || r.cap.key);
+  assert.deepEqual(flat.slice(0, 5), [
+    'Platform work',
+    'TPMO-9103',
+    'TPMO-9104',
+    'Contributing',
+    'TPMO-9105',
+  ]);
+  assert.equal(flat[5], 'Other');
+  const text = build(data)
+    .slides.map((s) => s.text)
+    .join('\n');
+  assert.match(text, /Platform work/);
+  assert.match(text, /Contributing/);
+});
+
+test('a page that starts inside a group repeats its label as continued', () => {
+  const caps = merged().capabilities;
+  const groups = [{ label: 'Everything', keys: caps.map((c) => c.key) }];
+  const pages = generate.restRows(caps, groups, 3);
+  assert.ok(pages.length > 1);
+  assert.equal(pages[1][0].label, 'Everything (continued)');
+});
+
+test('groups refuse unknown and repeated keys', () => {
+  const data = merged((d) => {
+    d.groups = [
+      { label: 'A', keys: ['TPMO-9103', 'TPMO-0000'] },
+      { label: 'B', keys: ['TPMO-9103'] },
+    ];
+  });
+  const errors = generate.validate(data);
+  assert.ok(errors.some((e) => /TPMO-0000, which is not a capability/.test(e)));
+  assert.ok(errors.some((e) => /TPMO-9103, which is already in another group/.test(e)));
+});
+
+test('a theme can carry a mitigation, a question, or both, and needs at least one', () => {
+  const data = merged((d) => {
+    d.themes[0].mitigation = 'An engineer embeds with the team; backfill decision in Q1.';
+    delete d.themes[0].question;
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const risks = build(data).slides.find((s) => /What Jira shows/.test(s.text)).text;
+  assert.match(risks, /Mitigation \/ question to raise · draft/);
+  assert.match(risks, /Mitigation: An engineer embeds/);
+  const neither = merged((d) => {
+    delete d.themes[0].question;
+  });
+  assert.ok(
+    generate
+      .validate(neither)
+      .some((e) => /themes\[0\] needs a mitigation, a question, or both/.test(e))
+  );
+});
+
+test('open items for the leads are yellow single shapes with a TO DO tag', () => {
+  const { deck } = build(merged());
+  const reqs = deck.slides.flatMap((s) => s.requests);
+  const yellow = reqs.filter(
+    (r) =>
+      r.updateShapeProperties &&
+      r.updateShapeProperties.shapeProperties.shapeBackgroundFill &&
+      hexOf(
+        r.updateShapeProperties.shapeProperties.shapeBackgroundFill.solidFill.color.rgbColor
+      ) === 'FFF1BF'
+  );
+  assert.ok(yellow.length >= 9, `placeholders and draft boxes are yellow, got ${yellow.length}`);
+  const ids = new Set(yellow.map((r) => r.updateShapeProperties.objectId));
+  const withTag = reqs.filter(
+    (r) => r.insertText && ids.has(r.insertText.objectId) && r.insertText.text.startsWith('TO DO')
+  );
+  assert.equal(withTag.length, ids.size, 'every yellow shape starts with the TO DO tag');
+  const cells = reqs.filter(
+    (r) =>
+      r.updateTableCellProperties &&
+      r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill &&
+      hexOf(
+        r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill.solidFill.color
+          .rgbColor
+      ) === 'FFF1BF'
+  );
+  assert.ok(cells.length >= 1, 'the next-2-weeks focus cells are yellow');
+});
+
+test('the intro slide carries a Before you send box and the CLI writes speaker notes', () => {
+  const { slides } = build(merged());
+  assert.match(slides[0].text, /TO DO {2}Before you send/);
+  const { out, authoredPath, outDir } = buildFiles();
+  const run = childProcess.spawnSync(
+    'node',
+    [SCRIPT, '--extract', out, '--authored', authoredPath, '--out-dir', outDir],
+    { encoding: 'utf8' }
+  );
+  assert.equal(run.status, 0, run.stderr);
+  const notes = JSON.parse(fs.readFileSync(path.join(outDir, 'speaker-notes.json'), 'utf8'));
+  assert.equal(notes.slide, 'review01');
+  assert.match(notes.text, /Finalize the TPMO-9001 deck/);
+});
+
+test('standards that look like keys are not linked', () => {
+  const runs = generate.linkRuns([{ text: 'IFRS-17 and TPMO-5', options: {} }], BASE);
+  assert.deepEqual(
+    runs.map((r) => r.text),
+    ['IFRS-17 and ', 'TPMO-5']
+  );
 });

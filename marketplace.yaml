@@ -18,7 +18,6 @@ plugins:
       - skills/tpm-critique
       - skills/tpm-debate
       - skills/tpm-dev-team
-      - skills/tpm-generate-frameworks-initiative-review
       - skills/tpm-guided-review
       - skills/tpm-heads-up-onboarding
       - skills/tpm-heads-up-read
