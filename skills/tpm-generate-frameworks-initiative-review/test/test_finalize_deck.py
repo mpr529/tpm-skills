@@ -157,6 +157,42 @@ class FinalizeDeckTest(unittest.TestCase):
         self.assertEqual(swaps["Likely focus · draft from Jira"], "Likely focus")
         self.assertNotIn("Question to raise · draft", swaps)
 
+    def test_clear_yellow_whitens_drafts_and_drops_the_tag_but_not_text(self):
+        proc, requests = run(deck(), "--clear-yellow")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("will clear", proc.stdout)
+        fills = [r["updateShapeProperties"] for r in requests if "updateShapeProperties" in r]
+        ids = {f["objectId"] for f in fills}
+        self.assertEqual(ids, {"written-box", "draft"})
+        outline = [f for f in fills if "outline" in f["fields"]]
+        self.assertEqual([f["objectId"] for f in outline], ["written-box"])
+        cells = [
+            r["updateTableCellProperties"] for r in requests if "updateTableCellProperties" in r
+        ]
+        where = [
+            (c["tableRange"]["location"]["rowIndex"], c["tableRange"]["location"]["columnIndex"])
+            for c in cells
+        ]
+        self.assertEqual(where, [(1, 1)])
+        self.assertTrue(
+            any(
+                r.get("replaceAllText", {}).get("containsText", {}).get("text")
+                == "TO DO  confirm or delete\n"
+                for r in requests
+            )
+        )
+        deleted = {r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r}
+        self.assertFalse(deleted & ids)
+
+    def test_clear_yellow_leaves_bracket_text_for_a_lead(self):
+        proc, _ = run(deck(), "--clear-yellow", "--strict")
+        self.assertEqual(proc.returncode, 3)
+        self.assertIn("bracket (needs a lead)", proc.stdout)
+
+    def test_clear_yellow_is_off_by_default(self):
+        _, requests = run(deck())
+        self.assertFalse(any("updateShapeProperties" in r for r in requests))
+
     def test_a_finished_deck_has_nothing_to_report_and_passes_strict(self):
         done = {
             "slides": [

@@ -18,10 +18,17 @@ Cleanup (--out): Slides batchUpdate requests that
   - replace the footer and column wording that only explains the template
 It never deletes a draft or any text a lead wrote. Send the requests only after the user says yes.
 
+--clear-yellow also clears the yellow: every draft box and cell is set to white, its dashed outline
+is removed, and the "TO DO  confirm or delete" tag is dropped, so the end user does not clear each
+one by hand. It is for when the leads have confirmed everything. It keeps the text, so anything a
+lead never looked at stays in the deck, and that is why the report lists every item first and the
+request is sent only after the user says yes. Bracketed text is never cleared.
+
 Exit codes: 0 report written (or, with --strict, nothing unresolved), 2 bad input,
 3 --strict and something is still unresolved after the planned cleanup.
 
-Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json] [--strict]
+Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json]
+                        [--clear-yellow] [--strict]
 """
 
 import argparse
@@ -34,6 +41,8 @@ TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
 TOLERANCE = 0.02
 TODO_TAG = "TO DO"
 INTRO_NOTE_START = "Before you send"
+WHITE = {"red": 1.0, "green": 1.0, "blue": 1.0}
+DRAFT_TAG = f"{TODO_TAG}  confirm or delete\n"
 
 # Wording that only explains the template. Replaced everywhere in the deck after the leads finish.
 REPLACEMENTS = [
@@ -106,7 +115,11 @@ def scan(deck):
                         deletions.append(el["objectId"])
                         continue
                 if fill:
-                    items.append(_item(number, "draft", text, el["objectId"], False))
+                    outline = (shape.get("shapeProperties") or {}).get("outline", {})
+                    dashed = outline.get("dashStyle")
+                    item = _item(number, "draft", text, el["objectId"], False)
+                    item["shape"] = {"id": el["objectId"], "dashed": dashed not in (None, "SOLID")}
+                    items.append(item)
                 elif text.startswith("["):
                     items.append(_item(number, "bracket", text, el["objectId"], False))
             elif table:
@@ -117,7 +130,9 @@ def scan(deck):
                         where = f"{el['objectId']} r{r + 1}c{c + 1}"
                         props = cell.get("tableCellProperties") or {}
                         if is_todo_fill(props.get("tableCellBackgroundFill")):
-                            items.append(_item(number, "draft", text, where, False))
+                            item = _item(number, "draft", text, where, False)
+                            item["cell"] = {"id": el["objectId"], "row": r, "col": c}
+                            items.append(item)
                         elif text.startswith("["):
                             items.append(_item(number, "bracket", text, where, False))
     return items, list(dict.fromkeys(deletions)), texts
@@ -133,9 +148,56 @@ def _item(slide, kind, text, where, deletable):
     }
 
 
-def requests_for(deletions, texts):
+def clear_requests(items):
+    """Requests that turn each yellow draft white and drop its dashed outline."""
+    reqs = []
+    white = {"solidFill": {"color": {"rgbColor": WHITE}}}
+    for item in items:
+        if "shape" in item:
+            oid = item["shape"]["id"]
+            reqs.append(
+                {
+                    "updateShapeProperties": {
+                        "objectId": oid,
+                        "shapeProperties": {"shapeBackgroundFill": white},
+                        "fields": "shapeBackgroundFill.solidFill.color",
+                    }
+                }
+            )
+            if item["shape"]["dashed"]:
+                reqs.append(
+                    {
+                        "updateShapeProperties": {
+                            "objectId": oid,
+                            "shapeProperties": {"outline": {"propertyState": "NOT_RENDERED"}},
+                            "fields": "outline.propertyState",
+                        }
+                    }
+                )
+        elif "cell" in item:
+            c = item["cell"]
+            reqs.append(
+                {
+                    "updateTableCellProperties": {
+                        "objectId": c["id"],
+                        "tableRange": {
+                            "location": {"rowIndex": c["row"], "columnIndex": c["col"]},
+                            "rowSpan": 1,
+                            "columnSpan": 1,
+                        },
+                        "tableCellProperties": {"tableCellBackgroundFill": white},
+                        "fields": "tableCellBackgroundFill.solidFill.color",
+                    }
+                }
+            )
+    return reqs
+
+
+def requests_for(deletions, texts, items=None, clear=False):
     blob = "\n".join(texts)
     reqs = [{"deleteObject": {"objectId": oid}} for oid in deletions]
+    if clear:
+        reqs += clear_requests(items or [])
     for old, new in REPLACEMENTS:
         if old in blob:
             reqs.append(
@@ -146,6 +208,15 @@ def requests_for(deletions, texts):
                     }
                 }
             )
+    if clear and any(DRAFT_TAG.strip() in t for t in texts):
+        reqs.append(
+            {
+                "replaceAllText": {
+                    "containsText": {"text": DRAFT_TAG, "matchCase": True},
+                    "replaceText": "",
+                }
+            }
+        )
     return reqs
 
 
@@ -154,21 +225,28 @@ def main():
     ap.add_argument("--deck", required=True, help="read_presentation JSON for the deck")
     ap.add_argument("--out", help="write the cleanup batchUpdate requests here")
     ap.add_argument("--report", help="write the report as JSON here")
+    ap.add_argument(
+        "--clear-yellow",
+        action="store_true",
+        help="also turn every remaining yellow draft white and drop its TO DO tag",
+    )
     ap.add_argument("--strict", action="store_true", help="exit 3 if anything stays unresolved")
     args = ap.parse_args()
 
     deck = load(args.deck)
     items, deletions, texts = scan(deck)
-    reqs = requests_for(deletions, texts)
+    reqs = requests_for(deletions, texts, items, args.clear_yellow)
 
-    open_items = [i for i in items if not i["deletable"]]
+    cleared = [i for i in items if args.clear_yellow and i["kind"] == "draft"]
+    open_items = [i for i in items if not i["deletable"] and i not in cleared]
     for i in items:
-        mark = "will delete" if i["deletable"] else "needs a lead"
+        mark = "will delete" if i["deletable"] else "will clear" if i in cleared else "needs a lead"
         print(f"slide {i['slide']}: {i['kind']} ({mark}): {i['text']}")
     wording = [r for r in reqs if "replaceAllText" in r]
     print(
         f"{len(items)} unresolved item(s): {len(open_items)} need a lead, "
-        f"{len(items) - len(open_items)} are unfilled boxes or notes the cleanup deletes; "
+        f"{len(cleared)} yellow drafts the cleanup clears, "
+        f"{len(items) - len(open_items) - len(cleared)} unfilled boxes or notes it deletes; "
         f"{len(wording)} template wording change(s)"
     )
     if args.out:
