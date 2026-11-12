@@ -63,11 +63,6 @@
   ],
   "packageRules": [
     {
-      "description": "Match pnpm's 24h minimumReleaseAge so Renovate never proposes an npm version pnpm will reject.",
-      "matchDatasources": ["npm"],
-      "minimumReleaseAge": "1 day"
-    },
-    {
       "description": "Rebuild every committed vendor bundle after lock file maintenance: transitive bumps under pinned vendor libs (gsap) change the bundles.",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "postUpgradeTasks": {
@@ -100,6 +95,12 @@
         "fileFilters": ["pnpm-lock.yaml"],
         "executionMode": "update"
       }
+    },
+    {
+      "description": "pnpm gates configDependencies at its own 1 day default (the plugin's 4 day policy is not loaded yet when it installs), but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold only the plugin for 1 day; every other npm package keeps the preset's 4 days, which matches the plugin's pnpm setting.",
+      "matchManagers": ["custom.jsonata"],
+      "matchPackageNames": ["@workiva/pnpm-plugin-config"],
+      "minimumReleaseAge": "1 day"
     },
     {
       "description": "One PR for devEngines.runtime + engines.node bumps",

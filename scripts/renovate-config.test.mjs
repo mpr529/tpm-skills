@@ -163,12 +163,20 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   });
 });
 
-test('renovate holds npm updates for at least pnpm minimumReleaseAge (1 day)', () => {
-  const rule = readRenovateConfig().packageRules.find(
-    (candidate) => candidate.matchDatasources?.includes('npm') && candidate.minimumReleaseAge
+test('renovate holds only the pnpm plugin for 1 day, not every npm package', () => {
+  const rules = readRenovateConfig().packageRules.filter((rule) => rule.minimumReleaseAge);
+  const pluginRule = rules.find((rule) =>
+    rule.matchPackageNames?.includes('@workiva/pnpm-plugin-config')
   );
-  assert.ok(rule, 'expected an npm minimumReleaseAge packageRule in renovate.json');
-  assert.equal(rule.minimumReleaseAge, '1 day');
+  assert.ok(pluginRule, 'expected a minimumReleaseAge packageRule for @workiva/pnpm-plugin-config');
+  assert.equal(pluginRule.minimumReleaseAge, '1 day');
+  assert.ok(pluginRule.matchManagers?.includes('custom.jsonata'));
+  // A rule with no package filter would shorten the preset's 4 day wait for every npm package,
+  // while pnpm still rejects anything under the plugin's 4 days at install.
+  assert.deepEqual(
+    rules.filter((rule) => !rule.matchPackageNames?.length),
+    []
+  );
 });
 
 test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
