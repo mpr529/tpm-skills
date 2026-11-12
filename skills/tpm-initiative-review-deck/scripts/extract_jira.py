@@ -408,9 +408,19 @@ def main():
     ids = dict(DEFAULT_FIELDS)
     if args.fields:
         try:
-            ids.update(json.load(open(args.fields, encoding="utf-8")))
+            with open(args.fields, encoding="utf-8") as fh:
+                overrides = json.load(fh)
         except (OSError, json.JSONDecodeError) as e:
             fail(2, f"cannot read --fields: {e}")
+        known = set(DEFAULT_FIELDS) | set(DEFAULT_CHANGELOG_NAMES)
+        unknown = sorted(set(overrides) - known) if isinstance(overrides, dict) else []
+        if not isinstance(overrides, dict) or unknown:
+            fail(
+                2,
+                f"--fields keys not recognized: {unknown or 'the file must be a JSON object'}; "
+                f"known keys: {sorted(known)}",
+            )
+        ids.update(overrides)
 
     issues = load_issues(args.results)
     initiative = issues.get(args.initiative_key)

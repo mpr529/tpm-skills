@@ -39,9 +39,9 @@ The first deck for an initiative has no last-review slide. After the leads edit 
 
 ## How the deck is built
 
-The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Frameworks folder through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
+The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
 
-To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is shared with `tpm-initiative-report` and `tpm-sprint-review-slide`; a change there goes into every copy.
+To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is shared with `tpm-initiative-report`, `tpm-initiative-review` and `tpm-sprint-review-slide`; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -72,6 +72,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 ## Related skills
 
 - `tpm-initiative-review`: a share-out deck for several named initiatives, one slide per capability.
+- `tpm-pillar-review-deck`: the Pillar Review deck that rolls initiatives up to leadership.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG by dimension.
 

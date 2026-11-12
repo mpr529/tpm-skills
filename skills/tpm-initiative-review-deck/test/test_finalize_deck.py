@@ -124,14 +124,21 @@ def swaps(requests):
 
 
 class FinalizeDeckTest(unittest.TestCase):
+    def test_unanswered_brackets_stay_yellow_and_unfilled_in_the_report(self):
+        _, requests = run(deck())
+        touched = {
+            r["updateShapeProperties"]["objectId"] for r in requests if "updateShapeProperties" in r
+        }
+        self.assertNotIn("empty-box", touched)
+
     def test_clears_the_yellow_by_default_and_keeps_every_box(self):
         proc, requests = run(deck())
         self.assertEqual(proc.returncode, 0, proc.stderr)
         fills = [r["updateShapeProperties"] for r in requests if "updateShapeProperties" in r]
         ids = {f["objectId"] for f in fills}
-        self.assertEqual(ids, {"empty-box", "written-box", "draft"})
+        self.assertEqual(ids, {"written-box", "draft"})
         outlined = sorted(f["objectId"] for f in fills if "outline" in f["fields"])
-        self.assertEqual(outlined, ["empty-box", "written-box"])
+        self.assertEqual(outlined, ["written-box"])
         cells = [
             r["updateTableCellProperties"] for r in requests if "updateTableCellProperties" in r
         ]
@@ -193,12 +200,44 @@ class FinalizeDeckTest(unittest.TestCase):
     def test_a_finished_deck_has_nothing_to_report_and_passes_strict(self):
         done = {
             "slides": [
-                {"objectId": "s1", "pageElements": [shape("t", "Concerns, asks and FYIs")]},
+                {
+                    "objectId": "s1",
+                    "pageElements": [shape("t", "Concerns, asks and FYIs"),
+                        shape("f", "TPMO-1 Initiative Review · Generated 2026-11-09"),
+                    ],
+                },
             ]
         }
         proc, requests = run(done, "--strict")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(requests, [])
+
+    def test_deletes_the_intro_note_even_if_its_tag_was_removed(self):
+        d = deck()
+        d["slides"][0]["pageElements"][1] = shape(
+            "intro-note", "Before you send: fill the brackets.", fill=True
+        )
+        _, requests = run(d)
+        deleted = [r["deleteObject"]["objectId"] for r in requests if "deleteObject" in r]
+        self.assertEqual(deleted, ["intro-note"])
+
+    def test_refuses_a_deck_that_is_not_an_initiative_review(self):
+        other = {"slides": [{"objectId": "s1", "pageElements": [shape("t", "Quarterly plan")]}]}
+        proc, requests = run(other)
+        self.assertEqual(proc.returncode, 4)
+        self.assertIsNone(requests)
+        self.assertIn("does not look like an initiative review deck", proc.stderr)
+        forced, _ = run(other, "--force")
+        self.assertEqual(forced.returncode, 0, forced.stderr)
+
+    def test_refuses_a_deck_whose_title_is_not_a_review_title(self):
+        d = deck()
+        d["title"] = "Quarterly plan"
+        proc, _ = run(d)
+        self.assertEqual(proc.returncode, 4)
+        d["title"] = "TPMO-1 Initiative Review 2026-11-09"
+        proc, _ = run(d)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_accepts_a_deck_without_the_content_wrapper(self):
         proc, _ = run(deck(), wrap=False)

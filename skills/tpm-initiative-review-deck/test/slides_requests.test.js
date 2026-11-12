@@ -169,6 +169,7 @@ test('health counts and the pill', () => {
     yellow: 2,
     red: 1,
     notStarted: 1,
+    noHealth: 0,
     done: 1,
   });
   assert.deepEqual(generate.pillFor(data.initiative, data.capabilities), {
@@ -888,4 +889,48 @@ test('standards that look like keys are not linked', () => {
     runs.map((r) => r.text),
     ['IFRS-17 and ', 'TPMO-5']
   );
+});
+
+test('an In Progress capability with no health is counted, so the counts add up', () => {
+  const caps = [
+    { key: 'TPMO-1', status: 'In Progress', rag: null },
+    { key: 'TPMO-2', status: 'In Progress', rag: 'On Track' },
+  ];
+  const n = generate.healthCounts(caps);
+  assert.equal(n.noHealth, 1);
+  assert.equal(n.green + n.yellow + n.red + n.notStarted + n.done + n.noHealth, caps.length);
+});
+
+test('mergeInputs keeps the status update text, so a missing status note is refused', () => {
+  const data = merged();
+  const onTrack = data.capabilities.find(
+    (c) => generate.ragClass(c.rag) === 'green' && c.status !== 'Done' && c.status_update
+  );
+  assert.ok(onTrack, 'the fixture has an On Track capability with a status update');
+  data.status_notes = {};
+  assert.ok(
+    generate.validate(data).some((e) => e.includes(`status_notes.${onTrack.key} is required`))
+  );
+});
+
+test('the initiative key, title and health come from Jira, not the authored file', () => {
+  const { data } = extract();
+  const au = authored();
+  au.initiative = { ...au.initiative, key: 'TPMO-1', title: 'Wrong', rag: 'Red' };
+  const out = generate.mergeInputs(data, au);
+  assert.equal(out.initiative.key, data.initiative.key);
+  assert.equal(out.initiative.title, data.initiative.title);
+  assert.equal(out.initiative.rag, data.initiative.rag);
+  assert.equal(out.initiative.subtitle, au.initiative.subtitle);
+});
+
+test('the empty moves row does not deny status changes', () => {
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.match(src, /No date changes or moves into At Risk or Critical/);
+  assert.doesNotMatch(src, /No GA or EAP date or status changes/);
+});
+
+test('slide copy names no single AI host', () => {
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.doesNotMatch(src, /open Claude Code|ask Claude to finalize|Fill every yellow/);
 });

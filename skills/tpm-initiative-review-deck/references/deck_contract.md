@@ -59,7 +59,7 @@ Everything a lead has to resolve is marked the same way, so nothing is left behi
 - **A "Before you send" box** on the intro slide, itself a yellow `TO DO` box.
 - **Speaker notes** on the intro slide (`speaker-notes.json`, written next to the batches) that say how to clear the material with the skill's finalize mode.
 
-Finalize mode (`scripts/finalize_deck.py`) clears every yellow fill and dashed outline, drops every `TO DO` tag and the "confirm or delete" line, deletes the intro note and rewrites the footer clause and the "· draft" column labels. It never deletes or rewrites text, and it leaves text that starts with `[` untouched. What it cleared without a sign-off and any bracketed text left are reported in the chat reply, not in the deck.
+Finalize mode (`scripts/finalize_deck.py`) first checks the title and a footer marker (exit 4 on a deck that is not an initiative review), then clears the yellow fill and dashed outline on drafted boxes and cells (a bracketed box stays yellow), drops every `TO DO` tag and the "confirm or delete" line, deletes the intro note and rewrites the footer clause and the "· draft" column labels. It never deletes or rewrites text, and it leaves text that starts with `[` untouched. What it cleared without a sign-off and any bracketed text left are reported in the chat reply, not in the deck.
 
 ## Links
 

@@ -10,7 +10,8 @@ Cleanup (--out): Slides batchUpdate requests that
   - drop every `TO DO` tag (and the "confirm or delete" line) and leave the text in place
   - delete the intro "Before you send" note
   - replace the footer and column wording that only explains the template
-Bracketed text is never cleared or deleted; it stays so the lead can still fill it in.
+Bracketed text is never cleared or deleted, and its box keeps the yellow so it does not look
+finished; it stays so the lead can still fill it in.
 
 Report (stdout, for the person running the skill, not the deck): what was cleared, and what was
 uncertain, in two lists:
@@ -19,9 +20,10 @@ uncertain, in two lists:
   left for a lead             bracketed text that was never filled in
 
 Exit codes: 0 report written (or, with --strict, no bracketed text left), 2 bad input,
-3 --strict and bracketed text is still in the deck.
+3 --strict and bracketed text is still in the deck, 4 the deck is not an initiative review deck
+(its title or footers do not match; --force skips that check).
 
-Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json] [--strict]
+Usage: finalize_deck.py --deck deck.json [--out cleanup.json] [--report report.json] [--strict] [--force]
 """
 
 import argparse
@@ -34,6 +36,8 @@ TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
 TOLERANCE = 0.02
 TODO_TAG = "TO DO"
 INTRO_NOTE_START = "Before you send"
+FOOTER_MARK = re.compile(r"TPMO-\d+ Initiative Review · Generated \d{4}-\d{2}-\d{2}")
+TITLE_MARK = re.compile(r"^TPMO-\d+ Initiative Review \d{4}-\d{2}-\d{2}$")
 WHITE = {"red": 1.0, "green": 1.0, "blue": 1.0}
 DRAFT_TAG = f"{TODO_TAG}  confirm or delete\n"
 
@@ -97,7 +101,7 @@ def scan(deck):
                 texts.append(text)
                 props = shape.get("shapeProperties") or {}
                 body = text[len(TODO_TAG) :].strip() if text.startswith(TODO_TAG) else text
-                if text.startswith(TODO_TAG) and body.startswith(INTRO_NOTE_START):
+                if body.startswith(INTRO_NOTE_START):
                     items.append(_item(number, "note", text, el["objectId"]))
                     deletions.append(el["objectId"])
                     continue
@@ -140,6 +144,8 @@ def clear_requests(items):
     reqs = []
     white = {"solidFill": {"color": {"rgbColor": WHITE}}}
     for item in items:
+        if item["kind"] == "bracket":
+            continue  # an unanswered placeholder stays yellow so it does not look finished
         if "shape" in item:
             oid = item["shape"]["id"]
             reqs.append(
@@ -180,6 +186,16 @@ def clear_requests(items):
     return reqs
 
 
+def check_review_deck(deck, texts):
+    """A message when this is not an initiative review deck built by this skill, else None."""
+    title = deck.get("title")
+    if isinstance(title, str) and not TITLE_MARK.match(title.strip()):
+        return f'the deck title "{title}" is not "<KEY> Initiative Review <YYYY-MM-DD>"'
+    if not FOOTER_MARK.search("\n".join(texts)):
+        return 'no slide footer reads "<KEY> Initiative Review · Generated <date>"'
+    return None
+
+
 def replace_all(old, new):
     return {
         "replaceAllText": {
@@ -208,18 +224,28 @@ def main():
     ap.add_argument("--out", help="write the cleanup batchUpdate requests here")
     ap.add_argument("--report", help="write the report as JSON here")
     ap.add_argument("--strict", action="store_true", help="exit 3 if bracketed text remains")
+    ap.add_argument(
+        "--force", action="store_true", help="skip the check that this is a review deck"
+    )
     args = ap.parse_args()
 
     deck = load(args.deck)
     items, deletions, texts = scan(deck)
+    problem = None if args.force else check_review_deck(deck, texts)
+    if problem:
+        fail(
+            4,
+            f"this does not look like an initiative review deck: {problem}. Nothing was changed.",
+        )
     reqs = requests_for(deletions, texts, items)
 
     drafts = [i for i in items if i["kind"] == "draft"]
     unsigned = [i for i in drafts if i["tagged"] or "cell" in i]
     brackets = [i for i in items if i["kind"] == "bracket"]
     notes = [i for i in items if i["kind"] == "note"]
+    cleared = [i for i in items if ("shape" in i or "cell" in i) and i["kind"] != "bracket"]
     print(
-        f"Cleared the yellow on {len([i for i in items if 'shape' in i or 'cell' in i])} item(s), "
+        f"Cleared the yellow on {len(cleared)} item(s), "
         f"dropped the TO DO tags, deleted {len(notes)} intro note(s)."
     )
     if unsigned:
@@ -227,7 +253,7 @@ def main():
         for i in unsigned:
             print(f"  slide {i['slide']}: {i['text']}")
     if brackets:
-        print("Left for a lead (bracketed text, not cleared):")
+        print("Left for a lead (bracketed text, still yellow):")
         for i in brackets:
             print(f"  slide {i['slide']}: {i['text']}")
     if args.out:

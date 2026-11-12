@@ -30,7 +30,7 @@ const C = {
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
 const TODO_TAG = 'TO DO';
 const INTRO_TODO =
-  'Before you send: fill the brackets and edit or delete any draft you do not want. Then ask Claude to finalize the deck; it clears the yellow.';
+  'Before you send: fill the brackets and edit or delete any draft you do not want. Then ask your AI agent to finalize the deck with the tpm-initiative-review-deck skill; it clears the yellow.';
 
 // ── Vocabulary ──
 const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
@@ -150,6 +150,7 @@ function healthCounts(caps) {
       (c) => !isDone(c) && c.status !== 'In Progress' && ragClass(c.rag) !== 'red'
     ).length,
     done: caps.filter(isDone).length,
+    noHealth: inProgress.filter((c) => ragClass(c.rag) === 'none').length,
   };
 }
 
@@ -517,9 +518,9 @@ function speakerNotes(key) {
     '',
     'Yellow means a lead still has to act. Bracketed boxes (TO DO) are for your own words. Yellow drafts and rows came from Jira: edit or delete the ones you do not want.',
     '',
-    'When the content is ready, open Claude Code and say: "Finalize the ' +
+    'When the content is ready, ask your AI agent to use the tpm-initiative-review-deck skill and say: "Finalize the ' +
       key +
-      ' deck" with this deck\'s link. The skill tpm-initiative-review-deck clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.',
+      ' deck" with this deck\'s link. The skill clears the yellow and the TO DO tags everywhere, removes the note on this slide, and strips the footer and column wording that explains the drafts. It keeps all text, including any bracketed text you left. It tells you in chat what it cleared without a sign-off.',
     '',
     'Then delete these notes if you do not want them in the pre-read.',
   ].join('\n');
@@ -530,10 +531,33 @@ function normalizeBase(url) {
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
 }
 
+/** Jira owns the initiative's identity and health; the authored file adds only what Jira lacks. */
+function mergeInitiative(fromJira, authored) {
+  const merged = { ...fromJira, ...authored };
+  if (fromJira) {
+    ['key', 'title', 'rag'].forEach((k) => {
+      if (fromJira[k] !== undefined && fromJira[k] !== null) merged[k] = fromJira[k];
+    });
+  }
+  return merged;
+}
+
 function mergeInputs(extract, authored) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
-  const keep = ['key', 'name', 'status', 'rag', 'em', 'roles', 'co', 'eap', 'ga', 'update'];
+  const keep = [
+    'key',
+    'name',
+    'status',
+    'rag',
+    'em',
+    'roles',
+    'co',
+    'eap',
+    'ga',
+    'update',
+    'status_update',
+  ];
   const capsOut = (ex.capabilities || []).map((c) =>
     Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
   );
@@ -566,7 +590,7 @@ function mergeInputs(extract, authored) {
           Object.entries(au.why).map(([k, w]) => [k, w && w.text ? { ...w, text: ex1(w.text) } : w])
         )
       : {},
-    initiative: { ...ex.initiative, ...au.initiative },
+    initiative: mergeInitiative(ex.initiative, au.initiative),
     generated: au.generated || ex.generated,
     baseline_date: au.baseline_date || ex.baseline_date,
     capabilities: capsOut,
@@ -1222,7 +1246,7 @@ function buildDeck(data) {
     block(
       MX,
       'Initiative leads, before the review',
-      'Fill every yellow bracketed box. Confirm each yellow draft by clearing its fill, or edit or delete it, on the "In the leads\' words" and "Next 2 weeks" slides. The drafts come from Jira; they are a starting point, not a finding.'
+      'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
     );
     block(
       6.78,
@@ -1252,7 +1276,7 @@ function buildDeck(data) {
       valign: 'top',
       margin: 0,
     });
-    card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds (drafted from Jira)');
+    card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
     const runs = [];
     data.status_bullets.forEach((b) => {
       const items = Array.isArray(b.text) ? b.text : [b.text];
@@ -1309,19 +1333,23 @@ function buildDeck(data) {
     s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
     const n = healthCounts(caps);
     card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
-    [
+    const countRows = [
       [C.green, n.green, 'On Track (in progress)'],
       [C.orange, n.yellow, 'At Risk (in progress)'],
       [C.red, n.red, 'Critical'],
       [C.paper, n.notStarted, 'Not started or on hold'],
       [C.done, n.done, 'Done or closed'],
-    ].forEach(([fill, count, label], i) => {
-      const y = 2.15 + i * 0.46;
+    ];
+    if (n.noHealth > 0) countRows.splice(3, 0, [C.paper, n.noHealth, 'In progress, no health set']);
+    const rowStep = countRows.length > 5 ? 0.38 : 0.46;
+    const rowH = countRows.length > 5 ? 0.32 : 0.36;
+    countRows.forEach(([fill, count, label], i) => {
+      const y = 2.15 + i * rowStep;
       s.addShape('roundRect', {
         x: 8.4,
         y,
         w: 0.42,
-        h: 0.36,
+        h: rowH,
         rectRadius: 0.06,
         fill: { color: fill },
         line: { color: fill === C.paper ? C.steel : fill, width: 1 },
@@ -1330,7 +1358,7 @@ function buildDeck(data) {
         x: 8.4,
         y,
         w: 0.42,
-        h: 0.36,
+        h: rowH,
         fontFace: FONT,
         fontSize: 13,
         bold: true,
@@ -1343,7 +1371,7 @@ function buildDeck(data) {
         x: 8.95,
         y,
         w: 3.6,
-        h: 0.36,
+        h: rowH,
         fontFace: FONT,
         fontSize: 12,
         color: C.steel,
@@ -1387,7 +1415,7 @@ function buildDeck(data) {
       : [
           [
             tc('Nothing moved in this window'),
-            tc('No GA or EAP date or status changes in the Jira changelog'),
+            tc('No date changes or moves into At Risk or Critical in the Jira changelog'),
             tc('–'),
             tc('–', { align: 'center' }),
           ],
