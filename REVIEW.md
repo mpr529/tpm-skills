@@ -136,10 +136,17 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
   on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
   their checks into the job instead of running theirs. Their `master` is unpinned, so
-  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts and
-  pnpm hooks off (`--config.ignore-pnpmfile=true`, which also skips the `.pnpmfile.cjs` hooks and the
-  hooks of config dependencies such as `@workiva/pnpm-plugin-config`). Only pnpm (the version their
-  `packageManager` names) runs beside the credentials; a config dependency is downloaded, not run.
+  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off,
+  but pnpm (the version their `packageManager` names) and the hook of their one config dependency,
+  `@workiva/pnpm-plugin-config`, run beside the credentials. A guard step
+  (`scripts/check-marketplace-pnpm-config.sh`, text tools only) runs before any pnpm and fails on
+  any other `configDependencies` entry, a `pnpmfile:` setting, or a root `.pnpmfile.*`. The accepted
+  risk is a malicious plugin version published to Artifactory. Push back on
+  `--config.ignore-pnpmfile=true` there: it drops the plugin's hooks (its release-age exclusion for
+  `@workiva/*`), and the frozen install then fails on the supply-chain policy and the lockfile's
+  `pnpmfileChecksum`. Their validator also skips the plugin-sync drift check without
+  `pnpm run fetch:vendored` and still prints "Marketplace validation passed"; the job does not run
+  it, because that would run their code beside credentials or need network access without them.
   `marketplace-sync` runs their scripts with `permissions: {}` and no
   credentials. Push back on any step that runs their code in the install job, or adds a credential
   or OIDC to the run job.

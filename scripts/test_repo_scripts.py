@@ -26,6 +26,8 @@ RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 WORKFLOWS = REPO_ROOT / ".github/workflows"
+MARKETPLACE_GUARD_SCRIPT = REPO_ROOT / "scripts" / "check-marketplace-pnpm-config.sh"
+MARKETPLACE_GUARD_COMMAND = "bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace"
 
 
 def load_workflow(path: Path) -> dict:
@@ -301,7 +303,8 @@ class CiWorkflowTests(unittest.TestCase):
         allowed = (
             r"^set -euo pipefail$",
             r"^git clone --depth 1 --branch master git@github\.com:Workiva/ai-marketplace\.git ai-marketplace$",
-            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true --config\.ignore-pnpmfile=true$",
+            r"^bash tpm-skills/scripts/check-marketplace-pnpm-config\.sh ai-marketplace$",
+            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true$",
             r'^pack="\$RUNNER_TEMP/pack"$',
             r'^mkdir -p "\$pack"$',
             r'^\(cd tpm-skills && pnpm --config\.ignore-scripts=true pack --pack-destination "\$pack"\)$',
@@ -315,13 +318,34 @@ class CiWorkflowTests(unittest.TestCase):
         lines = [line.strip() for r in runs for line in r.splitlines() if line.strip()]
         install_lines = [line for line in lines if line.startswith("pnpm install")]
         self.assertEqual(len(install_lines), 1)
-        self.assertIn("--config.ignore-pnpmfile=true", install_lines[0])
+        # `--config.ignore-pnpmfile=true` drops @workiva/pnpm-plugin-config's hooks, so the
+        # frozen install fails on the release-age policy and the lockfile's pnpmfileChecksum.
+        self.assertNotIn("ignore-pnpmfile", install_lines[0])
+        self.assertIn("--config.ignore-scripts=true", install_lines[0])
+        self.assertIn("--frozen-lockfile", install_lines[0])
         for line in lines:
             with self.subTest(command=line):
                 self.assertTrue(
                     any(re.match(pattern, line) for pattern in allowed),
                     "an install-job command outside the allowlist runs beside the credentials",
                 )
+
+    def test_marketplace_sync_install_job_guards_their_pnpm_config_before_installing(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "marketplace-sync-install")
+        runs = [s.get("run", "") for s in steps]
+        guards = [i for i, r in enumerate(runs) if MARKETPLACE_GUARD_COMMAND in r]
+        self.assertEqual(len(guards), 1, "one guard step runs the pnpm config check")
+        clone = next(i for i, r in enumerate(runs) if "git clone" in r)
+        install = next(i for i, r in enumerate(runs) if r.startswith("pnpm install"))
+        pnpm_setup = next(i for i, s in enumerate(steps) if s.get("uses", "").startswith("pnpm/action-setup@"))
+        # Their checkout must exist to be checked, and no pnpm may start before the check.
+        self.assertLess(clone, guards[0])
+        self.assertLess(guards[0], pnpm_setup)
+        self.assertLess(guards[0], install)
+        guard = steps[guards[0]]
+        self.assertEqual(guard["run"].strip(), MARKETPLACE_GUARD_COMMAND)
+        for key in ("if", "continue-on-error", "env", "working-directory"):
+            self.assertNotIn(key, guard, f"the guard step must not set {key}")
 
     def test_marketplace_sync_job_runs_their_scripts_with_no_credentials(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
@@ -418,6 +442,77 @@ def first_column_code_spans(section: str) -> list[str]:
         if line.startswith("|") and not re.match(r"^\|\s*-", line)
     ][1:]
     return [span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[1])]
+
+
+class MarketplacePnpmConfigGuardTests(unittest.TestCase):
+    """The guard that keeps unreviewed pnpm hooks away from marketplace-sync-install's credentials."""
+
+    PLUGIN = "'@workiva/pnpm-plugin-config': 2.0.30+sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+
+    def run_guard(self, workspace: str | None, files: tuple[str, ...] = ()) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            if workspace is not None:
+                (Path(tmp) / "pnpm-workspace.yaml").write_text(workspace)
+            for name in files:
+                (Path(tmp) / name).write_text("module.exports = {}\n")
+            return subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def assertBlocked(self, proc: subprocess.CompletedProcess[str], message: str) -> None:
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn(message, proc.stderr)
+
+    def test_allows_only_the_workiva_plugin(self) -> None:
+        proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\nminimumReleaseAgeExclude:\n  - foo\n")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_allows_a_workspace_with_no_config_dependencies(self) -> None:
+        self.assertEqual(self.run_guard("packages:\n  - .\n").returncode, 0)
+
+    def test_blocks_any_other_config_dependency(self) -> None:
+        proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\n  evil-plugin: 1.0.0+sha512-abc\n")
+        self.assertBlocked(proc, "evil-plugin")
+
+    def test_blocks_the_plugin_name_with_a_different_source(self) -> None:
+        proc = self.run_guard("configDependencies:\n  '@workiva/pnpm-plugin-config':\n    tarball: https://example.com/x.tgz\n")
+        self.assertBlocked(proc, "configDependencies has an entry other than")
+
+    def test_blocks_a_lookalike_scope(self) -> None:
+        proc = self.run_guard("configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n")
+        self.assertBlocked(proc, "configDependencies has an entry other than")
+
+    def test_blocks_flow_style_config_dependencies(self) -> None:
+        proc = self.run_guard("configDependencies: {evil: 1.0.0}\n")
+        self.assertBlocked(proc, "not a plain block mapping")
+
+    def test_blocks_a_pnpmfile_setting(self) -> None:
+        for setting in ("pnpmfile: hooks.cjs", "globalPnpmfile: hooks.cjs", "  pnpmfile: hooks.cjs"):
+            with self.subTest(setting=setting):
+                proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\n{setting}\n")
+                self.assertBlocked(proc, "sets a pnpmfile")
+
+    def test_blocks_a_pnpmfile_in_the_checkout(self) -> None:
+        for name in (".pnpmfile.cjs", ".pnpmfile.mjs", "pnpmfile.mjs"):
+            with self.subTest(name=name):
+                proc = self.run_guard(f"configDependencies:\n  {self.PLUGIN}\n", files=(name,))
+                self.assertBlocked(proc, f"{name} exists")
+
+    def test_fails_closed_without_a_workspace_file(self) -> None:
+        self.assertBlocked(self.run_guard(None), "is missing")
+
+    def test_runs_no_package_manager_or_their_code(self) -> None:
+        commands = [
+            line.strip()
+            for line in MARKETPLACE_GUARD_SCRIPT.read_text().splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        for line in commands:
+            with self.subTest(line=line):
+                self.assertIsNone(re.match(r"^(pnpm|npm|npx|node|corepack|yarn)\b", line))
 
 
 class BugbotRulesTests(unittest.TestCase):

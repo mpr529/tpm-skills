@@ -164,9 +164,11 @@ jobs:
   # a break on their side does not block publishing a release.
   #
   # Their `master` is not pinned, so none of its code runs where a credential is
-  # loaded. This job holds the git SSH key and the Artifactory login, clones and
-  # installs with scripts off, and hands the result to `marketplace-sync`, which runs
-  # their scripts with no credentials, no token permissions, and no OIDC.
+  # loaded. This job holds the git SSH key and the Artifactory login, clones, checks
+  # their pnpm config with text tools, installs with scripts off, and hands the result
+  # to `marketplace-sync`, which runs their scripts with no credentials, no token
+  # permissions, and no OIDC. Only pnpm and the Workiva plugin's hook run beside the
+  # credentials.
   marketplace-sync-install:
     name: checks / marketplace-sync-install
     if: github.ref_type != 'tag'
@@ -188,6 +190,12 @@ jobs:
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
 
+      # Text tools only, from this checkout: nothing of theirs runs. Fails before any
+      # pnpm starts if their checkout would load a pnpmfile or a config dependency
+      # other than @workiva/pnpm-plugin-config.
+      - name: Guard ai-marketplace pnpm config
+        run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
+
       # Artifactory only. gha-ts/setup-node would also load an org GitHub login.
       - uses: Workiva/gha-setup-credentials/javascript@v3.0.6
         with:
@@ -202,12 +210,15 @@ jobs:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
 
-      # Scripts and pnpm hooks off. `ignore-pnpmfile` also disables the hooks that
-      # config dependencies such as @workiva/pnpm-plugin-config bring, so no code
-      # from their checkout or its config dependencies runs beside the credentials.
+      # Lifecycle scripts are off, but pnpm and the hooks of their config dependency,
+      # @workiva/pnpm-plugin-config, still run beside the credentials. Do not add
+      # `--config.ignore-pnpmfile=true`: it also drops that plugin's hooks, and the
+      # frozen install then fails on the supply-chain policy and the lockfile's
+      # `pnpmfileChecksum`. The guard step above fails on any other config dependency
+      # or pnpmfile. The accepted risk is a malicious plugin version on Artifactory.
       - name: Install ai-marketplace dependencies
         working-directory: ai-marketplace
-        run: pnpm install --frozen-lockfile --config.ignore-scripts=true --config.ignore-pnpmfile=true
+        run: pnpm install --frozen-lockfile --config.ignore-scripts=true
 
       # Replaces the tpm-skills release their lockfile pins with this checkout's
       # tarball, built the way the release is (`pnpm pack`, which applies the
