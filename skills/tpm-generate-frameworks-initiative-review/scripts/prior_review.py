@@ -18,7 +18,9 @@ import json
 import re
 import sys
 
-HEADING = re.compile(r"where will your focus be in the next 2 weeks", re.I)
+HEADING = re.compile(
+    r"where will your focus be in the next 2 weeks|focus for the next 2 weeks", re.I
+)
 CARRIED = re.compile(r"\s*\[Carried over(?: (\d+)x)?\]\s*", re.I)
 
 
@@ -82,7 +84,7 @@ def focus_rows(presentation):
             )
         return out
     fail(
-        4, "no slide titled 'Where will your focus be in the next 2 weeks?' with a table was found"
+        4, "no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found"
     )
 
 

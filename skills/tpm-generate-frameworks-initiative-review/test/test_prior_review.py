@@ -72,6 +72,11 @@ class PriorReviewTest(unittest.TestCase):
         self.write([slide("Where will your focus be in the next 2 weeks?", rows)], wrap=False)
         self.assertEqual(json.loads(run(self.path).stdout)["rows"][0]["focus"], "Review A & B")
 
+    def test_reads_the_title_the_builder_writes(self):
+        rows = [["Type", "When", "Focus", "Who"], ["Decision", "Now", "Pick a pilot", "Sam"]]
+        self.write([slide("Focus for the next 2 weeks", rows)])
+        self.assertEqual(json.loads(run(self.path).stdout)["rows"][0]["focus"], "Pick a pilot")
+
     def test_deck_without_the_focus_slide_exits_4(self):
         self.write([slide("Concerns, asks and FYIs", [["Type", "x", "y", "z"]])])
         result = run(self.path)
