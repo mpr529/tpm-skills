@@ -346,6 +346,28 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertLess(clone, guards[0])
         self.assertLess(guards[0], pnpm_setup)
         self.assertLess(guards[0], install)
+        # The Artifactory login and every other step beyond checkout, the SSH key the clone
+        # needs, the clone and the guard itself run after the guard.
+        credentials = [
+            i
+            for i, s in enumerate(steps)
+            if s.get("uses", "").startswith("Workiva/gha-setup-credentials/javascript@")
+        ]
+        self.assertEqual(len(credentials), 1, "the Artifactory login step is present")
+        self.assertLess(guards[0], credentials[0])
+        before_guard = (
+            "actions/checkout@",
+            "Workiva/gha-setup-credentials/git@",
+        )
+        for i, step in enumerate(steps):
+            is_setup = step.get("uses", "").startswith(before_guard) or "git clone" in step.get(
+                "run", ""
+            )
+            if i != guards[0] and not is_setup:
+                with self.subTest(step=step.get("name") or step.get("uses") or step.get("run")):
+                    self.assertGreater(
+                        i, guards[0], "only checkout, SSH key and clone precede the guard"
+                    )
         guard = steps[guards[0]]
         self.assertEqual(guard["run"].strip(), MARKETPLACE_GUARD_COMMAND)
         for key in ("if", "continue-on-error", "env", "working-directory"):
@@ -456,20 +478,88 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
     ENTRY = "'@workiva/pnpm-plugin-config'"
     INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
     BOM = "\ufeff"
+    REGISTRY = "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
+    PLUGIN_INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+    # Trimmed from Workiva/ai-marketplace's pnpm-lock.yaml: two documents, the plugin and
+    # a package with a tarball under our Artifactory, and an integrity-only package.
+    REAL_LOCKFILE = f"""---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies:
+      '@workiva/pnpm-plugin-config':
+        specifier: 2.0.30
+        version: 2.0.30
+    packageManagerDependencies:
+      pnpm:
+        specifier: 11.16.0
+        version: 11.16.0
+
+packages:
+
+  '@reflink/reflink@0.1.19':
+    resolution: {{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}}
+    engines: {{node: '>= 10'}}
+
+  '@workiva/pnpm-plugin-config@2.0.30':
+    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}
+
+snapshots:
+
+  '@workiva/pnpm-plugin-config@2.0.30': {{}}
+
+---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+pnpmfileChecksum: sha256-x2foE0rqPKIw7H1XV9ItsvD5OxGFKaL2Ces3HKDjR8A=
+
+importers:
+
+  .:
+    dependencies:
+      '@workiva/tpm-skills':
+        specifier: ~0.2.111
+        version: 0.2.111
+
+packages:
+
+  '@workiva/tpm-skills@0.2.111':
+    resolution: {{integrity: sha512-8z0xrO09yfbHjS1ui3ebWTg28nXq7KmA5SH7Q9+eNBsluxrzBViZ82q+s/waXMDPGZkOFjUp86DvKzFowoNG/w==, tarball: {REGISTRY}@workiva/tpm-skills/-/@workiva/tpm-skills-0.2.111.tgz}}
+    engines: {{node: ^26.0.0}}
+
+snapshots:
+
+  '@workiva/tpm-skills@0.2.111': {{}}
+"""
 
     def run_guard(
         self,
         workspace: str | bytes | None,
         files: tuple[str, ...] = (),
         broken_symlinks: tuple[str, ...] = (),
+        lockfile: str | bytes | None = None,
+        directories: tuple[str, ...] = (),
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
+            if lockfile is not None:
+                lock = lockfile.encode("utf-8") if isinstance(lockfile, str) else lockfile
+                (Path(tmp) / "pnpm-lock.yaml").write_bytes(lock)
+            for name in directories:
+                (Path(tmp) / name).mkdir(parents=True)
             if workspace is not None:
                 data = workspace.encode("utf-8") if isinstance(workspace, str) else workspace
                 (Path(tmp) / "pnpm-workspace.yaml").write_bytes(data)
             for name in files:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / name).write_text("module.exports = {}\n")
             for name in broken_symlinks:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / name).symlink_to(Path(tmp) / "does-not-exist")
             return subprocess.run(
                 ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
@@ -646,6 +736,310 @@ class MarketplacePnpmConfigGuardTests(unittest.TestCase):
     def test_blocks_a_broken_symlink_named_like_a_pnpmfile(self) -> None:
         self.assertBlocked(
             self.REAL_WORKSPACE, ".pnpmfile.cjs exists", broken_symlinks=(".pnpmfile.cjs",)
+        )
+
+    def test_blocks_an_npmrc_in_the_checkout(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", files=(".npmrc",)
+        )
+
+    def test_blocks_a_broken_symlink_named_npmrc(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            ".npmrc in the ai-marketplace checkout",
+            broken_symlinks=(".npmrc",),
+        )
+
+    def test_blocks_a_directory_named_npmrc(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", directories=(".npmrc",)
+        )
+
+    def test_blocks_an_empty_npmrc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "pnpm-workspace.yaml").write_text(self.REAL_WORKSPACE)
+            (Path(tmp) / ".npmrc").write_text("")
+            proc = subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn(".npmrc in the ai-marketplace checkout", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_anywhere_in_the_checkout(self) -> None:
+        # pnpm 11.16 ignored a workspace member's .npmrc in a probe; the guard fails closed.
+        for nested in (
+            "packages/app/.npmrc",
+            "a/b/c/d/.npmrc",
+            ".github/.npmrc",
+            "node_modules/.npmrc",
+            "dir with spaces/.npmrc",
+        ):
+            with self.subTest(nested=nested):
+                proc = self.run_guard(self.REAL_WORKSPACE, files=(nested,))
+                self.assertEqual(proc.returncode, 1, nested)
+                self.assertIn(f"{nested}", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_symlink_or_directory(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            "packages/app/.npmrc",
+            directories=("packages", "packages/app"),
+            broken_symlinks=("packages/app/.npmrc",),
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "sub/.npmrc", directories=("sub", "sub/.npmrc"))
+
+    def test_lists_every_npmrc_it_finds(self) -> None:
+        proc = self.run_guard(self.REAL_WORKSPACE, files=(".npmrc", "x/.npmrc", "y/z/.npmrc"))
+        self.assertEqual(proc.returncode, 1)
+        for name in (".npmrc", "x/.npmrc", "y/z/.npmrc"):
+            self.assertIn(name, proc.stderr)
+
+    def test_ignores_files_that_only_resemble_npmrc_and_the_git_directory(self) -> None:
+        self.assertPasses(
+            self.REAL_WORKSPACE,
+            files=("npmrc", "docs/npmrc.md", ".npmrc.example", "x/my.npmrc", ".git/.npmrc"),
+        )
+
+    def test_passes_the_real_ai_marketplace_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE)
+
+    def test_passes_without_a_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=None)
+
+    def test_blocks_a_plugin_tarball_on_another_host(self) -> None:
+        for host in (
+            "http://127.0.0.1:18082/plugin.tgz",
+            "https://evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeastXjfrog.io/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io.evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/../../evil-repo/x.tgz",
+            "file:../plugin.tgz",
+        ):
+            with self.subTest(host=host):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+                    host,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_tarball_on_another_host_for_any_package(self) -> None:
+        lockfile = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/tpm-skills", "https://evil.example.com/tpm-skills"
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_git_and_directory_resolutions(self) -> None:
+        for resolution in (
+            "{type: git, repo: https://evil.example.com/x.git, commit: abc123}",
+            "{directory: ../plugin, type: directory}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, type: git}}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, repo: https://evil.example.com/x.git}}",
+            f"{{tarball: {self.REGISTRY}x.tgz}}",
+            "{integrity: sha256-abc}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    "{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_resolution_that_is_not_one_canonical_line(self) -> None:
+        for resolution in (
+            f"    resolution:\n      integrity: {self.PLUGIN_INTEGRITY}\n      tarball: https://evil.example.com/x.tgz",
+            f"      resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}",
+            f"    'resolution': {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"    resolution : {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"  {{resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}}}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"    resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: {self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    PLUGIN_RESOLUTION = (
+        f"    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}"
+        "@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}\n"
+    )
+
+    def test_blocks_every_yaml_spelling_of_a_redirected_resolution(self) -> None:
+        # Each spelling was run on pnpm 11.16, which fetched the config dependency from the
+        # tarball URL; the first is the explicit-key form Bugbot reported on 0f5eedd.
+        integrity = self.PLUGIN_INTEGRITY
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        anchor = f"x-r: &r {{integrity: {integrity}, tarball: {evil}}}\n\n"
+        spellings = {
+            "explicit key": (
+                f"    ? resolution\n    : {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit key with a block value": (
+                f"    ? resolution\n    : integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "block mapping": (
+                f"    resolution:\n      integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "double-quoted keys": (
+                f'    "resolution": {{"integrity": {integrity}, "tarball": "{evil}"}}\n',
+                "",
+            ),
+            "single-quoted keys": (
+                f"    'resolution': {{'integrity': {integrity}, 'tarball': '{evil}'}}\n",
+                "",
+            ),
+            "tag": (f"    resolution: !!map {{integrity: {integrity}, tarball: {evil}}}\n", ""),
+            "flow package entry": (
+                f"  {{resolution: {{integrity: {integrity}, tarball: {evil}}}}}\n",
+                "",
+            ),
+            "flow mapping over two lines": (
+                f"    resolution: {{integrity: {integrity},\n      tarball: {evil}}}\n",
+                "",
+            ),
+            "trailing comment": (
+                f"    resolution: {{integrity: {integrity}, tarball: {evil}}} # x\n",
+                "",
+            ),
+            "three-space indent": (
+                f"   resolution: {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit tarball key": (
+                f"    resolution: {{integrity: {integrity}, ? tarball : {evil}}}\n",
+                "",
+            ),
+            "alias to an anchored mapping": ("    resolution: *r\n", anchor),
+            "merge key": ("    resolution: {<<: *r}\n", anchor),
+        }
+        for name, (resolution, preamble) in spellings.items():
+            with self.subTest(spelling=name):
+                lockfile = self.REAL_LOCKFILE.replace(self.PLUGIN_RESOLUTION, resolution).replace(
+                    "packages:\n\n  '@reflink", preamble + "packages:\n\n  '@reflink", 1
+                )
+                self.assertNotEqual(lockfile, self.REAL_LOCKFILE)
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_explicit_keys_anchors_aliases_and_tags_anywhere_in_the_lockfile(self) -> None:
+        for extra, reason in (
+            ("  ? settings\n  : 1\n", "explicit key"),
+            ("  - ? a\n", "explicit key"),
+            ("  a: &anchor 1\n", "anchor, alias or tag"),
+            ("  b: *anchor\n", "anchor, alias or tag"),
+            ("  c: !!str 1\n", "anchor, alias or tag"),
+            ("  d: {e: &x 1}\n", "anchor, alias or tag"),
+            ("  f: [*x]\n", "anchor, alias or tag"),
+            ("  g: it's\n", "quote"),
+            ('  h: "y\n', "quote"),
+        ):
+            with self.subTest(extra=extra):
+                lockfile = self.REAL_LOCKFILE + extra
+                self.assertBlocked(self.REAL_WORKSPACE, reason, lockfile=lockfile)
+
+    def test_blocks_any_line_that_mentions_tarball_or_resolution(self) -> None:
+        for extra in (
+            "  resolution:\n",
+            "  Resolution: {}\n",
+            "  TARBALL: https://evil.example.com/x.tgz\n",
+            "  'tarball': x\n",
+            "  '@scope/some-resolution-helper@1.0.0':\n",
+            "  note: tarball\n",
+            "  # resolution\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_passes_quoted_punctuation_that_looks_like_yaml_syntax(self) -> None:
+        extra = (
+            "  specifier: '*'\n"
+            "  range: '>=1 <2 || ^3'\n"
+            "  bang: '!x'\n"
+            "  amp: 'a & b'\n"
+            "  question: '? x'\n"
+            "  cpu: [x64]\n"
+            "  engines: {node: '>= 10'}\n"
+        )
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE + extra)
+
+    def test_blocks_yaml_escapes_and_control_bytes_in_the_lockfile(self) -> None:
+        # A double-quoted key could spell `tarball` or `resolution` through an escape.
+        for extra in (
+            '  "\\u0072esolution": {tarball: https://evil.example.com/x.tgz}\n',
+            '  "\\x74arball": https://evil.example.com/x.tgz\n',
+            "  a:\tb\n",
+            "  caf\u00e9: 1\n",
+            "  a: b\x0bc\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "cannot be checked", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_normalizes_a_crlf_and_bom_lockfile_like_the_workspace_file(self) -> None:
+        crlf = self.REAL_LOCKFILE.replace("\n", "\r\n")
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + self.REAL_LOCKFILE)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf.rstrip("\r\n"))
+
+    def test_still_checks_every_line_of_a_crlf_or_bom_lockfile(self) -> None:
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        redirected = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+            evil,
+        )
+        for name, text in (
+            ("crlf", redirected.replace("\n", "\r\n")),
+            ("bom", self.BOM + redirected),
+            ("bom and crlf", self.BOM + redirected.replace("\n", "\r\n")),
+            (
+                "explicit key in crlf",
+                (self.REAL_LOCKFILE + "  ? resolution\n").replace("\n", "\r\n"),
+            ),
+        ):
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=text)
+
+    def test_a_cr_that_is_not_part_of_a_crlf_line_end_fails_the_lockfile(self) -> None:
+        # pnpm's YAML parser reads a lone CR as a line end. The guard strips only a CR directly
+        # before an LF, so a CR anywhere else must fail instead of hiding a line from the checks.
+        evil = f"integrity: {self.PLUGIN_INTEGRITY}, tarball: http://127.0.0.1:18082/plugin.tgz"
+        lone_cr_variants = {
+            "lone CR inside a line": self.REAL_LOCKFILE
+            + f"  note: x\r    resolution: {{{evil}}}\n",
+            "lone CR line ends": self.REAL_LOCKFILE.replace("\n", "\r"),
+            "double CR before LF": self.REAL_LOCKFILE.replace("\n", "\r\r\n"),
+            "CRLF then a CR before more text": self.REAL_LOCKFILE + "\r\n\r  x: 1\n",
+            "CR hiding a canonical line": self.REAL_LOCKFILE
+            + f"  a: b\r    resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}\n",
+            "BOM then CR line ends": self.BOM + self.REAL_LOCKFILE.replace("\n", "\r"),
+        }
+        for name, text in lone_cr_variants.items():
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "cannot be checked", lockfile=text)
+
+    def test_a_lone_cr_still_fails_the_workspace_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE + "packages:\r- a\n", "tab, control character or non-ASCII"
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE.replace("\n", "\r\r\n"), "tab, control character or non-ASCII"
+        )
+
+    def test_blocks_a_lockfile_that_is_not_a_regular_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", broken_symlinks=("pnpm-lock.yaml",)
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", directories=("pnpm-lock.yaml",)
         )
 
     def test_fails_closed_without_a_workspace_file(self) -> None:
