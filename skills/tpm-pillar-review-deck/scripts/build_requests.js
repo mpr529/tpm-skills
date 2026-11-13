@@ -27,7 +27,7 @@ const LIMITS = {
   vision: 250,
   northStar: 120,
   // One line per L2 in the appendix list at 8 pt. The name column is narrower so the
-  // Alloc column fits beside it; a longer name wraps and misaligns status.
+  // Alloc column fits beside it; a longer name wraps and misaligns the allocation and status columns.
   capName: 32,
   capStatus: 30,
   person: 80,
@@ -218,6 +218,10 @@ function truncate(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+function normalizeInlineText(text) {
+  return text.trim().replace(/\s+/g, ' ');
+}
+
 function or(value, fallback) {
   return isText(value) ? value.trim() : fallback;
 }
@@ -361,7 +365,14 @@ function validate(data) {
     (Array.isArray(l1 && l1.capabilities) ? l1.capabilities : []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
-      text(c, 'name', cw, LIMITS.capName);
+      text(c, 'name', cw);
+      if (c && isText(c.name)) {
+        need(
+          normalizeInlineText(c.name).length <= LIMITS.capName,
+          `${cw}.name`,
+          `longer than ${LIMITS.capName} characters`
+        );
+      }
       text(c, 'status', cw, LIMITS.capStatus);
       need(
         c && Object.hasOwn(HEALTH, c.health),
@@ -523,7 +534,7 @@ function capabilityLists(caps) {
   const ac = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    const name = truncate(c.name.trim().replace(/\s+/g, ' '), LIMITS.capName);
+    const name = normalizeInlineText(c.name); // validate enforces length (guard only if called without validate)
     fc.push(run(`${nl}${c.key}  `, 'ACCENT1', true, 8));
     fc.push(run(name, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));

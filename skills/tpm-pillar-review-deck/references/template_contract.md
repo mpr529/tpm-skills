@@ -2,7 +2,7 @@
 
 The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`scripts/build_requests.js`](../scripts/build_requests.js) expects to find in the template. Change the template, this file, the script, and `test/build_requests.test.js` together.
 
-**Template:** "Pillar Review Template", Google Slides file id `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`. Font: Inter throughout. Colors are theme colors, so a theme change recolors the whole deck.
+**Template:** "Pillar Review Template (1.2.0)", Google Slides file id `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier used `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc` (no allocation column). Font: Inter throughout. Colors are theme colors, so a theme change recolors the whole deck.
 
 ## Slides, in order
 
@@ -25,7 +25,7 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `al` allocation line, `ns` north star, `th` table header bar, `h1`, `h2`, and `h3` column headers, `bg` list background, `fc` L2 list (keys and names), `ac` allocation list, `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
 
-`fc`, `ac`, and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt; each L2 name must stay on one line (≤ 32 characters after the key), or the status column misaligns. `al` reads `Allocation (30d)` plus `{{L1_ALLOC}}`. `h3` reads `Alloc`.
+`fc`, `ac`, and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt; each L2 name must stay on one line (≤ 32 characters after the key), or the allocation and status columns misalign. `al` reads `Allocation (30d)` plus `{{L1_ALLOC}}`. `h3` reads `Alloc`.
 
 ## Tokens
 

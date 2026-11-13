@@ -55,7 +55,7 @@ The script exists because the tables and appendix lists need exact character ran
 
 - Google Drive and Google Slides MCPs, signed in. The Atlassian MCP for Jira. The Google Sheets MCP for the Product Review Sign-Up Sheet.
 - Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
-- View access to the template deck (`1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`, "Pillar Review Template"). It is shared with all of Workiva as Viewer. Copying needs view access only.
+- View access to the template deck (`1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`, "Pillar Review Template (1.2.0)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
 
 ## Changing the template
@@ -78,7 +78,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
 - **Sending a batch twice.** Row inserts and text inserts are not idempotent. If a batch result was not seen, read the slide before resending.
 - **A failed fill mid-run.** A copy that stops partway through batches is still titled like a real review deck. Ask the TPM to trash or rename it before rebuilding; never leave it for the next run's "previous review" search to pick up. That search accepts the ` (N)` suffix and prefers the highest one for a date, so a good rebuild is found even when an older copy with the same date is left behind.
-- **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. An L2 name over 32 characters is rejected so the allocation column stays aligned. Merge rows or move detail to speaker notes instead of shrinking fonts.
+- **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. An L2 name over 32 characters is rejected so the allocation and status columns stay aligned. Merge rows or move detail to speaker notes instead of shrinking fonts.
 - **Allocation.** Every appendix L1 and listed L2 prints —%. The TPM types over it in the deck when they have a percent.
 - **Template not shared.** `copy_file` fails with not found or permission denied when the template has not been shared with the TPM running the skill.
 
@@ -91,10 +91,10 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                      |
-| ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.2.0   | 2026-11-13 | TPM Skills Repository | Appendix slides show a blank allocation percent on each L1 and L2.                                                                           |
-| 1.1.1   | 2026-11-13 | TPM Skills Repository | Address review: keep in-window Done L2s, read the other L1's description, and limit the cross-pillar epic search to TPMO.                    |
-| 1.1.0   | 2026-11-12 | TPM Skills Repository | The appendix lists pillar L2s that roll up to an L1 owned by another pillar, on that L1's slide.                                             |
-| 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard; previous-review search accepts `(N)` copy suffixes |
-| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                             |
+| Version | Date       | Author                | Changes                                                                                                                                                                 |
+| ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.0   | 2026-11-13 | TPM Skills Repository | New template file `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` (1.2.0) with allocation column; appendix shows —% on each L1 and L2; L2 names capped at 32 characters. |
+| 1.1.1   | 2026-11-13 | TPM Skills Repository | Address review: keep in-window Done L2s, read the other L1's description, and limit the cross-pillar epic search to TPMO.                                               |
+| 1.1.0   | 2026-11-12 | TPM Skills Repository | The appendix lists pillar L2s that roll up to an L1 owned by another pillar, on that L1's slide.                                                                        |
+| 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard; previous-review search accepts `(N)` copy suffixes                            |
+| 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                                                        |

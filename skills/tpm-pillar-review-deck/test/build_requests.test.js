@@ -30,6 +30,21 @@ function errorsFor(data) {
   return build.validate(data).join('\n');
 }
 
+function manyCaps(n, { firstName } = {}) {
+  return Array.from({ length: n }, (_, i) => ({
+    key: `TPMO-${2000 + i}`,
+    name: firstName !== undefined && i === 0 ? firstName : `Capability ${i}`,
+    status: 'Planned',
+    health: 'on_track',
+  }));
+}
+
+function appendixListLineCounts(reqs, objectIdPrefix) {
+  return ['fc', 'ac', 'sc'].map(
+    (suffix) => insertedText(reqs, `${objectIdPrefix}_${suffix}`)[0].split('\n').length
+  );
+}
+
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
@@ -177,12 +192,7 @@ test('empty tables get one "none" row instead of the template placeholder', () =
 
 test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const data = example();
-  data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
-    key: `TPMO-${2000 + i}`,
-    name: i === 0 ? 'x'.repeat(32) : `Capability ${i}`,
-    status: 'Planned',
-    health: 'on_track',
-  }));
+  data.initiatives[0].capabilities = manyCaps(14, { firstName: 'x'.repeat(32) });
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
   const [fc] = insertedText(reqs, 'l1_01_fc');
   const [sc] = insertedText(reqs, 'l1_01_sc');
@@ -201,14 +211,30 @@ test('an L1 with no L2s says so', () => {
   assert.deepEqual(insertedText(reqs, 'l1_02_ac'), ['—']);
 });
 
+test('appendix fc, ac, and sc stay line-aligned for empty, normal, and "+N more" lists', () => {
+  const empty = example();
+  empty.initiatives[1].capabilities = [];
+  const emptyReqs = requests(build.buildDeck(empty), 'appendix L2 lists');
+  assert.deepEqual(appendixListLineCounts(emptyReqs, 'l1_02'), [1, 1, 1]);
+
+  const normalReqs = requests(build.buildDeck(example()), 'appendix L2 lists');
+  const normalCounts = appendixListLineCounts(normalReqs, 'l1_01');
+  assert.equal(normalCounts[0], normalCounts[1]);
+  assert.equal(normalCounts[1], normalCounts[2]);
+
+  const many = example();
+  many.initiatives[0].capabilities = manyCaps(14);
+  const manyReqs = requests(build.buildDeck(many), 'appendix L2 lists');
+  assert.deepEqual(appendixListLineCounts(manyReqs, 'l1_01'), [
+    build.MAX_CAPS,
+    build.MAX_CAPS,
+    build.MAX_CAPS,
+  ]);
+});
+
 test('appendix allocation is a blank percent on each L1 and each shown L2', () => {
   const data = example();
-  data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
-    key: `TPMO-${2000 + i}`,
-    name: `Capability ${i}`,
-    status: 'Planned',
-    health: 'on_track',
-  }));
+  data.initiatives[0].capabilities = manyCaps(14);
   const deck = build.buildDeck(data);
   const alloc = requests(deck, 'tokens on every slide')
     .map((r) => r.replaceAllText)
