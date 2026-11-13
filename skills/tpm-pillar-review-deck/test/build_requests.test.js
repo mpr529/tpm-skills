@@ -33,11 +33,20 @@ function errorsFor(data) {
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
-  assert.equal(deck.slides.length, 13);
+  assert.equal(deck.slides.length, 14);
   assert.deepEqual(
-    deck.slides.slice(-2).map((s) => s.objectId),
-    ['l1_01_pg', 'l1_02_pg']
+    deck.slides.slice(-3).map((s) => s.objectId),
+    ['l1_01_pg', 'l1_02_pg', 'l1_03_pg']
   );
+});
+
+test('a shared L2 is listed on its pillar slide and the other-pillar slide', () => {
+  const reqs = requests(build.buildDeck(example()), 'appendix L2 lists');
+  const text = (id) => insertedText(reqs, id).join('');
+  assert.match(text('l1_01_fc'), /TPMO-1101/);
+  assert.match(text('l1_03_fc'), /TPMO-1101/);
+  assert.match(text('l1_03_fc'), /TPMO-1104/);
+  assert.doesNotMatch(text('l1_03_fc'), /TPMO-1103/);
 });
 
 test('structure batch adds rows, duplicates one slide per L1 in order, then drops the prototype', () => {
@@ -53,11 +62,11 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
     ]
   );
   const dups = reqs.filter((r) => r.duplicateObject).map((r) => r.duplicateObject.objectIds.s13_pg);
-  assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
+  assert.deepEqual(dups, ['l1_03_pg', 'l1_02_pg', 'l1_01_pg']);
   assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
   const ids = reqs.find((r) => r.duplicateObject).duplicateObject.objectIds;
-  assert.equal(ids.s13_fc, 'l1_02_fc');
-  assert.equal(ids.s13_ac, 'l1_02_ac');
+  assert.equal(ids.s13_fc, 'l1_03_fc');
+  assert.equal(ids.s13_ac, 'l1_03_ac');
   assert.equal(Object.keys(ids).length, 19);
 });
 
@@ -78,11 +87,15 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   const taglines = reqs
     .filter((r) => r.containsText.text === '{{L1_TAGLINE}}')
     .map((r) => r.replaceText);
-  assert.deepEqual(taglines, ['Every major sustainability framework in one workflow.', '']);
+  assert.deepEqual(taglines, [
+    'Every major sustainability framework in one workflow.',
+    '',
+    'Platform L1. Only Sustainability L2s are listed.',
+  ]);
   const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
   assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
   const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
-  assert.equal(appendix.replaceText, '11–13');
+  assert.equal(appendix.replaceText, '11–14');
 });
 
 test('key topic slides are always bracketed prompts for the TPM', () => {
@@ -205,6 +218,7 @@ test('appendix allocation is a blank percent on each L1 and each shown L2', () =
     [
       [['l1_01_pg'], '—%'],
       [['l1_02_pg'], '—%'],
+      [['l1_03_pg'], '—%'],
     ]
   );
   const lists = requests(deck, 'appendix L2 lists');
@@ -216,9 +230,9 @@ test('appendix allocation is a blank percent on each L1 and each shown L2', () =
   const ids = requests(deck, 'structure: table rows and appendix slides').find(
     (r) => r.duplicateObject
   ).duplicateObject.objectIds;
-  assert.equal(ids.s13_ac, 'l1_02_ac');
-  assert.equal(ids.s13_h3, 'l1_02_h3');
-  assert.equal(ids.s13_al, 'l1_02_al');
+  assert.equal(ids.s13_ac, 'l1_03_ac');
+  assert.equal(ids.s13_h3, 'l1_03_h3');
+  assert.equal(ids.s13_al, 'l1_03_al');
 });
 
 test('every style range sits inside the text inserted for its target', () => {

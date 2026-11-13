@@ -19,7 +19,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `previous_actions`     | yes      | 0–6 rows.                                                             |
 | `product_reviews`      | yes      | 0–6 rows.                                                             |
 | `demo_candidates`      | yes      | 0–6 rows.                                                             |
-| `initiatives`          | yes      | At least 1 L1, in the order the appendix shows them.                  |
+| `initiatives`          | yes      | At least one entry. Pillar L1s first, then other pillars' L1s.        |
 
 ## Rows
 
@@ -33,7 +33,7 @@ There is no `key_topics` field, and the script rejects one. Slides 5–7 and the
 
 **`demo_candidates[]`**: `l2` (≤ 60), `milestone` (≤ 28 characters; gate reached or next), `presenter` (≤ 40), `why` (≤ 160), `ready` (≤ 24 characters; `Now` or a date as text).
 
-**`initiatives[]`**: `key`, `name` (≤ 80), `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
+**`initiatives[]`**: `key`, `name` (≤ 80), `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`. Confirmed pillar L1s come first. An L1 owned by another pillar follows when it has kept pillar L2s: `capabilities` lists those L2s, including an L2 that also appears under a pillar L1, and `tagline` names the owning pillar, for example `Platform L1. Only Sustainability L2s are listed.`
 
 **`capabilities[]`**: `key`, `name` (≤ 32 characters on one line; use the short name the team uses in reviews), `status` (≤ 30 characters; short, such as `GA Jan 15` or `EAP Dec 3`), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
 

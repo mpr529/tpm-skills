@@ -78,7 +78,31 @@ Do not guess a two-digit year.
 | `status`               | The next gate not yet passed with its date (`GA Jan 15`); else the Next Milestone; else the Jira status                                              |
 | `health`               | Status category Done → `done`. Else Program Status: Green → `on_track`, Yellow → `at_risk`, Red → `delayed`, unset, N/A, or Gray → `not_in_delivery` |
 
-**Milestones.** An L2 whose C0 (from the description), EAP, or GA date falls after `previous_review_date` and on or before `review_date` is a candidate, one row per gate reached. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. Empty `evidence` prints Data/feedback pending.
+## L2s under another pillar's L1
+
+The L1 search finds Initiatives that carry the pillar label. An L2 can carry that same label and roll up to an Initiative that does not. The appendix lists that L2 on a slide for the other L1, including when the L2 also rolls up to a confirmed pillar L1.
+
+After the confirmed L1s and their child L2s are known:
+
+1. Search `project = TPMO AND labels = "<label>" AND issuetype = Epic ORDER BY key ASC`. Paginate until a page returns fewer than `max_results`. Fields `summary, status`. With no pillar label (the user gave L1 keys only), ask for the label before this search. Never guess a label. If the user has no label, skip this search and say cross-pillar L2s were not checked.
+2. For those epic keys, in batches of about 30, search `issuetype = Initiative AND (issue in linkedIssues("<key>", "partly makes up") OR ...)`. Fields `summary, status, labels`.
+3. Keep a parent whose key is outside the confirmed L1s and whose labels omit the pillar label. An Initiative the user removed, and any other Initiative that still carries the label, stays out of this set. Then read each kept parent with `key in (<keys>)`, fields `summary, description, assignee`, the same way as the L1s above. Vision, leads, and north star come from that description.
+4. For each kept parent, search `project = TPMO AND labels = "<label>" AND issuetype = Epic AND issue in linkedIssues("<parent>", "is made up of")`, with the same fields as the L2 search above. These are the pillar L2s that roll up to it. Keep an L2 that also rolls up to a confirmed pillar L1: it stays on that pillar slide and is listed here again. Leave out every other child of the parent. An epic that only partly makes up another epic is an L3 and stays out; stop at the Initiative.
+5. Show every such L2 (key, name, status), including Done. Preselect every L2 whose status category is not Done, and any Done L2 whose C0, EAP, or GA date falls in the review window. Let the user drop or add keys. A parent with no kept L2s gets no slide. Name an in-window gate date in that list, so dropping the L2 also drops its milestone.
+
+The owning pillar is whichever of the parent's labels is in the [pillar table](#pillar--jira-label). The table has one label per pillar. `tagline` is one of these, and it must fit in 90 characters:
+
+| Parent labels in the table              | `tagline`                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| One                                     | `<Owning pillar> L1. Only <pillar> L2s are listed.`                                                           |
+| Several                                 | Every match, in table order, with "and" before the last: `Platform and GRC L1. Only <pillar> L2s are listed.` |
+| None, or the line is over 90 characters | `Not a <pillar> L1. Only <pillar> L2s are listed.`                                                            |
+
+Read each kept L2 the same way as the L2s above (status, health, Customer Zero, EAP, GA). Appendix order is the confirmed pillar L1s, then these parents by key. For a parent the pillar does not own, `capabilities` is the kept L2s.
+
+Read parents with `linkedIssues` in JQL. Leave `issuelinks` unread on an Initiative; TPMO issues can carry over 1,000 links.
+
+**Milestones.** An L2 from either set (a child of a confirmed pillar L1, or a kept L2 under another pillar's L1) whose C0 (from the description), EAP, or GA date falls after `previous_review_date` and on or before `review_date` is a candidate, one row per L2 per gate. A Done L2 under another pillar's L1 is already in that set when a gate date falls in the window. Listing an L2 on two slides still produces one row per gate. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. Empty `evidence` prints Data/feedback pending.
 
 ## Product Review Sign-Up Sheet
 
