@@ -14,8 +14,8 @@ description: >-
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.1.0
-updated: 2026-11-12
+version: 1.1.1
+updated: 2026-11-13
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
@@ -49,7 +49,7 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one.
 2. **Find the previous review.** Search Drive as in [data_sources.md](references/data_sources.md#previous-pillar-review-deck) and confirm the deck with the user. Read `previous_review_date`, the previous actions, the leads, and leadership from it. With no previous deck, ask for the window start.
 3. **Find the pillar's L1s.** Look the pillar up in the [Pillar → Jira label table](references/data_sources.md#pillar--jira-label) and search TPMO Initiatives with that label. Show the list (key, name, status) and let the user drop initiatives or add keys. A pillar not in the table needs its label or explicit L1 keys from the user; never guess either.
-4. **Read Jira.** Resolve fields by name, then fetch the confirmed L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Also fetch pillar-labeled L2s that roll up to an L1 the pillar does not own, as in [data_sources.md](references/data_sources.md#l2s-under-another-pillars-l1). Show that second list (parent L1, owning pillar, L2 key, name, status) and let the user drop L2s or add keys. Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window from both sets. An L2 listed on two slides is still one milestone row per gate.
+4. **Read Jira.** Resolve fields by name, then fetch the confirmed L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Also fetch pillar-labeled L2s that roll up to an L1 the pillar does not own, as in [data_sources.md](references/data_sources.md#l2s-under-another-pillars-l1). Show that second list (parent L1, owning pillar, L2 key, name, status). Preselect every L2 that is not Done, plus any Done L2 with a C0, EAP, or GA date in the review window, and let the user drop L2s or add keys. Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window from both sets. An L2 listed on two slides is still one milestone row per gate.
 5. **Confirm milestones and collect evidence.** Show the candidate milestones (L2, gate, date). Ask the TPM to add or drop rows, then, for each launch, ask for data, metrics, or customer feedback. This step matters most: press for evidence, and leave `evidence` empty only when the TPM has none yet. Never invent a number or a quote.
 6. **Previous actions and product reviews.** Ask the status of each previous action (Done, In progress, Blocked, Dropped). Read the pillar's tab of the Product Review Sign-Up Sheet for the review window as in [data_sources.md](references/data_sources.md#product-review-sign-up-sheet).
 7. **Propose demo candidates.** Offer a list with a one-line reason each, as in [data_sources.md](references/data_sources.md#demo-candidates). The TPM confirms each row, the presenter, and the ready date. Do not propose, draft, or ask about key topics: the TPM writes slides 5–7 in the deck after it is built, and the build leaves bracketed prompts there.

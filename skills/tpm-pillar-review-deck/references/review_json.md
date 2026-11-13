@@ -19,7 +19,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `previous_actions`     | yes      | 0–6 rows.                                                             |
 | `product_reviews`      | yes      | 0–6 rows.                                                             |
 | `demo_candidates`      | yes      | 0–6 rows.                                                             |
-| `initiatives`          | yes      | Pillar L1s first, then other pillars' L1s that have pillar L2s.       |
+| `initiatives`          | yes      | At least one entry. Pillar L1s first, then other pillars' L1s.        |
 
 ## Rows
 

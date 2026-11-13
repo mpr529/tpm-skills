@@ -40,6 +40,15 @@ test('example review builds a deck titled by pillar and date', () => {
   );
 });
 
+test('a shared L2 is listed on its pillar slide and the other-pillar slide', () => {
+  const reqs = requests(build.buildDeck(example()), 'appendix L2 lists');
+  const text = (id) => insertedText(reqs, id).join('');
+  assert.match(text('l1_01_fc'), /TPMO-1101/);
+  assert.match(text('l1_03_fc'), /TPMO-1101/);
+  assert.match(text('l1_03_fc'), /TPMO-1104/);
+  assert.doesNotMatch(text('l1_03_fc'), /TPMO-1103/);
+});
+
 test('structure batch adds rows, duplicates one slide per L1 in order, then drops the prototype', () => {
   const data = example();
   data.milestones.push({ ...data.milestones[0], key: 'TPMO-1199' });

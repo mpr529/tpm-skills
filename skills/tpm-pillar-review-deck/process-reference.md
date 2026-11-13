@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 
 ---
 
@@ -92,6 +92,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date       | Author                | Changes                                                                                                                                      |
 | ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.1   | 2026-11-13 | TPM Skills Repository | Address review: keep in-window Done L2s, read the other L1's description, and limit the cross-pillar epic search to TPMO.                    |
 | 1.1.0   | 2026-11-12 | TPM Skills Repository | The appendix lists pillar L2s that roll up to an L1 owned by another pillar, on that L1's slide.                                             |
 | 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard; previous-review search accepts `(N)` copy suffixes |
 | 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                             |
