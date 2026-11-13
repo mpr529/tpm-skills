@@ -2,7 +2,7 @@
 
 The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`scripts/build_requests.js`](../scripts/build_requests.js) expects to find in the template. Change the template, this file, the script, and `test/build_requests.test.js` together.
 
-**Template:** "Pillar Review Template", Google Slides file id `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`. Font: Inter throughout. Colors are theme colors, so a theme change recolors the whole deck.
+**Template:** "Pillar Review Template (1.2.0)", Google Slides file id `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier used `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc` (no allocation column). Font: Inter throughout. Colors are theme colors, so a theme change recolors the whole deck.
 
 ## Slides, in order
 
@@ -23,9 +23,9 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file lists what [`sc
 
 ## Appendix prototype (`s13_pg`)
 
-Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `ns` north star, `th` table header bar, `h1` and `h2` column headers, `bg` list background, `fc` L2 list (keys and names), `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
+Each copy gets ids `l1_NN_<suffix>`, where `NN` is the L1's 1-based position, for these suffixes: `eb` eyebrow, `ti` title, `ld` tagline, `ds` vision, `pp` leads, `al` allocation line, `ns` north star, `th` table header bar, `h1`, `h2`, and `h3` column headers, `bg` list background, `fc` L2 list (keys and names), `ac` allocation list, `sc` status list (health dot and status), `lg` legend, `src` source line, `ft` footer.
 
-`fc` and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt; each L2 name must stay on one line (≤ 40 characters after the key), or the status column misaligns.
+`fc`, `ac`, and `sc` are rewritten line by line so line N of each describes the same L2. The box holds 11 lines at 8 pt; each L2 name must stay on one line (≤ 32 characters after the key), or the allocation and status columns misalign. `al` reads `Allocation (30d)` plus `{{L1_ALLOC}}`. `h3` reads `Alloc`.
 
 ## Tokens
 
@@ -33,7 +33,7 @@ Deck-wide, replaced everywhere in one pass: `PILLAR_UPPER`, `PILLAR`, `REVIEW_DA
 
 Per key topic page, always replaced with bracketed prompts for the TPM: `KT_TITLE`, `KT_HORIZON`, `KT_OWNER`, `KT_RELATED`, `KT_CONTEXT`, `KT_OPTIONS`, `KT_ASK`.
 
-Per appendix page: `L1_KEY`, `L1_NAME`, `L1_TAGLINE`, `L1_VISION`, `L1_PM`, `L1_ENG`, `L1_UXD`, `L1_TPM`, `L1_NORTH_STAR`.
+Per appendix page: `L1_KEY`, `L1_NAME`, `L1_TAGLINE`, `L1_VISION`, `L1_PM`, `L1_ENG`, `L1_UXD`, `L1_TPM`, `L1_NORTH_STAR`, `L1_ALLOC`. `L1_ALLOC` is always `—%`.
 
 Each token is written `{{NAME}}` in the template. A replacement keeps the style of the text it replaces.
 
