@@ -57,7 +57,8 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   assert.deepEqual(reqs.at(-1), { deleteObject: { objectId: 's13_pg' } });
   const ids = reqs.find((r) => r.duplicateObject).duplicateObject.objectIds;
   assert.equal(ids.s13_fc, 'l1_02_fc');
-  assert.equal(Object.keys(ids).length, 16);
+  assert.equal(ids.s13_ac, 'l1_02_ac');
+  assert.equal(Object.keys(ids).length, 19);
 });
 
 test('every template token is replaced, with per-slide tokens scoped to their page', () => {
@@ -165,7 +166,7 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const data = example();
   data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
     key: `TPMO-${2000 + i}`,
-    name: i === 0 ? 'x'.repeat(40) : `Capability ${i}`,
+    name: i === 0 ? 'x'.repeat(32) : `Capability ${i}`,
     status: 'Planned',
     health: 'on_track',
   }));
@@ -184,6 +185,40 @@ test('an L1 with no L2s says so', () => {
   data.initiatives[1].capabilities = [];
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
   assert.deepEqual(insertedText(reqs, 'l1_02_fc'), ['No L2 capabilities linked in Jira']);
+  assert.deepEqual(insertedText(reqs, 'l1_02_ac'), ['—']);
+});
+
+test('appendix allocation is a blank percent on each L1 and each shown L2', () => {
+  const data = example();
+  data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
+    key: `TPMO-${2000 + i}`,
+    name: `Capability ${i}`,
+    status: 'Planned',
+    health: 'on_track',
+  }));
+  const deck = build.buildDeck(data);
+  const alloc = requests(deck, 'tokens on every slide')
+    .map((r) => r.replaceAllText)
+    .filter((r) => r.containsText.text === '{{L1_ALLOC}}');
+  assert.deepEqual(
+    alloc.map((r) => [r.pageObjectIds, r.replaceText]),
+    [
+      [['l1_01_pg'], '—%'],
+      [['l1_02_pg'], '—%'],
+    ]
+  );
+  const lists = requests(deck, 'appendix L2 lists');
+  const [shown] = insertedText(lists, 'l1_01_ac');
+  const lines = shown.split('\n');
+  assert.equal(lines.length, build.MAX_CAPS);
+  assert.deepEqual(lines.slice(0, -1), Array(build.MAX_CAPS - 1).fill('—%'));
+  assert.equal(lines.at(-1), ' ');
+  const ids = requests(deck, 'structure: table rows and appendix slides').find(
+    (r) => r.duplicateObject
+  ).duplicateObject.objectIds;
+  assert.equal(ids.s13_ac, 'l1_02_ac');
+  assert.equal(ids.s13_h3, 'l1_02_h3');
+  assert.equal(ids.s13_al, 'l1_02_al');
 });
 
 test('every style range sits inside the text inserted for its target', () => {
@@ -278,10 +313,10 @@ test('table and title fields enforce length limits', () => {
 
 test('L2 names longer than one appendix line and long visions are rejected', () => {
   const data = example();
-  data.initiatives[0].capabilities[0].name = 'x'.repeat(41);
+  data.initiatives[0].capabilities[0].name = 'x'.repeat(33);
   data.initiatives[0].vision = 'x'.repeat(251);
   const errors = errorsFor(data);
-  assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.name: longer than 40 characters/);
+  assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.name: longer than 32 characters/);
   assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
 });
 

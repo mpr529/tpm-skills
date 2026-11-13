@@ -102,6 +102,10 @@ List open Follow-Up Items in the Step 8 summary so the TPM sees them. They do no
 
 Propose from this window's GA and EAP milestones and from product reviews that ended in a go. The TPM confirms each row, the presenter, and the ready date.
 
+## Allocation
+
+The appendix prints `—%` on each L1 and each listed L2. `review.json` has no allocation field. The number a follow-up can read is the prior 30 days on the Product & Technology KPIs page, initiatives section (Confluence ENG space, page id `513251635`), filtered to the pillar. This version leaves the placeholder. The TPM types over it in the deck when they have a percent.
+
 ## Key topics
 
 None. The TPM writes the three key topic slides in the deck after it is built. The agent does not propose, draft, or ask about them, and `review.json` has no `key_topics` field.

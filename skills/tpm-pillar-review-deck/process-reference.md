@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 ---
 
@@ -23,18 +23,18 @@ Use a different skill for a named-initiative stakeholder share-out (`tpm-initiat
 
 The order and look come from the Sustainability Pillar Review of Nov 4, 2026. The template is a clean copy of that deck: the same layout and theme, with every Sustainability-specific value replaced by a `{{TOKEN}}` or a placeholder row.
 
-| #       | Slide                                       | Filled from                                                                |
-| ------- | ------------------------------------------- | -------------------------------------------------------------------------- |
-| 1       | Title                                       | Pillar, review date, pillar leads, senior leadership, session id           |
-| 2       | Agenda                                      | Fixed items with times; a key topic titles prompt; appendix slide range    |
-| 3       | Milestones achieved since previous review   | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence  |
-| 4       | Action items from previous review           | The previous deck's "Actions & Next Steps" table, with a status per item   |
-| 5–7     | Key topics (3)                              | Placeholders only; the TPM writes them in the deck                         |
-| 8       | Product review rollup                       | The pillar's tab of the Product Review Sign-Up Sheet, in the review window |
-| 9       | Demo candidates for All P&T Product Reveals | Proposed from milestones and product reviews; the TPM confirms             |
-| 10      | Actions & next steps from current review    | Left blank; captured live in the meeting                                   |
-| 11      | Appendix divider                            | Jira as-of date                                                            |
-| 12 to N | One slide per L1 initiative                 | Jira: name, vision, leads, north star, and every L2 with status and health |
+| #       | Slide                                       | Filled from                                                                                                        |
+| ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1       | Title                                       | Pillar, review date, pillar leads, senior leadership, session id                                                   |
+| 2       | Agenda                                      | Fixed items with times; a key topic titles prompt; appendix slide range                                            |
+| 3       | Milestones achieved since previous review   | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence                                          |
+| 4       | Action items from previous review           | The previous deck's "Actions & Next Steps" table, with a status per item                                           |
+| 5–7     | Key topics (3)                              | Placeholders only; the TPM writes them in the deck                                                                 |
+| 8       | Product review rollup                       | The pillar's tab of the Product Review Sign-Up Sheet, in the review window                                         |
+| 9       | Demo candidates for All P&T Product Reveals | Proposed from milestones and product reviews; the TPM confirms                                                     |
+| 10      | Actions & next steps from current review    | Left blank; captured live in the meeting                                                                           |
+| 11      | Appendix divider                            | Jira as-of date                                                                                                    |
+| 12 to N | One slide per L1 initiative                 | Jira: name, vision, leads, north star, and every L2 with status and health. Allocation is —% on the L1 and each L2 |
 
 Slide 10 is intentionally blank. The next review's slide 4 is read from it, so the loop closes from one review to the next.
 
@@ -77,7 +77,8 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - **Editing the template or the previous deck.** The skill copies the template and only reads the previous deck. A write to either one changes every future review or rewrites history.
 - **Sending a batch twice.** Row inserts and text inserts are not idempotent. If a batch result was not seen, read the slide before resending.
 - **A failed fill mid-run.** A copy that stops partway through batches is still titled like a real review deck. Ask the TPM to trash or rename it before rebuilding; never leave it for the next run's "previous review" search to pick up. That search accepts the ` (N)` suffix and prefers the highest one for a date, so a good rebuild is found even when an older copy with the same date is left behind.
-- **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. Merge rows or move detail to speaker notes instead of shrinking fonts.
+- **Overflowing slides.** Each table holds six rows, and the appendix lists eleven L2s per initiative. The script rejects more rows and folds extra L2s into a "+N more" line. An L2 name over 32 characters is rejected so the allocation column stays aligned. Merge rows or move detail to speaker notes instead of shrinking fonts.
+- **Allocation.** Every appendix L1 and listed L2 prints —%. The TPM types over it in the deck when they have a percent.
 - **Template not shared.** `copy_file` fails with not found or permission denied when the template has not been shared with the TPM running the skill.
 
 ## Related skills
@@ -91,5 +92,6 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date       | Author                | Changes                                                                                                                                      |
 | ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1.0   | 2026-11-13 | TPM Skills Repository | Appendix slides show a blank allocation percent on each L1 and L2.                                                                           |
 | 1.0.1   | 2026-11-10 | TPM Skills Repository | Address PR #318 review: appendix limits, validation, retry flow, shared slides_api guard; previous-review search accepts `(N)` copy suffixes |
 | 1.0.0   | 2026-11-10 | TPM Skills Repository | Initial release.                                                                                                                             |

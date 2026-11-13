@@ -35,7 +35,9 @@ There is no `key_topics` field, and the script rejects one. Slides 5–7 and the
 
 **`initiatives[]`**: `key`, `name` (≤ 80), `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`.
 
-**`capabilities[]`**: `key`, `name` (≤ 40 characters on one line; use the short name the team uses in reviews), `status` (≤ 30 characters; short, such as `GA Jan 15` or `EAP Dec 3`), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
+**`capabilities[]`**: `key`, `name` (≤ 32 characters on one line; use the short name the team uses in reviews), `status` (≤ 30 characters; short, such as `GA Jan 15` or `EAP Dec 3`), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
+
+Allocation is not a field. The builder prints `—%` on each L1 and on each listed L2.
 
 ## Output
 

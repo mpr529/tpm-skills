@@ -6,15 +6,16 @@ description: >-
   on each launch, the previous review's action items, three placeholder key topic slides
   the TPM fills in, a product review rollup, demo candidates for All P&T Product Reveals, a
   blank actions slide for the meeting, and an appendix with one L1/L2 hierarchy slide per
-  initiative. Reads the previous review's deck, Jira, and the Product Review Sign-Up
-  Sheet, and copies the template into Drive only after the TPM approves the content.
+  initiative, each with a blank allocation percent. Reads the previous review's deck, Jira,
+  and the Product Review Sign-Up Sheet, and copies the template into Drive only after the TPM
+  approves the content.
   Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
   "/tpm-pillar-review-deck".
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.0.1
-updated: 2026-11-10
+version: 1.1.0
+updated: 2026-11-13
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
@@ -71,7 +72,7 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 4. Every previous action comes from the previous deck, with a status the TPM gave.
 5. Product review rows come from the sign-up sheet's pillar tab within the review window.
 6. The deck has exactly three key topic slides holding only the template's bracketed prompts; the agent suggests no key topics.
-7. The appendix has one slide per confirmed L1, found through the pillar's Jira label or keys the user gave, with its L2s from Jira.
+7. The appendix has one slide per confirmed L1, found through the pillar's Jira label or keys the user gave, with its L2s from Jira. Each slide shows allocation as —% on that L1 and on each listed L2. The TPM types over a placeholder in the deck when they have a percent.
 8. Slide 10 (actions from the current review) is left for the meeting.
 9. The report says a slide was viewed only when its thumbnail was opened in this run.
 

@@ -26,8 +26,9 @@ const LIMITS = {
   // The vision box sits above the leads line on appendix slides.
   vision: 250,
   northStar: 120,
-  // One line per L2 in the appendix list at 8 pt; longer names wrap and misalign the status column.
-  capName: 40,
+  // One line per L2 in the appendix list at 8 pt. The name column is narrower so the
+  // Alloc column fits beside it; a longer name wraps and misaligns status.
+  capName: 32,
   capStatus: 30,
   person: 80,
   l1Name: 80,
@@ -83,12 +84,15 @@ const L1_ELEMENTS = [
   'ld',
   'ds',
   'pp',
+  'al',
   'ns',
   'th',
   'h1',
   'h2',
+  'h3',
   'bg',
   'fc',
+  'ac',
   'sc',
   'lg',
   'src',
@@ -131,6 +135,7 @@ const L1_TOKENS = [
   'L1_UXD',
   'L1_TPM',
   'L1_NORTH_STAR',
+  'L1_ALLOC',
 ];
 
 // The TPM writes the key topic slides in the deck; the build only lays down these prompts.
@@ -509,11 +514,13 @@ function capabilityLists(caps) {
     return {
       fc: [run('No L2 capabilities linked in Jira', 'LIGHT2', false, 8)],
       sc: [run('—', 'LIGHT2', false, 8)],
+      ac: [run('—', 'LIGHT2', false, 8)],
     };
   }
   const shown = caps.length > MAX_CAPS ? caps.slice(0, MAX_CAPS - 1) : caps;
   const fc = [];
   const sc = [];
+  const ac = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
     const name = truncate(c.name.trim().replace(/\s+/g, ' '), LIMITS.capName);
@@ -521,12 +528,14 @@ function capabilityLists(caps) {
     fc.push(run(name, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
+    ac.push(run(`${nl}—%`, 'DARK2', false, 8));
   });
   if (caps.length > shown.length) {
     fc.push(run(`\n+${caps.length - shown.length} more L2s in Jira`, 'LIGHT2', false, 8));
     sc.push(run('\n ', 'LIGHT2', false, 8));
+    ac.push(run('\n ', 'LIGHT2', false, 8));
   }
-  return { fc, sc };
+  return { fc, sc, ac };
 }
 
 function buildDeck(data) {
@@ -594,6 +603,7 @@ function buildDeck(data) {
       L1_UXD: or(l1.uxd, '—'),
       L1_TPM: or(l1.tpm, '—'),
       L1_NORTH_STAR: truncate(or(l1.north_star, 'Not documented in Jira.'), LIMITS.northStar),
+      L1_ALLOC: '—%',
     };
     for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
   }
@@ -603,6 +613,7 @@ function buildDeck(data) {
   for (const l1 of l1s) {
     const lists = capabilityLists(l1.capabilities);
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_fc` }, lists.fc, true));
+    appendix.push(...writeRuns({ objectId: `${l1.prefix}_ac` }, lists.ac, true));
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_sc` }, lists.sc, true));
   }
 
