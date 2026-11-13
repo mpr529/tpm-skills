@@ -18,8 +18,10 @@
 #   - under any other key, indented lines or `- ` items of any content.
 # Everything else fails: flow style (`{ }` `[ ]`), `?` complex keys, anchors (`&`),
 # aliases (`*`), tags (`!`), quoted or duplicate top-level keys, document markers,
-# indented first lines. It also fails on a `.npmrc`, `.pnpmfile.*` or `pnpmfile.*` in the
-# checkout root (a broken symlink counts) and on a missing `pnpm-workspace.yaml`.
+# indented first lines. It also fails on a `.pnpmfile.*` or `pnpmfile.*` in the checkout
+# root, on a `.npmrc` anywhere in the checkout (a nested one was ignored by pnpm 11.16 in a
+# probe, but fail closed), on a broken symlink in any of those names, and on a missing
+# `pnpm-workspace.yaml`.
 #
 # It reads `pnpm-lock.yaml` too, because pnpm 11 fetches a config dependency from the
 # `tarball:` the lockfile names, in any YAML spelling (block, `? resolution`, quoted keys,
@@ -29,8 +31,10 @@
 # and non-ASCII (escapes could spell either word), `?` keys, anchors, aliases, tags and an odd
 # number of quotes on a line also fail. The words are matched anywhere, so a package whose
 # name contains `resolution` also fails; handle that false positive here, with a test.
-# A missing lockfile passes: `--frozen-lockfile` then fails the install, and the plugin is
-# fetched from the registry the credentials name.
+# The lockfile gets the same BOM and CRLF normalization as the workspace file, so a CRLF
+# lockfile with canonical lines passes; a CR anywhere else fails. A missing lockfile passes:
+# `--frozen-lockfile` then fails the install, and the plugin is fetched from the registry
+# the credentials name.
 #
 # When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
 # and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
@@ -62,21 +66,30 @@ for pnpmfile in "$dir"/.pnpmfile.* "$dir"/pnpmfile.*; do
   fi
 done
 
-if [ -e "$dir/.npmrc" ] || [ -L "$dir/.npmrc" ]; then
-  fail ".npmrc exists in the ai-marketplace checkout; pnpm reads its registry, so it could fetch @workiva/pnpm-plugin-config from another host and run that code beside the credentials"
+# pnpm 11.16 ignored a `.npmrc` in a workspace member in a probe, but another version or a
+# run from a subdirectory may read one, so any `.npmrc` anywhere in the checkout (a file,
+# a symlink, a directory) fails. Only `.git` is skipped: a fresh clone cannot track files there.
+npmrcs="$(find "$dir" -path "$dir/.git" -prune -o -name '.npmrc' -print)" || fail "cannot search the checkout for .npmrc files"
+if [ -n "$npmrcs" ]; then
+  fail ".npmrc in the ai-marketplace checkout: $(printf '%s\n' "$npmrcs" | sed "s#^$dir/##" | tr '\n' ' '); pnpm reads its registry, so it could fetch @workiva/pnpm-plugin-config or another dependency from another host and run that code beside the credentials"
 fi
 
 content="$(mktemp)"
-trap 'rm -f "$content"' EXIT
-# pnpm's YAML parser drops a leading BOM, so the line-based checks below must too.
-if [ "$(head -c 3 "$workspace" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
-  tail -c +4 "$workspace" >"$content"
-else
-  cat "$workspace" >"$content"
-fi
+lock_content="$(mktemp)"
+trap 'rm -f "$content" "$lock_content"' EXIT
+
+# pnpm's YAML parser drops a leading BOM and reads CRLF as one line end, so the line-based
+# checks must too. Only a CR directly before the LF is removed: a CR anywhere else stays,
+# fails the control-character check, and cannot split a line for pnpm but not for us.
 cr="$(printf '\r')"
-sed "s/${cr}\$//" "$content" >"$content.lf"
-mv "$content.lf" "$content"
+normalize() {
+  if [ "$(head -c 3 "$1" | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
+    tail -c +4 "$1" | sed "s/${cr}\$//" >"$2"
+  else
+    sed "s/${cr}\$//" "$1" >"$2"
+  fi
+}
+normalize "$workspace" "$content"
 
 if grep -an '[^[:print:]]' "$content" >/dev/null; then
   fail "pnpm-workspace.yaml has a tab, control character or non-ASCII byte on line(s) $(grep -an '[^[:print:]]' "$content" | cut -d: -f1 | tr '\n' ' ')and cannot be checked"
@@ -147,8 +160,10 @@ lockfile="$dir/pnpm-lock.yaml"
 if [ -e "$lockfile" ] || [ -L "$lockfile" ]; then
   if [ ! -f "$lockfile" ]; then
     fail "pnpm-lock.yaml is not a regular file; cannot check where pnpm would fetch config dependencies from"
-  elif grep -an '[^[:print:]]\|\\' "$lockfile" >/dev/null; then
-    fail "pnpm-lock.yaml has a tab, control character, non-ASCII byte or backslash on line(s) $(grep -an '[^[:print:]]\|\\' "$lockfile" | cut -d: -f1 | tr '\n' ' ')and cannot be checked"
+  elif ! normalize "$lockfile" "$lock_content"; then
+    fail "pnpm-lock.yaml cannot be read, so it cannot be checked"
+  elif grep -an '[^[:print:]]\|\\' "$lock_content" >/dev/null; then
+    fail "pnpm-lock.yaml has a tab, control character (including a CR that is not part of a CRLF line end), non-ASCII byte or backslash on line(s) $(grep -an '[^[:print:]]\|\\' "$lock_content" | cut -d: -f1 | tr '\n' ' ')and cannot be checked"
   else
     awk -v prefix="$ARTIFACTORY_NPM_PREFIX" '
     BEGIN {
@@ -179,7 +194,7 @@ if [ -e "$lockfile" ] || [ -L "$lockfile" ]; then
       if (line ~ /(^|[[:space:]]|[{,]|[[])[&*!][^[:space:]]/) bad("an anchor, alias or tag")
     }
     END { exit failed }
-    ' "$lockfile" || failed=1
+    ' "$lock_content" || failed=1
   fi
 fi
 

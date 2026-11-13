@@ -144,14 +144,18 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   on an allowlist (so no `pnpmfile:`), and one `configDependencies` entry,
   `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>` (not `link:`,
   `file:`, or any other source). Flow style, `?` keys, anchors, aliases, tags, quoted keys, tabs, a
-  BOM-hidden line, and any line it cannot classify fail, and so does a root `.npmrc` (pnpm reads
-  its registry, which would let the one config dependency come from another host), `.pnpmfile.*`,
+  BOM-hidden line, and any line it cannot classify fail, and so does a `.npmrc` anywhere in
+  their checkout (pnpm reads its registry, which would let a dependency come from another host;
+  pnpm 11.16 ignored a nested one in a probe, but the guard fails closed), a root `.pnpmfile.*`,
   or `pnpmfile.*`. The guard also reads their `pnpm-lock.yaml`, because pnpm fetches a config
   dependency from the `tarball:` the lockfile names: every line that mentions `resolution` or `tarball`,
   in any case or quoting, must be the one-line `    resolution: {integrity: sha512-...}`, optionally
   with a `tarball:` under our Artifactory npm registry. A tarball on another host, a git or
   directory source, a block, explicit-key (`? resolution`), quoted or flow spelling, a `?` key,
-  anchor, alias, tag, unbalanced quote, or a backslash fails. The guard checks the version's shape, not its value, so the plugin's version is
+  anchor, alias, tag, unbalanced quote, or a backslash fails. The lockfile gets the same BOM and CRLF normalization as the workspace
+  file, so a CRLF lockfile passes; a CR that is not part of a CRLF line end fails. The CI ordering
+  test requires the guard before the Artifactory login and every step other than checkout, the SSH
+  key and the clone. The guard checks the version's shape, not its value, so the plugin's version is
   not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
   is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
   version published to Artifactory. Push back on

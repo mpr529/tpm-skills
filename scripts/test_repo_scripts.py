@@ -346,6 +346,28 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertLess(clone, guards[0])
         self.assertLess(guards[0], pnpm_setup)
         self.assertLess(guards[0], install)
+        # The Artifactory login and every other step beyond checkout, the SSH key the clone
+        # needs, the clone and the guard itself run after the guard.
+        credentials = [
+            i
+            for i, s in enumerate(steps)
+            if s.get("uses", "").startswith("Workiva/gha-setup-credentials/javascript@")
+        ]
+        self.assertEqual(len(credentials), 1, "the Artifactory login step is present")
+        self.assertLess(guards[0], credentials[0])
+        before_guard = (
+            "actions/checkout@",
+            "Workiva/gha-setup-credentials/git@",
+        )
+        for i, step in enumerate(steps):
+            is_setup = step.get("uses", "").startswith(before_guard) or "git clone" in step.get(
+                "run", ""
+            )
+            if i != guards[0] and not is_setup:
+                with self.subTest(step=step.get("name") or step.get("uses") or step.get("run")):
+                    self.assertGreater(
+                        i, guards[0], "only checkout, SSH key and clone precede the guard"
+                    )
         guard = steps[guards[0]]
         self.assertEqual(guard["run"].strip(), MARKETPLACE_GUARD_COMMAND)
         for key in ("if", "continue-on-error", "env", "working-directory"):
@@ -521,20 +543,23 @@ snapshots:
         workspace: str | bytes | None,
         files: tuple[str, ...] = (),
         broken_symlinks: tuple[str, ...] = (),
-        lockfile: str | None = None,
+        lockfile: str | bytes | None = None,
         directories: tuple[str, ...] = (),
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
             if lockfile is not None:
-                (Path(tmp) / "pnpm-lock.yaml").write_text(lockfile)
+                lock = lockfile.encode("utf-8") if isinstance(lockfile, str) else lockfile
+                (Path(tmp) / "pnpm-lock.yaml").write_bytes(lock)
             for name in directories:
-                (Path(tmp) / name).mkdir()
+                (Path(tmp) / name).mkdir(parents=True)
             if workspace is not None:
                 data = workspace.encode("utf-8") if isinstance(workspace, str) else workspace
                 (Path(tmp) / "pnpm-workspace.yaml").write_bytes(data)
             for name in files:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / name).write_text("module.exports = {}\n")
             for name in broken_symlinks:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / name).symlink_to(Path(tmp) / "does-not-exist")
             return subprocess.run(
                 ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
@@ -714,13 +739,23 @@ snapshots:
         )
 
     def test_blocks_an_npmrc_in_the_checkout(self) -> None:
-        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", files=(".npmrc",))
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", files=(".npmrc",)
+        )
 
     def test_blocks_a_broken_symlink_named_npmrc(self) -> None:
-        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", broken_symlinks=(".npmrc",))
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            ".npmrc in the ai-marketplace checkout",
+            broken_symlinks=(".npmrc",),
+        )
 
-    def test_blocks_an_empty_or_directory_npmrc(self) -> None:
-        self.assertBlocked(self.REAL_WORKSPACE, ".npmrc exists", directories=(".npmrc",))
+    def test_blocks_a_directory_named_npmrc(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", directories=(".npmrc",)
+        )
+
+    def test_blocks_an_empty_npmrc(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "pnpm-workspace.yaml").write_text(self.REAL_WORKSPACE)
             (Path(tmp) / ".npmrc").write_text("")
@@ -731,7 +766,42 @@ snapshots:
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn(".npmrc exists", proc.stderr)
+        self.assertIn(".npmrc in the ai-marketplace checkout", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_anywhere_in_the_checkout(self) -> None:
+        # pnpm 11.16 ignored a workspace member's .npmrc in a probe; the guard fails closed.
+        for nested in (
+            "packages/app/.npmrc",
+            "a/b/c/d/.npmrc",
+            ".github/.npmrc",
+            "node_modules/.npmrc",
+            "dir with spaces/.npmrc",
+        ):
+            with self.subTest(nested=nested):
+                proc = self.run_guard(self.REAL_WORKSPACE, files=(nested,))
+                self.assertEqual(proc.returncode, 1, nested)
+                self.assertIn(f"{nested}", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_symlink_or_directory(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            "packages/app/.npmrc",
+            directories=("packages", "packages/app"),
+            broken_symlinks=("packages/app/.npmrc",),
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "sub/.npmrc", directories=("sub", "sub/.npmrc"))
+
+    def test_lists_every_npmrc_it_finds(self) -> None:
+        proc = self.run_guard(self.REAL_WORKSPACE, files=(".npmrc", "x/.npmrc", "y/z/.npmrc"))
+        self.assertEqual(proc.returncode, 1)
+        for name in (".npmrc", "x/.npmrc", "y/z/.npmrc"):
+            self.assertIn(name, proc.stderr)
+
+    def test_ignores_files_that_only_resemble_npmrc_and_the_git_directory(self) -> None:
+        self.assertPasses(
+            self.REAL_WORKSPACE,
+            files=("npmrc", "docs/npmrc.md", ".npmrc.example", "x/my.npmrc", ".git/.npmrc"),
+        )
 
     def test_passes_the_real_ai_marketplace_lockfile(self) -> None:
         self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE)
@@ -912,6 +982,57 @@ snapshots:
                 self.assertBlocked(
                     self.REAL_WORKSPACE, "cannot be checked", lockfile=self.REAL_LOCKFILE + extra
                 )
+
+    def test_normalizes_a_crlf_and_bom_lockfile_like_the_workspace_file(self) -> None:
+        crlf = self.REAL_LOCKFILE.replace("\n", "\r\n")
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + self.REAL_LOCKFILE)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf.rstrip("\r\n"))
+
+    def test_still_checks_every_line_of_a_crlf_or_bom_lockfile(self) -> None:
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        redirected = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+            evil,
+        )
+        for name, text in (
+            ("crlf", redirected.replace("\n", "\r\n")),
+            ("bom", self.BOM + redirected),
+            ("bom and crlf", self.BOM + redirected.replace("\n", "\r\n")),
+            (
+                "explicit key in crlf",
+                (self.REAL_LOCKFILE + "  ? resolution\n").replace("\n", "\r\n"),
+            ),
+        ):
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=text)
+
+    def test_a_cr_that_is_not_part_of_a_crlf_line_end_fails_the_lockfile(self) -> None:
+        # pnpm's YAML parser reads a lone CR as a line end. The guard strips only a CR directly
+        # before an LF, so a CR anywhere else must fail instead of hiding a line from the checks.
+        evil = f"integrity: {self.PLUGIN_INTEGRITY}, tarball: http://127.0.0.1:18082/plugin.tgz"
+        lone_cr_variants = {
+            "lone CR inside a line": self.REAL_LOCKFILE
+            + f"  note: x\r    resolution: {{{evil}}}\n",
+            "lone CR line ends": self.REAL_LOCKFILE.replace("\n", "\r"),
+            "double CR before LF": self.REAL_LOCKFILE.replace("\n", "\r\r\n"),
+            "CRLF then a CR before more text": self.REAL_LOCKFILE + "\r\n\r  x: 1\n",
+            "CR hiding a canonical line": self.REAL_LOCKFILE
+            + f"  a: b\r    resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}\n",
+            "BOM then CR line ends": self.BOM + self.REAL_LOCKFILE.replace("\n", "\r"),
+        }
+        for name, text in lone_cr_variants.items():
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "cannot be checked", lockfile=text)
+
+    def test_a_lone_cr_still_fails_the_workspace_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE + "packages:\r- a\n", "tab, control character or non-ASCII"
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE.replace("\n", "\r\r\n"), "tab, control character or non-ASCII"
+        )
 
     def test_blocks_a_lockfile_that_is_not_a_regular_file(self) -> None:
         self.assertBlocked(

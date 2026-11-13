@@ -198,7 +198,7 @@ jobs:
       # Text tools only, from this checkout: nothing of theirs runs. A fail-closed parse
       # of their pnpm-workspace.yaml: it fails before any pnpm starts unless the file is
       # plain block-style YAML on the script's key allowlist whose only config dependency
-      # is @workiva/pnpm-plugin-config, no root .npmrc or pnpmfile exists, and every
+      # is @workiva/pnpm-plugin-config, no .npmrc exists anywhere in the checkout and no root pnpmfile exists, and every
       # line of their pnpm-lock.yaml that mentions resolution or tarball is a one-line
       # integrity or a tarball on our Artifactory, with no ? keys, anchors, aliases or
       # tags (an .npmrc registry or a lockfile tarball could serve that plugin name
