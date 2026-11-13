@@ -23,6 +23,7 @@ plugins:
       - skills/tpm-highlights-video
       - skills/tpm-initiative-report
       - skills/tpm-initiative-review
+      - skills/tpm-initiative-review-deck
       - skills/tpm-monday-board-launch-report
       - skills/tpm-pillar-review-deck
       - skills/tpm-program-plan

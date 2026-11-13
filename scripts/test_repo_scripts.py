@@ -26,6 +26,10 @@ RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 WORKFLOWS = REPO_ROOT / ".github/workflows"
+MARKETPLACE_GUARD_SCRIPT = REPO_ROOT / "scripts" / "check-marketplace-pnpm-config.sh"
+MARKETPLACE_GUARD_COMMAND = (
+    "bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace"
+)
 
 
 def load_workflow(path: Path) -> dict:
@@ -301,6 +305,7 @@ class CiWorkflowTests(unittest.TestCase):
         allowed = (
             r"^set -euo pipefail$",
             r"^git clone --depth 1 --branch master git@github\.com:Workiva/ai-marketplace\.git ai-marketplace$",
+            r"^bash tpm-skills/scripts/check-marketplace-pnpm-config\.sh ai-marketplace$",
             r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true$",
             r'^pack="\$RUNNER_TEMP/pack"$',
             r'^mkdir -p "\$pack"$',
@@ -313,13 +318,38 @@ class CiWorkflowTests(unittest.TestCase):
             r'^tar -czf "\$RUNNER_TEMP/ai-marketplace\.tgz" --exclude=\.git ai-marketplace$',
         )
         lines = [line.strip() for r in runs for line in r.splitlines() if line.strip()]
-        self.assertTrue(any("pnpm install" in line for line in lines))
+        install_lines = [line for line in lines if line.startswith("pnpm install")]
+        self.assertEqual(len(install_lines), 1)
+        # `--config.ignore-pnpmfile=true` drops @workiva/pnpm-plugin-config's hooks, so the
+        # frozen install fails on the release-age policy and the lockfile's pnpmfileChecksum.
+        self.assertNotIn("ignore-pnpmfile", install_lines[0])
+        self.assertIn("--config.ignore-scripts=true", install_lines[0])
+        self.assertIn("--frozen-lockfile", install_lines[0])
         for line in lines:
             with self.subTest(command=line):
                 self.assertTrue(
                     any(re.match(pattern, line) for pattern in allowed),
                     "an install-job command outside the allowlist runs beside the credentials",
                 )
+
+    def test_marketplace_sync_install_job_guards_their_pnpm_config_before_installing(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "marketplace-sync-install")
+        runs = [s.get("run", "") for s in steps]
+        guards = [i for i, r in enumerate(runs) if MARKETPLACE_GUARD_COMMAND in r]
+        self.assertEqual(len(guards), 1, "one guard step runs the pnpm config check")
+        clone = next(i for i, r in enumerate(runs) if "git clone" in r)
+        install = next(i for i, r in enumerate(runs) if r.startswith("pnpm install"))
+        pnpm_setup = next(
+            i for i, s in enumerate(steps) if s.get("uses", "").startswith("pnpm/action-setup@")
+        )
+        # Their checkout must exist to be checked, and no pnpm may start before the check.
+        self.assertLess(clone, guards[0])
+        self.assertLess(guards[0], pnpm_setup)
+        self.assertLess(guards[0], install)
+        guard = steps[guards[0]]
+        self.assertEqual(guard["run"].strip(), MARKETPLACE_GUARD_COMMAND)
+        for key in ("if", "continue-on-error", "env", "working-directory"):
+            self.assertNotIn(key, guard, f"the guard step must not set {key}")
 
     def test_marketplace_sync_job_runs_their_scripts_with_no_credentials(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
@@ -416,6 +446,220 @@ def first_column_code_spans(section: str) -> list[str]:
         if line.startswith("|") and not re.match(r"^\|\s*-", line)
     ][1:]
     return [span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[1])]
+
+
+class MarketplacePnpmConfigGuardTests(unittest.TestCase):
+    """The guard that keeps unreviewed pnpm hooks away from marketplace-sync-install's credentials."""
+
+    # The whole of Workiva/ai-marketplace's pnpm-workspace.yaml when this guard was written.
+    REAL_WORKSPACE = "configDependencies:\n  '@workiva/pnpm-plugin-config': 2.0.30\n"
+    ENTRY = "'@workiva/pnpm-plugin-config'"
+    INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+    BOM = "\ufeff"
+
+    def run_guard(
+        self,
+        workspace: str | bytes | None,
+        files: tuple[str, ...] = (),
+        broken_symlinks: tuple[str, ...] = (),
+    ) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            if workspace is not None:
+                data = workspace.encode("utf-8") if isinstance(workspace, str) else workspace
+                (Path(tmp) / "pnpm-workspace.yaml").write_bytes(data)
+            for name in files:
+                (Path(tmp) / name).write_text("module.exports = {}\n")
+            for name in broken_symlinks:
+                (Path(tmp) / name).symlink_to(Path(tmp) / "does-not-exist")
+            return subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def assertPasses(self, workspace: str | bytes | None, **kwargs: tuple[str, ...]) -> None:
+        proc = self.run_guard(workspace, **kwargs)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def assertBlocked(
+        self, workspace: str | bytes | None, message: str, **kwargs: tuple[str, ...]
+    ) -> None:
+        proc = self.run_guard(workspace, **kwargs)
+        self.assertEqual(proc.returncode, 1, f"{workspace!r} passed the guard")
+        self.assertIn(message, proc.stderr)
+
+    def test_passes_the_real_ai_marketplace_workspace(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE)
+
+    def test_passes_the_real_workspace_with_a_bom_and_crlf(self) -> None:
+        self.assertPasses(self.BOM + self.REAL_WORKSPACE)
+        self.assertPasses(self.REAL_WORKSPACE.replace("\n", "\r\n"))
+
+    def test_allows_the_plugin_with_an_integrity_and_other_allowed_keys(self) -> None:
+        self.assertPasses(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30+{self.INTEGRITY}\n"
+            "minimumReleaseAgeExclude:\n  - foo\noverrides:\n  a: '{b}'\npackages:\n- x\nautoInstallPeers: true\n"
+        )
+
+    def test_allows_double_quoted_and_quoted_values_and_trailing_comments(self) -> None:
+        self.assertPasses(
+            'configDependencies:\n  "@workiva/pnpm-plugin-config": "2.0.30"  # pinned\n'
+        )
+        self.assertPasses("configDependencies:\n  '@workiva/pnpm-plugin-config': '2.0.30'\n")
+
+    def test_allows_empty_and_comment_only_workspaces(self) -> None:
+        self.assertPasses("")
+        self.assertPasses("# nothing here\n\n")
+        self.assertPasses("packages:\n  - .\n")
+
+    def test_allows_blank_lines_and_comments_inside_the_block(self) -> None:
+        self.assertPasses(
+            f"configDependencies:\n\n  # the shared config\n\n  {self.ENTRY}: 2.0.30\n\n# end\n"
+        )
+
+    def test_allows_a_comment_after_config_dependencies(self) -> None:
+        self.assertPasses(f"configDependencies: # shared pnpm config\n  {self.ENTRY}: 2.0.30\n")
+        self.assertPasses(f"configDependencies:   \n  {self.ENTRY}: 2.0.30\n")
+
+    def test_blocks_a_pnpmfile_written_as_flow_style_or_a_complex_key(self) -> None:
+        for text in (
+            "{pnpmfile: hook.cjs}\n",
+            '{"pnpmfile": "hook.cjs"}\n',
+            "[pnpmfile]\n",
+            "? pnpmfile\n: hook.cjs\n",
+            "&a pnpmfile: hook.cjs\n",
+            "!!str pnpmfile: hook.cjs\n",
+            "*a pnpmfile: hook.cjs\n",
+            '"pnpmfile": hook.cjs\n',
+            "'pnpmfile': hook.cjs\n",
+            "---\npnpmfile: hook.cjs\n",
+        ):
+            with self.subTest(text=text):
+                self.assertBlocked(text, "::error::")
+
+    def test_blocks_a_pnpmfile_setting_in_plain_block_style(self) -> None:
+        for setting in (
+            "pnpmfile: hook.cjs",
+            "globalPnpmfile: hook.cjs",
+            "pnpmfiles: [a]",
+            "registry: https://x",
+        ):
+            with self.subTest(setting=setting):
+                self.assertBlocked(
+                    f"configDependencies:\n  {self.ENTRY}: 2.0.30\n{setting}\n",
+                    "is not on the allowlist",
+                )
+
+    def test_blocks_config_dependencies_written_any_other_way(self) -> None:
+        for text in (
+            "  configDependencies:\n    evil: 1.0.0\n",
+            "configDependencies: {evil: 1.0.0}\n",
+            "configDependencies: [evil]\n",
+            "configDependencies: &a\n  evil: 1.0.0\n",
+            "&a configDependencies:\n  evil: 1.0.0\n",
+            "? configDependencies\n: {evil: 1.0.0}\n",
+            '"configDependencies":\n  evil: 1.0.0\n',
+            "!!map configDependencies:\n  evil: 1.0.0\n",
+            "a: &x\nconfigDependencies: *x\n",
+            "configDependencies: evil\n",
+        ):
+            with self.subTest(text=text):
+                self.assertBlocked(text, "::error::")
+
+    def test_blocks_an_indented_first_line(self) -> None:
+        self.assertBlocked(f"  {self.ENTRY}: 2.0.30\n", "the first content line is indented")
+        self.assertBlocked(
+            f"\n# c\n  pnpmfile: x\nconfigDependencies:\n  {self.ENTRY}: 2.0.30\n", "is indented"
+        )
+
+    def test_blocks_a_bom_before_a_bypass(self) -> None:
+        self.assertBlocked(self.BOM + "pnpmfile: hook.cjs\n", "is not on the allowlist")
+        self.assertBlocked(self.BOM + "{pnpmfile: hook.cjs}\n", "cannot classify")
+        self.assertBlocked(
+            self.BOM + "configDependencies:\n  evil: 1.0.0\n", "configDependencies may only list"
+        )
+        self.assertBlocked(
+            self.BOM + "configDependencies: {evil: 1.0.0}\n", "not a plain block mapping"
+        )
+
+    def test_blocks_any_other_config_dependency(self) -> None:
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30\n  evil-plugin: 1.0.0+sha512-abc\n",
+            "configDependencies may only list",
+        )
+        self.assertBlocked(
+            f"configDependencies:\n  evil-plugin: 1.0.0\n  {self.ENTRY}: 2.0.30\n",
+            "configDependencies may only list",
+        )
+
+    def test_blocks_the_plugin_name_with_a_different_source(self) -> None:
+        for source in (
+            "link:./x",
+            "file:./x.tgz",
+            "workspace:*",
+            "https://example.com/x.tgz",
+            "github:evil/x",
+            "*",
+        ):
+            with self.subTest(source=source):
+                self.assertBlocked(
+                    f"configDependencies:\n  {self.ENTRY}: {source}\n",
+                    "configDependencies may only list",
+                )
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}:\n    tarball: https://example.com/x.tgz\n",
+            "configDependencies may only list",
+        )
+
+    def test_blocks_a_lookalike_or_repeated_plugin(self) -> None:
+        self.assertBlocked(
+            "configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n",
+            "configDependencies may only list",
+        )
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30\n  {self.ENTRY}: 3.0.0\n", "twice"
+        )
+
+    def test_blocks_duplicate_and_continued_top_level_keys(self) -> None:
+        self.assertBlocked("packages:\n- a\npackages:\n- b\n", "duplicate top-level key")
+        self.assertBlocked("autoInstallPeers: true\n  pnpmfile: x\n", "cannot be classified")
+
+    def test_blocks_a_list_item_outside_a_block_key(self) -> None:
+        self.assertBlocked("autoInstallPeers: true\n- a\n", "list item")
+        self.assertBlocked(f"configDependencies:\n- {self.ENTRY}\n", "list item")
+
+    def test_blocks_tabs_control_characters_and_non_ascii(self) -> None:
+        self.assertBlocked(
+            f"configDependencies:\n\t{self.ENTRY}: 2.0.30\n", "tab, control character or non-ASCII"
+        )
+        self.assertBlocked("packages:\n- a\x0b\n", "tab, control character or non-ASCII")
+        self.assertBlocked("packages:\n- caf\u00e9\n", "tab, control character or non-ASCII")
+        self.assertBlocked(b"packages:\n- a\x00b\n", "tab, control character or non-ASCII")
+        self.assertBlocked("packages:\n- a\rpnpmfile: x\n", "tab, control character or non-ASCII")
+
+    def test_blocks_a_pnpmfile_in_the_checkout(self) -> None:
+        for name in (".pnpmfile.cjs", ".pnpmfile.mjs", "pnpmfile.mjs", "pnpmfile.cjs"):
+            with self.subTest(name=name):
+                self.assertBlocked(self.REAL_WORKSPACE, f"{name} exists", files=(name,))
+
+    def test_blocks_a_broken_symlink_named_like_a_pnpmfile(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".pnpmfile.cjs exists", broken_symlinks=(".pnpmfile.cjs",)
+        )
+
+    def test_fails_closed_without_a_workspace_file(self) -> None:
+        self.assertBlocked(None, "is missing")
+
+    def test_runs_no_package_manager_or_their_code(self) -> None:
+        commands = [
+            line.strip()
+            for line in MARKETPLACE_GUARD_SCRIPT.read_text().splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        for line in commands:
+            with self.subTest(line=line):
+                self.assertIsNone(re.match(r"^(pnpm|npm|npx|node|corepack|yarn)\b", line))
 
 
 class BugbotRulesTests(unittest.TestCase):
