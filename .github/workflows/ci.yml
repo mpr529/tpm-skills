@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.7.8
+      - uses: Workiva/gha-ts/setup-node@v1.7.10
         with:
           run-install: true
 
@@ -66,7 +66,7 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.8
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.10
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -156,7 +156,7 @@ jobs:
           test ! -e "$out/bad/plan.json"
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.50
+        uses: Workiva/gha-upload-test-reports@v2.0.51
 
   # Runs the Workiva AI Marketplace's own skill sync and validator
   # (Workiva/ai-marketplace `pnpm run sync:skills` and `pnpm run validate:marketplace`,
@@ -207,7 +207,7 @@ jobs:
         with:
           package-manager: pnpm
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
         with:
           package_json_file: ai-marketplace/package.json
 
