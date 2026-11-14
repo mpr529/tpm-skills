@@ -47,7 +47,6 @@ from create_jira_pr_ticket import (
     work_emails_from_commits,
 )
 
-# Invented people; the domains are built here so tests read like real commit emails.
 WORK = "workiva.com"
 LEGACY_WORK = "webfilings.com"
 

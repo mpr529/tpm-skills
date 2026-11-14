@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Refresh Workiva registry credentials on every agent boot (tokens do not survive snapshots).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

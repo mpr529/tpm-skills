@@ -1,14 +1,8 @@
 # shellcheck shell=bash
-# Shared by .cursor/install.sh and .cursor/start.sh. Source it; do not run it.
 
-# Login shells read this file; ~/.bashrc sources it for interactive shells.
 # shellcheck disable=SC2034
 CLOUD_ENV_FILE=/etc/profile.d/tpm-skills-cloud-agent.sh
 
-# Workiva's Cloud Agent policy requires this guard: Cursor Cloud Agent VMs are
-# Linux with hostname `cursor`, so a developer machine that runs these scripts
-# by mistake is left untouched. Fail loudly so a changed hostname shows up in
-# the build log instead of silently skipping setup.
 require_cloud_agent_vm() {
   if [ "$(uname -s)" != "Linux" ] || [ "$(hostname)" != "cursor" ]; then
     echo "refusing: not a Cursor Cloud Agent VM (need Linux with hostname 'cursor')" >&2
@@ -49,9 +43,6 @@ ensure_pnpm() {
   pnpm --version | grep -qxF "$version"
 }
 
-# Installs pnpm $1 from its GitHub release under /usr/local/lib and links it
-# into $2 in place of Corepack's shims. The tarball must match the SHA-256
-# digest GitHub publishes for that release asset.
 install_pnpm_standalone() {
   local version="$1" node_bin="$2" arch asset digest actual tmp install_dir
   case "$(uname -m)" in
@@ -116,8 +107,6 @@ pnpm_release_digest() {
 # Ubuntu's stock ~/.bashrc returns immediately when the shell is not
 # interactive. Agent shells are non-interactive, so a hook appended at the
 # bottom never runs and they keep the image Node plus no wk credentials.
-# The hook has to be the first line. Later copies are removed so a previous
-# install that appended it does not leave a dead duplicate below the return.
 prepend_cloud_agent_bashrc() {
   local bashrc="${1:-$HOME/.bashrc}"
   local line rest="" status=0
@@ -138,9 +127,6 @@ prepend_cloud_agent_bashrc() {
   fi
 }
 
-# A ghs_ token is a JWT. Return 0 when wk should see it: exp is still in the
-# future, or it is not an installation token we can time. Return 1 when that
-# JWT is already expired so the caller can wait for a replacement.
 github_token_usable() {
   local token="$1" body payload exp now padded
   case "$token" in
@@ -165,17 +151,6 @@ github_token_usable() {
   [ "$exp" -gt "$now" ]
 }
 
-# `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the live gh
-# token that way keeps it off the process list. It is set for wk alone, and any
-# inherited copy is unset, so later steps (pnpm and uv dependency scripts) never
-# see the GitHub token. `--force` mints fresh credentials instead of reusing a
-# cached token that may be close to expiry.
-#
-# Boot replays the snapshot's ~/.config/gh/hosts.yml. That installation token
-# has usually expired, and Cursor replaces the file a few seconds after start.
-# wk login exits 0 when wk-backend rejects the token, so require the line it
-# prints only after minting credentials, and retry. WK_LOGIN_ATTEMPTS (default
-# 30) and WK_LOGIN_INTERVAL_SECONDS (default 1) bound the wait.
 wk_login() {
   local log token attempt attempts
   unset HOMEBREW_GITHUB_API_TOKEN
@@ -206,11 +181,6 @@ wk_login() {
   exit 1
 }
 
-# Agent shells replay environment captured when the session started, which can
-# predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG and the
-# ARTIFACTORY_PRO_* values may be missing or stale there. pnpm reads ~/.npmrc
-# and uv reads ~/.netrc on every run, so both follow each wk login. A ~/.npmrc
-# or ~/.netrc this function did not create is left alone.
 link_registry_auth() {
   local npmrc="$HOME/.npmrc" netrc="$HOME/.netrc"
   local npm_config="$HOME/.wk/config/npm.toml" managed="$HOME/.config/tpm-skills/netrc"
@@ -243,7 +213,6 @@ link_registry_auth() {
   fi
 }
 
-# True when $1 does not exist (not even as a dangling link) or links to $2.
 owned_or_absent() {
   { [ ! -e "$1" ] && [ ! -L "$1" ]; } || [ "$(readlink "$1")" = "$2" ]
 }

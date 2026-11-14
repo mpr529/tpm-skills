@@ -211,7 +211,6 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(mod.person_names(desc, "UX Lead", "UX Designer"), [])
         self.assertIsNone(mod.person_section(desc, "UX Designer"))
         self.assertEqual(mod.person_names(None, "UX Lead"), [])
-        # "tbh" is a common typo for "tbd" in lead headings
         self.assertEqual(
             mod.person_names("h2. UX Lead\r\nChih Hsiao / tbh\r\n", "UX Lead"), ["Chih Hsiao"]
         )

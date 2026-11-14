@@ -31,7 +31,6 @@ import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 
-# Fallback custom field ids (see references/deck_contract.md). Override with --fields.
 DEFAULT_FIELDS = {
     "status_update": "customfield_24320",
     "rag": "customfield_37121",

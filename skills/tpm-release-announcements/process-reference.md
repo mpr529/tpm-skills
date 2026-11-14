@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Category:** Communications
 **PDLC Phases:** Release & Launch
 **Skill tier:** Foundational
@@ -111,6 +111,7 @@ Soon, and it softens the timing line.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                        |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                |
 | 1.1.0   | 2026-10-29 | TPM Skills Repository | Adds Task detection, names each fallback MCP tool for Claude Code and Cursor, uses a 21-day Coming Soon cutoff, and links tpm-highlights-video.                                |
 | 1.0.1   | 2026-10-21 | TPM Skills Repository | Related skills: drop tpm-ai-writing, which was removed from the library.                                                                                                       |
 | 1.0.0   | 2026-10-13 | TPM Skills Repository | Initial release: Coming Soon and Release Announcement drafting from PM notes and the AI PDLC repo; internal-only filtering; channel always asked; Coming Soon lead-time check. |

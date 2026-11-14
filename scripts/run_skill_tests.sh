@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Discover and run unittest suites under skills/*/test/.
 set -euo pipefail
 
 ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"

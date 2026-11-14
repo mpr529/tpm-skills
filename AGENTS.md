@@ -51,9 +51,9 @@ Repo `scripts/` is validation, packaging, scaffolding, release, and vendor tooli
 Commands and what each gate checks are in [CONTRIBUTING.md — Review expectations](CONTRIBUTING.md#review-expectations). The short list:
 
 ```bash
-pnpm run ci              # frozen install, Oxfmt gate, then ci:verify (lint, Knip, tests, validate:skills incl. skill hygiene, check:vendor, node tests)
-pnpm run format          # Oxfmt; CI fails on any diff it leaves
-pnpm validate:skills     # skill contract + marketplace.yaml (release gate)
+pnpm run ci
+pnpm run format
+pnpm validate:skills
 ```
 
 Cursor cloud agent VMs build from `.cursor/environment.json`. Its `install` step runs `wk login` for Artifactory (JFrog) credentials, then `pnpm install --frozen-lockfile` and `uv sync`, so `pnpm run ci` works as it does locally. If a VM still returns HTTP 401 on `@workiva/pnpm-plugin-config` (pnpm installs config dependencies first, so every `pnpm run …` fails), the `wk login` step did not run or its token expired; `.cursor/start.sh` refreshes it on boot, retrying for up to 30 seconds while `gh auth token` is missing or still the snapshot's expired GitHub App installation token. Treat that as an environment problem, not a repo bug: do not remove the config dependency or swap registries. GitHub CI, which gets credentials through OIDC, is the authoritative gate; its `checks / cloud-agent` job runs `.cursor/install.sh` on every PR, so edit `.cursor/` or bump Node with that check in mind.

@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Rebuild vendored bundles from the pinned root devDependencies.
- *
- * Usage: pnpm run vendor [-- <bundle>]   (no argument rebuilds every bundle)
- */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

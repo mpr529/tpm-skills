@@ -13,32 +13,24 @@ on:
       - '*'
   workflow_dispatch:
 
-# Jobs that need OIDC (gha-ts/setup-node, gha-store-artifacts, gha-setup-credentials)
-# request id-token: write themselves.
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs cancel: two quick merges to master each store their tarball.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
-  # decides whether a run releases, so package on every ref, after validation
-  # passes. One job keeps that order without paying for a second runner.
   validate:
     name: checks / skills
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-ts/setup-node and gha-store-artifacts authenticate over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
-          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row and
-          # version-bump rules, and reads PR commit messages for Skill-Version-Skip trailers.
           fetch-depth: 0
           persist-credentials: false
 
@@ -72,8 +64,6 @@ jobs:
       contents: read
       id-token: write
     with:
-      # Each line is its own runner with a full install (~20s of setup). Each line is a
-      # package.json script, so CI and `pnpm test` run the same suites.
       additional-checks: |
         test ! -f package-lock.json && pnpm run check:vendor
         pnpm run test:node
@@ -89,7 +79,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-setup-credentials fetches Artifactory credentials over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,24 +97,19 @@ jobs:
           UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
         run: bash scripts/run-github-python-tests.sh
 
-      # Ruff pin and rules: scripts/lint-python.sh and ruff.toml.
       - name: Lint Python (Ruff)
         run: bash scripts/lint-python.sh
 
-      # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
-      # Policy and allowlist: .github/zizmor.yml.
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
 
-  # Runs alongside checks with no install: the Slides request builders need only
-  # Node built-ins, so the runner's Node 24 is enough.
   ci-extras:
     name: checks / ci-extras
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-upload-test-reports authenticates over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -158,22 +143,6 @@ jobs:
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.51
 
-  # Runs the Workiva AI Marketplace's own skill sync and validator
-  # (Workiva/ai-marketplace `pnpm run sync:skills` and `pnpm run validate:marketplace`,
-  # the steps of its nightly Sync Skill Sources workflow) against this repo's packed
-  # tarball, so a change that would fail their nightly job fails the PR instead. That
-  # job adopts every skill source at once, so one bad source blocks all of them. It
-  # runs against ai-marketplace `master`: an error that names `plugins/tpm-skills/` or
-  # `tpm-skills danglingLinks` is ours, and anything else is theirs (ai-enablement owns
-  # the repo). Tag pushes skip it: the tagged commit already passed it on `master`, and
-  # a break on their side does not block publishing a release.
-  #
-  # Their `master` is not pinned, so none of its code runs where a credential is
-  # loaded. This job holds the git SSH key and the Artifactory login, clones, checks
-  # their pnpm config with text tools, installs with scripts off, and hands the result
-  # to `marketplace-sync`, which runs their scripts with no credentials, no token
-  # permissions, and no OIDC. Only pnpm and the Workiva plugin's hook run beside the
-  # credentials.
   marketplace-sync-install:
     name: checks / marketplace-sync-install
     if: github.ref_type != 'tag'
@@ -181,32 +150,21 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-setup-credentials logs in to Artifactory over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           path: tpm-skills
           persist-credentials: false
 
-      # The SSH key ai-marketplace's own CI uses; it clones the private repo, so no
-      # org GitHub token is needed. Their dependencies install from Artifactory.
       - uses: Workiva/gha-setup-credentials/git@v3.0.6
 
       - name: Clone Workiva/ai-marketplace master
         run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
 
-      # Text tools only, from this checkout: nothing of theirs runs. A fail-closed parse
-      # of their pnpm-workspace.yaml: it fails before any pnpm starts unless the file is
-      # plain block-style YAML on the script's key allowlist whose only config dependency
-      # is @workiva/pnpm-plugin-config, no .npmrc exists anywhere in the checkout and no root pnpmfile exists, and every
-      # line of their pnpm-lock.yaml that mentions resolution or tarball is a one-line
-      # integrity or a tarball on our Artifactory, with no ? keys, anchors, aliases or
-      # tags (an .npmrc registry or a lockfile tarball could serve that plugin name
-      # from another host).
       - name: Guard ai-marketplace pnpm config
         run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
 
-      # Artifactory only. gha-ts/setup-node would also load an org GitHub login.
       - uses: Workiva/gha-setup-credentials/javascript@v3.0.6
         with:
           package-manager: pnpm
@@ -220,22 +178,10 @@ jobs:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
 
-      # Lifecycle scripts are off, but pnpm and the hooks of their config dependency,
-      # @workiva/pnpm-plugin-config, still run beside the credentials. Do not add
-      # `--config.ignore-pnpmfile=true`: it also drops that plugin's hooks, and the
-      # frozen install then fails on the supply-chain policy and the lockfile's
-      # `pnpmfileChecksum`. The guard step above fails on any other config dependency
-      # or pnpmfile, or on YAML it cannot classify. The accepted risk is a malicious plugin version on Artifactory.
       - name: Install ai-marketplace dependencies
         working-directory: ai-marketplace
         run: pnpm install --frozen-lockfile --config.ignore-scripts=true
 
-      # Replaces the tpm-skills release their lockfile pins with this checkout's
-      # tarball, built the way the release is (`pnpm pack`, which applies the
-      # `files` list in package.json). `--config.ignore-scripts=true` skips
-      # `prepare` (Husky), so packing needs no install of this repo, and the file
-      # list matches a plain `pnpm pack`. Use the --config form: pnpm switches to
-      # this repo's packageManager version, which rejects `pack --ignore-scripts`.
       - name: Install this tpm-skills tarball in ai-marketplace
         run: |
           set -euo pipefail
@@ -279,8 +225,6 @@ jobs:
           node-version-file: ai-marketplace/package.json
           package-manager-cache: false
 
-      # `node` rather than `pnpm run`: these are the scripts' package.json commands,
-      # and running them directly needs no pnpm on this runner.
       - name: Regenerate plugins (ai-marketplace sync:skills)
         working-directory: ai-marketplace
         run: node scripts/sync-skill-plugins.ts
@@ -292,20 +236,6 @@ jobs:
         working-directory: ai-marketplace
         run: node scripts/validate-marketplace.ts
 
-  # Runs the real Cursor Cloud Agent install script (.cursor/install.sh) on a clean
-  # runner, so a change that breaks it (a Node major bump whose nvm build lacks
-  # corepack, a pnpm or uv pin, a registry change) fails the PR instead of the next
-  # environment build. No path filter and no `needs`: it takes about 20 seconds,
-  # so it can stay a required check on every PR. Nothing is cached, which keeps
-  # the nvm, pnpm, and uv downloads part of what it proves.
-  #
-  # Only one shim: install.sh refuses to run unless `hostname` prints `cursor`
-  # (require_cloud_agent_vm in .cursor/lib.sh). The step puts a `hostname` that
-  # prints `cursor` ahead of the real one. Everything else runs for real: wk
-  # install and `wk login` (the job's GitHub App installation token is what
-  # Cursor VMs give wk too), nvm, `nvm install` from .nvmrc, ensure_pnpm,
-  # pnpm install, uv sync, and the /etc/profile.d and /usr/local/bin writes
-  # (the runner user has passwordless sudo).
   cloud-agent:
     name: checks / cloud-agent
     runs-on: small-al2023
@@ -320,8 +250,6 @@ jobs:
       - name: Run .cursor/install.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          # wk_login retries up to 30 times by default, waiting for Cursor to
-          # replace an expired token after boot; a CI token is never stale.
           WK_LOGIN_ATTEMPTS: '2'
         run: |
           set -euo pipefail
@@ -331,10 +259,6 @@ jobs:
           chmod +x "$shim/hostname"
           PATH="$shim:$PATH" bash .cursor/install.sh
 
-      # Reads what install.sh left for agent shells (the /etc/profile.d hook) in a
-      # fresh bash with a bare PATH, so the hook is the only thing that can put node,
-      # pnpm, and uv on it. install.sh also links them into /usr/local/bin, which is
-      # not on that PATH, so a missing or broken hook fails here instead of hiding.
       - name: Check the installed toolchain
         run: |
           set -euo pipefail

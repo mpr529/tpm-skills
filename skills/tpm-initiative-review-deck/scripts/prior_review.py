@@ -67,7 +67,7 @@ def focus_rows(presentation):
         if not rows:
             continue
         out = []
-        for cells in rows[1:]:  # first row is the header
+        for cells in rows[1:]:
             if len(cells) < 4 or not cells[2].strip():
                 continue
             focus = cells[2]

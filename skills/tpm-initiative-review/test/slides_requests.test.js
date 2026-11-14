@@ -130,7 +130,6 @@ test('capabilitySignals flags stale In Progress updates and passed dates on open
     unreadable: null,
     passed: ['EAP 2026-10-15'],
   });
-  // Exactly 14 days is not stale; a not-started L2 is never stale; a done L2 has no passed dates.
   assert.equal(
     generate.capabilitySignals({ ...cap, statusUpdate: '[10/21/2026] x' }, '2026-11-04').stale,
     null
