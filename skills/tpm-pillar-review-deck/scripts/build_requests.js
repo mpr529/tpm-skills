@@ -1,7 +1,3 @@
-// Builds the Google Slides requests that fill a copy of the Pillar Review template from review.json.
-// Schema: references/review_json.md (sample: references/example_review.json).
-// Template object ids and tokens: references/template_contract.md.
-// Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>
 'use strict';
 
 const fs = require('fs');
@@ -23,11 +19,8 @@ const LIMITS = {
   outcome: 160,
   why: 160,
   tagline: 90,
-  // The vision box sits above the leads line on appendix slides.
   vision: 250,
   northStar: 120,
-  // One line per L2 in the appendix list at 8 pt. The name column is narrower so the
-  // Alloc column fits beside it; a longer name wraps and misaligns the allocation and status columns.
   capName: 32,
   capStatus: 30,
   person: 80,
@@ -138,7 +131,6 @@ const L1_TOKENS = [
   'L1_ALLOC',
 ];
 
-// The TPM writes the key topic slides in the deck; the build only lays down these prompts.
 const KT_PLACEHOLDERS = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
@@ -172,8 +164,6 @@ const MONTHS = [
 ];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const KEY_RE = /^[A-Z][A-Z0-9]+-\d+$/;
-
-// ── Pure helpers (exported for tests) ──
 
 function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
@@ -225,8 +215,6 @@ function normalizeInlineText(text) {
 function or(value, fallback) {
   return isText(value) ? value.trim() : fallback;
 }
-
-// ── Validation ──
 
 function validate(data) {
   const errors = [];
@@ -385,8 +373,6 @@ function validate(data) {
   return errors;
 }
 
-// ── Request builders ──
-
 function color(themeColor) {
   return { opaqueColor: { themeColor } };
 }
@@ -534,7 +520,7 @@ function capabilityLists(caps) {
   const ac = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    const name = normalizeInlineText(c.name); // validate enforces length (guard only if called without validate)
+    const name = normalizeInlineText(c.name);
     fc.push(run(`${nl}${c.key}  `, 'ACCENT1', true, 8));
     fc.push(run(name, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
@@ -579,8 +565,6 @@ function buildDeck(data) {
   }
   structure.push({ deleteObject: { objectId: L1_PAGE } });
 
-  // Batch 2: tokens. Deck-wide tokens go first so typed text that happens to contain a
-  // token is never replaced a second time.
   const deck = {
     PILLAR_UPPER: data.pillar.trim().toUpperCase(),
     PILLAR: data.pillar.trim(),
@@ -619,7 +603,6 @@ function buildDeck(data) {
     for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
   }
 
-  // Batches 3+: tables, then the appendix capability lists.
   const appendix = [];
   for (const l1 of l1s) {
     const lists = capabilityLists(l1.capabilities);

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Discover and run node:test suites under skills/*/test/*.test.js.
-# With RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1, every skill with JavaScript under scripts/
-# must have at least one test/*.test.js.
 set -euo pipefail
 
 ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"

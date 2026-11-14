@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference (prompt-template / wiki variant)
 > For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.0
+**Version:** 1.4.1
 
 ---
 
@@ -165,6 +165,7 @@ The pass/fail rules the team must meet are in [SKILL.md — Quality rules](SKILL
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.4.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                                                                                                                                                                                                                                                 |
 | 1.4.0   | 2026-10-29 | TPM Skills Repository | Roles use the host's default model instead of sonnet; the lead fetches the Jira ticket and stops if given a key alone with no Jira access; reviewer findings are labelled and accessibility comments state Unify status; prerequisite tables moved to the agent reference.                                                                                                                                                                      |
 | 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                                                                 |
 | 1.3.0   | 2026-10-18 | TPM Skills Repository | The reviewer triages Cursor Bugbot only. Workiva's AI Code Review workflow is retired, so the wait loop, bot logins, and failure modes no longer look for it                                                                                                                                                                                                                                                                                    |

@@ -96,9 +96,7 @@ test('cutTimes marks the end of every segment but the last', () => {
 
 test('lowerThirdWindow clamps to the clip and the wipes', () => {
   assert.deepEqual(reel.lowerThirdWindow(10, 0.6, 5, 0.6), { start: 0.6, end: 5 });
-  // An early callout still waits for the incoming wipe to clear.
   assert.equal(reel.lowerThirdWindow(10, 0.1, 5, 0.6).start, 0.4);
-  // A short clip ends the callout before the outgoing wipe.
   const win = reel.lowerThirdWindow(4, 0.6, 5, 0.6);
   assert.equal(win.start, 0.6);
   assert.ok(Math.abs(win.end - 3.35) < 1e-9);

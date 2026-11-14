@@ -66,8 +66,6 @@ const hexOf = (c) =>
     .join('')
     .toUpperCase();
 
-// What a built slide says: the text of every box, the substrings set in italic, the colors it
-// uses, and where its elements sit (in authored inches).
 const textKey = (req) =>
   req.cellLocation
     ? `${req.objectId}:${req.cellLocation.rowIndex}:${req.cellLocation.columnIndex}`
@@ -176,7 +174,6 @@ test('health counts and the pill', () => {
     text: 'On Track',
     tone: 'green',
   });
-  // Computed from in-progress capabilities only: the Critical one here is On Hold.
   assert.deepEqual(generate.pillFor({ rag: null }, data.capabilities), {
     text: 'At Risk (computed)',
     tone: 'yellow',
@@ -360,7 +357,6 @@ test('the built slides pass the layout lint: ids are valid and nothing runs off 
 });
 
 test('the next-2-weeks rows of a built slide read back through prior_review.py with their carried counts', () => {
-  // Rebuild what read_presentation returns for the built slide: the title text and the table.
   const { deck } = build(merged());
   const focus = deck.slides[6];
   const cells = new Map();

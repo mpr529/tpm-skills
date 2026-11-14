@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.0
+**Version:** 1.2.1
 
 ---
 
@@ -93,6 +93,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                 |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                         |
 | 1.2.0   | 2026-11-13 | TPM Skills Repository | New template file `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` (1.2.0) with allocation column; appendix shows —% on each L1 and L2; L2 names capped at 32 characters. |
 | 1.1.1   | 2026-11-13 | TPM Skills Repository | Address review: keep in-window Done L2s, read the other L1's description, and limit the cross-pillar epic search to TPMO.                                               |
 | 1.1.0   | 2026-11-12 | TPM Skills Repository | The appendix lists pillar L2s that roll up to an L1 owned by another pillar, on that L1's slide.                                                                        |

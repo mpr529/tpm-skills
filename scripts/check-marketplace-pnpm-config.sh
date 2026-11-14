@@ -1,45 +1,4 @@
 #!/usr/bin/env bash
-# Guard for CI's `checks / marketplace-sync-install`. That job runs `pnpm install` in an
-# unpinned checkout of Workiva/ai-marketplace beside the git SSH key and the Artifactory
-# login. pnpm loads hooks from `.pnpmfile.*`, a `pnpmfile:` setting, and every entry in
-# `configDependencies`, and `--config.ignore-scripts=true` stops none of them. A project
-# `.npmrc` sets the registry that `configDependencies` are fetched from, and so does a
-# `tarball:` in `pnpm-lock.yaml`, so either can serve the allowed plugin name from another
-# host.
-#
-# This is a fail-closed parse of their `pnpm-workspace.yaml`, not a search for bad text:
-# YAML can spell one key many ways (`{pnpmfile: x}`, `? pnpmfile`, `&a pnpmfile: x`, a
-# leading BOM), so any line this script cannot classify is an error. It accepts only:
-#   - ASCII text (after one leading BOM and CRLF line ends), no tabs, no control bytes;
-#   - top-level keys in plain block style (`key:`) that are on ALLOWED_KEYS below;
-#   - under `configDependencies:`, exactly one entry, `'@workiva/pnpm-plugin-config'`
-#     (quoted, as YAML requires for `@`) with a version, optionally followed by
-#     `+<integrity>`; `link:`, `file:`, `workspace:` and other sources are rejected;
-#   - under any other key, indented lines or `- ` items of any content.
-# Everything else fails: flow style (`{ }` `[ ]`), `?` complex keys, anchors (`&`),
-# aliases (`*`), tags (`!`), quoted or duplicate top-level keys, document markers,
-# indented first lines. It also fails on a `.pnpmfile.*` or `pnpmfile.*` in the checkout
-# root, on a `.npmrc` anywhere in the checkout (a nested one was ignored by pnpm 11.16 in a
-# probe, but fail closed), on a broken symlink in any of those names, and on a missing
-# `pnpm-workspace.yaml`.
-#
-# It reads `pnpm-lock.yaml` too, because pnpm 11 fetches a config dependency from the
-# `tarball:` the lockfile names, in any YAML spelling (block, `? resolution`, quoted keys,
-# flow, tags, aliases). Fail-closed again: every line that mentions `resolution` or `tarball`,
-# in any case, must be exactly `    resolution: {integrity: sha512-...}`, optionally with
-# `, tarball: ARTIFACTORY_NPM_PREFIX...`, so the key can only be spelled one way. Backslashes
-# and non-ASCII (escapes could spell either word), `?` keys, anchors, aliases, tags and an odd
-# number of quotes on a line also fail. The words are matched anywhere, so a package whose
-# name contains `resolution` also fails; handle that false positive here, with a test.
-# The lockfile gets the same BOM and CRLF normalization as the workspace file, so a CRLF
-# lockfile with canonical lines passes; a CR anywhere else fails. A missing lockfile passes:
-# `--frozen-lockfile` then fails the install, and the plugin is fetched from the registry
-# the credentials name.
-#
-# When ai-marketplace adds a top-level key that cannot load code, add it to ALLOWED_KEYS
-# and a test. Text tools only: no pnpm, no node, nothing from the checkout runs.
-#
-# Usage: check-marketplace-pnpm-config.sh <ai-marketplace-checkout>
 set -euo pipefail
 export LC_ALL=C
 
@@ -66,9 +25,6 @@ for pnpmfile in "$dir"/.pnpmfile.* "$dir"/pnpmfile.*; do
   fi
 done
 
-# pnpm 11.16 ignored a `.npmrc` in a workspace member in a probe, but another version or a
-# run from a subdirectory may read one, so any `.npmrc` anywhere in the checkout (a file,
-# a symlink, a directory) fails. Only `.git` is skipped: a fresh clone cannot track files there.
 npmrcs="$(find "$dir" -path "$dir/.git" -prune -o -name '.npmrc' -print)" || fail "cannot search the checkout for .npmrc files"
 if [ -n "$npmrcs" ]; then
   fail ".npmrc in the ai-marketplace checkout: $(printf '%s\n' "$npmrcs" | sed "s#^$dir/##" | tr '\n' ' '); pnpm reads its registry, so it could fetch @workiva/pnpm-plugin-config or another dependency from another host and run that code beside the credentials"

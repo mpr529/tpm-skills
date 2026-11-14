@@ -1,9 +1,3 @@
-// Turns saved Jira batch-get results into the share-out data file that slides_requests.js reads.
-// Spec: references/live_data_format.md. Fields and link: references/deck_contract.md.
-// Usage: node scripts/extract_jira.js --keys TPMO-1,TPMO-2 --pulled YYYY-MM-DD
-//          [--fields fields.json] --out <data.json> <result.json> [<result.json> ...]
-// Each result file is a saved `jira_batch_get_issues` result ({ "results": [{ "data": issue }] }).
-// Exit codes: 1 bad arguments or other failure, 2 unusable input, 3 issues missing from the inputs.
 'use strict';
 
 const fs = require('fs');
@@ -13,7 +7,6 @@ const { parseDate, splitStatusUpdate, validateData } = require('./slides_request
 const USAGE =
   'Usage: node scripts/extract_jira.js --keys KEY[,KEY...] --pulled YYYY-MM-DD [--fields fields.json] --out <data.json> <result.json> [...]';
 
-// Fallback ids from references/deck_contract.md. --fields overrides any of them by name.
 const DEFAULT_FIELDS = {
   statusUpdate: 'customfield_24320',
   rag: 'customfield_37121',
@@ -27,8 +20,6 @@ const DEFAULT_FIELDS = {
 
 const EMPTY_SECTION = /^(n\/?a|none|tbd|-+)\.?$/i;
 
-// Headings this skill reads from the L1 Initiative and L2 Capability description templates. Only
-// these names are read; a retired name is never an alias, it is reported (see RETIRED_HEADINGS).
 const HEADINGS = {
   vision: 'Vision',
   tpmLead: 'TPM Lead',
@@ -41,7 +32,6 @@ const HEADINGS = {
   risks: 'Elevated Risks & Issues',
 };
 
-// Retired heading -> go-forward heading, for the headings this skill reads, by template level.
 const RETIRED_HEADINGS = [
   { old: 'PMO Lead', use: HEADINGS.tpmLead, levels: ['L1', 'L2'] },
   { old: 'UX Lead', use: HEADINGS.uxdLead, levels: ['L1', 'L2'] },
@@ -65,7 +55,6 @@ function textOrNull(v) {
   return isText(v) ? v.trim() : null;
 }
 
-// A user picker, option, or plain value as display text.
 function display(value) {
   if (value == null) return null;
   if (typeof value === 'string') return textOrNull(value);
@@ -75,16 +64,13 @@ function display(value) {
 }
 
 const HEADING_LINE = /^h[1-6]\.\s*(.*)$/i;
-// A panel mark on its own line: `{panel}` or `{panel:param=value|...}`.
 const PANEL_MARK_LINE = /^\{panel(?::([^}]*))?\}$/i;
 const PANEL_MARK = /(\{panel(?::[^}]*)?\})/gi;
-// A template hint: a whole line in square brackets, such as `[Name of the solution-side PM]`.
 // Not a hint: a `[text|url]` link, a `[~user]` mention, a bare `[TPMO-1234]` issue link, or a
 // bare `[https://...]` URL. Jira renders those as links, so they are content.
 const HINT_LINE = /^\[[^\]|~][^\]|]*\]$/;
 const BRACKETED_LINK = /^\[(?:[A-Z][A-Z0-9_]*-\d+|[a-z][a-z0-9+.-]*:\/\/[^\]\s]*)\]$/;
 
-// The `title` parameter of a panel mark, in any position (`{panel:bgColor=#fff|title=Risks}`).
 function panelTitle(params) {
   const title = (params || '')
     .split('|')
@@ -93,26 +79,20 @@ function panelTitle(params) {
   return title ? title[1].trim() : null;
 }
 
-// Every heading (h1.–h6.) and titled panel in a description, as { title, body }, in order.
-// - A titled panel is its own block. Headings inside it are blocks too and end at the panel's
-//   close; after the close, text belongs to the heading above the panel again.
-// - An untitled panel is only a wrapper: its marks go and its text stays where it sits.
 // - Jira wiki markup does not nest panels, so a bare `{panel}` closes the open panel. A titled
 //   panel opened inside an untitled wrapper is still its own block.
 function descriptionBlocks(desc) {
   const headings = [];
   const panels = [];
-  let outer = null; // the heading outside any titled panel
-  let panel = null; // the open panel: { title (null when untitled), lines }
-  let inner = null; // a heading inside the open titled panel
+  let outer = null;
+  let panel = null;
+  let inner = null;
   const closePanel = () => {
     if (panel && panel.title !== null)
       panels.push({ title: panel.title, body: panel.lines.join('\n') });
     panel = null;
     inner = null;
   };
-  // A panel mark becomes its own line; the text beside it on that line stays, and no blank
-  // lines are added.
   const lines = desc.split('\n').flatMap((raw) => {
     const parts = raw.split(PANEL_MARK);
     return parts.length === 1 ? [raw] : parts.filter((part) => part.trim() !== '');
@@ -146,8 +126,6 @@ function descriptionBlocks(desc) {
   };
 }
 
-// One description is read by several lookups in a row (risks, blockers, leads, dates, vision),
-// so the last parse is kept.
 let lastBlocks = { description: null, blocks: null };
 function blocksFor(description) {
   if (lastBlocks.description !== description) {
@@ -164,7 +142,6 @@ function isHintLine(line) {
   return HINT_LINE.test(text) && !BRACKETED_LINK.test(text);
 }
 
-// A block's text without template hint lines, trimmed.
 function blockText(body) {
   return body
     .split('\n')
@@ -173,9 +150,6 @@ function blockText(body) {
     .trim();
 }
 
-// The text under the first heading or panel whose title is one of `names` (tried in order,
-// ignoring case) and that has any text. A blank block falls through to the next same-named
-// one; a placeholder such as `None` is the answer, so it returns null without falling through.
 function section(description, names) {
   if (!isText(description)) return null;
   const { headings, panels } = blocksFor(description);
@@ -190,7 +164,6 @@ function section(description, names) {
   return null;
 }
 
-// A person heading holds the name on its first non-empty line.
 function personSection(description, names) {
   const text = section(description, names);
   if (!text) return null;
@@ -206,14 +179,11 @@ function personSection(description, names) {
   return line || null;
 }
 
-// A milestone date from a description section: the first line when it is a date the generator
-// reads (2026-11-16 or 11/16/2026), else null. The EAP Date section also holds a plain yes or no.
 function dateSection(description, names) {
   const line = personSection(description, names);
   return line && parseDate(line) ? line : null;
 }
 
-// The retired headings from RETIRED_HEADINGS that a description at `level` still uses.
 function retiredHeadings(description, level) {
   if (!isText(description)) return [];
   const { headings, panels } = blocksFor(description);
@@ -257,8 +227,6 @@ function linkName(link) {
 
 // L2s: inward Contents links whose issue is an Epic, in Jira link order. A linked issue in a batch
 // response often has no issuetype, so the type comes from the link, else from the fetched issue.
-// A key whose type is still unknown stays in the list, so extract() reports it as missing and the
-// agent fetches it with the other L2s.
 function l2Keys(initiative, ids, issues = new Map()) {
   const keys = [];
   (initiative.fields.issuelinks || []).forEach((link) => {
@@ -273,10 +241,6 @@ function l2Keys(initiative, ids, issues = new Map()) {
   return keys;
 }
 
-// Other initiatives an L2 partly makes up (outward Contents links to Initiatives), not counting
-// its own. A Program or other parent type on the same link is not SHARED. A link with no issuetype
-// takes it from the fetched issue when the inputs hold it; otherwise it is not counted and a
-// warning names it, since the deck would show the L2 as belonging to one initiative.
 function sharedWith(issue, ownKey, ids, issues, warn) {
   const keys = [];
   (issue.fields.issuelinks || []).forEach((link) => {
@@ -340,7 +304,6 @@ function buildInitiative(issue, issues, ids, warn) {
   };
 }
 
-// Returns the data file object, or throws an ExtractError.
 function extract({ keys, pulledAt, files, fields, onWarning = () => {} }) {
   const ids = { ...DEFAULT_FIELDS, ...fields };
   const { issues, failed } = loadIssues(files);

@@ -1,6 +1,3 @@
-// Builds the Google Slides requests for the TPMO initiative report from curated data
-// (references/initiatives.json) plus live Jira data (`--data`, references/live_data_format.md).
-// Usage: node scripts/slides_requests.js --data <live-data.json> --out-dir <dir> [--assets <urls.json>]
 'use strict';
 
 const fs = require('fs');
@@ -38,7 +35,6 @@ const CELL_PAD_X = 0.1 / 0.75;
 const CELL_PAD_Y = 0.05 / 0.75;
 const CELL_PAD = 2 * CELL_PAD_X;
 
-// Detail slide geometry (shared by the layout and the font pre-computation)
 const HEADER_Y = 0.26;
 const HEADER_H = 0.88;
 const BODY_Y = HEADER_Y + HEADER_H + 0.13;
@@ -59,9 +55,9 @@ const C = {
   blue: '0074E8',
   orange: 'FBAD17',
   purple: '8C4CBD',
-  pillGrey: '999999', // not-started / open
-  pillGreen: '3DAA6B', // done / closed / complete
-  pillOrange: 'E8961A', // in progress / at risk
+  pillGrey: '999999',
+  pillGreen: '3DAA6B',
+  pillOrange: 'E8961A',
 };
 
 function textOn(bg) {
@@ -69,16 +65,12 @@ function textOn(bg) {
   return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
 }
 
-// ── Status pill color logic ──
-// Green = Done/Closed/Complete
-// Orange = In Progress/At Risk/Scoping
-// Grey = Open/Not Yet Started/New/Backlog
 function pillColor(status) {
   const s = (status || '').toLowerCase();
   if (['done', 'closed', 'complete', 'completed'].some((k) => s.includes(k))) return C.pillGreen;
   if (['in progress', 'at risk', 'scoping', 'discovery'].some((k) => s.includes(k)))
     return C.pillOrange;
-  return C.pillGrey; // open, not yet started, new, backlog, etc.
+  return C.pillGrey;
 }
 
 function coverMonthYear() {
@@ -100,7 +92,6 @@ function calcTextHeight(text, fontSize, boxWidthIn) {
   return Math.max(0.4, lines * ((fontSize * 1.45) / 72) + 0.16);
 }
 
-// Sort epics: Done/Closed first, then In Progress, then Open/Not Yet Started/New
 function epicSortOrder(status) {
   const s = (status || '').toLowerCase();
   if (['done', 'closed', 'complete', 'completed'].some((k) => s.includes(k))) return 0;
@@ -108,8 +99,6 @@ function epicSortOrder(status) {
   return 2;
 }
 
-// Binary search: find largest integer font size (between min and max) where
-// text fits within availH at boxW. Returns that font size.
 function fitFontSize(text, boxW, availH, minPt, maxPt) {
   let lo = minPt,
     hi = maxPt,
@@ -138,7 +127,6 @@ function clean(text) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
-// Truncate to whole words only — no mid-word cuts, no ellipsis
 function trimWords(text, maxChars) {
   const t = clean(text);
   if (t.length <= maxChars) return t;
@@ -147,13 +135,6 @@ function trimWords(text, maxChars) {
   return lastSpace > 20 ? sub.substring(0, lastSpace) : sub;
 }
 
-// ══════════════════════════════════════════════════════════════
-// DATA
-// Curated (groups, initiative keys, names, owners, overview, tableSummary):
-//   references/initiatives.json — edit that file, not this script.
-// Live Jira data (status, statusUpdate, epics): a JSON file passed as
-//   `--data <file>`; shape documented in references/live_data_format.md.
-// ══════════════════════════════════════════════════════════════
 const CURATED_PATH = path.join(__dirname, '../references/initiatives.json');
 const USAGE =
   'Usage: node scripts/slides_requests.js --data <live-data.json> --out-dir <dir> [--assets <urls.json>]';
@@ -176,8 +157,6 @@ function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
 }
 
-// Jira keys an initiative reads from: BYOF takes status + statusUpdate from
-// PRG-165 and epics from TPMO-47; every other initiative uses its own key.
 function detailsKeyOf(init) {
   return init.detailsKey || init.key;
 }
@@ -263,8 +242,6 @@ function buildGroups(curated, live) {
   }));
 }
 
-// ── PRE-COMPUTE consistent font sizes ──
-// Global: overview = 10pt, status = 10pt (constrained by most content-heavy slides)
 const GLOBAL_OVERVIEW_FONT = 10;
 const GLOBAL_STATUS_FONT = 10;
 
@@ -276,7 +253,6 @@ function longestEpicName(epics) {
   }, '');
 }
 
-// Epic font: per-section minimum so slides within a section are consistent
 function computeSectionEpicFont(group) {
   let minFont = 15;
   group.initiatives.forEach((init) => {
@@ -288,12 +264,10 @@ function computeSectionEpicFont(group) {
   return minFont;
 }
 
-// Row height for `lines` lines of `fontPt` text, including Slides' fixed cell padding.
 function rowNeed(lines, fontPt) {
   return +((lines * fontPt * 1.2) / 72 + 2 * CELL_PAD_Y).toFixed(3);
 }
 
-// Rough line count: Roboto averages about half an em per character.
 function linesFor(text, fontPt, widthIn) {
   const cpl = Math.max(1, Math.floor((widthIn * 72) / (fontPt * 0.52)));
   return String(text || '')
@@ -301,16 +275,12 @@ function linesFor(text, fontPt, widthIn) {
     .reduce((n, para) => n + Math.max(1, Math.ceil(para.length / cpl)), 0);
 }
 
-// Row height and font for the epics table on a detail slide; rows never drop below one line.
 function epicTableLayout(count) {
   const gap = count > 14 ? 0.018 : count > 10 ? 0.03 : 0.05;
   const avail = BODY_H - EPIC_HEADER_H - gap * (count + 1);
   const rowH = Math.min(0.58, Math.max(0.24, avail / Math.max(1, count)));
   return { gap, rowH: +rowH.toFixed(3) };
 }
-
-// ── Rendering ──
-// Sizes are authored on a 13.33 x 7.5 inch canvas; slides_api.js scales them onto the Slides page.
 
 const BORDER = { color: C.warmLight, pt: 3 };
 const assetUrl = (assets, file) => (assets && assets[file]) || null;
@@ -325,7 +295,6 @@ function addChrome(slide, assets) {
   addAsset(slide, assets, 'workiva-logo-steel.png', LOGO_STD);
 }
 
-// ── COVER ──
 function buildCover(deck, assets) {
   const slide = deck.addSlide({ label: 'Cover', background: C.warmLight });
   addAsset(slide, assets, 'cover_light_1.png', { x: -0.01, y: -0.01, w: 13.35, h: 7.52 }, true);
@@ -355,7 +324,6 @@ function buildCover(deck, assets) {
   slide.text(coverMonthYear(), { x: CX, y: 4.0, w: 5.0, h: 0.35, fontSize: 12, color: C.steel });
 }
 
-// ── SECTION SLIDE ──
 function buildSection(deck, assets, { title, subtitle, accentColor }) {
   const slide = deck.addSlide({ label: `Section: ${title}`, background: accentColor });
   const isDark = ['0074E8', '8C4CBD', '333333', '232323'].includes(accentColor);
@@ -394,7 +362,6 @@ function buildSection(deck, assets, { title, subtitle, accentColor }) {
   addAsset(slide, assets, isDark ? 'workiva-logo-white.png' : 'workiva-logo-steel.png', LOGO_STD);
 }
 
-// ── GROUPED SUMMARY TABLE ──
 function buildGroupSummaryTable(deck, assets, warnings, { title, initiatives, accentColor }) {
   const slide = deck.addSlide({ label: `Summary: ${title}`, background: C.warmLight });
   addChrome(slide, assets);
@@ -432,7 +399,6 @@ function buildGroupSummaryTable(deck, assets, warnings, { title, initiatives, ac
     })),
   ];
   initiatives.forEach((init) => {
-    // tableSummary: pre-written concise summary for the table, falls back to trimmed summary
     const summary = init.tableSummary || trimWords(init.summary, 130);
     const pc = pillColor(init.status);
     const cells = [init.name, summary, init.status, init.owner || 'Unassigned'];
@@ -467,7 +433,6 @@ function buildGroupSummaryTable(deck, assets, warnings, { title, initiatives, ac
   });
 }
 
-// ── DETAIL SLIDE ──
 function buildInitiativeDetail(
   deck,
   assets,
@@ -521,7 +486,6 @@ function buildInitiativeDetail(
   const gap = 0.12;
   const labelH = 0.28;
 
-  // Measure overview + status text to distribute space proportionally
   const overviewText = clean(overview) || 'No overview available.';
   const statusText = clean(statusUpdate) || 'No Status Update in Jira.';
   const oRaw = calcTextHeight(overviewText, 12, LEFT_W - 0.36);
@@ -560,7 +524,6 @@ function buildInitiativeDetail(
   card(BODY_Y, oCardH, 'OVERVIEW', ac, overviewText, GLOBAL_OVERVIEW_FONT);
   card(BODY_Y + oCardH + gap, sCardH, 'STATUS UPDATE', C.blue, statusText, GLOBAL_STATUS_FONT);
 
-  // Epics: Done > In Progress > Not Started
   const sortedEpics = [...epics].sort((a, b) => epicSortOrder(a.status) - epicSortOrder(b.status));
   const epicCount = epics.length;
   const epicFont = epicFontSize || 9;
@@ -631,7 +594,6 @@ function deckTitle() {
   return `TPMO Initiative Report (${coverMonthYear()})`;
 }
 
-// Builds the deck in memory: { deck, warnings }. `groups` come from buildGroups().
 function buildDeck(groups, assets = {}) {
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'report' });
   const warnings = [];

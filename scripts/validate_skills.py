@@ -60,7 +60,6 @@ SKILLS = REPO_ROOT / "skills"
 CONFIG_PATH = REPO_ROOT / "scripts" / "validate_skills.config.json"
 DUPLICATE_PHRASE_WARNING_PREFIX = "Duplicate trigger phrase"
 
-# Structural patterns (repo layout contract — change only if layout changes).
 REF_LINK_RE = re.compile(r"(?<!\/)references/[A-Za-z0-9_./-]+\.md")
 MARKDOWN_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 REFERENCE_MD_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*\.md$")
@@ -132,7 +131,6 @@ def _split_frontmatter_raw(text: str) -> tuple[str | None, str]:
     if not text.startswith("---"):
         return None, text
     rest = text[3:].lstrip("\n")
-    # Prefer newline after closing `---` (usual); allow closing `---` at EOF with no trailing newline.
     for sep in ("\n---\n", "\r\n---\r\n", "\n---", "\r\n---"):
         i = rest.find(sep)
         if i != -1:
@@ -226,8 +224,8 @@ def skill_body_links_process(body: str) -> bool:
 
 
 _SELF_SKILL_LINK = re.compile(
-    r"(?<![a-z0-9_/-])"  # not preceded by a path segment
-    r"(?:\./)?"  # optional leading ./
+    r"(?<![a-z0-9_/-])"
+    r"(?:\./)?"
     r"SKILL\.md",
 )
 

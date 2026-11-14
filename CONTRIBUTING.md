@@ -186,9 +186,9 @@ Reviewers should confirm task detection is clear, triggers are specific enough f
 Before opening a PR, run from the repository root:
 
 ```bash
-corepack enable                              # once, if pnpm is not already on PATH
+corepack enable
 pnpm install
-pnpm run ci                                  # frozen install, Oxfmt gate, then ci:verify
+pnpm run ci
 ```
 
 Or run the individual steps:
@@ -196,8 +196,8 @@ Or run the individual steps:
 ```bash
 pnpm run format
 pnpm run lint
-pnpm test                                    # Python unittests and skill suites
-pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
+pnpm test
+pnpm validate:skills
 ```
 
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
@@ -243,8 +243,7 @@ Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) 
 The Jira PR-ticket script lives under [`.github/scripts/`](.github/scripts/). Its dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The named index `pypi-prod` points at Workiva JFrog; CI sets `UV_DEFAULT_INDEX` via `gha-setup-credentials/python` (do not also mark that index `default = true` in `pyproject.toml`). `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`); locally export `UV_DEFAULT_INDEX` to the same `pypi-prod` URL if you run `uv lock` outside CI (`run-github-python-tests.sh` sets it when unset). CI runs the unittest runner in a dedicated `setup-uv` job because `gha-ts` additional-checks PATH uses Node's `python3` (no pip). `.github/pyproject.toml` sets `exclude-newer = "7 days"` for uv lock resolution; GitHub Security expects a 7-day dependency cooldown here (stricter than gha-renovate's 4-day Renovate gate alone).
 
 ```bash
-# after installing uv: https://docs.astral.sh/uv/getting-started/installation/
-uv lock --project .github          # after changing pyproject.toml dependencies
+uv lock --project .github
 bash scripts/run-github-python-tests.sh
 ```
 

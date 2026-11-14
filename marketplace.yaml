@@ -1,8 +1,3 @@
-# Workiva AI Marketplace manifest.
-#
-# The marketplace installs skills from the published tarball, so every
-# installable skill must be listed here. `pnpm validate:skills` enforces that
-# (see scripts/validate_marketplace.py). CI-only skills are excluded.
 # Do not include `tpm-` in plugin names.  `tpm-` will be prepended
 # automatically to plugin names by the AI-Marketplace.
 version: 1

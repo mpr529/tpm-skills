@@ -1,6 +1,3 @@
-// Builds the Google Slides requests for the one-slide sprint review from slide.json.
-// Schema: references/slide_json.md (sample: references/example_slide.json).
-// Usage: node scripts/slides_requests.js --data <slide.json> --out-dir <dir> [--jira-base <url>]
 'use strict';
 
 const fs = require('fs');
@@ -9,7 +6,6 @@ const { createDeck } = require('./slides_api.js');
 const USAGE =
   'Usage: node scripts/slides_requests.js --data <slide.json> --out-dir <dir> [--jira-base <url>]';
 
-// Workiva brand (same tokens as the pillar decks)
 const CREAM = 'FCF4E8';
 const STEEL = '333333';
 const INK = '232323';
@@ -25,7 +21,6 @@ const STATUS = {
   missed: { label: 'Not met', fill: 'C62828', color: WHITE },
 };
 
-// Layout (inches)
 const SW = 13.333;
 const SH = 7.5;
 const PANEL_W = 4.54;
@@ -45,13 +40,10 @@ const MAX_RESULT = 110;
 const LEVELS = ['L2', 'L1', 'team'];
 const JIRA_BASE_ENV = 'JIRA_BASE_URL';
 
-// ── Pure helpers (exported for tests) ──
-
 function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
 }
 
-// Rough Roboto metrics; keeps text inside its box without measuring glyphs.
 function fits(text, w, h, pt, bold = false) {
   const cpl = (w * 72) / (pt * (bold ? 0.56 : 0.5));
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
@@ -82,14 +74,10 @@ function isHttpUrl(v) {
   }
 }
 
-// null when there is no base or no key: the caller then renders the key as plain text.
 function browse(base, key) {
   return base && key ? `${base.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}` : null;
 }
 
-// The Jira base URL behind an issue's `self` value, e.g.
-// https://host/rest/api/2/issue/10042 -> https://host (a context path before /rest/ is kept).
-// null when the value is not an http(s) REST URL.
 function baseFromSelf(self) {
   if (!isHttpUrl(self)) return null;
   const m = String(self)
@@ -98,10 +86,6 @@ function baseFromSelf(self) {
   return m ? m[1] : null;
 }
 
-// Where a Jira link comes from, in order: the `self` URL of an issue Jira returned
-// (slide.json `jira_self`), slide.json `jira_base`, `--jira-base`, then the JIRA_BASE_URL
-// environment variable. No built-in default and no prompt: with none of them, keys stay plain
-// text.
 function resolveJiraBase(data, args = {}, env = process.env) {
   const derived = baseFromSelf(data && data.jira_self);
   if (derived) return derived;
@@ -109,16 +93,11 @@ function resolveJiraBase(data, args = {}, env = process.env) {
   return pick ? pick.trim() : null;
 }
 
-// Returns a copy of `data` with `jira_base` resolved (a blank value counts as unset, and a
-// missing base is null). main() runs this before validateData; a caller that uses buildDeck or
-// buildPlan directly must run it too, or CLI and environment bases never reach the links.
 function prepareData(data, args = {}, env = process.env) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
   return { ...data, jira_base: resolveJiraBase(data, args, env) };
 }
 
-// Plain text, not a link: the theme link colour is white for the dark panel, and these chips
-// sit on white cards.
 function chipText(goal, level) {
   const { l2, l1 } = goal;
   if (!l2) return { label: 'Not linked to an L2', color: UNLINKED };
@@ -140,8 +119,6 @@ function cardPadding(goal, level) {
   };
 }
 
-// One size for every card so the rows read as a set. `errors` names each text that cannot
-// fit its card at MIN_PT.
 function cardFontSize(goals, rowH, level, scale) {
   const maxPt = Math.round(16 * scale);
   const w = COL_W - 0.44;
@@ -172,8 +149,6 @@ function validateData(d) {
   const need = (value, name) => {
     if (!isText(value)) errors.push(`${name} is required (see references/slide_json.md)`);
   };
-  // Optional {key, name} blocks: absent or null is fine, but one that is there needs both, or
-  // the slide would print "undefined".
   const ref = (value, name) => {
     if (value === undefined || value === null) return;
     if (typeof value !== 'object' || Array.isArray(value)) {
@@ -275,9 +250,6 @@ function readData(file) {
   }
 }
 
-// ── Rendering ──
-// Sizes are authored on a 13.333 x 7.5 inch canvas; slides_api.js scales them onto the Slides page.
-
 const run = (text, fontSize, color, opts = {}) => ({ text, options: { fontSize, color, ...opts } });
 
 // A link run only when there is a target. Slides draws links in its theme link colour.
@@ -312,7 +284,6 @@ function addLeftPanel(slide, d, base) {
   );
 
   const runs = [];
-  // Every run in a paragraph carries the paragraph's spacing; breakLine ends the paragraph.
   const para = (parts, spaceBefore, lineSpacingMultiple) => {
     parts.forEach((p, i) => {
       p.options.paraSpaceBefore = spaceBefore;
@@ -354,7 +325,6 @@ function addLeftPanel(slide, d, base) {
   slide.text(runs, { x: TEXT_X, y: 1.25, w: TEXT_W, h: 5.6, fontSize: 12, color: WHITE });
 }
 
-// Inches to points, for text margins.
 const pts = (inches) => inches * 72;
 
 function addGoalRow(slide, goal, y, h, level, pt) {
@@ -471,7 +441,6 @@ function addFooter(slide, d) {
   }
 }
 
-// Builds the deck in memory: { deck, plan fields }. `data` must already pass validateData.
 function buildDeck(d) {
   const base = d.jira_base || null;
   const level = d.anchor.level || 'L2';
@@ -488,7 +457,8 @@ function buildDeck(d) {
   return deck;
 }
 
-function buildPlan(data, outDir) {
+function buildPlan(rawData, outDir, args = {}, env = process.env) {
+  const data = prepareData(rawData, args, env);
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
   const deck = buildDeck(data);
@@ -521,7 +491,7 @@ function main() {
     return fail(errors.concat('see references/slide_json.md; no batch was written'));
   }
   try {
-    const plan = buildPlan(data, args.outDir);
+    const plan = buildPlan(data, args.outDir, args);
     plan.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
     console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${args.outDir}`);
     plan.slides.forEach((s) =>
