@@ -33,7 +33,6 @@ test('extract keeps the named initiatives in order and L2 Epics in Jira link ord
     data.initiatives.map((i) => i.key),
     ['TPMO-1001', 'TPMO-1002']
   );
-  // The Relates link, the Story on a Contents link, and the outward Program link are ignored.
   assert.deepEqual(
     data.initiatives[0].capabilities.map((c) => c.key),
     ['TPMO-1101', 'TPMO-1102', 'TPMO-1103']
@@ -77,15 +76,12 @@ test('extract reads each L2: Status Update and its bracketed date, sections, lea
     milestones: { eap: '2026-11-16', ga: '2027-02-01', next: null },
     sharedWith: [],
   });
-  // Panels read like headings; N/A and None are empty.
   assert.equal(library.risks, null);
   assert.equal(library.blockers, null);
   assert.equal(library.rag, null);
   assert.equal(library.statusUpdate, null);
   assert.equal(library.statusUpdateDate, null);
-  // Only Initiatives count as SHARED; the outward Contents link to Program PRG-10 is ignored.
   assert.deepEqual(library.sharedWith, ['TPMO-1003']);
-  // No bracketed date; engineering lead falls back to the description heading.
   assert.equal(signoff.statusUpdateDate, null);
   assert.equal(signoff.leads.engineering, 'Drew Example');
   assert.equal(signoff.milestones.next, 'Design review 2026-11-20');
@@ -94,10 +90,8 @@ test('extract reads each L2: Status Update and its bracketed date, sections, lea
 
 test('an empty EAP or GA field falls back to a date in the description section', () => {
   const signoff = run().initiatives[0].capabilities[2];
-  // The EAP Date section holds a date; the GA Date section holds a plain "No", which is not a date.
   assert.equal(signoff.milestones.eap, '2026-12-01');
   assert.equal(signoff.milestones.ga, null);
-  // The Jira field wins over the description.
   const inbox = run().initiatives[0].capabilities[0];
   assert.equal(inbox.milestones.eap, '2026-11-16');
   const desc = 'h2. EAP Date\n11/16/2026\nh2. GA Date\nTBD';
@@ -263,15 +257,12 @@ test('section and personSection read headings and panels, and treat placeholders
     'Ship it.'
   );
   assert.equal(extractJira.section(null, ['Vision']), null);
-  // Titles match exactly, ignoring case, so a longer title is not a match; a titled panel is its
-  // own block, not part of the heading's text.
   const mixed =
     'h2. elevated risks & issues\nVendor delay.\n{panel:title=Blockers}\nNone\n{panel}\nh2. Vision Demo\nhttps://example.test/demo';
   assert.equal(extractJira.section(mixed, ['Elevated Risks & Issues']), 'Vendor delay.');
   assert.equal(extractJira.section(mixed, ['Elevated Risks']), null);
   assert.equal(extractJira.section(mixed, ['Vision']), null);
   assert.equal(extractJira.section(mixed, ['Blockers']), null);
-  // Names are plain text, not patterns.
   assert.equal(extractJira.section('h2. Risks (.*)\nx', ['Risks (.*)']), 'x');
   assert.equal(extractJira.section('h2. Risks abc\nx', ['Risks (.*)']), null);
 });
@@ -307,7 +298,6 @@ test('section reads headings inside a titled panel, and a title in any parameter
     'h2. Vision\nShip it.\n{panel:title=Team}\nh3. TPM Lead\nJane Doe\nh3. Engineering Lead\nBob Lee\n{panel}\nAfter the panel.';
   assert.equal(extractJira.personSection(team, ['TPM Lead']), 'Jane Doe');
   assert.equal(extractJira.personSection(team, ['Engineering Lead']), 'Bob Lee');
-  // The heading inside the panel ends at the panel's close; Vision picks up again after it.
   assert.equal(extractJira.section(team, ['Vision']), 'Ship it.\nAfter the panel.');
   assert.deepEqual(
     extractJira
@@ -319,7 +309,6 @@ test('section reads headings inside a titled panel, and a title in any parameter
     'h2. Vision\nOur vision.\n{panel:borderStyle=dashed|title=Blockers}\nWaiting on legal.\n{panel}';
   assert.equal(extractJira.section(titledLater, ['Blockers']), 'Waiting on legal.');
   assert.equal(extractJira.section(titledLater, ['Vision']), 'Our vision.');
-  // Panel marks mid-line are still marks.
   assert.equal(
     extractJira.section('h2. Vision\nV. {panel:title=Blockers}B.{panel} After.', ['Blockers']),
     'B.'
@@ -327,7 +316,6 @@ test('section reads headings inside a titled panel, and a title in any parameter
 });
 
 test('section treats a placeholder as the answer and drops template hint lines', () => {
-  // An explicit None under the heading wins over a stale same-named panel further down.
   assert.equal(
     extractJira.section(
       'h2. Blockers\nNone\nh2. Vision\nV.\n{panel:title=Blockers}\nWaiting on the roles API.\n{panel}',
@@ -335,7 +323,6 @@ test('section treats a placeholder as the answer and drops template hint lines',
     ),
     null
   );
-  // An unfilled bracketed hint, even inside an untitled panel, leaves the section empty.
   assert.equal(
     extractJira.section(
       'h2. Vision\n{panel:bgColor=#deebff}\n[Describe the end state in 2-4 sentences]\n{panel}',
@@ -343,13 +330,11 @@ test('section treats a placeholder as the answer and drops template hint lines',
     ),
     null
   );
-  // Links and mentions in brackets are content, not hints.
   assert.equal(
     extractJira.section('h2. Vision\n[Roadmap|https://example.test/roadmap]', ['Vision']),
     '[Roadmap|https://example.test/roadmap]'
   );
   assert.equal(extractJira.personSection('h2. TPM Lead\n[~jane.doe]', ['TPM Lead']), '[~jane.doe]');
-  // A bare issue key or URL in brackets is a Jira link, so it is content, alone or among text.
   ['[TPMO-1234]', '[https://example.test/x]'].forEach((link) => {
     assert.equal(extractJira.section(`h2. Blockers\n${link}`, ['Blockers']), link);
     assert.equal(
@@ -364,7 +349,6 @@ test('section reads a titled panel opened inside an untitled wrapper panel', () 
     'h2. Vision\nV.\n{panel:bgColor=#eee}\n{panel:title=Blockers}\nWaiting on X.\n{panel}\n{panel}';
   assert.equal(extractJira.section(wrapped, ['Blockers']), 'Waiting on X.');
   assert.equal(extractJira.section(wrapped, ['Vision']), 'V.');
-  // Text between the wrapper's marks stays with its heading, before and after the titled panel.
   const around =
     'h2. Vision\nV1.\n{panel}\nV2.\n{panel:title=Blockers}\nB.\n{panel}\nV3.\n{panel}\nV4.';
   assert.equal(extractJira.section(around, ['Blockers']), 'B.');

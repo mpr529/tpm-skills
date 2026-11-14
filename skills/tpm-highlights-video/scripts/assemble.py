@@ -39,7 +39,6 @@ EXIT_TOOLCHAIN = 2
 EXIT_MANIFEST = 3
 EXIT_RENDER = 4
 
-# One pinned HyperFrames release, so every TPM renders with the same engine.
 HYPERFRAMES_VERSION = "0.8.81"
 NODE_MIN_MAJOR = 22
 
@@ -55,8 +54,6 @@ CANVAS_H = 1080
 FPS = 30
 SAMPLE_RATE = 48000
 
-# Music grid. Cards snap to whole beats when the music bed is on, so their hits
-# land on the beat the synth plays at each card's start.
 BPM = 120
 BEAT_SECONDS = 60.0 / BPM
 
@@ -72,14 +69,10 @@ MAX_SLUG_CHARS = 64
 
 DEFAULT_OUTPUT_NAME = "highlights.mp4"
 
-# Title-card pills and the end-slate recap wall.
 PILL_MAX_CHARS = 30
 MAX_PILLS = 12
 MAX_WALL_CARDS = 12
 
-# Adelle Sans is the 2026 brand face. It is a licensed font, so the skill ships
-# Source Sans 3 (SIL OFL) and switches to Adelle automatically when its files
-# are dropped into brand/fonts/.
 ADELLE_FACES = (("AdelleSans-Regular.woff2", 400), ("AdelleSans-Heavy.woff2", 900))
 FALLBACK_FACES = (
     ("source-sans-3-latin-400-normal.woff2", 400),
@@ -106,11 +99,6 @@ INSTALL_BLOCK = """\
   before anything that needs sudo."""
 
 
-# ---------------------------------------------------------------------------
-# Errors
-# ---------------------------------------------------------------------------
-
-
 class AssembleError(Exception):
     """Base class for expected failures that map onto a documented exit code."""
 
@@ -127,11 +115,6 @@ class ManifestError(AssembleError):
 
 class RenderError(AssembleError):
     exit_code = EXIT_RENDER
-
-
-# ---------------------------------------------------------------------------
-# 1. Toolchain preflight
-# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -155,7 +138,6 @@ class Toolchain:
     media: MediaTools
     render: RenderTools
 
-    # The probe and loudness helpers only need FFmpeg; keep their call sites short.
     @property
     def ffmpeg(self) -> str:
         return self.media.ffmpeg
@@ -423,11 +405,6 @@ def resolve_toolchain(args, *, env=None, which=None, runner=None, version_probe=
     return Toolchain(media=media, render=render)
 
 
-# ---------------------------------------------------------------------------
-# 2. Manifest model and validation
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class Timing:
     title_seconds: float = 5.0
@@ -457,9 +434,7 @@ def _copy_timing(source: Timing) -> Timing:
     return timing
 
 
-# Schema 1 (the FFmpeg reel) used these defaults. A v1 manifest with no `timing`
-# block must keep them, or an old reel rebuilds longer than it used to.
-V1_TIMING = Timing(
+SCHEMA_1_TIMING_DEFAULTS = Timing(
     title_seconds=4.0,
     section_seconds=2.2,
     lower_third_in=0.3,
@@ -533,8 +508,6 @@ class Manifest:
     section_cards: bool = True
     theme: str = "light"
     music: bool = False
-    # Probe results captured during validation, so the render need not re-probe.
-    # Empty when the manifest was validated without a probe. Not serialized.
     clip_infos: list[ClipInfo] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -852,12 +825,9 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
             errors.append("date must be YYYY-MM-DD")
 
     timing = _parse_timing(
-        raw.get("timing"), errors, base=V1_TIMING if schema_version == 1 else None
+        raw.get("timing"), errors, base=SCHEMA_1_TIMING_DEFAULTS if schema_version == 1 else None
     )
     audio = _parse_audio(raw.get("audio"), errors)
-    # title_card is always True — the field is accepted for backward compat
-    # but the value is ignored.
-    _as_bool(raw.get("title_card"), default=True, field="title_card", errors=errors)
     lower_thirds = _as_bool(
         raw.get("lower_thirds"), default=True, field="lower_thirds", errors=errors
     )
@@ -874,8 +844,6 @@ def validate_manifest(raw: dict, *, probe=None, base_dir: Path | None = None):
 
     clips, infos = _validate_clips(raw.get("clips"), errors, base_dir=base_dir, probe=probe)
 
-    # A wipe straddles every cut, so it has to fit inside the shortest segment.
-    # Clip lengths are only known once the clips have been probed.
     segment_seconds = [timing.end_slate_seconds, timing.title_seconds]
     if section_cards:
         segment_seconds.append(timing.section_seconds)
@@ -934,14 +902,9 @@ def guard_existing_output(
         )
 
 
-# ---------------------------------------------------------------------------
-# 3. Probing and the segment plan
-# ---------------------------------------------------------------------------
-
-
 @dataclass(frozen=True)
 class Segment:
-    kind: str  # title | section | clip | end
+    kind: str
     start: float
     duration: float
     clip_index: int | None = None
@@ -1018,7 +981,6 @@ def build_segment_plan(manifest: Manifest, infos: list[ClipInfo]) -> list[Segmen
     Cuts are hidden under a brand-colour wipe instead of overlapping crossfades,
     so the reel is exactly as long as its segments added together.
     """
-    # zip() would silently drop the tail and produce a short reel.
     if len(infos) != len(manifest.clips):
         raise AssembleError(
             f"tpm-highlights-video: internal error — {len(manifest.clips)} clips but "
@@ -1092,11 +1054,6 @@ def chapter_summary(manifest: Manifest, plan: list[Segment]) -> str:
     return "\n".join(lines) + "\n"
 
 
-# ---------------------------------------------------------------------------
-# 4. Brand
-# ---------------------------------------------------------------------------
-
-
 def load_tokens(path: Path | None = None) -> dict:
     return json.loads((path or BRAND_DIR / "tokens.json").read_text(encoding="utf-8"))
 
@@ -1141,10 +1098,6 @@ def wall_layout(count: int) -> tuple[int, int]:
     columns = 6
     return columns, int((width - gap * (columns - 1)) / columns)
 
-
-# ---------------------------------------------------------------------------
-# 5. Composition markup
-# ---------------------------------------------------------------------------
 
 WORDMARK_VIEWBOX = "0 0 97 24"
 
@@ -1367,7 +1320,6 @@ class ClipAssets:
     video: str
     audio: str | None
     still: str
-    # Where playback starts inside `video`; `None` means the segment's trim point.
     video_start: float | None = None
 
 
@@ -1419,7 +1371,6 @@ def composition_html(
             f'\n      <audio id="score" src="{_e(score)}" data-start="0" data-duration="{total:.3f}" data-volume="{score_gain:g}"></audio>'
         )
     scenes.append('\n      <div class="fade" id="fade" data-layout-ignore></div>')
-    # Keep "</" out of the inline script, whatever the title says.
     reel_json = _script_json(reel_plan(manifest, plan, tokens))
     replacements = {
         "@@TITLE@@": _e(manifest.title),
@@ -1457,11 +1408,6 @@ def cue_sheet(manifest: Manifest, plan: list[Segment]) -> dict:
         "segments": segments,
         "hits": sorted(hits, key=lambda h: h["t"]),
     }
-
-
-# ---------------------------------------------------------------------------
-# 6. Media preparation (FFmpeg)
-# ---------------------------------------------------------------------------
 
 
 def _secs(value: float) -> str:
@@ -1715,7 +1661,6 @@ def retime_video_command(tools, segment: Segment, dest: Path) -> Command:
         "-an",
         # Trim after fps: a screen recording can go seconds between frames, and
         # seeking past the frame on screen at the trim point would drop it.
-        # min() keeps a recording smaller than the canvas from being upscaled.
         "-vf",
         (
             f"fps={FPS},trim=start={_secs(segment.media_start)},setpts=PTS-STARTPTS"
@@ -1746,18 +1691,12 @@ def link_or_copy(source: Path, dest: Path) -> None:
         shutil.copyfile(source, dest)
 
 
-# ---------------------------------------------------------------------------
-# 7. HyperFrames and the finishing pass
-# ---------------------------------------------------------------------------
-
-
 def render_argv(render: RenderTools, output: Path, quality: str) -> list[str]:
     return hyperframes_argv(
         render,
         "render",
         "--quality",
         "draft" if quality == "draft" else "delivery",
-        # PNG frame extraction keeps small UI text in screen recordings crisp.
         "--video-frame-format",
         "jpg" if quality == "draft" else "png",
         "--output",
@@ -1861,11 +1800,6 @@ def measure_integrated(
         return None
     matches = EBUR128_I_RE.findall(proc.stderr or "")
     return float(matches[-1]) if matches else None
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 
 class _AssemblerParser(argparse.ArgumentParser):
@@ -2154,8 +2088,6 @@ def run(args, *, env, emit) -> int:
     output_name = getattr(args, "output_name", DEFAULT_OUTPUT_NAME)
 
     if args.validate_only:
-        # Probe when FFmpeg is around, so the clip-length, trim, and wipe rules
-        # are checked here rather than at render time.
         try:
             media = resolve_media_tools(args, env=env)
         except ToolchainError:
@@ -2190,7 +2122,6 @@ def run(args, *, env, emit) -> int:
     guard_existing_output(output_dir, force=args.force, output_name=output_name)
 
     if args.dry_run:
-        # No doctor run: a dry run must work on a machine that cannot render yet.
         try:
             render_tools = resolve_render_tools(args, env=env, run_doctor=False)
         except ToolchainError:
@@ -2206,11 +2137,6 @@ def run(args, *, env, emit) -> int:
 
     tc = Toolchain(media=media, render=resolve_render_tools(args, env=env))
     return render(tc, manifest, plan, output_dir, args=args, emit=emit, output_name=output_name)
-
-
-# ---------------------------------------------------------------------------
-# 8. Rendering
-# ---------------------------------------------------------------------------
 
 
 def _quote_argv(argv: list[str]) -> str:
@@ -2330,8 +2256,6 @@ def _execute(
     return proc
 
 
-# Studio-only advice: the reel is one flat composition on purpose, and the
-# render is unaffected. Counting it would print a warning on every run.
 IGNORED_CHECK_CODES = frozenset({"nested_structure_needs_subcomposition"})
 
 
@@ -2511,7 +2435,6 @@ def render(
             tc, manifest, plan, output_dir, output, build_dir, created, log, args=args, emit=emit
         )
     finally:
-        # Keep the log on success too, so a loud or odd render can be traced.
         log.save()
 
 

@@ -163,11 +163,6 @@ class ClipFixture(unittest.TestCase):
         return manifest
 
 
-# ---------------------------------------------------------------------------
-# Toolchain
-# ---------------------------------------------------------------------------
-
-
 class MediaToolTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -582,11 +577,6 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, ASM.EXIT_MANIFEST)
 
 
-# ---------------------------------------------------------------------------
-# Manifest
-# ---------------------------------------------------------------------------
-
-
 class ManifestValidationTests(ClipFixture):
     def test_every_defect_is_reported_in_one_run(self):
         raw = {
@@ -899,11 +889,6 @@ class TrimTests(ClipFixture):
         self.assertEqual(ASM.clip_span(clip, info(12.0)), (0.0, 12.0))
 
 
-# ---------------------------------------------------------------------------
-# Output and the build log
-# ---------------------------------------------------------------------------
-
-
 class OutputPathTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -989,11 +974,6 @@ class BuildLogTests(unittest.TestCase):
         self.assertIn("kaboom detail", str(ctx.exception))
         self.assertIn("exit 3", str(ctx.exception))
         self.assertTrue((self.root / "log.txt").exists())
-
-
-# ---------------------------------------------------------------------------
-# Probe, plan, and rundown
-# ---------------------------------------------------------------------------
 
 
 class ProbeAndPlanTests(ClipFixture):
@@ -1140,11 +1120,6 @@ class ProbeAndPlanTests(ClipFixture):
         )
 
 
-# ---------------------------------------------------------------------------
-# Brand helpers
-# ---------------------------------------------------------------------------
-
-
 class BrandTests(unittest.TestCase):
     def test_display_date(self):
         self.assertEqual(ASM.display_date("2026-09-10"), "September 10, 2026")
@@ -1198,11 +1173,6 @@ class BrandTests(unittest.TestCase):
             self.assertIn(f"assets/fonts/{name}", css)
             self.assertIn(f"font-weight: {weight}", css)
         self.assertEqual(css.count("font-family: 'Brand Sans'"), len(ASM.FALLBACK_FACES))
-
-
-# ---------------------------------------------------------------------------
-# Composition
-# ---------------------------------------------------------------------------
 
 
 class _Scan(HTMLParser):
@@ -1539,11 +1509,6 @@ class ScoreAndCheckTests(unittest.TestCase):
         self.assertIsNone(ASM.measure_integrated(media_tools(), Path("/x.wav"), runner=runner))
 
 
-# ---------------------------------------------------------------------------
-# FFmpeg media prep
-# ---------------------------------------------------------------------------
-
-
 class MediaPrepTests(unittest.TestCase):
     def segment(self, media_start=2.0, duration=8.0):
         clip = ASM.Clip(file=Path("/clips/a b.mp4"), created_by="A", about="B")
@@ -1853,11 +1818,6 @@ class CheckReportTests(ClipFixture):
         self.assertEqual(rendered, [])
 
 
-# ---------------------------------------------------------------------------
-# Dry run and validate-only
-# ---------------------------------------------------------------------------
-
-
 class DryRunTests(ClipFixture):
     def setUp(self):
         super().setUp()
@@ -1899,7 +1859,7 @@ class DryRunTests(ClipFixture):
         self.assertIn("dry run — nothing was written", report)
         self.assertIn("music: on", report)
         self.assertIn("quality: draft", report)
-        self.assertEqual(report.count("[clip0"), 4)  # a wav and a still per clip
+        self.assertEqual(report.count("[clip0"), 4)
         self.assertIn("[score.wav]", report)
         self.assertIn("[check]", report)
         self.assertIn("render --quality draft", report)
@@ -1908,7 +1868,6 @@ class DryRunTests(ClipFixture):
     def test_dry_run_timeline_matches_the_segment_math(self):
         code, report = self.run_main("--dry-run")
         self.assertEqual(code, ASM.EXIT_OK)
-        # title 5 + 2 × (section 2.5 + clip 6) + end 5 = 27
         self.assertIn("total 27.00s (6 segments, 0.6s wipe at each of 5 cuts)", report)
 
     def test_existing_output_stops_the_run_before_any_render(self):
@@ -1975,11 +1934,6 @@ class DryRunTests(ClipFixture):
         code, report = self.run_main("--validate-only")
         self.assertEqual(code, ASM.EXIT_OK)
         self.assertIn("clip durations not checked", report)
-
-
-# ---------------------------------------------------------------------------
-# End to end (opt-in: needs FFmpeg, Node 22+, and npx access to HyperFrames)
-# ---------------------------------------------------------------------------
 
 
 @unittest.skipUnless(
@@ -2062,7 +2016,6 @@ class EndToEndTests(unittest.TestCase):
                     text=True,
                 ).stdout
             )
-            # title 5 + 2 × (section 2.5 + clip 3) + end 5 = 21
             self.assertAlmostEqual(float(probe["format"]["duration"]), 21.0, delta=0.3)
             self.assertIn("audio", [s["codec_type"] for s in probe["streams"]])
             self.assertFalse((root / "out" / "build").exists())

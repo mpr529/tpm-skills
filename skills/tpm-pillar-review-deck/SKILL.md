@@ -5,17 +5,17 @@ description: >-
   agenda, milestones achieved since the previous review with data and customer feedback
   on each launch, the previous review's action items, three placeholder key topic slides
   the TPM fills in, a product review rollup, demo candidates for All P&T Product Reveals, a
-  blank actions slide for the meeting, and an appendix with one L1/L2 hierarchy slide per
-  initiative, plus L2s that roll up to another pillar's L1. Reads
-  the previous review's deck, Jira, and the Product Review Sign-Up Sheet, and copies the
+  blank actions slide for the meeting, and an appendix with one L1/L2 slide per
+  initiative, with blank allocation percents and L2s under another pillar's L1. Reads the
+  previous review's deck, Jira, and the Product Review Sign-Up Sheet, and copies the
   template into Drive only after the TPM approves the content.
   Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
   "/tpm-pillar-review-deck".
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.1.1
-updated: 2026-11-13
+version: 1.2.1
+updated: 2026-11-14
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
@@ -37,7 +37,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 ## Prerequisites
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira. If Drive or Slides is missing, stop: there is no PPTX fallback. If Jira or Sheets is missing, say which slides will need manual input and ask whether to continue.
-- View access to the template, `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`. If `copy_file` says not found or permission denied, ask the user to request access to "Pillar Review Template".
+- View access to the template, `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` ("Pillar Review Template (1.2.0)"). If `copy_file` says not found or permission denied, ask the user to request access to that file.
 - `node` (the repo's `.nvmrc` major or newer) to build the Slides requests. Nothing is installed.
 
 ## Write gate
@@ -49,7 +49,7 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one.
 2. **Find the previous review.** Search Drive as in [data_sources.md](references/data_sources.md#previous-pillar-review-deck) and confirm the deck with the user. Read `previous_review_date`, the previous actions, the leads, and leadership from it. With no previous deck, ask for the window start.
 3. **Find the pillar's L1s.** Look the pillar up in the [Pillar → Jira label table](references/data_sources.md#pillar--jira-label) and search TPMO Initiatives with that label. Show the list (key, name, status) and let the user drop initiatives or add keys. A pillar not in the table needs its label or explicit L1 keys from the user; never guess either.
-4. **Read Jira.** Resolve fields by name, then fetch the confirmed L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Also fetch pillar-labeled L2s that roll up to an L1 the pillar does not own, as in [data_sources.md](references/data_sources.md#l2s-under-another-pillars-l1). Show that second list (parent L1, owning pillar, L2 key, name, status). Preselect every L2 that is not Done, plus any Done L2 with a C0, EAP, or GA date in the review window, and let the user drop L2s or add keys. Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window from both sets. An L2 listed on two slides is still one milestone row per gate.
+4. **Read Jira.** Resolve fields by name, then fetch the confirmed L1s and their L2s as in [data_sources.md](references/data_sources.md#jira). Also fetch pillar-labeled L2s that roll up to an L1 the pillar does not own, as in [data_sources.md](references/data_sources.md#l2s-under-another-pillars-l1). Show that second list (parent L1, owning pillar, L2 key, name, status). Preselect every L2 that is not Done, plus any Done L2 with a C0, EAP, or GA date in the review window, and let the user drop L2s or add keys. Each L2 name must be 32 characters or fewer on one appendix line (after the key). When a Jira name is longer, propose a shorter name and use the confirmed short name in `review.json`. Each L2's Customer Zero date is in its description, under the `Customer Zero Date` heading. Note today's date as `jira_as_of`. Build the appendix `capabilities` and the milestone candidates for the review window from both sets. An L2 listed on two slides is still one milestone row per gate.
 5. **Confirm milestones and collect evidence.** Show the candidate milestones (L2, gate, date). Ask the TPM to add or drop rows, then, for each launch, ask for data, metrics, or customer feedback. This step matters most: press for evidence, and leave `evidence` empty only when the TPM has none yet. Never invent a number or a quote.
 6. **Previous actions and product reviews.** Ask the status of each previous action (Done, In progress, Blocked, Dropped). Read the pillar's tab of the Product Review Sign-Up Sheet for the review window as in [data_sources.md](references/data_sources.md#product-review-sign-up-sheet).
 7. **Propose demo candidates.** Offer a list with a one-line reason each, as in [data_sources.md](references/data_sources.md#demo-candidates). The TPM confirms each row, the presenter, and the ready date. Do not propose, draft, or ask about key topics: the TPM writes slides 5–7 in the deck after it is built, and the build leaves bracketed prompts there.
@@ -72,7 +72,7 @@ Writes to **Google Drive** only: one new Google Slides file, a `copy_file` copy 
 4. Every previous action comes from the previous deck, with a status the TPM gave.
 5. Product review rows come from the sign-up sheet's pillar tab within the review window.
 6. The deck has exactly three key topic slides holding only the template's bracketed prompts; the agent suggests no key topics.
-7. The appendix has one slide per confirmed pillar L1, with that L1's L2s, then one slide per other L1 that a kept pillar-labeled L2 rolls up to. That later slide lists every kept pillar L2 that rolls up to it, including an L2 that also appears on a pillar L1 slide, and no other children of that L1.
+7. The appendix has one slide per confirmed pillar L1, with that L1's L2s, then one slide per other L1 that a kept pillar-labeled L2 rolls up to. That later slide lists every kept pillar L2 that rolls up to it, including an L2 that also appears on a pillar L1 slide, and no other children of that L1. Each slide shows allocation as —% on that L1 and on each listed L2. The TPM types over a placeholder in the deck when they have a percent.
 8. Slide 10 (actions from the current review) is left for the meeting.
 9. The report says a slide was viewed only when its thumbnail was opened in this run.
 

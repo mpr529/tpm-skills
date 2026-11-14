@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Copy pinned GSAP and Source Sans 3 fonts from node_modules into
- * tpm-highlights-video's committed references/, so a render never touches the network
- * (the `gsap` entry in scripts/vendor-bundles.mjs).
- *
- * gsap.min.js is GSAP's self-contained UMD bundle. The fonts are the latin
- * 400/600/900 woff2 files from @fontsource/source-sans-3; OFL.txt is that
- * package's LICENSE.
- */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

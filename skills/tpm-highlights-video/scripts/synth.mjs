@@ -1,28 +1,10 @@
 #!/usr/bin/env node
-/*
- * Music bed for tpm-highlights-video. Pure Node, no dependencies, no samples.
- *
- *   node synth.mjs cues.json score.wav
- *
- * cues.json is written by assemble.py from the same segment plan the picture
- * uses, so every card's groove starts on that card's first frame and every UI
- * sound (wipe whoosh, counter tick, logo chime) lands on its action.
- *
- * - Cards (title, section, end) get the full arrangement: kick, clap, hats,
- *   bass, chords, and a pluck motif.
- * - Under clips the drums stop and the pad drops to a quiet bed (about -18 dB)
- *   so narration stays clear.
- * - Light theme: F major, round kick, marimba-like pluck. Dark theme: A minor,
- *   808 kick, saw pads.
- *
- * Output is 48 kHz stereo 16-bit PCM, peak-normalized to -1 dBFS.
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const TAU = Math.PI * 2;
-const BED_GAIN = 0.125; // about -18 dB under clips
-const RAMP = 0.35; // seconds to move between card and bed levels
+const BED_GAIN = 0.125;
+const RAMP = 0.35;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -42,7 +24,6 @@ function finite(name, x) {
   return x;
 }
 
-/** Attack then exponential decay; `t` is seconds since the note started. */
 function adEnv(t, attack, decay) {
   if (t < 0) return 0;
   if (t < attack) return clamp01(t / attack);
@@ -51,7 +32,6 @@ function adEnv(t, attack, decay) {
 
 const MOODS = {
   light: {
-    // F – C – Dm – Bb, one chord per bar.
     chords: [
       [53, 57, 60, 65],
       [48, 52, 55, 60],
@@ -63,10 +43,9 @@ const MOODS = {
     padWave: 'triangle',
     padGain: 0.07,
     pluckGain: 0.16,
-    bassPattern: [0, 0.75, 1.5, 2, 2.75, 3.5], // bouncy; onsets in beats within a bar
+    bassPattern: [0, 0.75, 1.5, 2, 2.75, 3.5],
   },
   dark: {
-    // Am – F – C – G.
     chords: [
       [57, 60, 64, 69],
       [53, 57, 60, 65],
@@ -89,7 +68,6 @@ function osc(wave, phase) {
   return Math.sin(TAU * p);
 }
 
-/** Level of the full arrangement at time t: 1 on cards, 0 under clips, ramped. */
 export function cardLevel(segments, t) {
   let level = 0;
   for (const seg of segments) {
@@ -103,7 +81,6 @@ export function cardLevel(segments, t) {
   return level;
 }
 
-/** The card a time falls in, so its groove can be anchored to the card's start. */
 function cardAt(segments, t) {
   for (const seg of segments) {
     if (seg.kind !== 'clip' && t >= seg.start && t < seg.start + seg.dur) return seg;
@@ -126,7 +103,6 @@ class Mixer {
     this.send[i] += send;
   }
 
-  /** Render a one-shot voice starting at `t0` for `length` seconds. */
   voice(t0, length, fn, { pan = 0, send = 0 } = {}) {
     const start = Math.max(0, Math.round(t0 * this.sr));
     const end = Math.min(this.n, Math.round((t0 + length) * this.sr));
@@ -170,10 +146,6 @@ function schroeder(input, sr) {
   return out;
 }
 
-/**
- * Render the score for a cue sheet. Returns `{ left, right, sampleRate }`.
- * Deterministic: the same cues always give the same samples.
- */
 export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) {
   const total = Number(cues.total);
   if (!(total > 0)) throw new Error('synth: cues.total must be a positive number of seconds');
@@ -186,14 +158,12 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
   const mix = new Mixer(sampleRate, total);
   const sr = sampleRate;
 
-  // Kick times: every beat inside each card, anchored to the card's start.
   const kicks = [];
   for (const seg of segments) {
     if (seg.kind === 'clip') continue;
     for (let t = seg.start; t < seg.start + seg.dur - 0.05; t += beat) kicks.push(t);
   }
 
-  // Sidechain envelope from the kicks (cards only).
   const duck = new Float32Array(mix.n).fill(1);
   for (const k of kicks) {
     const s = Math.round(k * sr);
@@ -205,7 +175,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     }
   }
 
-  // Pads and bass run for the whole reel; the card level decides how loud.
   const level = new Float32Array(mix.n);
   for (let i = 0; i < mix.n; i++) level[i] = cardLevel(segments, i / sr);
 
@@ -224,12 +193,10 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
       l += osc(mood.padWave, t * f * detune);
       r += osc(mood.padWave, (t * f) / detune);
     }
-    // One-pole low-pass keeps the pad soft and out of the speech band's way.
     const a = 0.06;
     lp[0] += a * (l - lp[0]);
     lp[1] += a * (r - lp[1]);
     const pad = mood.padGain * gain * side;
-    // Bass follows the chord root; only audible on cards.
     const root = mtof(mood.roots[chordIndex]);
     const card = cardAt(segments, t);
     let bass = 0;
@@ -251,7 +218,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     );
   }
 
-  // Drums and pluck motif on cards.
   for (const seg of segments) {
     if (seg.kind === 'clip') continue;
     const end = seg.start + seg.dur - 0.05;
@@ -279,7 +245,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
           { send: 0.25 }
         );
       }
-      // Hats on the off-beats.
       if (!onBeat) {
         let prev = 0;
         mix.voice(
@@ -294,7 +259,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
           { pan: 0.3 }
         );
       }
-      // Pluck motif: chord tones up an octave, every eighth.
       const chord = mood.chords[Math.floor(t / bar) % mood.chords.length];
       const note = chord[(step * 3) % chord.length] + 12;
       const f = mtof(note);
@@ -314,7 +278,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     }
   }
 
-  // UI sound kit, on the frames the picture uses.
   for (const hit of cues.hits || []) {
     const t = Number(hit.t);
     if (!Number.isFinite(t) || t < 0 || t >= total) continue;
@@ -361,7 +324,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     }
   }
 
-  // Reverb send, soft clip, fades, and peak normalization to -1 dBFS.
   const wetL = schroeder(mix.send, sr);
   const wetR = schroeder(
     mix.send.map((v, i, arr) => (i > 23 ? arr[i - 23] : 0)),
@@ -391,7 +353,6 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
   return { left, right, sampleRate };
 }
 
-/** 16-bit PCM stereo WAV bytes. */
 export function encodeWav({ left, right, sampleRate }) {
   if (left.length !== right.length) {
     throw new Error(`synth: stereo channels differ (${left.length} vs ${right.length})`);

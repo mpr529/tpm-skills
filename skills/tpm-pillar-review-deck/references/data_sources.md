@@ -126,6 +126,10 @@ List open Follow-Up Items in the Step 8 summary so the TPM sees them. They do no
 
 Propose from this window's GA and EAP milestones and from product reviews that ended in a go. The TPM confirms each row, the presenter, and the ready date.
 
+## Allocation
+
+The appendix prints `—%` on each L1 and each listed L2. `review.json` has no allocation field. The TPM types over the placeholder in the deck when they have a percent.
+
 ## Key topics
 
 None. The TPM writes the three key topic slides in the deck after it is built. The agent does not propose, draft, or ask about them, and `review.json` has no `key_topics` field.

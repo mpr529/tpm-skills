@@ -1,8 +1,3 @@
-// Builds the Google Slides requests for one initiative review deck from JSON data files.
-// Spec: references/deck_contract.md. Input shape: references/review_data_format.md.
-// Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>
-// Writes plan.json and one batch-NN.json per slide; the agent sends each batch through the
-// Google Slides MCP `update_presentation` tool unchanged (references/slides_flow.md).
 'use strict';
 
 const fs = require('fs');
@@ -12,7 +7,6 @@ const { createDeck, rgbColor } = require('./slides_api.js');
 const USAGE =
   'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
 
-// ── Brand (Workiva palette; Roboto is the brand fallback for Adelle Sans) ──
 const FONT = 'Roboto';
 const C = {
   background: 'FCF4E8',
@@ -24,7 +18,6 @@ const C = {
   orange: 'FBAD17',
   red: 'C0392B',
   done: '1F7A3D',
-  // Pale tint of the brand orange: marks every item an initiative lead still has to resolve.
   todo: 'FFF1BF',
 };
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
@@ -32,7 +25,6 @@ const TODO_TAG = 'TO DO';
 const INTRO_TODO =
   'Before you send: fill the brackets and edit or delete any draft you do not want. Then ask your AI agent to finalize the deck with the tpm-initiative-review-deck skill; it clears the yellow.';
 
-// ── Vocabulary ──
 const TAGS = ['CAPACITY', 'DATE SLIP', 'DEPENDENCY', 'DECISION', 'EXTERNAL', 'SCOPE'];
 const DIRECTIONS = [
   'Date Pushed Out',
@@ -65,7 +57,6 @@ const LEAD_ROWS = [
   { key: 'fyi', label: 'FYI, no action needed', placeholder: '[What pillar leads should know]' },
 ];
 
-// ── Limits (rows that fit a slide) ──
 const MAX_ATTENTION_PER_SLIDE = 6;
 const MAX_REST_PER_SLIDE = 5;
 const MAX_NOTE_CHARS = 130;
@@ -78,14 +69,11 @@ const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 const MAX_STATUS_ITEMS = 3;
-// Every Jira key printed on a slide links to its issue, when the Jira base URL is known.
 const KEY_IN_TEXT = /\bTPMO-\d+\b/g;
 
 const SW = 13.33;
 const SH = 7.5;
 const MX = 0.6;
-
-// ── Pure helpers (exported for tests) ──
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isIso = (v) =>
@@ -97,7 +85,6 @@ function fmtDate(iso) {
   return `${+m}/${+d}/${y.slice(2)}`;
 }
 
-/** Customer Zero cell: a date, a quarter such as `2026-Q4` (shown `Q4 2026`), `N/A`, `TBD` or a dash. */
 function fmtCo(co) {
   if (isIso(co)) return fmtDate(co);
   if (!isText(co)) return '–';
@@ -121,7 +108,6 @@ function ragClass(rag) {
 
 const isDone = (c) => c.status === 'Done' || c.status === 'Closed';
 
-/** Critical first, then At Risk, input order kept within each. */
 function attentionCapabilities(caps) {
   const open = caps.filter((c) => !isDone(c));
   const red = open.filter((c) => ragClass(c.rag) === 'red');
@@ -129,7 +115,6 @@ function attentionCapabilities(caps) {
   return [...red, ...yellow];
 }
 
-/** Everything else: in progress, then other open statuses, then Done or Closed. */
 function restCapabilities(caps) {
   const flagged = new Set(attentionCapabilities(caps).map((c) => c.key));
   const rest = caps.filter((c) => !flagged.has(c.key));
@@ -154,7 +139,6 @@ function healthCounts(caps) {
   };
 }
 
-/** The pill: the initiative's own Jira health, else the worst in-progress capability, marked computed. */
 function pillFor(initiative, caps) {
   const own = ragClass(initiative.rag);
   const words = { green: 'On Track', yellow: 'At Risk', red: 'Critical' };
@@ -171,7 +155,6 @@ function pillFor(initiative, caps) {
   return { text: `${words[worst]} (computed)`, tone: worst };
 }
 
-/** Split into the fewest pages of at most `size` rows, as evenly as possible (19 rows at 17 become 10 and 9). */
 function chunk(list, size) {
   const pages = Math.max(1, Math.ceil(list.length / size));
   const per = Math.ceil(list.length / pages);
@@ -180,11 +163,6 @@ function chunk(list, size) {
   return out.length ? out : [[]];
 }
 
-/**
- * Rows for the everything-else slides. With `groups`, each group gets a label row and its
- * capabilities in the usual order; capabilities in no group follow under "Other". A page that
- * starts inside a group repeats the label with "(continued)".
- */
 function restRows(caps, groups, size) {
   const rest = restCapabilities(caps);
   let rows;
@@ -208,9 +186,7 @@ function restRows(caps, groups, size) {
     }
   }
   if (!rows.length) return [];
-  // Leave room for the `(continued)` row a later page of a group gets.
   const pages = chunk(rows, Array.isArray(groups) && groups.length ? size - 1 : size);
-  // A label never ends a page; it moves down to sit with its first capability.
   for (let i = 0; i < pages.length - 1; i += 1) {
     while (pages[i].length > 1 && pages[i][pages[i].length - 1].label) {
       pages[i + 1].unshift(pages[i].pop());
@@ -226,13 +202,10 @@ function capabilityName(cap, shortNames) {
   return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
 }
 
-// Only the TPMO project: standards such as IFRS-17, ISO-27001 or SOC-2 are not Jira keys.
 const KEY_PATTERN = 'TPMO-\\d+';
 const KEY_TOKEN = new RegExp(`\\{(${KEY_PATTERN})\\}`, 'g');
-// A key that is not inside parentheses, so `Files (TPMO-1328)` passes and `TPMO-1328` does not.
 const BARE_KEY = new RegExp(`(?<!\\()\\b${KEY_PATTERN}\\b(?!\\))`);
 
-/** key → plain name: short_names first, else the capability's Jira name when it is short enough. */
 function keyNames(caps, shortNames) {
   const names = {};
   (caps || []).forEach((c) => {
@@ -245,7 +218,6 @@ function keyNames(caps, shortNames) {
   return names;
 }
 
-/** `{TPMO-1}` becomes `Name (TPMO-1)` on its first mention in the text and `Name` after that. */
 function expandKeys(text, names) {
   if (typeof text !== 'string') return text;
   const seen = new Set();
@@ -257,7 +229,6 @@ function expandKeys(text, names) {
   });
 }
 
-/** One line per theme reference: `Name · 1327`, at most three lines (two names and a count past that). */
 function refLines(refs, names) {
   if (!Array.isArray(refs)) return [String(refs)];
   const label = (k) => {
@@ -278,7 +249,6 @@ function fileBaseName(initiative, generated) {
   return `${initiative.key} Initiative Review ${generated}`;
 }
 
-/** Returns human-readable `slides_requests:` lines; empty means the data is usable. */
 function validate(data) {
   const errors = [];
   const err = (msg) => errors.push(`slides_requests: ${msg}`);
@@ -384,7 +354,6 @@ function validate(data) {
       });
     }
   }
-  // Only date moves and a slide into At Risk or Critical need a row; workflow moves do not.
   const extracted = ((data.signals && data.signals.moves) || []).filter(
     (m) => m.field !== 'Status' && (m.field !== 'RAG' || ['yellow', 'red'].includes(ragClass(m.to)))
   );
@@ -509,9 +478,6 @@ function validate(data) {
   return errors;
 }
 
-/** extract.json holds the Jira facts; the authored file holds the judgment and wins on overlap. */
-/** An http(s) base URL, with or without a path, minus any trailing slash; anything else is no base. */
-/** Speaker notes for the "How to use this deck" slide: how to clear the template material. */
 function speakerNotes(key) {
   return [
     'Clearing the template material before you send this deck',
@@ -531,7 +497,6 @@ function normalizeBase(url) {
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
 }
 
-/** Jira owns the initiative's identity and health; the authored file adds only what Jira lacks. */
 function mergeInitiative(fromJira, authored) {
   const merged = { ...fromJira, ...authored };
   if (fromJira) {
@@ -601,17 +566,9 @@ function mergeInputs(extract, authored) {
   };
 }
 
-// ── Deck ──
-
-// ── Drawing adapter ──
-// The layout below is written against a small drawing vocabulary (addText, addShape, addImage,
-// addTable). This maps it onto slides_api.js. Shapes and text go through slides_api.js; tables are
-// real Slides tables written here, because slides_api.js tables hold one style per cell.
-
 const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
 const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
 
-/** Splits runs so each Jira key is its own run with a link to the issue. Paragraph breaks stay on the last piece. */
 function linkRuns(runs, jiraBase) {
   if (!jiraBase) return runs;
   const out = [];
@@ -680,7 +637,6 @@ function slideAdapter(deck, jiraBase) {
           if (o.line && o.line.dashType === 'dash') dashed(slide, oid);
         },
         addText(content, o0) {
-          // `todo` draws one yellow box that is the text shape itself, so a lead clears one object.
           const { todo, ...o } = o0;
           if (!todo && (o.fill || o.shape)) {
             const oid = slide.shape({
@@ -696,8 +652,6 @@ function slideAdapter(deck, jiraBase) {
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
           const runs = linkRuns(withBullets(content), jiraBase);
-          // slides_api.js styles the whole box from the box options. A box whose size lives on
-          // its runs takes the first run's size as the base, so the base size is never missing.
           if (rest.fontSize === undefined) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
@@ -747,7 +701,6 @@ function slideAdapter(deck, jiraBase) {
         },
         addImage(o) {
           if (o.flag) {
-            // The flag mark: a right triangle with its square corner at the top left.
             const oid = slide.shape({
               type: 'rect',
               x: o.x,
@@ -1139,7 +1092,6 @@ function buildDeck(data) {
       fontSize: 11,
     });
 
-  // The purple tag on a slide everyone reads before the review.
   const preReadTag = (s) =>
     s.addText('PRE-READ - before the review', {
       x: 9.15,
@@ -1158,7 +1110,6 @@ function buildDeck(data) {
       margin: 0,
     });
 
-  // 0. How to use this deck
   {
     const s = addSlide(kicker('HOW TO USE THIS DECK'), 'How to use this deck', null);
     s.addText(
@@ -1260,7 +1211,6 @@ function buildDeck(data) {
     placeholder(s, 6.9, 6.5, 3.3, 0.52, `${INTRO_TODO}`, 8);
   }
 
-  // 1. Status in 60 seconds
   {
     const pill = pillFor(data.initiative, caps);
     const s = addSlide(kicker('STATUS IN 60 SECONDS · PRE-READ'), data.initiative.title, pill);
@@ -1304,7 +1254,6 @@ function buildDeck(data) {
         });
         return;
       }
-      // Several items: the label on its own line, then one indented line per item.
       runs.push({
         text: `${b.label}:`,
         options: {
@@ -1433,7 +1382,6 @@ function buildDeck(data) {
     });
   }
 
-  // 2-3. Capability health
   const GRID = [2.0, 0.9, 2.93, 2.5, 0.95, 0.95, 0.95, 0.95];
   const HEAD = [
     hc('Capability'),
@@ -1454,7 +1402,6 @@ function buildDeck(data) {
     fill: { color: C.paper },
     valign: 'middle',
   };
-  // Full `First Last`; a note in parentheses, such as `(contractor)`, is dropped.
   const fullName = (n) =>
     String(n)
       .replace(/\s*\([^)]*\)/g, '')
@@ -1620,7 +1567,6 @@ function buildDeck(data) {
     );
   });
 
-  // 4. Across the capabilities
   {
     const s = addSlide(
       kicker('ACROSS THE CAPABILITIES · PRE-READ'),
@@ -1729,7 +1675,6 @@ function buildDeck(data) {
     );
   }
 
-  // 5. In the leads' words
   {
     const s = addSlide(kicker("IN THE LEADS' WORDS"), 'Concerns, asks and FYIs', null);
     s.addText('Your answer', {
@@ -1834,7 +1779,6 @@ function buildDeck(data) {
     );
   }
 
-  // 6. Last review's focus (only when a prior deck exists)
   if (hasPrior) {
     const s = addSlide(kicker("LAST REVIEW'S FOCUS"), "Did last review's focus happen?", null);
     const outFill = {
@@ -1885,7 +1829,6 @@ function buildDeck(data) {
     );
   }
 
-  // 7. Next 2 weeks
   {
     const s = addSlide(
       kicker('NEXT 2 WEEKS'),
@@ -1933,7 +1876,6 @@ function buildDeck(data) {
     );
   }
 
-  // 8. Coming up
   {
     const s = addSlide(kicker('COMING UP'), data.coming_title || 'Milestones ahead', null);
     data.coming.forEach((col, i) => {
@@ -1990,8 +1932,6 @@ function buildDeck(data) {
   });
   return { deck, title: deckTitle, slideTitles, warnings };
 }
-
-// ── CLI ──
 
 function parseArgs(argv) {
   const out = {};

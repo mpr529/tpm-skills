@@ -1,7 +1,3 @@
-// Builds the Google Slides requests that fill a copy of the Pillar Review template from review.json.
-// Schema: references/review_json.md (sample: references/example_review.json).
-// Template object ids and tokens: references/template_contract.md.
-// Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>
 'use strict';
 
 const fs = require('fs');
@@ -23,11 +19,9 @@ const LIMITS = {
   outcome: 160,
   why: 160,
   tagline: 90,
-  // The vision box sits above the leads line on appendix slides.
   vision: 250,
   northStar: 120,
-  // One line per L2 in the appendix list at 8 pt; longer names wrap and misalign the status column.
-  capName: 40,
+  capName: 32,
   capStatus: 30,
   person: 80,
   l1Name: 80,
@@ -83,12 +77,15 @@ const L1_ELEMENTS = [
   'ld',
   'ds',
   'pp',
+  'al',
   'ns',
   'th',
   'h1',
   'h2',
+  'h3',
   'bg',
   'fc',
+  'ac',
   'sc',
   'lg',
   'src',
@@ -131,9 +128,9 @@ const L1_TOKENS = [
   'L1_UXD',
   'L1_TPM',
   'L1_NORTH_STAR',
+  'L1_ALLOC',
 ];
 
-// The TPM writes the key topic slides in the deck; the build only lays down these prompts.
 const KT_PLACEHOLDERS = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
@@ -167,8 +164,6 @@ const MONTHS = [
 ];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const KEY_RE = /^[A-Z][A-Z0-9]+-\d+$/;
-
-// ── Pure helpers (exported for tests) ──
 
 function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
@@ -213,11 +208,13 @@ function truncate(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+function normalizeInlineText(text) {
+  return text.trim().replace(/\s+/g, ' ');
+}
+
 function or(value, fallback) {
   return isText(value) ? value.trim() : fallback;
 }
-
-// ── Validation ──
 
 function validate(data) {
   const errors = [];
@@ -356,7 +353,14 @@ function validate(data) {
     (Array.isArray(l1 && l1.capabilities) ? l1.capabilities : []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
-      text(c, 'name', cw, LIMITS.capName);
+      text(c, 'name', cw);
+      if (c && isText(c.name)) {
+        need(
+          normalizeInlineText(c.name).length <= LIMITS.capName,
+          `${cw}.name`,
+          `longer than ${LIMITS.capName} characters`
+        );
+      }
       text(c, 'status', cw, LIMITS.capStatus);
       need(
         c && Object.hasOwn(HEALTH, c.health),
@@ -368,8 +372,6 @@ function validate(data) {
 
   return errors;
 }
-
-// ── Request builders ──
 
 function color(themeColor) {
   return { opaqueColor: { themeColor } };
@@ -509,24 +511,28 @@ function capabilityLists(caps) {
     return {
       fc: [run('No L2 capabilities linked in Jira', 'LIGHT2', false, 8)],
       sc: [run('—', 'LIGHT2', false, 8)],
+      ac: [run('—', 'LIGHT2', false, 8)],
     };
   }
   const shown = caps.length > MAX_CAPS ? caps.slice(0, MAX_CAPS - 1) : caps;
   const fc = [];
   const sc = [];
+  const ac = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    const name = truncate(c.name.trim().replace(/\s+/g, ' '), LIMITS.capName);
+    const name = normalizeInlineText(c.name);
     fc.push(run(`${nl}${c.key}  `, 'ACCENT1', true, 8));
     fc.push(run(name, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
+    ac.push(run(`${nl}—%`, 'DARK2', false, 8));
   });
   if (caps.length > shown.length) {
     fc.push(run(`\n+${caps.length - shown.length} more L2s in Jira`, 'LIGHT2', false, 8));
     sc.push(run('\n ', 'LIGHT2', false, 8));
+    ac.push(run('\n ', 'LIGHT2', false, 8));
   }
-  return { fc, sc };
+  return { fc, sc, ac };
 }
 
 function buildDeck(data) {
@@ -559,8 +565,6 @@ function buildDeck(data) {
   }
   structure.push({ deleteObject: { objectId: L1_PAGE } });
 
-  // Batch 2: tokens. Deck-wide tokens go first so typed text that happens to contain a
-  // token is never replaced a second time.
   const deck = {
     PILLAR_UPPER: data.pillar.trim().toUpperCase(),
     PILLAR: data.pillar.trim(),
@@ -594,15 +598,16 @@ function buildDeck(data) {
       L1_UXD: or(l1.uxd, '—'),
       L1_TPM: or(l1.tpm, '—'),
       L1_NORTH_STAR: truncate(or(l1.north_star, 'Not documented in Jira.'), LIMITS.northStar),
+      L1_ALLOC: '—%',
     };
     for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
   }
 
-  // Batches 3+: tables, then the appendix capability lists.
   const appendix = [];
   for (const l1 of l1s) {
     const lists = capabilityLists(l1.capabilities);
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_fc` }, lists.fc, true));
+    appendix.push(...writeRuns({ objectId: `${l1.prefix}_ac` }, lists.ac, true));
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_sc` }, lists.sc, true));
   }
 

@@ -1,6 +1,3 @@
-/**
- * Vendor-manifest helpers for skills that commit vendored npm artifacts.
- */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -25,7 +22,6 @@ function listFilesRecursive(dir) {
 export function createVendorManifestApi(config) {
   const rebuildHint = `run ${config.rebuildCommand}`;
 
-  /** @param {string} rootDir @param {Array<{ file: string, packages: string[], sha256: string }>} entries */
   function writeVendorManifest(rootDir, entries) {
     const manifest = {
       note: config.manifestNote,
@@ -38,7 +34,6 @@ export function createVendorManifestApi(config) {
     );
   }
 
-  /** @param {string} rootDir @param {Array<{ file: string, packages: string[], content: string }>} built */
   function replaceVendorManifest(rootDir, built) {
     writeVendorManifest(
       rootDir,
@@ -50,7 +45,6 @@ export function createVendorManifestApi(config) {
     );
   }
 
-  /** @param {string} rootDir @param {Array<{ file: string, packages: string[], content: string }>} built */
   function updateVendorManifest(rootDir, built) {
     const path = join(rootDir, 'vendor-manifest.json');
     let existing = { bundles: [] };
@@ -96,10 +90,6 @@ export function createVendorManifestApi(config) {
     }
   }
 
-  /**
-   * @param {string} rootDir
-   * @param {{ vendorRoot?: string }} [options]
-   */
   function assertVendorManifestMatches(rootDir, options = {}) {
     const vendorRootRel = options.vendorRoot ?? 'references/vendor';
     const manifest = readVendorManifest(rootDir);
