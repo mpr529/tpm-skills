@@ -274,6 +274,15 @@ test('notes ride in the plan, not in the batch', (t) => {
   assert.ok(!fs.readFileSync(path.join(dir, 'batch-01.json'), 'utf8').includes(example().notes));
 });
 
+test('buildPlan resolves the Jira base from its args and environment', (t) => {
+  const dir = path.join(tmpDir(t), 'out');
+  const data = example();
+  delete data.jira_base;
+  generate.buildPlan(data, dir, { jiraBase: 'https://cli.example' }, {});
+  const batch = fs.readFileSync(path.join(dir, 'batch-01.json'), 'utf8');
+  assert.match(batch, /https:\/\/cli\.example\/browse\//);
+});
+
 test('a logo_url becomes an image; without one the slide gets a text wordmark', () => {
   const withLogo = example();
   withLogo.logo_url = 'https://assets.example/logo.png';
@@ -345,7 +354,6 @@ test('validateData checks the optional parent, l2 and l1 blocks when they are th
       message
     );
   }
-  // Absent or null still means "not shown" (null l2 is the "Not linked to an L2" chip).
   assert.deepEqual(
     errorsFor((d) => {
       delete d.anchor.parent;

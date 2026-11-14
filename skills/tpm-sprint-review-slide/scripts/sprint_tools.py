@@ -77,8 +77,6 @@ def parse_sprint(raw):
             "complete": raw.get("completeDate"),
         }
     body = raw[raw.find("[") + 1 : raw.rfind("]")]
-    # Keys up to the free-text goal are found left to right, and the keys after it right to
-    # left, so a goal that contains ",id=" or ",name=" cannot be taken for a field boundary.
     split = SPRINT_KEYS.index("goal") + 1
     found, pos = [], 0
     for key in SPRINT_KEYS[:split]:

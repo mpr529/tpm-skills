@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Write .nvmrc major from package.json devEngines.runtime.version.
- * Used by Renovate node group postUpgradeTasks and after manual runtime edits.
- */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

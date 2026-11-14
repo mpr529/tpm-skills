@@ -31,7 +31,6 @@ import json
 import re
 import sys
 
-# The yellow the builder uses for open items (slides_requests.js, C.todo = FFF1BF).
 TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
 TOLERANCE = 0.02
 TODO_TAG = "TO DO"
@@ -41,7 +40,6 @@ TITLE_MARK = re.compile(r"^TPMO-\d+ Initiative Review \d{4}-\d{2}-\d{2}$")
 WHITE = {"red": 1.0, "green": 1.0, "blue": 1.0}
 DRAFT_TAG = f"{TODO_TAG}  confirm or delete\n"
 
-# Wording that only explains the template. Replaced everywhere in the deck after the leads finish.
 REPLACEMENTS = [
     (
         " · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira",
@@ -145,7 +143,7 @@ def clear_requests(items):
     white = {"solidFill": {"color": {"rgbColor": WHITE}}}
     for item in items:
         if item["kind"] == "bracket":
-            continue  # an unanswered placeholder stays yellow so it does not look finished
+            continue
         if "shape" in item:
             oid = item["shape"]["id"]
             reqs.append(
@@ -209,7 +207,6 @@ def requests_for(deletions, texts, items):
     blob = "\n".join(texts)
     reqs = [{"deleteObject": {"objectId": oid}} for oid in deletions]
     reqs += clear_requests(items)
-    # The "confirm or delete" line goes whole; every other tag loses only its label.
     if DRAFT_TAG.strip() in blob:
         reqs.append(replace_all(DRAFT_TAG, ""))
     if TODO_TAG in blob:

@@ -93,7 +93,6 @@ class SharedBlockTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             rel = str(path.relative_to(REPO_ROOT))
             blocks = list(SHARED_BLOCK.finditer(text))
-            # Every marker belongs to a well-formed open/close pair.
             self.assertEqual(
                 len(SHARED_MARKER.findall(text)), 2 * len(blocks), f"unpaired marker in {rel}"
             )
@@ -189,7 +188,6 @@ class LeftoverReferenceTests(unittest.TestCase):
         "ci-review",
         "AI Code Review",
     )
-    # Files outside skill packages that name skills: Bugbot rules, tool configs, and workflows.
     SKILL_NAME_FILES = (
         ".cursor/BUGBOT.md",
         ".oxfmtrc.jsonc",
@@ -202,11 +200,8 @@ class LeftoverReferenceTests(unittest.TestCase):
         ".github/ISSUE_TEMPLATE/*.yml",
     )
     SKILL_NAME_RE = re.compile(r"(?<![\w/.-])tpm-[a-z0-9]+(?:-[a-z0-9]+)*")
-    # `tpm-*` tokens that are not skills: repo names and CONTRIBUTING placeholders.
     NOT_SKILLS = frozenset({"tpm-skills", "tpm-utility-apps", "tpm-other-skill", "tpm-x"})
-    # term -> path prefixes where the phrase means something else.
     ALLOWED = {
-        # tpm-highlights-video's own FFmpeg/Node dependency installer, not the retired skill installer.
         "the installer": ("skills/tpm-highlights-video/",),
     }
 
@@ -237,7 +232,6 @@ class LeftoverReferenceTests(unittest.TestCase):
             except UnicodeDecodeError:
                 continue
             rel = path.relative_to(REPO_ROOT).as_posix()
-            # `.cursor/install.sh` is the live Cloud Agent bootstrap, not the retired installer.
             lowered = self._without_changelog(text).lower().replace(".cursor/install.sh", "")
             for term in self.DENYLIST:
                 if rel.startswith(self.ALLOWED.get(term, ())):
@@ -250,7 +244,6 @@ class LeftoverReferenceTests(unittest.TestCase):
         skills = {p.name for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()}
 
         def known(name: str) -> bool:
-            # `<skill>-<suffix>` covers vendor script names and compounds like `tpm-consensus-style`.
             return (
                 name in skills
                 or name in self.NOT_SKILLS

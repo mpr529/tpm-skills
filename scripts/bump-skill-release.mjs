@@ -1,12 +1,3 @@
-/**
- * Patch-bump a skill when a vendored dependency actually changed.
- *
- * Renovate regenerates committed bundles inside skills/<name>/. validate:skills
- * then requires a higher version, a new updated date, and a changelog row.
- * Vendor scripts call maybeBumpSkillRelease after writing those files, and only
- * bump when the bytes changed, so `pnpm run check:vendor` stays a no-op when
- * the pin is unchanged.
- */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -15,10 +6,6 @@ import { basename, join } from 'node:path';
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-/**
- * @param {string[]} paths
- * @returns {string}
- */
 export function fingerprintFiles(paths) {
   const hash = createHash('sha256');
   for (const path of paths) {
@@ -30,10 +17,6 @@ export function fingerprintFiles(paths) {
   return hash.digest('hex');
 }
 
-/**
- * @param {string} text
- * @returns {string}
- */
 export function hyperframesPin(text) {
   const match = text.match(/^HYPERFRAMES_VERSION = "([^"]+)"/m);
   if (!match) {
@@ -42,13 +25,6 @@ export function hyperframesPin(text) {
   return match[1];
 }
 
-/**
- * Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode).
- * Mirrors shipped_skill_changes in scripts/validate_skills.py.
- *
- * @param {string[]} paths repo-relative paths
- * @returns {string[]}
- */
 export function shippedSkillChanges(paths) {
   const skills = new Set();
   for (const path of paths) {
@@ -91,11 +67,6 @@ export function formatRepoFiles(repoRoot, paths) {
   }
 }
 
-/**
- * @param {string} version
- * @param {'patch' | 'minor'} level
- * @returns {string}
- */
 function bumpVersion(version, level) {
   const match = SEMVER_RE.exec(version);
   if (!match) {
@@ -106,7 +77,6 @@ function bumpVersion(version, level) {
   throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
-// Literals only. Semgrep flags `new RegExp(key)` (javascript.lang.security.audit.detect-non-literal-regexp).
 const FRONTMATTER_READ = {
   version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
   updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
@@ -117,10 +87,6 @@ const FRONTMATTER_WRITE = {
   updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
 };
 
-/**
- * @param {'version' | 'updated'} key
- * @returns {{ read: RegExp, write: RegExp }}
- */
 function frontmatterPatterns(key) {
   const read = FRONTMATTER_READ[key];
   const write = FRONTMATTER_WRITE[key];
@@ -130,11 +96,6 @@ function frontmatterPatterns(key) {
   return { read, write };
 }
 
-/**
- * @param {string} text
- * @param {'version' | 'updated'} key
- * @returns {string}
- */
 function frontmatterField(text, key) {
   const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!frontmatter) {
@@ -147,12 +108,6 @@ function frontmatterField(text, key) {
   return field[1];
 }
 
-/**
- * @param {string} text
- * @param {'version' | 'updated'} key
- * @param {string} value
- * @returns {string}
- */
 function replaceFrontmatterField(text, key, value) {
   const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!frontmatter) {
@@ -166,10 +121,6 @@ function replaceFrontmatterField(text, key, value) {
   return text.replace(frontmatter[0], frontmatter[0].replace(frontmatter[1], nextBlock));
 }
 
-/**
- * @param {string} line
- * @returns {string[] | null}
- */
 function splitTableRow(line) {
   const stripped = line.trim();
   if (!(stripped.startsWith('|') && stripped.endsWith('|') && stripped.length >= 2)) {
@@ -181,15 +132,8 @@ function splitTableRow(line) {
     .map((cell) => cell.trim());
 }
 
-/**
- * @param {string} skillRoot absolute path to skills/<name>
- * @param {string} summary changelog Changes cell
- * @param {{ today?: string, level?: 'patch' | 'minor' }} [options]
- * @returns {{ version: string, files: string[] } | null}
- */
 export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const skillName = basename(skillRoot);
-  // UTC day: validate_skills.py compares `updated` to the UTC dates of the PR's commits.
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
   const processPath = `${skillRoot}/process-reference.md`;
@@ -235,18 +179,6 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   return { version: nextVersion, files: [skillPath, processPath] };
 }
 
-/**
- * Bump only when one of watchPaths changed since before.
- *
- * @param {{
- *   skillRoot: string,
- *   watchPaths: string[],
- *   before: string,
- *   summary: string,
- *   today?: string,
- * }} args
- * @returns {{ version: string, files: string[] } | null}
- */
 export function maybeBumpSkillRelease({ skillRoot, watchPaths, before, summary, today }) {
   if (fingerprintFiles(watchPaths) === before) return null;
   return bumpSkillRelease(skillRoot, summary, { today });

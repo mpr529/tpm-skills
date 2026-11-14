@@ -1,7 +1,6 @@
 name: Renovate
 
 on:
-  # On-demand: Actions → Renovate → Run workflow (automerge skipped on dispatch).
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * 6'
@@ -14,8 +13,8 @@ jobs:
     uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.4.1
     permissions:
       contents: read
-      id-token: write # gha-renovate fetches its GitHub App and registry credentials over OIDC
-      pull-requests: write # Renovate opens and updates dependency PRs
+      id-token: write
+      pull-requests: write
     with:
       allowed-commands: |
         ^pnpm install --frozen-lockfile$

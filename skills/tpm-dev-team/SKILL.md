@@ -11,8 +11,8 @@ description: >-
   written; the PR opens as a draft.
   Triggers: "/tpm-dev-team", "spawn tpm-dev-team", "run tpm-dev-team on this ticket".
   Not for: reviewing someone else's pull request (use tpm-guided-review).
-version: 1.4.0
-updated: 2026-10-29
+version: 1.4.1
+updated: 2026-11-14
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---

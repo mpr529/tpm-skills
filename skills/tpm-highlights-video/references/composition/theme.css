@@ -1,10 +1,3 @@
-/*
- * tpm-highlights-video composition styles.
- * Colours arrive as custom properties written by assemble.py from brand/tokens.json,
- * so this file never hard-codes a theme. Fonts are declared in index.html.
- * GSAP owns every transform: nothing below sets `transform` on an animated node.
- */
-
 html,
 body {
   margin: 0;
@@ -54,8 +47,6 @@ body {
   display: inline-block;
   white-space: pre;
 }
-
-/* ---------- title ---------- */
 
 .title-copy {
   position: absolute;
@@ -156,8 +147,6 @@ body {
   font-weight: 900;
 }
 
-/* ---------- section card ---------- */
-
 .section-block {
   position: absolute;
   inset: 0;
@@ -235,8 +224,6 @@ body {
   width: 48px;
   opacity: 1;
 }
-
-/* ---------- clip ---------- */
 
 .clip-bg {
   z-index: 1;
@@ -353,8 +340,6 @@ body {
   background: var(--accent);
 }
 
-/* ---------- end slate ---------- */
-
 figure,
 figcaption {
   margin: 0;
@@ -465,8 +450,6 @@ figcaption {
   opacity: 0;
   pointer-events: none;
 }
-
-/* ---------- transition wipe ---------- */
 
 .wipe {
   position: absolute;

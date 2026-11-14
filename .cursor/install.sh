@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Cloud Agent bootstrap: Workiva registry auth, Node from .nvmrc, pnpm deps, GitHub-script uv env.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,9 +8,6 @@ require_cloud_agent_vm
 cd "$REPO_ROOT"
 
 if ! command -v wk >/dev/null 2>&1; then
-  # Not pinned: wk-backend serves this installer and the latest wk build behind
-  # GitHub-token auth, publishes no checksums, and changes often. Workiva's
-  # Cloud Agent policy says to download it to a file and not pin its checksum.
   curl -fsSL https://h.inf.workiva.net/s/wk-backend/install.sh -o /tmp/wk-install.sh
   bash /tmp/wk-install.sh
   rm -f /tmp/wk-install.sh
@@ -68,12 +64,6 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.local/bin:$PATH"
 
-# Login shells read /etc/profile.d. Agent shells are non-interactive and not
-# login shells, and Ubuntu's ~/.bashrc returns before any line appended to it,
-# so the same file is sourced from the first line of ~/.bashrc. That puts Node
-# from .nvmrc ahead of the image node (including /exec-daemon/node) and loads
-# registry credentials. The binaries are also linked into /usr/local/bin. wk is
-# not linked: its installer deletes /usr/local/bin/wk on every update.
 as_root tee "$CLOUD_ENV_FILE" >/dev/null <<EOF
 # Written by tpm-skills .cursor/install.sh; rewritten on every install.
 export PATH="\$HOME/.wk/bin:${NODE_BIN}:\$HOME/.local/bin:\$PATH"
@@ -91,9 +81,6 @@ for tool in "$NODE_BIN"/{node,npm,npx,corepack,pnpm,pnpx} "$HOME"/.local/bin/{uv
   fi
 done
 
-# Same index setup as scripts/run-github-python-tests.sh and CI. wk's profile
-# already exports UV_DEFAULT_INDEX (pypi-prod with credentials); the fallback
-# covers a profile that does not.
 PYPI_PROD_INDEX="$(sed -n '/^name = "pypi-prod"$/{n;s/^url = "\(.*\)"$/\1/p;}' .github/pyproject.toml)"
 [ -n "$PYPI_PROD_INDEX" ] || {
   echo "pypi-prod index url not found in .github/pyproject.toml" >&2

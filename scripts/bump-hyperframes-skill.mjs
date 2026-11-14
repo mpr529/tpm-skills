@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Patch-bump tpm-highlights-video when Renovate changes HYPERFRAMES_VERSION.
- *
- * The regex manager edits assemble.py directly. This runs as its postUpgradeTask
- * and no-ops when that pin matches HEAD, so a later rebase does not bump twice.
- */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

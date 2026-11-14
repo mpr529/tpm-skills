@@ -3,7 +3,7 @@
 > **Format:** TPM Process Reference
 > For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.3
+**Version:** 1.3.4
 **Category:** Engineering collaboration
 **Skill tier:** Advanced
 **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
@@ -252,6 +252,7 @@ The pass/fail rules every pass must meet are in [SKILL.md — Quality rules](SKI
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.3.4   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                                                                                                                                                                                                            |
 | 1.3.3   | 2026-10-29 | TPM Skills Repository | Aspect subagents name the Agent tool and Task tool and use the host's default model; the process reference links to SKILL.md rules instead of repeating them.                                                                                                                                                                                                                                              |
 | 1.3.2   | 2026-10-22 | TPM Skills Repository | GitHub MCP tools are named for both hosts: Claude Code's mcp__github__ prefix and Cursor's unprefixed names on the GitHub server.                                                                                                                                                                                                                                                                          |
 | 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                            |

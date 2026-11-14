@@ -43,7 +43,6 @@ IN_PROGRESS_STATUS = "In Progress"
 TPMO_BOARD_ID = 25565
 SKILLS_COMPONENT = "tpm-skills"
 REQUEST_TIMEOUT_SECONDS = 30
-# Commit email domains that map to a Jira account (local part = Jira username).
 WORK_EMAIL_DOMAINS = ("workiva.com", "webfilings.com")
 
 

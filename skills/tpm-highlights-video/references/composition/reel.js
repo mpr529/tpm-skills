@@ -1,21 +1,6 @@
-/*
- * tpm-highlights-video timeline builder.
- *
- * assemble.py writes the scene markup and a `window.REEL` plan into index.html;
- * this file turns that plan into one paused GSAP timeline, which the inline
- * script in index.html registers at window.__timelines once fonts are ready. Every tween is placed at an absolute plan time,
- * so any frame can be rendered from its timestamp alone (no clocks, no
- * Math.random, no infinite repeats).
- *
- * The pure helpers at the top are exported for `node --test`.
- */
 (function (root) {
   'use strict';
 
-  /**
-   * Largest size in [min, max] (stepping down by `step`) for which `fits(size)`
-   * is true. Falls back to `min` when nothing fits.
-   */
   function pickSize(fits, max, min, step) {
     for (let size = max; size >= min; size -= step) {
       if (fits(size)) return size;
@@ -23,7 +8,6 @@
     return min;
   }
 
-  /** Cut points between adjacent segments: where each wipe is centred. */
   function cutTimes(segments) {
     const cuts = [];
     for (let i = 0; i < segments.length - 1; i++) {
@@ -36,10 +20,6 @@
     return cuts;
   }
 
-  /**
-   * When a lower-third is on screen inside a clip of `dur` seconds. It never
-   * starts inside the incoming wipe or outlives the clip.
-   */
   function lowerThirdWindow(dur, ltIn, ltOut, transition) {
     const start = Math.max(ltIn, transition / 2 + 0.1);
     const latest = dur - transition / 2 - 0.35;
@@ -237,8 +217,6 @@
     const half = plan.transition / 2;
     tl.set([a, b], { xPercent: -101 }, 0);
     for (const cut of cutTimes(plan.segments)) {
-      // Panel A carries the outgoing colour, panel B the incoming one, so the
-      // frame passes through both brand colours while the cut happens under cover.
       const start = cut.at - half;
       tl.set(a, { xPercent: -101, backgroundColor: cut.from.wipe || plan.accent }, start - 0.02);
       tl.set(b, { xPercent: -101, backgroundColor: cut.to.wipe || plan.accent }, start - 0.02);

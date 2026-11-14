@@ -135,7 +135,7 @@ Build the whole review as one JSON payload, verify its anchors, then POST once.
 **2. Verify every anchor. This is a required step, not advice.**
 
 ```bash
-gh pr diff <n> -R "$GH_REPO" --patch > /tmp/pr.patch          # anchor source of truth
+gh pr diff <n> -R "$GH_REPO" --patch > /tmp/pr.patch
 ```
 
 Without `gh`, the anchor source of truth is `pull_request_read` method `get_diff`.
@@ -174,7 +174,6 @@ When the delta touches nothing you reviewed, Gate 2 still happens. Show the one 
 Never both. An issue comment does not satisfy Rosie's all-commits-reviewed; that is why refresh is a review.
 
 ```bash
-# withhold only
 gh api "repos/${GH_REPO}/issues/${N}/comments" -f body='Re-reviewed <$REVIEWED>… delta is <rebase | changelog | format>; nothing I reviewed moved. No new findings. Approval not refreshed.'
 ```
 
