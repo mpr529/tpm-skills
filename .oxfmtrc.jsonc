@@ -10,6 +10,8 @@
     // pnpm writes this; a formatter must never rewrite a lockfile.
     "pnpm-lock.yaml",
     // Committed minified vendor bundles (PptxGenJS, GSAP).
-    "skills/**/references/vendor/**"
+    "skills/**/references/vendor/**",
+    // Automation prompts run verbatim in Cursor: Slack mrkdwn (*bold*), indents, and globs must not be rewritten.
+    "automations/*/PROMPT.md"
   ]
 }

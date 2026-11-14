@@ -98,6 +98,7 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
+- A Cursor automation prompt under `automations/<name>/PROMPT.md` goes live on merge. Check that it keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that `automations/README.md` and `scripts/test_automation_prompts.py` still match it.
 
 ### UI & accessibility
 
