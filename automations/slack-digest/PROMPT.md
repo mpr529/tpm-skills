@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/4)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/5)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -81,10 +81,10 @@ STEP 4: BUILD EACH PR LINE
   - If any section has a "└" line, end the message with: _└ = stacked on the PR above · merge top to bottom_
   - Worked example (the PRs are #755, #759, #760, #763, #764, plus #762, which is not printed in this section; #755's base branch is the head of #753 (not printed), #759's base is #755's head, #760's base is #759's head, #762's base is #760's head, #763's base is #762's head, #764's base is #763's head; all by `bradknox-wk`). All five printed PRs, together with the unprinted #762, form one stack, rooted at #755. If any of them is UI, the whole stack goes under UI; otherwise it goes in #755's section. Correct output (every "└" line starts with three U+2003 characters, shown here as the indent before "└"):
 • <https://github.com/Workiva/tpm-skills/pull/755|#755> Converts the Initiative Dashboard to TypeScript. `bradknox-wk` · stacked on <https://github.com/Workiva/tpm-skills/pull/753|#753>
-   └ <https://github.com/Workiva/tpm-skills/pull/759|#759> Converts Jira Hygiene to TypeScript.
-   └ <https://github.com/Workiva/tpm-skills/pull/760|#760> Converts Gap Finder and Change Protocol to TypeScript.
-   └ <https://github.com/Workiva/tpm-skills/pull/763|#763> Converts Repo Radar to TypeScript. · stacked on <https://github.com/Workiva/tpm-skills/pull/762|#762>
-   └ <https://github.com/Workiva/tpm-skills/pull/764|#764> Converts three more apps to TypeScript.
+   └ <https://github.com/Workiva/tpm-skills/pull/759|#759> Converts Jira Hygiene to TypeScript.
+   └ <https://github.com/Workiva/tpm-skills/pull/760|#760> Converts Gap Finder and Change Protocol to TypeScript.
+   └ <https://github.com/Workiva/tpm-skills/pull/763|#763> Converts Repo Radar to TypeScript. · stacked on <https://github.com/Workiva/tpm-skills/pull/762|#762>
+   └ <https://github.com/Workiva/tpm-skills/pull/764|#764> Converts three more apps to TypeScript.
   - Incorrect: #764 as a "• " line or with no indent; #763 left out or printed outside the stack because its parent #762 is not printed; the stack split across UI and another section; ASCII-space indent; or a " — " before an author.
 - Merge conflicts: a PR with mergeable = "CONFLICTING" keeps its normal line in the section Step 3 gives it, with no tag, icon, or "MERGE CONFLICT" text on that line. Conflicts appear only in the "Merge conflicts" callout line under the header (Step 5). Merge conflicts are the only flag; don't add stale-PR or other warnings.
   - Correct (a conflicting PR's own line): <https://github.com/Workiva/tpm-skills/pull/279|#279> Removes the PR Digest Slack Action now that a Cursor automation posts the digest. `bradknox-wk`
@@ -100,8 +100,8 @@ Then these sections, in this order, leaving out any that are empty. Show the cou
 
 🛠️ *Needs more eyes — Infrastructure* (<n>)
 • <url|#N> Summary sentence. `author`
-   └ <url|#N> Summary sentence.
-   └ <url|#N> Summary sentence. · stacked on <url|#N>
+   └ <url|#N> Summary sentence.
+   └ <url|#N> Summary sentence. · stacked on <url|#N>
 • <url|#N> Summary sentence. `author`
 
 🧠 *Needs more eyes — UI / skill behavior* (<n>)

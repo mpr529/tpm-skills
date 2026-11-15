@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from prompt_checks import PromptChecks, load_automation, repo_has  # noqa: E402
 
 PROMPT, README = load_automation("slack-digest")
+EM_SPACE = "\u2003"
 
 SECTIONS = (
     "🛠️ *Needs more eyes — Infrastructure* (<n>)",
@@ -86,6 +87,12 @@ class SlackDigestPromptTests(PromptChecks):
         self.assertEqual(positions, sorted(positions))
         self.assertIn("1. Needs more eyes — UI / skill behavior:", PROMPT)
         self.assertIn("2. Needs more eyes — Infrastructure.", PROMPT)
+
+    def test_starts_every_stacked_line_with_exactly_three_em_spaces(self) -> None:
+        stacked = [line for line in PROMPT.split("\n") if line.lstrip().startswith("└")]
+        self.assertGreaterEqual(len(stacked), 6, f"found only {len(stacked)} stacked lines")
+        for line in stacked:
+            self.assertTrue(line.startswith(EM_SPACE * 3 + "└ "), f"bad indent: {line!r}")
 
     def test_keeps_the_worked_stack_example_and_the_footer(self) -> None:
         for number in (755, 759, 760, 763, 764):
