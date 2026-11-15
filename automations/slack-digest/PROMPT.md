@@ -24,7 +24,7 @@ Run:
 - For any PR that changes a file under skills/<name>/ other than test/ or evals/, read the patch with gh pr diff <number> -R Workiva/tpm-skills. You need it to decide whether the skill change is trivial (Step 3). Skim it; do not quote it.
 
 STEP 2: SPLIT OUT BOT PRS
-A PR is a bot PR when its author has is_bot = true, its login starts with "app/" (for example app/btr-renovate or app/cursor), or its login ends with "[bot]" (renovate, dependabot, github-actions, cursor[bot]). Bot PRs go only in the "Bot PRs" section, whatever files they touch. Every other PR goes into exactly one of the three sections below.
+A PR is a bot PR when its author has is_bot = true (gh versions that print it as isBot count the same), its login starts with "app/" (for example app/btr-renovate or app/cursor), or its login ends with "[bot]" (renovate, dependabot, github-actions, cursor[bot]). Bot PRs go only in the "Bot PRs" section, whatever files they touch. Every other PR goes into exactly one of the three sections below.
 
 STEP 3: CLASSIFY HUMAN PRS BY CHANGED FILES
 Repo layout: each skill is a folder skills/<name>/ containing SKILL.md (the instructions the agent runs), process-reference.md (the companion doc for people), and optional references/ (prompts, personas, criteria, templates, vendor bundles), scripts/, test/, and evals/. marketplace.yaml lists the skills that ship. Repo tooling lives in scripts/, and CI lives in .github/.

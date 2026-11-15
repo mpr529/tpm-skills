@@ -25,6 +25,8 @@ ANCHORS = {
         "TZ=America/Chicago date +%u",
         "C0C8F5G6DDJ",
         "Read-only on GitHub",
+        "is_bot = true",
+        "isBot",
         "gh pr list -R Workiva/tpm-skills --state open",
         "Do not @-mention anyone in Slack",
         "Escape & as &amp;, < as &lt;, and > as &gt;.",
@@ -36,6 +38,7 @@ ANCHORS = {
         "3x",
         "#pmo-app-alerts",
         "link the failed builds",
+        "-R Workiva/tpm-skills",
     ],
 }
 
@@ -144,7 +147,7 @@ class AutomationReadmeTests(unittest.TestCase):
     def test_readme_has_a_setup_section_per_automation(self) -> None:
         for heading in ("Cloud Build", "Slack Digest", "Nightwatch"):
             section = re.search(
-                rf"^### {heading}\n(.*?)(?=^##? |\Z)",
+                rf"^### {heading}\n(.*?)(?=^#{{2,3}} |\Z)",
                 self.readme,
                 flags=re.MULTILINE | re.DOTALL,
             )

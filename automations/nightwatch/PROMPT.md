@@ -4,6 +4,8 @@
 
 If there's already a PR with nightwatch-ci in the title on this repo open, skip for today. If you determine a PR is needed, please check to see if we already have a PR that fixes the issue. If so, skip for today.
 
+Pass `-R Workiva/tpm-skills` to every `gh` command so it targets this repo whatever the checkout's remote is.
+
 Look at the builds on master/tagged branches that have merged within the past 24 hours and go on the search for flaky tests. If you find one, open a PR to fix it. Then you need to assert the CI passes 3x after that in a row to ensure it's fixed. You might have to push an empty commit to get it to rebuild. Remember each commit will cancel the previous commit. Ensure to add nightwatch-ci to PR titles that you open. Rely fully on CI results to validate your changes.
 
 If you open a PR, be sure to link the failed builds so the user can investigate and check your work.
