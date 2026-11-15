@@ -73,7 +73,9 @@ class SlackDigestPromptTests(PromptChecks):
             self.assertTrue(repo_has(path), f"{path} is missing")
 
     def test_classifies_the_automations_folder_as_infrastructure(self) -> None:
-        self.assertIn("automations/**", bullet("Cursor automation prompts:"))
+        docs = bullet("Cursor automation prompts:")
+        self.assertIn("automations/**", docs)
+        self.assertIn("automations/*/README.md", docs)
         infra = PROMPT.index("Needs more eyes — Infrastructure (any one")
         ui = PROMPT.index("Needs more eyes — UI / skill behavior (any")
         self.assertLess(infra, PROMPT.index("- Cursor automation prompts:"))

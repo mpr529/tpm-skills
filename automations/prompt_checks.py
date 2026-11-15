@@ -93,6 +93,7 @@ class PromptChecks(unittest.TestCase):
     def assert_prompt_points_at_its_readme(self, prompt: str, name: str) -> None:
         self.assertIn(f"see automations/{name}/README.md", prompt)
         self.assertTrue(repo_has(f"automations/{name}/README.md"))
+        self.assertNotIn("automations/README.md", prompt, "the shared README was removed")
 
     def assert_names_this_repo_only(self, prompt: str) -> None:
         for repo in re.findall(r"github\.com/([Ww]orkiva/[\w-]+)", prompt):

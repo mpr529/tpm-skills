@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/3)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/4)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -44,7 +44,7 @@ Needs more eyes — Infrastructure (any one of these is enough):
 - Repo scripts that are not tests: scripts/** (validate_skills.py, validate_marketplace.py, validate_skills.config.json, new-skill.mjs, bump-*.mjs, vendor-*.mjs, run_*.sh, check-vendor-manifest.mjs, ci-format.mjs, sync-nvmrc.mjs). A change only to scripts/test_*.py or scripts/*.test.mjs is a test change.
 - The new-skill scaffold: templates/skill/**.
 - Code that runs and vendored bundles inside a skill: skills/*/scripts/**, skills/*/references/vendor/**, skills/*/vendor-manifest.json, and code files under skills/*/references/ (*.py, *.mjs, *.js, for example tpm-highlights-video's assemble.py, synth.mjs, composition/reel.js).
-- Cursor automation prompts: automations/** (PROMPT.md files run unattended, so a prompt change changes what an automation does). A change only to automations/README.md or a test file is docs or tests.
+- Cursor automation prompts: automations/** (PROMPT.md files run unattended, so a prompt change changes what an automation does). A change only to an automation's README.md (automations/*/README.md) or a test file is docs or tests.
 - Auth and secrets: anything that changes how tokens, MCP auth, or credentials are handled.
 
 Needs more eyes — UI / skill behavior (any non-trivial change to what a skill does or produces):
