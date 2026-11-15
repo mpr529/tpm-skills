@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Tests for automations/nightwatch/PROMPT.md and its README."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from prompt_checks import PromptChecks, load_automation  # noqa: E402
+
+PROMPT, README = load_automation("nightwatch")
+
+
+class NightwatchPromptTests(PromptChecks):
+    def test_carries_a_prompt_version(self) -> None:
+        self.assert_prompt_version(PROMPT, "tpm-skills Nightwatch flaky-test fixer", "nightwatch")
+
+    def test_is_standalone_and_names_this_repo_only(self) -> None:
+        self.assert_names_this_repo_only(PROMPT)
+        self.assert_prompt_points_at_its_readme(PROMPT, "nightwatch")
+        self.assertIn("-R Workiva/tpm-skills", PROMPT)
+
+    def test_skips_the_day_when_a_nightwatch_pr_is_open_or_a_fix_exists(self) -> None:
+        self.assertRegex(
+            PROMPT, r"already a PR with nightwatch-ci in the title[^\n]*skip for today"
+        )
+        self.assertRegex(PROMPT, r"already have a PR that fixes the issue\. If so, skip for today")
+
+    def test_looks_back_24_hours_and_proves_the_fix_with_three_green_runs(self) -> None:
+        self.assertIn("past 24 hours", PROMPT)
+        self.assertIn("CI passes 3x after that in a row", PROMPT)
+        self.assertIn("push an empty commit", PROMPT)
+        self.assertIn("Ensure to add nightwatch-ci to PR titles", PROMPT)
+        self.assertIn("Rely fully on CI results", PROMPT)
+
+    def test_has_no_dart_line_because_this_repo_has_no_dart(self) -> None:
+        self.assertNotIn("dart", PROMPT.lower())
+
+    def test_opens_a_pr_with_failed_builds_and_posts_one_note_to_pmo_app_alerts(self) -> None:
+        self.assertIn("link the failed builds", PROMPT)
+        self.assertRegex(PROMPT, r"send a note to the #pmo-app-alerts Slack channel")
+        self.assertIn("Keep it succinct", PROMPT)
+
+    def test_bans_credentials_but_keeps_git_and_gh_usable(self) -> None:
+        self.assert_credential_ban(PROMPT)
+        self.assert_no_secret_shapes(PROMPT)
+        self.assertRegex(PROMPT, r"Use `git` and `gh` normally")
+
+    def test_formatter_leaves_the_prompt_alone(self) -> None:
+        self.assert_formatter_ignores_prompts()
+
+    def test_readme_shows_the_paste_in_stub_and_the_setup(self) -> None:
+        self.assert_readme_stub(README, "nightwatch")
+        self.assertIn("nightwatch-ci", README)
+
+
+if __name__ == "__main__":
+    unittest.main()

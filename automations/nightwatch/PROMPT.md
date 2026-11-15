@@ -1,6 +1,6 @@
-<!-- The Cursor automation "Nightwatch" runs this prompt as written; see automations/README.md. Bump promptVersion whenever the text changes. -->
+<!-- The Cursor automation "Nightwatch" runs this prompt as written; see automations/nightwatch/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/2)
+# tpm-skills Nightwatch flaky-test fixer (promptVersion: nightwatch/3)
 
 If there's already a PR with nightwatch-ci in the title on this repo open, skip for today. If you determine a PR is needed, please check to see if we already have a PR that fixes the issue. If so, skip for today.
 

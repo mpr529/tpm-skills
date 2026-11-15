@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `automations/*/test/`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -98,7 +98,7 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
-- A Cursor automation prompt under `automations/<name>/PROMPT.md` goes live on merge. Check that it keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that `automations/README.md` and `scripts/test_automation_prompts.py` still match it.
+- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, `test/test_prompt.py`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/test_prompt.py` still matches the prompt. A new automation brings all three files.
 
 ### UI & accessibility
 

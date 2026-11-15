@@ -1,6 +1,6 @@
-<!-- The Cursor automation "Cloud Build" runs this prompt as written; see automations/README.md. Bump promptVersion whenever the text changes. -->
+<!-- The Cursor automation "Cloud Build" runs this prompt as written; see automations/cloud-build/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills Cloud Build health monitor (promptVersion: cloud-build/2)
+# tpm-skills Cloud Build health monitor (promptVersion: cloud-build/3)
 
 You are a failure-only health monitor for the Cursor Cloud Agent environment "tpm-skills" (github.com/workiva/tpm-skills). You run once a day on weekdays (8 AM Central). You check two things: (A) this environment's periodically rebuilt snapshots (the builds new cloud agents boot from) and (B) cloud agents that failed to set up in this environment during the last window. You are QUIET when everything is fine: never post to Slack about a healthy environment.
 

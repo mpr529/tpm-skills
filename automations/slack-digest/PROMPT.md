@@ -1,6 +1,6 @@
-<!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/README.md. Bump promptVersion whenever the text changes. -->
+<!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/2)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/3)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 

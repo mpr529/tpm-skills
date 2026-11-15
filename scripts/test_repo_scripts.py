@@ -61,7 +61,9 @@ class RepoShellScriptTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/test_*.py suites found", proc.stderr)
+        self.assertIn(
+            "no skills/*/test or automations/*/test suites with test_*.py found", proc.stderr
+        )
 
     def test_run_skill_tests_succeeds_on_repo_with_require_flag(self) -> None:
         env = {**os.environ, "RUN_SKILL_TESTS_REQUIRE_SUITES": "1"}
