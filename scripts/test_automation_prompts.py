@@ -48,6 +48,7 @@ CREDENTIAL_BANS = [
     "`SLACK_*`",
     "`~/.netrc`",
     "`~/.npmrc`",
+    "`~/.wk/profile`",
     "`gh auth token`",
     "`git credential`",
     "`env` or `printenv`",
@@ -72,10 +73,11 @@ def prompt(name: str) -> str:
 
 def stub(name: str) -> str:
     return (
-        "Run `git fetch origin master`, then read "
-        f"`automations/{name}/PROMPT.md` from `origin/master` "
-        f"(`git show origin/master:automations/{name}/PROMPT.md`) and follow it "
-        "exactly. If the file is missing, stop and post nothing."
+        f"Your instructions are in automations/{name}/PROMPT.md on the master branch of "
+        "Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and "
+        f"read the file with `git show origin/master:automations/{name}/PROMPT.md`. Follow it "
+        "exactly as written; it is the whole prompt for this run. If you cannot read it, stop "
+        "and report that, and change nothing."
     )
 
 
@@ -161,7 +163,7 @@ class AutomationReadmeTests(unittest.TestCase):
         blocks = re.findall(r"```text\n(.*?)\n```", self.readme, flags=re.DOTALL)
         self.assertEqual(sorted(blocks), sorted(stub(n) for n in NAMES))
 
-    def test_stub_points_at_master_and_stops_quietly_when_the_file_is_missing(
+    def test_stub_points_at_master_and_changes_nothing_when_the_file_is_unreadable(
         self,
     ) -> None:
         for name in NAMES:
@@ -169,8 +171,8 @@ class AutomationReadmeTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn("origin/master", text)
                 self.assertIn(f"automations/{name}/PROMPT.md", text)
-                self.assertIn("follow it exactly", text)
-                self.assertIn("stop and post nothing", text)
+                self.assertIn("Follow it exactly as written", text)
+                self.assertIn("stop and report that, and change nothing", text)
 
 
 if __name__ == "__main__":

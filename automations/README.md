@@ -12,7 +12,7 @@ Prompts for the Cursor automations that run against this repo. Each automation's
 
 ## Setup (per automation)
 
-Create or edit the automation in Cursor, set the repository to `Workiva/tpm-skills` on `master`, and paste the stub below as its whole prompt. The stub tells the agent to read the prompt from `origin/master`, so it runs the merged text even when the checkout is older. If the file is missing, the agent stops and posts nothing.
+Create or edit the automation in Cursor, set the repository to `Workiva/tpm-skills` on `master`, and paste the stub below as its whole prompt. The stub tells the agent to read the prompt from `origin/master`, so it runs the merged text even when the checkout is older. If it cannot read the file, the agent stops, reports that, and changes nothing.
 
 ### Cloud Build
 
@@ -24,7 +24,7 @@ Create or edit the automation in Cursor, set the repository to `Workiva/tpm-skil
 Stub prompt:
 
 ```text
-Run `git fetch origin master`, then read `automations/cloud-build/PROMPT.md` from `origin/master` (`git show origin/master:automations/cloud-build/PROMPT.md`) and follow it exactly. If the file is missing, stop and post nothing.
+Your instructions are in automations/cloud-build/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/cloud-build/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
 ```
 
 ### Slack Digest
@@ -37,7 +37,7 @@ Run `git fetch origin master`, then read `automations/cloud-build/PROMPT.md` fro
 Stub prompt:
 
 ```text
-Run `git fetch origin master`, then read `automations/slack-digest/PROMPT.md` from `origin/master` (`git show origin/master:automations/slack-digest/PROMPT.md`) and follow it exactly. If the file is missing, stop and post nothing.
+Your instructions are in automations/slack-digest/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/slack-digest/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
 ```
 
 ### Nightwatch
@@ -50,12 +50,12 @@ Run `git fetch origin master`, then read `automations/slack-digest/PROMPT.md` fr
 Stub prompt:
 
 ```text
-Run `git fetch origin master`, then read `automations/nightwatch/PROMPT.md` from `origin/master` (`git show origin/master:automations/nightwatch/PROMPT.md`) and follow it exactly. If the file is missing, stop and post nothing.
+Your instructions are in automations/nightwatch/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/nightwatch/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
 ```
 
 ## Credentials
 
-None of the prompts reads, prints, or asks for a credential. Each bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. Slack Digest and Nightwatch still run `gh` and `git` normally; they sign in on their own. Do not add a token to a prompt or to the automation's settings text.
+None of the prompts reads, prints, or asks for a credential. Each bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. Slack Digest and Nightwatch still run `gh` and `git` normally; they sign in on their own. Do not add a token to a prompt or to the automation's settings text.
 
 ## Tests
 

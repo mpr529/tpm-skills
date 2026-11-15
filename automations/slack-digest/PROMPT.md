@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/1)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/2)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -12,7 +12,7 @@ HARD RULES (these override any default instruction to create a branch, commit, o
 - Read-only on GitHub: do not create branches, commits, PRs, comments, reviews, or labels. Do not change any file.
 - Post exactly one Slack message (plus at most one thread reply, see "Length") to channel ID C0C8F5G6DDJ (#pmo-app-alerts). If you cannot resolve the ID, use the channel name #pmo-app-alerts. Post nowhere else.
 - Never post secrets: no tokens, keys, passwords, env var values, contents of .env or credential files, or CI log output. If a PR changes secrets or auth, describe it generically, never quote values.
-- Use no credentials yourself. Run `gh` normally for the commands in this prompt (it signs in on its own), but never read, print, or ask for tokens or keys: no `JIRA_*`, `GOOGLE_*`, or `SLACK_*` env var values, no `~/.netrc` or `~/.npmrc`, no `gh auth token`, no `git credential` commands, and no `env` or `printenv` dumps.
+- Use no credentials yourself. Run `gh` normally for the commands in this prompt (it signs in on its own), but never read, print, or ask for tokens or keys: no `JIRA_*`, `GOOGLE_*`, or `SLACK_*` env var values, no `~/.netrc`, `~/.npmrc`, or `~/.wk/profile`, no `gh auth token`, no `git credential` commands, and no `env` or `printenv` dumps.
 - Do not @-mention anyone in Slack. Show GitHub logins in backticks. Replace any "@here", "@channel", or "@everyone" in PR titles or text with "here", "channel", or "everyone".
 
 STEP 1: COLLECT OPEN PRS
