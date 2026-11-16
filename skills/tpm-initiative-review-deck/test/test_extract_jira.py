@@ -285,18 +285,14 @@ class ExtractJiraTest(unittest.TestCase):
 
     def test_eap_and_ga_fall_back_to_the_description_when_the_field_is_empty(self):
         mod = load_module()
-        from datetime import date
-
-        gen = date(2026, 11, 16)
         read = lambda text, heading="EAP Date": mod.milestone_from_description(
-            f"h2. {heading}\n{text}\nh2. Next\nx", heading, gen
+            f"h2. {heading}\n{text}\nh2. Next\nx", heading
         )
         self.assertEqual(read("2026-11-15"), "2026-11-15")
         self.assertEqual(read("11/15/2026"), "2026-11-15")
         self.assertEqual(read("Nov 15, 2026"), "2026-11-15")
         self.assertEqual(read("November 15 2026"), "2026-11-15")
-        self.assertEqual(read("Nov 15"), "2026-11-15")
-        self.assertEqual(read("Nov 15", "GA Date"), "2026-11-15")
+        self.assertEqual(read("Nov 15, 2026", "GA Date"), "2026-11-15")
         for text in (
             "Yes",
             "No",
@@ -305,14 +301,13 @@ class ExtractJiraTest(unittest.TestCase):
             "2026-Q4",
             "Q4 2026",
             "November 2026",
+            "Nov 15",
+            "11/15",
             "Nov 31, 2026",
             "",
         ):
             self.assertIsNone(read(text), text)
-        self.assertIsNone(mod.milestone_from_description(None, "EAP Date", gen))
-        self.assertIsNone(
-            mod.milestone_from_description("h2. EAP Date\nNov 15\n", "EAP Date", None)
-        )
+        self.assertIsNone(mod.milestone_from_description(None, "EAP Date"))
 
     def test_a_jira_field_wins_over_the_description_date(self):
         data = self.extract()

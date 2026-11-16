@@ -311,12 +311,12 @@ MONTHS = {
 }
 
 
-def milestone_from_description(description, heading, generated):
+def milestone_from_description(description, heading):
     """An EAP or GA date written in its description section, as an ISO date, else None.
 
-    Read when the Jira field is empty. Takes `2026-11-15`, `11/15/2026`, `Nov 15, 2026`, and
-    `Nov 15` (the year of `generated`). A quarter, Yes, No, TBD, or a month with no day is not a
-    day, so it returns None.
+    Read when the Jira field is empty. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A
+    quarter, Yes, No, TBD, a month with no day, or a day with no year is not a full date, so it
+    returns None rather than guessing the year.
     """
     raw = person_section(description, heading)
     raw = re.sub(r"[*_]", "", raw or "").strip().rstrip(".")
@@ -328,19 +328,17 @@ def milestone_from_description(description, heading, generated):
         if mdy:
             mo, dy, yr = (int(x) for x in mdy.groups())
             return date(yr, mo, dy).isoformat()
-        named = re.fullmatch(
-            r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?", raw
-        )
+        named = re.fullmatch(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", raw)
         if named and named.group(1).lower() in MONTHS:
-            year = int(named.group(3)) if named.group(3) else generated.year if generated else None
-            if year:
-                return date(year, MONTHS[named.group(1).lower()], int(named.group(2))).isoformat()
+            return date(
+                int(named.group(3)), MONTHS[named.group(1).lower()], int(named.group(2))
+            ).isoformat()
     except ValueError:
         return None
     return None
 
 
-def build_capability(issue, ids, baseline, names=None, seen=None, generated=None):
+def build_capability(issue, ids, baseline, names=None, seen=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
     desc = f.get("description")
@@ -354,8 +352,8 @@ def build_capability(issue, ids, baseline, names=None, seen=None, generated=None
         "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
         "co": customer_zero(desc),
-        "eap": f.get(ids["eap"]) or milestone_from_description(desc, "EAP Date", generated),
-        "ga": f.get(ids["ga"]) or milestone_from_description(desc, "GA Date", generated),
+        "eap": f.get(ids["eap"]) or milestone_from_description(desc, "EAP Date"),
+        "ga": f.get(ids["ga"]) or milestone_from_description(desc, "GA Date"),
         "update": status_update_date(update_text),
         "status_update": update_text,
         "blockers": section(desc, "Blockers"),
@@ -496,7 +494,7 @@ def main():
     if isinstance(names["rag_names"], str):
         names["rag_names"] = [names["rag_names"]]
     seen = {"items": 0, "matched": 0, "suspect": 0}
-    caps = [build_capability(issues[k], ids, baseline, names, seen, generated) for k in keys]
+    caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
     if seen["suspect"] and not seen["matched"]:
         print(
             "extract_jira: warning: changelog entries since the baseline look like date, health or status fields but match none of the "
