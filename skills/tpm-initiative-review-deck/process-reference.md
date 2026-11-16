@@ -31,7 +31,7 @@ The deliverable is a Google Slides file named `<KEY> Initiative Review <YYYY-MM-
 - The leads will fill in the deck together in Google Slides before the meeting.
 - A pillar lead wants a consistent view of progress, risks and decisions across the pillar's initiatives.
 
-Do not use it for several initiatives in one deck (`tpm-initiative-review`), the standing TPMO portfolio deck (`tpm-initiative-report`), or a written status report with RAG by dimension (`tpm-status-report`).
+Do not use it for several initiatives in one deck (no skill in this library covers that), the standing TPMO portfolio deck (`tpm-initiative-report`), or a written status report with RAG by dimension (`tpm-status-report`).
 
 ## How the last-review check works
 
@@ -41,7 +41,7 @@ The first deck for an initiative has no last-review slide. After the leads edit 
 
 The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
 
-To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is shared with `tpm-initiative-report`, `tpm-initiative-review` and `tpm-sprint-review-slide`; a change there goes into every copy.
+To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -71,7 +71,6 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 ## Related skills
 
-- `tpm-initiative-review`: a share-out deck for several named initiatives, one slide per capability.
 - `tpm-pillar-review-deck`: the Pillar Review deck that rolls initiatives up to leadership.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG by dimension.
@@ -81,5 +80,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                  |
 | ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.1.0   | 2026-11-16 | TPM Skills Repository | The TPM is the Jira assignee, with the TPM Lead heading as the fallback, on the L1 and each L2. EAP and GA fall back to a day written in the description when the Jira field is empty. The UXR Lead heading fills UX when the UX fields are empty, and the retired UX Lead, PMO Lead and L1 Product Manager headings are no longer read. |
+| 1.0.3   | 2026-11-16 | TPM Skills Repository | Adds "initiative review deck" as a trigger, so that phrase reaches this skill now that the share-out skill is removed.                                                                                                                                                                                                                   |
+| 1.0.2   | 2026-11-16 | TPM Skills Repository | Stops sending a multi-initiative share-out to a removed skill, and says no skill in this library covers one.                                                                                                                                                                                                                             |
 | 1.0.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                                                                                                                                          |
 | 1.0.0   | 2026-11-12 | TPM Skills Repository | Initial release. Builds one initiative review deck from Jira for any TPMO initiative, in the Google Drive folder the user gives; checks last review's focus against Jira; finalize mode clears the yellow and TO DO tags.                                                                                                                |

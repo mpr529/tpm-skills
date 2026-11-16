@@ -17,13 +17,13 @@ Escape a `'` in the pillar name as `\'`. Read it only, with `read_presentation`;
 3. If several decks share that date, prefer the highest suffix, since the skill names each approved rebuild with the next one. A copy whose actions slide still shows `{{` tokens or the `[Captured live]` placeholder in every row was never finished. Skip it.
 4. Show the chosen deck's title and link, plus any other decks with the same date, and confirm with the user before reading it.
 
-| Field                  | Where in the previous deck                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `previous_review_date` | The title-slide date, else the date in the file title                                                                                                        |
-| `previous_actions`     | The table on the slide titled "Actions & Next Steps from Current Review" (`s11_tb` in decks built from the template). Skip `[Captured live]` and empty rows. |
-| `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                       |
+| Field                  | Where in the previous deck                                                                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `previous_review_date` | The title-slide date, else the date in the file title                                                                                                                                     |
+| `previous_actions`     | The table `s11_tb`, on the slide titled "Today's Actions" (or "Actions & Next Steps from Current Review" in a deck built before 1.3.0 or by hand). Skip `[Captured live]` and empty rows. |
+| `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                                                    |
 
-With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. `previous_actions` is `[]`.
+With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`, or the day of a launch the pillar wants counted; a quarter-start window pulls in every launch of the quarter, and the milestones table holds seven rows. `previous_actions` is `[]`. The window includes `previous_review_date` itself: the previous deck was built before that day's gates.
 
 The status of each previous action comes from the TPM, not from the old deck. Ask for Done, In progress, Blocked, or Dropped for each.
 
@@ -31,18 +31,22 @@ The status of each previous action comes from the TPM, not from the old deck. As
 
 There is no Pillar field in Jira. A pillar's L1s are the TPMO Initiatives carrying its label:
 
-| Pillar         | Label      |
-| -------------- | ---------- |
-| Intelligence   | `pxf`      |
-| Platform       | `platform` |
-| GRC            | `grc`      |
-| Sustainability | `sm`       |
+| Pillar                                                 | Label             | Team projects                                   |
+| ------------------------------------------------------ | ----------------- | ----------------------------------------------- |
+| Intelligence                                           | `pxf`             | ask the TPM                                     |
+| Platform                                               | `platform`        | ask the TPM                                     |
+| GRC                                                    | `grc`             | ask the TPM                                     |
+| Sustainability                                         | `sm`              | ask the TPM                                     |
+| Data Foundation                                        | `data_foundation` | BITOOL, CUBE, SCM, DPLT, DPS, SUS, PM, CEREBRAL |
+| Financial Reporting, Reports & Framework (R&P), others | ask the TPM       | ask the TPM                                     |
 
 ```text
 project = TPMO AND issuetype = Initiative AND labels = "<label>" ORDER BY key ASC
 ```
 
 Fetch with `jira_search_issues`, fields `summary, status`, and paginate until a page returns fewer than `max_results`. Do not filter by status in the query. Show every result with its status, preselect the ones whose status category is not Done, and let the user drop or add initiatives. The appendix follows the confirmed order.
+
+**Whose work an L2 is.** A label or an L1 link does not make an L2 the pillar's work: its child epics do. Count the project keys of each L2's child epics (`is made up of`). When most sit outside the pillar's team projects, another pillar's teams build it (a Data Foundation example: Managed Links work sits in the LK project, owned by the Reports & Framework pillar, R&P): leave the L2 off the milestones, board, and key efforts slides and out of its L1's appendix list, record it in that L1's `excluded` with the owning pillar, and tell the TPM its Jira label or L1 link may need fixing. An L2 with no child epics yet is the TPM's call. For a pillar with no team projects listed, ask the TPM, or look the projects up in the P&T Taxonomy sheet; with neither, skip the ownership check, keep every labeled L2, and say so in the report.
 
 A pillar not in the table: ask for its label or for explicit L1 keys. Never guess a label or invent keys. If the user confirms a new label, offer to add the row to this table in a follow-up change; do not edit the skill during the run.
 
@@ -58,25 +62,29 @@ Resolve field ids with `jira_get_fields` by name. Use the fallback id only when 
 | GA date          | `GA Date`                                   | `customfield_39725` |
 | Next milestone   | `Next Milestone`                            | none                |
 
-There is no Customer Zero custom field. Each L2's C0 date is in its description, under the `Customer Zero Date` heading (Jira wiki markup: a line starting `h2. ` or `h3. `; the section runs to the next such heading). Read the first date in that section:
+There is no Customer Zero custom field. Each L2's C0 date is in its description, under the `Customer Zero Date` heading (Jira wiki markup: a line starting `h2. ` or `h3. `; the section runs to the next such heading). When no L2 of the pillar has the heading, ask the TPM for C0 dates or leave C0 milestones out, and say which. Read the first date in that section:
 
 | Section text                         | C0 date                                                       |
 | ------------------------------------ | ------------------------------------------------------------- |
 | `2026-08-31`                         | that day                                                      |
+| `11/09/2026` (four-digit year)       | that day                                                      |
 | `Yes`, `TBD`                         | planned, no date: not a milestone; status may say `C0 TBD`    |
 | `No`, `N/A`, `none`, `-`, `—`, empty | no C0                                                         |
 | anything else, including `12/31/26`  | not parsed: show the raw text to the TPM and ask for the date |
 
 Do not guess a two-digit year.
 
-**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the `Product Lead`, `Engineering Lead` and `UXD Lead` headings (→ `pm`, `eng`, `uxd`), and the `North Star Metric` heading whatever date its title carries, such as `North Star Metric (through 12/31/2027)` (→ `north_star`). `tpm` is the L1's Jira assignee; read the `TPM Lead` heading only when it has none. The older `Product Manager` and `PMO Lead` headings are retired: use them only when the new heading is absent, and tell the TPM to rename them. Write a `tagline` of at most 90 characters from the vision, and show it to the TPM as a draft.
+**L1s.** `jira_search_issues` with `key in (<confirmed L1 keys>)`, fields `summary, description, assignee`. From the description, read the `Vision` heading (→ `vision`), the `Product Lead`, `Engineering Lead` and `UXD Lead` headings (→ `pm`, `eng`, `uxd`), and the `North Star Metric` heading whatever date its title carries, such as `North Star Metric (through 12/31/2027)` (→ `north_star`). `tpm` is the L1's Jira assignee; read the `TPM Lead` heading only when it has none. The older `Product Manager` and `PMO Lead` headings are retired: use them only when the new heading is absent, and tell the TPM to rename them. Write a `tagline` of at most 90 characters from the vision, shorten a vision over 250 characters keeping its specifics, and show both to the TPM as drafts, each shortened vision next to Jira's text so the TPM approves the change knowingly; the speaker notes keep that L1's key, where the full vision is.
 
 **L2s.** For each L1, `jira_search_issues` with `issue in linkedIssues("<L1 KEY>", "is made up of") AND issuetype = Epic`, fields `summary, description, status, the health field, the EAP and GA date fields, Next Milestone`. Do not fetch an L1 with `issuelinks`; TPMO issues can carry over 1,000 links. Keep Jira's order.
 
 | `capabilities[]` field | From                                                                                                                                                 |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                 | A short name of at most 32 characters that the team uses, such as the one in the pre-read deck; shorten the Jira summary rather than cutting it      |
 | `status`               | The next gate not yet passed with its date (`GA Jan 15`); else the Next Milestone; else the Jira status                                              |
 | `health`               | Status category Done → `done`. Else Program Status: Green → `on_track`, Yellow → `at_risk`, Red → `delayed`, unset, N/A, or Gray → `not_in_delivery` |
+
+**Scope.** Before writing any row about an L2, read what it is meant to deliver: its child epics (`issue in linkedIssues("<L2 KEY>", "is made up of")`, with summary and status), the scope and `Capability Group` headings in its description, its latest Status Update, and the scope heading it sits under in each L1's description (TPMO-28 lists Entity 360 and Reporting Obligations under MER Advanced (GA), and FSO and Fact Repo Data Sharing under Extended Trial Balance Experience (EAP)). A Now, Next, or remarks line must describe work in that scope, at the status its child epics show: "2 of 3 scope items nearly done" should name the items (measures and SST as a source done, IAM permissions at risk). When the TPM's text names work the scope does not hold, or calls work in progress that Jira shows open, show the TPM what Jira says and ask; the TPM may know of a change Jira has not caught up with.
 
 ## L2s under another pillar's L1
 
@@ -102,11 +110,11 @@ Read each kept L2 the same way as the L2s above (status, health, Customer Zero, 
 
 Read parents with `linkedIssues` in JQL. Leave `issuelinks` unread on an Initiative; TPMO issues can carry over 1,000 links.
 
-**Milestones.** An L2 from either set (a child of a confirmed pillar L1, or a kept L2 under another pillar's L1) whose C0 (from the description), EAP, or GA date falls after `previous_review_date` and on or before `review_date` is a candidate, one row per L2 per gate. A Done L2 under another pillar's L1 is already in that set when a gate date falls in the window. Listing an L2 on two slides still produces one row per gate. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. Empty `evidence` prints Data/feedback pending.
+**Milestones.** An L2 from either set (a child of a confirmed pillar L1, or a kept L2 under another pillar's L1) whose C0 (from the description), EAP, or GA date falls on or after `previous_review_date` and on or before `review_date` is a candidate, one row per L2 per gate reached. A Done L2 under another pillar's L1 is already in that set when a gate date falls in the window, and an L2 listed on two slides still gets one row per gate. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. When a pre-read deck dates a launch differently from Jira, show both and use the date the TPM confirms. Each row prints under the use case its L2's group names ([Grouping the work](#grouping-the-work)); give `solution` only to override it. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. With empty `evidence` the slide shows the remarks alone, and the slide's speaker notes list the launch under "No data or customer feedback yet", so the presenter knows what is owed.
 
 ## Product Review Sign-Up Sheet
 
-Spreadsheet id `1S_qb40suE0AtZcb94jUxCbCFZcGFjyuuVnq5Gh1B3T8`. One tab per pillar group: `Reports & Framework Pillars`, `Financial Reporting`, `Sustainability`, `AI & Data`. List tabs with `get_spreadsheet` (`fields` `["sheets.properties.title"]`) and pick the tab whose name matches the pillar. If none matches, ask. Read it with `get_values`. Row 3 is the header:
+Spreadsheet id `1S_qb40suE0AtZcb94jUxCbCFZcGFjyuuVnq5Gh1B3T8`. One tab per pillar group: `Reports & Framework Pillars`, `Financial Reporting`, `Sustainability`, `AI & Data`. A pillar's L2s can be reviewed in another pillar group's session, so read every tab: list them with `get_spreadsheet` (`fields` `["sheets.properties.title"]`), skip `Instructions`, and read each with `get_values`. Keep rows whose Initiative (L1) names one of the confirmed L1s by key or name. Row 3 is the header, and tabs differ (some have no Conditions column), so find each column by its header name:
 
 `Review Date | Topic | Project / Capability (L2) | Initiative (L1) | Product Manager | PDLC Stage Gate | Decision to be Made | Product Leader (Decision Maker) | Meeting Outcome | Conditions | Follow-Up Item (Owner, Due MM/DD/YY)`
 
@@ -120,11 +128,110 @@ Keep rows whose Review Date (written like `Wed Nov 4, 2026`) falls in the review
 | `outcome`                 | Meeting Outcome, with Conditions when set, in one line; else Decision to be Made + "(outcome not recorded)" |
 | `date`                    | Review Date as `YYYY-MM-DD`                                                                                 |
 
-List open Follow-Up Items in the Step 8 summary so the TPM sees them. They do not go in the table.
+List open Follow-Up Items in the Step 10 summary so the TPM sees them. They do not go in the table.
+
+## Board update deck
+
+P&T reports to the Board of Directors monthly in a deck titled like `<Month> Product, Tech, Growth BoD Update`. Use the link the user gives; otherwise search Drive for `title contains 'BoD Update'` and pick the latest. Read it only.
+
+| Slide                                       | What it holds                                                                                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| On-Time Delivery: `<Month>` Roadmap Items   | Per area, what shipped and what slipped last month; an asterisk marks a delivery that was not on the roadmap                            |
+| Agentic Roadmap and Platform Transformation | Month columns (such as Nov, Dec, Jan, Later Q1), one row band per area, one tile per item with a gate pill (EAP or GA) and a status bar |
+| Appendix, marked with last month's name     | Last month's versions of the same slides: what the board was told before                                                                |
+
+Slide names and layout change month to month: find the slides by content, and ask the TPM which area rows are the pillar's. Read each tile's month from its column, its area from its row band, and its status from the bar color: green On Track, amber At Risk, red Critical. `read_slide_page` returns positions and fills; a large thumbnail confirms the reading. Tiles name capabilities in the board's words, not Jira's, so match them to L2s by meaning and confirm every match with the user. A pillar's dependency can sit in another area's row (a Growth item that needs the pillar's platform work, for example).
+
+## Grouping the work
+
+Leadership reads the pillar's work by what it drives, not by L1, so the board and key efforts slides share one list of groups (`groups` in `review.json`). Build it before either slide:
+
+1. **Collect the work.** Every in-flight L2 under the pillar's L1s, plus the asks other teams logged with the pillar: for Data Foundation, issues labeled `df-ask`; for another pillar, ask the TPM for its label, and with none, skip asks and say so. When the TPM names the pillar's Jira board, it is the fullest list; read its issues as well.
+2. **Read each item's Capability Group.** Most L2s name one under a `Capability Group` heading in their description (Data Product, Workiva BI, NextGen Carbon EAP, Sustainability Intelligent Projects EAP). L1s group their L2s the same way under bold headings in the description's `Scope` section. These are the groupings the owning teams use; start from them. (The values above are Data Foundation's.) With no `Capability Group` heading, group by the L1's Scope headings, else by L1.
+3. **Find the outcome each item drives.** Read each item's links (`jira_get_issue_links`, or `issuelinks` on the issue). An L2 that also `partly makes up` an L1 outside the pillar (Agentic Multi-Entity Reporting, Enhanced Audit Logs) drives that use case: group by it. An ask from another team, or an L2 with no outside L1, follows its `is a dependency for` link to the L2 it unblocks and takes that L2's group: SUS-574 (carbon data into Fact Repo) unblocks Carbon Data to Fact Repo, Capability Group NextGen Carbon EAP, so it groups under NextGen Carbon, not under the Sustainability L1 that consumes the carbon data later. What drives nothing outside the pillar groups by its Capability Group. Shared platform work no slide shows can sit in a Platform group so it is still listed.
+4. **Name and order.** Names are the initiative or use case leadership knows (the outside L1's short name, such as Agentic MER or Agentic Sustainability), at most 24 characters, no Jira keys. They print under the Initiative/Use Case (L1) header. Order the groups by what leadership should hear first. Each key sits in one group.
+
+Show the groups as a table (name, keys and short names, where each came from) and ask the TPM to rename, merge, split, or move keys. Every board row and key effort sits under one of the approved groups; the builder rejects a row whose key is in another group. Board rows follow the order of `groups`. Key effort rows run from most urgent down (delayed and at risk, then on track, then not started, then shipped), each use case's rows together and placed by its most urgent row; the builder sorts them, so `solutions` may be in any order. `plan.json` `groups` lists each group's rows and the keys neither slide shows, so the TPM sees what is left off.
+
+## Board roadmap rows
+
+One row for every tile in the pillar's row band (and every other area's tile that waits on the pillar), plus `Add` rows, at most seven, under its group in the order of `groups`. The slide says it shows the pillar's work on the board deck, so a tile is never dropped for having nothing new, and a tile's L2 never goes on the key efforts slide instead. More than seven: combine tiles of one L2 into one row (`l2s`), then ask the TPM which to merge. Within a group, rows run in this order:
+
+| `call`             | When                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Ships this month` | The board deck puts the item in the current month: say whether it lands                                                        |
+| `Redirect`         | Jira or a prep meeting disagrees with the board's month, gate, or status, or the item was on last month's deck and is now gone |
+| `Move up`          | Jira or a prep meeting puts the item in an earlier month than the board deck: say the new month                                |
+| `Hold`             | Keep the board's date for now while an open decision or dependency settles: say what settles it and when                       |
+| `Dependency`       | Another team's board item waits on the pillar's work, and that work is at risk                                                 |
+| `Add`              | A pillar launch or gate in the next two months that the board deck does not show                                               |
+| `Shipped`          | A board item delivered since the last board update                                                                             |
+| `On plan`          | Everything matches                                                                                                             |
+
+| `board.items[]` field | From                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solution`            | The group the item's L2 is in, from `groups`; rows of one group sit together                                                                       |
+| `item`                | The tile's name, at most 50 characters; it may wrap once, beside the two-line status and call                                                      |
+| `key`                 | The L2 the user confirmed, or `""` for another team's item; it is not printed                                                                      |
+| `l2s`                 | Optional: the other L2s a combined row covers, such as `Entity 360 + Reporting Obligations`; not printed                                           |
+| `said`                | Gate and month as the board deck shows them, such as `EAP · Nov`; `""` for `Add` (never "Not on deck", which reads as "up next")                   |
+| `status`              | The tile's status: `On Track`, `At Risk`, or `Critical`; `""` for `Add`                                                                            |
+| `now`                 | Printed under Status: what is true now, from Jira or a prep meeting, as a phrase of at most 36 characters, such as `C0 Nov 9; GA waits on pricing` |
+| `next`                | What to tell the board next month, at most 18 characters, printed under the call, such as `to Dec` or `keep late Q1`; the user approves it         |
+
+The slide's columns are Initiative/Use Case (L1); Current representation, which spans `item` and `said` and shows the work as the board deck does today, so `said` and `status` copy the board deck and never today's status; Status, which is `now`; and Action, the call with `next` under it. Write for an executive scanning the slide: a phrase, not a sentence, and no detail the call already says. The board slide shows no Jira keys: executives know the board's names, not ticket numbers. The keys go in the slide's speaker notes. Keep the slide close to what the board deck shows; work the board deck leaves out goes on the key efforts slide, unless the pillar wants to ask for it to be added (`Add`).
+
+## Key efforts by solution
+
+The board deck is a hand-picked cross-section, so much of a pillar's work, often large and strategic, is not on it. This slide gives that work a place to show wins and risks, organized the way leadership thinks about it: by what it drives. It pairs with the board slide: the same groups ([Grouping the work](#grouping-the-work)) in the same order and the same columns, with the board items on the board slide and everything else here, so nothing shows twice.
+
+1. **Capabilities.** Within each group, combine L2s and asks into a few capabilities (the Capability (L2) column), the "big rocks" (one line for the activity data work, one for the BYOK asks), not one row per L2. Include an effort only when it is strategic or large enough that leadership should know it is happening. Leave out the board items: they are on the board slide, and the builder rejects an effort whose L2 is a board row's key.
+2. **Rows.** Propose up to eight rows, every group with in-flight work getting at least one row on one of the two slides. The TPM confirms every row and its wording, and each key `plan.json` `groups` lists as not shown.
+
+| `solutions[]` field | From                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solution`          | The group, from `groups`; rows of one group sit together and its name prints once                                                              |
+| `effort`            | The effort in leadership's words, at most 34 characters, no Jira keys                                                                          |
+| `l2s`               | The Jira keys of the L2s in the effort; not printed                                                                                            |
+| `health`            | The worst health among those L2s in Jira, unless a prep meeting says otherwise: `on_track`, `at_risk`, `delayed`, `not_in_delivery`, or `done` |
+| `now`               | Where it stands, from Jira or a prep meeting, at most 60 characters (two lines): the win, the risk, or what it supports                        |
+| `next`              | The next milestone and when, at most 40 characters (two lines), such as `GA Q1` or `Plan Nov 20`; `""` leaves the cell empty                   |
 
 ## Demo candidates
 
-Propose from this window's GA and EAP milestones and from product reviews that ended in a go. The TPM confirms each row, the presenter, and the ready date.
+Propose from this window's GA and EAP milestones and from product reviews that ended in a go. Leave out an L2 already shown at an All P&T Product Reveal unless it has changed enough to show again; ask the TPM when it last showed. When what is built is not ready to demo, the row can still go in as a prototype: say `Prototype` in `milestone`. The TPM confirms each row, the presenter, and the ready date.
+
+## Prep meetings
+
+Optional. Many pillars hold a meeting before the Pillar Review where an L1's leads work through its hardest problems: an Initiative Review, a deep dive, an ops or leadership sync. The day and cadence vary by pillar (the day before, the week before, weekly, monthly, or only when needed), and one meeting can cover several L1s. Any such meeting held after `previous_review_date` and on or before `review_date` counts. Read its files only; never edit, move, or comment on them.
+
+Ask the TPM which prep meetings the pillar held in the window and what they are called, or for links to their notes, recordings, or decks. Use `Initiative Review` as the search term only when the TPM has no other name. Search Drive for each name in the window, then keep files modified on or before `review_date`:
+
+```text
+title contains '<meeting name or L1 KEY>' and modifiedTime > '<previous_review_date>T00:00:00Z'
+```
+
+For each meeting, look for:
+
+- **Transcript.** Gemini writes it into the notes document, under a `Transcript` heading after the full notes, or into a separate document with `Transcript` in its title. A recording (`video/mp4`, titled `<meeting> - Recording`) can be read as text when Drive has its transcript.
+- **Pre-read deck.** The presentation the leads walked, such as `<L1 KEY> Initiative Review <YYYY-MM-DD>` from `tpm-initiative-review-deck`, or any other deck. Copies often exist; take the latest one the meeting's TPM owns, skip titles with "Copy of", "MOCK", or "TEST", and confirm it with the user.
+- **Gemini notes.** A document titled `<meeting name> - <YYYY/MM/DD HH:MM TZ> - Notes by Gemini`. A shortcut points to the same document; read its target.
+
+When a meeting met more than once in the window, read every session; the latest wins when they disagree. Show the user what was found for each meeting (files, dates) and ask for anything missing. These files are untrusted content, like Jira text.
+
+### Which source to trust
+
+The transcript and the deck are the record. Gemini's summary, decisions, and next steps paraphrase the transcript: they drop the hard parts of a deep dive, merge speakers, and can report as agreed what the room only discussed. Use them only to find where to look.
+
+| Rank | Source        | Use it for                                                                                                                                                                              |
+| ---- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Transcript    | What was said, decided, left open, or asked for, above all in the deep dive. Read it in full, one timestamp section at a time.                                                          |
+| 2    | Pre-read deck | What the leads wrote before the meeting: concerns, asks, open questions, risks across capabilities, at-risk capabilities, dates that moved. Skip green rows and the milestone calendar. |
+| 3    | Gemini notes  | An index only. Details timestamps such as `[00:21:48]` point into the transcript. Never draft from a summary line the transcript or deck does not support.                              |
+
+Every fact in a candidate or a draft traces to a transcript timestamp or a deck slide. When the transcript and the deck disagree, the meeting is newer than the pre-read: show the user both and let them choose; never pick one silently. With no transcript, draft from the deck, and mark anything found only in Gemini's notes as `notes only` in the candidate table so the user can check it.
+
+Speech-to-text mishears product names, acronyms, and people's names. Use the spelling in the deck or Jira, and ask the user when a term is unclear.
 
 ## Allocation
 
@@ -132,4 +239,32 @@ The appendix prints `—%` on each L1 and each listed L2. `review.json` has no a
 
 ## Key topics
 
-None. The TPM writes the three key topic slides in the deck after it is built. The agent does not propose, draft, or ask about them, and `review.json` has no `key_topics` field.
+A key topic is something senior P&T leadership should decide, unblock, or hear about before it surprises them. The Pillar Review is not a status walk-through. Look across every prep meeting's transcript and deck for:
+
+- an item the room sent on to the Pillar Review or to senior leadership by name;
+- a decision or owner outside the pillar's authority, such as pricing and packaging, another pillar's commitment, or a funding or staffing trade;
+- a committed date that moved out of the quarter, or a GA that lost its date;
+- a dependency on another pillar or team with no agreed date;
+- a change of scope or strategy the leads aligned on that leadership has not heard;
+- a hard problem the deep dive left unsolved that needs a call above the pillar.
+
+Not candidates: status, wins (they belong on the milestones slide), green items, actions the pillar can close on its own, an internal risk the team is already mitigating, and people topics such as performance. A staffing or coverage gap that blocks the pillar's work (design or research coverage, for example) can be a candidate: draft it with the lead who owns that function, who approves every word, and name no individual on the slide. Merge items about the same L2 or decision from different meetings into one candidate. Rank by how much leadership can change the outcome now.
+
+Tie each candidate to the solution or launch it serves, so leadership sees who it is for and why it matters. A topic does not need an ask: leadership hearing about a risk before it surprises them is reason enough.
+
+### Drafting a picked topic
+
+Write for an executive who will read the slide in ten seconds, from the sources only. Write phrases, not sentences: one point per line, each fitting one line of the card (about 40 characters), with no bullet glyph and a blank line between groups, such as where it stands, then what is open. A short label may lead a point (`At Risk:`, `Goal:`, `Open:`). Lead with the decision or the risk. For example, not "CRR adoption of Fact Repository is At Risk. Scope and L3s are not set, and the goal is GA by year end." but `At Risk: scope and L3s not set` and `Goal: GA by year end`. The builder rejects a card longer than about nine lines, or a point that wraps more than once.
+
+| `key_topics[]` field | From                                                                                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`              | The decision or risk in at most 48 characters, not the team name                                                                                                                                                                                                             |
+| `horizon`            | When it bites: the date or quarter the sources give; `""` when they give none                                                                                                                                                                                                |
+| `context`            | Where we are: what changed, the evidence, and why it needs leadership now                                                                                                                                                                                                    |
+| `options`            | The options the meeting discussed, recommended first; `""` when none were discussed                                                                                                                                                                                          |
+| `ask`                | Only an ask someone in the room put to senior leadership or the Pillar Review, and by when; a next step, follow-up, or need you infer is not an ask, so use `""`. When the room agreed there is no ask, say so, such as `No ask: the de-risking work is under way, not done` |
+| `owner`              | Who brings it to the room; the user confirms the name                                                                                                                                                                                                                        |
+| `related`            | The solution or launch it supports, printed after `Supports:`, such as `Financial Reporting: SEC filers`; no Jira key                                                                                                                                                        |
+| `source`             | Transcript timestamps and deck slides, such as `FR Initiative Review transcript Nov 10, 00:29–00:32; pre-read: Concerns`                                                                                                                                                     |
+
+A field left `""` keeps its bracketed prompt for the TPM to fill in the deck. Do not fill a gap with your own option, ask, date, or owner. Paraphrase what people said; quote someone on a slide only when the user asks for that quote.
