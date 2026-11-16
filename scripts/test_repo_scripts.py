@@ -1562,154 +1562,242 @@ class CloudAgentWkLoginTests(unittest.TestCase):
         self.assertNotIn("retrying", proc.stderr)
 
 
-PNPM_DIGEST = "sha256:" + "ab" * 32
+ARTIFACTORY_NPM = "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
+ARTIFACTORY_PYPI = "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/simple"
 
-FAKE_DIGEST_GH = """#!/usr/bin/env bash
-echo "$*" >> {state}/gh-args
-if [ "$(cat {state}/gh-mode)" = ok ]; then
-  echo {digest}
+FAKE_NPM = """#!/bin/sh
+echo "$*" >> {state}/npm-args
+echo "$PWD" >> {state}/npm-cwd
+if [ "$1" = config ]; then
+  cat {state}/registry
   exit 0
 fi
-echo "gh: Not Found (HTTP 404)" >&2
-exit 1
+prefix=""
+spec=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --prefix) prefix="$2"; shift ;;
+    pnpm@*) spec="$1" ;;
+  esac
+  shift
+done
+mkdir -p "$prefix/node_modules/.bin"
+printf '#!/bin/sh\necho %s\n' "${{spec#pnpm@}}" > "$prefix/node_modules/.bin/pnpm"
+chmod +x "$prefix/node_modules/.bin/pnpm"
 """
 
-FAKE_DIGEST_CURL = """#!/usr/bin/env bash
-echo "$*" >> {state}/curl-args
-cat {state}/release.json
+FAKE_PYTHON = """#!/bin/sh
+if [ "$2" = pip ] && [ "$3" = --version ]; then
+  exit 0
+fi
+echo "$*" >> {state}/python-args
+env | grep '^PIP_' >> {state}/python-env || true
+target=""
+spec=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target) target="$2"; shift ;;
+    uv==*) spec="$1" ;;
+  esac
+  shift
+done
+mkdir -p "$target/bin"
+for tool in uv uvx; do
+  printf '#!/bin/sh\necho "uv %s (fake)"\n' "${{spec#uv==}}" > "$target/bin/$tool"
+  chmod +x "$target/bin/$tool"
+done
 """
 
 
-class CloudAgentPnpmDigestTests(unittest.TestCase):
-    """`pnpm_release_digest` must not depend on what the gh token can read."""
-
-    @staticmethod
-    def _digest(
-        gh_mode: str, assets: list[dict]
-    ) -> tuple[subprocess.CompletedProcess[str], list[str], list[str]]:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            bin_dir = root / "bin"
-            state = root / "state"
-            bin_dir.mkdir()
-            state.mkdir()
-            (state / "gh-mode").write_text(gh_mode, encoding="utf-8")
-            (state / "release.json").write_text(json.dumps({"assets": assets}), encoding="utf-8")
-            quoted = shlex.quote(str(state))
-            for name, body in (("gh", FAKE_DIGEST_GH), ("curl", FAKE_DIGEST_CURL)):
-                path = bin_dir / name
-                path.write_text(body.format(state=quoted, digest=PNPM_DIGEST), encoding="utf-8")
-                path.chmod(0o755)
-            env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
-            lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
-            proc = subprocess.run(
-                [
-                    "bash",
-                    "--noprofile",
-                    "--norc",
-                    "-c",
-                    f"set -euo pipefail; . {lib}; pnpm_release_digest 1.2.3 pnpm-linux-x64.tar.gz",
-                ],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-
-            def lines(name: str) -> list[str]:
-                path = state / name
-                return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-
-            return proc, lines("gh-args"), lines("curl-args")
-
-    def test_uses_gh_when_it_can_read_the_release(self) -> None:
-        proc, gh_args, curl_args = self._digest("ok", [])
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.strip(), PNPM_DIGEST)
-        self.assertEqual(len(gh_args), 1)
-        self.assertIn("repos/pnpm/pnpm/releases/tags/v1.2.3", gh_args[0])
-        self.assertEqual(curl_args, [])
-
-    def test_reads_the_public_api_without_a_token_when_gh_404s(self) -> None:
-        assets = [
-            {"name": "pnpm-linux-arm64.tar.gz", "digest": "sha256:" + "cd" * 32},
-            {"name": "pnpm-linux-x64.tar.gz", "digest": PNPM_DIGEST},
-        ]
-        proc, _, curl_args = self._digest("404", assets)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.strip(), PNPM_DIGEST)
-        self.assertEqual(len(curl_args), 1)
-        self.assertIn("https://api.github.com/repos/pnpm/pnpm/releases/tags/v1.2.3", curl_args[0])
-        self.assertNotIn("Authorization", curl_args[0])
-
-    def test_fails_when_neither_source_lists_the_asset(self) -> None:
-        proc, _, curl_args = self._digest(
-            "404", [{"name": "pnpm-linux-arm64.tar.gz", "digest": PNPM_DIGEST}]
-        )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout, "")
-        self.assertEqual(len(curl_args), 1)
-
-
-class CloudAgentEnsurePnpmTests(unittest.TestCase):
-    """`ensure_pnpm` installs pnpm's GitHub release whether or not the Node build ships Corepack."""
+class CloudAgentArtifactoryInstallTests(unittest.TestCase):
+    """`ensure_pnpm` and `ensure_uv` install from Artifactory and never from a GitHub release."""
 
     VERSION = "12.17.0"
 
-    def _run(self, with_corepack: bool) -> subprocess.CompletedProcess[str]:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            bin_dir = root / "bin"
-            bin_dir.mkdir()
-            for tool in ("node", "grep", "chmod"):
-                found = shutil.which(tool)
-                self.assertIsNotNone(found, f"{tool} is needed to run ensure_pnpm")
-                (bin_dir / tool).symlink_to(found)
+    def _run(
+        self,
+        body: str,
+        *,
+        registry: str = ARTIFACTORY_NPM,
+        existing_pnpm: bool = False,
+        existing_foreign_pnpm: bool = False,
+        env_extra: dict[str, str] | None = None,
+    ) -> tuple[subprocess.CompletedProcess[str], Path]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        bin_dir = root / "bin"
+        state = root / "state"
+        home = root / "home"
+        for directory in (bin_dir, state, home):
+            directory.mkdir()
+        for tool in (
+            "node",
+            "grep",
+            "chmod",
+            "rm",
+            "mkdir",
+            "ln",
+            "awk",
+            "env",
+            "cat",
+            "dirname",
+            "tee",
+            "readlink",
+        ):
+            found = shutil.which(tool)
+            self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
+            (bin_dir / tool).symlink_to(found)
+        (state / "registry").write_text(registry + "\n", encoding="utf-8")
+        quoted = shlex.quote(str(state))
+        for name, body_text in (("npm", FAKE_NPM), ("python3", FAKE_PYTHON)):
+            path = bin_dir / name
+            path.write_text(body_text.format(state=quoted), encoding="utf-8")
+            path.chmod(0o755)
+        if existing_pnpm:
+            managed = home / ".local" / "lib" / f"pnpm-{self.VERSION}" / "node_modules" / ".bin"
+            managed.mkdir(parents=True)
+            (managed / "pnpm").write_text(f"#!/bin/sh\necho {self.VERSION}\n", encoding="utf-8")
+            (managed / "pnpm").chmod(0o755)
+            (bin_dir / "pnpm").symlink_to(managed / "pnpm")
+        elif existing_foreign_pnpm:
             pnpm = bin_dir / "pnpm"
-            shim = f"#!/bin/sh\necho {self.VERSION}\n"
-            if with_corepack:
-                corepack = bin_dir / "corepack"
-                corepack.write_text(
-                    f"#!/bin/sh\necho \"corepack ran: $*\"\nprintf '{shim}' > {pnpm}\nchmod +x {pnpm}\n",
-                    encoding="utf-8",
-                )
-                corepack.chmod(0o755)
-            package = root / "package.json"
-            package.write_text(json.dumps({"packageManager": f"pnpm@{self.VERSION}"}))
-            script = "\n".join(
-                [
-                    "set -euo pipefail",
-                    f". {shlex.quote(str(REPO_ROOT / '.cursor' / 'lib.sh'))}",
-                    "install_pnpm_standalone() {",
-                    '  echo "standalone fallback for $1"',
-                    f"  printf '{shim}' > {pnpm}",
-                    f"  chmod +x {pnpm}",
-                    "}",
-                    f"ensure_pnpm {shlex.quote(str(bin_dir))}",
-                    "pnpm --version",
-                ]
-            )
-            return subprocess.run(
-                [shutil.which("bash") or "bash", "-c", script],
-                cwd=root,
-                env={"PATH": str(bin_dir), "HOME": str(root)},
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            pnpm.write_text(f"#!/bin/sh\necho {self.VERSION}\n", encoding="utf-8")
+            pnpm.chmod(0o755)
+        (root / "package.json").write_text(
+            json.dumps({"packageManager": f"pnpm@{self.VERSION}+sha512.abc"})
+        )
+        script = "\n".join(
+            [
+                "set -euo pipefail",
+                f". {shlex.quote(str(REPO_ROOT / '.cursor' / 'lib.sh'))}",
+                body.replace("@BIN@", shlex.quote(str(bin_dir))),
+            ]
+        )
+        proc = subprocess.run(
+            [shutil.which("bash") or "bash", "-c", script],
+            cwd=root,
+            env={
+                "PATH": f"{bin_dir}{os.pathsep}{home / '.local' / 'bin'}",
+                "HOME": str(home),
+                "PIP_EXTRA_INDEX_URL": "https://pypi.python.org/simple/",
+                **(env_extra or {}),
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return proc, root
 
-    def test_uses_the_standalone_release_when_node_has_no_corepack(self) -> None:
-        proc = self._run(with_corepack=False)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn(f"standalone fallback for {self.VERSION}", proc.stdout)
-        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
+    @staticmethod
+    def _lines(root: Path, name: str) -> list[str]:
+        path = root / "state" / name
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
-    def test_uses_the_standalone_release_even_when_node_ships_corepack(self) -> None:
-        proc = self._run(with_corepack=True)
+    def test_pnpm_comes_from_the_artifactory_npm_package_not_corepack_or_github(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@\npnpm --version")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertNotIn("corepack ran", proc.stdout)
-        self.assertIn(f"standalone fallback for {self.VERSION}", proc.stdout)
         self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
+        install = [line for line in self._lines(root, "npm-args") if "install" in line]
+        self.assertEqual(len(install), 1)
+        self.assertIn(f"pnpm@{self.VERSION}", install[0])
+        self.assertIn("--ignore-scripts", install[0])
+        self.assertTrue((root / "bin" / "pnpm").is_symlink())
+        self.assertIn(
+            str(root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"),
+            os.path.realpath(root / "bin" / "pnpm"),
+        )
+
+    def test_pnpm_installs_outside_the_repo_so_devengines_cannot_block_npm(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for cwd in self._lines(root, "npm-cwd"):
+            self.assertNotEqual(os.path.realpath(cwd), os.path.realpath(root))
+
+    def test_pnpm_is_left_alone_when_the_pinned_version_is_already_installed(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@", existing_pnpm=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._lines(root, "npm-args"), [])
+
+    def test_pnpm_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            len([line for line in self._lines(root, "npm-args") if "install" in line]), 1
+        )
+        self.assertTrue((root / "bin" / "pnpm").is_symlink())
+
+    def test_pnpm_refuses_a_registry_that_is_not_artifactory(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@", registry="https://registry.npmjs.org/")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("not Artifactory", proc.stderr)
+        self.assertEqual([line for line in self._lines(root, "npm-args") if "install" in line], [])
+
+    def test_uv_comes_from_the_artifactory_pypi_wheel_without_the_extra_public_index(self) -> None:
+        proc, root = self._run(
+            f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$HOME/.local/bin/uv" --version'
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("uv 0.13.0", proc.stdout)
+        install = [line for line in self._lines(root, "python-args") if "--target" in line]
+        self.assertEqual(len(install), 1)
+        self.assertIn(f"--index-url {ARTIFACTORY_PYPI}", install[0])
+        self.assertIn("uv==0.13.0", install[0])
+        self.assertIn("--only-binary=:all:", install[0])
+        self.assertEqual(self._lines(root, "python-env"), [], "pip must not see wk's extra index")
+        for tool in ("uv", "uvx"):
+            self.assertTrue((root / "home" / ".local" / "bin" / tool).is_symlink())
+
+    def test_uv_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
+        body = "\n".join(
+            [
+                'mkdir -p "$HOME/.local/bin"',
+                'printf \'#!/bin/sh\\necho "uv 0.13.0 (github)"\\n\' > "$HOME/.local/bin/uv"',
+                'chmod +x "$HOME/.local/bin/uv"',
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                '"$HOME/.local/bin/uv" --version',
+            ]
+        )
+        proc, root = self._run(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("uv 0.13.0 (fake)", proc.stdout)
+        self.assertEqual(len(self._lines(root, "python-args")), 1)
+
+    def test_uv_is_left_alone_when_the_pinned_version_is_already_installed(self) -> None:
+        proc, root = self._run(
+            f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\nensure_uv 0.13.0 {ARTIFACTORY_PYPI}"
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(self._lines(root, "python-args")), 1)
+
+    def test_uv_refuses_an_index_that_is_not_artifactory(self) -> None:
+        proc, root = self._run("ensure_uv 0.13.0 https://pypi.org/simple")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("not Artifactory", proc.stderr)
+        self.assertEqual(self._lines(root, "python-args"), [])
+
+    def test_setup_scripts_download_nothing_from_github_releases(self) -> None:
+        text = "\n".join(
+            (REPO_ROOT / ".cursor" / name).read_text(encoding="utf-8")
+            for name in ("lib.sh", "install.sh", "start.sh")
+        )
+        for forbidden in (
+            "github.com/pnpm",
+            "github.com/astral-sh",
+            "api.github.com",
+            "releases/download",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, text)
+        urls = sorted(set(re.findall(r"https://[A-Za-z0-9.-]+", text)))
+        self.assertEqual(
+            urls,
+            [
+                "https://h.inf.workiva.net",
+                "https://raw.githubusercontent.com",
+            ],
+            "a new outside download in .cursor/ needs an Artifactory route, or a line in the PR body saying none exists",
+        )
 
 
 if __name__ == "__main__":
