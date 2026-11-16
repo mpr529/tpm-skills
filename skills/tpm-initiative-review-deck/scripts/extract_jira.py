@@ -132,7 +132,7 @@ def humanize_mentions(text):
 def person_section(description, *names):
     """Leads sit under a heading as `h2. Product Manager` then the name on the next line.
 
-    Pass several heading names to accept renamed templates; the first one that has a value wins.
+    Pass several heading names to accept more than one; the first one that has a value wins.
     """
     desc = description or ""
     for name in names:
@@ -161,14 +161,12 @@ def build_roles(f, ids, desc):
 
     The TPM is the assignee; the `TPM Lead` section is read only when the ticket has none.
     """
-    pm = display(f.get(ids["pm"])) or next(
-        iter(person_names(desc, "Product Manager", "Product Lead")), None
-    )
+    pm = display(f.get(ids["pm"])) or next(iter(person_names(desc, "Product Manager")), None)
     ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
     ux = [n for n in ux if n] or person_names(desc, "UXD Lead", "UXR Lead", "UX Designer")
     ux = list(dict.fromkeys(ux))
     eng = person_names(desc, "Engineering Lead")
-    tpm = display(f.get("assignee")) or next(iter(person_names(desc, "TPM Lead", "PMO Lead")), None)
+    tpm = display(f.get("assignee")) or next(iter(person_names(desc, "TPM Lead")), None)
     found = {
         "PM": pm,
         "EM": display(f.get(ids["em"])),
@@ -516,10 +514,8 @@ def main():
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
             "leads": {
                 "pmo": display(f.get("assignee"))
-                or humanize_mentions(person_section(desc, "TPM Lead", "PMO Lead")),
-                "product": humanize_mentions(
-                    person_section(desc, "Product Lead", "Product Manager")
-                ),
+                or humanize_mentions(person_section(desc, "TPM Lead")),
+                "product": humanize_mentions(person_section(desc, "Product Lead")),
                 "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
                 "ux": humanize_mentions(person_section(desc, "UXD Lead")),
             },

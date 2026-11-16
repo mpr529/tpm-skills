@@ -215,15 +215,30 @@ class ExtractJiraTest(unittest.TestCase):
             mod.person_names("h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXD Lead"), ["Chih Hsiao"]
         )
 
-    def test_renamed_lead_headings_are_read_before_the_old_ones(self):
+    def test_retired_lead_headings_are_not_read(self):
         mod = load_module()
         desc = "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n"
-        self.assertEqual(mod.person_section(desc, "TPM Lead", "PMO Lead"), "Ashley Guttormson")
-        self.assertEqual(
-            mod.person_names(desc, "Product Lead", "Product Manager"), ["Pete Marzullo"]
+        self.assertEqual(mod.person_section(desc, "TPM Lead"), "Ashley Guttormson")
+        self.assertEqual(mod.person_names(desc, "Product Lead"), ["Pete Marzullo"])
+        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\nh2. UX Lead\r\n\r\nOld Ux\r\n"
+        self.assertEqual(mod.build_roles({"assignee": None}, mod.DEFAULT_FIELDS, old), [])
+
+    def test_the_initiative_leads_ignore_retired_headings(self):
+        with open(INITIATIVE, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        fields = payload["results"][0]["data"]["fields"]
+        fields["assignee"] = None
+        fields["description"] = (
+            "h2. Product Manager\n\nOld Pm\nh2. UX Lead\n\nOld Ux\nh2. PMO Lead\n\nOld Tpm\n"
+            "h2. Engineering Lead\n\nJordan Lee\n"
         )
-        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\n"
-        self.assertEqual(mod.person_section(old, "TPM Lead", "PMO Lead"), "Jenna Smith")
+        path = os.path.join(self.tmp.name, "initiative.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        leads = self.extract(inputs=[path, EPICS])["initiative"]["leads"]
+        self.assertEqual(
+            leads, {"pmo": None, "product": None, "engineering": "Jordan Lee", "ux": None}
+        )
 
     def test_the_assignee_is_the_tpm_and_the_tpm_lead_section_is_the_fallback(self):
         mod = load_module()
