@@ -2233,6 +2233,11 @@ function buildUpdate(data, snapshot, options = {}) {
       const lists = capabilityLists(l1.capabilities);
       syncRuns('appendix', pageId, `${prefix}_fc`, lists.fc);
       syncRuns('appendix', pageId, `${prefix}_sc`, lists.sc);
+      const alloc = page(pageId).shapes.get(`${prefix}_ac`);
+      const lineCount = (text) => text.split('\n').length;
+      if (alloc !== undefined && lineCount(alloc) !== lineCount(cellText(lists.ac))) {
+        syncRuns('appendix', pageId, `${prefix}_ac`, lists.ac);
+      }
     });
   }
   // Speaker notes: the builder's block runs from its heading line to the end; text above is kept.

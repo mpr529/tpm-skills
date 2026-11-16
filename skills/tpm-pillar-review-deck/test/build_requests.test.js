@@ -1376,6 +1376,36 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   assert.equal(findElement(model, 's10_tb').rows.length, 2);
 });
 
+test('an update keeps allocation percents the TPM typed, and realigns the column when L2s change', () => {
+  const model = built(example());
+  findElement(model, 'l1_01_ac').text = '60%\n40%';
+  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+
+  const data = example();
+  data.initiatives[0].capabilities.push({
+    key: 'TPMO-1198',
+    name: 'Taxonomy mapping',
+    status: 'Planned',
+    health: 'on_track',
+  });
+  const plan = update(model, data, { only: ['appendix'] });
+  const alloc = plan.changes.find((c) => c.ref === 'l1_01_ac');
+  assert.equal(alloc.before, '60%\n40%', 'the change list shows the percents it replaces');
+  assert.equal(findElement(model, 'l1_01_ac').text, '—%\n—%\n—%');
+  assert.equal(findElement(model, 'l1_01_fc').text.split('\n').length, 3);
+  assert.deepEqual(update(model, data, { only: ['appendix'] }).changes, []);
+});
+
+test('an update leaves a deck built from the template without an allocation column as it is', () => {
+  const model = built(example());
+  for (const page of model) {
+    page.elements = page.elements.filter((el) => !/^l1_\d+_(ac|al|h3)$/.test(el.objectId));
+  }
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(plan.changes, []);
+  assert.ok(!plan.skipped.some((s) => s.ref.endsWith('_ac')));
+});
+
 test('hand edits show as changes with the deck text, and --keep leaves them', () => {
   const model = built(example());
   findElement(model, 'bd_tb').rows[1][3] = 'Report as shipped, with week-1 adoption.';
