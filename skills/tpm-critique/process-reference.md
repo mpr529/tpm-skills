@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.1.5 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Multi-agent review · Structured feedback · Quality assurance
+**Version:** 1.1.6 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Multi-agent review · Structured feedback · Quality assurance
 
 ---
 
@@ -21,7 +21,7 @@ This skill gives a TPM on-demand, multi-perspective review of any artifact they 
 - When you suspect a document is unclear but can't pinpoint why
 - When you want to anticipate the hard questions before they come from real stakeholders
 
-Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use `tpm-guided-review`. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
+Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use the host's code review. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
 
 ---
 
@@ -151,8 +151,6 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
 - `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see `../tpm-consensus/process-reference.md`
 - `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see `../tpm-debate/process-reference.md`
-- `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see `../tpm-dev-team/SKILL.md`
-- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
 
 ---
 
@@ -160,7 +158,8 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.5 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.6 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.5 | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
 | 1.1.4 | 2026-10-29 | TPM Skills Repository | Sentence-case headings; a shared Which skill? table and subagent dispatch block kept identical across the judgment skills; each review lists at least one improvement area; failure modes moved into the process reference. |
 | 1.1.3 | 2026-10-21 | TPM Skills Repository | Related skills: drop tpm-ai-writing and tpm-visualize, which were removed from the library. |
 | 1.1.2 | 2026-10-14 | TPM Skills Repository | Related skills: link tpm-release-announcements both ways. |

@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.1 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Adversarial deliberation · Strategic analysis
+**Version:** 1.2.2 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Adversarial deliberation · Strategic analysis
 
 ---
 
@@ -209,7 +209,6 @@ Output as four markdown tables matching the tpm-raid-log schema.
 - `SKILL: RAID Log Management` — promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `../tpm-raid-log/process-reference.md` / `../tpm-raid-log/SKILL.md`
 - `SKILL: Status Reporting & Program Health` — stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `../tpm-status-report/process-reference.md` / `../tpm-status-report/SKILL.md`
 - `SKILL: Build a Program Plan` — use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `../tpm-program-plan/process-reference.md` / `../tpm-program-plan/SKILL.md`
-- `SKILL: tpm-dev-team` — after debate, hand a decided design to the virtual implementation pipeline; see `../tpm-dev-team/SKILL.md`
 
 ---
 
@@ -217,7 +216,8 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.2.1 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.2.2 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.2.1 | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
 | 1.2.0 | 2026-10-29 | TPM Skills Repository | The synthesis header states N, R and steering; positions name their personas; open questions say what would answer them; interesting moments cite a round, a persona and what changed; failure modes moved into the process reference. |
 | 1.1.2 | 2026-10-09 | TPM Skills Repository | Reformat with oxfmt 0.72.0. |
 | 1.1.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. |
