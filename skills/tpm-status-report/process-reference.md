@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.1 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Synthesis · RAG scoring · Trend analysis
+**Version:** 1.4.2 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Synthesis · RAG scoring · Trend analysis
 
 ---
 
@@ -241,7 +241,6 @@ Status reports (oldest first):
 - [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
 - [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — launch-board per-person reminders that can feed status sections
 - [`tpm-initiative-report`](../tpm-initiative-report/SKILL.md) — the TPMO initiative report deck; use it instead of this skill for that deck
-- [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a slide share-out for named TPMO initiatives and their capabilities
 
 ---
 
@@ -249,7 +248,8 @@ Status reports (oldest first):
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.4.1 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.4.2 | 2026-11-16 | TPM Skills Repository | Reference pointer in SKILL.md is a plain line instead of a blockquote so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.4.1 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |
 | 1.4.0 | 2026-10-29 | TPM Skills Repository | Escalation criteria now live in this skill's own reference instead of tpm-raid-log's files. Quality rules have their own section, with lead with signal as a checkable rule. Epic thresholds and the report section order are kept in one place. Related skills add tpm-initiative-report and tpm-initiative-review. |
 | 1.3.4 | 2026-10-29 | TPM Skills Repository | Points a stakeholder share-out deck at tpm-initiative-review. |
 | 1.3.3 | 2026-10-21 | TPM Skills Repository | Related skills and the Not for: line no longer point at tpm-ai-writing or tpm-visualize, which were removed from the library. |
