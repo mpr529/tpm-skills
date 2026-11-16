@@ -10,9 +10,10 @@ description: >-
   a deck it built in place, keeping the TPM's edits.
   Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
   "update the pillar review deck", "pillar review key topics", "/tpm-pillar-review-deck".
-  Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
-  curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
-  tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
+  Not for: one initiative share-out (use tpm-initiative-review-deck), several
+  initiatives (no skill covers that), the curated portfolio (use
+  tpm-initiative-report), a status report (use tpm-status-report), or a sprint
+  slide (use tpm-sprint-review-slide).
 version: 1.3.0
 updated: 2026-11-16
 author: TPM Skills Repository
@@ -31,7 +32,7 @@ Google Slides flow (copy, send, check): [references/slides_flow.md](references/s
 
 ## Task detection
 
-Run this skill when a TPM wants the deck for a Pillar Review: the recurring session where a pillar's leads meet senior P&T leadership. Do not run it for a share-out about named initiatives (`tpm-initiative-review`), the TPMO portfolio deck (`tpm-initiative-report`), a written status report (`tpm-status-report`), or a sprint review (`tpm-sprint-review-slide`).
+Run this skill when a TPM wants the deck for a Pillar Review: the recurring session where a pillar's leads meet senior P&T leadership. Do not run it for a share-out of one named initiative (`tpm-initiative-review-deck`), a share-out of several named initiatives (no skill in this library covers that), the TPMO portfolio deck (`tpm-initiative-report`), a written status report (`tpm-status-report`), or a sprint review (`tpm-sprint-review-slide`).
 
 ## Prerequisites
 
@@ -106,5 +107,4 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 
 ## Related skills
 
-- `tpm-initiative-review` reads the same L1/L2 hierarchy for a named-initiative share-out.
 - `tpm-status-report` writes a program status report with RAG health.
