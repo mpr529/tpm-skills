@@ -111,7 +111,7 @@ def clean_section(text):
 def section_text(description, name):
     """The raw text under `h2. <name>` (trailing text allowed) or a `{panel:title=<name>}` block."""
     desc = description or ""
-    m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*\n(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
+    m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
     if m:
         return m.group(1)
     m = re.search(r"\{panel:title=" + re.escape(name) + r"[^}]*\}(.*?)\{panel\}", desc, re.S | re.I)

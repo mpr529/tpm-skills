@@ -309,6 +309,24 @@ class ExtractJiraTest(unittest.TestCase):
             self.assertIsNone(read(text), text)
         self.assertIsNone(mod.milestone_from_description(None, "EAP Date"))
 
+    def test_an_empty_section_does_not_read_the_next_heading_or_its_date(self):
+        mod = load_module()
+        self.assertIsNone(
+            mod.milestone_from_description("h2. EAP Date\nh2. GA Date\n2026-10-01\n", "EAP Date")
+        )
+        self.assertIsNone(
+            mod.milestone_from_description(
+                "h2. EAP Date\r\nh2. Blockers\r\nNone\r\n2026-10-01\r\n", "EAP Date"
+            )
+        )
+        self.assertEqual(
+            mod.milestone_from_description("h2. EAP Date\nh2. GA Date\n2026-10-01\n", "GA Date"),
+            "2026-10-01",
+        )
+        self.assertEqual(
+            mod.section("h2. Blockers\nh2. Elevated Risks & Issues\n* risk\n", "Blockers"), ""
+        )
+
     def test_the_description_date_is_read_from_panels_and_suffixed_headings(self):
         mod = load_module()
         read = mod.milestone_from_description
