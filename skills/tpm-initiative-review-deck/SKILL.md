@@ -3,9 +3,9 @@ name: tpm-initiative-review-deck
 description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
   Triggers: "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
-  Not for: a stakeholder share-out of several named initiatives (use tpm-initiative-review), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.0.1
-updated: 2026-11-14
+  Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
+version: 1.0.2
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
 ---
@@ -24,7 +24,7 @@ Run this when a TPM or initiative lead wants the initiative review deck for one 
 
 Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
 
-Do not run it for a share-out covering several named initiatives (`tpm-initiative-review`), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
+Do not run it for a share-out covering several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
 
 ## Requirements
 
