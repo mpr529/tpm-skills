@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.0.4
+**Version:** 1.1.1
 
 ---
 
@@ -76,7 +76,8 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.0.4 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.0 | 2026-11-16 | TPM Skills Repository | The TPM is the Jira assignee, with the TPM Lead heading as the fallback, on the L1 and each L2. EAP and GA fall back to a full date (with a year) written under the description heading or panel when the Jira field is empty or not a date. The UXR Lead heading fills UX when the UX fields are empty, and the retired UX Lead, PMO Lead and L1 Product Manager headings are no longer read. |
 | 1.0.3 | 2026-11-16 | TPM Skills Repository | Adds "initiative review deck" as a trigger, so that phrase reaches this skill now that the share-out skill is removed. |
 | 1.0.2 | 2026-11-16 | TPM Skills Repository | Stops sending a multi-initiative share-out to a removed skill, and says no skill in this library covers one. |
 | 1.0.1 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |

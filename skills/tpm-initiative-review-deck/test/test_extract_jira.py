@@ -203,27 +203,160 @@ class ExtractJiraTest(unittest.TestCase):
         mod = load_module()
         desc = (
             "h2. Engineering Lead\r\n\r\n[~brady.becker] / Blake Roberts\r\n"
-            "h2. UX Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta\r\nTBD\r\n"
+            "h2. UXD Lead\r\nn/a\r\nh2. UX Designer\r\n\r\nh2. Beta Date\r\nTBD\r\n"
         )
         self.assertEqual(
             mod.person_names(desc, "Engineering Lead"), ["Brady Becker", "Blake Roberts"]
         )
-        self.assertEqual(mod.person_names(desc, "UX Lead", "UX Designer"), [])
+        self.assertEqual(mod.person_names(desc, "UXD Lead", "UX Designer"), [])
         self.assertIsNone(mod.person_section(desc, "UX Designer"))
-        self.assertEqual(mod.person_names(None, "UX Lead"), [])
+        self.assertEqual(mod.person_names(None, "UXD Lead"), [])
         self.assertEqual(
-            mod.person_names("h2. UX Lead\r\nChih Hsiao / tbh\r\n", "UX Lead"), ["Chih Hsiao"]
+            mod.person_names("h2. UXD Lead\r\nChih Hsiao / tbh\r\n", "UXD Lead"), ["Chih Hsiao"]
         )
 
-    def test_renamed_lead_headings_are_read_before_the_old_ones(self):
+    def test_retired_lead_headings_are_not_read(self):
         mod = load_module()
         desc = "h2. TPM Lead\r\n\r\nAshley Guttormson\r\nh2. Product Lead\r\n\r\nPete Marzullo\r\n"
-        self.assertEqual(mod.person_section(desc, "TPM Lead", "PMO Lead"), "Ashley Guttormson")
-        self.assertEqual(
-            mod.person_names(desc, "Product Lead", "Product Manager"), ["Pete Marzullo"]
+        self.assertEqual(mod.person_section(desc, "TPM Lead"), "Ashley Guttormson")
+        self.assertEqual(mod.person_names(desc, "Product Lead"), ["Pete Marzullo"])
+        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\nh2. UX Lead\r\n\r\nOld Ux\r\n"
+        self.assertEqual(mod.build_roles({"assignee": None}, mod.DEFAULT_FIELDS, old), [])
+
+    def test_the_initiative_leads_ignore_retired_headings(self):
+        with open(INITIATIVE, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        fields = payload["results"][0]["data"]["fields"]
+        fields["assignee"] = None
+        fields["description"] = (
+            "h2. Product Manager\n\nOld Pm\nh2. UX Lead\n\nOld Ux\nh2. PMO Lead\n\nOld Tpm\n"
+            "h2. Engineering Lead\n\nJordan Lee\n"
         )
-        old = "h2. PMO Lead\r\n\r\nJenna Smith\r\n"
-        self.assertEqual(mod.person_section(old, "TPM Lead", "PMO Lead"), "Jenna Smith")
+        path = os.path.join(self.tmp.name, "initiative.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        leads = self.extract(inputs=[path, EPICS])["initiative"]["leads"]
+        self.assertEqual(
+            leads, {"pmo": None, "product": None, "engineering": "Jordan Lee", "ux": None}
+        )
+
+    def test_the_assignee_is_the_tpm_and_the_tpm_lead_section_is_the_fallback(self):
+        mod = load_module()
+        desc = "h2. TPM Lead\nStale Name\nh2. Product Manager\nPat\n"
+        roles = lambda f: {
+            r["role"]: r["name"] for r in mod.build_roles(f, mod.DEFAULT_FIELDS, desc)
+        }
+        self.assertEqual(roles({"assignee": {"displayName": "Riley Park"}})["TPM"], "Riley Park")
+        self.assertEqual(roles({"assignee": None})["TPM"], "Stale Name")
+        self.assertEqual(roles({"assignee": {"displayName": "Riley Park"}})["PM"], "Pat")
+
+    def test_the_initiative_tpm_is_the_assignee_else_the_tpm_lead_section(self):
+        data = self.extract()["initiative"]["leads"]
+        self.assertEqual(data["pmo"], "Riley Park")
+        with open(INITIATIVE, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        fields = payload["results"][0]["data"]["fields"]
+        fields["assignee"] = None
+        fields["description"] = fields["description"].replace(
+            "TPM Lead\n\nRiley Park", "TPM Lead\n\nSam Fallback"
+        )
+        path = os.path.join(self.tmp.name, "initiative.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        unassigned = self.extract(inputs=[path, EPICS])["initiative"]["leads"]
+        self.assertEqual(unassigned["pmo"], "Sam Fallback")
+        fields["assignee"] = {"displayName": "Alex Assignee"}
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        self.assertEqual(
+            self.extract(inputs=[path, EPICS])["initiative"]["leads"]["pmo"], "Alex Assignee"
+        )
+
+    def test_the_uxr_lead_section_fills_ux_when_the_ux_fields_are_empty(self):
+        mod = load_module()
+        desc = "h2. UXD Lead\nDana Cho\nh2. UXR Lead\nRu Researcher\nh2. UX Lead\nOld Name\n"
+        names = lambda f: next(
+            r["name"] for r in mod.build_roles(f, mod.DEFAULT_FIELDS, desc) if r["role"] == "UX"
+        )
+        self.assertEqual(names({}), "Dana Cho / Ru Researcher")
+        self.assertEqual(
+            names({"customfield_39722": {"displayName": "Field Person"}}), "Field Person"
+        )
+
+    def test_eap_and_ga_fall_back_to_the_description_when_the_field_is_empty(self):
+        mod = load_module()
+        read = lambda text, heading="EAP Date": mod.milestone_from_description(
+            f"h2. {heading}\n{text}\nh2. Next\nx", heading
+        )
+        self.assertEqual(read("2026-11-15"), "2026-11-15")
+        self.assertEqual(read("11/15/2026"), "2026-11-15")
+        self.assertEqual(read("Nov 15, 2026"), "2026-11-15")
+        self.assertEqual(read("November 15 2026"), "2026-11-15")
+        self.assertEqual(read("Nov 15, 2026", "GA Date"), "2026-11-15")
+        for text in (
+            "Yes",
+            "No",
+            "TBD",
+            "N/A",
+            "2026-Q4",
+            "Q4 2026",
+            "November 2026",
+            "Nov 15",
+            "11/15",
+            "Nov 31, 2026",
+            "",
+        ):
+            self.assertIsNone(read(text), text)
+        self.assertIsNone(mod.milestone_from_description(None, "EAP Date"))
+
+    def test_the_description_date_is_read_from_panels_and_suffixed_headings(self):
+        mod = load_module()
+        read = mod.milestone_from_description
+        self.assertEqual(
+            read("{panel:title=EAP Date|borderStyle=solid}\n2026-11-15\n{panel}", "EAP Date"),
+            "2026-11-15",
+        )
+        self.assertEqual(
+            read("h2. GA Date (target)\r\n\r\n*11/15/2026*\r\nh2. Next\r\nx", "GA Date"),
+            "2026-11-15",
+        )
+        self.assertEqual(
+            read("h2. EAP Date\n\n- TBD\n- Nov 15, 2026\nh2. Next\nx", "EAP Date"),
+            "2026-11-15",
+        )
+        self.assertIsNone(read("{panel:title=EAP Date}\nQ4\n{panel}", "EAP Date"))
+
+    def test_eap_and_ga_fields_are_normalised_before_the_description_fallback(self):
+        mod = load_module()
+        ids = mod.DEFAULT_FIELDS
+        desc = "h2. EAP Date\n2026-09-01\nh2. GA Date\n2026-10-01\n"
+
+        def build(eap, ga):
+            issue = {
+                "key": "TPMO-1",
+                "fields": {
+                    "summary": "x",
+                    "status": {"name": "Open"},
+                    "description": desc,
+                    ids["eap"]: eap,
+                    ids["ga"]: ga,
+                },
+            }
+            return mod.build_capability(issue, ids, mod.date(2026, 10, 20))
+
+        cap = build("2026-08-03", {"value": "2026-12-01"})
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-12-01"))
+        cap = build("2026-08-03T10:00:00.000+0000", "")
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-10-01"))
+        cap = build(["2026-08-03"], {"id": "10001"})
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-09-01", "2026-10-01"))
+        cap = build("Q4 2026", "TBD")
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-09-01", "2026-10-01"))
+
+    def test_a_jira_field_wins_over_the_description_date(self):
+        data = self.extract()
+        caps = {c["key"]: c for c in data["capabilities"]}
+        self.assertEqual(caps["TPMO-9102"]["eap"], "2026-08-03")
 
     def test_customer_zero_date_is_normalised(self):
         mod = load_module()
