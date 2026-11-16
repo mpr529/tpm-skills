@@ -5,7 +5,7 @@
 > Builder input: [references/review_data_format.md](references/review_data_format.md).
 > Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 
 ---
 
@@ -79,6 +79,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 | Version | Date       | Author                | Changes                                                                                                                                                                                                                   |
 | ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.3   | 2026-11-16 | TPM Skills Repository | Adds "initiative review deck" as a trigger, so that phrase reaches this skill now that the share-out skill is removed.                                                                                                    |
 | 1.0.2   | 2026-11-16 | TPM Skills Repository | Stops sending a multi-initiative share-out to a removed skill, and says no skill in this library covers one.                                                                                                              |
 | 1.0.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                           |
 | 1.0.0   | 2026-11-12 | TPM Skills Repository | Initial release. Builds one initiative review deck from Jira for any TPMO initiative, in the Google Drive folder the user gives; checks last review's focus against Jira; finalize mode clears the yellow and TO DO tags. |
