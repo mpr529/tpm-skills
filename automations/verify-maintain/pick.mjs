@@ -135,7 +135,7 @@ export function main(argv, root, now = new Date()) {
   return `${JSON.stringify(pick)}\n`;
 }
 
-if (process.argv[1] && import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   try {
     process.stdout.write(main(process.argv.slice(2), join(import.meta.dirname, '..', '..')));
   } catch (error) {

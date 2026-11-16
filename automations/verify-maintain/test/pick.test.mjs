@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -179,3 +179,36 @@ test('the CLI prints one JSON line, combines --skip with the branch file, and ex
     assert.match(bad.stderr, /not one of/);
     assert.equal(bad.stdout, '');
   }));
+
+test('the CLI runs from the repo root with the relative path PROMPT.md uses', () => {
+  const result = spawnSync(
+    'node',
+    ['automations/verify-maintain/pick.mjs', '--date', '2026-11-16'],
+    { cwd: repoRoot, encoding: 'utf8' }
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const pick = JSON.parse(result.stdout);
+  assert.equal(pick.reason, 'rotation');
+  assert.ok(listSkills(repoRoot).includes(pick.skill));
+  assert.equal(result.stdout.trim().split('\n').length, 1);
+});
+
+test('the CLI also runs through a symlinked path', () =>
+  withTempDir((dir) => {
+    const link = join(dir, 'pick-link.mjs');
+    symlinkSync(pickScript, link);
+    const result = spawnSync('node', [link, '--date', '2026-11-16'], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).reason, 'rotation');
+  }));
+
+test('importing pick.mjs prints nothing and does not run the CLI', () => {
+  const result = spawnSync(
+    'node',
+    ['--input-type=module', '-e', `await import(${JSON.stringify(pickScript)});`],
+    { cwd: repoRoot, encoding: 'utf8' }
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.equal(result.stderr, '');
+});
