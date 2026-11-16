@@ -48,7 +48,7 @@ Create the project directory with:
 
 ### 2. Initial Process Planning
 
-Decide autonomously (do not ask the user) whether to:
+Make these calls yourself; this step has no user check-in. Decide whether to:
 
 - Start with requirements clarification (default)
 - Start with preliminary research
@@ -75,7 +75,7 @@ Research technologies, libraries, or existing code that informs the design.
 - Document findings in separate files under `{project_dir}/research/`
 - Include mermaid diagrams for architectures, data flows, component relationships
 - Include links to references and sources
-- Use any available tools to gather information (code search, web/documentation readers, file readers)
+- Use the host tools that gather information (code search, web/documentation readers, file readers)
 - Document decisions in research notes; do not pause for a user check-in
 
 ### 5. Iteration Checkpoint

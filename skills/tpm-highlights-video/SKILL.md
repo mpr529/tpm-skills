@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a general video skill).
-version: 2.3.3
-updated: 2026-11-14
+version: 2.3.4
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
@@ -181,13 +181,13 @@ this file.
   "lower_thirds": true,
   "clips": [
     {
-      "file": "/Users/you/Desktop/clips/onboarding.mov",
+      "file": "/path/to/clips/onboarding.mov",
       "created_by": "Dana Reyes",
       "about": "New tenant onboarding flow, first-run experience",
       "pill": "Tenant onboarding flow"
     },
     {
-      "file": "/Users/you/Desktop/clips/export.mp4",
+      "file": "/path/to/clips/export.mp4",
       "created_by": "Priya Rao",
       "about": "Faster export queue with live progress",
       "pill": "Faster export queue",
@@ -284,13 +284,13 @@ No interview. The manifest already carries every answer.
 
 ## Exit codes
 
-| Exit | Meaning                    | What to do                                                                                                                    |
-| ---- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 0    | success                    | Read the output path from the last line of stdout.                                                                            |
-| 1    | unexpected internal error  | Show the user the traceback. Do not retry blindly.                                                                            |
-| 2    | toolchain unusable         | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any sudo step to the user.                         |
-| 3    | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing.                                    |
-| 4    | a render step failed       | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
+| Exit | Meaning                    | What to do                                                                                                                       |
+| ---- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | success                    | Read the output path from the last line of stdout.                                                                               |
+| 1    | unexpected internal error  | Show the user the traceback. Do not retry blindly.                                                                               |
+| 2    | toolchain unusable         | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any step that needs administrator rights to the user. |
+| 3    | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing.                                       |
+| 4    | a render step failed       | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault.    |
 
 Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
 
@@ -303,7 +303,7 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
 - Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.
-- Never run `sudo`. Hand sudo commands to the user.
+- Never escalate privileges. Hand any command that needs administrator rights to the user.
 - Never build an FFmpeg or HyperFrames command by hand, even to "just check something".
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.
 - Never pass `--force` over a reel the user made unless they asked to replace it.

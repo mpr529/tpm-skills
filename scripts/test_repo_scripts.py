@@ -192,6 +192,39 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertLess(gate, pack)
         self.assertLess(pack, store)
 
+    def test_skill_evaluator_job_blocks_and_holds_no_credentials(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["skill-evaluator"]
+        self.assertEqual(job["name"], "checks / skill-evaluator")
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        self.assertNotIn("continue-on-error", job)
+        self.assertNotIn("secrets", job)
+        steps = job_steps(workflow, "skill-evaluator")
+        for step in steps:
+            self.assertNotIn("continue-on-error", step)
+            self.assertNotIn("gha-setup-credentials", step.get("uses", ""))
+            self.assertNotIn("secrets.", json.dumps(step))
+        runs = [s.get("run", "") for s in steps]
+        install = runs.index("bash scripts/install-skill-evaluator.sh")
+        gate = next(i for i, r in enumerate(runs) if "scripts/skill_evaluator_gate.py" in r)
+        self.assertLess(install, gate)
+        upload = next(s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@"))
+        self.assertEqual(upload["with"]["path"], "skill-evaluator-reports")
+        self.assertIn("cancelled()", upload["if"])
+        self.assertIn("--out skill-evaluator-reports", runs[gate])
+
+    def test_skill_evaluator_installer_pins_every_download(self) -> None:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        self.assertRegex(text, r'SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"')
+        self.assertRegex(text, r'SKILLSPECTOR_SHA256="[0-9a-f]{64}"')
+        self.assertRegex(text, r'GITLEAKS_SHA256="[0-9a-f]{64}"')
+        self.assertRegex(text, r'SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"')
+        self.assertRegex(text, r'GITLEAKS_VERSION="\d+\.\d+\.\d+"')
+        self.assertEqual(text.count("sha256sum --check"), 1)
+        self.assertEqual(text.count('verify "$'), 2)
+        self.assertNotIn("ARTIFACTORY", text)
+        self.assertNotIn("npmrc", text)
+
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         for name in ("validate", "checks", "github-python-tests", "ci-extras"):

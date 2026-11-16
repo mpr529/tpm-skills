@@ -10,8 +10,8 @@ description: >-
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.2.3
-updated: 2026-11-14
+version: 1.2.4
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
 ---

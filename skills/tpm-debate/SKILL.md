@@ -8,8 +8,8 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.0
-updated: 2026-10-29
+version: 1.2.1
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---
@@ -51,11 +51,11 @@ If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** c
 
 Persona table, transcript rules (including the sequential fallback), and synthesizer sections:
 
-> [`references/debate_references.md`](references/debate_references.md)
+[`references/debate_references.md`](references/debate_references.md)
 
 Human-oriented copy-paste prompts, wiki context, and failure modes:
 
-> [`process-reference.md`](process-reference.md)
+[`process-reference.md`](process-reference.md)
 
 ---
 

@@ -5,6 +5,9 @@
   "trailingComma": "es5",
   "sortPackageJson": false,
   "embeddedLanguageFormatting": "off",
+  "overrides": [
+    { "files": ["skills/*/process-reference.md"], "options": { "proseWrap": "never" } }
+  ],
   "ignorePatterns": [
     "pnpm-lock.yaml",
     "skills/**/references/vendor/**"

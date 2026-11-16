@@ -13,8 +13,8 @@ description: >-
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
   creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
   share-out deck for named initiatives (use tpm-initiative-review).
-version: 1.4.0
-updated: 2026-10-29
+version: 1.4.1
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -46,7 +46,7 @@ If the user's intent is unclear, ask: **"Are you drafting the full weekly report
 
 Full RAG criteria tables, the Epic status assignment rules, the complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, and the RAID escalation criteria are in:
 
-> [`references/status_references.md`](references/status_references.md)
+[`references/status_references.md`](references/status_references.md)
 
 It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 

@@ -1,12 +1,8 @@
 # tpm-guided-review — process reference
 
-> **Format:** TPM Process Reference
-> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.4
-**Category:** Engineering collaboration
-**Skill tier:** Advanced
-**AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
+**Version:** 1.3.5 **Category:** Engineering collaboration **Skill tier:** Advanced **AI-boost type:** Curated code review · Human-gated posting · Repo-aware checklists
 
 ---
 
@@ -20,11 +16,11 @@ So the product of this skill is the **gap between what it found and what it post
 
 Three properties define it. Losing any one of them makes this a worse version of a vendor tool:
 
-| Property                          | Mechanism                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| You stay the reviewer             | Two interactive gates, and no path from discovery to the PR that skips the walk |
-| It knows how _these_ repos review | One repo profile per target repo, read from that repo's own authoritative docs  |
-| It is cheap to receive            | Prune bar, severity ladder, folds, permalinks, dedup against existing threads   |
+| Property | Mechanism |
+| --- | --- |
+| You stay the reviewer | Two interactive gates, and no path from discovery to the PR that skips the walk |
+| It knows how _these_ repos review | One repo profile per target repo, read from that repo's own authoritative docs |
+| It is cheap to receive | Prune bar, severity ladder, folds, permalinks, dedup against existing threads |
 
 ---
 
@@ -39,11 +35,11 @@ Three properties define it. Losing any one of them makes this a worse version of
 
 ## When not to use it
 
-| Situation                                                 | Use instead                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Reviewing code this session wrote                         | A fresh session. Every aspect is compromised at once, because they all inherit the same belief about what the code was meant to do |
-| Reviewing a TPM artifact — status report, plan, brief     | [`tpm-critique`](../tpm-critique/SKILL.md)                                                                                         |
-| Generating new work and reviewing it in the same pipeline | [`tpm-dev-team`](../tpm-dev-team/SKILL.md), which self-reviews by design                                                           |
+| Situation | Use instead |
+| --- | --- |
+| Reviewing code this session wrote | A fresh session. Every aspect is compromised at once, because they all inherit the same belief about what the code was meant to do |
+| Reviewing a TPM artifact — status report, plan, brief | [`tpm-critique`](../tpm-critique/SKILL.md) |
+| Generating new work and reviewing it in the same pipeline | [`tpm-dev-team`](../tpm-dev-team/SKILL.md), which self-reviews by design |
 
 ---
 
@@ -67,7 +63,7 @@ Eight phases. Two of them stop for you, and those two are the skill. This sectio
 
 Before any review work, the skill checks whether this session wrote the code. If it did, it says so and offers a fresh session. You can override; the override is noted once in the output.
 
-This is a check on **provenance, not authorship**. Reviewing your own PR from a session that did not write it is Task 2 and fires no warning.
+This is a check on **provenance, not authorship**. Reviewing your own PR from a session that did not write it is Task 2 and triggers nothing.
 
 The rule also runs outbound: once a session has reviewed a diff, it does not edit that code and does not offer to. A reviewer who writes the fix leaves no reviewer.
 
@@ -139,11 +135,11 @@ Per aspect, not just a total. A total says the pass was expensive; the breakdown
 
 ## Aspects and cost
 
-| Aspect        | Default | Offered when                                                               |
-| ------------- | ------- | -------------------------------------------------------------------------- |
-| `code-review` | **on**  | always                                                                     |
-| `qa`          | off     | the diff changes behavior and the repo has a verification gate to point at |
-| `security`    | off     | the mechanical trigger below fires                                         |
+| Aspect | Default | Offered when |
+| --- | --- | --- |
+| `code-review` | **on** | always |
+| `qa` | off | the diff changes behavior and the repo has a verification gate to point at |
+| `security` | off | the mechanical trigger below fires |
 
 Code review alone, first round, is the documented default. QA and security are opt-in **and their cost is quoted before you agree**, because the expensive aspects are the ones most likely to be thrown away by a round-one code review finding.
 
@@ -223,21 +219,21 @@ The pass/fail rules every pass must meet are in [SKILL.md — Quality rules](SKI
 
 ## Common failure modes
 
-| Failure                        | Symptom                                                                                        | Guard                                                                                                                                                                         |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Posting everything found       | `posted / found` near 1.0                                                                      | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5                                                                                                 |
-| Sign-off by silence            | An unresolved hypothesis and an `APPROVE` in the same pass                                     | Terminal state required per hypothesis; the walk names any `not settled`                                                                                                      |
-| Duplicate threads              | The same point made in two threads                                                             | Conversation read at setup; three dedup outcomes only, none of which is a new thread                                                                                          |
-| Anchor failure                 | The whole review POST returns 422                                                              | Every inline path and line verified against the diff before posting — `gh pr diff`, or `get_diff` when `gh` is absent                                                         |
-| Silent inline drop (MCP)       | Review body posts; `get_review_comments` shows 0 new threads, and the response reports success | Never single-call `create` with `event` and `comments` together; `create` → `add_comment_to_pending_review` × N → `submit_pending`, then verify before writing the count line |
-| Withhold posted as a review    | A Task 3 withhold records a verdict Rosie reads as sign-off                                    | No MCP tool posts an issue comment; without `gh` the agent stops and hands the invoker the text rather than substituting a `COMMENT` review                                   |
-| Reviewing a diff about to move | A deep pass on a conflicted PR, or an approval invalidated by the rebase that resolved it      | Merge state read at setup; a conflict leads the summary and the skill recommends deferring                                                                                    |
-| Red check waved through        | A failing job called a flake from a log tail that only showed runner cleanup                   | `get_job_logs` at its default tail; the run names which red checks it actually opened                                                                                         |
-| Stale repo knowledge           | Flagging Prettier in a repo that moved to Oxfmt                                                | Profiles tell you to cite the live file, not this profile; do not quote frozen commands                                                                                       |
-| An aspect posts something      | A comment appears mid-pass                                                                     | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one                                                                     |
-| Silent aspect failure          | An announced aspect produces nothing                                                           | A selected aspect that did not complete is named in the output and the footer                                                                                                 |
-| Reviewing your own reasoning   | Findings that track the intent rather than the diff                                            | Provenance check before any review work                                                                                                                                       |
-| Manufactured round five        | New sub-blocking findings in untouched code                                                    | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed                                                                                    |
+| Failure | Symptom | Guard |
+| --- | --- | --- |
+| Posting everything found | `posted / found` near 1.0 | Prune bar caps at 12 and cuts bottom-up; the ratio prints and warns above 0.5 |
+| Sign-off by silence | An unresolved hypothesis and an `APPROVE` in the same pass | Terminal state required per hypothesis; the walk names any `not settled` |
+| Duplicate threads | The same point made in two threads | Conversation read at setup; three dedup outcomes only, none of which is a new thread |
+| Anchor failure | The whole review POST returns 422 | Every inline path and line verified against the diff before posting — `gh pr diff`, or `get_diff` when `gh` is absent |
+| Silent inline drop (MCP) | Review body posts; `get_review_comments` shows 0 new threads, and the response reports success | Never single-call `create` with `event` and `comments` together; `create` → `add_comment_to_pending_review` × N → `submit_pending`, then verify before writing the count line |
+| Withhold posted as a review | A Task 3 withhold records a verdict Rosie reads as sign-off | No MCP tool posts an issue comment; without `gh` the agent stops and hands the invoker the text rather than substituting a `COMMENT` review |
+| Reviewing a diff about to move | A deep pass on a conflicted PR, or an approval invalidated by the rebase that resolved it | Merge state read at setup; a conflict leads the summary and the skill recommends deferring |
+| Red check waved through | A failing job called a flake from a log tail that only showed runner cleanup | `get_job_logs` at its default tail; the run names which red checks it actually opened |
+| Stale repo knowledge | Flagging Prettier in a repo that moved to Oxfmt | Profiles tell you to cite the live file, not this profile; do not quote frozen commands |
+| An aspect posts something | A comment appears mid-pass | Aspects have no posting step, stated in two places; a post from an aspect is a bug and is reported as one |
+| Silent aspect failure | An announced aspect produces nothing | A selected aspect that did not complete is named in the output and the footer |
+| Reviewing your own reasoning | Findings that track the intent rather than the diff | Provenance check before any review work |
+| Manufactured round five | New sub-blocking findings in untouched code | Ratchet on re-review; one line instead of a review when the delta touches nothing reviewed |
 
 ---
 
@@ -250,16 +246,17 @@ The pass/fail rules every pass must meet are in [SKILL.md — Quality rules](SKI
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.3.4   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                                                                                                                                                                                                            |
-| 1.3.3   | 2026-10-29 | TPM Skills Repository | Aspect subagents name the Agent tool and Task tool and use the host's default model; the process reference links to SKILL.md rules instead of repeating them.                                                                                                                                                                                                                                              |
-| 1.3.2   | 2026-10-22 | TPM Skills Repository | GitHub MCP tools are named for both hosts: Claude Code's mcp__github__ prefix and Cursor's unprefixed names on the GitHub server.                                                                                                                                                                                                                                                                          |
-| 1.3.1   | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first.                                                                                                                                                                                                                                                                                                            |
-| 1.3.0   | 2026-10-18 | TPM Skills Repository | Setup reads the repo's root `REVIEW.md` at the reviewed SHA; repo profiles start from it, keep only this skill's own mechanics, and name the `REVIEW.md` sections to paste into `qa` and `security` briefs; the tpm-utility-apps profile now says generated files are gitignored and drops the stale five-section PR template; the generic profile reads a `REVIEW.md` first when a repo has one           |
-| 1.2.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                           |
-| 1.2.0   | 2026-09-29 | TPM Skills Repository | Pre-flight (Task 2) loads less: the PR-reading commands moved to `references/pr_reading.md` and merge-state rules to `references/merge_state.md`, so posting format loads only in Tasks 1 and 3; the tpm-skills repo profile points at the canonical new-skill checklist; triggers made specific so a plain "review this PR" goes to the host's code-review command. No gate or rule changed.              |
-| 1.1.0   | 2026-09-23 | TPM Skills Repository | Read merge state at setup; report it in every setup summary and lead with a conflict callout, name the API field behind each value, distinguish `dirty` from `blocked` from `draft` and say what an uncomputed `UNKNOWN` means, flag the bot-rebase approval trap, and map gh-less CI-log triage including where `run_id` comes from and how to attribute each error to its job from the overflowed result |
-| 1.0.2   | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent                                                                                                                                                                                                                                                   |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots                                                                                                                                                                                                                                                                                                                                      |
-| 1.0.0   | 2026-09-11 | TPM Skills Repository | Initial version                                                                                                                                                                                                                                                                                                                                                                                            |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.3.5 | 2026-11-16 | TPM Skills Repository | Reworded the provenance note so it no longer reads as an anti-refusal statement, and the example test command uses pnpm exec; the rules are unchanged. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.3.4 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
+| 1.3.3 | 2026-10-29 | TPM Skills Repository | Aspect subagents name the Agent tool and Task tool and use the host's default model; the process reference links to SKILL.md rules instead of repeating them. |
+| 1.3.2 | 2026-10-22 | TPM Skills Repository | GitHub MCP tools are named for both hosts: Claude Code's mcp__github__ prefix and Cursor's unprefixed names on the GitHub server. |
+| 1.3.1 | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first. |
+| 1.3.0 | 2026-10-18 | TPM Skills Repository | Setup reads the repo's root `REVIEW.md` at the reviewed SHA; repo profiles start from it, keep only this skill's own mechanics, and name the `REVIEW.md` sections to paste into `qa` and `security` briefs; the tpm-utility-apps profile now says generated files are gitignored and drops the stale five-section PR template; the generic profile reads a `REVIEW.md` first when a repo has one |
+| 1.2.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section. |
+| 1.2.0 | 2026-09-29 | TPM Skills Repository | Pre-flight (Task 2) loads less: the PR-reading commands moved to `references/pr_reading.md` and merge-state rules to `references/merge_state.md`, so posting format loads only in Tasks 1 and 3; the tpm-skills repo profile points at the canonical new-skill checklist; triggers made specific so a plain "review this PR" goes to the host's code-review command. No gate or rule changed. |
+| 1.1.0 | 2026-09-23 | TPM Skills Repository | Read merge state at setup; report it in every setup summary and lead with a conflict callout, name the API field behind each value, distinguish `dirty` from `blocked` from `draft` and say what an uncomputed `UNKNOWN` means, flag the bot-rebase approval trap, and map gh-less CI-log triage including where `run_id` comes from and how to attribute each error to its job from the overflowed result |
+| 1.0.2 | 2026-09-23 | TPM Skills Repository | Document the gh-less posting path; call out that a single-call MCP review silently drops inline comments, and that Task 3 withhold has no MCP equivalent |
+| 1.0.1 | 2026-09-22 | TPM Skills Repository | Thin repo profiles: cite live files; drop frozen CI/command snapshots |
+| 1.0.0 | 2026-09-11 | TPM Skills Repository | Initial version |

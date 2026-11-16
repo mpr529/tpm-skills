@@ -11,8 +11,8 @@ description: >-
   written; the PR opens as a draft.
   Triggers: "/tpm-dev-team", "spawn tpm-dev-team", "run tpm-dev-team on this ticket".
   Not for: reviewing someone else's pull request (use tpm-guided-review).
-version: 1.4.1
-updated: 2026-11-14
+version: 1.4.2
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, development, multi-agent, code-review, security, tdd]
 ---
@@ -83,7 +83,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 8. **Draft PRs only** — the implementor opens the PR with `gh pr create --draft`. A human marks it ready.
 9. **Nothing lands unreviewed** — any fix pushed after the reviewer's last pass gets one final reviewer pass.
 10. **Keep scratch files out of the target repo's history** — exclude `.agents/` in `.git/info/exclude`; never edit the target repo's `.gitignore` for it.
-11. **Every bot finding gets an answer** — the reviewer verifies each bot finding against the code, then fixes it (via the implementor), rejects it with evidence, or marks it a duplicate, and replies on the bot's thread. Never agree with a bot claim without checking it, and never resolve a thread without a reply. Only the reviewer replies to or resolves bot threads.
+11. **Every bot finding gets an answer** — the reviewer verifies each bot finding against the code, then fixes it (via the implementor), rejects it with evidence, or marks it a duplicate, and replies on the bot's thread. Check a bot claim before agreeing with it, and never resolve a thread without a reply. Only the reviewer replies to or resolves bot threads.
 12. **Label every finding** — each reviewer finding is BLOCKING, SUGGESTION, or NIT.
 13. **State Unify status** — every accessibility-auditor PR comment says whether Unify was verified, unavailable, or not applicable (Apps Script HTML/JS).
 
@@ -91,7 +91,7 @@ Bundled methodology SOPs (Apache 2.0; see `references/third_party_notices.md`):
 
 ## Write gate
 
-Writes to **GitHub**: a branch push, one draft pull request, review comments, and replies on bot threads. Nothing is written until the user approves the design at the plan-approval checkpoint (quality rule 7; silence or an ambiguous reply is not a yes). After that approval the pipeline pushes, opens the PR as a draft, and comments without asking again. It never approves, requests changes, or marks the PR ready (rules 5 and 8).
+Writes to **GitHub**: a branch push, one draft pull request, review comments, and replies on bot threads. Nothing is written until the user approves the design at the plan-approval checkpoint (quality rule 7; silence or an ambiguous reply is not a yes). After that approval the pipeline pushes, opens the PR as a draft, and comments on the approval already given, with no second prompt. It never approves, requests changes, or marks the PR ready (rules 5 and 8).
 
 ---
 

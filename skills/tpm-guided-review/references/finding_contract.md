@@ -84,7 +84,7 @@ draft:        🟠 **<ID> · Suggestion:** `formatOwners` keeps only the first
 evidence:     Line 142 splits on ',' then returns parts[0]. The array branch above
               it joins all elements, so the two input shapes disagree.
 verification:
-  command:    npx vitest run test/display.test.js -t formatOwners
+  command:    pnpm exec vitest run test/display.test.js -t formatOwners
   output:     3 passed — no case covers string input with two owners.
   on base:    Same behavior; the diff changed the array branch only.
   wrong if:   Jira never returns a string for this field. Checked: the parser

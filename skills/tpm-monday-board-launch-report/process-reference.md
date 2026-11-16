@@ -1,11 +1,8 @@
 # tpm-monday-board-launch-report — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
-> This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.1.0
-**Category:** Release & Launch  
+**Version:** 1.1.1 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
@@ -38,12 +35,12 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 
 ## Monday.com tooling notes (for TPMs and tool implementers)
 
-| Tool / artifact                | Role                                                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `search` (`searchType: BOARD`) | Fuzzy board discovery; strip `board-` prefix before other calls.                                            |
-| `get_board_info`               | Source of truth for **column IDs**, **status labels**, **subitems board id**, **subItemColumns**.           |
-| `get_board_items_page`         | Paginated items; use **`columnIds`** to limit cost; set **`includeSubItems: true`** when hierarchy matters. |
-| Complexity errors              | Reduce `limit` and/or column set; paginate with `cursor` / `nextCursor`.                                    |
+| Tool / artifact | Role |
+| --- | --- |
+| `search` (`searchType: BOARD`) | Fuzzy board discovery; strip `board-` prefix before other calls. |
+| `get_board_info` | Source of truth for **column IDs**, **status labels**, **subitems board id**, **subItemColumns**. |
+| `get_board_items_page` | Paginated items; use **`columnIds`** to limit cost; set **`includeSubItems: true`** when hierarchy matters. |
+| Complexity errors | Reduce `limit` and/or column set; paginate with `cursor` / `nextCursor`. |
 
 **Never hardcode** column IDs from one board onto another—always re-read `get_board_info`.
 
@@ -158,18 +155,18 @@ footer so recipients understand the delta.
 
 ## Common failure modes
 
-| Failure mode                        | Signs                                                               | Corrective action                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Wrong board picked**              | Report title doesn’t match TPM intent; items “from another program” | Re-run `search` with a tighter fragment; disambiguate with user; optionally pass workspace IDs      |
-| **Board search capped**             | `search` returns a truncated list without the target board          | Broaden the term, or ask the TPM to narrow the workspace or title                                   |
-| **Column IDs from the wrong board** | Odd statuses, empty columns, API errors                             | Always call `get_board_info` for **this** `boardId` before `get_board_items_page`                   |
-| **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP                                     | Reduce `limit`; pass explicit `columnIds`; paginate                                                 |
-| **Container double-count**          | Parent and subitems both listed for same workstream                 | Re-apply hierarchy rules: subitems-only when parent has children and isn’t Done                     |
-| **Stale work under Done parent**    | Subitems still “open” but parent marked Done                        | By design, subtree is hidden—if that’s wrong, fix Monday parent status, not the report              |
-| **In progress too narrow**          | Many “active” rows missing (e.g. Blocked)                           | TPM defines expanded status list (see AI prompt #5) and documents in program norms                  |
-| **Ambiguous statuses**              | Board status labels don't map cleanly to In progress or terminal    | Quote the actual labels from `get_board_info` column settings in an output footnote                 |
-| **“Today” ambiguity**               | Off-by-one on week boundary                                         | State `today` explicitly at top of report; align timezone with team                                 |
-| **Signing / paste issues**          | Owners reply “which board?”                                         | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
+| Failure mode | Signs | Corrective action |
+| --- | --- | --- |
+| **Wrong board picked** | Report title doesn’t match TPM intent; items “from another program” | Re-run `search` with a tighter fragment; disambiguate with user; optionally pass workspace IDs |
+| **Board search capped** | `search` returns a truncated list without the target board | Broaden the term, or ask the TPM to narrow the workspace or title |
+| **Column IDs from the wrong board** | Odd statuses, empty columns, API errors | Always call `get_board_info` for **this** `boardId` before `get_board_items_page` |
+| **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP | Reduce `limit`; pass explicit `columnIds`; paginate |
+| **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn’t Done |
+| **Stale work under Done parent** | Subitems still “open” but parent marked Done | By design, subtree is hidden—if that’s wrong, fix Monday parent status, not the report |
+| **In progress too narrow** | Many “active” rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
+| **Ambiguous statuses** | Board status labels don't map cleanly to In progress or terminal | Quote the actual labels from `get_board_info` column settings in an output footnote |
+| **“Today” ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
+| **Signing / paste issues** | Owners reply “which board?” | Ensure `{board name}` in intro matches `get_board_info` exactly; include board URL in global header |
 
 ---
 
@@ -182,11 +179,12 @@ footer so recipients understand the delta.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                           |
-| ------- | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1.0   | 2026-10-29 | TPM Skills Repository | Adds Task detection, Quality rules and Related skills sections. Stops when the Monday MCP server is missing. Definitions, schema and prompt templates are kept in one place each. |
-| 1.0.4   | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists.                                                         |
-| 1.0.3   | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section.                                                                                       |
-| 1.0.2   | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present                                                                 |
-| 1.0.1   | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id                                                                                                                                        |
-| 1.0.0   | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template                                                          |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.1.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.0 | 2026-10-29 | TPM Skills Repository | Adds Task detection, Quality rules and Related skills sections. Stops when the Monday MCP server is missing. Definitions, schema and prompt templates are kept in one place each. |
+| 1.0.4 | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists. |
+| 1.0.3 | 2026-10-06 | TPM Skills Repository | Long reference files open with a contents list so a partial read still shows every section. |
+| 1.0.2 | 2026-09-29 | TPM Skills Repository | Host-neutral Monday MCP tool names (Claude Code and Cursor); "today" comes from whichever host context is present |
+| 1.0.1 | 2026-09-22 | TPM Skills Repository | Related skills link in-repo packages by id |
+| 1.0.0 | 2026-04-28 | TPM Skills Repository | Initial process reference for Monday Board Launch Report (MCP), aligned with agent skill and per-assignee intro template |

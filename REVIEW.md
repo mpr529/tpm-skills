@@ -130,6 +130,17 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
+  commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
+  github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
+  Tier 1 with `--no-llm` on each skill, as two passes (every check except `security` on the skill
+  as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
+  binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a
+  `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
+  to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
+  INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
+  [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
   and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that

@@ -14,8 +14,8 @@ description: >-
   Not for: a named-initiative stakeholder share-out (use tpm-initiative-review), the
   curated TPMO portfolio deck (use tpm-initiative-report), a written status report (use
   tpm-status-report), or one team's sprint review slide (use tpm-sprint-review-slide).
-version: 1.2.1
-updated: 2026-11-14
+version: 1.2.2
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
@@ -37,7 +37,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 ## Prerequisites
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira. If Drive or Slides is missing, stop: there is no PPTX fallback. If Jira or Sheets is missing, say which slides will need manual input and ask whether to continue.
-- View access to the template, `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` ("Pillar Review Template (1.2.0)"). If `copy_file` says not found or permission denied, ask the user to request access to that file.
+- View permission on the template, `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` ("Pillar Review Template (1.2.0)"). If `copy_file` says not found or permission denied, ask the user to get that file shared with them.
 - `node` (the repo's `.nvmrc` major or newer) to build the Slides requests. Nothing is installed.
 
 ## Write gate

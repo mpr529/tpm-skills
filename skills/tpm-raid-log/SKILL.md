@@ -8,8 +8,8 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.1
-updated: 2026-11-03
+version: 1.4.2
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
@@ -46,7 +46,7 @@ If the user's intent is unclear, ask one clarifying question: **"Are you startin
 
 Detailed definitions, full entry schemas, the priority matrix, escalation criteria, and operationalizing guidance are in:
 
-> [`references/raid_references.md`](references/raid_references.md)
+[`references/raid_references.md`](references/raid_references.md)
 
 It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
 

@@ -32,7 +32,7 @@ Always show a source's name with its emoji, since some emojis are not self-expla
 | Source (stored)       | In chat                  |
 | --------------------- | ------------------------ |
 | Technical             | ⚙️ Technical             |
-| People & Capacity     | 🧑‍💻 People & Capacity     |
+| People & Capacity     | 👥 People & Capacity     |
 | Dependency            | 🔗 Dependency            |
 | Security & Compliance | 🛡️ Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |

@@ -1,13 +1,8 @@
 # tpm-consensus — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.0
-**Category:** Leadership & Influence
-**PDLC Phases:** All phases
-**Skill tier:** Advanced
-**AI-boost type:** Decision support · Strategic analysis · Quality review · Deliberation
+**Version:** 1.4.1 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Strategic analysis · Quality review · Deliberation
 
 ---
 
@@ -35,14 +30,14 @@ Use `tpm-critique` instead to score a finished artifact before you send it, and 
 
 ## Definitions
 
-| Term                 | Definition                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Agent run**        | One independent end-to-end analysis of the same problem, produced under one framing variant                                                |
-| **Framing variant**  | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical    |
+| Term | Definition |
+| --- | --- |
+| **Agent run** | One independent end-to-end analysis of the same problem, produced under one framing variant |
+| **Framing variant** | A small change to role or emphasis in the prompt (e.g. skeptical vs. opportunity-seeking) while keeping facts and constraints identical |
 | **Consensus (mode)** | The recommendation, ranking, or conclusion that a **strict majority** (more than N/2) of completed runs align on after normalizing wording |
-| **Split**            | A decision-relevant dimension with **no strict majority**, including ties; signals a judgment call or missing data                         |
-| **Outlier**          | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated                                            |
-| **Raw idea**         | A bullet-level claim from an agent; used for deduplication counts before aggregation                                                       |
+| **Split** | A decision-relevant dimension with **no strict majority**, including ties; signals a judgment call or missing data |
+| **Outlier** | A substantive idea or risk raised by **exactly one** agent; treat as hypothesis until validated |
+| **Raw idea** | A bullet-level claim from an agent; used for deduplication counts before aggregation |
 
 ---
 
@@ -167,18 +162,18 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Common failure modes
 
-| Failure mode                 | Signs                                                              | Corrective action                                                                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Context drift**            | Each “agent” was given different facts                             | Freeze one context block; diff before running                                                                                                            |
-| **Fake consensus**           | “All agree” but outputs are vague paraphrases                      | Require structured fields; demand disagreement if evidence is thin                                                                                       |
-| **N > 5 without reason**     | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](SKILL.md#quality-rules); offer a second wave with new context if needed |
-| **Outliers ignored**         | Single-agent risks dropped silently                                | Log outliers in RAID or follow-up list with owner                                                                                                        |
-| **Splits buried**            | Report reads like a single opinion                                 | Pull splits to their own section with resolution path                                                                                                    |
-| **Sequential contamination** | Pass 2 copies phrasing from Pass 1                                 | Use hard separators: “New analyst; do not reuse prior wording”                                                                                           |
-| **Hollow mode**              | High agreement on vague phrases ("communicate more")               | Demand one concrete artifact per consensus bullet                                                                                                        |
-| **Framing drives facts**     | Skeptical run invents failures not in context                      | Re-ground all runs; forbid new factual claims not in shared context                                                                                      |
-| **Outlier spam**             | Single agent lists dozens of micro-points                          | Cap the outlier list to the top 5 by impact; put the rest in an appendix                                                                                 |
-| **Tool mismatch**            | No parallel subagent tool in the host                              | Use the sequential fallback in [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch)                                                                |
+| Failure mode | Signs | Corrective action |
+| --- | --- | --- |
+| **Context drift** | Each “agent” was given different facts | Freeze one context block; diff before running |
+| **Fake consensus** | “All agree” but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin |
+| **N > 5 without reason** | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](SKILL.md#quality-rules); offer a second wave with new context if needed |
+| **Outliers ignored** | Single-agent risks dropped silently | Log outliers in RAID or follow-up list with owner |
+| **Splits buried** | Report reads like a single opinion | Pull splits to their own section with resolution path |
+| **Sequential contamination** | Pass 2 copies phrasing from Pass 1 | Use hard separators: “New analyst; do not reuse prior wording” |
+| **Hollow mode** | High agreement on vague phrases ("communicate more") | Demand one concrete artifact per consensus bullet |
+| **Framing drives facts** | Skeptical run invents failures not in context | Re-ground all runs; forbid new factual claims not in shared context |
+| **Outlier spam** | Single agent lists dozens of micro-points | Cap the outlier list to the top 5 by impact; put the rest in an appendix |
+| **Tool mismatch** | No parallel subagent tool in the host | Use the sequential fallback in [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch) |
 
 ---
 
@@ -194,11 +189,12 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.0   | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header, and the steps and templates allow it; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference.                                                                                                                           |
-| 1.3.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section.                                                                                                                                                                                                                                                               |
-| 1.3.0   | 2026-09-29 | TPM Skills Repository | Consensus now needs a strict majority (more than N/2); ties and sub-majority positions are splits. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry, a 2-run minimum, and a sequential fallback. Report saves to a dated `tpm-consensus-[YYYY-MM-DD].md` instead of overwriting `consensus_report.md`. Added a Which skill? table, specific trigger phrases, and links to tpm-debate and tpm-critique |
-| 1.2.0   | 2026-05-06 | TPM Skills Repository | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed                                                                                                                                                                                                                                                                                                                             |
-| 1.1.0   | 2026-05-06 | TPM Skills Repository | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended                                                                                                                                                                                                                                                                                                                                                  |
-| 1.0.0   | 2026-05-05 | TPM Skills Repository | Initial publication                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.4.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.4.0 | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header, and the steps and templates allow it; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference. |
+| 1.3.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section. |
+| 1.3.0 | 2026-09-29 | TPM Skills Repository | Consensus now needs a strict majority (more than N/2); ties and sub-majority positions are splits. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry, a 2-run minimum, and a sequential fallback. Report saves to a dated `tpm-consensus-[YYYY-MM-DD].md` instead of overwriting `consensus_report.md`. Added a Which skill? table, specific trigger phrases, and links to tpm-debate and tpm-critique |
+| 1.2.0 | 2026-05-06 | TPM Skills Repository | Task A framing aligned with agent reference; Task B explicit per-pass reset; duplicate related-skill entry removed |
+| 1.1.0 | 2026-05-06 | TPM Skills Repository | Maximum parallel analyses increased from 3 to 5 (default remains 3); framing presets extended |
+| 1.0.0 | 2026-05-05 | TPM Skills Repository | Initial publication |

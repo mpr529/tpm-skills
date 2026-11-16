@@ -10,8 +10,8 @@ description: >-
   "turn these release notes into an announcement", "announce this feature internally",
   "/tpm-release-announcements". Not for: customer-facing release notes or help articles
   (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
-version: 1.1.1
-updated: 2026-11-14
+version: 1.1.2
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, release, communications, slack, announcement, pdlc]
 ---
@@ -26,9 +26,9 @@ before release) or **Release Announcement** (on release). You do not post them.
 Audience is all of GTM and Tech. Write plainly, say what the feature is and why it
 matters, never how it is built.
 
-> Templates: [`references/templates.md`](references/templates.md)
-> Examples: [`references/examples.md`](references/examples.md)
-> PDLC repo commands and pitfalls: [`references/pdlc_sources.md`](references/pdlc_sources.md)
+- Templates: [`references/templates.md`](references/templates.md)
+- Examples: [`references/examples.md`](references/examples.md)
+- PDLC repo commands and pitfalls: [`references/pdlc_sources.md`](references/pdlc_sources.md)
 
 ## Task detection
 
@@ -39,7 +39,7 @@ matters, never how it is built.
 | To turn PM release notes into the standard internal Slack message               | Steps 1–5; ask the type if it is unclear.                                                             |
 | Customer-facing release notes, a help article, or marketing copy                | Stop. Say Content Design and PMM own those.                                                           |
 | A `-highlights` style demo update for Tech teams                                | Stop. Say this skill does not write those; for a video reel of demos, suggest `tpm-highlights-video`. |
-| To post the message to Slack                                                    | Do not post. Draft it and say a person posts it (see Step 5).                                         |
+| Posting the message to Slack                                                    | Do not post. Draft it and say a person posts it (see Step 5).                                         |
 
 ## Step 1: Gather inputs
 

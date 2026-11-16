@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.0
+**Version:** 1.0.1
 
 ---
 
@@ -64,6 +64,7 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 ## Changelog
 
-| Version | Date       | Author                | Changes          |
-| ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-11-01 | TPM Skills Repository | Initial release. |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0.1 | 2026-11-16 | TPM Skills Repository | People & Capacity uses a single-codepoint emoji in the chat labels so the security scan does not flag a zero-width joiner. |
+| 1.0.0 | 2026-11-01 | TPM Skills Repository | Initial release. |

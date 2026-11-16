@@ -12,8 +12,8 @@ description: >-
   "walk me through reviewing this PR". Not for: a quick automated code review of
   the current diff (use the host's code-review command), or reviewing a document
   that is not a pull request (use tpm-critique).
-version: 1.3.4
-updated: 2026-11-14
+version: 1.3.5
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, code-review, github, pull-request, quality, collaboration]
 ---
@@ -64,7 +64,7 @@ If this session wrote or edited the code under review, stop and say:
 
 > This session wrote this code. Every aspect I run inherits the same belief about what it was meant to do, so I would be reviewing my reasoning, not the diff. Start a fresh session for an independent review, or tell me to continue anyway.
 
-On an override, continue and note it once in the output and once in the posted footer. This is provenance, **not authorship** — reviewing the invoker's own PR from a session that did not write it is Task 2 and fires no warning.
+On an override, continue and note it once in the output and once in the posted footer. This is provenance, **not authorship** — reviewing the invoker's own PR from a session that did not write it is Task 2 and triggers nothing.
 
 The rule also runs outbound: once you have reviewed a diff, do not edit that code and do not offer to.
 

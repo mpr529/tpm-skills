@@ -228,6 +228,22 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
+### SkillEvaluator check
+
+`checks / skill-evaluator` runs [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) Tier 1 with `--no-llm` (schema, version, SkillSpector security scan, PII, license, Bandit and Gitleaks on code, unicode, quality score, lint, harness portability) on every skill through `scripts/skill_evaluator_gate.py`. It fails on any HIGH or CRITICAL finding and on an INCOMPLETE scan. Medium and low findings stay visible in the job summary and the uploaded `skill-evaluator-reports` artifact but do not fail the job. `scripts/install-skill-evaluator.sh` holds every pin (SkillEvaluator commit, SkillSpector wheel and Gitleaks tarball sha256); bump them there and run `pnpm run test:python`. SkillEvaluator is not a repo dependency: the script installs it under `$RUNNER_TEMP`.
+
+To reproduce locally, run `TOOLS_DIR=$HOME/.cache/skill-evaluator bash scripts/install-skill-evaluator.sh`, then `export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"` and run `python3 scripts/skill_evaluator_gate.py`. Reports land in `skill-evaluator-reports/<skill>/{checks,security}/`.
+
+The `security` pass scans a staged copy of each skill without `scripts/`, `test/`, `tests/`, `references/vendor/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or policy file to silence a finding; reword the skill, or raise a gap in the scanner upstream.
+
+Fixes that came up when the check was introduced:
+
+- **INCOMPLETE with `static_parse_limit` on a Markdown file.** SkillSpector reads prose as shell. A blockquote line that holds a backtick span (`> [`references/x.md`](references/x.md)`) beside a `<placeholder>` or an unpaired quote can leave an expansion unresolved. Write the pointer as a plain line or a list item. Very wide Markdown tables do the same; `.oxfmtrc.jsonc` sets `proseWrap: never` for `skills/*/process-reference.md`, which makes Oxfmt print a table compact when it would run past `printWidth`, so a long changelog row does not pad every cell.
+- **High finding for wording a guardrail.** The scanner matches phrases such as "no warning", "post the message to" or "do not ask the user" and cannot tell a guardrail from an instruction. Rewrite the sentence so it says the same thing without the phrase.
+- **Zero-width joiner emoji (YARA `YR4`)** in a table; use a single-codepoint emoji.
+- **Gitleaks hit on a Google Drive file ID** that sits near a word such as "access" or "key"; move the keyword out of the line.
+- **PII `personal_paths`**: use `/path/to/...` in examples, not a home directory.
+
 **Cursor Bugbot** also reviews every PR diff and leaves inline comments with suggested fixes. Its main job here is catching sensitive data (tokens, request bodies, emails) on its way into a log, an Actions annotation, or a skill's chat and Slack output. Its rules live in [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md); `.cursor/rules/*.mdc` files do not apply to it. `BugbotRulesTests` in [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails when a workflow uses a GitHub secret BUGBOT.md does not list, when BUGBOT.md loses its "Do not flag" table or drops the logging or workflow-secret rules, or when it passes Bugbot's 30,000-character limit.
 
 | To                     | Do                                                                                               |
