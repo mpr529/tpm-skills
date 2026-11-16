@@ -14,7 +14,7 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.3.0
+version: 1.4.0
 updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
