@@ -17,11 +17,11 @@ Escape a `'` in the pillar name as `\'`. Read it only, with `read_presentation`;
 3. If several decks share that date, prefer the highest suffix, since the skill names each approved rebuild with the next one. A copy whose actions slide still shows `{{` tokens or the `[Captured live]` placeholder in every row was never finished. Skip it.
 4. Show the chosen deck's title and link, plus any other decks with the same date, and confirm with the user before reading it.
 
-| Field                  | Where in the previous deck                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `previous_review_date` | The title-slide date, else the date in the file title                                                                                                        |
-| `previous_actions`     | The table on the slide titled "Actions & Next Steps from Current Review" (`s11_tb` in decks built from the template). Skip `[Captured live]` and empty rows. |
-| `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                       |
+| Field                  | Where in the previous deck                                                                                                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `previous_review_date` | The title-slide date, else the date in the file title                                                                                                                                     |
+| `previous_actions`     | The table `s11_tb`, on the slide titled "Today's Actions" (or "Actions & Next Steps from Current Review" in a deck built before 1.3.0 or by hand). Skip `[Captured live]` and empty rows. |
+| `leads`, `leadership`  | The title slide's Pillar Leads and Senior P&T Leadership blocks. Confirm with the user; people change.                                                                                    |
 
 With no previous deck (a first review), ask the user for the previous review date, or the start of the window to use. Suggest one review cycle back from `review_date`, or the day of a launch the pillar wants counted; a quarter-start window pulls in every launch of the quarter, and the milestones table holds seven rows. `previous_actions` is `[]`. The window includes `previous_review_date` itself: the previous deck was built before that day's gates.
 
