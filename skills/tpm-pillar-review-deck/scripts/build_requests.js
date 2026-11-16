@@ -1328,6 +1328,36 @@ function capabilityLists(caps) {
   return { fc, sc, ac };
 }
 
+// The allocation the deck shows beside each L2 name. A name listed twice, or a column whose
+// line count differs from the name list, cannot be paired and carries nothing.
+function typedAllocations(names, allocations) {
+  const nameLines = names.split('\n');
+  const allocLines = allocations.split('\n');
+  const typed = new Map();
+  if (nameLines.length !== allocLines.length) return typed;
+  const repeated = new Set(nameLines.filter((n, i) => nameLines.indexOf(n) !== i));
+  nameLines.forEach((n, i) => {
+    if (!repeated.has(n)) typed.set(n, allocLines[i]);
+  });
+  return typed;
+}
+
+// The allocation column for a name list: each name keeps the text typed beside it, and a
+// name new to the list gets the builder's placeholder.
+function allocationRuns(names, typed, builtNames, builtRuns) {
+  const lines = runLines(builtRuns);
+  return names.map((n, i) => {
+    const built = lines[builtNames.indexOf(n)];
+    const text = typed.has(n) ? typed.get(n) : built ? built.text : '—%';
+    return run(`${i ? '\n' : ''}${text}`, built ? built.color : 'DARK2', false, 8);
+  });
+}
+
+// One entry per line of a one-run-per-line list, without the leading line break.
+function runLines(runs) {
+  return runs.map((r) => ({ ...r, text: r.text.replace(/^\n/, '') }));
+}
+
 // Each group with its rows on the board and key efforts slides, and the keys neither shows.
 function groupPlan(data) {
   return (data.groups || []).map((g) => {
@@ -1948,17 +1978,15 @@ function buildUpdate(data, snapshot, options = {}) {
       for (let r = have; r < body.length; r++) table.rows.push(new Array(cols).fill(''));
     }
     for (let r = have; r > body.length; r--) {
+      const ref = `${tableId}:${r}`;
+      const where = `${label(pageId)}, row ${r} removed`;
+      const before = table.rows[r].filter(Boolean).join(' | ');
+      if (isKept(ref, { slide, where, deck: before, review: '' })) continue;
       structure.push({
         deleteTableRow: { tableObjectId: tableId, cellLocation: { rowIndex: r, columnIndex: 0 } },
       });
-      changes.push({
-        ref: `${tableId}:${r}`,
-        slide,
-        where: `${label(pageId)}, row ${r} removed`,
-        before: table.rows[r].filter(Boolean).join(' | '),
-        after: '',
-      });
-      table.rows.pop();
+      changes.push({ ref, slide, where, before, after: '' });
+      table.rows.splice(r, 1);
     }
     if (opts.widths) {
       const off = opts.widths.some(
@@ -2231,12 +2259,20 @@ function buildUpdate(data, snapshot, options = {}) {
     data.initiatives.forEach((l1, i) => {
       const { prefix, page: pageId } = l1Ids(i);
       const lists = capabilityLists(l1.capabilities);
+      const shapes = page(pageId).shapes;
+      const namesBefore = shapes.get(`${prefix}_fc`);
       syncRuns('appendix', pageId, `${prefix}_fc`, lists.fc);
       syncRuns('appendix', pageId, `${prefix}_sc`, lists.sc);
-      const alloc = page(pageId).shapes.get(`${prefix}_ac`);
-      const lineCount = (text) => text.split('\n').length;
-      if (alloc !== undefined && lineCount(alloc) !== lineCount(cellText(lists.ac))) {
-        syncRuns('appendix', pageId, `${prefix}_ac`, lists.ac);
+      const alloc = shapes.get(`${prefix}_ac`);
+      if (alloc !== undefined && namesBefore !== undefined) {
+        const typed = typedAllocations(namesBefore, alloc);
+        const namesNow = shapes.get(`${prefix}_fc`).split('\n');
+        syncRuns(
+          'appendix',
+          pageId,
+          `${prefix}_ac`,
+          allocationRuns(namesNow, typed, cellText(lists.fc).split('\n'), lists.ac)
+        );
       }
     });
   }
@@ -2352,7 +2388,7 @@ function writeOutput(deck, outDir) {
   return plan;
 }
 
-const KEEP_REF = /^[a-z0-9_]+(:\d+:\d+|:widths|:[a-z]+)?$/;
+const KEEP_REF = /^[a-z0-9_]+(:\d+(:\d+)?|:widths|:[a-z]+)?$/;
 
 function splitList(value, flag) {
   if (typeof value !== 'string' || value.trim() === '') throw new Error(`${flag} needs a value`);

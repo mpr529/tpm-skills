@@ -1376,13 +1376,13 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   assert.equal(findElement(model, 's10_tb').rows.length, 2);
 });
 
-test('an update keeps allocation percents the TPM typed, and realigns the column when L2s change', () => {
+test('an update keeps each typed allocation percent beside its L2 when the list grows', () => {
   const model = built(example());
   findElement(model, 'l1_01_ac').text = '60%\n40%';
   assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
 
   const data = example();
-  data.initiatives[0].capabilities.push({
+  data.initiatives[0].capabilities.unshift({
     key: 'TPMO-1198',
     name: 'Taxonomy mapping',
     status: 'Planned',
@@ -1390,10 +1390,73 @@ test('an update keeps allocation percents the TPM typed, and realigns the column
   });
   const plan = update(model, data, { only: ['appendix'] });
   const alloc = plan.changes.find((c) => c.ref === 'l1_01_ac');
-  assert.equal(alloc.before, '60%\n40%', 'the change list shows the percents it replaces');
-  assert.equal(findElement(model, 'l1_01_ac').text, '—%\n—%\n—%');
-  assert.equal(findElement(model, 'l1_01_fc').text.split('\n').length, 3);
+  assert.equal(alloc.before, '60%\n40%', 'the change list shows the column it rewrites');
+  assert.equal(alloc.after, '—%\n60%\n40%');
+  assert.equal(findElement(model, 'l1_01_ac').text, '—%\n60%\n40%');
+  assert.equal(findElement(model, 'l1_01_fc').text.split('\n')[0], 'Taxonomy mapping');
   assert.deepEqual(update(model, data, { only: ['appendix'] }).changes, []);
+});
+
+test('typed allocation percents follow their L2 through a reorder and a swap of the same length', () => {
+  const model = built(example());
+  findElement(model, 'l1_01_ac').text = '60%\n40%';
+  const [first, second] = findElement(model, 'l1_01_fc').text.split('\n');
+
+  const reordered = example();
+  reordered.initiatives[0].capabilities.reverse();
+  const moved = update(model, reordered, { only: ['appendix'] });
+  assert.equal(findElement(model, 'l1_01_fc').text, `${second}\n${first}`);
+  assert.equal(findElement(model, 'l1_01_ac').text, '40%\n60%');
+  assert.equal(moved.changes.find((c) => c.ref === 'l1_01_ac').before, '60%\n40%');
+
+  const swapped = example();
+  swapped.initiatives[0].capabilities.reverse();
+  swapped.initiatives[0].capabilities[1] = {
+    key: 'TPMO-1198',
+    name: 'Taxonomy mapping',
+    status: 'Planned',
+    health: 'on_track',
+  };
+  update(model, swapped, { only: ['appendix'] });
+  assert.equal(findElement(model, 'l1_01_fc').text, `${second}\nTaxonomy mapping`);
+  assert.equal(findElement(model, 'l1_01_ac').text, '40%\n—%');
+});
+
+test('typed allocation percents stay aligned when an L1 lists more L2s than the slide holds', () => {
+  const data = example();
+  const caps = Array.from({ length: 12 }, (_, i) => ({
+    key: `TPMO-${2000 + i}`,
+    name: `Capability ${i + 1}`,
+    status: 'In progress',
+    health: 'on_track',
+  }));
+  data.initiatives[0].capabilities = caps;
+  const model = built(data);
+  const typed = Array.from({ length: 10 }, (_, i) => `${i + 1}%`);
+  findElement(model, 'l1_01_ac').text = [...typed, ' '].join('\n');
+  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+
+  data.initiatives[0].capabilities = caps.slice(1);
+  update(model, data, { only: ['appendix'] });
+  const names = findElement(model, 'l1_01_fc').text.split('\n');
+  const allocs = findElement(model, 'l1_01_ac').text.split('\n');
+  assert.equal(names.length, 11);
+  assert.equal(names[0], 'Capability 2');
+  assert.deepEqual(allocs, [...typed.slice(1), '—%', '—%']);
+  assert.equal(names[9], 'Capability 11');
+});
+
+test('an allocation column that no longer has one line per L2 is reset, and --keep leaves it', () => {
+  const model = built(example());
+  findElement(model, 'l1_01_ac').text = '60%';
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(
+    plan.changes.map((c) => [c.ref, c.before, c.after]),
+    [['l1_01_ac', '60%', '—%\n—%']]
+  );
+  const kept = update(model, example(), { keep: ['l1_01_ac'] });
+  assert.deepEqual(kept.changes, []);
+  assert.equal(findElement(model, 'l1_01_ac').text, '60%');
 });
 
 test('an update leaves a deck built from the template without an allocation column as it is', () => {
@@ -1426,6 +1489,42 @@ test('hand edits show as changes with the deck text, and --keep leaves them', ()
   );
   assert.deepEqual(kept.unusedKeep, ['bd_tb:9:9']);
   assert.equal(cell(model, 'bd_tb', 1, 3), 'Report as shipped, with week-1 adoption.');
+});
+
+test('--keep leaves a row the review no longer has, and removes the others', () => {
+  const model = built(example());
+  const reviews = findElement(model, 's10_tb');
+  const width = reviews.rows[0].length;
+  const handRow = (label) => [label, ...Array.from({ length: width - 1 }, () => '')];
+  reviews.rows.push(handRow('Row to drop'), handRow('Row the TPM added'));
+  const last = reviews.rows.length - 1;
+
+  const plan = build.buildUpdate(example(), snapshotOf(model));
+  assert.deepEqual(
+    plan.changes.map((c) => [c.ref, c.before, c.after]),
+    [
+      [`s10_tb:${last}`, 'Row the TPM added', ''],
+      [`s10_tb:${last - 1}`, 'Row to drop', ''],
+    ]
+  );
+
+  const kept = update(model, example(), { keep: [`s10_tb:${last}`] });
+  assert.deepEqual(
+    kept.kept.map((k) => [k.ref, k.deck]),
+    [[`s10_tb:${last}`, 'Row the TPM added']]
+  );
+  assert.deepEqual(kept.unusedKeep, []);
+  assert.deepEqual(kept.batches[0].requests, [
+    {
+      deleteTableRow: {
+        tableObjectId: 's10_tb',
+        cellLocation: { rowIndex: last - 1, columnIndex: 0 },
+      },
+    },
+  ]);
+  assert.equal(reviews.rows.length, last);
+  assert.equal(reviews.rows[last - 1][0], 'Row the TPM added');
+  assert.deepEqual(update(model, example(), { keep: [`s10_tb:${last - 1}`] }).changes, []);
 });
 
 test('an update adds the board and key effort slides to a deck built without them', () => {
@@ -1787,6 +1886,7 @@ test('CLI update writes only batches with requests and the change list', () => {
     assert.match(out.join('\n'), /--keep s03_tb:1:1 matched nothing that differs/);
     assert.equal(build.main(['--data', EXAMPLE, '--keep', 'x', '--out-dir', dir]), 2);
     assert.equal(build.main([...args, '--keep', 'not a ref']), 2);
+    assert.equal(build.main([...args, '--keep', 'bd_tb:2:2,bd_tb:9']), 0, 'a removed row ref');
   } finally {
     console.log = log;
     console.error = err;

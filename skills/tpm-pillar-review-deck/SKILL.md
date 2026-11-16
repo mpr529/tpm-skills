@@ -86,7 +86,7 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 
    Add `--only <section,...>` to refresh part of the deck ([review_json.md](references/review_json.md#update-mode) lists the sections). Fix each `build_requests:` line in `review.json` and rerun. A `deck:` error means the deck is not one this skill built, or its L1 list or order changed: say so and stop.
 
-4. **Approve the changes.** Show `plan.json` `changes` as one table (slide, where, now in the deck, after the update), then `skipped` with each reason. A change whose current text is not what the skill wrote is probably the TPM's own edit. Ask which changes to leave as they are, rerun with `--keep <ref,...>`, and show the table again. Ask: "Apply these N changes to <deck title>?" Do not continue without a yes.
+4. **Approve the changes.** Show `plan.json` `changes` as one table (slide, where, now in the deck, after the update), then `skipped` with each reason. A change whose current text is not what the skill wrote is probably the TPM's own edit. Ask which changes to leave as they are, rerun with `--keep <ref,...>`, and show the table again. A row the update would remove has its own ref (`<table>:<row>`), so a row the TPM added can be kept. Ask: "Apply these N changes to <deck title>?" Do not continue without a yes.
 5. **Send and check.** Follow [slides_flow.md](references/slides_flow.md#update-an-existing-deck): the first batch carries the snapshot's revision id, and every changed slide's thumbnail is viewed.
 6. **Report.** The deck link, the changes made, what was kept or skipped and why, and one line per slide viewed.
 
