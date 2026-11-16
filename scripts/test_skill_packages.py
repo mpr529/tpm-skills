@@ -200,7 +200,17 @@ class LeftoverReferenceTests(unittest.TestCase):
         ".github/ISSUE_TEMPLATE/*.yml",
     )
     SKILL_NAME_RE = re.compile(r"(?<![\w/.-])tpm-[a-z0-9]+(?:-[a-z0-9]+)*")
-    NOT_SKILLS = frozenset({"tpm-skills", "tpm-utility-apps", "tpm-other-skill", "tpm-x"})
+    # tpm-initiative-review is the retired multi-initiative share-out.
+    # tpm-initiative-review-deck still names it, and that skill stays unchanged.
+    NOT_SKILLS = frozenset(
+        {
+            "tpm-skills",
+            "tpm-utility-apps",
+            "tpm-other-skill",
+            "tpm-x",
+            "tpm-initiative-review",
+        }
+    )
     ALLOWED = {
         "the installer": ("skills/tpm-highlights-video/",),
     }

@@ -120,8 +120,6 @@ jobs:
           set -euo pipefail
           node --version
           out="$(mktemp -d)"
-          node skills/tpm-initiative-review/scripts/slides_requests.js \
-            --data skills/tpm-initiative-review/test/fixtures/shareout_sample.json --out-dir "$out/review"
           deck=skills/tpm-initiative-review-deck
           python3 $deck/scripts/extract_jira.py --initiative-key TPMO-9001 --generated 2026-11-03 \
             --out "$out/extract.json" $deck/test/fixtures/jira_initiative.json $deck/test/fixtures/jira_epics.json
@@ -131,9 +129,9 @@ jobs:
             --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
           node skills/tpm-sprint-review-slide/scripts/slides_requests.js \
             --data skills/tpm-sprint-review-slide/references/example_slide.json --out-dir "$out/sprint"
-          for dir in review deck report sprint; do test -s "$out/$dir/plan.json"; done
+          for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
           echo '{"initiatives": []}' > "$out/bad.json"
-          if node skills/tpm-initiative-review/scripts/slides_requests.js \
+          if node skills/tpm-initiative-report/scripts/slides_requests.js \
             --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
             echo "invalid data exited 0" >&2
             exit 1

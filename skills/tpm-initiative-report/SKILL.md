@@ -6,10 +6,9 @@ description: >-
   Triggers: "generate TPMO initiative report", "refresh initiative deck",
   "run initiative report", "update program status deck", "pull latest initiative data",
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
-  program (use tpm-status-report), or a stakeholder share-out of named initiatives
-  (use tpm-initiative-review).
-version: 2.4.3
-updated: 2026-11-14
+  program (use tpm-status-report), or a stakeholder share-out of named initiatives.
+version: 2.4.4
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
 ---
@@ -33,7 +32,7 @@ in [references/slides_flow.md](references/slides_flow.md).
 | Generate or refresh the TPMO initiative deck from live Jira                          | Run Steps 1–6 below.                                                                                                                |
 | Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `references/initiatives.json`). |
 | Write a status report or RAG summary for one program                                 | Stop and point the user to `tpm-status-report`.                                                                                     |
-| Build a stakeholder share-out for initiatives the user names                         | Stop and point the user to `tpm-initiative-review`.                                                                                 |
+| Build a stakeholder share-out for initiatives the user names                         | Stop. This skill builds the curated portfolio, not a share-out of named initiatives.                                                |
 
 ---
 
@@ -160,7 +159,7 @@ checklist file. Deliver the Google Slides link and the one-line-per-slide check 
 
 - `SKILL.md` — this file
 - `scripts/slides_requests.js` — deck builder; reads curated data plus `--data <file>` and writes Google Slides requests
-- `scripts/slides_api.js` — the drawing helper the builder uses (identical in `tpm-initiative-review` and `tpm-sprint-review-slide`)
+- `scripts/slides_api.js` — the drawing helper the builder uses (an identical copy in each Slides skill; `ShippedCopyTests`)
 - `references/slides_flow.md` — create, send, and check the deck through the Google MCPs
 - `references/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
 - `references/live_data_format.md` — live data file shape and validation rules
@@ -183,4 +182,3 @@ After a change to `scripts/slides_requests.js` or `references/initiatives.json`,
 ## Related skills
 
 - [`tpm-status-report`](../tpm-status-report/SKILL.md) — a written status report or RAG summary for one program.
-- [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a stakeholder share-out for the initiatives the user names.

@@ -12,9 +12,9 @@ description: >-
   sending (use tpm-critique),
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
   creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
-  share-out deck for named initiatives (use tpm-initiative-review).
-version: 1.4.0
-updated: 2026-10-29
+  share-out deck for named initiatives.
+version: 1.4.1
+updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
@@ -195,4 +195,3 @@ Apply these rules to every output you produce:
 - **`tpm-async-standup-threads`** — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report; see [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md)
 - **`tpm-monday-board-launch-report`** — launch-board per-person reminders that can feed status sections; see [`../tpm-monday-board-launch-report/SKILL.md`](../tpm-monday-board-launch-report/SKILL.md)
 - **`tpm-initiative-report`** — the TPMO initiative report deck; use it instead of this skill for that deck; see [`../tpm-initiative-report/SKILL.md`](../tpm-initiative-report/SKILL.md)
-- **`tpm-initiative-review`** — a stakeholder share-out deck for named TPMO initiatives and their capabilities; see [`../tpm-initiative-review/SKILL.md`](../tpm-initiative-review/SKILL.md)
