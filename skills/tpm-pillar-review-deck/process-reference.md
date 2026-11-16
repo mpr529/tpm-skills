@@ -17,7 +17,7 @@ The deck puts recent launches first and asks for evidence on each one. Every mil
 - A TPM is preparing the next Pillar Review for their pillar.
 - A pillar is holding its first review and needs the standard deck.
 
-A named-initiative stakeholder share-out is a different request. Use a different skill for the curated TPMO portfolio deck (`tpm-initiative-report`), a written status report (`tpm-status-report`), or one team's sprint review slide (`tpm-sprint-review-slide`).
+A share-out for one named initiative belongs in `tpm-initiative-review-deck`. No skill in this library covers a share-out of several named initiatives. Use `tpm-initiative-report` for the curated TPMO portfolio deck, `tpm-status-report` for a written status report, or `tpm-sprint-review-slide` for one team's sprint review slide.
 
 ## Deck anatomy
 
@@ -92,7 +92,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date       | Author                | Changes                                                                                                                                                                 |
 | ------- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.2.2   | 2026-11-16 | TPM Skills Repository | Drops the hand-off to the multi-initiative stakeholder share-out this library no longer ships.                                                                          |
+| 1.2.2   | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several.                                                       |
 | 1.2.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                         |
 | 1.2.0   | 2026-11-13 | TPM Skills Repository | New template file `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo` (1.2.0) with allocation column; appendix shows —% on each L1 and L2; L2 names capped at 32 characters. |
 | 1.1.1   | 2026-11-13 | TPM Skills Repository | Address review: keep in-window Done L2s, read the other L1's description, and limit the cross-pillar epic search to TPMO.                                               |

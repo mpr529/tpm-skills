@@ -11,8 +11,9 @@ description: >-
   initiative report deck (use tpm-initiative-report), reviewing a draft before
   sending (use tpm-critique),
   a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
-  creating and triaging the RAID log (use tpm-raid-log), or a stakeholder
-  share-out deck for named initiatives.
+  creating and triaging the RAID log (use tpm-raid-log), a share-out for one
+  named initiative (use tpm-initiative-review-deck), or a share-out of several
+  named initiatives (no skill in this library covers that).
 version: 1.4.1
 updated: 2026-11-16
 author: TPM Skills Repository

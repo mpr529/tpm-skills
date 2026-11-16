@@ -6,7 +6,9 @@ description: >-
   Triggers: "generate TPMO initiative report", "refresh initiative deck",
   "run initiative report", "update program status deck", "pull latest initiative data",
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
-  program (use tpm-status-report), or a stakeholder share-out of named initiatives.
+  program (use tpm-status-report), a share-out for one named initiative (use
+  tpm-initiative-review-deck), or a share-out of several named initiatives (no
+  skill in this library covers that).
 version: 2.4.4
 updated: 2026-11-16
 author: TPM Skills Repository
@@ -32,7 +34,8 @@ in [references/slides_flow.md](references/slides_flow.md).
 | Generate or refresh the TPMO initiative deck from live Jira                          | Run Steps 1–6 below.                                                                                                                |
 | Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `references/initiatives.json`). |
 | Write a status report or RAG summary for one program                                 | Stop and point the user to `tpm-status-report`.                                                                                     |
-| Build a stakeholder share-out for initiatives the user names                         | Stop. This skill builds the curated portfolio, not a share-out of named initiatives.                                                |
+| Build a share-out for one named initiative                                           | Stop and point the user to `tpm-initiative-review-deck`.                                                                            |
+| Build a share-out for several named initiatives                                      | Stop. No skill in this library covers a share-out of several initiatives.                                                           |
 
 ---
 
