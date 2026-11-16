@@ -309,6 +309,50 @@ class ExtractJiraTest(unittest.TestCase):
             self.assertIsNone(read(text), text)
         self.assertIsNone(mod.milestone_from_description(None, "EAP Date"))
 
+    def test_the_description_date_is_read_from_panels_and_suffixed_headings(self):
+        mod = load_module()
+        read = mod.milestone_from_description
+        self.assertEqual(
+            read("{panel:title=EAP Date|borderStyle=solid}\n2026-11-15\n{panel}", "EAP Date"),
+            "2026-11-15",
+        )
+        self.assertEqual(
+            read("h2. GA Date (target)\r\n\r\n*11/15/2026*\r\nh2. Next\r\nx", "GA Date"),
+            "2026-11-15",
+        )
+        self.assertEqual(
+            read("h2. EAP Date\n\n- TBD\n- Nov 15, 2026\nh2. Next\nx", "EAP Date"),
+            "2026-11-15",
+        )
+        self.assertIsNone(read("{panel:title=EAP Date}\nQ4\n{panel}", "EAP Date"))
+
+    def test_eap_and_ga_fields_are_normalised_before_the_description_fallback(self):
+        mod = load_module()
+        ids = mod.DEFAULT_FIELDS
+        desc = "h2. EAP Date\n2026-09-01\nh2. GA Date\n2026-10-01\n"
+
+        def build(eap, ga):
+            issue = {
+                "key": "TPMO-1",
+                "fields": {
+                    "summary": "x",
+                    "status": {"name": "Open"},
+                    "description": desc,
+                    ids["eap"]: eap,
+                    ids["ga"]: ga,
+                },
+            }
+            return mod.build_capability(issue, ids, mod.date(2026, 10, 20))
+
+        cap = build("2026-08-03", {"value": "2026-12-01"})
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-12-01"))
+        cap = build("2026-08-03T10:00:00.000+0000", "")
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-10-01"))
+        cap = build(["2026-08-03"], {"id": "10001"})
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-09-01", "2026-10-01"))
+        cap = build("Q4 2026", "TBD")
+        self.assertEqual((cap["eap"], cap["ga"]), ("2026-09-01", "2026-10-01"))
+
     def test_a_jira_field_wins_over_the_description_date(self):
         data = self.extract()
         caps = {c["key"]: c for c in data["capabilities"]}

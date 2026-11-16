@@ -108,13 +108,18 @@ def clean_section(text):
     return "" if text.lower() in EMPTY_SECTION else text
 
 
-def section(description, name):
+def section_text(description, name):
+    """The raw text under `h2. <name>` (trailing text allowed) or a `{panel:title=<name>}` block."""
     desc = description or ""
     m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*\n(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
     if m:
-        return clean_section(m.group(1))
+        return m.group(1)
     m = re.search(r"\{panel:title=" + re.escape(name) + r"[^}]*\}(.*?)\{panel\}", desc, re.S | re.I)
-    return clean_section(m.group(1)) if m else ""
+    return m.group(1) if m else ""
+
+
+def section(description, name):
+    return clean_section(section_text(description, name))
 
 
 def humanize_mentions(text):
@@ -314,12 +319,20 @@ MONTHS = {
 def milestone_from_description(description, heading):
     """An EAP or GA date written in its description section, as an ISO date, else None.
 
-    Read when the Jira field is empty. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A
+    Read when the Jira field is empty, from the heading section or a panel of that name; the
+    first line that holds a date wins. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A
     quarter, Yes, No, TBD, a month with no day, or a day with no year is not a full date, so it
     returns None rather than guessing the year.
     """
-    raw = person_section(description, heading)
-    raw = re.sub(r"[*_]", "", raw or "").strip().rstrip(".")
+    for line in section_text(description, heading).splitlines():
+        text = re.sub(r"^\s*[-•]\s+", "", line)
+        iso = date_from_text(re.sub(r"[*_]", "", text).strip().rstrip("."))
+        if iso:
+            return iso
+    return None
+
+
+def date_from_text(raw):
     try:
         iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", raw)
         if iso:
@@ -338,6 +351,17 @@ def milestone_from_description(description, heading):
     return None
 
 
+def date_field(fields, fid):
+    """A Jira date field as an ISO date, or None when it is empty, not text, or not a date."""
+    value = field_value(fields, fid)
+    if not isinstance(value, str):
+        return None
+    try:
+        return parse_iso(value.strip()).isoformat() if value.strip() else None
+    except ValueError:
+        return None
+
+
 def build_capability(issue, ids, baseline, names=None, seen=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
@@ -352,8 +376,8 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
         "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
         "co": customer_zero(desc),
-        "eap": f.get(ids["eap"]) or milestone_from_description(desc, "EAP Date"),
-        "ga": f.get(ids["ga"]) or milestone_from_description(desc, "GA Date"),
+        "eap": date_field(f, ids["eap"]) or milestone_from_description(desc, "EAP Date"),
+        "ga": date_field(f, ids["ga"]) or milestone_from_description(desc, "GA Date"),
         "update": status_update_date(update_text),
         "status_update": update_text,
         "blockers": section(desc, "Blockers"),
