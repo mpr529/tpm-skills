@@ -347,18 +347,34 @@ MONTHS = {
 }
 
 
+# Any full date in a line, used to spot a line that holds more than one.
+ANY_DATE = re.compile(
+    r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}"
+)
+# Jira strikethrough, `-old text-`, bounded by spaces or the line ends.
+STRUCK = re.compile(r"(?<!\S)-(?=\S)[^\n]*?(?<=\S)-(?!\S)")
+
+
 def milestone_from_description(description, heading):
     """An EAP or GA date written in its description section, as an ISO date, else None.
 
-    Read when the Jira field is empty, from the heading section or a panel of that name; the
-    first line that starts with a date wins, and text after the date (`2026-11-15 (moved from
-    Oct)`) is ignored. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No,
-    TBD, a month with no day, or a day with no year is not a full date, so it returns None rather
-    than guessing the year.
+    Read when the Jira field is empty, from the heading line (`h2. EAP Date: 2026-11-15`), then
+    the heading section or a panel of that name; the first line that starts with a date wins, and
+    text after the date (`2026-11-15 (moved from Oct)`) is ignored. Struck-through text
+    (`-2026-10-01- 2026-11-15`) is dropped first. A line that still holds two dates, such as
+    `2026-10-01 (slipped to 2026-11-15)`, is skipped rather than guessing which one is current.
+    Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No, TBD, a month with no
+    day, or a day with no year is not a full date, so it returns None rather than guessing the year.
     """
-    for line in section_text(description, heading).splitlines():
+    desc = description or ""
+    tail = re.search(r"h2\.\s*" + re.escape(heading) + r"[ \t]*[:\-–—]?([^\n]*)", desc, re.I)
+    lines = [tail.group(1)] if tail else []
+    for line in lines + section_text(desc, heading).splitlines():
         text = re.sub(r"^\s*[-•]\s+", "", line)
-        iso = date_from_text(re.sub(r"[*_]", "", text).strip().rstrip("."))
+        text = STRUCK.sub("", re.sub(r"[*_]", "", text)).strip().rstrip(".")
+        if len(ANY_DATE.findall(text)) > 1:
+            continue
+        iso = date_from_text(text)
         if iso:
             return iso
     return None
@@ -568,7 +584,7 @@ def main():
             "L2",
             {r["role"] for r in cap["roles"]},
         )
-    for line in retired:
+    for line in dict.fromkeys(retired):
         print(f"extract_jira: warning: {line}", file=sys.stderr)
     if seen["suspect"] and not seen["matched"]:
         print(

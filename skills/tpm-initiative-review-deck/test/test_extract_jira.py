@@ -253,6 +253,10 @@ class ExtractJiraTest(unittest.TestCase):
         epic = next(r["data"] for r in epics["results"] if r["data"]["key"] == "TPMO-9102")
         epic["fields"]["customfield_39721"] = None
         epic["fields"]["description"] = "h2. Product Lead\n\nOld Pm\nh2. PMO Lead\n\nOld Tpm\n"
+        links = initiative["results"][0]["data"]["fields"]["issuelinks"]
+        links.append(
+            next(link for link in links if link.get("inwardIssue", {}).get("key") == "TPMO-9102")
+        )
         paths = []
         for name, payload in (("initiative.json", initiative), ("epics.json", epics)):
             paths.append(os.path.join(self.tmp.name, name))
@@ -278,6 +282,7 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertFalse(
             any("TPMO-9102" in line and "`PMO Lead`" in line for line in warnings), warnings
         )
+        # TPMO-9102 is linked twice; its warning is printed once.
         self.assertEqual(len(warnings), 4, warnings)
 
     def test_no_retired_heading_warning_on_the_fixtures(self):
@@ -366,6 +371,18 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(read("Nov 15, 2026 - pending legal"), "2026-11-15")
         self.assertEqual(read("11/15/2026 target"), "2026-11-15")
         self.assertEqual(read("*2026-11-15* tentative."), "2026-11-15")
+
+    def test_heading_line_dates_struck_dates_and_two_date_lines(self):
+        mod = load_module()
+        read = lambda desc: mod.milestone_from_description(desc, "EAP Date")
+        self.assertEqual(read("h2. EAP Date: 2026-11-15\nh2. GA Date\n2026-12-01\n"), "2026-11-15")
+        self.assertEqual(read("h2. EAP Date - Nov 15, 2026\n"), "2026-11-15")
+        self.assertEqual(read("h2. EAP Date (target)\n2026-11-15\n"), "2026-11-15")
+        self.assertEqual(read("h2. EAP Date\n-2026-10-01- 2026-11-15\n"), "2026-11-15")
+        self.assertEqual(read("h2. EAP Date\n* -10/01/2026- 11/15/2026\n"), "2026-11-15")
+        self.assertIsNone(read("h2. EAP Date\n2026-10-01 (slipped to 2026-11-15)\n"))
+        self.assertIsNone(read("h2. EAP Date\n2026-11-15 to 2026-12-01\n"))
+        self.assertEqual(read("h2. EAP Date\n2026-10-01 or 2026-11-15\n2026-12-01\n"), "2026-12-01")
 
     def test_an_empty_section_does_not_read_the_next_heading_or_its_date(self):
         mod = load_module()
