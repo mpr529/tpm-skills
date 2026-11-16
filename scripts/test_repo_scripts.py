@@ -1652,7 +1652,7 @@ class CloudAgentPnpmDigestTests(unittest.TestCase):
 
 
 class CloudAgentEnsurePnpmTests(unittest.TestCase):
-    """`ensure_pnpm` must reach its standalone fallback when the Node build has no Corepack."""
+    """`ensure_pnpm` installs pnpm's GitHub release whether or not the Node build ships Corepack."""
 
     VERSION = "12.17.0"
 
@@ -1670,8 +1670,7 @@ class CloudAgentEnsurePnpmTests(unittest.TestCase):
             if with_corepack:
                 corepack = bin_dir / "corepack"
                 corepack.write_text(
-                    f"#!/bin/sh\nif [ \"$1\" = enable ]; then printf '{shim}' > {pnpm}; "
-                    f"chmod +x {pnpm}; fi\n",
+                    f"#!/bin/sh\necho \"corepack ran: $*\"\nprintf '{shim}' > {pnpm}\nchmod +x {pnpm}\n",
                     encoding="utf-8",
                 )
                 corepack.chmod(0o755)
@@ -1705,10 +1704,11 @@ class CloudAgentEnsurePnpmTests(unittest.TestCase):
         self.assertIn(f"standalone fallback for {self.VERSION}", proc.stdout)
         self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
 
-    def test_uses_corepack_when_node_ships_it(self) -> None:
+    def test_uses_the_standalone_release_even_when_node_ships_corepack(self) -> None:
         proc = self._run(with_corepack=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertNotIn("standalone fallback", proc.stdout)
+        self.assertNotIn("corepack ran", proc.stdout)
+        self.assertIn(f"standalone fallback for {self.VERSION}", proc.stdout)
         self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
 
 
