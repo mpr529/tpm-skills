@@ -110,6 +110,28 @@ test("healthPill: Jira's Program Status options get their color and keep their w
   assert.equal(generate.healthPill('Reddish').fill, '6E7781');
 });
 
+test('parseDate reads month-name dates and parseQuarter reads quarters', () => {
+  const iso = (v, now) => {
+    const d = generate.parseDate(v, now);
+    return d && d.toISOString().slice(0, 10);
+  };
+  assert.equal(iso('Nov 15, 2026'), '2026-11-15');
+  assert.equal(iso('November 15 2026'), '2026-11-15');
+  assert.equal(iso('Sept. 3rd, 2026'), '2026-09-03');
+  assert.equal(iso('nov 15'), null);
+  assert.equal(iso('Nov 15', '2026-11-16'), '2026-11-15');
+  assert.equal(iso('Nov 15', new Date(Date.UTC(2027, 0, 5))), '2027-11-15');
+  assert.equal(iso('Nov 31, 2026'), null);
+  assert.equal(iso('Novx 15, 2026'), null);
+  assert.equal(iso('November 2026'), null);
+  assert.equal(iso('Yes, Nov 15, 2026'), null);
+  assert.deepEqual(generate.parseQuarter('2026-Q4'), { year: 2026, quarter: 4 });
+  assert.deepEqual(generate.parseQuarter('q1 2027'), { year: 2027, quarter: 1 });
+  assert.equal(generate.parseQuarter('2026-Q5'), null);
+  assert.equal(generate.parseQuarter('Q4'), null);
+  assert.equal(generate.parseQuarter(null), null);
+});
+
 test('parseDate reads bracketed and ISO dates and rejects impossible ones', () => {
   assert.equal(generate.parseDate('10/27/2026').toISOString().slice(0, 10), '2026-10-27');
   assert.equal(generate.parseDate('9/2/26').toISOString().slice(0, 10), '2026-09-02');

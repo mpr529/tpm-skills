@@ -12,7 +12,7 @@ Show every person as `First Last` on every slide and in every authored field (su
 
 ## Roles
 
-Put a colon between a role and the name, `Role: First Last`, in every authored field. The subtitle reads `PMO: Ashley Guttormson · Product: Pete Marzullo · Eng: Amit Sethi · UX: Michael Vessella`. The builder adds the colon in the People column (`PM: Name`).
+Put a colon between a role and the name, `Role: First Last`, in every authored field. The subtitle reads `TPM: Ashley Guttormson · Product: Pete Marzullo · Eng: Amit Sethi · UX: Michael Vessella`. The builder adds the colon in the People column (`PM: Name`).
 
 ## status_bullets
 

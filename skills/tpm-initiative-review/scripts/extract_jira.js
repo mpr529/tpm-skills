@@ -2,7 +2,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { parseDate, splitStatusUpdate, validateData } = require('./slides_requests.js');
+const {
+  parseDate,
+  parseQuarter,
+  splitStatusUpdate,
+  validateData,
+} = require('./slides_requests.js');
 
 const USAGE =
   'Usage: node scripts/extract_jira.js --keys KEY[,KEY...] --pulled YYYY-MM-DD [--fields fields.json] --out <data.json> <result.json> [...]';
@@ -32,10 +37,23 @@ const HEADINGS = {
   risks: 'Elevated Risks & Issues',
 };
 
+const L1_LAUNCH_NOTE = 'remove the Launch block';
+const L1_LINKS_NOTE = 'move the links under Additional Links';
+
 const RETIRED_HEADINGS = [
   { old: 'PMO Lead', use: HEADINGS.tpmLead, levels: ['L1', 'L2'] },
   { old: 'UX Lead', use: HEADINGS.uxdLead, levels: ['L1', 'L2'] },
   { old: 'Engineering Manager', use: HEADINGS.engineeringLead, levels: ['L1', 'L2'] },
+  { old: 'Product Manager', use: 'Product Lead', levels: ['L1'] },
+  { old: 'Demos', use: 'Vision Demo', levels: ['L1'] },
+  { old: 'Product Brief', note: L1_LINKS_NOTE, levels: ['L1'] },
+  { old: 'Prototypes', note: L1_LINKS_NOTE, levels: ['L1'] },
+  { old: 'Launch', note: L1_LAUNCH_NOTE, levels: ['L1'] },
+  ...['Launch (yes/no)', 'Announcement Date', 'PMM Lead', 'CPX Lead', 'Launch Details'].map(
+    (old) => ({ old, note: L1_LAUNCH_NOTE, levels: ['L1'], parent: 'Launch' })
+  ),
+  { old: 'Launch', use: 'Market Launch', levels: ['L2'] },
+  { old: 'Beta', use: 'Beta Date', levels: ['L2'] },
   { old: 'EAP (yes/no)', use: HEADINGS.eapDate, levels: ['L2'] },
   { old: 'EAP', use: HEADINGS.eapDate, levels: ['L2'] },
 ];
@@ -179,9 +197,9 @@ function personSection(description, names) {
   return line || null;
 }
 
-function dateSection(description, names) {
+function dateSection(description, names, now) {
   const line = personSection(description, names);
-  return line && parseDate(line) ? line : null;
+  return line && (parseDate(line, now) || parseQuarter(line)) ? line : null;
 }
 
 function retiredHeadings(description, level) {
@@ -189,13 +207,18 @@ function retiredHeadings(description, level) {
   const { headings, panels } = blocksFor(description);
   const titles = headings.concat(panels).map((b) => b.title.toLowerCase());
   return RETIRED_HEADINGS.filter(
-    (r) => r.levels.includes(level) && titles.includes(r.old.toLowerCase())
+    (r) =>
+      r.levels.includes(level) &&
+      titles.includes(r.old.toLowerCase()) &&
+      !(r.parent && titles.includes(r.parent.toLowerCase()))
   );
 }
 
 function warnRetired(issue, level, warn) {
   retiredHeadings(issue.fields.description, level).forEach((r) =>
-    warn(`${issue.key} uses the retired heading "${r.old}"; rename it to "${r.use}"`)
+    warn(
+      `${issue.key} uses the retired heading "${r.old}"; ${r.use ? `rename it to "${r.use}"` : r.note}`
+    )
   );
 }
 
@@ -259,7 +282,7 @@ function sharedWith(issue, ownKey, ids, issues, warn) {
   return keys;
 }
 
-function buildCapability(issue, initiativeKey, ids, issues, warn) {
+function buildCapability(issue, initiativeKey, ids, issues, warn, pulledAt) {
   const f = issue.fields;
   const desc = f.description;
   const statusUpdate = textOrNull(display(f[ids.statusUpdate]));
@@ -279,15 +302,15 @@ function buildCapability(issue, initiativeKey, ids, issues, warn) {
       ux: personSection(desc, [HEADINGS.uxdLead]),
     },
     milestones: {
-      eap: display(f[ids.eap]) || dateSection(desc, [HEADINGS.eapDate]),
-      ga: display(f[ids.ga]) || dateSection(desc, [HEADINGS.gaDate]),
+      eap: display(f[ids.eap]) || dateSection(desc, [HEADINGS.eapDate], pulledAt),
+      ga: display(f[ids.ga]) || dateSection(desc, [HEADINGS.gaDate], pulledAt),
       next: ids.next ? display(f[ids.next]) : null,
     },
     sharedWith: sharedWith(issue, initiativeKey, ids, issues, warn),
   };
 }
 
-function buildInitiative(issue, issues, ids, warn) {
+function buildInitiative(issue, issues, ids, warn, pulledAt) {
   const f = issue.fields;
   const desc = f.description;
   return {
@@ -299,7 +322,7 @@ function buildInitiative(issue, issues, ids, warn) {
     rag: display(f[ids.rag]),
     vision: section(desc, [HEADINGS.vision]),
     capabilities: l2Keys(issue, ids, issues).map((k) =>
-      buildCapability(issues.get(k), issue.key, ids, issues, warn)
+      buildCapability(issues.get(k), issue.key, ids, issues, warn, pulledAt)
     ),
   };
 }
@@ -331,7 +354,7 @@ function extract({ keys, pulledAt, files, fields, onWarning = () => {} }) {
     );
   const data = {
     pulledAt,
-    initiatives: keys.map((k) => buildInitiative(issues.get(k), issues, ids, onWarning)),
+    initiatives: keys.map((k) => buildInitiative(issues.get(k), issues, ids, onWarning, pulledAt)),
   };
   data.initiatives.forEach((initiative) => {
     warnRetired(issues.get(initiative.key), 'L1', onWarning);
@@ -429,6 +452,7 @@ module.exports = {
   personSection,
   dateSection,
   retiredHeadings,
+  warnRetired,
   l2Keys,
   extract,
   parseArgs,

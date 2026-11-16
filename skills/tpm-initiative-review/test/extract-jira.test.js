@@ -99,6 +99,50 @@ test('an empty EAP or GA field falls back to a date in the description section',
   assert.equal(extractJira.dateSection(desc, ['GA Date']), null);
 });
 
+test('a description EAP or GA section may hold a month-name date or a quarter', () => {
+  const read = (text) =>
+    extractJira.dateSection(`h2. EAP Date\n${text}\nh2. GA Date\nx`, ['EAP Date'], '2026-11-16');
+  assert.equal(read('Nov 15, 2026'), 'Nov 15, 2026');
+  assert.equal(read('Nov 15'), 'Nov 15');
+  assert.equal(read('November 15 2026'), 'November 15 2026');
+  assert.equal(read('2026-Q4'), '2026-Q4');
+  assert.equal(read('Q4 2026'), 'Q4 2026');
+  assert.equal(read('2026-11-15'), '2026-11-15');
+  ['Yes', 'No', 'TBD', 'N/A', 'November 2026', 'Yes - Q3', 'Nov 31, 2026'].forEach((text) =>
+    assert.equal(read(text), null, text)
+  );
+  const bare = 'h2. EAP Date\nNov 15';
+  assert.equal(extractJira.dateSection(bare, ['EAP Date']), null);
+});
+
+test('retired headings sync with the Jira templates and name the fix', () => {
+  const titles = (desc, level) => extractJira.retiredHeadings(desc, level).map((r) => r.old);
+  const l1 =
+    'h2. Product Manager\nx\nh2. Demos\nx\nh2. Product Brief\nx\nh2. Prototypes\nx\nh2. Launch\nh3. PMM Lead\nx';
+  assert.deepEqual(titles(l1, 'L1'), [
+    'Product Manager',
+    'Demos',
+    'Product Brief',
+    'Prototypes',
+    'Launch',
+  ]);
+  assert.deepEqual(titles('h2. Launch (yes/no)\nYes\nh2. PMM Lead\nx', 'L1'), [
+    'Launch (yes/no)',
+    'PMM Lead',
+  ]);
+  assert.deepEqual(titles('h2. Beta\nx\nh2. Launch\nx\nh2. Product Manager\nx', 'L2'), [
+    'Launch',
+    'Beta',
+  ]);
+  const warnings = [];
+  const issue = { key: 'TPMO-9', fields: { description: 'h2. Launch\nx\nh2. Demos\nx' } };
+  extractJira.warnRetired(issue, 'L1', (m) => warnings.push(m));
+  assert.deepEqual(warnings, [
+    'TPMO-9 uses the retired heading "Demos"; rename it to "Vision Demo"',
+    'TPMO-9 uses the retired heading "Launch"; remove the Launch block',
+  ]);
+});
+
 test('retired headings are never read and are reported as warnings', () => {
   const signoff = run().initiatives[0].capabilities[2];
   assert.equal(signoff.leads.ux, null);

@@ -122,22 +122,57 @@ function healthPill(rag) {
   return { text: value, fill: C.grey, color: C.white };
 }
 
-function parseDate(text) {
-  if (!isText(text)) return null;
-  const t = text.trim();
-  let y;
-  let m;
-  let d;
-  let match = t.match(/^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/);
-  if (match) [, y, , m, d] = match.map(Number);
-  else {
-    match = t.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/);
-    if (!match) return null;
-    [, m, , d, y] = match.map(Number);
-    if (y < 100) y += 2000;
-  }
+const MONTH_NAMES = [
+  ['jan', 'january'],
+  ['feb', 'february'],
+  ['mar', 'march'],
+  ['apr', 'april'],
+  ['may'],
+  ['jun', 'june'],
+  ['jul', 'july'],
+  ['aug', 'august'],
+  ['sep', 'sept', 'september'],
+  ['oct', 'october'],
+  ['nov', 'november'],
+  ['dec', 'december'],
+];
+
+function validDate(y, m, d) {
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
+}
+
+// A month-name date needs a year: `Nov 15` takes the year of `now` (a Date or YYYY-MM-DD), as
+// the Initiative Dashboard does, and is null when no `now` is given.
+function parseDate(text, now) {
+  if (!isText(text)) return null;
+  const t = text.trim();
+  let match = t.match(/^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/);
+  if (match) return validDate(Number(match[1]), Number(match[3]), Number(match[4]));
+  match = t.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/);
+  if (match) {
+    const y = Number(match[4]);
+    return validDate(y < 100 ? y + 2000 : y, Number(match[1]), Number(match[3]));
+  }
+  match = t.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?$/);
+  if (!match) return null;
+  const month = MONTH_NAMES.findIndex((names) => names.includes(match[1].toLowerCase()));
+  if (month < 0) return null;
+  const nowDate = now instanceof Date ? now : parseDate(now);
+  const year = match[3] ? Number(match[3]) : nowDate && nowDate.getUTCFullYear();
+  return year ? validDate(year, month + 1, Number(match[2])) : null;
+}
+
+function parseQuarter(text) {
+  if (!isText(text)) return null;
+  const t = text.trim();
+  const match = t.match(/^(\d{4})[\s-]*Q([1-4])$/i) || t.match(/^Q([1-4])[\s-]*(\d{4})$/i);
+  if (!match) return null;
+  const first = /^\d{4}$/.test(match[1]);
+  return {
+    year: Number(first ? match[1] : match[2]),
+    quarter: Number(first ? match[2] : match[1]),
+  };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -506,7 +541,7 @@ function capabilitySignals(capability, pulledAt) {
       ['EAP', m.eap],
       ['GA', m.ga],
     ].forEach(([label, value]) => {
-      const when = parseDate(value);
+      const when = parseDate(value, today);
       if (when && when < today) signals.passed.push(`${label} ${value.trim()}`);
     });
   }
@@ -989,6 +1024,7 @@ module.exports = {
   splitStatusUpdate,
   healthPill,
   parseDate,
+  parseQuarter,
   capabilitySignals,
   ownerOf,
   initiativeKicker,

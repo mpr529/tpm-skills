@@ -16,7 +16,8 @@ Output keys:
   jira_base_url the Jira host taken from the initiative's `self` URL, or null
   initiative    key, title, status, rag, assignee, status_update, leads, risks
   capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, roles, eap, ga,
-                update, status_update, blockers, risks, shared, moves). roles is a list of
+                update, status_update, blockers, risks, shared, moves). eap and ga are the Jira fields, else a
+                day in the description section of the same name. roles is a list of
                 {role, name} in the order PM, EM, Eng, UX, TPM; unknown roles are left out. co is the Customer
                 Zero date from the description: ISO date, `YYYY-Qn`, `N/A`, `TBD` or null.
   baseline_date prior review date, else generated minus 14 days
@@ -156,15 +157,18 @@ def person_names(description, *headings):
 
 
 def build_roles(f, ids, desc):
-    """Who is on a capability. Jira fields win; description headings fill the gaps."""
+    """Who is on a capability. Jira fields win; description headings fill the gaps.
+
+    The TPM is the assignee; the `TPM Lead` section is read only when the ticket has none.
+    """
     pm = display(f.get(ids["pm"])) or next(
-        iter(person_names(desc, "Product Lead", "Product Manager")), None
+        iter(person_names(desc, "Product Manager", "Product Lead")), None
     )
     ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
-    ux = [n for n in ux if n] or person_names(desc, "UX Lead", "UXD Lead", "UX Designer")
+    ux = [n for n in ux if n] or person_names(desc, "UXD Lead", "UXR Lead", "UX Designer")
     ux = list(dict.fromkeys(ux))
     eng = person_names(desc, "Engineering Lead")
-    tpm = next(iter(person_names(desc, "TPM Lead", "PMO Lead")), None) or display(f.get("assignee"))
+    tpm = display(f.get("assignee")) or next(iter(person_names(desc, "TPM Lead", "PMO Lead")), None)
     found = {
         "PM": pm,
         "EM": display(f.get(ids["em"])),
@@ -287,7 +291,58 @@ def customer_zero(description):
     return raw[:24]
 
 
-def build_capability(issue, ids, baseline, names=None, seen=None):
+MONTHS = {
+    name: i + 1
+    for i, names in enumerate(
+        [
+            ("jan", "january"),
+            ("feb", "february"),
+            ("mar", "march"),
+            ("apr", "april"),
+            ("may",),
+            ("jun", "june"),
+            ("jul", "july"),
+            ("aug", "august"),
+            ("sep", "sept", "september"),
+            ("oct", "october"),
+            ("nov", "november"),
+            ("dec", "december"),
+        ]
+    )
+    for name in names
+}
+
+
+def milestone_from_description(description, heading, generated):
+    """An EAP or GA date written in its description section, as an ISO date, else None.
+
+    Read when the Jira field is empty. Takes `2026-11-15`, `11/15/2026`, `Nov 15, 2026`, and
+    `Nov 15` (the year of `generated`). A quarter, Yes, No, TBD, or a month with no day is not a
+    day, so it returns None.
+    """
+    raw = person_section(description, heading)
+    raw = re.sub(r"[*_]", "", raw or "").strip().rstrip(".")
+    try:
+        iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", raw)
+        if iso:
+            return date(*(int(x) for x in iso.groups())).isoformat()
+        mdy = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", raw)
+        if mdy:
+            mo, dy, yr = (int(x) for x in mdy.groups())
+            return date(yr, mo, dy).isoformat()
+        named = re.fullmatch(
+            r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?", raw
+        )
+        if named and named.group(1).lower() in MONTHS:
+            year = int(named.group(3)) if named.group(3) else generated.year if generated else None
+            if year:
+                return date(year, MONTHS[named.group(1).lower()], int(named.group(2))).isoformat()
+    except ValueError:
+        return None
+    return None
+
+
+def build_capability(issue, ids, baseline, names=None, seen=None, generated=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
     desc = f.get("description")
@@ -301,8 +356,8 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
         "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
         "co": customer_zero(desc),
-        "eap": f.get(ids["eap"]),
-        "ga": f.get(ids["ga"]),
+        "eap": f.get(ids["eap"]) or milestone_from_description(desc, "EAP Date", generated),
+        "ga": f.get(ids["ga"]) or milestone_from_description(desc, "GA Date", generated),
         "update": status_update_date(update_text),
         "status_update": update_text,
         "blockers": section(desc, "Blockers"),
@@ -443,7 +498,7 @@ def main():
     if isinstance(names["rag_names"], str):
         names["rag_names"] = [names["rag_names"]]
     seen = {"items": 0, "matched": 0, "suspect": 0}
-    caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
+    caps = [build_capability(issues[k], ids, baseline, names, seen, generated) for k in keys]
     if seen["suspect"] and not seen["matched"]:
         print(
             "extract_jira: warning: changelog entries since the baseline look like date, health or status fields but match none of the "
@@ -460,12 +515,13 @@ def main():
             "assignee": display(f.get("assignee")),
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
             "leads": {
-                "pmo": humanize_mentions(person_section(desc, "TPM Lead", "PMO Lead")),
+                "pmo": display(f.get("assignee"))
+                or humanize_mentions(person_section(desc, "TPM Lead", "PMO Lead")),
                 "product": humanize_mentions(
                     person_section(desc, "Product Lead", "Product Manager")
                 ),
                 "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
-                "ux": humanize_mentions(person_section(desc, "UX Lead", "UXD Lead")),
+                "ux": humanize_mentions(person_section(desc, "UXD Lead")),
             },
             "risks": section(desc, "Elevated Risks & Issues"),
         },

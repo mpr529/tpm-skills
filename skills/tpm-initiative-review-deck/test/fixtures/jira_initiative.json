@@ -23,7 +23,7 @@
             "value": "On Track (Green)"
           },
           "customfield_24320": "[11/02/2026] Example status.",
-          "description": "h2. Overview\nExample.\nh2. Elevated Risks & Issues\n * *(Rising Concern):* ownership transfer.\nh2. Product Manager\n\nPat Morgan\nh2. Engineering Lead\n\nJordan Lee\nh2. UX Lead\n\nCasey Kim\nh2. PMO Lead\n\nRiley Park\n",
+          "description": "h2. Overview\nExample.\nh2. Elevated Risks & Issues\n * *(Rising Concern):* ownership transfer.\nh2. Product Lead\n\nPat Morgan\nh2. Engineering Lead\n\nJordan Lee\nh2. UXD Lead\n\nCasey Kim\nh2. TPM Lead\n\nRiley Park\n",
           "issuelinks": [
             {
               "type": {
