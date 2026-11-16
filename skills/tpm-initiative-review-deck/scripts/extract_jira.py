@@ -182,6 +182,37 @@ def build_roles(f, ids, desc):
     return [{"role": r, "name": found[r]} for r in ROLE_ORDER if found[r]]
 
 
+# Headings the current L1 and L2 templates replaced: (retired, current, role it filled).
+RETIRED_HEADINGS = {
+    "L1": [
+        ("PMO Lead", "TPM Lead", "pmo"),
+        ("UX Lead", "UXD Lead", "ux"),
+        ("Product Manager", "Product Lead", "product"),
+    ],
+    "L2": [
+        ("PMO Lead", "TPM Lead", "TPM"),
+        ("UX Lead", "UXD Lead", "UX"),
+        ("Product Lead", "Product Manager", "PM"),
+    ],
+}
+
+
+def retired_heading_warnings(key, desc, level, filled):
+    """A warning for each retired heading that has a name while its role came out blank.
+
+    `filled` is the set of roles that have a value. The retired heading is not read, so the
+    TPM has to rename it for the name to reach the deck.
+    """
+    warnings = []
+    for old, new, role in RETIRED_HEADINGS[level]:
+        if role not in filled and person_names(desc, old):
+            warnings.append(
+                f"{key} has a name under the retired `{old}` heading, which is not read; "
+                f"rename it to `{new}` in Jira"
+            )
+    return warnings
+
+
 def display(value):
     return value.get("displayName") if isinstance(value, dict) else value
 
@@ -320,9 +351,10 @@ def milestone_from_description(description, heading):
     """An EAP or GA date written in its description section, as an ISO date, else None.
 
     Read when the Jira field is empty, from the heading section or a panel of that name; the
-    first line that holds a date wins. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A
-    quarter, Yes, No, TBD, a month with no day, or a day with no year is not a full date, so it
-    returns None rather than guessing the year.
+    first line that starts with a date wins, and text after the date (`2026-11-15 (moved from
+    Oct)`) is ignored. Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No,
+    TBD, a month with no day, or a day with no year is not a full date, so it returns None rather
+    than guessing the year.
     """
     for line in section_text(description, heading).splitlines():
         text = re.sub(r"^\s*[-•]\s+", "", line)
@@ -333,15 +365,16 @@ def milestone_from_description(description, heading):
 
 
 def date_from_text(raw):
+    """A full date at the start of `raw`, as ISO, else None. Text after the date is ignored."""
     try:
-        iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", raw)
+        iso = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", raw)
         if iso:
             return date(*(int(x) for x in iso.groups())).isoformat()
-        mdy = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", raw)
+        mdy = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)", raw)
         if mdy:
             mo, dy, yr = (int(x) for x in mdy.groups())
             return date(yr, mo, dy).isoformat()
-        named = re.fullmatch(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", raw)
+        named = re.match(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)", raw)
         if named and named.group(1).lower() in MONTHS:
             return date(
                 int(named.group(3)), MONTHS[named.group(1).lower()], int(named.group(2))
@@ -519,6 +552,24 @@ def main():
         names["rag_names"] = [names["rag_names"]]
     seen = {"items": 0, "matched": 0, "suspect": 0}
     caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
+    leads = {
+        "pmo": display(f.get("assignee")) or humanize_mentions(person_section(desc, "TPM Lead")),
+        "product": humanize_mentions(person_section(desc, "Product Lead")),
+        "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
+        "ux": humanize_mentions(person_section(desc, "UXD Lead")),
+    }
+    retired = retired_heading_warnings(
+        initiative["key"], desc, "L1", {k for k, v in leads.items() if v}
+    )
+    for cap in caps:
+        retired += retired_heading_warnings(
+            cap["key"],
+            issues[cap["key"]]["fields"].get("description"),
+            "L2",
+            {r["role"] for r in cap["roles"]},
+        )
+    for line in retired:
+        print(f"extract_jira: warning: {line}", file=sys.stderr)
     if seen["suspect"] and not seen["matched"]:
         print(
             "extract_jira: warning: changelog entries since the baseline look like date, health or status fields but match none of the "
@@ -534,13 +585,7 @@ def main():
             "rag": field_value(f, ids["rag"]),
             "assignee": display(f.get("assignee")),
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
-            "leads": {
-                "pmo": display(f.get("assignee"))
-                or humanize_mentions(person_section(desc, "TPM Lead")),
-                "product": humanize_mentions(person_section(desc, "Product Lead")),
-                "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
-                "ux": humanize_mentions(person_section(desc, "UXD Lead")),
-            },
+            "leads": leads,
             "risks": section(desc, "Elevated Risks & Issues"),
         },
         "jira_base_url": jira_base_url(initiative),

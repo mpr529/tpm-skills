@@ -240,6 +240,54 @@ class ExtractJiraTest(unittest.TestCase):
             leads, {"pmo": None, "product": None, "engineering": "Jordan Lee", "ux": None}
         )
 
+    def test_a_name_under_a_retired_heading_is_warned_about(self):
+        with open(INITIATIVE, encoding="utf-8") as fh:
+            initiative = json.load(fh)
+        fields = initiative["results"][0]["data"]["fields"]
+        fields["assignee"] = None
+        fields["description"] = (
+            "h2. Product Manager\n\nOld Pm\nh2. UX Lead\n\nOld Ux\nh2. PMO Lead\n\nOld Tpm\n"
+        )
+        with open(EPICS, encoding="utf-8") as fh:
+            epics = json.load(fh)
+        epic = next(r["data"] for r in epics["results"] if r["data"]["key"] == "TPMO-9102")
+        epic["fields"]["customfield_39721"] = None
+        epic["fields"]["description"] = "h2. Product Lead\n\nOld Pm\nh2. PMO Lead\n\nOld Tpm\n"
+        paths = []
+        for name, payload in (("initiative.json", initiative), ("epics.json", epics)):
+            paths.append(os.path.join(self.tmp.name, name))
+            with open(paths[-1], "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+        result = run(
+            ["--initiative-key", "TPMO-9001", "--generated", "2026-11-03"]
+            + ["--out", self.out, *paths]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        warnings = [line for line in result.stderr.splitlines() if "retired" in line]
+        for key, old, new in (
+            ("TPMO-9001", "PMO Lead", "TPM Lead"),
+            ("TPMO-9001", "UX Lead", "UXD Lead"),
+            ("TPMO-9001", "Product Manager", "Product Lead"),
+            ("TPMO-9102", "Product Lead", "Product Manager"),
+        ):
+            self.assertTrue(
+                any(key in line and f"`{old}`" in line and f"`{new}`" in line for line in warnings),
+                (key, old, warnings),
+            )
+        # TPMO-9102 has an assignee, so its TPM is filled and its PMO Lead heading is moot.
+        self.assertFalse(
+            any("TPMO-9102" in line and "`PMO Lead`" in line for line in warnings), warnings
+        )
+        self.assertEqual(len(warnings), 4, warnings)
+
+    def test_no_retired_heading_warning_on_the_fixtures(self):
+        result = run(
+            ["--initiative-key", "TPMO-9001", "--generated", "2026-11-03", "--out", self.out]
+            + [INITIATIVE, EPICS]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("retired", result.stderr)
+
     def test_the_assignee_is_the_tpm_and_the_tpm_lead_section_is_the_fallback(self):
         mod = load_module()
         desc = "h2. TPM Lead\nStale Name\nh2. Product Manager\nPat\n"
@@ -304,10 +352,20 @@ class ExtractJiraTest(unittest.TestCase):
             "Nov 15",
             "11/15",
             "Nov 31, 2026",
+            "Moved from 2026-10-01",
+            "2026-11-150",
             "",
         ):
             self.assertIsNone(read(text), text)
         self.assertIsNone(mod.milestone_from_description(None, "EAP Date"))
+
+    def test_text_after_the_description_date_is_ignored(self):
+        mod = load_module()
+        read = lambda text: mod.milestone_from_description(f"h2. GA Date\n{text}\n", "GA Date")
+        self.assertEqual(read("2026-11-15 (moved from Oct)"), "2026-11-15")
+        self.assertEqual(read("Nov 15, 2026 - pending legal"), "2026-11-15")
+        self.assertEqual(read("11/15/2026 target"), "2026-11-15")
+        self.assertEqual(read("*2026-11-15* tentative."), "2026-11-15")
 
     def test_an_empty_section_does_not_read_the_next_heading_or_its_date(self):
         mod = load_module()
