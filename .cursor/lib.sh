@@ -125,14 +125,17 @@ PY
   url="${pick% *}"
   sha="${pick##* }"
   curl -fsSL --netrc "$url" -o "$tmp/uv.whl"
+  if [ "$(sha256sum "$tmp/uv.whl" | awk '{ print $1 }')" != "$sha" ]; then
+    rm -rf "$tmp"
+    echo "uv ${version} wheel failed its SHA-256 check" >&2
+    return 1
+  fi
   rm -rf "$install_dir"
   mkdir -p "$install_dir/bin" "$HOME/.local/bin"
-  python3 - "$tmp/uv.whl" "$sha" "$install_dir/bin" <<'PY' || {
-import hashlib, os, sys, zipfile
+  python3 - "$tmp/uv.whl" "$install_dir/bin" <<'PY' || {
+import os, sys, zipfile
 
-wheel, sha, dest = sys.argv[1:]
-if hashlib.sha256(open(wheel, "rb").read()).hexdigest() != sha:
-    sys.exit("uv wheel failed its SHA-256 check")
+wheel, dest = sys.argv[1:]
 with zipfile.ZipFile(wheel) as zf:
     for name in ("uv", "uvx"):
         member = next((n for n in zf.namelist() if n.endswith(f".data/scripts/{name}")), None)

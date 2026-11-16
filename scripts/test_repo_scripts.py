@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import os
 import re
@@ -1618,7 +1617,9 @@ def uv_wheel_fixture(state: Path, *, sha_matches: bool = True) -> None:
                 f"uv-{UV_VERSION_UNDER_TEST}.data/scripts/{tool}",
                 f'#!/bin/sh\necho "uv {UV_VERSION_UNDER_TEST} (fake)"\n',
             )
-    digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    digest = subprocess.run(
+        ["sha256sum", str(wheel)], capture_output=True, text=True, check=True
+    ).stdout.split()[0]
     if not sha_matches:
         digest = "0" * 64
     tag = "manylinux_2_17_{arch}.manylinux2014_{arch}"
@@ -1688,6 +1689,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             "mktemp",
             "cp",
             "uname",
+            "sha256sum",
         ):
             found = shutil.which(tool)
             self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
