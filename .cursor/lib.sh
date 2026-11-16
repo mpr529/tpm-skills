@@ -76,8 +76,8 @@ install_pnpm_from_artifactory() {
 
 # Installs the uv $1 from Artifactory's PyPI index $2, linked into ~/.local/bin;
 # a uv that did not come from here is replaced. Always the `uv` wheel, never a
-# GitHub release. pip would otherwise read the extra
-# public index that wk's profile exports, so its index settings are dropped.
+# GitHub release. curl and python3's standard library do the work because pip is
+# not on every runner and wk's profile exports a public extra pip index.
 ensure_uv() {
   local version="$1" index="$2" uv="$HOME/.local/bin/uv"
   case "$(readlink -f "$uv" 2>/dev/null || true)" in
@@ -92,7 +92,7 @@ ensure_uv() {
 }
 
 install_uv_from_artifactory() {
-  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" bin
+  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha bin
   case "$index" in
     "https://${ARTIFACTORY_HOST}/"*) ;;
     *)
@@ -100,21 +100,54 @@ install_uv_from_artifactory() {
       return 1
       ;;
   esac
-  if ! python3 -m pip --version >/dev/null 2>&1; then
-    echo "python3 -m pip is required to install uv from Artifactory" >&2
+  tmp="$(mktemp -d)"
+  # Artifactory answers the HTML simple index with a 404; PEP 691 JSON works.
+  curl -fsSL --netrc -H 'Accept: application/vnd.pypi.simple.v1+json' \
+    "${index%/}/uv/" -o "$tmp/uv.json"
+  pick="$(python3 - "$tmp/uv.json" "${index%/}/uv/" "$version" "$(uname -m)" <<'PY'
+import json, re, sys
+from urllib.parse import urljoin
+
+path, base, version, machine = sys.argv[1:]
+arch = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machine)
+if arch is None:
+    sys.exit(f"no uv wheel for {machine}")
+pattern = re.compile(rf"^uv-{re.escape(version)}-py3-none-(manylinux[^-]*_{arch}[^-]*)\.whl$")
+files = sorted(f for f in json.load(open(path))["files"] if pattern.match(f["filename"]))
+if not files or not files[0].get("hashes", {}).get("sha256"):
+    sys.exit(f"Artifactory has no sha256-checked uv {version} manylinux wheel for {arch}")
+print(urljoin(base, files[0]["url"]), files[0]["hashes"]["sha256"])
+PY
+  )" || {
+    rm -rf "$tmp"
     return 1
-  fi
+  }
+  url="${pick% *}"
+  sha="${pick##* }"
+  curl -fsSL --netrc "$url" -o "$tmp/uv.whl"
   rm -rf "$install_dir"
-  mkdir -p "$install_dir" "$HOME/.local/bin"
-  env -u PIP_EXTRA_INDEX_URL -u PIP_CONFIG_FILE -u PIP_INDEX_URL -u PIP_FIND_LINKS -u PIP_TRUSTED_HOST \
-    python3 -m pip install --isolated --disable-pip-version-check --no-cache-dir --no-input \
-    --only-binary=:all: --index-url "$index" --target "$install_dir" "uv==${version}"
+  mkdir -p "$install_dir/bin" "$HOME/.local/bin"
+  python3 - "$tmp/uv.whl" "$sha" "$install_dir/bin" <<'PY' || {
+import hashlib, os, sys, zipfile
+
+wheel, sha, dest = sys.argv[1:]
+if hashlib.sha256(open(wheel, "rb").read()).hexdigest() != sha:
+    sys.exit("uv wheel failed its SHA-256 check")
+with zipfile.ZipFile(wheel) as zf:
+    for name in ("uv", "uvx"):
+        member = next((n for n in zf.namelist() if n.endswith(f".data/scripts/{name}")), None)
+        if member is None:
+            sys.exit(f"uv wheel has no {name}")
+        target = os.path.join(dest, name)
+        with open(target, "wb") as out:
+            out.write(zf.read(member))
+        os.chmod(target, 0o755)
+PY
+    rm -rf "$tmp" "$install_dir"
+    return 1
+  }
+  rm -rf "$tmp"
   for bin in uv uvx; do
-    if [ ! -x "$install_dir/bin/$bin" ]; then
-      rm -rf "$install_dir"
-      echo "uv ${version} from Artifactory has no bin/${bin}" >&2
-      return 1
-    fi
     ln -sfn "$install_dir/bin/$bin" "$HOME/.local/bin/$bin"
   done
 }

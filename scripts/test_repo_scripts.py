@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -1586,27 +1588,64 @@ printf '#!/bin/sh\necho %s\n' "${{spec#pnpm@}}" > "$prefix/node_modules/.bin/pnp
 chmod +x "$prefix/node_modules/.bin/pnpm"
 """
 
-FAKE_PYTHON = """#!/bin/sh
-if [ "$2" = pip ] && [ "$3" = --version ]; then
-  exit 0
-fi
-echo "$*" >> {state}/python-args
-env | grep '^PIP_' >> {state}/python-env || true
-target=""
-spec=""
+FAKE_CURL = """#!/bin/sh
+echo "$*" >> {state}/curl-args
+out=""
+url=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --target) target="$2"; shift ;;
-    uv==*) spec="$1" ;;
+    -o) out="$2"; shift ;;
+    http*) url="$1" ;;
   esac
   shift
 done
-mkdir -p "$target/bin"
-for tool in uv uvx; do
-  printf '#!/bin/sh\necho "uv %s (fake)"\n' "${{spec#uv==}}" > "$target/bin/$tool"
-  chmod +x "$target/bin/$tool"
-done
+case "$url" in
+  */uv/) cp {state}/uv.json "$out" ;;
+  *.whl) cp {state}/uv.whl "$out" ;;
+  *) exit 22 ;;
+esac
 """
+
+UV_VERSION_UNDER_TEST = "0.13.0"
+
+
+def uv_wheel_fixture(state: Path, *, sha_matches: bool = True) -> None:
+    """Writes a PEP 691 index and a wheel holding fake uv and uvx scripts."""
+    wheel = state / "uv.whl"
+    with zipfile.ZipFile(wheel, "w") as zf:
+        for tool in ("uv", "uvx"):
+            zf.writestr(
+                f"uv-{UV_VERSION_UNDER_TEST}.data/scripts/{tool}",
+                f'#!/bin/sh\necho "uv {UV_VERSION_UNDER_TEST} (fake)"\n',
+            )
+    digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    if not sha_matches:
+        digest = "0" * 64
+    tag = "manylinux_2_17_{arch}.manylinux2014_{arch}"
+    files = []
+    for arch in ("x86_64", "aarch64"):
+        files.append(
+            {
+                "filename": f"uv-{UV_VERSION_UNDER_TEST}-py3-none-{tag.format(arch=arch)}.whl",
+                "hashes": {"sha256": digest},
+                "url": f"../../packages/ab/cd/uv-{UV_VERSION_UNDER_TEST}-py3-none-{tag.format(arch=arch)}.whl",
+            }
+        )
+    files.append(
+        {
+            "filename": f"uv-{UV_VERSION_UNDER_TEST}-py3-none-win_amd64.whl",
+            "hashes": {"sha256": "2" * 64},
+            "url": "../../packages/ab/cd/win.whl",
+        }
+    )
+    files.append(
+        {
+            "filename": "uv-9.9.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+            "hashes": {"sha256": "3" * 64},
+            "url": "../../packages/ab/cd/other.whl",
+        }
+    )
+    (state / "uv.json").write_text(json.dumps({"meta": {"api-version": "1.4"}, "files": files}))
 
 
 class CloudAgentArtifactoryInstallTests(unittest.TestCase):
@@ -1621,6 +1660,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         registry: str = ARTIFACTORY_NPM,
         existing_pnpm: bool = False,
         existing_foreign_pnpm: bool = False,
+        uv_sha_matches: bool = True,
         env_extra: dict[str, str] | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], Path]:
         tmp = tempfile.TemporaryDirectory()
@@ -1644,13 +1684,18 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             "dirname",
             "tee",
             "readlink",
+            "python3",
+            "mktemp",
+            "cp",
+            "uname",
         ):
             found = shutil.which(tool)
             self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
             (bin_dir / tool).symlink_to(found)
         (state / "registry").write_text(registry + "\n", encoding="utf-8")
+        uv_wheel_fixture(state, sha_matches=uv_sha_matches)
         quoted = shlex.quote(str(state))
-        for name, body_text in (("npm", FAKE_NPM), ("python3", FAKE_PYTHON)):
+        for name, body_text in (("npm", FAKE_NPM), ("curl", FAKE_CURL)):
             path = bin_dir / name
             path.write_text(body_text.format(state=quoted), encoding="utf-8")
             path.chmod(0o755)
@@ -1680,7 +1725,6 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             env={
                 "PATH": f"{bin_dir}{os.pathsep}{home / '.local' / 'bin'}",
                 "HOME": str(home),
-                "PIP_EXTRA_INDEX_URL": "https://pypi.python.org/simple/",
                 **(env_extra or {}),
             },
             capture_output=True,
@@ -1733,20 +1777,35 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertIn("not Artifactory", proc.stderr)
         self.assertEqual([line for line in self._lines(root, "npm-args") if "install" in line], [])
 
-    def test_uv_comes_from_the_artifactory_pypi_wheel_without_the_extra_public_index(self) -> None:
+    def test_uv_comes_from_the_artifactory_pypi_wheel_with_its_published_sha256(self) -> None:
         proc, root = self._run(
             f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$HOME/.local/bin/uv" --version'
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("uv 0.13.0", proc.stdout)
-        install = [line for line in self._lines(root, "python-args") if "--target" in line]
-        self.assertEqual(len(install), 1)
-        self.assertIn(f"--index-url {ARTIFACTORY_PYPI}", install[0])
-        self.assertIn("uv==0.13.0", install[0])
-        self.assertIn("--only-binary=:all:", install[0])
-        self.assertEqual(self._lines(root, "python-env"), [], "pip must not see wk's extra index")
+        self.assertIn("uv 0.13.0 (fake)", proc.stdout)
+        curl = self._lines(root, "curl-args")
+        self.assertEqual(len(curl), 2)
+        self.assertIn(f"{ARTIFACTORY_PYPI}/uv/", curl[0])
+        self.assertIn("application/vnd.pypi.simple.v1+json", curl[0])
+        self.assertIn(
+            "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/packages/ab/cd/", curl[1]
+        )
+        self.assertIn("--netrc", curl[1])
         for tool in ("uv", "uvx"):
             self.assertTrue((root / "home" / ".local" / "bin" / tool).is_symlink())
+
+    def test_uv_is_not_installed_when_the_wheel_fails_its_sha256(self) -> None:
+        proc, root = self._run(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_sha_matches=False)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("SHA-256", proc.stderr)
+        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
+        self.assertFalse((root / "home" / ".local" / "lib" / "uv-0.13.0").exists())
+
+    def test_uv_fails_when_the_index_has_no_wheel_for_the_pinned_version(self) -> None:
+        proc, root = self._run(f"ensure_uv 0.13.1 {ARTIFACTORY_PYPI}")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("no sha256-checked uv 0.13.1", proc.stderr)
+        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
 
     def test_uv_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
         body = "\n".join(
@@ -1761,20 +1820,20 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         proc, root = self._run(body)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("uv 0.13.0 (fake)", proc.stdout)
-        self.assertEqual(len(self._lines(root, "python-args")), 1)
+        self.assertEqual(len(self._lines(root, "curl-args")), 2)
 
     def test_uv_is_left_alone_when_the_pinned_version_is_already_installed(self) -> None:
         proc, root = self._run(
             f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\nensure_uv 0.13.0 {ARTIFACTORY_PYPI}"
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(self._lines(root, "python-args")), 1)
+        self.assertEqual(len(self._lines(root, "curl-args")), 2)
 
     def test_uv_refuses_an_index_that_is_not_artifactory(self) -> None:
         proc, root = self._run("ensure_uv 0.13.0 https://pypi.org/simple")
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("not Artifactory", proc.stderr)
-        self.assertEqual(self._lines(root, "python-args"), [])
+        self.assertEqual(self._lines(root, "curl-args"), [])
 
     def test_setup_scripts_download_nothing_from_github_releases(self) -> None:
         text = "\n".join(
