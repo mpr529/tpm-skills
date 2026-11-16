@@ -37,7 +37,7 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/`, never under repo `scripts/`, and no skill reads another skill's files at run time
+   `test/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
    ([AGENTS.md — Change map](AGENTS.md#change-map)).
 
 ## Before you review
@@ -78,7 +78,14 @@ In order:
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
   not a test.
-- Prompt-only skills have no tests; review their steps and quality rules instead.
+- Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
+  `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
+  templates, and rules the skill defines. Check that a changed doc rule or table still has a test
+  that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
+  `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+- `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
+  `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
+  (`automations/*/test/*.test.mjs`).
 
 ### Security, secrets & logging
 

@@ -81,6 +81,7 @@ def write_skill(
     references: dict[str, str] | None = None,
     mention_references: bool = True,
     reference_link_in_body: str | None = None,
+    with_tests: bool = True,
 ) -> Path:
     """Write a minimal (optionally defective) skill package for tests."""
     skill_dir = skills_root / (dir_name or name)
@@ -128,6 +129,14 @@ def write_skill(
 
     if no_process_reference_marker:
         (skill_dir / ".no-process-reference").touch()
+
+    if with_tests:
+        (skill_dir / "test").mkdir(exist_ok=True)
+        (skill_dir / "test" / "test_skill.py").write_text(
+            "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n"
+            "        self.assertTrue(True)\n",
+            encoding="utf-8",
+        )
 
     if with_process_reference:
         if process_version == "__same__":
@@ -1077,6 +1086,48 @@ class WriteGateTests(unittest.TestCase):
             ),
         )
         self.assertEqual(self.run_validator(), ([], []))
+
+
+class TestCoverageGateTests(unittest.TestCase):
+    """`collect_errors_and_warnings` fails a skill that ships no tests."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def run_validator(self) -> list[str]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
+
+    def test_a_skill_without_tests_fails_and_names_the_fix(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", with_tests=False)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("[tpm-sample] ships no tests", errors[0])
+
+    def test_a_skill_with_a_test_passes(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        self.assertEqual(self.run_validator(), [])
+
+    def test_the_rule_applies_to_single_format_skills_too(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            with_process_reference=False,
+            no_process_reference_marker=True,
+            with_tests=False,
+        )
+        self.assertTrue(any("ships no tests" in e for e in self.run_validator()))
+
+    def test_an_untested_script_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "scripts").mkdir()
+        (skill / "scripts" / "build.py").write_text("X = 1\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("scripts/build.py has no test", errors[0])
 
 
 class HygieneGateTests(unittest.TestCase):
