@@ -14,7 +14,7 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.3.1
+version: 1.3.2
 updated: 2026-11-16
 author: TPM Skills Repository
 tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
@@ -64,7 +64,7 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 10. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
 
     ```bash
-    node <skill-dir>/scripts/build_requests.js --data review.json --out-dir "$WORK/slides"
+    node <skill-dir>/scripts/build_requests.js --data review.json --out-dir work/slides
     ```
 
     If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, the groups with their rows and the keys neither slide shows (`plan.json` `groups`), key efforts, product reviews, demo candidates, pillar L1s with their L2 counts, and any other-pillar L1s with the pillar L2s on each) plus the deck title, slide count, and folder. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to update that deck ([Update an existing deck](#update-an-existing-deck)) or create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
@@ -81,7 +81,7 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 3. **Build the change list.**
 
    ```bash
-   node <skill-dir>/scripts/build_requests.js --data review.json --deck deck.json --out-dir "$WORK/update"
+   node <skill-dir>/scripts/build_requests.js --data review.json --deck deck.json --out-dir work/update
    ```
 
    Add `--only <section,...>` to refresh part of the deck ([review_json.md](references/review_json.md#update-mode) lists the sections). Fix each `build_requests:` line in `review.json` and rerun. A `deck:` error means the deck is not one this skill built, or its L1 list or order changed: say so and stop.
