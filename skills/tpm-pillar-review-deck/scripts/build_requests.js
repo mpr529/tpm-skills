@@ -2354,7 +2354,7 @@ function writeOutput(deck, outDir) {
 
 const KEEP_REF = /^[a-z0-9_]+(:\d+:\d+|:widths|:[a-z]+)?$/;
 
-function list(value, flag) {
+function splitList(value, flag) {
   if (typeof value !== 'string' || value.trim() === '') throw new Error(`${flag} needs a value`);
   return value
     .split(',')
@@ -2368,8 +2368,9 @@ function parseArgs(argv) {
     if (argv[i] === '--data') args.data = argv[++i];
     else if (argv[i] === '--out-dir') args.outDir = argv[++i];
     else if (argv[i] === '--deck') args.deck = argv[++i];
-    else if (argv[i] === '--keep') args.keep.push(...list(argv[++i], '--keep'));
-    else if (argv[i] === '--only') args.only = [...(args.only || []), ...list(argv[++i], '--only')];
+    else if (argv[i] === '--keep') args.keep.push(...splitList(argv[++i], '--keep'));
+    else if (argv[i] === '--only')
+      args.only = [...(args.only || []), ...splitList(argv[++i], '--only')];
     else if (argv[i] === '--help' || argv[i] === '-h') args.help = true;
     else throw new Error(`unknown argument: ${argv[i]}`);
   }

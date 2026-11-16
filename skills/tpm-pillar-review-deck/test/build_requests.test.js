@@ -658,9 +658,9 @@ test('the milestones table leads with the use case, grouped like the board and k
 
 test('an update adds the use case column to a deck built without it', () => {
   const model = built(example());
-  const table = findElement(model, 's03_tb');
-  table.rows = table.rows.map((r) => r.slice(1));
-  table.widths = table.widths.slice(1);
+  const milestones = findElement(model, 's03_tb');
+  milestones.rows = milestones.rows.map((r) => r.slice(1));
+  milestones.widths = milestones.widths.slice(1);
   const plan = update(model, example());
   assert.ok(plan.changes.some((c) => c.ref === 's03_tb:column'));
   assert.ok(plan.batches[0].requests.some((r) => r.insertTableColumns));
