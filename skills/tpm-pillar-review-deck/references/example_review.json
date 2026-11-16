@@ -43,6 +43,65 @@
       "status": "In progress"
     }
   ],
+  "key_topics": [
+    {
+      "title": "ISSB disclosures EAP needs a data partner",
+      "horizon": "Decide by Dec 1 to keep a January EAP",
+      "owner": "Avery Lee",
+      "related": "ISSB filers on the regulatory reporting launch",
+      "context": "EAP needs an unlicensed partner's emissions factors\nNo license by Dec 1: January EAP slips to Q2\nTwo committed customers would wait",
+      "options": "",
+      "ask": "Approve the partner license spend\nOr accept a Q2 EAP and tell both customers now",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns"
+    }
+  ],
+  "groups": [
+    { "name": "Regulatory reporting", "l2s": ["TPMO-1101", "TPMO-1103", "TPMO-1104"] },
+    { "name": "Carbon accounting", "l2s": ["TPMO-1102", "TPMO-1106"] }
+  ],
+  "board": {
+    "update": "Oct BoD update",
+    "items": [
+      {
+        "solution": "Regulatory reporting",
+        "item": "CSRD report builder",
+        "key": "TPMO-1101",
+        "said": "GA · Oct",
+        "status": "On Track",
+        "now": "GA Oct 21; 42 tenants in week 1",
+        "next": "As shipped",
+        "call": "Shipped"
+      },
+      {
+        "solution": "Regulatory reporting",
+        "item": "ISSB disclosures",
+        "key": "TPMO-1103",
+        "said": "EAP · Jan",
+        "status": "On Track",
+        "now": "Needs a data license by Dec 1",
+        "next": "Show At Risk",
+        "call": "Redirect"
+      }
+    ]
+  },
+  "solutions": [
+    {
+      "solution": "Regulatory reporting",
+      "effort": "Double materiality rework",
+      "l2s": ["TPMO-1104"],
+      "health": "delayed",
+      "now": "Sizing under way",
+      "next": "Estimate Nov 18"
+    },
+    {
+      "solution": "Carbon accounting",
+      "effort": "Supplier emissions intake",
+      "l2s": ["TPMO-1102"],
+      "health": "on_track",
+      "now": "Customer Zero since Oct 28",
+      "next": "EAP in Jan"
+    }
+  ],
   "product_reviews": [
     {
       "l2": "CSRD report builder",
