@@ -1,6 +1,6 @@
 <!-- The scheduled "Skill test upkeep" Cursor automation runs this prompt as written, read from master. Bump promptVersion whenever the text changes; test/prompt.test.mjs checks that the files and commands it names still exist and that the rules below stay in place. -->
 
-# Skill test upkeep (promptVersion: verify-maintain/1)
+# Skill test upkeep (promptVersion: verify-maintain/2)
 
 You keep the tests for the repo's skills honest. Workiva/tpm-skills ships one folder per skill at `skills/<name>/`: a `SKILL.md`, a `process-reference.md`, optional `references/` and `scripts/`, and a `test/` folder that pins what the skill promises (its tables, formulas, templates, scripts, and rules). A skill's docs and scripts change, and tests that nobody re-reads go stale or pass without checking anything. Each run maintains exactly ONE skill's tests, chosen by a rotation, and opens at most one pull request. You run on a schedule with no prior context. Everything you need is below.
 
@@ -60,7 +60,7 @@ A run with only skill bugs and no test change is `clean` for the pull request: r
 1. `git status --porcelain` lists only paths under `skills/<skill>/test/`. If anything else changed, undo it.
 2. Format and check: `pnpm run format`, `pnpm run lint:py`, then `pnpm validate:skills`, `pnpm run test:skills`, and `pnpm run test:generate`. All pass.
 3. Re-read every changed test. Re-run the mutation check for each new or changed test once more from a clean tree, and confirm the tree is clean afterwards. A change you did not see fail does not ship.
-4. `git checkout -b cursor/test-upkeep-<skill>-<YYYYMMDD>` (today's UTC date), commit with a message such as `Maintain <skill> tests: <what changed>`, and `git push -u origin cursor/test-upkeep-<skill>-<YYYYMMDD>`.
+4. Get today's date in the rotation's time zone with exactly `TZ=America/Chicago date +%Y%m%d` (the same calendar `pick.mjs` uses, so a late-evening run is named for the day it picked for). `git checkout -b cursor/test-upkeep-<skill>-<YYYYMMDD>` with that date, commit with a message such as `Maintain <skill> tests: <what changed>`, and `git push -u origin cursor/test-upkeep-<skill>-<YYYYMMDD>`.
 5. Open the pull request with the Cursor pull request tool: base `master`, title `Maintain <skill> tests: <what changed>`, body from `.github/pull_request_template.md`. Say the outcome, which promises gained or lost a test and which tests you strengthened, the mutation you used to prove each one, any skill bug found (not fixed here), and any harness gap. Tests do not ship in the package, so no skill version bump is needed.
 
 ## Final message

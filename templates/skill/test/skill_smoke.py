@@ -1,7 +1,9 @@
 """Shared smoke-test helpers for a skill's own tests.
 
 Every skill keeps an identical copy of this file in its `test/` folder, next to
-`test_skill.py`; `scripts/test_skill_tests.py` fails when a copy drifts. Standard library only,
+`test_skill.py`; `scripts/skill_test_coverage.py` fails
+(`pnpm validate:skills`) when a copy drifts, and the scaffold test in `scripts/test_repo_scripts.py`
+byte-compares the copy `pnpm run new:skill` writes. Standard library only,
 no network, no credentials. Edit the copy in `templates/skill/test/` and sync the rest.
 
 `Skill` reads a skill folder and parses the Markdown the way an agent host sees it. `PackageSmoke`

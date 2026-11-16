@@ -156,6 +156,16 @@ test('the branch the prompt creates is one pick.mjs recognizes as an open upkeep
   }
 });
 
+test('the branch date is the America/Chicago calendar date, like pick.mjs', () => {
+  const ship = section(prompt, 'Step 5: ship (only for `changed`)');
+  assert.ok(ship.includes('`TZ=America/Chicago date +%Y%m%d`'));
+  assert.doesNotMatch(ship, /UTC/);
+  assert.match(
+    read('automations/verify-maintain/pick.mjs'),
+    /ROTATION_TIME_ZONE = 'America\/Chicago'/
+  );
+});
+
 test('the steps run in order and the pass follows the maintenance method', () => {
   const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
   assert.deepEqual(headings, [
