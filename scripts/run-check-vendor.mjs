@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Regenerate vendored skill artifacts, verify manifests, and fail on uncommitted drift. */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

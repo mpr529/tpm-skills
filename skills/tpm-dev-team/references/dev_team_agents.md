@@ -186,7 +186,6 @@ gh api graphql -f query='
           nodes{ databaseId author{login} body createdAt } } } } } } }' \
   -f owner={OWNER} -f repo={REPO} -F n={PR_NUMBER}
 
-# Review summaries and top-level comments
 gh api "repos/{OWNER}/{REPO}/pulls/{PR_NUMBER}/reviews" --paginate
 gh api "repos/{OWNER}/{REPO}/issues/{PR_NUMBER}/comments" --paginate
 ```

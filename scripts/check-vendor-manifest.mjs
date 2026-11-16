@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Verify committed vendor files match vendor-manifest.json sha256 pins. */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

@@ -164,6 +164,31 @@
           "health": "on_track"
         }
       ]
+    },
+    {
+      "key": "TPMO-1003",
+      "name": "Customer voice",
+      "tagline": "Platform L1. Only Sustainability L2s are listed.",
+      "vision": "Customers tell Workiva what to improve, and the right team hears it.",
+      "pm": "Riley Chen",
+      "eng": "Morgan Blake",
+      "uxd": "Sam Rivera",
+      "tpm": "Casey Morgan",
+      "north_star": "Feedback tied to a shipped change",
+      "capabilities": [
+        {
+          "key": "TPMO-1101",
+          "name": "CSRD report builder",
+          "status": "GA Oct 21",
+          "health": "done"
+        },
+        {
+          "key": "TPMO-1104",
+          "name": "Accessibility paydown",
+          "status": "Discovery",
+          "health": "not_in_delivery"
+        }
+      ]
     }
   ]
 }

@@ -30,14 +30,38 @@ function errorsFor(data) {
   return build.validate(data).join('\n');
 }
 
+function manyCaps(n, { firstName } = {}) {
+  return Array.from({ length: n }, (_, i) => ({
+    key: `TPMO-${2000 + i}`,
+    name: firstName !== undefined && i === 0 ? firstName : `Capability ${i}`,
+    status: 'Planned',
+    health: 'on_track',
+  }));
+}
+
+function appendixListLineCounts(reqs, objectIdPrefix) {
+  return ['fc', 'ac', 'sc'].map(
+    (suffix) => insertedText(reqs, `${objectIdPrefix}_${suffix}`)[0].split('\n').length
+  );
+}
+
 test('example review builds a deck titled by pillar and date', () => {
   const deck = build.buildDeck(example());
   assert.equal(deck.title, 'Sustainability Pillar Review 11-4-26');
-  assert.equal(deck.slides.length, 15);
+  assert.equal(deck.slides.length, 16);
   assert.deepEqual(
-    deck.slides.slice(-2).map((s) => s.objectId),
-    ['l1_01_pg', 'l1_02_pg']
+    deck.slides.slice(-3).map((s) => s.objectId),
+    ['l1_01_pg', 'l1_02_pg', 'l1_03_pg']
   );
+});
+
+test('a shared L2 is listed on its pillar slide and the other-pillar slide', () => {
+  const reqs = requests(build.buildDeck(example()), 'appendix L2 lists');
+  const text = (id) => insertedText(reqs, id).join('');
+  assert.match(text('l1_01_fc'), /CSRD report builder/);
+  assert.match(text('l1_03_fc'), /CSRD report builder/);
+  assert.match(text('l1_03_fc'), /Accessibility paydown/);
+  assert.doesNotMatch(text('l1_03_fc'), /ISSB disclosures/);
 });
 
 test('structure batch adds rows, duplicates one slide per L1 in order, then drops the prototype', () => {
@@ -57,18 +81,20 @@ test('structure batch adds rows, duplicates one slide per L1 in order, then drop
   );
   const l1Dups = reqs.filter((r) => r.duplicateObject?.objectId === 's13_pg');
   const dups = l1Dups.map((r) => r.duplicateObject.objectIds.s13_pg);
-  assert.deepEqual(dups, ['l1_02_pg', 'l1_01_pg']);
+  assert.deepEqual(dups, ['l1_03_pg', 'l1_02_pg', 'l1_01_pg']);
   const deletes = reqs.slice(reqs.findIndex((r) => r.deleteObject));
   assert.deepEqual(
     deletes.map((r) => r.deleteObject.objectId),
     ['s13_pg', 's03_nt', 's04_nt', 's10_nt', 'dm_nt', 's11_nt', 'bd_nt', 'sl_nt'].concat([
       'l1_01_src',
       'l1_02_src',
+      'l1_03_src',
     ])
   );
   const ids = l1Dups[0].duplicateObject.objectIds;
-  assert.equal(ids.s13_fc, 'l1_02_fc');
-  assert.equal(Object.keys(ids).length, 16);
+  assert.equal(ids.s13_fc, 'l1_03_fc');
+  assert.equal(ids.s13_ac, 'l1_03_ac');
+  assert.equal(Object.keys(ids).length, 19);
 });
 
 test('every template token is replaced, with per-slide tokens scoped to their page', () => {
@@ -88,11 +114,15 @@ test('every template token is replaced, with per-slide tokens scoped to their pa
   const taglines = reqs
     .filter((r) => r.containsText.text === '{{L1_TAGLINE}}')
     .map((r) => r.replaceText);
-  assert.deepEqual(taglines, ['Every major sustainability framework in one workflow.', '']);
+  assert.deepEqual(taglines, [
+    'Every major sustainability framework in one workflow.',
+    '',
+    'Platform L1. Only Sustainability L2s are listed.',
+  ]);
   const deckFirst = reqs.findIndex((r) => r.pageObjectIds);
   assert.ok(reqs.slice(0, deckFirst).every((r) => !r.pageObjectIds));
   const appendix = reqs.find((r) => r.containsText.text === '{{APPENDIX_SLIDES}}');
-  assert.equal(appendix.replaceText, '13–15', 'the board and key effort slides move it down two');
+  assert.equal(appendix.replaceText, '13–16', 'the board and key effort slides move it down two');
 });
 
 function tokenValues(data) {
@@ -260,7 +290,7 @@ test('without board or key effort blocks there is no copy slide and the agenda k
     [1, 2, 3, 4, 5, 6, 7]
   );
   const appendix = insertedText(agenda, 's02_tb', 7);
-  assert.deepEqual(appendix, ['7', 'Appendix: L1/L2 hierarchy', 'Reference', '11–13']);
+  assert.deepEqual(appendix, ['7', 'Appendix: L1/L2 hierarchy', 'Reference', '11–14']);
 });
 
 test('the agenda is rewritten from the slide list, with short names and slide numbers', () => {
@@ -270,7 +300,7 @@ test('the agenda is rewritten from the slide list, with short names and slide nu
   assert.deepEqual(row(2), ['2', 'Board roadmap and key efforts', '~10 min', '4–5']);
   assert.deepEqual(row(3), ['3', "Last review's actions", '~5 min', '6']);
   assert.deepEqual(row(4), ['4', 'Key topics (1)', '~30 min', '7–9']);
-  assert.deepEqual(row(8), ['8', 'Appendix: L1/L2 hierarchy', 'Reference', '13–15']);
+  assert.deepEqual(row(8), ['8', 'Appendix: L1/L2 hierarchy', 'Reference', '13–16']);
   const boardOnly = example();
   delete boardOnly.solutions;
   const only = requests(build.buildDeck(boardOnly), 'agenda');
@@ -674,19 +704,14 @@ test('empty tables get one "none" row instead of the template placeholder', () =
 
 test('long L2 lists stop at the box limit with a "+N more" line', () => {
   const data = example();
-  data.initiatives[0].capabilities = Array.from({ length: 14 }, (_, i) => ({
-    key: `TPMO-${2000 + i}`,
-    name: i === 0 ? 'A short name that fills the full column.' : `Capability ${i}`,
-    status: 'Planned',
-    health: 'on_track',
-  }));
+  data.initiatives[0].capabilities = manyCaps(14, { firstName: 'A short name that fills column.' });
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
   const [fc] = insertedText(reqs, 'l1_01_fc');
   const [sc] = insertedText(reqs, 'l1_01_sc');
   const lines = fc.split('\n');
   assert.equal(lines.length, build.MAX_CAPS);
   assert.equal(lines.at(-1), '+4 more L2s in Jira');
-  assert.ok(lines[0].endsWith('column.'), 'a 40-character name is not cut');
+  assert.ok(lines[0].endsWith('column.'), 'a name within the limit is not cut');
   assert.equal(sc.split('\n').length, build.MAX_CAPS);
 });
 
@@ -695,6 +720,57 @@ test('an L1 with no L2s says so', () => {
   data.initiatives[1].capabilities = [];
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
   assert.deepEqual(insertedText(reqs, 'l1_02_fc'), ['No L2 capabilities linked in Jira']);
+  assert.deepEqual(insertedText(reqs, 'l1_02_ac'), ['—']);
+});
+
+test('appendix fc, ac, and sc stay line-aligned for empty, normal, and "+N more" lists', () => {
+  const empty = example();
+  empty.initiatives[1].capabilities = [];
+  const emptyReqs = requests(build.buildDeck(empty), 'appendix L2 lists');
+  assert.deepEqual(appendixListLineCounts(emptyReqs, 'l1_02'), [1, 1, 1]);
+
+  const normalReqs = requests(build.buildDeck(example()), 'appendix L2 lists');
+  const normalCounts = appendixListLineCounts(normalReqs, 'l1_01');
+  assert.equal(normalCounts[0], normalCounts[1]);
+  assert.equal(normalCounts[1], normalCounts[2]);
+
+  const many = example();
+  many.initiatives[0].capabilities = manyCaps(14);
+  const manyReqs = requests(build.buildDeck(many), 'appendix L2 lists');
+  assert.deepEqual(appendixListLineCounts(manyReqs, 'l1_01'), [
+    build.MAX_CAPS,
+    build.MAX_CAPS,
+    build.MAX_CAPS,
+  ]);
+});
+
+test('appendix allocation is a blank percent on each L1 and each shown L2', () => {
+  const data = example();
+  data.initiatives[0].capabilities = manyCaps(14);
+  const deck = build.buildDeck(data);
+  const alloc = requests(deck, 'tokens on every slide')
+    .map((r) => r.replaceAllText)
+    .filter((r) => r.containsText.text === '{{L1_ALLOC}}');
+  assert.deepEqual(
+    alloc.map((r) => [r.pageObjectIds, r.replaceText]),
+    [
+      [['l1_01_pg'], '—%'],
+      [['l1_02_pg'], '—%'],
+      [['l1_03_pg'], '—%'],
+    ]
+  );
+  const lists = requests(deck, 'appendix L2 lists');
+  const [shown] = insertedText(lists, 'l1_01_ac');
+  const lines = shown.split('\n');
+  assert.equal(lines.length, build.MAX_CAPS);
+  assert.deepEqual(lines.slice(0, -1), Array(build.MAX_CAPS - 1).fill('—%'));
+  assert.equal(lines.at(-1), ' ');
+  const ids = requests(deck, 'structure: table rows and appendix slides').find(
+    (r) => r.duplicateObject?.objectId === 's13_pg'
+  ).duplicateObject.objectIds;
+  assert.equal(ids.s13_ac, 'l1_03_ac');
+  assert.equal(ids.s13_h3, 'l1_03_h3');
+  assert.equal(ids.s13_al, 'l1_03_al');
 });
 
 test('every style range sits inside the text inserted for its target', () => {
@@ -770,13 +846,49 @@ test('product reviews must fall inside the review window', () => {
 
 test('L2 names longer than one appendix line and long visions are rejected', () => {
   const data = example();
-  data.initiatives[0].capabilities[0].name = 'x'.repeat(41);
+  data.initiatives[0].capabilities[0].name = 'x'.repeat(33);
   data.initiatives[0].vision = 'x'.repeat(251);
   const errors = errorsFor(data);
   assert.match(
     errors,
-    /initiatives\[0\]\.capabilities\[0\]\.name: longer than 40 characters; use the short name/
+    /initiatives\[0\]\.capabilities\[0\]\.name: longer than 32 characters; use the short name/
   );
+  assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
+});
+
+test('non-array capabilities collect every validation error', () => {
+  const data = example();
+  data.initiatives[0].capabilities = 'none';
+  data.initiatives[0].vision = 'x'.repeat(251);
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.capabilities: expected a list/);
+  assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
+  assert.doesNotMatch(errors, /forEach/);
+});
+
+test('table and title fields enforce length limits', () => {
+  const data = example();
+  data.leadership = 'x'.repeat(101);
+  data.milestones[0].gate = 'x'.repeat(29);
+  data.previous_actions[0].owner = 'x'.repeat(37);
+  data.product_reviews[0].presenter = 'x'.repeat(41);
+  data.demo_candidates[0].ready = 'x'.repeat(25);
+  data.initiatives[0].name = 'x'.repeat(81);
+  const errors = errorsFor(data);
+  assert.match(errors, /review\.leadership: longer than 100/);
+  assert.match(errors, /milestones\[0\]\.gate: longer than 28/);
+  assert.match(errors, /previous_actions\[0\]\.owner: longer than 36/);
+  assert.match(errors, /product_reviews\[0\]\.presenter: longer than 40/);
+  assert.match(errors, /demo_candidates\[0\]\.ready: longer than 24/);
+  assert.match(errors, /initiatives\[0\]\.name: longer than 80/);
+});
+
+test('L2 names longer than one appendix line and long visions are rejected', () => {
+  const data = example();
+  data.initiatives[0].capabilities[0].name = 'x'.repeat(33);
+  data.initiatives[0].vision = 'x'.repeat(251);
+  const errors = errorsFor(data);
+  assert.match(errors, /initiatives\[0\]\.capabilities\[0\]\.name: longer than 32 characters/);
   assert.match(errors, /initiatives\[0\]\.vision: longer than 250 characters/);
 });
 
@@ -939,12 +1051,15 @@ function templateModel() {
         ['ld', '{{L1_TAGLINE}}'],
         ['ds', '{{L1_VISION}}'],
         ['pp', 'PM {{L1_PM}}   ENG {{L1_ENG}}\nUXD {{L1_UXD}}   TPM {{L1_TPM}}'],
+        ['al', 'Allocation (30d) {{L1_ALLOC}}'],
         ['ns', 'NORTH STAR METRIC\n{{L1_NORTH_STAR}}'],
         ['th', ''],
         ['h1', 'Capability (L2)'],
         ['h2', '{{QUARTER}} status'],
+        ['h3', 'Alloc'],
         ['bg', ''],
         ['fc', 'TPMO-000  [L2 capability name]'],
+        ['ac', '—%'],
         ['sc', '● [Next milestone]'],
         ['lg', '● On track'],
         [
@@ -1327,7 +1442,7 @@ test('an update adds the board and key effort slides to a deck built without the
       .slice(1, 4),
     ['Shipped since last review', 'Board roadmap and key efforts', "Last review's actions"]
   );
-  assert.equal(cell(model, 's02_tb', 8, 3), '13–15');
+  assert.equal(cell(model, 's02_tb', 8, 3), '13–16');
   const fresh = built(example());
   assert.deepEqual(
     model.map((p) => p.objectId),
@@ -1583,13 +1698,13 @@ test('an update stops on a deck it did not build, a changed L1 list, or a missin
   data.initiatives.pop();
   assert.throws(
     () => build.buildUpdate(data, snapshotOf(model)),
-    /appendix has 2 L1 slides and review.json has 1/
+    /appendix has 3 L1 slides and review.json has 2/
   );
   const swapped = example();
   swapped.initiatives.reverse();
   assert.throws(
     () => build.buildUpdate(swapped, snapshotOf(model)),
-    /appendix slide 1 is not TPMO-1002/
+    /appendix slide 1 is not TPMO-1003/
   );
   const foreign = snapshotOf(model);
   foreign.slides = foreign.slides.filter((s) => s.objectId !== 's10_pg');

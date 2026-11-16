@@ -13,36 +13,28 @@ on:
       - '*'
   workflow_dispatch:
 
-# Jobs that need OIDC (gha-ts/setup-node, gha-store-artifacts, gha-setup-credentials)
-# request id-token: write themselves.
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs cancel: two quick merges to master each store their tarball.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Tag pushes are what Workiva Build publishes from; gha-store-artifacts
-  # decides whether a run releases, so package on every ref, after validation
-  # passes. One job keeps that order without paying for a second runner.
   validate:
     name: checks / skills
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-ts/setup-node and gha-store-artifacts authenticate over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
-          # validate_skills.py diffs PR_BASE_SHA..PR_HEAD_SHA for the README-row and
-          # version-bump rules, and reads PR commit messages for Skill-Version-Skip trailers.
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.7.5
+      - uses: Workiva/gha-ts/setup-node@v1.7.10
         with:
           run-install: true
 
@@ -61,19 +53,17 @@ jobs:
       # workiva-tpm-skills-<version>.tgz. Keep this glob in step with
       # the package name in package.json.
       - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.66
+        uses: Workiva/gha-store-artifacts@v2.0.67
         with:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.5
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.7.10
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
       id-token: write
     with:
-      # Each line is its own runner with a full install (~20s of setup). Each line is a
-      # package.json script, so CI and `pnpm test` run the same suites.
       additional-checks: |
         test ! -f package-lock.json && pnpm run check:vendor
         pnpm run test:node
@@ -89,7 +79,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-setup-credentials fetches Artifactory credentials over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,24 +97,19 @@ jobs:
           UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
         run: bash scripts/run-github-python-tests.sh
 
-      # Ruff pin and rules: scripts/lint-python.sh and ruff.toml.
       - name: Lint Python (Ruff)
         run: bash scripts/lint-python.sh
 
-      # UV_DEFAULT_INDEX from gha-setup-credentials carries the JFrog credentials.
-      # Policy and allowlist: .github/zizmor.yml.
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
 
-  # Runs alongside checks with no install: the Slides request builders need only
-  # Node built-ins, so the runner's Node 24 is enough.
   ci-extras:
     name: checks / ci-extras
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # gha-upload-test-reports authenticates over OIDC
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,11 +122,16 @@ jobs:
           out="$(mktemp -d)"
           node skills/tpm-initiative-review/scripts/slides_requests.js \
             --data skills/tpm-initiative-review/test/fixtures/shareout_sample.json --out-dir "$out/review"
+          deck=skills/tpm-initiative-review-deck
+          python3 $deck/scripts/extract_jira.py --initiative-key TPMO-9001 --generated 2026-11-03 \
+            --out "$out/extract.json" $deck/test/fixtures/jira_initiative.json $deck/test/fixtures/jira_epics.json
+          node $deck/scripts/slides_requests.js \
+            --extract "$out/extract.json" --authored $deck/test/fixtures/authored.json --out-dir "$out/deck"
           node skills/tpm-initiative-report/scripts/slides_requests.js \
             --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
           node skills/tpm-sprint-review-slide/scripts/slides_requests.js \
             --data skills/tpm-sprint-review-slide/references/example_slide.json --out-dir "$out/sprint"
-          for dir in review report sprint; do test -s "$out/$dir/plan.json"; done
+          for dir in review deck report sprint; do test -s "$out/$dir/plan.json"; done
           echo '{"initiatives": []}' > "$out/bad.json"
           if node skills/tpm-initiative-review/scripts/slides_requests.js \
             --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
@@ -151,22 +141,101 @@ jobs:
           test ! -e "$out/bad/plan.json"
 
       - name: Upload Test Artifacts
-        uses: Workiva/gha-upload-test-reports@v2.0.50
+        uses: Workiva/gha-upload-test-reports@v2.0.51
 
-  # Runs the real Cursor Cloud Agent install script (.cursor/install.sh) on a clean
-  # runner, so a change that breaks it (a Node major bump whose nvm build lacks
-  # corepack, a pnpm or uv pin, a registry change) fails the PR instead of the next
-  # environment build. No path filter and no `needs`: it takes about 20 seconds,
-  # so it can stay a required check on every PR. Nothing is cached, which keeps
-  # the nvm, pnpm, and uv downloads part of what it proves.
-  #
-  # Only one shim: install.sh refuses to run unless `hostname` prints `cursor`
-  # (require_cloud_agent_vm in .cursor/lib.sh). The step puts a `hostname` that
-  # prints `cursor` ahead of the real one. Everything else runs for real: wk
-  # install and `wk login` (the job's GitHub App installation token is what
-  # Cursor VMs give wk too), nvm, `nvm install` from .nvmrc, ensure_pnpm,
-  # pnpm install, uv sync, and the /etc/profile.d and /usr/local/bin writes
-  # (the runner user has passwordless sudo).
+  marketplace-sync-install:
+    name: checks / marketplace-sync-install
+    if: github.ref_type != 'tag'
+    runs-on: small-al2023
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tpm-skills
+          persist-credentials: false
+
+      - uses: Workiva/gha-setup-credentials/git@v3.0.6
+
+      - name: Clone Workiva/ai-marketplace master
+        run: git clone --depth 1 --branch master git@github.com:Workiva/ai-marketplace.git ai-marketplace
+
+      - name: Guard ai-marketplace pnpm config
+        run: bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace
+
+      - uses: Workiva/gha-setup-credentials/javascript@v3.0.6
+        with:
+          package-manager: pnpm
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: ai-marketplace/package.json
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: ai-marketplace/package.json
+          package-manager-cache: false
+
+      - name: Install ai-marketplace dependencies
+        working-directory: ai-marketplace
+        run: pnpm install --frozen-lockfile --config.ignore-scripts=true
+
+      - name: Install this tpm-skills tarball in ai-marketplace
+        run: |
+          set -euo pipefail
+          pack="$RUNNER_TEMP/pack"
+          mkdir -p "$pack"
+          (cd tpm-skills && pnpm --config.ignore-scripts=true pack --pack-destination "$pack")
+          dest=ai-marketplace/node_modules/@workiva/tpm-skills
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          tar -xzf "$pack"/workiva-tpm-skills-*.tgz -C "$dest" --strip-components=1
+          node -p "'Installed @workiva/tpm-skills ' + require('./$dest/package.json').version"
+
+      # tar keeps pnpm's node_modules symlinks, which the artifact upload would not.
+      - name: Bundle the prepared checkout
+        run: tar -czf "$RUNNER_TEMP/ai-marketplace.tgz" --exclude=.git ai-marketplace
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ai-marketplace-prepared
+          path: ${{ runner.temp }}/ai-marketplace.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  marketplace-sync:
+    name: checks / marketplace-sync
+    needs: marketplace-sync-install
+    runs-on: small-al2023
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: ai-marketplace-prepared
+          path: ${{ runner.temp }}
+
+      - name: Unpack the prepared checkout
+        run: tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: ai-marketplace/package.json
+          package-manager-cache: false
+
+      - name: Regenerate plugins (ai-marketplace sync:skills)
+        working-directory: ai-marketplace
+        run: node scripts/sync-skill-plugins.ts
+
+      # Without `pnpm run fetch:vendored` their validator skips the plugin-tree drift
+      # check entirely, for tpm-skills too (the log says "skipped the plugin sync
+      # check, missing inputs"). Their nightly runs it first.
+      - name: Validate marketplace (ai-marketplace validate:marketplace)
+        working-directory: ai-marketplace
+        run: node scripts/validate-marketplace.ts
+
   cloud-agent:
     name: checks / cloud-agent
     runs-on: small-al2023
@@ -181,8 +250,6 @@ jobs:
       - name: Run .cursor/install.sh
         env:
           GH_TOKEN: ${{ github.token }}
-          # wk_login retries up to 30 times by default, waiting for Cursor to
-          # replace an expired token after boot; a CI token is never stale.
           WK_LOGIN_ATTEMPTS: '2'
         run: |
           set -euo pipefail
@@ -192,10 +259,6 @@ jobs:
           chmod +x "$shim/hostname"
           PATH="$shim:$PATH" bash .cursor/install.sh
 
-      # Reads what install.sh left for agent shells (the /etc/profile.d hook) in a
-      # fresh bash with a bare PATH, so the hook is the only thing that can put node,
-      # pnpm, and uv on it. install.sh also links them into /usr/local/bin, which is
-      # not on that PATH, so a missing or broken hook fails here instead of hiding.
       - name: Check the installed toolchain
         run: |
           set -euo pipefail

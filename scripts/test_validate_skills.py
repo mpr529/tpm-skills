@@ -1222,7 +1222,6 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertEqual(version_bump_errors(first, head), [])
 
     def test_same_day_check_uses_the_utc_day_bump_skill_writes(self) -> None:
-        # 2026-10-21 20:30 at UTC-5 is 2026-10-22 01:30 UTC, the day bump:skill writes.
         write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-10-22")
         first = self.commit("first bump, merged after UTC midnight")
         write_skill(self.skills_root, "tpm-sample", version="1.0.2", updated="2026-10-22")

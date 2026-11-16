@@ -1,7 +1,3 @@
-// Turns a small drawing API into Google Slides batchUpdate requests, one batch file per slide.
-// The agent sends each batch through the Google Slides MCP `update_presentation` tool unchanged.
-// Every skill that builds a deck ships its own copy of this file; keep the copies identical.
-//
 // Layouts are authored on a 13.33 x 7.5 inch canvas. A Slides page created through Drive is
 // 10 x 5.625 inches (16:9) and the API cannot resize it, so every position, size, and point
 // value is scaled by the same factor (0.75). The picture is the same; point sizes are smaller.
@@ -72,7 +68,6 @@ function marginsOf(margin) {
   return { l: m, r: m, b: m, t: m };
 }
 
-// Runs are { text, options }. A run with options.breakLine ends its paragraph.
 function flattenRuns(content) {
   const runs =
     typeof content === 'string'
@@ -99,9 +94,6 @@ function paragraphRanges(text) {
   return out;
 }
 
-// --out-dir is chosen by whoever runs the CLI (a work dir or $TPMO_OUTPUT_DIR), so it may live
-// anywhere; what must not happen is a write outside it. Resolve it once, then write only files
-// whose names the builder generates and whose resolved parent is exactly that directory.
 function resolveOutDir(outDir) {
   if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.indexOf('\0') !== -1) {
     throw new Error('--out-dir must be a non-empty directory path');
@@ -493,8 +485,6 @@ function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
     a.y < b.y + b.h - OVERLAP_TOLERANCE_EMU &&
     b.y < a.y + a.h - OVERLAP_TOLERANCE_EMU;
 
-  // Problems a reviewer would otherwise find in thumbnails: bad ids, elements off the page, and
-  // text areas that overlap. `errors` must be empty; `warnings` are for the delivery note.
   function lint() {
     const errors = [];
     const warnings = [];
@@ -539,7 +529,6 @@ function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }) {
     return { errors, warnings };
   }
 
-  // Writes plan.json and one compact batch-NN.json (a bare requests array) per slide.
   function writeBatches(outDir, { title, extra = {} } = {}) {
     const root = resolveOutDir(outDir);
     fs.mkdirSync(root, { recursive: true });
@@ -579,4 +568,6 @@ module.exports = {
   rgbColor,
   shapeTypeFor,
   createDeck,
+  resolveOutDir,
+  writeOutputFile,
 };

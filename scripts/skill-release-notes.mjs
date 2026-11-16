@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Print which skills changed version between two git refs, for release notes.
- *
- * Usage: pnpm run release-notes [-- <from> [<to>]]
- *   <to> defaults to HEAD; <from> defaults to the newest tag before <to>.
- *
- * Reads skills/<name>/SKILL.md frontmatter at both refs in the current git repo.
- * CI-only skills (skills/<name>/.no-process-reference) are left out: they do not ship.
- */
 import { execFileSync } from 'node:child_process';
 
 import { parse } from 'yaml';
@@ -26,7 +17,14 @@ function tryGit(args) {
   }
 }
 
-/** @returns {Map<string, string>} skill name -> frontmatter version */
+function parseOrNull(yamlText) {
+  try {
+    return parse(yamlText);
+  } catch {
+    return null;
+  }
+}
+
 function skillVersions(ref) {
   const versions = new Map();
   const listing = tryGit(['ls-tree', '--name-only', `${ref}:skills`]);
@@ -39,13 +37,7 @@ function skillVersions(ref) {
     if (!match) {
       continue;
     }
-    let version = 'unknown';
-    try {
-      version = String(parse(match[1])?.version ?? 'unknown');
-    } catch {
-      // Unparseable frontmatter still counts as present; validate:skills reports why.
-    }
-    versions.set(name, version);
+    versions.set(name, String(parseOrNull(match[1])?.version ?? 'unknown'));
   }
   return versions;
 }

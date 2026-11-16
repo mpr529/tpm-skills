@@ -1,14 +1,19 @@
-// Builds the Google Slides requests for the stakeholder share-out deck from a JSON data file.
-// Spec: references/deck_contract.md. Input shape: references/live_data_format.md.
-// Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir>
 'use strict';
 
 const fs = require('fs');
 const { createDeck } = require('./slides_api.js');
 
-const USAGE = 'Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir>';
+const USAGE =
+  'Usage: node scripts/slides_requests.js --data <data.json> --out-dir <dir> [--assets <urls.json>]';
+// The Workiva logo is optional: Slides can only fetch an image from a public https URL, so the
+// user supplies it as { "<file name>": "<https URL>" } (`--assets`). Without it the slides keep the
+// text wordmark. Steel on light slides, white on the colored section dividers.
+const LOGO_FILES = {
+  steel: 'workiva-logo-steel.png',
+  white: 'workiva-logo-white.png',
+};
+const LOGO_ASPECT = 1697 / 743;
 
-// ── Layout (inches) ──
 const SW = 13.33;
 const SH = 7.5;
 const MX = 0.6;
@@ -40,6 +45,7 @@ const LAYOUT = {
   subline: { x: MX, y: 1.4, w: SW - 2 * MX, h: 0.32 },
   body: { x: MX, y: 1.86, w: SW - 2 * MX, h: 4.74 },
   wordmark: { x: SW - MX - 1.3, y: 6.82, w: 1.3, h: 0.4 },
+  logo: { x: SW - MX - 1.0, y: 6.8, w: 1.0, h: +(1.0 / LOGO_ASPECT).toFixed(3) },
 };
 LAYOUT.footer = { x: MX, y: 6.82, w: LAYOUT.wordmark.x - 0.3 - MX, h: 0.4 };
 
@@ -67,19 +73,15 @@ const PLACEHOLDERS = {
   asks: '[Add a decision or support needed from leadership]',
 };
 
-// ── Pure helpers (exported for tests) ──
-
 function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
 }
 
-// The contract treats `N/A`, `None`, and a blank section as empty.
 function isEmptySection(v) {
   if (!isText(v)) return true;
   return /^(n\/a|none)\.?$/i.test(v.trim());
 }
 
-// Strip Jira wiki markup but keep paragraph breaks.
 function clean(text) {
   if (!isText(text)) return '';
   return text
@@ -98,7 +100,6 @@ function clean(text) {
 
 const BRACKET_DATE = /^\s*\[(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})\]\s*/;
 
-// Split a Status Update into the bracketed date at its start (or null) and the rest.
 function splitStatusUpdate(text) {
   if (!isText(text)) return { date: null, text: '' };
   const m = text.match(BRACKET_DATE);
@@ -121,9 +122,31 @@ function healthPill(rag) {
   return { text: value, fill: C.grey, color: C.white };
 }
 
+function parseDate(text) {
+  if (!isText(text)) return null;
+  const t = text.trim();
+  let y;
+  let m;
+  let d;
+  let match = t.match(/^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/);
+  if (match) [, y, , m, d] = match.map(Number);
+  else {
+    match = t.match(/^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/);
+    if (!match) return null;
+    [, m, , d, y] = match.map(Number);
+    if (y < 100) y += 2000;
+  }
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STALE_DAYS = 14;
+const CLOSED_STATUS = /^(done|closed|resolved|cancell?ed|won'?t do)$/i;
+
 function ownerOf(initiative) {
   if (isText(initiative.assignee)) return initiative.assignee.trim();
-  if (isText(initiative.pmoLead)) return initiative.pmoLead.trim();
+  if (isText(initiative.tpmLead)) return initiative.tpmLead.trim();
   return 'Unassigned';
 }
 
@@ -154,7 +177,6 @@ function milestoneParts(capability) {
   return parts;
 }
 
-// Card text per the contract. Each card is { title, lines: [{ text, placeholder }] }.
 function capabilityCards(capability) {
   const status = splitStatusUpdate(capability.statusUpdate);
   const date = capability.statusUpdateDate || status.date;
@@ -204,9 +226,6 @@ function minRowHeight(fontPt) {
   return +((fontPt * 1.2) / 72 + 2 * CELL_PAD_Y).toFixed(3);
 }
 
-// Largest font (and the row height it needs) that lets `count` data rows plus the header fit in
-// `height`. At the smallest font the rows take what their text needs and `overflows` says
-// whether that still exceeds `height`.
 function fitRows(count, height, fonts, rowMax) {
   const fit = height / (count + 1);
   for (const fontSize of fonts) {
@@ -219,7 +238,6 @@ function fitRows(count, height, fonts, rowMax) {
   return { fontSize, rowH, overflows: rowH * (count + 1) > height };
 }
 
-// Capability table on the L1 overview. null when there are no L2s (no table).
 function capabilityTableLayout(count) {
   if (count === 0) return null;
   const x = LAYOUT.body.x + VISION_W + TABLE_GAP;
@@ -259,7 +277,6 @@ function rectsOverlap(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-// Slide order: cover, agenda, then per initiative a divider, the overview, and one slide per L2.
 function slidePlan(data) {
   const plan = [{ type: 'cover' }, { type: 'agenda' }];
   data.initiatives.forEach((initiative, i) => {
@@ -289,7 +306,6 @@ function slideLabel(entry) {
   }
 }
 
-// Rough text measure: Roboto averages about half an em per character; 0.52 leaves a margin.
 function linesNeeded(text, fontPt, widthIn) {
   const cpl = Math.max(1, Math.floor((widthIn * 72) / (fontPt * 0.52)));
   return String(text)
@@ -317,14 +333,11 @@ function trimWords(text, keep) {
   return `${String(text).split(' ').slice(0, keep).join(' ')} …`;
 }
 
-// Largest font in [minPt, maxPt] that fits; trims whole words (with " …") at minPt if needed.
 function fitText(text, widthIn, heightIn, minPt, maxPt) {
   const fitted = fitLines([{ text, placeholder: false }], widthIn, heightIn, minPt, maxPt);
   return { text: fitted.lines[0].text, fontSize: fitted.fontSize, trimmed: fitted.trimmed };
 }
 
-// Same for card lines ({ text, placeholder }). Each line is a paragraph with PARA_GAP_PT after it.
-// When nothing fits at minPt, only the longest line is cut, so short lines (status, dates) stay.
 function fitLines(lines, widthIn, heightIn, minPt, maxPt) {
   const height = (ls, pt) =>
     ls.reduce((h, l) => h + textHeight(l.text, pt, widthIn) + PARA_GAP_PT / 72, 0);
@@ -348,7 +361,6 @@ function fitLines(lines, widthIn, heightIn, minPt, maxPt) {
   return { lines: withKeep(lo), fontSize: minPt, trimmed: true };
 }
 
-// Trim to one line on whole words, ending in " …" when cut.
 function oneLine(text, widthIn, fontPt) {
   const cpl = Math.max(4, Math.floor((widthIn * 72) / (fontPt * 0.5)));
   const t = String(text).replace(/\s+/g, ' ').trim();
@@ -367,8 +379,6 @@ function formatPulledAt(iso) {
     timeZone: 'UTC',
   });
 }
-
-// ── Validation ──
 
 const KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -431,7 +441,6 @@ function validateCapability(capability, ci, initiative, at0, errors) {
   }
 }
 
-// Returns one message per problem; empty when the data is valid.
 function validateData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data))
     return ['data must be a JSON object'];
@@ -458,7 +467,7 @@ function validateData(data) {
       if (seen.has(initiative.key)) errors.push(`${at}.key is a duplicate`);
       seen.add(initiative.key);
     }
-    ['assignee', 'pmoLead', 'rag', 'vision'].forEach((f) =>
+    ['assignee', 'tpmLead', 'rag', 'vision'].forEach((f) =>
       checkNullableText(errors, initiative, f, at)
     );
     if (!Array.isArray(initiative.capabilities)) {
@@ -478,7 +487,32 @@ function validateData(data) {
   return errors;
 }
 
-// Non-fatal notes for the delivery note.
+function capabilitySignals(capability, pulledAt) {
+  const today = parseDate(pulledAt);
+  const signals = { stale: null, unreadable: null, passed: [] };
+  if (!today) return signals;
+  const dateText = capability.statusUpdateDate || splitStatusUpdate(capability.statusUpdate).date;
+  if (/^in progress$/i.test(capability.status.trim()) && isText(dateText)) {
+    const updated = parseDate(dateText);
+    if (!updated) signals.unreadable = dateText.trim();
+    else {
+      const age = Math.round((today - updated) / DAY_MS);
+      if (age > STALE_DAYS) signals.stale = age;
+    }
+  }
+  if (!CLOSED_STATUS.test(capability.status.trim())) {
+    const m = capability.milestones || {};
+    [
+      ['EAP', m.eap],
+      ['GA', m.ga],
+    ].forEach(([label, value]) => {
+      const when = parseDate(value);
+      if (when && when < today) signals.passed.push(`${label} ${value.trim()}`);
+    });
+  }
+  return signals;
+}
+
 function dataWarnings(data) {
   const warnings = [];
   data.initiatives.forEach((initiative) => {
@@ -490,22 +524,36 @@ function dataWarnings(data) {
     initiative.capabilities.forEach((capability) => {
       if (!clean(splitStatusUpdate(capability.statusUpdate).text))
         warnings.push(`${capability.key} has no Status Update in the data`);
+      const signals = capabilitySignals(capability, data.pulledAt);
+      if (signals.stale !== null)
+        warnings.push(
+          `${capability.key} is In Progress and its Status Update is ${signals.stale} days old`
+        );
+      if (signals.unreadable !== null)
+        warnings.push(
+          `${capability.key} is In Progress and its Status Update date [${signals.unreadable}] could not be read, so its age was not checked`
+        );
+      if (signals.passed.length)
+        warnings.push(
+          `${capability.key} is ${capability.status.trim()} with a passed milestone date: ${signals.passed.join(', ')}`
+        );
     });
   });
   return warnings;
 }
 
 function parseArgs(argv) {
-  const out = { dataPath: null, outDir: null, errors: [] };
+  const out = { dataPath: null, outDir: null, assetsPath: null, errors: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--data' || arg === '--out-dir') {
+    if (arg === '--data' || arg === '--out-dir' || arg === '--assets') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) {
         out.errors.push(`${arg} needs a value. ${USAGE}`);
         continue;
       }
       if (arg === '--data') out.dataPath = value;
+      else if (arg === '--assets') out.assetsPath = value;
       else out.outDir = value;
     } else {
       out.errors.push(`unknown argument ${arg}. ${USAGE}`);
@@ -518,22 +566,46 @@ function parseArgs(argv) {
   return out;
 }
 
-function readData(file) {
+function readData(file, label = 'data file') {
   let text;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (err) {
-    throw new Error(`cannot read data file ${file}: ${err.message}`, { cause: err });
+    throw new Error(`cannot read ${label} ${file}: ${err.message}`, { cause: err });
   }
   try {
     return JSON.parse(text);
   } catch (err) {
-    throw new Error(`data file ${file} is not valid JSON: ${err.message}`, { cause: err });
+    throw new Error(`${label} ${file} is not valid JSON: ${err.message}`, { cause: err });
   }
 }
 
-// ── Rendering ──
-// Sizes are authored on a 13.33 x 7.5 inch canvas; slides_api.js scales them onto the Slides page.
+function validateAssets(assets) {
+  if (!assets || typeof assets !== 'object' || Array.isArray(assets)) {
+    return ['assets must be a JSON object of { "<file name>": "<https URL>" }'];
+  }
+  const known = Object.values(LOGO_FILES);
+  const errors = [];
+  Object.entries(assets).forEach(([file, url]) => {
+    if (!known.includes(file)) {
+      errors.push(`assets["${file}"] is not a known image (use: ${known.join(', ')})`);
+    }
+    if (typeof url !== 'string' || !/^https:\/\/\S+$/.test(url)) {
+      errors.push(`assets["${file}"] must be a public https URL`);
+    }
+  });
+  return errors;
+}
+
+function loadAssets(assetsPath) {
+  if (!assetsPath) return {};
+  const assets = readData(assetsPath, 'assets file');
+  const errors = validateAssets(assets);
+  if (errors.length) {
+    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
+  }
+  return assets;
+}
 
 const CELL_PAD = 2 * CELL_PAD_X;
 
@@ -548,10 +620,16 @@ function addWordmark(slide, color) {
   });
 }
 
+function addLogo(deck, slide, variant) {
+  const url = deck.brand && deck.brand[LOGO_FILES[variant]];
+  if (url) slide.image({ url, ...LAYOUT.logo, alt: 'Workiva' });
+  else addWordmark(slide, variant === 'white' ? C.white : C.text);
+}
+
 function contentSlide(deck, label) {
   const slide = deck.addSlide({ label, background: C.background });
   slide.shape({ type: 'rect', ...LAYOUT.bar, fill: C.blue });
-  addWordmark(slide, C.text);
+  addLogo(deck, slide, 'steel');
   return slide;
 }
 
@@ -591,7 +669,6 @@ function cardBody(rect) {
   return { w: rect.w - 2 * CARD_PAD, h: rect.h - CARD_HEADER_H - CARD_PAD };
 }
 
-// Draws a card. `fitted` comes from fitLines() for this card's body size.
 function addCard(slide, rect, title, fitted) {
   slide.shape({
     type: 'round',
@@ -691,7 +768,7 @@ function renderCover(deck, data) {
     ],
     { x: 1.0, y: 4.5, w: 11, h: 0.8, fontSize: 16, color: C.muted, valign: 'top' }
   );
-  addWordmark(slide, C.text);
+  addLogo(deck, slide, 'steel');
 }
 
 function renderAgenda(deck, data) {
@@ -751,7 +828,7 @@ function renderDivider(deck, initiative, accent) {
     fontSize: 18,
     color: C.white,
   });
-  addWordmark(slide, C.white);
+  addLogo(deck, slide, 'white');
 }
 
 function renderOverview(deck, initiative) {
@@ -813,7 +890,6 @@ function renderCapability(deck, initiative, capability) {
     rag: capability.rag,
     subline: `Owner: ${l2Owner(capability)}  ·  ${initiative.key} ${initiative.name}`,
   });
-  // One font size for all four cards: the smallest that any card needs.
   const rects = cardRects();
   const cards = capabilityCards(capability);
   const fontSize = Math.min(...cards.map((card, i) => fitCard(rects[i], card.lines).fontSize));
@@ -836,9 +912,9 @@ function deckTitle(data) {
   return `Stakeholder share-out: ${data.initiatives.map((i) => i.key).join(', ')} (${data.pulledAt})`;
 }
 
-// Builds the deck in memory. Returns { deck, plan, trimmed }; `trimmed` lists slide labels with cut text.
-function buildDeck(data) {
+function buildDeck(data, assets = {}) {
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
+  deck.brand = assets;
   const plan = slidePlan(data);
   const trimmed = [];
   plan.forEach((entry) => {
@@ -853,11 +929,10 @@ function buildDeck(data) {
   return { deck, plan, trimmed };
 }
 
-// Validates, builds, lints, and writes plan.json plus one batch-NN.json per slide.
-function writeBatches(data, outDir) {
+function writeBatches(data, outDir, assets = {}) {
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  const { deck, plan, trimmed } = buildDeck(data);
+  const { deck, plan, trimmed } = buildDeck(data, assets);
   const lint = deck.lint();
   if (lint.errors.length) {
     throw Object.assign(new Error('the builder produced an invalid deck'), { errors: lint.errors });
@@ -889,7 +964,7 @@ function main() {
     return fail(errors.concat('see references/live_data_format.md; no batch was written'));
   }
   try {
-    const { plan, warnings } = writeBatches(data, args.outDir);
+    const { plan, warnings } = writeBatches(data, args.outDir, loadAssets(args.assetsPath));
     warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
     console.log(`wrote ${plan.slideCount} batch files and plan.json to ${args.outDir}`);
     plan.slides.forEach((s) =>
@@ -905,12 +980,16 @@ if (require.main === module) main();
 module.exports = {
   C,
   LAYOUT,
+  LOGO_FILES,
+  validateAssets,
   PLACEHOLDERS,
   CAPABILITY_COLS,
   isEmptySection,
   clean,
   splitStatusUpdate,
   healthPill,
+  parseDate,
+  capabilitySignals,
   ownerOf,
   initiativeKicker,
   capabilityKicker,

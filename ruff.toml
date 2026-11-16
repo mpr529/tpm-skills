@@ -1,6 +1,3 @@
-# Ruff config for the repo's Python: validators and tests under scripts/, the Jira PR helper
-# under .github/scripts/, and skill code and tests under skills/*/scripts and skills/*/test.
-# Run through scripts/lint-python.sh (`pnpm run lint:py`, `pnpm run format:py`).
 line-length = 100
 # CI runs scripts/ and skills/*/test with the AL2023 runner's system python3 (3.9), so code must
 # stay 3.9-compatible: no zip(strict=), itertools.pairwise, or match statements.
@@ -10,10 +7,7 @@ target-version = "py39"
 extend-exclude = ["node_modules", "skills/*/references/vendor", ".venv", ".github/.venv"]
 
 [lint]
-# An explicit list, so a Ruff upgrade cannot widen the gate on its own: pycodestyle errors,
-# Pyflakes, bugbear, pyupgrade, and import sorting.
 select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
 
 [lint.per-file-ignores]
-# Tests stub callables with short lambdas.
 "**/test_*.py" = ["E731"]

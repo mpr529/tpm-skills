@@ -14,7 +14,7 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `jira_as_of`           | yes      | The day the Jira data was read.                                        |
 | `quarter`              | yes      | Appendix column header, for example `Q4`.                              |
 | `leads`                | yes      | `{ "pm", "eng", "ux", "tpm" }`, one name each, ≤ 80 characters.        |
-| `leadership`           | yes      | Senior P&T leadership attending, as one line.                          |
+| `leadership`           | yes      | Senior P&T leadership attending, as one line, ≤ 100 characters.        |
 | `milestones`           | yes      | 0–7 rows. Empty gives a "No stage gates reached" row.                  |
 | `previous_actions`     | yes      | 0–6 rows.                                                              |
 | `key_topics`           | no       | 0–3 topics. Omitted or `[]` leaves the key topic slides as prompts.    |
@@ -23,13 +23,13 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 | `solutions`            | no       | Key efforts by solution, 1–8 rows. Omitted means no key efforts slide. |
 | `product_reviews`      | yes      | 0–6 rows.                                                              |
 | `demo_candidates`      | yes      | 0–6 rows.                                                              |
-| `initiatives`          | yes      | At least 1 L1, in the order the appendix shows them.                   |
+| `initiatives`          | yes      | At least one entry. Pillar L1s first, then other pillars' L1s.         |
 
 ## Rows
 
-**`milestones[]`**: optional `solution` (≤ 24; the Initiative/Use Case (L1) the launch belongs to; omitted, it is the group holding `key`, else the pillar L1 listing `key`, else empty, so give `solution` for a launch outside both), `l2` (≤ 60 characters), `key` (the L2's Jira key, in the speaker notes, not on the slide), `gate` (`GA`, `EAP`, `Customer Zero`, or another stage name), `date` (on or after `previous_review_date`, on or before `review_date`), `remarks` (what shipped), `evidence` (metrics, adoption, or customer feedback; `""` when none yet). `remarks` and `evidence` together are at most 220 characters and at least one is non-empty. Empty `evidence` prints nothing; the speaker notes list the launch as still owing data or feedback. The table mirrors the board and key efforts slides: Initiative/Use Case (L1), Capability (L2), stage gate, date, and remarks, with each use case's launches together (use cases in the order of `groups`, newest launch first) and its name printed once.
+**`milestones[]`**: optional `solution` (≤ 24; the Initiative/Use Case (L1) the launch belongs to; omitted, it is the group holding `key`, else the pillar L1 listing `key`, else empty, so give `solution` for a launch outside both), `l2` (≤ 60 characters), `key` (the L2's Jira key, in the speaker notes, not on the slide), `gate` (≤ 28 characters; `GA`, `EAP`, `Customer Zero`, or another stage name), `date` (on or after `previous_review_date`, on or before `review_date`), `remarks` (what shipped), `evidence` (metrics, adoption, or customer feedback; `""` when none yet). `remarks` and `evidence` together are at most 220 characters and at least one is non-empty. Empty `evidence` prints nothing; the speaker notes list the launch as still owing data or feedback. The table mirrors the board and key efforts slides: Initiative/Use Case (L1), Capability (L2), stage gate, date, and remarks, with each use case's launches together (use cases in the order of `groups`, newest launch first) and its name printed once.
 
-**`previous_actions[]`**: `action` (≤ 160), `owner`, `due` (as written in the previous deck), `status`: one of `Done`, `In progress`, `Blocked`, `Dropped`.
+**`previous_actions[]`**: `action` (≤ 160), `owner` (≤ 36), `due` (≤ 28, as written in the previous deck), `status`: one of `Done`, `In progress`, `Blocked`, `Dropped`.
 
 **`key_topics[]`** (optional, 0–3, in slide order): `title` (≤ 48), `source` (≤ 160; the transcript timestamps and deck slides the topic came from, or `Written by the TPM`), and optional `horizon` (≤ 40), `owner` (≤ 60), `related` (≤ 70; the solution or launch it supports, printed after `Supports:`, never a Jira key), `context`, `options`, `ask`. Each of the last three must fit its card: about 9 lines of 40 characters, counting each line break as a new line, and no point may wrap more than once, so write one short phrase per line. Topic N fills key topic slide N, and the titles, joined by `; `, fill the agenda. A missing or `""` field, and every slide past the last topic, keep the template's bracketed prompts. `source` is not printed; `plan.json` `keyTopics` lists it with the fields left as prompts. Where each field comes from: [data_sources.md](data_sources.md#drafting-a-picked-topic).
 
@@ -39,13 +39,15 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 **`solutions[]`** (optional, 1–8, any order): `solution` (≤ 24; the builder puts a use case's rows together, prints its name on the first one, and orders use cases and rows from most urgent down: delayed and at risk, on track, not started, shipped), `effort` (≤ 34; printed under Capability (L2)), `l2s` (the Jira keys of the L2s in the effort, not printed; none may be a board row's `key`), `health` (one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`, printed as On track, At risk, Delayed, Not started, or Shipped), `now` (≤ 60, up to two lines), and optional `next` (≤ 40; `""` leaves the cell empty). No Jira key may appear in a printed field on either slide. Both slides use the same five column widths and leave a wider gap where the next solution starts. The key efforts slide is another copy of the product review slide, placed after the board slide (or after the milestones without one). Where each field comes from: [data_sources.md](data_sources.md#key-efforts-by-solution).
 
-**`product_reviews[]`**: `l2` (≤ 60), `gate` (the PDLC stage gate), `presenter`, `outcome` (decision and outcome in one line, ≤ 160), `date` (on or after `previous_review_date`, on or before `review_date`).
+**`product_reviews[]`**: `l2` (≤ 60), `gate` (≤ 28 characters; the PDLC stage gate), `presenter` (≤ 40), `outcome` (decision and outcome in one line, ≤ 160), `date` (on or after `previous_review_date`, on or before `review_date`).
 
-**`demo_candidates[]`**: `l2` (≤ 60), `milestone` (gate reached or next), `presenter`, `why` (≤ 160), `ready` (`Now` or a date as text).
+**`demo_candidates[]`**: `l2` (≤ 60), `milestone` (≤ 28 characters; gate reached or next), `presenter` (≤ 40), `why` (≤ 160), `ready` (≤ 24 characters; `Now` or a date as text).
 
-**`initiatives[]`**: `key`, `name`, `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`, and optional `excluded[]`: L2s Jira links to the L1 that another pillar's teams build, each `{ key, name, owner }` (owner such as `R&P`). They are left off every slide and listed in the L1's speaker notes; see [data_sources.md](data_sources.md#pillar--jira-label).
+**`initiatives[]`**: `key`, `name` (≤ 80), `tagline` (≤ 90; `""` leaves it blank), `vision` (≤ 250; empty prints "Vision not documented in Jira."), `pm`, `eng`, `uxd`, `tpm` (each ≤ 80; empty prints `—`), `north_star` (≤ 120), `capabilities[]`, and optional `excluded[]`: L2s Jira links to the L1 that another pillar's teams build, each `{ key, name, owner }` (owner such as `R&P`), left off every slide and listed in the L1's speaker notes; see [data_sources.md](data_sources.md#pillar--jira-label). Confirmed pillar L1s come first. An L1 owned by another pillar follows when it has kept pillar L2s: `capabilities` lists those L2s, including an L2 that also appears under a pillar L1, and `tagline` names the owning pillar, for example `Platform L1. Only Sustainability L2s are listed.`
 
-**`capabilities[]`**: `key` (in the speaker notes, not on the slide), `name` (≤ 40, the short name the team uses, so each L2 fits one line and its status lines up), `status` (short, such as `GA Jan 15` or `EAP Dec 3`; cut at 30), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
+**`capabilities[]`**: `key` (in the speaker notes, not on the slide), `name` (≤ 32 characters on one line; use the short name the team uses in reviews), `status` (≤ 30 characters; short, such as `GA Jan 15` or `EAP Dec 3`), `health`: one of `on_track`, `at_risk`, `delayed`, `not_in_delivery`, `done`. Up to 11 show; more fold into a "+N more L2s in Jira" line.
+
+Allocation is not a field. The builder prints `—%` on each L1 and on each listed L2.
 
 ## Output
 

@@ -37,7 +37,6 @@ function readRenovateConfig() {
   return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 }
 
-/** Static commands plus the vendor rebuild — must match renovate.yaml allowed-commands. */
 const STATIC_ALLOWED_COMMANDS = [
   '^pnpm install --frozen-lockfile$',
   '^pnpm run renovate:lockfile$',
@@ -163,13 +162,40 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   });
 });
 
+test('renovate holds the pnpm plugin for 4 days, like every other npm package', () => {
+  const rules = readRenovateConfig().packageRules.filter((rule) => rule.minimumReleaseAge);
+  const pluginRule = rules.find((rule) =>
+    rule.matchPackageNames?.includes('@workiva/pnpm-plugin-config')
+  );
+  assert.ok(pluginRule, 'expected a minimumReleaseAge packageRule for @workiva/pnpm-plugin-config');
+  assert.equal(pluginRule.minimumReleaseAge, '4 days');
+  assert.deepEqual(pluginRule.matchFileNames, ['pnpm-workspace.yaml']);
+  assert.equal(pluginRule.matchManagers, undefined);
+  assert.equal(pluginRule.matchDatasources, undefined);
+  assert.deepEqual(
+    rules.filter(
+      (rule) => !rule.matchPackageNames?.length && !rule.matchDatasources?.includes('pypi')
+    ),
+    []
+  );
+});
+
+test('renovate holds pypi packages as long as the uv exclude-newer window', () => {
+  const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
+  const window = pyproject.match(/exclude-newer\s*=\s*"(\d+ days)"/);
+  assert.ok(window, 'expected exclude-newer in .github/pyproject.toml');
+  const rule = readRenovateConfig().packageRules.find((candidate) =>
+    candidate.matchDatasources?.includes('pypi')
+  );
+  assert.ok(rule, 'expected a pypi minimumReleaseAge packageRule in renovate.json');
+  assert.equal(rule.minimumReleaseAge, window[1]);
+});
+
 test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
   const renovate = readRenovateConfig();
   assert.equal(renovate.lockFileMaintenance?.enabled, true);
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
-  // The workflow only runs Saturdays; Renovate's default Monday schedule would never fire.
   assert.match(workflow, /cron: '0 0 \* \* 6'/);
-  // Pin UTC so Saturday 00:00 UTC is not Friday evening in a preset timezone.
   assert.equal(renovate.timezone, 'UTC');
   assert.deepEqual(renovate.lockFileMaintenance.schedule, ['* * * * 6']);
   // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
@@ -310,7 +336,6 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
     'pnpm run format',
     'pnpm run bump:oxfmt-skills',
   ]);
-  // Format and bump outputs (SKILL.md, process-reference.md) must survive the filter.
   assert.ok(rule.postUpgradeTasks.fileFilters.includes('**/*.{js,mjs,md,yml,yaml}'));
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.mjs');

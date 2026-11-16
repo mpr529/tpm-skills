@@ -186,9 +186,9 @@ Reviewers should confirm task detection is clear, triggers are specific enough f
 Before opening a PR, run from the repository root:
 
 ```bash
-corepack enable                              # once, if pnpm is not already on PATH
+corepack enable
 pnpm install
-pnpm run ci                                  # frozen install, Oxfmt gate, then ci:verify
+pnpm run ci
 ```
 
 Or run the individual steps:
@@ -196,8 +196,8 @@ Or run the individual steps:
 ```bash
 pnpm run format
 pnpm run lint
-pnpm test                                    # Python unittests and skill suites
-pnpm validate:skills                         # skill contract + marketplace.yaml (release gate)
+pnpm test
+pnpm validate:skills
 ```
 
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
@@ -210,7 +210,7 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
 - on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.
 
-`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`, which is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `test/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's test/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 What `pnpm run ci` runs, the commit hook, and Cursor Bugbot are covered in [CI and review bots](#ci-and-review-bots).
 
@@ -224,7 +224,7 @@ When a pull request is opened without a Jira key in the title, the **`ticket`** 
 
 ### CI and review bots
 
-`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `lint:py` (Ruff), `depcheck` (Knip), `typecheck` (a no-op that gha-ts `checks.yaml` requires; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, and `check:vendor` (`validate:skills` includes the skill hygiene scan). `pnpm test` runs `test:python` (every `scripts/test_*.py`), `test:node` (every `scripts/*.test.mjs`), `test:skills`, `test:generate`, and `test:github`; CI's `additional-checks` call those same scripts, so a new test file in those shapes runs everywhere without a list to update. `lint:py` and `test:github` need `uv`, and `test:github` also needs Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). `lint:py` runs [`scripts/lint-python.sh`](scripts/lint-python.sh), which holds the Ruff pin (rules: [`ruff.toml`](ruff.toml)); `pnpm run format:py` applies Ruff's fixes and formatting. CI's `checks / github-python-tests` job runs the same script and also lints workflows with zizmor (the command is in [`.github/zizmor.yml`](.github/zizmor.yml)); `pnpm run ci` does not run zizmor. CI's `checks / cloud-agent` job (reported as `CI / checks / cloud-agent`) runs the real [`.cursor/install.sh`](.cursor/install.sh) on a clean runner on every PR, so a change that breaks the Cursor Cloud Agent install fails the PR; see [Cursor Cloud Agent environment](#cursor-cloud-agent-environment).
+`pnpm run ci` runs `pnpm install --frozen-lockfile`, then `node scripts/ci-format.mjs` (Oxfmt, failing on any diff it leaves), then `pnpm run ci:verify`: `lint` (Oxlint), `lint:py` (Ruff), `depcheck` (Knip), `typecheck` (a no-op that gha-ts `checks.yaml` requires; there is no TypeScript project), `pnpm test`, `pnpm validate:skills`, and `check:vendor` (`validate:skills` includes the skill hygiene scan). `pnpm test` runs `test:python` (every `scripts/test_*.py`), `test:node` (every `scripts/*.test.mjs`), `test:skills`, `test:generate`, and `test:github`; CI's `additional-checks` call those same scripts, so a new test file in those shapes runs everywhere without a list to update. `lint:py` and `test:github` need `uv`, and `test:github` also needs Artifactory credentials (see [GitHub Python helpers](#github-python-helpers-uv)). `lint:py` runs [`scripts/lint-python.sh`](scripts/lint-python.sh), which holds the Ruff pin (rules: [`ruff.toml`](ruff.toml)); `pnpm run format:py` applies Ruff's fixes and formatting. CI's `checks / github-python-tests` job runs the same script and also lints workflows with zizmor (the command is in [`.github/zizmor.yml`](.github/zizmor.yml)); `pnpm run ci` does not run zizmor. CI's `checks / cloud-agent` job (reported as `CI / checks / cloud-agent`) runs the real [`.cursor/install.sh`](.cursor/install.sh) on a clean runner on every PR, so a change that breaks the Cursor Cloud Agent install fails the PR; see [Cursor Cloud Agent environment](#cursor-cloud-agent-environment). CI's `checks / marketplace-sync-install` and `checks / marketplace-sync` pair packs this repo the way a release does, installs the tarball in a checkout of Workiva/ai-marketplace `master`, and runs that repo's `sync:skills` and `validate:marketplace`, the steps of its nightly Sync Skill Sources job. It runs on every PR and push to `master` (not tags) and fails the PR like any other check. Their `master` is not pinned, so `checks / marketplace-sync-install` holds the credentials and installs with lifecycle scripts off, and `checks / marketplace-sync` runs their scripts with no credentials. pnpm and the `@workiva/pnpm-plugin-config` hook run beside the credentials; the guard step (`scripts/check-marketplace-pnpm-config.sh`) parses their `pnpm-workspace.yaml` fail-closed (ASCII, plain block-style top-level keys on its `ALLOWED_KEYS` list, and one `configDependencies` entry, `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>`; anything else, including any line it cannot classify, a `.npmrc` anywhere in their checkout, a root `.pnpmfile.*`, or a `pnpm-lock.yaml` (BOM and CRLF are normalized, a lone CR is not) where any line mentioning `resolution` or `tarball` is not a single-line integrity, optionally with a tarball on our Artifactory npm registry, or that has a `?` key, anchor, alias, tag or unbalanced quote, fails), and the accepted risk is a malicious plugin version on Artifactory. Their validator skips the plugin-sync drift check without `pnpm run fetch:vendored` and still prints "Marketplace validation passed"; the job does not run it. An error that names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours. Anything else is a break on ai-marketplace's `master`, so raise it with ai-enablement.
 
 After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml`, and `*.yaml` at commit time (see [Husky + lint-staged](https://radar.frontend.workiva.dev/tools/husky_lint_staged/)). CI runs `pnpm format` and fails on any resulting diff — run `pnpm run format` and commit what it changes. Hooks are optional if you skip `prepare` or use `--no-verify`. `pnpm test` is the local umbrella for the unit-test commands CI still runs as parallel `additional-checks`.
 
@@ -243,8 +243,7 @@ Dependency updates (GitHub Actions, pnpm, and GitHub Python helpers via pep621) 
 The Jira PR-ticket script lives under [`.github/scripts/`](.github/scripts/). Its dependencies are a pep621 project at [`.github/pyproject.toml`](.github/pyproject.toml) with a committed [`.github/uv.lock`](.github/uv.lock). Renovate's `pep621` manager owns bumps (gha-renovate does not enable pip). The named index `pypi-prod` points at Workiva JFrog; CI sets `UV_DEFAULT_INDEX` via `gha-setup-credentials/python` (do not also mark that index `default = true` in `pyproject.toml`). `uv lock` / `uv sync --frozen` need Artifactory credentials (`ARTIFACTORY_PRO_USER` / `ARTIFACTORY_PRO_PASS`, mapped to `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`); locally export `UV_DEFAULT_INDEX` to the same `pypi-prod` URL if you run `uv lock` outside CI (`run-github-python-tests.sh` sets it when unset). CI runs the unittest runner in a dedicated `setup-uv` job because `gha-ts` additional-checks PATH uses Node's `python3` (no pip). `.github/pyproject.toml` sets `exclude-newer = "7 days"` for uv lock resolution; GitHub Security expects a 7-day dependency cooldown here (stricter than gha-renovate's 4-day Renovate gate alone).
 
 ```bash
-# after installing uv: https://docs.astral.sh/uv/getting-started/installation/
-uv lock --project .github          # after changing pyproject.toml dependencies
+uv lock --project .github
 bash scripts/run-github-python-tests.sh
 ```
 

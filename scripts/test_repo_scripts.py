@@ -26,6 +26,10 @@ RUN_NODE_TESTS_SCRIPT = REPO_ROOT / "scripts" / "run_skill_node_tests.sh"
 CI_WORKFLOW = REPO_ROOT / ".github/workflows/ci.yml"
 JIRA_WORKFLOW = REPO_ROOT / ".github/workflows/jira.yml"
 WORKFLOWS = REPO_ROOT / ".github/workflows"
+MARKETPLACE_GUARD_SCRIPT = REPO_ROOT / "scripts" / "check-marketplace-pnpm-config.sh"
+MARKETPLACE_GUARD_COMMAND = (
+    "bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace"
+)
 
 
 def load_workflow(path: Path) -> dict:
@@ -102,7 +106,6 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 "const test = require('node:test');\ntest('ok', () => {});\n",
                 encoding="utf-8",
             )
-            # A skill with scripts/ code and no test/*.test.js.
             scripts_dir = root / "skills" / "tpm-untested" / "scripts"
             scripts_dir.mkdir(parents=True)
             (scripts_dir / "generate.js").write_text("module.exports = {};\n", encoding="utf-8")
@@ -214,7 +217,6 @@ class CiWorkflowTests(unittest.TestCase):
             with self.subTest(script=name):
                 self.assertIn(name, scripts)
                 self.assertIn(f"pnpm run {name}\n", text)
-        # Suites are discovered by glob, never listed by file name.
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
 
@@ -260,19 +262,168 @@ class CiWorkflowTests(unittest.TestCase):
         workflow = load_workflow(CI_WORKFLOW)
         job = workflow["jobs"]["cloud-agent"]
         self.assertEqual(job["name"], "checks / cloud-agent")
-        # Always runs, so it can be a required check: no path filter, no `if`, no `needs`.
         self.assertNotIn("needs", job)
         self.assertNotIn("if", job)
         self.assertNotIn("paths", workflow["on"]["pull_request"])
         self.assertNotIn("id-token", job["permissions"])
         runs = "\n".join(s.get("run", "") for s in job_steps(workflow, "cloud-agent"))
         self.assertIn("bash .cursor/install.sh", runs)
-        # The one shim is `hostname`; everything else install.sh needs runs for real.
         self.assertIn("/hostname", runs)
         self.assertNotIn("wk login", runs)
         self.assertNotIn("corepack", runs)
         for step in job["steps"]:
             self.assertNotIn("cache", step.get("uses", ""))
+
+    def test_marketplace_sync_install_job_holds_the_credentials_and_runs_no_scripts(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["marketplace-sync-install"]
+        self.assertEqual(job["name"], "checks / marketplace-sync-install")
+        self.assertEqual(job["if"], "github.ref_type != 'tag'")
+        self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write"})
+        steps = job_steps(workflow, "marketplace-sync-install")
+        uses = [s.get("uses", "") for s in steps]
+        for credential_setup in (
+            "Workiva/gha-setup-credentials/git@",
+            "Workiva/gha-setup-credentials/javascript@",
+        ):
+            with self.subTest(uses=credential_setup):
+                self.assertTrue(any(ref.startswith(credential_setup) for ref in uses))
+        self.assertTrue(any(ref.startswith("actions/upload-artifact@") for ref in uses))
+        runs = [s.get("run", "") for s in steps]
+        self.assertTrue(
+            any("git clone" in r and "Workiva/ai-marketplace.git" in r for r in runs),
+            "the install job clones ai-marketplace over SSH",
+        )
+        allowed = (
+            r"^set -euo pipefail$",
+            r"^git clone --depth 1 --branch master git@github\.com:Workiva/ai-marketplace\.git ai-marketplace$",
+            r"^bash tpm-skills/scripts/check-marketplace-pnpm-config\.sh ai-marketplace$",
+            r"^pnpm install --frozen-lockfile --config\.ignore-scripts=true$",
+            r'^pack="\$RUNNER_TEMP/pack"$',
+            r'^mkdir -p "\$pack"$',
+            r'^\(cd tpm-skills && pnpm --config\.ignore-scripts=true pack --pack-destination "\$pack"\)$',
+            r"^dest=ai-marketplace/node_modules/@workiva/tpm-skills$",
+            r'^rm -rf "\$dest"$',
+            r'^mkdir -p "\$dest"$',
+            r'^tar -xzf "\$pack"/workiva-tpm-skills-\*\.tgz -C "\$dest" --strip-components=1$',
+            r"""^node -p "'Installed @workiva/tpm-skills ' \+ require\('\./\$dest/package\.json'\)\.version"$""",
+            r'^tar -czf "\$RUNNER_TEMP/ai-marketplace\.tgz" --exclude=\.git ai-marketplace$',
+        )
+        lines = [line.strip() for r in runs for line in r.splitlines() if line.strip()]
+        install_lines = [line for line in lines if line.startswith("pnpm install")]
+        self.assertEqual(len(install_lines), 1)
+        # `--config.ignore-pnpmfile=true` drops @workiva/pnpm-plugin-config's hooks, so the
+        # frozen install fails on the release-age policy and the lockfile's pnpmfileChecksum.
+        self.assertNotIn("ignore-pnpmfile", install_lines[0])
+        self.assertIn("--config.ignore-scripts=true", install_lines[0])
+        self.assertIn("--frozen-lockfile", install_lines[0])
+        for line in lines:
+            with self.subTest(command=line):
+                self.assertTrue(
+                    any(re.match(pattern, line) for pattern in allowed),
+                    "an install-job command outside the allowlist runs beside the credentials",
+                )
+
+    def test_marketplace_sync_install_job_guards_their_pnpm_config_before_installing(self) -> None:
+        steps = job_steps(load_workflow(CI_WORKFLOW), "marketplace-sync-install")
+        runs = [s.get("run", "") for s in steps]
+        guards = [i for i, r in enumerate(runs) if MARKETPLACE_GUARD_COMMAND in r]
+        self.assertEqual(len(guards), 1, "one guard step runs the pnpm config check")
+        clone = next(i for i, r in enumerate(runs) if "git clone" in r)
+        install = next(i for i, r in enumerate(runs) if r.startswith("pnpm install"))
+        pnpm_setup = next(
+            i for i, s in enumerate(steps) if s.get("uses", "").startswith("pnpm/action-setup@")
+        )
+        self.assertLess(clone, guards[0])
+        self.assertLess(guards[0], pnpm_setup)
+        self.assertLess(guards[0], install)
+        credentials = [
+            i
+            for i, s in enumerate(steps)
+            if s.get("uses", "").startswith("Workiva/gha-setup-credentials/javascript@")
+        ]
+        self.assertEqual(len(credentials), 1, "the Artifactory login step is present")
+        self.assertLess(guards[0], credentials[0])
+        before_guard = (
+            "actions/checkout@",
+            "Workiva/gha-setup-credentials/git@",
+        )
+        for i, step in enumerate(steps):
+            is_setup = step.get("uses", "").startswith(before_guard) or "git clone" in step.get(
+                "run", ""
+            )
+            if i != guards[0] and not is_setup:
+                with self.subTest(step=step.get("name") or step.get("uses") or step.get("run")):
+                    self.assertGreater(
+                        i, guards[0], "only checkout, SSH key and clone precede the guard"
+                    )
+        guard = steps[guards[0]]
+        self.assertEqual(guard["run"].strip(), MARKETPLACE_GUARD_COMMAND)
+        for key in ("if", "continue-on-error", "env", "working-directory"):
+            self.assertNotIn(key, guard, f"the guard step must not set {key}")
+
+    def test_marketplace_sync_job_runs_their_scripts_with_no_credentials(self) -> None:
+        workflow = load_workflow(CI_WORKFLOW)
+        job = workflow["jobs"]["marketplace-sync"]
+        self.assertEqual(job["name"], "checks / marketplace-sync")
+        self.assertEqual(job["needs"], "marketplace-sync-install")
+        # Skipped on tags through `needs`; an `if` here (`always()`) could run it anyway.
+        self.assertNotIn("if", job)
+        self.assertEqual(job["permissions"], {})
+        self.assertNotIn("env", job)
+        self.assertNotIn("secrets", job)
+
+        steps = job_steps(workflow, "marketplace-sync")
+        used = [s["uses"] for s in steps if "uses" in s]
+        downloads = [ref for ref in used if ref.startswith("actions/download-artifact@")]
+        self.assertEqual(len(downloads), 1)
+        self.assertEqual(
+            next(s for s in steps if s.get("uses") == downloads[0])["with"]["name"],
+            "ai-marketplace-prepared",
+        )
+        self.assertEqual(
+            [ref for ref in used if not ref.startswith("actions/setup-node@")], downloads
+        )
+        for step in steps:
+            if step.get("uses", "").startswith("actions/setup-node@"):
+                with self.subTest(step="setup-node"):
+                    self.assertFalse({"registry-url", "token", "always-auth"} & set(step["with"]))
+            self.assertNotIn("env", step)
+
+        run_steps = [s for s in steps if "run" in s]
+        self.assertEqual(
+            [s["run"].strip() for s in run_steps],
+            [
+                'tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"',
+                "node scripts/sync-skill-plugins.ts",
+                "node scripts/validate-marketplace.ts",
+            ],
+        )
+        for step in run_steps[1:]:
+            self.assertEqual(step.get("working-directory"), "ai-marketplace")
+
+        text = json.dumps(job).lower()
+        for credential in (
+            "gha-setup-credentials",
+            "id-token",
+            "ssh",
+            "git@",
+            "artifactory",
+            "jfrog",
+            "npmrc",
+            "npm_token",
+            "node_auth_token",
+            "gh_token",
+            "github_token",
+            "github.token",
+            "secrets.",
+            "persist-credentials",
+            "checkout@",
+            "git clone",
+            "pnpm install",
+        ):
+            with self.subTest(credential=credential):
+                self.assertNotIn(credential, text)
 
 
 BUGBOT_RULES = REPO_ROOT / ".cursor/BUGBOT.md"
@@ -304,6 +455,585 @@ def first_column_code_spans(section: str) -> list[str]:
         if line.startswith("|") and not re.match(r"^\|\s*-", line)
     ][1:]
     return [span for row in rows for span in re.findall(r"`([^`]+)`", row.split("|")[1])]
+
+
+class MarketplacePnpmConfigGuardTests(unittest.TestCase):
+    """The guard that keeps unreviewed pnpm hooks away from marketplace-sync-install's credentials."""
+
+    REAL_WORKSPACE = "configDependencies:\n  '@workiva/pnpm-plugin-config': 2.0.30\n"
+    ENTRY = "'@workiva/pnpm-plugin-config'"
+    INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+    BOM = "\ufeff"
+    REGISTRY = "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/"
+    PLUGIN_INTEGRITY = "sha512-wRi91+AkXXRB6YF1qaT7lN5lJMKWMipQ4YvqJNZ+/XBi1JF1HUvn68j020bjbcCBI+XDqJ/Weygr9g3BoxRs6g=="
+    REAL_LOCKFILE = f"""---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies:
+      '@workiva/pnpm-plugin-config':
+        specifier: 2.0.30
+        version: 2.0.30
+    packageManagerDependencies:
+      pnpm:
+        specifier: 11.16.0
+        version: 11.16.0
+
+packages:
+
+  '@reflink/reflink@0.1.19':
+    resolution: {{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}}
+    engines: {{node: '>= 10'}}
+
+  '@workiva/pnpm-plugin-config@2.0.30':
+    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}
+
+snapshots:
+
+  '@workiva/pnpm-plugin-config@2.0.30': {{}}
+
+---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+pnpmfileChecksum: sha256-x2foE0rqPKIw7H1XV9ItsvD5OxGFKaL2Ces3HKDjR8A=
+
+importers:
+
+  .:
+    dependencies:
+      '@workiva/tpm-skills':
+        specifier: ~0.2.111
+        version: 0.2.111
+
+packages:
+
+  '@workiva/tpm-skills@0.2.111':
+    resolution: {{integrity: sha512-8z0xrO09yfbHjS1ui3ebWTg28nXq7KmA5SH7Q9+eNBsluxrzBViZ82q+s/waXMDPGZkOFjUp86DvKzFowoNG/w==, tarball: {REGISTRY}@workiva/tpm-skills/-/@workiva/tpm-skills-0.2.111.tgz}}
+    engines: {{node: ^26.0.0}}
+
+snapshots:
+
+  '@workiva/tpm-skills@0.2.111': {{}}
+"""
+
+    def run_guard(
+        self,
+        workspace: str | bytes | None,
+        files: tuple[str, ...] = (),
+        broken_symlinks: tuple[str, ...] = (),
+        lockfile: str | bytes | None = None,
+        directories: tuple[str, ...] = (),
+    ) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            if lockfile is not None:
+                lock = lockfile.encode("utf-8") if isinstance(lockfile, str) else lockfile
+                (Path(tmp) / "pnpm-lock.yaml").write_bytes(lock)
+            for name in directories:
+                (Path(tmp) / name).mkdir(parents=True)
+            if workspace is not None:
+                data = workspace.encode("utf-8") if isinstance(workspace, str) else workspace
+                (Path(tmp) / "pnpm-workspace.yaml").write_bytes(data)
+            for name in files:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / name).write_text("module.exports = {}\n")
+            for name in broken_symlinks:
+                (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / name).symlink_to(Path(tmp) / "does-not-exist")
+            return subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def assertPasses(self, workspace: str | bytes | None, **kwargs: tuple[str, ...]) -> None:
+        proc = self.run_guard(workspace, **kwargs)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def assertBlocked(
+        self, workspace: str | bytes | None, message: str, **kwargs: tuple[str, ...]
+    ) -> None:
+        proc = self.run_guard(workspace, **kwargs)
+        self.assertEqual(proc.returncode, 1, f"{workspace!r} passed the guard")
+        self.assertIn(message, proc.stderr)
+
+    def test_passes_the_real_ai_marketplace_workspace(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE)
+
+    def test_passes_the_real_workspace_with_a_bom_and_crlf(self) -> None:
+        self.assertPasses(self.BOM + self.REAL_WORKSPACE)
+        self.assertPasses(self.REAL_WORKSPACE.replace("\n", "\r\n"))
+
+    def test_allows_the_plugin_with_an_integrity_and_other_allowed_keys(self) -> None:
+        self.assertPasses(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30+{self.INTEGRITY}\n"
+            "minimumReleaseAgeExclude:\n  - foo\noverrides:\n  a: '{b}'\npackages:\n- x\nautoInstallPeers: true\n"
+        )
+
+    def test_allows_double_quoted_and_quoted_values_and_trailing_comments(self) -> None:
+        self.assertPasses(
+            'configDependencies:\n  "@workiva/pnpm-plugin-config": "2.0.30"  # pinned\n'
+        )
+        self.assertPasses("configDependencies:\n  '@workiva/pnpm-plugin-config': '2.0.30'\n")
+
+    def test_allows_empty_and_comment_only_workspaces(self) -> None:
+        self.assertPasses("")
+        self.assertPasses("# nothing here\n\n")
+        self.assertPasses("packages:\n  - .\n")
+
+    def test_allows_blank_lines_and_comments_inside_the_block(self) -> None:
+        self.assertPasses(
+            f"configDependencies:\n\n  # the shared config\n\n  {self.ENTRY}: 2.0.30\n\n# end\n"
+        )
+
+    def test_allows_a_comment_after_config_dependencies(self) -> None:
+        self.assertPasses(f"configDependencies: # shared pnpm config\n  {self.ENTRY}: 2.0.30\n")
+        self.assertPasses(f"configDependencies:   \n  {self.ENTRY}: 2.0.30\n")
+
+    def test_blocks_a_pnpmfile_written_as_flow_style_or_a_complex_key(self) -> None:
+        for text in (
+            "{pnpmfile: hook.cjs}\n",
+            '{"pnpmfile": "hook.cjs"}\n',
+            "[pnpmfile]\n",
+            "? pnpmfile\n: hook.cjs\n",
+            "&a pnpmfile: hook.cjs\n",
+            "!!str pnpmfile: hook.cjs\n",
+            "*a pnpmfile: hook.cjs\n",
+            '"pnpmfile": hook.cjs\n',
+            "'pnpmfile': hook.cjs\n",
+            "---\npnpmfile: hook.cjs\n",
+        ):
+            with self.subTest(text=text):
+                self.assertBlocked(text, "::error::")
+
+    def test_blocks_a_pnpmfile_setting_in_plain_block_style(self) -> None:
+        for setting in (
+            "pnpmfile: hook.cjs",
+            "globalPnpmfile: hook.cjs",
+            "pnpmfiles: [a]",
+            "registry: https://x",
+        ):
+            with self.subTest(setting=setting):
+                self.assertBlocked(
+                    f"configDependencies:\n  {self.ENTRY}: 2.0.30\n{setting}\n",
+                    "is not on the allowlist",
+                )
+
+    def test_blocks_config_dependencies_written_any_other_way(self) -> None:
+        for text in (
+            "  configDependencies:\n    evil: 1.0.0\n",
+            "configDependencies: {evil: 1.0.0}\n",
+            "configDependencies: [evil]\n",
+            "configDependencies: &a\n  evil: 1.0.0\n",
+            "&a configDependencies:\n  evil: 1.0.0\n",
+            "? configDependencies\n: {evil: 1.0.0}\n",
+            '"configDependencies":\n  evil: 1.0.0\n',
+            "!!map configDependencies:\n  evil: 1.0.0\n",
+            "a: &x\nconfigDependencies: *x\n",
+            "configDependencies: evil\n",
+        ):
+            with self.subTest(text=text):
+                self.assertBlocked(text, "::error::")
+
+    def test_blocks_an_indented_first_line(self) -> None:
+        self.assertBlocked(f"  {self.ENTRY}: 2.0.30\n", "the first content line is indented")
+        self.assertBlocked(
+            f"\n# c\n  pnpmfile: x\nconfigDependencies:\n  {self.ENTRY}: 2.0.30\n", "is indented"
+        )
+
+    def test_blocks_a_bom_before_a_bypass(self) -> None:
+        self.assertBlocked(self.BOM + "pnpmfile: hook.cjs\n", "is not on the allowlist")
+        self.assertBlocked(self.BOM + "{pnpmfile: hook.cjs}\n", "cannot classify")
+        self.assertBlocked(
+            self.BOM + "configDependencies:\n  evil: 1.0.0\n", "configDependencies may only list"
+        )
+        self.assertBlocked(
+            self.BOM + "configDependencies: {evil: 1.0.0}\n", "not a plain block mapping"
+        )
+
+    def test_blocks_any_other_config_dependency(self) -> None:
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30\n  evil-plugin: 1.0.0+sha512-abc\n",
+            "configDependencies may only list",
+        )
+        self.assertBlocked(
+            f"configDependencies:\n  evil-plugin: 1.0.0\n  {self.ENTRY}: 2.0.30\n",
+            "configDependencies may only list",
+        )
+
+    def test_blocks_the_plugin_name_with_a_different_source(self) -> None:
+        for source in (
+            "link:./x",
+            "file:./x.tgz",
+            "workspace:*",
+            "https://example.com/x.tgz",
+            "github:evil/x",
+            "*",
+        ):
+            with self.subTest(source=source):
+                self.assertBlocked(
+                    f"configDependencies:\n  {self.ENTRY}: {source}\n",
+                    "configDependencies may only list",
+                )
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}:\n    tarball: https://example.com/x.tgz\n",
+            "configDependencies may only list",
+        )
+
+    def test_blocks_a_lookalike_or_repeated_plugin(self) -> None:
+        self.assertBlocked(
+            "configDependencies:\n  '@workiva/pnpm-plugin-config-evil': 1.0.0+sha512-abc\n",
+            "configDependencies may only list",
+        )
+        self.assertBlocked(
+            f"configDependencies:\n  {self.ENTRY}: 2.0.30\n  {self.ENTRY}: 3.0.0\n", "twice"
+        )
+
+    def test_blocks_duplicate_and_continued_top_level_keys(self) -> None:
+        self.assertBlocked("packages:\n- a\npackages:\n- b\n", "duplicate top-level key")
+        self.assertBlocked("autoInstallPeers: true\n  pnpmfile: x\n", "cannot be classified")
+
+    def test_blocks_a_list_item_outside_a_block_key(self) -> None:
+        self.assertBlocked("autoInstallPeers: true\n- a\n", "list item")
+        self.assertBlocked(f"configDependencies:\n- {self.ENTRY}\n", "list item")
+
+    def test_blocks_tabs_control_characters_and_non_ascii(self) -> None:
+        self.assertBlocked(
+            f"configDependencies:\n\t{self.ENTRY}: 2.0.30\n", "tab, control character or non-ASCII"
+        )
+        self.assertBlocked("packages:\n- a\x0b\n", "tab, control character or non-ASCII")
+        self.assertBlocked("packages:\n- caf\u00e9\n", "tab, control character or non-ASCII")
+        self.assertBlocked(b"packages:\n- a\x00b\n", "tab, control character or non-ASCII")
+        self.assertBlocked("packages:\n- a\rpnpmfile: x\n", "tab, control character or non-ASCII")
+
+    def test_blocks_a_pnpmfile_in_the_checkout(self) -> None:
+        for name in (".pnpmfile.cjs", ".pnpmfile.mjs", "pnpmfile.mjs", "pnpmfile.cjs"):
+            with self.subTest(name=name):
+                self.assertBlocked(self.REAL_WORKSPACE, f"{name} exists", files=(name,))
+
+    def test_blocks_a_broken_symlink_named_like_a_pnpmfile(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".pnpmfile.cjs exists", broken_symlinks=(".pnpmfile.cjs",)
+        )
+
+    def test_blocks_an_npmrc_in_the_checkout(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", files=(".npmrc",)
+        )
+
+    def test_blocks_a_broken_symlink_named_npmrc(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            ".npmrc in the ai-marketplace checkout",
+            broken_symlinks=(".npmrc",),
+        )
+
+    def test_blocks_a_directory_named_npmrc(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, ".npmrc in the ai-marketplace checkout", directories=(".npmrc",)
+        )
+
+    def test_blocks_an_empty_npmrc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "pnpm-workspace.yaml").write_text(self.REAL_WORKSPACE)
+            (Path(tmp) / ".npmrc").write_text("")
+            proc = subprocess.run(
+                ["bash", str(MARKETPLACE_GUARD_SCRIPT), tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn(".npmrc in the ai-marketplace checkout", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_anywhere_in_the_checkout(self) -> None:
+        for nested in (
+            "packages/app/.npmrc",
+            "a/b/c/d/.npmrc",
+            ".github/.npmrc",
+            "node_modules/.npmrc",
+            "dir with spaces/.npmrc",
+        ):
+            with self.subTest(nested=nested):
+                proc = self.run_guard(self.REAL_WORKSPACE, files=(nested,))
+                self.assertEqual(proc.returncode, 1, nested)
+                self.assertIn(f"{nested}", proc.stderr)
+
+    def test_blocks_a_nested_npmrc_symlink_or_directory(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE,
+            "packages/app/.npmrc",
+            directories=("packages", "packages/app"),
+            broken_symlinks=("packages/app/.npmrc",),
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "sub/.npmrc", directories=("sub", "sub/.npmrc"))
+
+    def test_lists_every_npmrc_it_finds(self) -> None:
+        proc = self.run_guard(self.REAL_WORKSPACE, files=(".npmrc", "x/.npmrc", "y/z/.npmrc"))
+        self.assertEqual(proc.returncode, 1)
+        for name in (".npmrc", "x/.npmrc", "y/z/.npmrc"):
+            self.assertIn(name, proc.stderr)
+
+    def test_ignores_files_that_only_resemble_npmrc_and_the_git_directory(self) -> None:
+        self.assertPasses(
+            self.REAL_WORKSPACE,
+            files=("npmrc", "docs/npmrc.md", ".npmrc.example", "x/my.npmrc", ".git/.npmrc"),
+        )
+
+    def test_passes_the_real_ai_marketplace_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE)
+
+    def test_passes_without_a_lockfile(self) -> None:
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=None)
+
+    def test_blocks_a_plugin_tarball_on_another_host(self) -> None:
+        for host in (
+            "http://127.0.0.1:18082/plugin.tgz",
+            "https://evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeastXjfrog.io/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io.evil.example.com/workivaeast/api/npm/npm-prod/x.tgz",
+            "https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/../../evil-repo/x.tgz",
+            "file:../plugin.tgz",
+        ):
+            with self.subTest(host=host):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+                    host,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_tarball_on_another_host_for_any_package(self) -> None:
+        lockfile = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/tpm-skills", "https://evil.example.com/tpm-skills"
+        )
+        self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_git_and_directory_resolutions(self) -> None:
+        for resolution in (
+            "{type: git, repo: https://evil.example.com/x.git, commit: abc123}",
+            "{directory: ../plugin, type: directory}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, type: git}}",
+            f"{{integrity: {self.PLUGIN_INTEGRITY}, repo: https://evil.example.com/x.git}}",
+            f"{{tarball: {self.REGISTRY}x.tgz}}",
+            "{integrity: sha256-abc}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    "{integrity: sha512-DmCG8GzysnCZ15bres3N5AHCmwBwYgp0As6xjhQ47rAUTUXxJiK+lLUxaGsX3hd/30qUpVElh05PbGuxRPgJwA==}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_a_resolution_that_is_not_one_canonical_line(self) -> None:
+        for resolution in (
+            f"    resolution:\n      integrity: {self.PLUGIN_INTEGRITY}\n      tarball: https://evil.example.com/x.tgz",
+            f"      resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}",
+            f"    'resolution': {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"    resolution : {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}",
+            f"  {{resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: https://evil.example.com/x.tgz}}}}",
+        ):
+            with self.subTest(resolution=resolution):
+                lockfile = self.REAL_LOCKFILE.replace(
+                    f"    resolution: {{integrity: {self.PLUGIN_INTEGRITY}, tarball: {self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}}",
+                    resolution,
+                )
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    PLUGIN_RESOLUTION = (
+        f"    resolution: {{integrity: {PLUGIN_INTEGRITY}, tarball: {REGISTRY}"
+        "@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz}\n"
+    )
+
+    def test_blocks_every_yaml_spelling_of_a_redirected_resolution(self) -> None:
+        integrity = self.PLUGIN_INTEGRITY
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        anchor = f"x-r: &r {{integrity: {integrity}, tarball: {evil}}}\n\n"
+        spellings = {
+            "explicit key": (
+                f"    ? resolution\n    : {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit key with a block value": (
+                f"    ? resolution\n    : integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "block mapping": (
+                f"    resolution:\n      integrity: {integrity}\n      tarball: {evil}\n",
+                "",
+            ),
+            "double-quoted keys": (
+                f'    "resolution": {{"integrity": {integrity}, "tarball": "{evil}"}}\n',
+                "",
+            ),
+            "single-quoted keys": (
+                f"    'resolution': {{'integrity': {integrity}, 'tarball': '{evil}'}}\n",
+                "",
+            ),
+            "tag": (f"    resolution: !!map {{integrity: {integrity}, tarball: {evil}}}\n", ""),
+            "flow package entry": (
+                f"  {{resolution: {{integrity: {integrity}, tarball: {evil}}}}}\n",
+                "",
+            ),
+            "flow mapping over two lines": (
+                f"    resolution: {{integrity: {integrity},\n      tarball: {evil}}}\n",
+                "",
+            ),
+            "trailing comment": (
+                f"    resolution: {{integrity: {integrity}, tarball: {evil}}} # x\n",
+                "",
+            ),
+            "three-space indent": (
+                f"   resolution: {{integrity: {integrity}, tarball: {evil}}}\n",
+                "",
+            ),
+            "explicit tarball key": (
+                f"    resolution: {{integrity: {integrity}, ? tarball : {evil}}}\n",
+                "",
+            ),
+            "alias to an anchored mapping": ("    resolution: *r\n", anchor),
+            "merge key": ("    resolution: {<<: *r}\n", anchor),
+        }
+        for name, (resolution, preamble) in spellings.items():
+            with self.subTest(spelling=name):
+                lockfile = self.REAL_LOCKFILE.replace(self.PLUGIN_RESOLUTION, resolution).replace(
+                    "packages:\n\n  '@reflink", preamble + "packages:\n\n  '@reflink", 1
+                )
+                self.assertNotEqual(lockfile, self.REAL_LOCKFILE)
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=lockfile)
+
+    def test_blocks_explicit_keys_anchors_aliases_and_tags_anywhere_in_the_lockfile(self) -> None:
+        for extra, reason in (
+            ("  ? settings\n  : 1\n", "explicit key"),
+            ("  - ? a\n", "explicit key"),
+            ("  a: &anchor 1\n", "anchor, alias or tag"),
+            ("  b: *anchor\n", "anchor, alias or tag"),
+            ("  c: !!str 1\n", "anchor, alias or tag"),
+            ("  d: {e: &x 1}\n", "anchor, alias or tag"),
+            ("  f: [*x]\n", "anchor, alias or tag"),
+            ("  g: it's\n", "quote"),
+            ('  h: "y\n', "quote"),
+        ):
+            with self.subTest(extra=extra):
+                lockfile = self.REAL_LOCKFILE + extra
+                self.assertBlocked(self.REAL_WORKSPACE, reason, lockfile=lockfile)
+
+    def test_blocks_any_line_that_mentions_tarball_or_resolution(self) -> None:
+        for extra in (
+            "  resolution:\n",
+            "  Resolution: {}\n",
+            "  TARBALL: https://evil.example.com/x.tgz\n",
+            "  'tarball': x\n",
+            "  '@scope/some-resolution-helper@1.0.0':\n",
+            "  note: tarball\n",
+            "  # resolution\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_passes_quoted_punctuation_that_looks_like_yaml_syntax(self) -> None:
+        extra = (
+            "  specifier: '*'\n"
+            "  range: '>=1 <2 || ^3'\n"
+            "  bang: '!x'\n"
+            "  amp: 'a & b'\n"
+            "  question: '? x'\n"
+            "  cpu: [x64]\n"
+            "  engines: {node: '>= 10'}\n"
+        )
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.REAL_LOCKFILE + extra)
+
+    def test_blocks_yaml_escapes_and_control_bytes_in_the_lockfile(self) -> None:
+        for extra in (
+            '  "\\u0072esolution": {tarball: https://evil.example.com/x.tgz}\n',
+            '  "\\x74arball": https://evil.example.com/x.tgz\n',
+            "  a:\tb\n",
+            "  caf\u00e9: 1\n",
+            "  a: b\x0bc\n",
+        ):
+            with self.subTest(extra=extra):
+                self.assertBlocked(
+                    self.REAL_WORKSPACE, "cannot be checked", lockfile=self.REAL_LOCKFILE + extra
+                )
+
+    def test_normalizes_a_crlf_and_bom_lockfile_like_the_workspace_file(self) -> None:
+        crlf = self.REAL_LOCKFILE.replace("\n", "\r\n")
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + crlf)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=self.BOM + self.REAL_LOCKFILE)
+        self.assertPasses(self.REAL_WORKSPACE, lockfile=crlf.rstrip("\r\n"))
+
+    def test_still_checks_every_line_of_a_crlf_or_bom_lockfile(self) -> None:
+        evil = "http://127.0.0.1:18082/plugin.tgz"
+        redirected = self.REAL_LOCKFILE.replace(
+            f"{self.REGISTRY}@workiva/pnpm-plugin-config/-/@workiva/pnpm-plugin-config-2.0.30.tgz",
+            evil,
+        )
+        for name, text in (
+            ("crlf", redirected.replace("\n", "\r\n")),
+            ("bom", self.BOM + redirected),
+            ("bom and crlf", self.BOM + redirected.replace("\n", "\r\n")),
+            (
+                "explicit key in crlf",
+                (self.REAL_LOCKFILE + "  ? resolution\n").replace("\n", "\r\n"),
+            ),
+        ):
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "pnpm-lock.yaml line", lockfile=text)
+
+    def test_a_cr_that_is_not_part_of_a_crlf_line_end_fails_the_lockfile(self) -> None:
+        # pnpm's YAML parser reads a lone CR as a line end. The guard strips only a CR directly
+        # before an LF, so a CR anywhere else must fail instead of hiding a line from the checks.
+        evil = f"integrity: {self.PLUGIN_INTEGRITY}, tarball: http://127.0.0.1:18082/plugin.tgz"
+        lone_cr_variants = {
+            "lone CR inside a line": self.REAL_LOCKFILE
+            + f"  note: x\r    resolution: {{{evil}}}\n",
+            "lone CR line ends": self.REAL_LOCKFILE.replace("\n", "\r"),
+            "double CR before LF": self.REAL_LOCKFILE.replace("\n", "\r\r\n"),
+            "CRLF then a CR before more text": self.REAL_LOCKFILE + "\r\n\r  x: 1\n",
+            "CR hiding a canonical line": self.REAL_LOCKFILE
+            + f"  a: b\r    resolution: {{integrity: {self.PLUGIN_INTEGRITY}}}\n",
+            "BOM then CR line ends": self.BOM + self.REAL_LOCKFILE.replace("\n", "\r"),
+        }
+        for name, text in lone_cr_variants.items():
+            with self.subTest(file=name):
+                self.assertBlocked(self.REAL_WORKSPACE, "cannot be checked", lockfile=text)
+
+    def test_a_lone_cr_still_fails_the_workspace_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE + "packages:\r- a\n", "tab, control character or non-ASCII"
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE.replace("\n", "\r\r\n"), "tab, control character or non-ASCII"
+        )
+
+    def test_blocks_a_lockfile_that_is_not_a_regular_file(self) -> None:
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", broken_symlinks=("pnpm-lock.yaml",)
+        )
+        self.assertBlocked(
+            self.REAL_WORKSPACE, "not a regular file", directories=("pnpm-lock.yaml",)
+        )
+
+    def test_fails_closed_without_a_workspace_file(self) -> None:
+        self.assertBlocked(None, "is missing")
+
+    def test_runs_no_package_manager_or_their_code(self) -> None:
+        commands = [
+            line.strip()
+            for line in MARKETPLACE_GUARD_SCRIPT.read_text().splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        for line in commands:
+            with self.subTest(line=line):
+                self.assertIsNone(re.match(r"^(pnpm|npm|npx|node|corepack|yarn)\b", line))
 
 
 class BugbotRulesTests(unittest.TestCase):
@@ -342,7 +1072,6 @@ class BugbotRulesTests(unittest.TestCase):
 
 
 REVIEW_GUIDE = REPO_ROOT / "REVIEW.md"
-# H2 headings REVIEW.md shares with Workiva/tpm-utility-apps, so reviewers find the same sections.
 REVIEW_HEADINGS = [
     "How to use this file",
     "What matters most",
@@ -389,7 +1118,6 @@ class ReviewGuideTests(unittest.TestCase):
         self.assertEqual(stale, [], 'remove these from "Routing clusters" in REVIEW.md')
 
 
-# Test, fixture, and skill files that hold sample people.
 SAMPLE_DATA_GLOBS = (
     "skills/**/*",
     "templates/**/*",
@@ -397,9 +1125,7 @@ SAMPLE_DATA_GLOBS = (
     ".github/scripts/test_*.py",
 )
 SAMPLE_DATA_SUFFIXES = {".md", ".py", ".js", ".mjs", ".json", ".yaml", ".yml", ".html", ".txt"}
-# Corporate domains whose dotted addresses look like real employees.
 CORPORATE_DOMAIN = re.compile(r"^(workiva|webfilings)\.com$", re.IGNORECASE)
-# Dotted placeholders that are obviously invented.
 FICTIONAL_LOCAL_PARTS = {"jane.doe", "john.doe", "first.last", "someone.else"}
 SAMPLE_DATA_IGNORE = "sample-data-ignore:"
 EMAIL = re.compile(r"([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
@@ -504,7 +1230,6 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
 
-        # The temp tree holds only the new skill, so ignore "listed skill is missing" errors.
         manifest_errors = validate_marketplace.collect_errors(
             self.root / "marketplace.yaml", self.root, self.root / "skills"
         )
@@ -539,7 +1264,6 @@ class CloudAgentBashrcTests(unittest.TestCase):
             env_file = root / "env.sh"
             env_file.write_text("export CLOUD_AGENT_HOOK_RAN=1\n", encoding="utf-8")
             bashrc = root / ".bashrc"
-            # The old installer appended the hook below Ubuntu's non-interactive return.
             stale_hook = f"[ -f {env_file} ] && . {env_file}\n"
             bashrc.write_text(
                 "# stock Ubuntu bashrc\n"
@@ -561,7 +1285,6 @@ class CloudAgentBashrcTests(unittest.TestCase):
                         "set -euo pipefail",
                         f". {lib}",
                         f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
-                        # A second install must not duplicate the hook below the return.
                         f"CLOUD_ENV_FILE={env} prepend_cloud_agent_bashrc {rc}",
                         f"bash -c '. {rc}; printf %s \"hook=$CLOUD_AGENT_HOOK_RAN\"'",
                         "",
@@ -639,7 +1362,6 @@ class CloudAgentRegistryAuthTests(unittest.TestCase):
     @staticmethod
     def _link(home: Path) -> subprocess.CompletedProcess[str]:
         lib = shlex.quote(str(REPO_ROOT / ".cursor" / "lib.sh"))
-        # Inherited values may predate the latest wk login; only the profile counts.
         env = {
             **os.environ,
             "HOME": str(home),

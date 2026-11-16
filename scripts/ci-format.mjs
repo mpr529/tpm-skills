@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-/**
- * CI/local format gate: run Oxfmt, then fail if the tree changed (gha-ts checks.yaml pattern).
- */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

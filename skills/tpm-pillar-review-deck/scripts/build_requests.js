@@ -1,13 +1,8 @@
-// Builds the Google Slides requests that fill a copy of the Pillar Review template from review.json,
-// or, with --deck, the requests that bring a deck it already built up to date in place.
-// Schema: references/review_json.md (sample: references/example_review.json).
-// Template object ids and tokens: references/template_contract.md.
-// Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>
-//          [--deck <snapshot.json> [--keep <ref,...>] [--only <section,...>]]
 'use strict';
 
 const fs = require('fs');
-const path = require('path');
+
+const { resolveOutDir, writeOutputFile } = require('./slides_api.js');
 
 const USAGE = [
   'Usage: node scripts/build_requests.js --data <review.json> --out-dir <dir>',
@@ -32,10 +27,17 @@ const LIMITS = {
   tagline: 90,
   vision: 250,
   northStar: 120,
-  // One line per L2 in the appendix list at 8 pt; longer names wrap and misalign the status column.
-  capName: 40,
+  capName: 32,
   capStatus: 30,
   person: 80,
+  l1Name: 80,
+  leadership: 100,
+  gate: 28,
+  owner: 36,
+  due: 28,
+  presenter: 40,
+  demoMilestone: 28,
+  ready: 24,
   // 46-character titles fit one line in the first live deck.
   ktTitle: 48,
   ktHorizon: 40,
@@ -244,12 +246,15 @@ const L1_ELEMENTS = [
   'ld',
   'ds',
   'pp',
+  'al',
   'ns',
   'th',
   'h1',
   'h2',
+  'h3',
   'bg',
   'fc',
+  'ac',
   'sc',
   'lg',
   'src',
@@ -292,9 +297,9 @@ const L1_TOKENS = [
   'L1_UXD',
   'L1_TPM',
   'L1_NORTH_STAR',
+  'L1_ALLOC',
 ];
 
-// Prompts for a key topic slide, or a field of one, that the TPM did not approve text for.
 const KT_PLACEHOLDERS = {
   list: '[Key topic titles]',
   KT_HORIZON: '[Now / next quarter / next year]',
@@ -328,8 +333,6 @@ const MONTHS = [
 ];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const KEY_RE = /^[A-Z][A-Z0-9]+-\d+$/;
-
-// ── Pure helpers (exported for tests) ──
 
 function isText(v) {
   return typeof v === 'string' && v.trim() !== '';
@@ -372,6 +375,10 @@ function gateStyle(gate) {
 
 function truncate(text, max) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+function normalizeInlineText(text) {
+  return text.trim().replace(/\s+/g, ' ');
 }
 
 function or(value, fallback) {
@@ -488,7 +495,7 @@ function validate(data) {
   for (const role of ['pm', 'eng', 'ux', 'tpm']) {
     text(data.leads, role, 'review.leads', LIMITS.person);
   }
-  text(data, 'leadership', 'review');
+  text(data, 'leadership', 'review', LIMITS.leadership);
   const inWindow = (obj, where) => {
     date(obj, 'date', where);
     const d = obj && parseDate(obj.date);
@@ -507,7 +514,7 @@ function validate(data) {
     optional(m, 'solution', where, LIMITS.solution);
     checkNoKeys(m, ['solution'], where, need);
     need(m && KEY_RE.test(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
-    text(m, 'gate', where);
+    text(m, 'gate', where, LIMITS.gate);
     inWindow(m, where);
     need(m && typeof m.remarks === 'string', `${where}.remarks`, 'required (may be "")');
     need(
@@ -529,8 +536,8 @@ function validate(data) {
   list('previous_actions').forEach((a, i) => {
     const where = `previous_actions[${i}]`;
     text(a, 'action', where, LIMITS.action);
-    text(a, 'owner', where);
-    text(a, 'due', where);
+    text(a, 'owner', where, LIMITS.owner);
+    text(a, 'due', where, LIMITS.due);
     need(
       a && Object.hasOwn(ACTION_STATUS, a.status),
       `${where}.status`,
@@ -541,8 +548,8 @@ function validate(data) {
   list('product_reviews').forEach((r, i) => {
     const where = `product_reviews[${i}]`;
     text(r, 'l2', where, LIMITS.l2);
-    text(r, 'gate', where);
-    text(r, 'presenter', where);
+    text(r, 'gate', where, LIMITS.gate);
+    text(r, 'presenter', where, LIMITS.presenter);
     text(r, 'outcome', where, LIMITS.outcome);
     inWindow(r, where);
   });
@@ -550,10 +557,10 @@ function validate(data) {
   list('demo_candidates').forEach((c, i) => {
     const where = `demo_candidates[${i}]`;
     text(c, 'l2', where, LIMITS.l2);
-    text(c, 'milestone', where);
-    text(c, 'presenter', where);
+    text(c, 'milestone', where, LIMITS.demoMilestone);
+    text(c, 'presenter', where, LIMITS.presenter);
     text(c, 'why', where, LIMITS.why);
-    text(c, 'ready', where);
+    text(c, 'ready', where, LIMITS.ready);
   });
 
   if (data.key_topics != null) {
@@ -752,7 +759,7 @@ function validate(data) {
   (Array.isArray(initiatives) ? initiatives : []).forEach((l1, i) => {
     const where = `initiatives[${i}]`;
     need(l1 && KEY_RE.test(l1.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
-    text(l1, 'name', where);
+    text(l1, 'name', where, LIMITS.l1Name);
     optional(l1, 'tagline', where, LIMITS.tagline);
     optional(l1, 'vision', where, LIMITS.vision);
     optional(l1, 'north_star', where, LIMITS.northStar);
@@ -768,18 +775,18 @@ function validate(data) {
         text(x, 'owner', xw, LIMITS.person);
       });
     }
-    ((l1 && l1.capabilities) || []).forEach((c, j) => {
+    (Array.isArray(l1 && l1.capabilities) ? l1.capabilities : []).forEach((c, j) => {
       const cw = `${where}.capabilities[${j}]`;
       need(c && KEY_RE.test(c.key || ''), `${cw}.key`, 'expected a Jira key such as TPMO-123');
       text(c, 'name', cw);
       if (c && isText(c.name)) {
         need(
-          c.name.trim().length <= LIMITS.capName,
+          normalizeInlineText(c.name).length <= LIMITS.capName,
           `${cw}.name`,
           `longer than ${LIMITS.capName} characters; use the short name the team uses`
         );
       }
-      text(c, 'status', cw);
+      text(c, 'status', cw, LIMITS.capStatus);
       need(
         c && Object.hasOwn(HEALTH, c.health),
         `${cw}.health`,
@@ -790,8 +797,6 @@ function validate(data) {
 
   return errors;
 }
-
-// ── Request builders ──
 
 function color(themeColor) {
   return { opaqueColor: { themeColor } };
@@ -1301,22 +1306,26 @@ function capabilityLists(caps) {
     return {
       fc: [run('No L2 capabilities linked in Jira', 'LIGHT2', false, 8)],
       sc: [run('—', 'LIGHT2', false, 8)],
+      ac: [run('—', 'LIGHT2', false, 8)],
     };
   }
   const shown = caps.length > MAX_CAPS ? caps.slice(0, MAX_CAPS - 1) : caps;
   const fc = [];
   const sc = [];
+  const ac = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    fc.push(run(`${nl}${c.name.trim()}`, 'DARK2', false, 8));
+    fc.push(run(`${nl}${normalizeInlineText(c.name)}`, 'DARK2', false, 8));
     sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
     sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
+    ac.push(run(`${nl}—%`, 'DARK2', false, 8));
   });
   if (caps.length > shown.length) {
     fc.push(run(`\n+${caps.length - shown.length} more L2s in Jira`, 'LIGHT2', false, 8));
     sc.push(run('\n ', 'LIGHT2', false, 8));
+    ac.push(run('\n ', 'LIGHT2', false, 8));
   }
-  return { fc, sc };
+  return { fc, sc, ac };
 }
 
 // Each group with its rows on the board and key efforts slides, and the keys neither shows.
@@ -1450,8 +1459,6 @@ function buildDeck(data) {
   ];
   for (const objectId of footnotes) structure.push({ deleteObject: { objectId } });
 
-  // Batch 2: tokens. Deck-wide tokens go first so typed text that happens to contain a
-  // token is never replaced a second time.
   const deck = {
     ...tokenValues(data),
     KEY_TOPIC_LIST: topics.length
@@ -1474,23 +1481,24 @@ function buildDeck(data) {
   for (const l1 of l1s) {
     const values = {
       L1_KEY: l1.key,
-      L1_NAME: l1.name.trim(),
-      L1_TAGLINE: or(l1.tagline, ''),
-      L1_VISION: or(l1.vision, 'Vision not documented in Jira.'),
+      L1_NAME: truncate(l1.name.trim(), LIMITS.l1Name),
+      L1_TAGLINE: truncate(or(l1.tagline, ''), LIMITS.tagline),
+      L1_VISION: truncate(or(l1.vision, 'Vision not documented in Jira.'), LIMITS.vision),
       L1_PM: or(l1.pm, '—'),
       L1_ENG: or(l1.eng, '—'),
       L1_UXD: or(l1.uxd, '—'),
       L1_TPM: or(l1.tpm, '—'),
-      L1_NORTH_STAR: or(l1.north_star, 'Not documented in Jira.'),
+      L1_NORTH_STAR: truncate(or(l1.north_star, 'Not documented in Jira.'), LIMITS.northStar),
+      L1_ALLOC: '—%',
     };
     for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
   }
 
-  // Batches 3+: tables, then the appendix capability lists.
   const appendix = [];
   for (const l1 of l1s) {
     const lists = capabilityLists(l1.capabilities);
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_fc` }, lists.fc, true));
+    appendix.push(...writeRuns({ objectId: `${l1.prefix}_ac` }, lists.ac, true));
     appendix.push(...writeRuns({ objectId: `${l1.prefix}_sc` }, lists.sc, true));
   }
 
@@ -2074,8 +2082,9 @@ function buildUpdate(data, snapshot, options = {}) {
       horizon: () =>
         (/^(?:When|Time Horizon): (.*)$/.exec(p.shapes.get(`kt${n}_su`) || '') || [])[1],
       owner: () =>
-        (/^Owner: (.*?) {2,}(?:Related L2|Supports): /.exec(p.shapes.get(`kt${n}_own`) || '') ||
-          [])[1],
+        (
+          /^Owner: (.*?) {2,}(?:Related L2|Supports): /.exec(p.shapes.get(`kt${n}_own`) || '') || []
+        )[1],
       related: () =>
         (/ {2,}(?:Related L2|Supports): (.*)$/.exec(p.shapes.get(`kt${n}_own`) || '') || [])[1],
     };
@@ -2301,28 +2310,8 @@ function buildUpdate(data, snapshot, options = {}) {
   };
 }
 
-// --out-dir comes from whoever runs the CLI and may live anywhere; what must not happen is a
-// write outside it. Only names the builder generates are written, directly inside that folder.
-function writeOutputFile(root, name, body) {
-  if (!/^[a-z0-9-]+\.json$/.test(name)) {
-    throw new Error(`refusing to write unexpected file name: ${name}`);
-  }
-  // `name` passed the pattern above and the dirname check below confines the write to `root`.
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  const target = path.resolve(root, name);
-  if (path.dirname(target) !== root) {
-    throw new Error(`refusing to write outside the output directory: ${name}`);
-  }
-  fs.writeFileSync(target, body);
-}
-
 function writeOutput(deck, outDir) {
-  if (typeof outDir !== 'string' || outDir.trim() === '' || outDir.includes('\0')) {
-    throw new Error('--out-dir must be a non-empty directory path');
-  }
-  // The operator chooses --out-dir on the command line; any directory they name is allowed.
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  const root = path.resolve(outDir);
+  const root = resolveOutDir(outDir);
   fs.mkdirSync(root, { recursive: true });
   const files = deck.batches.map((b, i) => {
     const file = `batch-${String(i + 1).padStart(2, '0')}.json`;

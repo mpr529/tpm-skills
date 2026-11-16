@@ -6,7 +6,7 @@
       "name": "Unified Evidence Workspace",
       "status": "In Progress",
       "assignee": "Avery Example",
-      "pmoLead": "Jordan Sample",
+      "tpmLead": "Jordan Sample",
       "rag": "Yellow",
       "vision": "One place where control owners collect, review, and reuse audit evidence across programs.\n* Fewer duplicate requests\n* Faster review cycles",
       "capabilities": [
@@ -61,7 +61,7 @@
       "name": "Partner Data Connectors",
       "status": "Backlog",
       "assignee": null,
-      "pmoLead": "Jordan Sample",
+      "tpmLead": "Jordan Sample",
       "rag": "N/A",
       "vision": null,
       "capabilities": []

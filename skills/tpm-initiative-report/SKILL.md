@@ -8,8 +8,8 @@ description: >-
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
   program (use tpm-status-report), or a stakeholder share-out of named initiatives
   (use tpm-initiative-review).
-version: 2.4.0
-updated: 2026-11-05
+version: 2.4.3
+updated: 2026-11-14
 author: TPM Skills Repository
 tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
 ---

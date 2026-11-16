@@ -1,10 +1,27 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 
-const reel = require(path.join(__dirname, '..', 'references', 'composition', 'reel.js'));
+const COMPOSITION = path.join(__dirname, '..', 'references', 'composition');
+const reel = require(path.join(COMPOSITION, 'reel.js'));
+
+function composition(file) {
+  return fs.readFileSync(path.join(COMPOSITION, file), 'utf8');
+}
+
+function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function stripJsComments(js) {
+  return js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+const TRANSFORM_PROPERTY = /(?<![\w-])(transform|translate|scale|rotate)\s*:/g;
+const NONDETERMINISTIC = /Math\.random|Date\.now|new Date\b|performance\.now|repeat\s*:\s*-1/;
 
 function fakeElement(id) {
   return { id, querySelectorAll: () => [], getBoundingClientRect: () => ({ height: 0 }) };
@@ -96,9 +113,7 @@ test('cutTimes marks the end of every segment but the last', () => {
 
 test('lowerThirdWindow clamps to the clip and the wipes', () => {
   assert.deepEqual(reel.lowerThirdWindow(10, 0.6, 5, 0.6), { start: 0.6, end: 5 });
-  // An early callout still waits for the incoming wipe to clear.
   assert.equal(reel.lowerThirdWindow(10, 0.1, 5, 0.6).start, 0.4);
-  // A short clip ends the callout before the outgoing wipe.
   const win = reel.lowerThirdWindow(4, 0.6, 5, 0.6);
   assert.equal(win.start, 0.6);
   assert.ok(Math.abs(win.end - 3.35) < 1e-9);
@@ -186,4 +201,16 @@ test('build animates the clip wrapper, not the timed video', () => {
     ),
     false
   );
+});
+
+test('theme.css and the template leave every transform to GSAP', () => {
+  for (const file of ['theme.css', 'index.template.html']) {
+    const found = stripCssComments(composition(file)).match(TRANSFORM_PROPERTY);
+    assert.equal(found, null, `${file} declares ${found}`);
+  }
+});
+
+test('reel.js stays deterministic: no randomness, clocks, or infinite repeats', () => {
+  const found = stripJsComments(composition('reel.js')).match(NONDETERMINISTIC);
+  assert.equal(found, null, `reel.js uses ${found && found[0]}`);
 });

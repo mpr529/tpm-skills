@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Bump one skill's version for a PR that changes it.
- *
- * Usage: pnpm run bump:skill -- <skill> <patch|minor> "<what changed for the user>" [--date YYYY-MM-DD]
- *
- * Sets SKILL.md `version` and `updated`, the `**Version:**` line in process-reference.md, and adds
- * the new top changelog row, then formats both files. Patch is for wording or cleanup; minor is
- * for behavior changes (CONTRIBUTING.md — Versioning a skill change).
- */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

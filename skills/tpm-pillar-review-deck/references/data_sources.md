@@ -10,7 +10,12 @@ Find it with the Drive search tool (`search_files` on the claude.ai connector; `
 title contains '<Pillar> Pillar Review' and mimeType = 'application/vnd.google-apps.presentation'
 ```
 
-Escape a `'` in the pillar name as `\'`. Pick the most recent deck dated before this review (the title ends in `M-D-YY`) and confirm it with the user. Exclude the template and any scratch copies. Read it only, with `read_presentation`; never write to it.
+Escape a `'` in the pillar name as `\'`. Read it only, with `read_presentation`; never write to it. To choose the deck:
+
+1. Keep titles of the form `<Pillar> Pillar Review M-D-YY`, optionally followed by a copy suffix ` (2)`, ` (3)`, and so on (a rebuild or a retry after a failed fill). Drop the template, scratch copies, and any title marked `DO NOT USE` or `partial`.
+2. Take the most recent date before this review.
+3. If several decks share that date, prefer the highest suffix, since the skill names each approved rebuild with the next one. A copy whose actions slide still shows `{{` tokens or the `[Captured live]` placeholder in every row was never finished. Skip it.
+4. Show the chosen deck's title and link, plus any other decks with the same date, and confirm with the user before reading it.
 
 | Field                  | Where in the previous deck                                                                                                                                   |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -75,13 +80,37 @@ Do not guess a two-digit year.
 
 | `capabilities[]` field | From                                                                                                                                                 |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                 | A short name of at most 40 characters that the team uses, such as the one in the pre-read deck; shorten the Jira summary rather than cutting it      |
+| `name`                 | A short name of at most 32 characters that the team uses, such as the one in the pre-read deck; shorten the Jira summary rather than cutting it      |
 | `status`               | The next gate not yet passed with its date (`GA Jan 15`); else the Next Milestone; else the Jira status                                              |
 | `health`               | Status category Done → `done`. Else Program Status: Green → `on_track`, Yellow → `at_risk`, Red → `delayed`, unset, N/A, or Gray → `not_in_delivery` |
 
 **Scope.** Before writing any row about an L2, read what it is meant to deliver: its child epics (`issue in linkedIssues("<L2 KEY>", "is made up of")`, with summary and status), the scope and `Capability Group` headings in its description, its latest Status Update, and the scope heading it sits under in each L1's description (TPMO-28 lists Entity 360 and Reporting Obligations under MER Advanced (GA), and FSO and Fact Repo Data Sharing under Extended Trial Balance Experience (EAP)). A Now, Next, or remarks line must describe work in that scope, at the status its child epics show: "2 of 3 scope items nearly done" should name the items (measures and SST as a source done, IAM permissions at risk). When the TPM's text names work the scope does not hold, or calls work in progress that Jira shows open, show the TPM what Jira says and ask; the TPM may know of a change Jira has not caught up with.
 
-**Milestones.** An L2 whose C0 (from the description), EAP, or GA date falls on or after `previous_review_date` and on or before `review_date` is a candidate, one row per gate reached. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. When a pre-read deck dates a launch differently from Jira, show both and use the date the TPM confirms. Each row prints under the use case its L2's group names ([Grouping the work](#grouping-the-work)); give `solution` only to override it. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. With empty `evidence` the slide shows the remarks alone, and the slide's speaker notes list the launch under "No data or customer feedback yet", so the presenter knows what is owed.
+## L2s under another pillar's L1
+
+The L1 search finds Initiatives that carry the pillar label. An L2 can carry that same label and roll up to an Initiative that does not. The appendix lists that L2 on a slide for the other L1, including when the L2 also rolls up to a confirmed pillar L1.
+
+After the confirmed L1s and their child L2s are known:
+
+1. Search `project = TPMO AND labels = "<label>" AND issuetype = Epic ORDER BY key ASC`. Paginate until a page returns fewer than `max_results`. Fields `summary, status`. With no pillar label (the user gave L1 keys only), ask for the label before this search. Never guess a label. If the user has no label, skip this search and say cross-pillar L2s were not checked.
+2. For those epic keys, in batches of about 30, search `issuetype = Initiative AND (issue in linkedIssues("<key>", "partly makes up") OR ...)`. Fields `summary, status, labels`.
+3. Keep a parent whose key is outside the confirmed L1s and whose labels omit the pillar label. An Initiative the user removed, and any other Initiative that still carries the label, stays out of this set. Then read each kept parent with `key in (<keys>)`, fields `summary, description, assignee`, the same way as the L1s above. Vision, leads, and north star come from that description.
+4. For each kept parent, search `project = TPMO AND labels = "<label>" AND issuetype = Epic AND issue in linkedIssues("<parent>", "is made up of")`, with the same fields as the L2 search above. These are the pillar L2s that roll up to it. Keep an L2 that also rolls up to a confirmed pillar L1: it stays on that pillar slide and is listed here again. Leave out every other child of the parent. An epic that only partly makes up another epic is an L3 and stays out; stop at the Initiative.
+5. Show every such L2 (key, name, status), including Done. Preselect every L2 whose status category is not Done, and any Done L2 whose C0, EAP, or GA date falls in the review window. Let the user drop or add keys. A parent with no kept L2s gets no slide. Name an in-window gate date in that list, so dropping the L2 also drops its milestone.
+
+The owning pillar is whichever of the parent's labels is in the [pillar table](#pillar--jira-label). The table has one label per pillar. `tagline` is one of these, and it must fit in 90 characters:
+
+| Parent labels in the table              | `tagline`                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| One                                     | `<Owning pillar> L1. Only <pillar> L2s are listed.`                                                           |
+| Several                                 | Every match, in table order, with "and" before the last: `Platform and GRC L1. Only <pillar> L2s are listed.` |
+| None, or the line is over 90 characters | `Not a <pillar> L1. Only <pillar> L2s are listed.`                                                            |
+
+Read each kept L2 the same way as the L2s above (status, health, Customer Zero, EAP, GA). Appendix order is the confirmed pillar L1s, then these parents by key. For a parent the pillar does not own, `capabilities` is the kept L2s.
+
+Read parents with `linkedIssues` in JQL. Leave `issuelinks` unread on an Initiative; TPMO issues can carry over 1,000 links.
+
+**Milestones.** An L2 from either set (a child of a confirmed pillar L1, or a kept L2 under another pillar's L1) whose C0 (from the description), EAP, or GA date falls on or after `previous_review_date` and on or before `review_date` is a candidate, one row per L2 per gate reached. A Done L2 under another pillar's L1 is already in that set when a gate date falls in the window, and an L2 listed on two slides still gets one row per gate. Show the list to the TPM, who can add launches Jira missed or drop ones that slipped. When a pre-read deck dates a launch differently from Jira, show both and use the date the TPM confirms. Each row prints under the use case its L2's group names ([Grouping the work](#grouping-the-work)); give `solution` only to override it. Ask for `evidence` on each: adoption, usage, support volume, or customer feedback. With empty `evidence` the slide shows the remarks alone, and the slide's speaker notes list the launch under "No data or customer feedback yet", so the presenter knows what is owed.
 
 ## Product Review Sign-Up Sheet
 
@@ -203,6 +232,10 @@ The transcript and the deck are the record. Gemini's summary, decisions, and nex
 Every fact in a candidate or a draft traces to a transcript timestamp or a deck slide. When the transcript and the deck disagree, the meeting is newer than the pre-read: show the user both and let them choose; never pick one silently. With no transcript, draft from the deck, and mark anything found only in Gemini's notes as `notes only` in the candidate table so the user can check it.
 
 Speech-to-text mishears product names, acronyms, and people's names. Use the spelling in the deck or Jira, and ask the user when a term is unclear.
+
+## Allocation
+
+The appendix prints `—%` on each L1 and each listed L2. `review.json` has no allocation field. The TPM types over the placeholder in the deck when they have a percent.
 
 ## Key topics
 

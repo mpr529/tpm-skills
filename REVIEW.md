@@ -102,7 +102,7 @@ In order:
 ### UI & accessibility
 
 For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-initiative-review`,
-`tpm-highlights-video`, `tpm-sprint-review-slide`):
+`tpm-initiative-review-deck`, `tpm-highlights-video`, `tpm-sprint-review-slide`):
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
@@ -130,6 +130,43 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
+  Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
+  and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
+  names `plugins/tpm-skills/` or `tpm-skills danglingLinks` is ours to fix. Anything else is a break
+  on their `master`: raise it with ai-enablement rather than changing the job. Push back on copying
+  their checks into the job instead of running theirs. Their `master` is unpinned, so
+  `marketplace-sync-install` (git SSH key, Artifactory login) installs with lifecycle scripts off,
+  but pnpm (the version their `packageManager` names) and the hook of their one config dependency,
+  `@workiva/pnpm-plugin-config`, run beside the credentials. A guard step
+  (`scripts/check-marketplace-pnpm-config.sh`, text tools only) runs before any pnpm and parses
+  their `pnpm-workspace.yaml` fail-closed: it accepts only ASCII, plain block-style top-level keys
+  on an allowlist (so no `pnpmfile:`), and one `configDependencies` entry,
+  `@workiva/pnpm-plugin-config` with a version and an optional `+<integrity>` (not `link:`,
+  `file:`, or any other source). Flow style, `?` keys, anchors, aliases, tags, quoted keys, tabs, a
+  BOM-hidden line, and any line it cannot classify fail, and so does a `.npmrc` anywhere in
+  their checkout (pnpm reads its registry, which would let a dependency come from another host;
+  pnpm 11.16 ignored a nested one in a probe, but the guard fails closed), a root `.pnpmfile.*`,
+  or `pnpmfile.*`. The guard also reads their `pnpm-lock.yaml`, because pnpm fetches a config
+  dependency from the `tarball:` the lockfile names: every line that mentions `resolution` or `tarball`,
+  in any case or quoting, must be the one-line `    resolution: {integrity: sha512-...}`, optionally
+  with a `tarball:` under our Artifactory npm registry. A tarball on another host, a git or
+  directory source, a block, explicit-key (`? resolution`), quoted or flow spelling, a `?` key,
+  anchor, alias, tag, unbalanced quote, or a backslash fails. The lockfile gets the same BOM and CRLF normalization as the workspace
+  file, so a CRLF lockfile passes; a CR that is not part of a CRLF line end fails. The CI ordering
+  test requires the guard before the Artifactory login and every step other than checkout, the SSH
+  key and the clone. The guard checks the version's shape, not its value, so the plugin's version is
+  not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
+  is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
+  version published to Artifactory. Push back on
+  `--config.ignore-pnpmfile=true` there: it drops the plugin's hooks (its release-age exclusion for
+  `@workiva/*`), and the frozen install then fails on the supply-chain policy and the lockfile's
+  `pnpmfileChecksum`. Their validator also skips the plugin-sync drift check without
+  `pnpm run fetch:vendored` and still prints "Marketplace validation passed"; the job does not run
+  it, because that would run their code beside credentials or need network access without them.
+  `marketplace-sync` runs their scripts with `permissions: {}` and no
+  credentials. Push back on any step that runs their code in the install job, or adds a credential
+  or OIDC to the run job.
 - The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
@@ -162,23 +199,25 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`, `tpm-in
 Every skill appears in one row with the siblings it is most likely to collide with. When a PR
 changes a description or triggers, compare it against its row; when it adds a skill, add it here.
 
-| Cluster                | Skills                                                                                                                                                                         | Watch for                                                                                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Judgment and review    | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                                                  | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                                                                                                                     |
-| Reporting and writing  | `tpm-status-report`, `tpm-raid-log`, `tpm-initiative-report`, `tpm-initiative-review`, `tpm-pillar-review-deck`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | One program vs the curated TPMO deck vs a named-initiative share-out vs a pillar's leadership review; a Monday board; a status report vs a Coming Soon or Release Announcement                                                        |
-| Risk ledger            | `tpm-heads-up-read`, `tpm-heads-up-write`, `tpm-heads-up-onboarding`, `tpm-raid-log`                                                                                           | Heads Up ledger questions vs drafting into Heads Up vs getting started or enrolling vs a standalone RAID log; all four ask "Heads Up or standalone?" when a request could be either                                                   |
-| Program plans          | `tpm-program-plan`                                                                                                                                                             | Building or refining a plan vs reporting status against it; plan-driven Jira hierarchy mapping vs a standalone Initiative audit or orphan-epic scan, which no skill covers                                                            |
-| Code and pull requests | `tpm-dev-team`, `tpm-guided-review`                                                                                                                                            | Building a change vs reviewing someone else's PR vs the host's code review                                                                                                                                                            |
-| Visual output          | `tpm-highlights-video`                                                                                                                                                         | A video reel vs the TPMO slide deck                                                                                                                                                                                                   |
-| Team rituals           | `tpm-async-standup-threads`, `tpm-sprint-review-slide`                                                                                                                         | Posting to Slack vs writing a status report; standup threads vs a drafted release message (`tpm-release-announcements`); one sprint's review slide vs program status (`tpm-status-report`) or the TPMO deck (`tpm-initiative-report`) |
+| Cluster                | Skills                                                                                                                                                                                                       | Watch for                                                                                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Judgment and review    | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                                                                                | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                                                                                                                                                               |
+| Reporting and writing  | `tpm-status-report`, `tpm-raid-log`, `tpm-initiative-report`, `tpm-initiative-review`, `tpm-initiative-review-deck`, `tpm-pillar-review-deck`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | One program vs the curated TPMO deck vs a multi-initiative share-out (`tpm-initiative-review`) vs a single-initiative bi-weekly review (`tpm-initiative-review-deck`) vs a pillar's leadership review; a Monday board; a status report vs a Coming Soon or Release Announcement |
+| Risk ledger            | `tpm-heads-up-read`, `tpm-heads-up-write`, `tpm-heads-up-onboarding`, `tpm-raid-log`                                                                                                                         | Heads Up ledger questions vs drafting into Heads Up vs getting started or enrolling vs a standalone RAID log; all four ask "Heads Up or standalone?" when a request could be either                                                                                             |
+| Program plans          | `tpm-program-plan`                                                                                                                                                                                           | Building or refining a plan vs reporting status against it; plan-driven Jira hierarchy mapping vs a standalone Initiative audit or orphan-epic scan, which no skill covers                                                                                                      |
+| Code and pull requests | `tpm-dev-team`, `tpm-guided-review`                                                                                                                                                                          | Building a change vs reviewing someone else's PR vs the host's code review                                                                                                                                                                                                      |
+| Visual output          | `tpm-highlights-video`                                                                                                                                                                                       | A video reel vs the TPMO slide deck                                                                                                                                                                                                                                             |
+| Team rituals           | `tpm-async-standup-threads`, `tpm-sprint-review-slide`                                                                                                                                                       | Posting to Slack vs writing a status report; standup threads vs a drafted release message (`tpm-release-announcements`); one sprint's review slide vs program status (`tpm-status-report`) or the TPMO deck (`tpm-initiative-report`)                                           |
 
 ## Do not flag
 
 - Anything in BUGBOT's [Do not flag](.cursor/BUGBOT.md#do-not-flag) table.
 - Style and formatting. Oxfmt formats on commit and CI fails on any diff.
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
-  bumps, changelog shape, README rows, and the marketplace listing. If the gate is green, do not
-  re-raise them.
+  bumps, changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
+  in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
+  green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
+  needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
   zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.

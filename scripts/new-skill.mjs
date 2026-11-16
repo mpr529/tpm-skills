@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Scaffold a skill package from templates/skill/.
- *
- * Usage: pnpm run new:skill -- <name>
- *
- * Copies the templates into skills/<name>/ with {{name}} and {{date}} filled in,
- * lists the skill in marketplace.yaml, and adds a README Skills-table row.
- */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +14,6 @@ function fail(message) {
   process.exit(1);
 }
 
-/** Insert `line` among the lines matching `itemRe`, keeping them sorted by skill name. */
 function insertSorted(lines, itemRe, name, line, fallbackIndex) {
   const items = lines.map((text, index) => [text.match(itemRe)?.[1], index]).filter(([n]) => n);
   if (items.length === 0) {
