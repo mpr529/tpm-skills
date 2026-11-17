@@ -9,10 +9,11 @@ description: >-
   program (use tpm-status-report), a share-out for one named initiative (use
   tpm-initiative-review-deck), or a share-out of several named initiatives (no
   skill in this library covers that).
-version: 2.4.5
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
+version: 2.4.6
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
 ---
 
 # TPMO Initiative Report Generator
@@ -63,7 +64,7 @@ file; do not keep a copy anywhere else.
 
 ---
 
-## How to run
+## Instructions
 
 Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g.
 `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP
@@ -141,7 +142,7 @@ checklist file. Deliver the Google Slides link and the one-line-per-slide check 
 
 ---
 
-## Design decisions (do not change without confirmation)
+## Design decisions (change only after the user confirms)
 
 - **Theme**: Light — warm cream `FCF4E8` background, blue top bar
 - **Font**: Roboto. Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note

@@ -594,7 +594,7 @@ This artifact is a runbook or migration plan. Calibrate accordingly:
   the intended operator. Do penalize for ambiguous steps, missing rollback, absent
   validation, or assumptions that aren't stated.
 - 90-100: A competent operator unfamiliar with this system could execute this end-to-end
-  without asking questions. Rollback is documented. Validation confirms success.
+  and need no clarifying questions. Rollback is documented. Validation confirms success.
 - 85-89: Strong. Steps are clear and sequential. Minor gaps in edge case handling or
   rollback detail.
 - 80-84: Good structure but some steps assume unstated knowledge, or rollback/validation

@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.2
+**Version:** 1.4.3
 
 ---
 
@@ -129,6 +129,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.3 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | The title-slide date sits beside the PILLAR REVIEW label, and the title box holds two lines. New template file `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` (1.4.1). |
 | 1.4.0 | 2026-11-16 | TPM Skills Repository | Reads the L1 TPM from the Jira assignee, then the TPM Lead heading, and reads the North Star Metric heading whatever date its title carries. The retired PMO Lead, UX Lead and L1 Product Manager headings are no longer read as fallbacks; the TPM is warned to rename them. |

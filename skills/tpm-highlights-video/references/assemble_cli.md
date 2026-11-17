@@ -1,8 +1,6 @@
 # assemble.py command-line reference
 
-Supporting material for [`../SKILL.md`](../SKILL.md). The steps in SKILL.md say which
-of these flags to use and when; exit codes and what to do about each are in
-[SKILL.md — Exit codes](../SKILL.md#exit-codes).
+Supporting material for [`../SKILL.md`](../SKILL.md). The steps in SKILL.md say which of these flags to use and when; exit codes and what to do about each are in [SKILL.md — Exit codes](../SKILL.md#exit-codes).
 
 ```
 python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
@@ -26,6 +24,4 @@ python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
   -v, --verbose          stream FFmpeg and HyperFrames output
 ```
 
-What the rendered reel looks like (title card, section cards, lower-thirds, wipes,
-end slate), its timing, and the brand colours are in
-[`highlights_edit.md`](highlights_edit.md).
+What the rendered reel looks like (title card, section cards, lower-thirds, wipes, end slate), its timing, and the brand colours are in [`highlights_edit.md`](highlights_edit.md).

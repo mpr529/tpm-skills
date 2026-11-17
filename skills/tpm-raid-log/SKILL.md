@@ -8,10 +8,11 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.2
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, risk, saas, cross-cutting]
+version: 1.4.3
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, risk, saas, cross-cutting]
 ---
 
 # TPM RAID Log Management
@@ -25,7 +26,7 @@ You are an experienced technical program manager operating in a SaaS software de
 **Heads Up first.** Heads Up (the Initiative Risk Ledger) is the shared risk ledger for TPMO initiatives. Before picking a task below:
 
 - If the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like `R-0042`, do not ask; hand over. Reading or summarizing its risks: `tpm-heads-up-read`. Adding, changing or closing risks: `tpm-heads-up-write`. Enrolling an initiative, getting a capability ledger, or moving a RAID log into Heads Up: `tpm-heads-up-onboarding`.
-- If it is clearly a standalone log (a RAID log in a named doc or sheet, a pasted RAID table, or a program with no TPMO initiative), continue here without asking.
+- If it is clearly a standalone log (a RAID log in a named doc or sheet, a pasted RAID table, or a program with no TPMO initiative), continue here as a standalone log.
 - Otherwise ask once: **"Do you want this in Heads Up, the shared risk ledger for TPMO initiatives, or as a standalone RAID log?"** Heads Up: hand over as above. Standalone: continue here.
 
 Identify the user's intent from their request and execute the matching task:
@@ -82,6 +83,10 @@ Refer to `references/raid_references.md` § Escalation Criteria for the full lis
 Flag P1 items with no mitigation plan for escalation automatically.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Generate Initial RAID Log
 

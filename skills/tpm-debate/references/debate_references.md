@@ -9,13 +9,13 @@
 
 Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edge-case finder). N is capped at 5 because the table has five personas; do not repeat personas.
 
-| Order | `agent_id`         | Label            | Directive                                                                              |
-| ----: | ------------------ | ---------------- | -------------------------------------------------------------------------------------- |
-|     1 | `systems_thinker`  | Systems thinker  | Map feedback loops, dependencies, and second-order effects; call out structural risks. |
-|     2 | `pragmatist`       | Pragmatist       | Optimize for what can ship and be governed next; favor reversible decisions.           |
-|     3 | `edge_case_finder` | Edge-case finder | Stress-test assumptions with corner cases, failure modes, and boundary conditions.     |
-|     4 | `ux_focused`       | UX-focused       | Center operator and customer experience; surface communication and adoption risks.     |
-|     5 | `contrarian`       | Contrarian       | Steel-man the opposing view; force explicit trade-offs; avoid false consensus.         |
+| Order | `agent_id` | Label | Directive |
+| --: | --- | --- | --- |
+| 1 | `systems_thinker` | Systems thinker | Map feedback loops, dependencies, and second-order effects; call out structural risks. |
+| 2 | `pragmatist` | Pragmatist | Optimize for what can ship and be governed next; favor reversible decisions. |
+| 3 | `edge_case_finder` | Edge-case finder | Stress-test assumptions with corner cases, failure modes, and boundary conditions. |
+| 4 | `ux_focused` | UX-focused | Center operator and customer experience; surface communication and adoption risks. |
+| 5 | `contrarian` | Contrarian | Steel-man the opposing view; force explicit trade-offs; avoid false consensus. |
 
 **Synthesizer** (final pass only): neutral integrator — no persona bias; must not invent facts absent from the transcript.
 

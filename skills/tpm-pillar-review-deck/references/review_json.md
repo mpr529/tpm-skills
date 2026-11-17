@@ -6,24 +6,24 @@ Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 
 ## Top level
 
-| Field                  | Required | Notes                                                                  |
-| ---------------------- | -------- | ---------------------------------------------------------------------- |
-| `pillar`               | yes      | As said in the room, for example `Sustainability`. Used in the title.  |
-| `review_date`          | yes      | The meeting date.                                                      |
-| `previous_review_date` | yes      | Before `review_date`. Opens the review window.                         |
-| `jira_as_of`           | yes      | The day the Jira data was read.                                        |
-| `quarter`              | yes      | Appendix column header, for example `Q4`.                              |
-| `leads`                | yes      | `{ "pm", "eng", "ux", "tpm" }`, one name each, ≤ 80 characters.        |
-| `leadership`           | yes      | Senior P&T leadership attending, as one line, ≤ 100 characters.        |
-| `milestones`           | yes      | 0–7 rows. Empty gives a "No stage gates reached" row.                  |
-| `previous_actions`     | yes      | 0–6 rows.                                                              |
-| `key_topics`           | no       | 0–3 topics. Omitted or `[]` leaves the key topic slides as prompts.    |
-| `groups`               | no       | What the work drives, in slide order; both slides' rows use it.        |
-| `board`                | no       | Board roadmap check. Omitted means no board slide.                     |
-| `solutions`            | no       | Key efforts by solution, 1–8 rows. Omitted means no key efforts slide. |
-| `product_reviews`      | yes      | 0–6 rows.                                                              |
-| `demo_candidates`      | yes      | 0–6 rows.                                                              |
-| `initiatives`          | yes      | At least one entry. Pillar L1s first, then other pillars' L1s.         |
+| Field | Required | Notes |
+| --- | --- | --- |
+| `pillar` | yes | As said in the room, for example `Sustainability`. Used in the title. |
+| `review_date` | yes | The meeting date. |
+| `previous_review_date` | yes | Before `review_date`. Opens the review window. |
+| `jira_as_of` | yes | The day the Jira data was read. |
+| `quarter` | yes | Appendix column header, for example `Q4`. |
+| `leads` | yes | `{ "pm", "eng", "ux", "tpm" }`, one name each, ≤ 80 characters. |
+| `leadership` | yes | Senior P&T leadership attending, as one line, ≤ 100 characters. |
+| `milestones` | yes | 0–7 rows. Empty gives a "No stage gates reached" row. |
+| `previous_actions` | yes | 0–6 rows. |
+| `key_topics` | no | 0–3 topics. Omitted or `[]` leaves the key topic slides as prompts. |
+| `groups` | no | What the work drives, in slide order; both slides' rows use it. |
+| `board` | no | Board roadmap check. Omitted means no board slide. |
+| `solutions` | no | Key efforts by solution, 1–8 rows. Omitted means no key efforts slide. |
+| `product_reviews` | yes | 0–6 rows. |
+| `demo_candidates` | yes | 0–6 rows. |
+| `initiatives` | yes | At least one entry. Pillar L1s first, then other pillars' L1s. |
 
 ## Rows
 
@@ -72,10 +72,10 @@ Allocation is not a field. The builder prints `—%` on each L1 and on each list
 
 With `--deck <deck.json>` (the deck's `read_presentation` result, read as in [slides_flow.md](slides_flow.md#update-an-existing-deck)), the script compares that deck with `review.json` and writes requests only for text that differs. It compares text, not styles, and leaves everything else in the deck as it is.
 
-| Flag                   | Effect                                                                                                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--deck <deck.json>`   | Update mode. The deck must be one this skill built, with the same L1s in the same order.                                                                                                                                                  |
-| `--keep <ref,...>`     | Leaves these `changes` refs as they are in the deck, such as `bd_tb:1:2` (table, row, column), `bd_tb:6` (a row the update would remove), `s03_su` (a shape), or `kt1_pg:owner`. Repeatable.                                              |
+| Flag | Effect |
+| --- | --- |
+| `--deck <deck.json>` | Update mode. The deck must be one this skill built, with the same L1s in the same order. |
+| `--keep <ref,...>` | Leaves these `changes` refs as they are in the deck, such as `bd_tb:1:2` (table, row, column), `bd_tb:6` (a row the update would remove), `s03_su` (a shape), or `kt1_pg:owner`. Repeatable. |
 | `--only <section,...>` | Writes only these sections: `text`, `agenda`, `milestones`, `board`, `solutions`, `previous_actions`, `key_topics`, `product_reviews`, `demo_candidates`, `appendix`, `notes`. The rest of `review.json` is still validated, not written. |
 
 What each section writes:

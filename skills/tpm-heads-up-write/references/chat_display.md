@@ -53,10 +53,10 @@ In the sheet, write the stored values from [draft_columns.md](draft_columns.md#a
 
 **Write gate plan** (before append): a short table with new or change, target, title, and what changes. No draft ID (it means nothing to the reader) and never the draft columns or full rows. The emojis go inside those cells:
 
-| Kind   | Target    | Title                                      | What                               |
-| ------ | --------- | ------------------------------------------ | ---------------------------------- |
-| New    | TPMO-9002 | Custom roles may not survive the migration | ⏱️ Timeline & Delivery · 🟠 Medium |
-| Change | R-0101    | Platform API may slip the March release    | Next step updated · ✋ Raised      |
+| Kind | Target | Title | What |
+| --- | --- | --- | --- |
+| New | TPMO-9002 | Custom roles may not survive the migration | ⏱️ Timeline & Delivery · 🟠 Medium |
+| Change | R-0101 | Platform API may slip the March release | Next step updated · ✋ Raised |
 
 ## Drafts in the report
 

@@ -1,8 +1,6 @@
 # Status Reporting Reference
 
-> Supporting reference for `tpm-status-report` agent skill.
-> Loaded on demand when detailed RAG criteria, schema, tooling guidance, or escalation criteria are needed.
-> Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md); quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules).
+> Supporting reference for `tpm-status-report` agent skill. Loaded on demand when detailed RAG criteria, schema, tooling guidance, or escalation criteria are needed. Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md); quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules).
 
 ## Contents
 
@@ -21,59 +19,55 @@ Apply these thresholds consistently across all programs. Never assign RAG status
 
 ### Schedule
 
-| Status   | Criteria                                                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🟢 Green | All milestones on track. No Epic more than 3 days behind planned completion.                                                                    |
-| 🟡 Amber | 1–2 Epics at risk of slipping. Overall milestone impact contained within current sprint. No committed delivery date at risk.                    |
-| 🔴 Red   | A committed milestone has slipped or is at high risk of slipping within the next sprint. Delivery date impact likely without corrective action. |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | All milestones on track. No Epic more than 3 days behind planned completion. |
+| 🟡 Amber | 1–2 Epics at risk of slipping. Overall milestone impact contained within current sprint. No committed delivery date at risk. |
+| 🔴 Red | A committed milestone has slipped or is at high risk of slipping within the next sprint. Delivery date impact likely without corrective action. |
 
 ### Scope
 
-| Status   | Criteria                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------- |
-| 🟢 Green | Scope stable. Any changes are additive with no timeline impact, or are approved reductions.           |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | Scope stable. Any changes are additive with no timeline impact, or are approved reductions. |
 | 🟡 Amber | Scope change request in flight. Impact assessment in progress. No committed deliverable yet affected. |
-| 🔴 Red   | Unapproved scope added, or approved scope change has created unresolved timeline or resource impact.  |
+| 🔴 Red | Unapproved scope added, or approved scope change has created unresolved timeline or resource impact. |
 
 ### Quality
 
-| Status   | Criteria                                                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 🟢 Green | Defect counts within target. Test coverage on track. No open P1/P2 bugs older than SLA.                                  |
-| 🟡 Amber | Defect count trending above target, or 1–2 P2 bugs approaching SLA breach. Test plan execution behind schedule.          |
-| 🔴 Red   | Open P1 bug(s) in scope. Test execution significantly behind. Exit criteria at risk of not being met for next milestone. |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | Defect counts within target. Test coverage on track. No open P1/P2 bugs older than SLA. |
+| 🟡 Amber | Defect count trending above target, or 1–2 P2 bugs approaching SLA breach. Test plan execution behind schedule. |
+| 🔴 Red | Open P1 bug(s) in scope. Test execution significantly behind. Exit criteria at risk of not being met for next milestone. |
 
 ### Resources
 
-| Status   | Criteria                                                                                             |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| 🟢 Green | All planned resources available and allocated. No unplanned attrition or capacity gaps.              |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | All planned resources available and allocated. No unplanned attrition or capacity gaps. |
 | 🟡 Amber | A resource gap exists but is covered by a mitigation plan (backfill, reallocation, scope reduction). |
-| 🔴 Red   | Resource gap with no mitigation plan. Critical-path work at risk due to capacity.                    |
+| 🔴 Red | Resource gap with no mitigation plan. Critical-path work at risk due to capacity. |
 
 ### Dependencies
 
-| Status   | Criteria                                                                                       |
-| -------- | ---------------------------------------------------------------------------------------------- |
-| 🟢 Green | All dependencies on track or resolved. No blocked critical-path items.                         |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | All dependencies on track or resolved. No blocked critical-path items. |
 | 🟡 Amber | 1–2 dependencies at risk. Owners engaged and mitigation in progress. Not yet on critical path. |
-| 🔴 Red   | A critical-path dependency is blocked with no resolution timeline. Program delivery at risk.   |
+| 🔴 Red | A critical-path dependency is blocked with no resolution timeline. Program delivery at risk. |
 
 ### Risks
 
-| Status   | Criteria                                                                               |
-| -------- | -------------------------------------------------------------------------------------- |
-| 🟢 Green | No P1 risks open. P2 risks have active mitigation plans.                               |
-| 🟡 Amber | 1–2 P2 risks with incomplete or at-risk mitigation plans.                              |
-| 🔴 Red   | P1 risk open with no mitigation plan, or a risk has materialized into an active issue. |
+| Status | Criteria |
+| --- | --- |
+| 🟢 Green | No P1 risks open. P2 risks have active mitigation plans. |
+| 🟡 Amber | 1–2 P2 risks with incomplete or at-risk mitigation plans. |
+| 🔴 Red | P1 risk open with no mitigation plan, or a risk has materialized into an active issue. |
 
 ### Overall RAG Derivation Rule
 
-> **Overall = worst of all six dimension RAGs.**
-> If any dimension is Red → Overall is Red.
-> If no dimension is Red and at least one is Amber → Overall is Amber.
-> Only if all six dimensions are Green → Overall is Green.
-> Never assign an overall status more optimistic than the worst-performing dimension.
+> **Overall = worst of all six dimension RAGs.** If any dimension is Red → Overall is Red. If no dimension is Red and at least one is Amber → Overall is Amber. Only if all six dimensions are Green → Overall is Green. Never assign an overall status more optimistic than the worst-performing dimension.
 
 ---
 
@@ -109,14 +103,14 @@ Build these sections in this order:
 
 ### RAG dashboard (example)
 
-| Dimension    | Status   | Rationale                                                                  |
-| ------------ | -------- | -------------------------------------------------------------------------- |
-| Schedule     | 🟡 Amber | Epic PROJ-42 (Payments integration) 4 days behind; mitigation in progress  |
-| Scope        | 🟢 Green | Scope stable this week                                                     |
-| Quality      | 🟢 Green | 0 open P1/P2 bugs; test execution on track                                 |
-| Resources    | 🟡 Amber | Backend engineer on leave; capacity covered by reallocation through week 3 |
-| Dependencies | 🟢 Green | Platform API contract confirmed; no blockers                               |
-| Risks        | 🟡 Amber | R-003 (third-party SLA) P2 open; mitigation plan active                    |
+| Dimension | Status | Rationale |
+| --- | --- | --- |
+| Schedule | 🟡 Amber | Epic PROJ-42 (Payments integration) 4 days behind; mitigation in progress |
+| Scope | 🟢 Green | Scope stable this week |
+| Quality | 🟢 Green | 0 open P1/P2 bugs; test execution on track |
+| Resources | 🟡 Amber | Backend engineer on leave; capacity covered by reallocation through week 3 |
+| Dependencies | 🟢 Green | Platform API contract confirmed; no blockers |
+| Risks | 🟡 Amber | R-003 (third-party SLA) P2 open; mitigation plan active |
 
 ### Milestone tracker (example)
 
@@ -192,12 +186,12 @@ Monday.com covers non-engineering workstreams not tracked in JIRA: QA coordinati
 
 ## Distribution Matrix
 
-| Audience                                   | Report variant                             | Turnaround                     |
-| ------------------------------------------ | ------------------------------------------ | ------------------------------ |
-| Program team (engineering, QA, PM, design) | Full status report                         | Within 24 hours of weekly sync |
-| Senior engineering & product leadership    | Full status report                         | Within 24 hours of weekly sync |
-| VP / C-suite                               | Executive summary (150–200 words)          | Same day as full report        |
-| Steering committee                         | Executive summary + milestone tracker only | Per steering cadence           |
+| Audience | Report variant | Turnaround |
+| --- | --- | --- |
+| Program team (engineering, QA, PM, design) | Full status report | Within 24 hours of weekly sync |
+| Senior engineering & product leadership | Full status report | Within 24 hours of weekly sync |
+| VP / C-suite | Executive summary (150–200 words) | Same day as full report |
+| Steering committee | Executive summary + milestone tracker only | Per steering cadence |
 
 Maintain two distribution variants. Never send the full report to an executive audience expecting a summary. Turnaround times are team targets for the TPM, not checks the skill makes.
 

@@ -4,22 +4,22 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, f
 
 ## Naming
 
-| Thing                | Value                                                                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review title         | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated                                                                      |
-| Drive file           | The same title, a Google Slides deck created in the Drive folder the user gave                                                               |
-| Slide footer         | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira` |
-| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today                                                                  |
+| Thing | Value |
+| --- | --- |
+| Review title | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated |
+| Drive file | The same title, a Google Slides deck created in the Drive folder the user gave |
+| Slide footer | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira` |
+| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today |
 
 Drive folder: supplied by the user with the key (`https://drive.google.com/drive/folders/<FOLDER_ID>`); there is no default folder.
 
 ## Hierarchy
 
-| Term | What it is                                                                                          |
-| ---- | --------------------------------------------------------------------------------------------------- |
-| L1   | The Initiative the user named.                                                                      |
-| L2   | An Epic linked from the L1 by the `Contents` link ("is made up of"; the Epic is the `inwardIssue`). |
-| L3   | Delivery epics under an L2. Never fetched and never given a slide.                                  |
+| Term | What it is |
+| --- | --- |
+| L1 | The Initiative the user named. |
+| L2 | An Epic linked from the L1 by the `Contents` link ("is made up of"; the Epic is the `inwardIssue`). |
+| L3 | Delivery epics under an L2. Never fetched and never given a slide. |
 
 ## Jira fields
 

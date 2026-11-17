@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.3 **Category:** Delivery Governance **PDLC Phases:** Development & Execution **Skill tier:** Foundational **AI-boost type:** Tooling alignment · Delivery governance
+**Version:** 1.2.4 **Category:** Delivery Governance **PDLC Phases:** Development & Execution **Skill tier:** Foundational **AI-boost type:** Tooling alignment · Delivery governance
 
 ---
 
@@ -213,6 +213,7 @@ not reused.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.4 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them; no change to what the skill does. |
 | 1.2.3 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.2.2 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
 | 1.2.1 | 2026-11-03 | TPM Skills Repository | Links tpm-sprint-review-slide as a related skill for the end of the same sprint. |

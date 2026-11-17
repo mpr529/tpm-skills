@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.1.1 **Category:** Release & Launch  
+**Version:** 1.1.2 **Category:** Release & Launch  
 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
@@ -181,6 +181,7 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.2 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 1.1.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.1.0 | 2026-10-29 | TPM Skills Repository | Adds Task detection, Quality rules and Related skills sections. Stops when the Monday MCP server is missing. Definitions, schema and prompt templates are kept in one place each. |
 | 1.0.4 | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists. |

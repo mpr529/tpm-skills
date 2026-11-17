@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.2 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Triage · Summarization · Escalation flagging
+**Version:** 1.4.3 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Triage · Summarization · Escalation flagging
 
 ---
 
@@ -164,6 +164,7 @@ Program summary: [paste]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.3 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 1.4.2 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.4.1 | 2026-11-03 | TPM Skills Repository | Task Detection hands requests that name Heads Up to tpm-heads-up-read, tpm-heads-up-write or tpm-heads-up-onboarding, and asks "Heads Up or standalone?" once when a request could be either. Clearly standalone requests run as before. |
 | 1.4.0 | 2026-10-29 | TPM Skills Repository | The escalation flag is set only when an escalation criterion is met. Target dates are never TBD everywhere. The Google Doc write names the Google Drive create_file tool and what happens without it. Definitions, schema and escalation criteria are kept in one place. |

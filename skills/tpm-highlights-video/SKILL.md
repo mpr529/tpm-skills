@@ -11,11 +11,12 @@ description: >-
   screen recordings", "turn these screen recordings into a reel", "assemble a
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
-  topic, or a single clip (use a general video skill).
-version: 2.3.4
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
+  topic, or a single clip (use a generic video skill).
+version: 2.3.5
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
 ---
 
 # TPM Highlights Video
@@ -30,10 +31,15 @@ the build log. Everything goes through `scripts/assemble.py`.
 
 Full human context, prerequisites, and failure modes: [process-reference.md](process-reference.md).
 
-Scripts and supporting material:
+## Available Scripts
 
-> [`scripts/assemble.py`](scripts/assemble.py) — the assembler; the only thing that runs FFmpeg, Node, or HyperFrames
-> [`scripts/synth.mjs`](scripts/synth.mjs) — the music bed, synthesized from scratch in Node
+| Script                                       | Purpose                                                              |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
+| [`scripts/synth.mjs`](scripts/synth.mjs)     | The music bed, synthesized from scratch in Node                      |
+
+Supporting material:
+
 > [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag
 > [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference
 > [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in
@@ -58,6 +64,10 @@ topic, or a single clip, say this skill does not make those and suggest a genera
 video skill.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Assemble a reel
 
@@ -258,7 +268,7 @@ Tell the user:
 - every `warning:` line the assembler printed (silent clip, loudness fallback, re-timed clip, check warnings)
 - that the brand font is Source Sans 3 standing in for Adelle Sans, if `--check` said so
 
-Offer to open the file. Do not open it without asking.
+Offer to open the file, and open it only after the user says yes.
 
 ---
 

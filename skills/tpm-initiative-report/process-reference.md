@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.5 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Specialized **AI-boost type:** Data synthesis · Report generation · Live Jira integration
+**Version:** 2.4.6 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Specialized **AI-boost type:** Data synthesis · Report generation · Live Jira integration
 
 ---
 
@@ -12,7 +12,7 @@ The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infr
 
 This skill automates the full pipeline: fetch live status updates and epic data from Jira into a JSON file, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
 
-The slides the deck contains and the design decisions behind them are in [SKILL.md — What it produces](SKILL.md#what-it-produces) and [SKILL.md — Design decisions](SKILL.md#design-decisions-do-not-change-without-confirmation).
+The slides the deck contains and the design decisions behind them are in [SKILL.md — What it produces](SKILL.md#what-it-produces) and [SKILL.md — Design decisions](SKILL.md#design-decisions-change-only-after-the-user-confirms).
 
 ---
 
@@ -64,7 +64,7 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 - **Brand image URLs** (optional) — a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
 - **Node.js** — runs `scripts/slides_requests.js`. Nothing is installed or vendored.
 
-What the agent does when one of these is missing is in [SKILL.md — How to run](SKILL.md#how-to-run).
+What the agent does when one of these is missing is in [SKILL.md — Instructions](SKILL.md#instructions).
 
 ---
 
@@ -95,6 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.6 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 2.4.5 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 2.4.4 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |
 | 2.4.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |

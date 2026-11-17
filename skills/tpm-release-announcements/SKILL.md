@@ -10,10 +10,11 @@ description: >-
   "turn these release notes into an announcement", "announce this feature internally",
   "/tpm-release-announcements". Not for: customer-facing release notes or help articles
   (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
-version: 1.1.2
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, release, communications, slack, announcement, pdlc]
+version: 1.1.3
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, release, communications, slack, announcement, pdlc]
 ---
 
 # Release announcements and Coming Soon
@@ -40,6 +41,10 @@ matters, never how it is built.
 | Customer-facing release notes, a help article, or marketing copy                | Stop. Say Content Design and PMM own those.                                                           |
 | A `-highlights` style demo update for Tech teams                                | Stop. Say this skill does not write those; for a video reel of demos, suggest `tpm-highlights-video`. |
 | Posting the message to Slack                                                    | Do not post. Draft it and say a person posts it (see Step 5).                                         |
+
+## Instructions
+
+Run the steps below in order.
 
 ## Step 1: Gather inputs
 

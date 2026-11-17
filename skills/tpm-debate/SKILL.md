@@ -8,10 +8,11 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.2
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
+version: 1.2.3
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---
 
 # TPM multi-agent debate
@@ -99,6 +100,10 @@ Apply these rules to every subagent this skill spawns.
 In this skill, each round is one step, and the synthesizer is a step with one subagent. When a persona does not complete a round, add `[Label] did not respond in round k` to the transcript in its place.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Full debate
 

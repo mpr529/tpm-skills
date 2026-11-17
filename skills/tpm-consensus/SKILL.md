@@ -7,10 +7,11 @@ description: >-
   "multi-agent vote", "get multiple opinions on this call", "poll on topic",
   "/tpm-consensus". Not for: scoring a finished artifact (use tpm-critique) or a
   contested decision that needs rebuttal rounds (use tpm-debate).
-version: 1.4.1
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
+version: 1.4.2
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
 ---
 
 # TPM stochastic multi-agent consensus
@@ -96,6 +97,10 @@ Apply these rules to every subagent this skill spawns.
 In this skill, the step is the set of N analysis runs.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Full consensus run
 

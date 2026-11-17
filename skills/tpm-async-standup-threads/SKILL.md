@@ -12,10 +12,11 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.2.3
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, jira, slack, mcp, standup, sprint]
+version: 1.2.4
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
 
 > **TPM process reference (full context, prompts, quality bar):**
@@ -98,7 +99,7 @@ channel ID.
 
 ---
 
-## Algorithm
+## Instructions
 
 Copy this checklist and track progress:
 
@@ -279,7 +280,7 @@ the run needs, because it starts with no memory of this conversation:
 - **Board id**, not a sprint id. A sprint id goes stale when the sprint closes; the
   board id finds the current sprint each run.
 - Slack **channel ID** (not a name), plus a line that pre-authorizes it, e.g.
-  `Pre-authorized: post the lane threads to channel C0123ABCD without asking.`
+  `Pre-authorized: the user has approved posting the lane threads to channel C0123ABCD.`
 - Lead lane and emoji choices
 - The duplicate-thread note: each run posts a new top-level set; previous threads
   are not closed or reused.

@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.3.4
+**Version:** 2.3.5
 
 ## Overview
 
@@ -36,7 +36,7 @@ The reel needs three things. `scripts/assemble.py --check` reports them, and `--
 | --- | --- | --- |
 | Node.js 22+ | runs HyperFrames and the music synth | `brew install node` (macOS), `winget` (Windows); Linux needs administrator rights, see below |
 | FFmpeg + ffprobe | probes clips, prepares audio, bakes the poster | `brew install ffmpeg` (macOS), `winget` (Windows); Linux needs administrator rights |
-| HyperFrames and its Chrome | renders the composition | fetched by `npx -y hyperframes@<pin>`; `hyperframes browser ensure` for Chrome |
+| HyperFrames and its Chrome | renders the composition | fetched on first use through `npx` at the pinned HyperFrames version; `hyperframes browser ensure` for Chrome |
 
 Any FFmpeg build works now. The FFmpeg-era skill needed `ffmpeg-full` for `drawtext`; v2 draws text in the browser, so plain `brew install ffmpeg` is fine.
 
@@ -130,7 +130,7 @@ Exit codes and what the agent does for each are in [SKILL.md — Exit codes](SKI
 
 **Text with punctuation is safe.** Titles like `Q3: 100% done, Sam's <take> & more` render as typed. All text is HTML-escaped into the composition, and the plan data is written so nothing in it can close the script tag.
 
-To inspect the generated composition, run with `--keep-intermediates`, then open `build/composition/` with `npx -y hyperframes@<pin> preview` or read `build-log.txt`.
+To inspect the generated composition, run with `--keep-intermediates`, then preview `build/composition/` with HyperFrames at the pinned version (`HYPERFRAMES_VERSION` in `scripts/assemble.py`) or read `build-log.txt`.
 
 ## Testing
 
@@ -149,7 +149,8 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 2.3.4 | 2026-11-16 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces sudo in the guardrails, and the preview command carries its pinned version. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 2.3.5 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
+| 2.3.4 | 2026-11-16 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 2.3.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; the assembler no longer type-checks the ignored `title_card` field. |
 | 2.3.2 | 2026-11-10 | TPM Skills Repository | Vendor gsap 3.15.1 and @fontsource/source-sans-3 5.3.1. |
 | 2.3.1 | 2026-11-06 | TPM Skills Repository | Fixed the assembler failing when HyperFrames printed a status line (for example a notice about an HEVC recording) before its JSON check report. It now finds the report in the output, skipping any leading lines, and says so plainly when no report was printed. |

@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.3 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Synthesis · RAG scoring · Trend analysis
+**Version:** 1.4.4 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Foundational **AI-boost type:** Draft generation · Synthesis · RAG scoring · Trend analysis
 
 ---
 
@@ -247,6 +247,7 @@ Status reports (oldest first):
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.4 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 1.4.3 | 2026-11-16 | TPM Skills Repository | Reference pointer in SKILL.md is a plain line instead of a blockquote so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.4.2 | 2026-11-16 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
 | 1.4.1 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |

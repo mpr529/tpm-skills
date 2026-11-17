@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.1 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Strategic analysis · Quality review · Deliberation
+**Version:** 1.4.2 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Strategic analysis · Quality review · Deliberation
 
 ---
 
@@ -191,6 +191,7 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4.2 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
 | 1.4.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
 | 1.4.0 | 2026-10-29 | TPM Skills Repository | The N=5 cap needs an explicit user override recorded in the report header, and the steps and templates allow it; the synthesis must name a consensus item and an outlier; splits and outliers carry a resolution or next step; subagents use the host default model; failure modes moved into the process reference. |
 | 1.3.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. Long reference files open with a contents list so a partial read still shows every section. |

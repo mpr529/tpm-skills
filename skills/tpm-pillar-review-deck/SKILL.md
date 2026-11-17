@@ -14,10 +14,11 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.4.2
+version: 1.4.3
 updated: 2026-11-17
-author: TPM Skills Repository
-tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
 ---
 
 # tpm-pillar-review-deck
@@ -44,7 +45,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_file` copy of the template placed in the previous review deck's folder (or My Drive), filled through the Slides MCP; nothing is copied or written until the user approves the Step 10 summary with an explicit yes. An update edits only the deck the TPM names, one this skill built, and only after the TPM approves its change list ([Update an existing deck](#update-an-existing-deck), step 4). The template, the previous deck, the board update deck, and every prep meeting file are read only. The skill never trashes, replaces, or shares a file, and an update never deletes a slide. If the title already exists, Step 10 offers to update that deck instead, or to create `<title> (2)`. After a fill that stopped partway, the copy is not a deck an update can repair: ask the TPM to trash or rename it, fix `review.json`, rerun Step 10, and only then copy into `<title> (2)` or the next free suffix. It never writes to Jira or the Product Review Sign-Up Sheet.
 
-## Steps
+## Instructions
 
 1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one. If the TPM already has this review's deck and wants it changed, follow [Update an existing deck](#update-an-existing-deck) instead: never build a copy to change a deck.
 2. **Find the previous review.** Search Drive as in [data_sources.md](references/data_sources.md#previous-pillar-review-deck) and confirm the deck with the user. Read `previous_review_date`, the previous actions, the leads, and leadership from it. With no previous deck, ask for the window start.

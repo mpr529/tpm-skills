@@ -9,10 +9,11 @@ description: >-
   "multi-perspective feedback". Not for: code pull requests (use the host's code review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.6
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
+version: 1.1.7
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
 
 # TPM Review Panel
@@ -100,6 +101,10 @@ Apply these rules to every subagent this skill spawns.
 In this skill, the step is the five persona reviews (Task 1) or the one review (Task 2). A review is usable when it contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Full panel review
 

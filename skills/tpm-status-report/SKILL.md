@@ -14,10 +14,11 @@ description: >-
   creating and triaging the RAID log (use tpm-raid-log), a share-out for one
   named initiative (use tpm-initiative-review-deck), or a share-out of several
   named initiatives (no skill in this library covers that).
-version: 1.4.3
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
+version: 1.4.4
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
 
 # TPM Status Reporting & Program Health
@@ -79,6 +80,10 @@ Apply these rules to every output you produce:
 7. Trend is **explicitly compared** to prior week — if status changed, explain why
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Draft Weekly Status Report
 

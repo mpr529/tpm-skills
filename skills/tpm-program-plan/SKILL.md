@@ -7,10 +7,11 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
   portfolio scan for orphan epics, without plan work.
-version: 1.5.1
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, planning, jira, monday, saas, discovery]
+version: 1.5.2
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, planning, jira, monday, saas, discovery]
 ---
 
 # Build a Program Plan
@@ -91,6 +92,10 @@ If the Atlassian MCP server is not connected, keep going without it: build the p
 Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for issues or links to be created, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Task 1 step 8, Task 4 step 1, and `references/program_plan_references.md` § Creating links all follow this gate. Jira tools and the missing-server fallback: **Jira access**.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Draft Full Program Plan
 

@@ -1,8 +1,6 @@
 # RAID Log Reference
 
-> Supporting reference for `tpm-raid-log` agent skill.
-> Loaded on demand when detailed definitions, schema, or escalation criteria are needed.
-> Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md).
+> Supporting reference for `tpm-raid-log` agent skill. Loaded on demand when detailed definitions, schema, or escalation criteria are needed. Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md).
 
 ## Contents
 
@@ -16,12 +14,12 @@
 
 ## RAID Category Definitions
 
-| Category       | Definition                                                                                          | Has materialized? | Examples                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
-| **Risk**       | A potential future event that could negatively impact the program                                   | No                | Dependency team under-resourced; third-party API deprecation; key engineer attrition |
-| **Assumption** | A condition believed to be true for planning purposes. If proven false, the plan may need to change | N/A               | Infra capacity available by Q2; legal review completes in 2 weeks                    |
-| **Issue**      | A risk that has materialized, or any active problem currently impacting the program                 | Yes               | API contract broken by upstream team; test environment unavailable                   |
-| **Decision**   | A significant choice made during the program affecting scope, architecture, timeline, or resourcing | N/A               | Deferred feature X to v2; chose vendor Y over Z; agreed to phased rollout            |
+| Category | Definition | Has materialized? | Examples |
+| --- | --- | --- | --- |
+| **Risk** | A potential future event that could negatively impact the program | No | Dependency team under-resourced; third-party API deprecation; key engineer attrition |
+| **Assumption** | A condition believed to be true for planning purposes. If proven false, the plan may need to change | N/A | Infra capacity available by Q2; legal review completes in 2 weeks |
+| **Issue** | A risk that has materialized, or any active problem currently impacting the program | Yes | API contract broken by upstream team; test environment unavailable |
+| **Decision** | A significant choice made during the program affecting scope, architecture, timeline, or resourcing | N/A | Deferred feature X to v2; chose vendor Y over Z; agreed to phased rollout |
 
 ---
 
@@ -35,9 +33,7 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 | **Medium probability** | P3             | P2                | P2              |
 | **Low probability**    | P3             | P3                | P2              |
 
-**P1** — Requires immediate mitigation plan and escalation review.
-**P2** — Requires an active mitigation plan with a named owner and target date.
-**P3** — Monitor; revisit at next weekly sync.
+**P1** — Requires immediate mitigation plan and escalation review. **P2** — Requires an active mitigation plan with a named owner and target date. **P3** — Monitor; revisit at next weekly sync.
 
 ---
 
@@ -45,21 +41,21 @@ Derive priority from Probability × Impact. Never assign priority by gut feel.
 
 ### Risk entry
 
-| Field                  | Required | Acceptable values / format                                           |
-| ---------------------- | -------- | -------------------------------------------------------------------- |
-| ID                     | Yes      | `R-001`, `R-002`, …                                                  |
-| Title                  | Yes      | One sentence, ≤15 words                                              |
-| Description            | Yes      | What is the risk and why does it matter to this program?             |
-| Category               | Yes      | Schedule · Scope · Resource · Technical · Dependency · Compliance    |
-| Probability            | Yes      | Low · Medium · High                                                  |
-| Impact                 | Yes      | Low · Medium · High                                                  |
-| Priority               | Yes      | P1 · P2 · P3 (derived from matrix above — never manually overridden) |
-| Owner                  | Yes      | Named individual (first + last name). Never a team name.             |
-| Mitigation plan        | Yes      | Specific actions with owners. "Monitor closely" is not acceptable.   |
-| Target resolution date | Yes      | Specific date. Never "TBD".                                          |
-| Status                 | Yes      | Open · In progress · Resolved · Accepted                             |
-| Last updated           | Yes      | Date of last meaningful change                                       |
-| Escalation flag        | Yes      | Yes · No                                                             |
+| Field | Required | Acceptable values / format |
+| --- | --- | --- |
+| ID | Yes | `R-001`, `R-002`, … |
+| Title | Yes | One sentence, ≤15 words |
+| Description | Yes | What is the risk and why does it matter to this program? |
+| Category | Yes | Schedule · Scope · Resource · Technical · Dependency · Compliance |
+| Probability | Yes | Low · Medium · High |
+| Impact | Yes | Low · Medium · High |
+| Priority | Yes | P1 · P2 · P3 (derived from matrix above — never manually overridden) |
+| Owner | Yes | Named individual (first + last name). Never a team name. |
+| Mitigation plan | Yes | Specific actions with owners. "Monitor closely" is not acceptable. |
+| Target resolution date | Yes | Specific date. Never "TBD". |
+| Status | Yes | Open · In progress · Resolved · Accepted |
+| Last updated | Yes | Date of last meaningful change |
+| Escalation flag | Yes | Yes · No |
 
 ### Issue entry
 
@@ -72,15 +68,15 @@ Same schema as Risk, with these differences:
 
 ### Assumption entry
 
-| Field             | Required | Acceptable values / format                                                |
-| ----------------- | -------- | ------------------------------------------------------------------------- |
-| ID                | Yes      | `A-001`, `A-002`, …                                                       |
-| Title             | Yes      | Stated as a testable claim: "We assume that X will be true by Y"          |
-| Owner             | Yes      | Named individual responsible for validation                               |
-| Validation method | Yes      | How and when will this be confirmed or disproven?                         |
-| Validation date   | Yes      | Target date for confirmation                                              |
-| Status            | Yes      | Unvalidated · Confirmed · Invalidated                                     |
-| Notes             | No       | If Invalidated: describe impact and link to resulting Risk or Issue entry |
+| Field | Required | Acceptable values / format |
+| --- | --- | --- |
+| ID | Yes | `A-001`, `A-002`, … |
+| Title | Yes | Stated as a testable claim: "We assume that X will be true by Y" |
+| Owner | Yes | Named individual responsible for validation |
+| Validation method | Yes | How and when will this be confirmed or disproven? |
+| Validation date | Yes | Target date for confirmation |
+| Status | Yes | Unvalidated · Confirmed · Invalidated |
+| Notes | No | If Invalidated: describe impact and link to resulting Risk or Issue entry |
 
 ### Decision entry
 
@@ -118,11 +114,11 @@ Escalate an item (set `Escalation flag: Yes`) when any of the following are true
 
 ## Operationalizing the RAID Log
 
-| Practice                      | Standard                                                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Home**                      | Lives in the program's preferred artifact: a Confluence wiki page, Google Doc, or Markdown file committed to the program repo. Linked from the program plan and status report. |
-| **Cadence**                   | Reviewed in the weekly program sync. Each owner verbally confirms status. TPM updates within 24 hours.                                                                         |
-| **Status report integration** | P1 items and escalation-flagged items roll up into the weekly status report. Link to entries — do not copy-paste.                                                              |
-| **Closure**                   | Resolved items are marked `Resolved` with a resolution summary — never deleted. This creates the audit trail for retrospectives.                                               |
-| **Invalidated assumptions**   | Immediately converted to a Risk or Issue with a named owner assigned.                                                                                                          |
-| **Stale items**               | Any open item with no update in 2+ weeks is flagged at the next sync.                                                                                                          |
+| Practice | Standard |
+| --- | --- |
+| **Home** | Lives in the program's preferred artifact: a Confluence wiki page, Google Doc, or Markdown file committed to the program repo. Linked from the program plan and status report. |
+| **Cadence** | Reviewed in the weekly program sync. Each owner verbally confirms status. TPM updates within 24 hours. |
+| **Status report integration** | P1 items and escalation-flagged items roll up into the weekly status report. Link to entries — do not copy-paste. |
+| **Closure** | Resolved items are marked `Resolved` with a resolution summary — never deleted. This creates the audit trail for retrospectives. |
+| **Invalidated assumptions** | Immediately converted to a Risk or Issue with a named owner assigned. |
+| **Stale items** | Any open item with no update in 2+ weeks is flagged at the next sync. |

@@ -18,16 +18,16 @@ Format **`D-YYYYMMDD-xxxx`**: the date, then 4 random lowercase letters or digit
 
 ## The 19 columns
 
-| Column                                                                                                                                | New risk                                                             | Change to an existing risk       |
-| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------- |
-| `draft_id`                                                                                                                            | required                                                             | required                         |
-| `target`                                                                                                                              | the **ledger key** (`TPMO-9002`)                                     | the **Risk ID** (`R-0042`)       |
-| `title` · `description` · `impact` · `source`                                                                                         | **all four required**                                                | blank unless you are changing it |
-| `severity` · `likelihood` · `owners` · `next_step_or_outcome` · `status` · `close_reason` · `materialized` · `raised_to_l1` · `links` | optional                                                             | fill only what you are changing  |
-| `proposed_by`                                                                                                                         | required: the work email of the person you work for                  | required                         |
-| `proposed_at`                                                                                                                         | required: **today** as `YYYY-MM-DD` in the America/Chicago time zone | same                             |
-| `reason`                                                                                                                              | where this came from, at most 300 characters ("Wed sync notes")      | same                             |
-| `withdrawn`                                                                                                                           | blank                                                                | blank                            |
+| Column | New risk | Change to an existing risk |
+| --- | --- | --- |
+| `draft_id` | required | required |
+| `target` | the **ledger key** (`TPMO-9002`) | the **Risk ID** (`R-0042`) |
+| `title` · `description` · `impact` · `source` | **all four required** | blank unless you are changing it |
+| `severity` · `likelihood` · `owners` · `next_step_or_outcome` · `status` · `close_reason` · `materialized` · `raised_to_l1` · `links` | optional | fill only what you are changing |
+| `proposed_by` | required: the work email of the person you work for | required |
+| `proposed_at` | required: **today** as `YYYY-MM-DD` in the America/Chicago time zone | same |
+| `reason` | where this came from, at most 300 characters ("Wed sync notes") | same |
+| `withdrawn` | blank | blank |
 
 **Blank means "no change".** A value you write **replaces the whole field**. To change `next_step_or_outcome`, `owners`, `links` or `description`, read the risk's current value first and write the full new value (for example the existing next step plus the new line, or the existing links plus the new one). A draft cannot clear a field; leave that for the person.
 
@@ -37,19 +37,19 @@ Format **`D-YYYYMMDD-xxxx`**: the date, then 4 random lowercase letters or digit
 
 Capitals and extra spaces do not matter for choice values (`major` is read as Major). Anything else that is not on the list is a problem.
 
-| Column                                 | Write exactly                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `impact`                               | `Timeline`, `Customer` or `Cost` (the stored values, **not** "Timeline & Delivery")                                                                                                                                                                                       |
-| `source`                               | `Technical` · `People & Capacity` · `Dependency` · `Security & Compliance` · `Decisions & Alignment` · `Customer & Market`                                                                                                                                                |
-| `severity`                             | `Minor` · `Moderate` · `Major` · `Critical`                                                                                                                                                                                                                               |
-| `likelihood`                           | `Unlikely` · `Possible` · `Likely` · `Almost certain`                                                                                                                                                                                                                     |
-| `status`                               | `Open` · `Responding` · `Monitoring` · `Closed`                                                                                                                                                                                                                           |
-| `close_reason`                         | `Mitigated` · `Avoided` · `Expired` · `Resolved` · `Transferred or escalated` · `Impact accepted (re-baselined)` · `No longer relevant or duplicate`                                                                                                                      |
-| `materialized` · `raised_to_l1`        | `TRUE` or `FALSE`, never "yes", "x" or "1". Blank means no change                                                                                                                                                                                                         |
-| `owners`                               | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see [writing_risks.md](writing_risks.md#owners-looking-people-up) |
-| `links`                                | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters                                                                                                                               |
-| `title`                                | at most 80 characters                                                                                                                                                                                                                                                     |
-| `description` · `next_step_or_outcome` | plain text, at most 2,000 characters. A line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold                                                                                                                                                            |
+| Column | Write exactly |
+| --- | --- |
+| `impact` | `Timeline`, `Customer` or `Cost` (the stored values, **not** "Timeline & Delivery") |
+| `source` | `Technical` · `People & Capacity` · `Dependency` · `Security & Compliance` · `Decisions & Alignment` · `Customer & Market` |
+| `severity` | `Minor` · `Moderate` · `Major` · `Critical` |
+| `likelihood` | `Unlikely` · `Possible` · `Likely` · `Almost certain` |
+| `status` | `Open` · `Responding` · `Monitoring` · `Closed` |
+| `close_reason` | `Mitigated` · `Avoided` · `Expired` · `Resolved` · `Transferred or escalated` · `Impact accepted (re-baselined)` · `No longer relevant or duplicate` |
+| `materialized` · `raised_to_l1` | `TRUE` or `FALSE`, never "yes", "x" or "1". Blank means no change |
+| `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see [writing_risks.md](writing_risks.md#owners-looking-people-up) |
+| `links` | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters |
+| `title` | at most 80 characters |
+| `description` · `next_step_or_outcome` | plain text, at most 2,000 characters. A line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold |
 
 ## Closing and flags
 
