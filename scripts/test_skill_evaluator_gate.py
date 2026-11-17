@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -102,11 +103,7 @@ class PolicyOverlayTests(unittest.TestCase):
 
     def test_overlay_promotes_the_four_risk_rules_to_high(self) -> None:
         text = gate.POLICY_PATH.read_text(encoding="utf-8")
-        found = {}
-        for line in text.splitlines():
-            key, sep, value = line.partition('": ')
-            if sep and line.lstrip().startswith('"SECURITY.'):
-                found[key.strip().strip('"')] = value.strip()
+        found = dict(re.findall(r"^\s*[\"']?(SECURITY\.[^\":']+)[\"']?:\s*(\w+)\s*$", text, re.M))
         self.assertEqual(found, {key: "high" for key in self.PROMOTED})
 
     def test_quality_score_reads_the_quality_result(self) -> None:
