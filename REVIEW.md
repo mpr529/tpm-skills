@@ -133,10 +133,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
-  Tier 1 with `--no-llm` on each skill, as two passes (every check except `security` on the skill
+  Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
-  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
   to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in

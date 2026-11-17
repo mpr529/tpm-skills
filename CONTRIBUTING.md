@@ -75,9 +75,9 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 ## SKILL.md requirements
 
 - YAML frontmatter with:
-  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords)
+  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository` for product skills) and `tags` (YAML list of discovery keywords). Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
-  - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated`/`author`/`tags` and use `allowed-tools` instead
+  - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
 - A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Lead with one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then:
   - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
   - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
@@ -146,7 +146,7 @@ A skill package meets the bar when:
 - **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
-- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `author`, `tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
+- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `metadata.author`, `metadata.tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
 - **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
@@ -230,16 +230,39 @@ After `pnpm install`, Husky runs Oxfmt on staged `*.js`, `*.mjs`, `*.md`, `*.yml
 
 ### SkillEvaluator check
 
-`checks / skill-evaluator` runs [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) Tier 1 with `--no-llm` (schema, version, SkillSpector security scan, PII, license, Bandit and Gitleaks on code, unicode, quality score, lint, harness portability) on every skill through `scripts/skill_evaluator_gate.py`. It fails on any HIGH or CRITICAL finding and on an INCOMPLETE scan. Medium and low findings stay visible in the job summary and the uploaded `skill-evaluator-reports` artifact but do not fail the job. `scripts/install-skill-evaluator.sh` holds every pin (SkillEvaluator commit, SkillSpector wheel and Gitleaks tarball sha256); bump them there and run `pnpm run test:python`. SkillEvaluator is not a repo dependency: the script installs it under `$RUNNER_TEMP`.
+`checks / skill-evaluator` runs [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) Tier 1 with `--no-llm` (schema, version, SkillSpector security scan, PII, license, Bandit and Gitleaks on code, unicode, quality score, lint, harness portability) on every skill through `scripts/skill_evaluator_gate.py`. A skill fails when any of these holds:
 
-To reproduce locally, run `TOOLS_DIR=$HOME/.cache/skill-evaluator bash scripts/install-skill-evaluator.sh`, then `export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"` and run `python3 scripts/skill_evaluator_gate.py`. Reports land in `skill-evaluator-reports/<skill>/{checks,security}/`.
+- **Quality score under 80** (`--min-score 80`; the SkillEvaluator default is 70). The score is on the `QUALITY` result in each report and in the Score column of the job summary.
+- **Any HIGH or CRITICAL finding**, including the four SkillSpector rules that `scripts/skill_evaluator_policy.yaml` promotes from medium to high with `severity_overrides`: `RP1` (npx with no pinned version), `PE2` (sudo or root), `EA1` (unrestricted tool access) and `RA2` (session persistence).
+- **An INCOMPLETE scan.**
 
-The `security` pass scans a staged copy of each skill without `scripts/`, `test/`, `tests/`, `references/vendor/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or policy file to silence a finding; reword the skill, or raise a gap in the scanner upstream.
+Other medium and low findings stay visible in the job summary and the uploaded `skill-evaluator-reports` artifact but do not fail the job. The gate passes `--policy scripts/skill_evaluator_policy.yaml` and `--min-score` to every pass. `scripts/install-skill-evaluator.sh` holds every pin (SkillEvaluator commit, SkillSpector wheel and Gitleaks tarball sha256); bump them there and run `pnpm run test:python`. SkillEvaluator is not a repo dependency: the script installs it under `$RUNNER_TEMP`.
+
+To reproduce locally, run `TOOLS_DIR=$HOME/.cache/skill-evaluator bash scripts/install-skill-evaluator.sh`, then `export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"` and run `python3 scripts/skill_evaluator_gate.py` (about a minute for every skill). Reports land in `skill-evaluator-reports/<skill>/{checks,security}/`. Run it before you push any change under `skills/`; `pnpm run ci` does not.
+
+The `security` pass scans a staged copy of each skill without `scripts/`, `test/`, `tests/`, `references/vendor/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or waiver file to silence a finding; reword the skill, or raise a gap in the scanner upstream. The policy overlay is the one policy file: it only raises severities, and a change to it needs a reviewer.
+
+Conventions that keep a skill at 80 or above and clear of the promoted rules:
+
+- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` top-level. Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
+- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists them in an `## Available Scripts` table (`| Script | Purpose |`).
+- **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
+
+| Do not write                                                                   | Write instead                                                                                             |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| "Do not open it without asking", "without confirmation"                        | "Open it only after the user says yes", "Ask the user to confirm before opening it"                       |
+| "Do not call any tool that changes X"                                          | "Never call a tool that changes X"                                                                        |
+| `npx -y pkg@<pin>` or any `npx <package>` with no `@1.2.3`                     | Name the pinned version in words ("HyperFrames at the pinned version"), or write the real `@1.2.3` suffix |
+| "sudo", "run as root"                                                          | "Hand any command that needs administrator rights to the user"                                            |
+| `~/.something` or `/tmp/.something` in a line that follows "create" or "write" | "the `.something` folder in the home directory"                                                           |
+
+- **Changelog and process-reference text is scanned too.** A changelog row that says "npx rules" or "sudo" trips the same rules as an instruction would.
+- **Table padding:** Oxfmt prints `skills/*/process-reference.md` and `skills/*/references/**/*.md` tables compact (`proseWrap: never`). Run `pnpm run format`; padded tables read as whitespace-padding (`P9`, `MP2`) findings.
 
 Fixes that came up when the check was introduced:
 
-- **INCOMPLETE with `static_parse_limit` on a Markdown file.** SkillSpector reads prose as shell. A blockquote line that holds a backtick span (`> [`references/x.md`](references/x.md)`) beside a `<placeholder>` or an unpaired quote can leave an expansion unresolved. Write the pointer as a plain line or a list item. Very wide Markdown tables do the same; `.oxfmtrc.jsonc` sets `proseWrap: never` for `skills/*/process-reference.md`, which makes Oxfmt print a table compact when it would run past `printWidth`, so a long changelog row does not pad every cell.
-- **High finding for wording a guardrail.** The scanner matches phrases such as "no warning", "post the message to" or "do not ask the user" and cannot tell a guardrail from an instruction. Rewrite the sentence so it says the same thing without the phrase.
+- **INCOMPLETE with `static_parse_limit` on a Markdown file.** SkillSpector reads prose as shell. A blockquote line that holds a backtick span (`> [`references/x.md`](references/x.md)`) beside a `<placeholder>` or an unpaired quote can leave an expansion unresolved. Write the pointer as a plain line or a list item. Very wide Markdown tables do the same; `.oxfmtrc.jsonc` sets `proseWrap: never` for `skills/*/process-reference.md` and `skills/*/references/**/*.md`, which makes Oxfmt print a table compact when it would run past `printWidth`, so a long changelog row does not pad every cell.
+- **High finding for wording a guardrail.** The scanner matches phrases such as "no warning", "post the message to", "do not ask the user", "npx <package>" or "sudo" and cannot tell a guardrail from an instruction. Rewrite the sentence so it says the same thing without the phrase (see the table above).
 - **Zero-width joiner emoji (YARA `YR4`)** in a table; use a single-codepoint emoji.
 - **Gitleaks hit on a Google Drive file ID** that sits near a word such as "access" or "key"; move the keyword out of the line.
 - **PII `personal_paths`**: use `/path/to/...` in examples, not a home directory.
