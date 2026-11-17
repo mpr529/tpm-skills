@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import skill_evaluator_gate as gate
 
@@ -64,6 +65,29 @@ class StageSkillTests(unittest.TestCase):
             )
             self.assertEqual(kept, ["SKILL.md", "process-reference.md", "references/guide.md"])
             self.assertEqual(staged.name, "tpm-demo")
+
+
+class CheckSkillTests(unittest.TestCase):
+    def test_security_pass_scans_stage_root_skill_without_nesting(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "tpm-demo"
+            write(skill / "SKILL.md", b"# demo")
+            write(skill / "references" / "guide.md")
+            stage_root = root / "stage"
+            targets = {}
+
+            def fake_run_pass(name, extra, target, out_dir):
+                targets[name] = target
+                return {"pass": name, "ok": True}
+
+            with mock.patch.object(gate, "run_pass", fake_run_pass):
+                gate.check_skill(skill, root / "out", stage_root)
+
+            self.assertEqual(targets["checks"], skill)
+            self.assertEqual(targets["security"], stage_root / "tpm-demo")
+            self.assertTrue((targets["security"] / "SKILL.md").is_file())
+            self.assertFalse((stage_root / "tpm-demo" / "tpm-demo").exists())
 
 
 class GateRunTests(unittest.TestCase):

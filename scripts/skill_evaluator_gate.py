@@ -109,7 +109,7 @@ def check_skill(skill: Path, out_root: Path, stage_root: Path) -> dict:
     results = []
     for name, extra in PASSES:
         if name == "security":
-            target = stage_skill(skill, stage_root / skill.name)
+            target = stage_skill(skill, stage_root)
         else:
             target = skill
         results.append(run_pass(name, extra, target, skill_out / name))
