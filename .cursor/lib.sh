@@ -113,17 +113,25 @@ arch = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machin
 if arch is None:
     sys.exit(f"no uv wheel for {machine}")
 pattern = re.compile(rf"^uv-{re.escape(version)}-py3-none-(manylinux[^-]*_{arch}[^-]*)\.whl$")
-files = sorted(f for f in json.load(open(path))["files"] if pattern.match(f["filename"]))
+# Several manylinux wheels can match (uv 0.13.0 on aarch64 lists manylinux_2_17
+# and manylinux_2_28). Take the first by filename: that is the lowest glibc
+# floor, and it makes the pick the same on every run.
+files = sorted(
+    (f for f in json.load(open(path))["files"] if pattern.match(f["filename"])),
+    key=lambda f: f["filename"],
+)
 if not files or not files[0].get("hashes", {}).get("sha256"):
     sys.exit(f"Artifactory has no sha256-checked uv {version} manylinux wheel for {arch}")
-print(urljoin(base, files[0]["url"]), files[0]["hashes"]["sha256"])
+# The digest is hex, so it never holds a space. It goes first so the URL can be
+# the rest of the line.
+print(files[0]["hashes"]["sha256"], urljoin(base, files[0]["url"]))
 PY
   )" || {
     rm -rf "$tmp"
     return 1
   }
-  url="${pick% *}"
-  sha="${pick##* }"
+  sha="${pick%% *}"
+  url="${pick#* }"
   curl -fsSL --netrc "$url" -o "$tmp/uv.whl"
   if [ "$(sha256sum "$tmp/uv.whl" | awk '{ print $1 }')" != "$sha" ]; then
     rm -rf "$tmp"

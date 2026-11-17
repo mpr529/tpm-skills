@@ -1622,14 +1622,24 @@ def uv_wheel_fixture(state: Path, *, sha_matches: bool = True) -> None:
     ).stdout.split()[0]
     if not sha_matches:
         digest = "0" * 64
-    tag = "manylinux_2_17_{arch}.manylinux2014_{arch}"
     files = []
     for arch in ("x86_64", "aarch64"):
+        # Two wheels match per arch, the later-sorting one listed first with a digest
+        # that would fail the check. The pick must be the lowest glibc floor, whatever
+        # order the index lists them in. Its URL holds a space to keep the digest/URL
+        # split honest.
         files.append(
             {
-                "filename": f"uv-{UV_VERSION_UNDER_TEST}-py3-none-{tag.format(arch=arch)}.whl",
+                "filename": f"uv-{UV_VERSION_UNDER_TEST}-py3-none-manylinux_2_28_{arch}.whl",
+                "hashes": {"sha256": "4" * 64},
+                "url": f"../../packages/ef/gh/uv-{UV_VERSION_UNDER_TEST}-py3-none-manylinux_2_28_{arch}.whl",
+            }
+        )
+        files.append(
+            {
+                "filename": f"uv-{UV_VERSION_UNDER_TEST}-py3-none-manylinux_2_17_{arch}.manylinux2014_{arch}.whl",
                 "hashes": {"sha256": digest},
-                "url": f"../../packages/ab/cd/uv-{UV_VERSION_UNDER_TEST}-py3-none-{tag.format(arch=arch)}.whl",
+                "url": f"../../packages/ab cd/uv-{UV_VERSION_UNDER_TEST}-py3-none-manylinux_2_17_{arch}.manylinux2014_{arch}.whl",
             }
         )
     files.append(
@@ -1790,8 +1800,11 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertIn(f"{ARTIFACTORY_PYPI}/uv/", curl[0])
         self.assertIn("application/vnd.pypi.simple.v1+json", curl[0])
         self.assertIn(
-            "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/packages/ab/cd/", curl[1]
+            "https://workivaeast.jfrog.io/workivaeast/api/pypi/pypi-prod/packages/ab cd/"
+            "uv-0.13.0-py3-none-manylinux_2_17_",
+            curl[1],
         )
+        self.assertNotIn("manylinux_2_28", curl[1])
         self.assertIn("--netrc", curl[1])
         for tool in ("uv", "uvx"):
             self.assertTrue((root / "home" / ".local" / "bin" / tool).is_symlink())
