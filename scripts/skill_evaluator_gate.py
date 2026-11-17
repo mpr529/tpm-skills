@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Run SkillEvaluator Tier 1 (no LLM) on every skill and fail on any non-pass.
 
+Every pass applies `skill_evaluator_policy.yaml` (security rules promoted to high) and fails a skill
+whose quality score is under `--min-score` (80).
+
 Each skill is checked in two passes because SkillSpector's bounded static parser cannot finish
 `scripts/`, `test/` or vendored bundles, and SkillEvaluator treats an unfinished scan as
 INCOMPLETE:
@@ -28,6 +31,8 @@ from pathlib import Path
 
 STAGE_EXCLUDED_DIRS = frozenset({"scripts", "test", "tests", "__pycache__", "node_modules"})
 STAGE_EXCLUDED_PATHS = frozenset({("references", "vendor")})
+POLICY_PATH = Path(__file__).resolve().parent / "skill_evaluator_policy.yaml"
+MIN_SCORE = 80
 PASSES = (
     ("checks", ["--skip", "security"]),
     ("security", ["--checks", "security"]),
@@ -85,9 +90,30 @@ def count_findings(report: dict) -> dict:
     return counts
 
 
-def run_pass(name: str, extra: list, target: Path, out_dir: Path) -> dict:
+def quality_score(report: dict):
+    for result in report.get("results", []):
+        quality = result.get("quality")
+        if isinstance(quality, dict) and "overall_score" in quality:
+            return quality["overall_score"]
+    return None
+
+
+def run_pass(
+    name: str, extra: list, target: Path, out_dir: Path, policy: Path, min_score: int
+) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
-    command = ["skillevaluator", *BASE_ARGS, *extra, "-o", str(out_dir), str(target)]
+    command = [
+        "skillevaluator",
+        *BASE_ARGS,
+        "--policy",
+        str(policy),
+        "--min-score",
+        str(min_score),
+        *extra,
+        "-o",
+        str(out_dir),
+        str(target),
+    ]
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
     log = out_dir / "console.log"
     log.write_text(completed.stdout + completed.stderr, encoding="utf-8")
@@ -97,6 +123,7 @@ def run_pass(name: str, extra: list, target: Path, out_dir: Path) -> dict:
         "ok": completed.returncode == 0,
         "exit": completed.returncode,
         "findings": count_findings(report),
+        "score": quality_score(report),
         "statuses": {
             str(r.get("validator")): str(r.get("status")) for r in report.get("results", [])
         },
@@ -104,7 +131,13 @@ def run_pass(name: str, extra: list, target: Path, out_dir: Path) -> dict:
     }
 
 
-def check_skill(skill: Path, out_root: Path, stage_root: Path) -> dict:
+def check_skill(
+    skill: Path,
+    out_root: Path,
+    stage_root: Path,
+    policy: Path = POLICY_PATH,
+    min_score: int = MIN_SCORE,
+) -> dict:
     skill_out = out_root / skill.name
     results = []
     for name, extra in PASSES:
@@ -112,7 +145,7 @@ def check_skill(skill: Path, out_root: Path, stage_root: Path) -> dict:
             target = stage_skill(skill, stage_root)
         else:
             target = skill
-        results.append(run_pass(name, extra, target, skill_out / name))
+        results.append(run_pass(name, extra, target, skill_out / name, policy, min_score))
     return {"skill": skill.name, "passes": results}
 
 
@@ -129,8 +162,8 @@ def render_summary(outcomes: list) -> str:
     )
     lines += [
         "",
-        "| Skill | Checks | Security | High or critical | Medium | Low |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Skill | Score | Checks | Security | High or critical | Medium | Low |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for outcome in outcomes:
         by_pass = {p["pass"]: p for p in outcome["passes"]}
@@ -142,13 +175,17 @@ def render_summary(outcomes: list) -> str:
             "pass" if by_pass[name]["ok"] else f"FAIL (exit {by_pass[name]['exit']})"
             for name in ("checks", "security")
         ]
+        score = by_pass["checks"].get("score")
+        score_cell = "n/a" if score is None else f"{score:g}"
         lines.append(
-            f"| `{outcome['skill']}` | {cells[0]} | {cells[1]} | "
+            f"| `{outcome['skill']}` | {score_cell} | {cells[0]} | {cells[1]} | "
             f"{totals['critical'] + totals['high']} | {totals['medium']} | {totals['low']} |"
         )
     lines += [
         "",
-        "Medium and low findings are advisory in SkillEvaluator and do not fail the job. "
+        "A skill fails below the minimum quality score or on any high or critical finding, "
+        "including the rules `scripts/skill_evaluator_policy.yaml` promotes to high. "
+        "Other medium and low findings are advisory and do not fail the job. "
         "The `security` pass scans a staged copy without `scripts/`, `test/`, `references/vendor/` "
         "and binary files; code is covered by the `checks` pass (Bandit, Gitleaks, PII).",
         "",
@@ -161,6 +198,8 @@ def main(argv: list = None) -> int:
     parser.add_argument("--skills-dir", type=Path, default=Path("skills"))
     parser.add_argument("--out", type=Path, default=Path("skill-evaluator-reports"))
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--policy", type=Path, default=POLICY_PATH)
+    parser.add_argument("--min-score", type=int, default=MIN_SCORE)
     args = parser.parse_args(argv)
 
     if shutil.which("skillevaluator") is None:
@@ -176,7 +215,14 @@ def main(argv: list = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="skill-evaluator-stage-") as stage_dir:
         with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            outcomes = list(pool.map(lambda s: check_skill(s, args.out, Path(stage_dir)), skills))
+            outcomes = list(
+                pool.map(
+                    lambda s: check_skill(
+                        s, args.out, Path(stage_dir), args.policy, args.min_score
+                    ),
+                    skills,
+                )
+            )
 
     summary = render_summary(outcomes)
     (args.out / "summary.md").write_text(summary, encoding="utf-8")

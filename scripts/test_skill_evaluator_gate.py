@@ -32,11 +32,13 @@ fail = os.path.basename(target) == os.environ.get("FAKE_FAIL_SKILL") and mode ==
 )
 findings = [{"severity": "high" if fail else "medium"}]
 report = {"results": [{"validator": mode, "status": "failed" if fail else "passed",
-                       "findings": findings}]}
+                       "findings": findings, "quality": {"overall_score": 85.0}}]}
 with open(os.path.join(out, "skillevaluator-output-1.json"), "w") as handle:
     json.dump(report, handle)
 with open(os.path.join(os.environ["FAKE_LOG_DIR"], mode + "-" + os.path.basename(target)), "w") as h:
     h.write("\\n".join(seen))
+with open(os.path.join(os.environ["FAKE_LOG_DIR"], "argv-" + mode + "-" + os.path.basename(target)), "w") as h:
+    h.write("\\n".join(args))
 print("fake run", mode, target)
 sys.exit(1 if fail else 0)
 """
@@ -77,7 +79,7 @@ class CheckSkillTests(unittest.TestCase):
             stage_root = root / "stage"
             targets = {}
 
-            def fake_run_pass(name, extra, target, out_dir):
+            def fake_run_pass(name, extra, target, out_dir, policy, min_score):
                 targets[name] = target
                 return {"pass": name, "ok": True}
 
@@ -88,6 +90,29 @@ class CheckSkillTests(unittest.TestCase):
             self.assertEqual(targets["security"], stage_root / "tpm-demo")
             self.assertTrue((targets["security"] / "SKILL.md").is_file())
             self.assertFalse((stage_root / "tpm-demo" / "tpm-demo").exists())
+
+
+class PolicyOverlayTests(unittest.TestCase):
+    PROMOTED = {
+        "SECURITY.Unknown (RP1)",
+        "SECURITY.Sudo/Root Execution (PE2)",
+        "SECURITY.Unrestricted Tool Access (EA1)",
+        "SECURITY.Session Persistence (RA2)",
+    }
+
+    def test_overlay_promotes_the_four_risk_rules_to_high(self) -> None:
+        text = gate.POLICY_PATH.read_text(encoding="utf-8")
+        found = {}
+        for line in text.splitlines():
+            key, sep, value = line.partition('": ')
+            if sep and line.lstrip().startswith('"SECURITY.'):
+                found[key.strip().strip('"')] = value.strip()
+        self.assertEqual(found, {key: "high" for key in self.PROMOTED})
+
+    def test_quality_score_reads_the_quality_result(self) -> None:
+        report = {"results": [{"validator": "Other"}, {"quality": {"overall_score": 83.5}}]}
+        self.assertEqual(gate.quality_score(report), 83.5)
+        self.assertIsNone(gate.quality_score({}))
 
 
 class GateRunTests(unittest.TestCase):
@@ -148,12 +173,21 @@ class GateRunTests(unittest.TestCase):
         self.assertNotIn("scripts/run.py", security)
         self.assertIn("references/notes.md", security)
 
+    def test_every_pass_gets_the_policy_overlay_and_min_score(self) -> None:
+        _, _, logs, _ = self.run_gate()
+        for name in ("checks-tpm-one", "security-tpm-one"):
+            argv = (logs / ("argv-" + name)).read_text(encoding="utf-8").split("\n")
+            policy = argv[argv.index("--policy") + 1]
+            self.assertEqual(Path(policy), gate.POLICY_PATH)
+            self.assertTrue(Path(policy).is_file())
+            self.assertEqual(argv[argv.index("--min-score") + 1], "80")
+
     def test_fails_and_names_the_skill_when_a_pass_fails(self) -> None:
         done, _, _, summary = self.run_gate(FAKE_FAIL_SKILL="tpm-two", FAKE_FAIL_PASS="security")
         self.assertEqual(done.returncode, 1)
         text = summary.read_text(encoding="utf-8")
         self.assertIn("1 of 2 skills pass", text)
-        self.assertIn("| `tpm-two` | pass | FAIL (exit 1) | 1 |", text)
+        self.assertIn("| `tpm-two` | 85 | pass | FAIL (exit 1) | 1 |", text)
         self.assertIn("::error title=skill-evaluator::tpm-two security pass failed", done.stdout)
 
     def test_missing_skillevaluator_is_a_usage_error(self) -> None:
