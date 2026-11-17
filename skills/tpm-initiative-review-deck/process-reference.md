@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 
 ---
 
@@ -65,6 +65,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 | A prior outcome was guessed | A decision row shows Done with no Jira change after the previous deck's date | Use `[Confirm]`; only Jira evidence may set an outcome, and Dropped is never inferred |
 | Text overflows a box | A long status update runs past its row or card | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild |
 | The L1 milestones text is stale | The initiative description lists dates that differ from its capabilities | Note it in the FYI draft; do not edit Jira |
+| A lead is missing from the People column | The ticket names the person under a retired heading (`PMO Lead`, `UX Lead`, L1 `Product Manager`, L2 `Product Lead`) | The extractor prints a warning naming the ticket and the heading; ask the TPM to rename it in Jira and re-run |
 
 ## Related skills
 
@@ -76,7 +77,8 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.2 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.1 | 2026-11-16 | TPM Skills Repository | Fixes an empty description section that read the next heading's text: a missing EAP or GA date no longer takes the GA date or a Blockers line, and an empty Blockers section no longer takes the Risks text. A description date with text after it, such as `2026-11-15 (moved from Oct)`, or on the heading line itself, is now read. Struck-through old dates are dropped, and a line that holds two dates is skipped rather than read as the first. The extractor warns when a retired heading (PMO Lead, UX Lead, L1 Product Manager, or L2 Product Lead, which 1.1.0 also stopped reading) holds a name and that role is blank, so the TPM knows which heading to rename. |
 | 1.1.0 | 2026-11-16 | TPM Skills Repository | The TPM is the Jira assignee, with the TPM Lead heading as the fallback, on the L1 and each L2. EAP and GA fall back to a full date (with a year) written under the description heading or panel when the Jira field is empty or not a date. The UXR Lead heading fills UX when the UX fields are empty, and the retired UX Lead, PMO Lead and L1 Product Manager headings are no longer read. |
 | 1.0.3 | 2026-11-16 | TPM Skills Repository | Adds "initiative review deck" as a trigger, so that phrase reaches this skill now that the share-out skill is removed. |
 | 1.0.2 | 2026-11-16 | TPM Skills Repository | Stops sending a multi-initiative share-out to a removed skill, and says no skill in this library covers one. |
