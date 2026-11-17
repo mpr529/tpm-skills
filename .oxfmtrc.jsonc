@@ -6,7 +6,10 @@
   "sortPackageJson": false,
   "embeddedLanguageFormatting": "off",
   "overrides": [
-    { "files": ["skills/*/process-reference.md"], "options": { "proseWrap": "never" } }
+    {
+      "files": ["skills/*/process-reference.md", "skills/*/references/**/*.md"],
+      "options": { "proseWrap": "never" }
+    }
   ],
   "ignorePatterns": [
     "pnpm-lock.yaml",
