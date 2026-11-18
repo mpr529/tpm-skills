@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.1.2
+**Version:** 1.2.0
 
 ---
 
@@ -38,6 +38,8 @@ The first deck for an initiative has no last-review slide. After the leads edit 
 
 The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
 
+With the optional cross-team asks slide, the agent also reads the `Asks` tab of the P&T Pillar to Pillar Asks List through the Google Sheets MCP and the dependency tickets through Jira, and `scripts/extract_asks.py` writes `asks.json`: which asks touch the initiative, in which direction, and which are slipping or no longer committed. The rules are in [references/cross_team_asks.md](references/cross_team_asks.md).
+
 To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ## Why each part is shaped this way
@@ -46,6 +48,7 @@ To change how a slide looks, edit [references/deck_contract.md](references/deck_
 - **One column grid for the two health slides.** The capability table on slide 3 uses the same columns as slide 2, with unused columns left as dashes, so the eye does not re-learn the table.
 - **Themes slide.** Some concerns never appear on a single epic, such as one manager owning most of the work or half the roadmap landing in one quarter. The extractor computes the counts; the agent writes the theme.
 - **Leads' words slide.** The leads answer the questions only they can. Drafts sit to the side in italics, so the answer box stays theirs.
+- **Cross-team asks slide.** Asks between pillars are agreed in quarterly planning and then drift: a committed ask whose ticket never starts, an ask the other pillar declines. The slide puts the asks that touch this initiative in front of pillar leads before the review, flags the ones slipping or no longer committed by fixed rules, and has the leads bring a talking point for each, so the review spends its time on the decision, not on finding the problem.
 
 ## Quality standards
 
@@ -66,6 +69,8 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 | Text overflows a box | A long status update runs past its row or card | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild |
 | The L1 milestones text is stale | The initiative description lists dates that differ from its capabilities | Note it in the FYI draft; do not edit Jira |
 | A lead is missing from the People column | The ticket names the person under a retired heading (`PMO Lead`, `UX Lead`, L1 `Product Manager`, L2 `Product Lead`) | The extractor prints a warning naming the ticket and the heading; ask the TPM to rename it in Jira and re-run |
+| An ask lands on the wrong initiative | Asks made of the pillar show on an initiative whose teams do not do the work | Re-run `extract_asks.py` with the right `--teams`; dependency tickets link to the asking pillar's L2, so the teams decide which initiative is asked |
+| The asks list and Jira disagree | DONE IN JIRA, NOT LINKED, OWNER UNCLEAR or NOT ON LIST flags | Report them in the delivery note so the TPM can fix the list; never edit the list or Jira |
 
 ## Related skills
 
@@ -77,6 +82,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.2.0 | 2026-11-18 | TPM Skills Repository | Adds an optional Cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List. `scripts/extract_asks.py` matches the asks that touch the initiative (asked by it, or of it by L2, dependency ticket or named team), checks each dependency ticket in Jira and an optional ask label, and flags asks that are slipping or no longer committed. Each flagged ask on the slide needs a drafted talking point, which finalize clears like other drafts. Without `--asks` the deck is unchanged. |
 | 1.1.2 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.1.1 | 2026-11-16 | TPM Skills Repository | Fixes an empty description section that read the next heading's text: a missing EAP or GA date no longer takes the GA date or a Blockers line, and an empty Blockers section no longer takes the Risks text. A description date with text after it, such as `2026-11-15 (moved from Oct)`, or on the heading line itself, is now read. Struck-through old dates are dropped, and a line that holds two dates is skipped rather than read as the first. The extractor warns when a retired heading (PMO Lead, UX Lead, L1 Product Manager, or L2 Product Lead, which 1.1.0 also stopped reading) holds a name and that role is blank, so the TPM knows which heading to rename. |
 | 1.1.0 | 2026-11-16 | TPM Skills Repository | The TPM is the Jira assignee, with the TPM Lead heading as the fallback, on the L1 and each L2. EAP and GA fall back to a full date (with a year) written under the description heading or panel when the Jira field is empty or not a date. The UXR Lead heading fills UX when the UX fields are empty, and the retired UX Lead, PMO Lead and L1 Product Manager headings are no longer read. |

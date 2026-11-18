@@ -1,6 +1,6 @@
 # Generator input
 
-`scripts/slides_requests.js` takes two JSON files: `extract.json` from `scripts/extract_jira.py` (the Jira facts) and an authored file (the judgment). The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `slides_requests:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in [authoring_guide.md](authoring_guide.md).
+`scripts/slides_requests.js` takes two JSON files: `extract.json` from `scripts/extract_jira.py` (the Jira facts) and an authored file (the judgment), plus `asks.json` from `scripts/extract_asks.py` when it is given `--asks`. The authored file wins on overlap. Dates are `YYYY-MM-DD`. Any problem is reported as a `slides_requests:` line and nothing is written. The agent instructions are in [SKILL.md](../SKILL.md); how to write each field is in [authoring_guide.md](authoring_guide.md).
 
 ## extract.json (written by the extractor; do not edit)
 
@@ -11,6 +11,15 @@
 | `baseline_date` | The previous deck's date, else the generation date minus 14 days |
 | `capabilities` | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `em`, `pm`, `roles` (list of `role` and `name`, in the order PM, EM, Eng, UX, TPM), `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves` |
 | `signals` | `em_load`, `role_load` (open capabilities per person for EM, Eng and UX), `quarter_clusters` (per quarter: open capabilities with an EAP or GA in it, how many are not started, and their keys), `green_with_written_risk`, `stale_updates`, `passed_dates`, `provisional_language`, `moves` (read these when writing themes) |
+
+## asks.json (written by `scripts/extract_asks.py`, given with `--asks`; do not edit)
+
+| Key | Holds |
+| --- | --- |
+| `source`, `sheet_url`, `read_on`, `initiative_key`, `pillar`, `teams`, `label`, `soon_days` | What was read and how asks were matched |
+| `outbound`, `inbound` | We-need and asked-of-us asks: `id` (`A<row>`, or the ticket key for a labelled ticket not on the list), `row`, `direction`, `status`, `asking_pillar`, `l1`, `l2`, `l2_name`, `need`, `why`, `need_by` (ISO or null), `need_by_text` (for example ASAP), `priority`, `team`, `dependent_pillar`, `product_lead`, `ticket`, `ticket_status`, `flags`, `needs_point` |
+| `counts` | `outbound`, `inbound`, `needs_point`, `completed`, `other_inbound` |
+| `other_inbound_teams`, `label_not_on_list`, `flag_meanings` | For the footnote and the delivery note |
 
 ## Authored file
 
@@ -25,6 +34,8 @@
 | `moves` | Yes | Up to 3 `{ "epic": "TPMO-1 Name", "change": "…", "when": "11/2", "direction": "Date Pushed Out" }`. Direction is Date Pushed Out, Date Pulled In, Milestone Delivered, Watch or Scope Changed. An empty list prints "Nothing moved in this window". |
 | `themes` | Yes | 1 to 5 `{ "refs": ["TPMO-1", "TPMO-2"], "title": "…", "evidence": "…", "mitigation": "…", "question": "…" }`. Each theme needs a `mitigation`, a `question`, or both. |
 | `lead_drafts` | No | `{ "concerns": [], "questions": [], "help": [], "fyi": [] }`, up to four lines each, at most 70 characters per line so they stay inside their row. `help` lines name the decision, introduction or unblock, who decides, and by when. A `decisions` key is rejected. |
+| `ask_points` | With `--asks` | `{ "A12": "…" }`, keyed by the ask `id` in `asks.json`. Required for every ask on the slide whose `needs_point` is true (a red or orange flag), at most 70 characters each. Rejected for an id that is not in `asks.json`, and without `--asks`. |
+| `ask_short` | No | `{ "A12": "Cube support for Carbon BI" }`, at most 70 characters. Replaces the trimmed Dependency text on the slide. |
 | `next` | Yes | 1 to 6 `{ "type": "Decision", "when": "This week", "text": "…", "who": "Name", "carried": 2 }`. Type is Decision, Check-in, Customer or Delivery. `when` and `who` are required (use "No date" and "–"). `carried` is optional. |
 | `coming_title` | No | Slide title; default "Milestones ahead". |
 | `coming` | Yes | 1 to 3 columns `{ "month": "December", "items": [ { "when": "12/15", "text": "…", "key": "TPMO-1", "tags": ["DEMO", "RISK"] } ] }`, up to 6 items each. Tags are DEMO and RISK. |
