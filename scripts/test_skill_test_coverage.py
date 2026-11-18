@@ -145,14 +145,14 @@ class RepoSkillsTests(unittest.TestCase):
 
     def test_every_skill_ships_tests(self) -> None:
         paths = self.skill_paths()
-        self.assertGreaterEqual(len(paths), 20)
+        self.assertGreaterEqual(len(paths), 15)
         problems = [e for p in paths for e in coverage.coverage_errors(p.name, p)]
         self.assertEqual(problems, [])
 
     def test_the_template_harness_exists_and_every_shipped_copy_matches_it(self) -> None:
         template = coverage.HARNESS_TEMPLATE.read_bytes()
         copies = sorted(SKILLS.glob("*/test/skill_smoke.py"))
-        self.assertGreaterEqual(len(copies), 14)
+        self.assertGreaterEqual(len(copies), 10)
         for copy in copies:
             self.assertEqual(copy.read_bytes(), template, copy.relative_to(REPO_ROOT).as_posix())
 

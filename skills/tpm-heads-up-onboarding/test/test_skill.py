@@ -129,7 +129,7 @@ class HandoffTests(unittest.TestCase):
     def test_raid_log_drafting_is_handed_to_the_write_skill_after_the_ledger_is_confirmed(
         self,
     ) -> None:
-        steps = section(SKILL.read(), "Steps")
+        steps = section(SKILL.read(), "Instructions")
         self.assertIn("confirm the target ledger exists", steps)
         self.assertIn("`tpm-heads-up-write`", steps)
         self.assertIn(
@@ -164,7 +164,7 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertIn("Do not read tokens or credentials", rules)
 
     def test_it_declares_itself_read_only_and_has_no_write_gate(self) -> None:
-        self.assertIn("read-only", SKILL.frontmatter()["tags"])
+        self.assertIn("read-only", SKILL.frontmatter()["metadata.tags"])
         self.assertEqual(section(SKILL.read(), "Write gate"), "")
 
     def test_config_links_resolve_from_the_app_url(self) -> None:

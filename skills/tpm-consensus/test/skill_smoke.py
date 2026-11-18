@@ -69,9 +69,12 @@ class Skill:
         key = None
         for line in match.group(1).split("\n"):
             top = re.match(r"^([A-Za-z_-]+):[ \t]*(.*)$", line)
+            nested = re.match(r"^[ \t]+([A-Za-z_-]+):[ \t]*(.*)$", line)
             if top:
                 key = top.group(1)
                 fields[key] = top.group(2).strip()
+            elif nested and key == "metadata":
+                fields[f"metadata.{nested.group(1)}"] = nested.group(2).strip()
             elif key:
                 fields[key] = (fields[key] + " " + line.strip()).strip()
         return {k: re.sub(r"^>-?\s*", "", v).strip() for k, v in fields.items()}
@@ -151,7 +154,7 @@ def parse_tables(text: str) -> list[tuple[list[str], list[dict[str, str]]]]:
     i = 0
     while i < len(lines) - 1:
         divider = lines[i + 1]
-        if lines[i].lstrip().startswith("|") and re.match(r"^\s*\|?\s*:?-{3,}", divider):
+        if lines[i].lstrip().startswith("|") and re.match(r"^\s*\|?\s*:?-+:?\s*(\||$)", divider):
             header = [clean(c) for c in split_row(lines[i])]
             rows = []
             i += 2
@@ -207,7 +210,8 @@ class PackageSmoke(unittest.TestCase):
         self.assertEqual(fm.get("name"), self.skill.name)
         self.assertRegex(fm.get("version", ""), SEMVER)
         self.assertRegex(fm.get("updated", ""), r"^\d{4}-\d{2}-\d{2}$")
-        self.assertTrue(fm.get("tags"))
+        self.assertTrue(fm.get("metadata.author"))
+        self.assertTrue(fm.get("metadata.tags"))
         self.assertLessEqual(len(fm.get("description", "")), 1024)
 
     def test_description_lists_triggers(self) -> None:
@@ -218,7 +222,7 @@ class PackageSmoke(unittest.TestCase):
     def test_version_agrees_with_process_reference(self) -> None:
         version = self.skill.frontmatter()["version"]
         process = self.skill.read("process-reference.md")
-        self.assertRegex(process, rf"(?m)^\*\*Version:\*\*\s*{re.escape(version)}\s*$")
+        self.assertRegex(process, rf"(?m)^\*\*Version:\*\*\s*{re.escape(version)}(?:\s|$)")
         changelog = tables(section(process, "Changelog"))[0]
         self.assertEqual(clean(changelog[0]["Version"]), version)
         self.assertEqual(changelog[0]["Date"], self.skill.frontmatter()["updated"])

@@ -11,7 +11,7 @@ from skill_smoke import fenced_blocks, section, table_with
 
 SKILL = skill_smoke.Skill(__file__)
 BODY = SKILL.read()
-ALGORITHM = section(BODY, "Algorithm")
+ALGORITHM = section(BODY, "Instructions")
 RULES = section(BODY, "Quality rules")
 SCHEDULED = section(BODY, "Scheduled mode")
 STEP_IDS = ["0", "1", "2", "3", "3b", "4", "5"]
