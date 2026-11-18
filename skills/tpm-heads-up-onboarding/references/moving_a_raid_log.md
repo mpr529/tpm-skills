@@ -15,17 +15,17 @@ This skill only prepares and explains. Drafting is done by `tpm-heads-up-write`,
 
 Heads Up has one kind of item: a risk. There is no Type field.
 
-| In the RAID log           | In Heads Up                                                                                                             |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Risk                      | A risk. The description starts "Because of [cause], [event] may occur, which would [effect]."                           |
-| Issue (already happening) | A risk with **Materialized** set. Propose it only when the source says it has happened                                  |
-| Dependency                | A risk with Source **Dependency**                                                                                       |
-| Decision needed           | A risk with Source **Decisions & Alignment**                                                                            |
-| Assumption                | No home yet. Leave it out, or mention it as the cause in a related risk's description                                   |
-| Closed or past items      | Leave them out unless the user wants the history; a closed risk needs a close reason and an outcome                     |
-| Owner                     | The Owners field (a name or email). Names are matched against the company directory; unmatched names stay as plain text |
-| Mitigation or action      | The Next step                                                                                                           |
-| Priority or score         | Severity and Likelihood, only if the log gives them; otherwise leave them blank for the person to rate                  |
+| In the RAID log | In Heads Up |
+| --- | --- |
+| Risk | A risk. The description starts "Because of [cause], [event] may occur, which would [effect]." |
+| Issue (already happening) | A risk with **Materialized** set. Propose it only when the source says it has happened |
+| Dependency | A risk with Source **Dependency** |
+| Decision needed | A risk with Source **Decisions & Alignment** |
+| Assumption | No home yet. Leave it out, or mention it as the cause in a related risk's description |
+| Closed or past items | Leave them out unless the user wants the history; a closed risk needs a close reason and an outcome |
+| Owner | The Owners field (a name or email). Names are matched against the company directory; unmatched names stay as plain text |
+| Mitigation or action | The Next step |
+| Priority or score | Severity and Likelihood, only if the log gives them; otherwise leave them blank for the person to rate |
 
 Each RAID item that is not already a risk statement needs one written from the source. Do not invent causes, dates or owners.
 

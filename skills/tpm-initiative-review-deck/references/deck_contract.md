@@ -4,37 +4,37 @@ The agent instructions are in [SKILL.md](../SKILL.md). This file is the slide, f
 
 ## Naming
 
-| Thing                | Value                                                                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review title         | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated                                                                      |
-| Drive file           | The same title, a Google Slides deck created in the Drive folder the user gave                                                               |
-| Slide footer         | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira` |
-| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today                                                                  |
+| Thing | Value |
+| --- | --- |
+| Review title | `<KEY> Initiative Review <YYYY-MM-DD>`, the date the deck was generated |
+| Drive file | The same title, a Google Slides deck created in the Drive folder the user gave |
+| Slide footer | `<KEY> Initiative Review · Generated <YYYY-MM-DD> · Yellow items are for the initiative leads to confirm · Italic text is drafted from Jira` |
+| Previous-deck lookup | Newest Drive file named `<KEY> Initiative Review <date>` dated before today |
 
 Drive folder: supplied by the user with the key (`https://drive.google.com/drive/folders/<FOLDER_ID>`); there is no default folder.
 
 ## Hierarchy
 
-| Term | What it is                                                                                          |
-| ---- | --------------------------------------------------------------------------------------------------- |
-| L1   | The Initiative the user named.                                                                      |
-| L2   | An Epic linked from the L1 by the `Contents` link ("is made up of"; the Epic is the `inwardIssue`). |
-| L3   | Delivery epics under an L2. Never fetched and never given a slide.                                  |
+| Term | What it is |
+| --- | --- |
+| L1 | The Initiative the user named. |
+| L2 | An Epic linked from the L1 by the `Contents` link ("is made up of"; the Epic is the `inwardIssue`). |
+| L3 | Delivery epics under an L2. Never fetched and never given a slide. |
 
 ## Jira fields
 
 Resolve each field by name with `jira_get_fields`. Use the fallback id only when the name is missing or matches more than once, and say which fallback was used.
 
-| Use                    | Name                                     | Fallback id         |
-| ---------------------- | ---------------------------------------- | ------------------- |
-| Status narrative       | `Status Update`, else `Narrative Update` | `customfield_24320` |
-| Health                 | `Program Status`                         | `customfield_37121` |
-| L2 engineering manager | `Engineering Manager`                    | `customfield_39720` |
-| L2 product manager     | `Product Manager`                        | `customfield_39721` |
-| L2 UX designer         | `UX Designer` (optional)                 | `customfield_26220` |
-| L2 UX researcher       | `UX Researcher` (optional)               | `customfield_39722` |
-| EAP date               | `EAP Date`                               | `customfield_39724` |
-| GA date                | `GA Date`                                | `customfield_39725` |
+| Use | Name | Fallback id |
+| --- | --- | --- |
+| Status narrative | `Status Update`, else `Narrative Update` | `customfield_24320` |
+| Health | `Program Status` | `customfield_37121` |
+| L2 engineering manager | `Engineering Manager` | `customfield_39720` |
+| L2 product manager | `Product Manager` | `customfield_39721` |
+| L2 UX designer | `UX Designer` (optional) | `customfield_26220` |
+| L2 UX researcher | `UX Researcher` (optional) | `customfield_39722` |
+| EAP date | `EAP Date` | `customfield_39724` |
+| GA date | `GA Date` | `customfield_39725` |
 
 Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`, `updated` on every issue. Description headings read by the extractor: `Blockers`, `Elevated Risks & Issues` (L2 and L1), and the leads headings `TPM Lead`, `Product Lead` on an L1 and `Product Manager` on an L2, `Engineering Lead`, `UXD Lead`, `UXR Lead` and `UX Designer`. The retired `PMO Lead`, `UX Lead`, L1 `Product Manager` and L2 `Product Lead` headings are not read. When one still holds a name and its role comes out blank, the extractor prints a warning naming the ticket and the heading to rename it to. The Customer Zero (CO) date comes from the `Customer Zero Date` heading on each L2: an ISO date, a quarter such as `2026-Q4`, `N/A` or `TBD`. The People column lists every known role in this order: PM, EM, Eng (engineering lead), UX, TPM. PM and EM come from the fields. UX comes from the optional UX fields, else the `UXD Lead`, `UXR Lead` and `UX Designer` headings in the description. Eng comes from `Engineering Lead`. TPM is the Jira assignee, and the `TPM Lead` heading is read only when the ticket has no assignee, as the Jira templates say. On the L1, `leads.pmo` follows the same rule. Jira fields win over headings. EAP and GA are the Jira date fields; when a field is empty, a date written under the `EAP Date` or `GA Date` heading, with or without trailing text, or in a panel of that name (a date on the heading line itself, such as `h2. EAP Date: 2026-11-15`, counts; otherwise the first line that starts with a date wins, and text after the date is ignored: `2026-11-15`, `11/15/2026` or `Nov 15, 2026`). Struck-through text such as `-2026-10-01- 2026-11-15` is dropped first, and a line that still holds two dates, such as `2026-10-01 (slipped to 2026-11-15)`, is skipped is used instead. A Jira field that is not a date (a quarter, text or an object) also falls through to the description. A quarter, Yes, No, TBD, a month with no day or a day with no year is not a full date and is left out, so the extractor never guesses a year. A role with no value (blank, `TBD`, `N/A`, `None`, or nothing) is left out. A `[~user]` mention is converted to `First Last`. A Status Update's date is the bracketed date that starts it, such as `[10/28/26]` or `[11/02/2026]`. Treat `N/A`, `None`, `TBD`, `-` and a blank section as empty.
 

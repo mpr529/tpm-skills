@@ -30,14 +30,14 @@ One row per distinct change since `baseline_date`, up to three: date moves from 
 
 Write one `why` per Critical or At Risk capability and none for the rest. `text` is one or two sentences, 45 words at most, using the status update, blockers and risks. Quote dates and names as Jira has them. Pick one to three tags:
 
-| Tag        | Use when Jira says                                                                      |
-| ---------- | --------------------------------------------------------------------------------------- |
-| CAPACITY   | Engineering availability, staffing, or competing work is the cause.                     |
-| DATE SLIP  | The GA or EAP date moved (see the capability's `moves`) or a committed date has passed. |
-| DEPENDENCY | The work waits on another epic, team or review.                                         |
-| DECISION   | A product, scope or ownership decision is not made, or no owner is named.               |
-| EXTERNAL   | A customer or partner action is the blocker.                                            |
-| SCOPE      | Requirements are open or the target is unconfirmed.                                     |
+| Tag | Use when Jira says |
+| --- | --- |
+| CAPACITY | Engineering availability, staffing, or competing work is the cause. |
+| DATE SLIP | The GA or EAP date moved (see the capability's `moves`) or a committed date has passed. |
+| DEPENDENCY | The work waits on another epic, team or review. |
+| DECISION | A product, scope or ownership decision is not made, or no owner is named. |
+| EXTERNAL | A customer or partner action is the blocker. |
+| SCOPE | Requirements are open or the target is unconfirmed. |
 
 ## themes (1 to 5)
 
@@ -47,16 +47,16 @@ Readers recognize a name faster than a ticket number, and they still need the ke
 
 A theme is something the line items do not show on their own. Draw each from `signals` or the L1 description. Write `evidence` as what Jira shows, with counts from the data. When the L1 or a capability status update states a plan for the risk, put that plan in `mitigation`. Otherwise write `question`: one specific question with the person or group who would answer it. A theme may carry both. Raise a theme only when the evidence shows a problem, not when a count is merely high.
 
-| Source                                         | Theme to consider                                                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `signals.role_load`, `signals.em_load`         | One engineering lead or UX person owns three or more open capabilities and at least one of them is At Risk or has a stale update. An engineering manager count alone is not a theme: every capability a team owns rolls up to its manager, so the count reflects the org chart, not load. Name the person, the count and the capabilities. |
-| `signals.quarter_clusters`                     | Many capabilities with an EAP or GA in one quarter. State `capabilities` out of all capabilities and how many are `not_started`.                                                                                                                                                                                                           |
-| `signals.green_with_written_risk`              | On Track capabilities whose Elevated Risks section holds a real risk.                                                                                                                                                                                                                                                                      |
-| Parent and child capabilities                  | An At Risk capability that On Track capabilities depend on (from status updates or blockers).                                                                                                                                                                                                                                              |
-| `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them.                                                                                                                                                                                                                            |
-| `signals.stale_updates`                        | In-progress capabilities with no Status Update in 14 days.                                                                                                                                                                                                                                                                                 |
-| L1 `risks`                                     | A recorded rising concern on the initiative itself. Say the L1 does not date it.                                                                                                                                                                                                                                                           |
-| Status updates                                 | A measure against its target (for example a load time against a goal) rated On Track.                                                                                                                                                                                                                                                      |
+| Source | Theme to consider |
+| --- | --- |
+| `signals.role_load`, `signals.em_load` | One engineering lead or UX person owns three or more open capabilities and at least one of them is At Risk or has a stale update. An engineering manager count alone is not a theme: every capability a team owns rolls up to its manager, so the count reflects the org chart, not load. Name the person, the count and the capabilities. |
+| `signals.quarter_clusters` | Many capabilities with an EAP or GA in one quarter. State `capabilities` out of all capabilities and how many are `not_started`. |
+| `signals.green_with_written_risk` | On Track capabilities whose Elevated Risks section holds a real risk. |
+| Parent and child capabilities | An At Risk capability that On Track capabilities depend on (from status updates or blockers). |
+| `signals.passed_dates`, `provisional_language` | Green capabilities whose EAP has passed, or whose dates are provisional while a customer or partner needs them. |
+| `signals.stale_updates` | In-progress capabilities with no Status Update in 14 days. |
+| L1 `risks` | A recorded rising concern on the initiative itself. Say the L1 does not date it. |
+| Status updates | A measure against its target (for example a load time against a goal) rated On Track. |
 
 ## lead_drafts
 
@@ -90,12 +90,12 @@ One column per month from the generation date. List EAP, Beta, Customer Zero and
 
 `prior.date` is the previous deck's date. `rows` has one entry per focus row from `prior_review.py`, with the same type and focus text (without the carried marker). Set the outcome from evidence after `prior.date`:
 
-| Outcome   | Set it when                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------- |
-| Done      | A status transition, milestone date, or a dated status update says the item happened.        |
-| Partial   | The update shows progress short of the stated outcome.                                       |
-| Not done  | The capability has no status update, date change or transition after `prior.date`.           |
+| Outcome | Set it when |
+| --- | --- |
+| Done | A status transition, milestone date, or a dated status update says the item happened. |
+| Partial | The update shows progress short of the stated outcome. |
+| Not done | The capability has no status update, date change or transition after `prior.date`. |
 | [Confirm] | Jira cannot show it: decisions, check-ins, customer calls, and rows that name no capability. |
-| Dropped   | Never set it. Only the leads drop an item.                                                   |
+| Dropped | Never set it. Only the leads drop an item. |
 
 `happened` starts with "Jira:" and cites the evidence (what changed, on which date), or says "No Jira evidence. Leads to confirm". Rows the extractor cannot match to a capability get `[Confirm]`.

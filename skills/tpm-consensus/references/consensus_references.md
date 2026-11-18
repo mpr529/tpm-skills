@@ -19,12 +19,12 @@
 
 Prefer tools aligned with repository automation expectations:
 
-| Capability                    | Typical tools                                                              |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| Read codebase or docs         | `read`, `grep`, `glob`                                                     |
-| Run checks or scripts         | `bash`                                                                     |
+| Capability | Typical tools |
+| --- | --- |
+| Read codebase or docs | `read`, `grep`, `glob` |
+| Run checks or scripts | `bash` |
 | Parallel independent analyses | Subagents: Claude Code **Agent** tool; Cursor **Task** tool (omit `model`) |
-| Persist report                | `write` / editor `apply_patch` (per host environment)                      |
+| Persist report | `write` / editor `apply_patch` (per host environment) |
 
 Dispatch, retry, minimum-success, and sequential-fallback rules live in `SKILL.md` § Subagent dispatch.
 
@@ -32,12 +32,12 @@ Dispatch, retry, minimum-success, and sequential-fallback rules live in `SKILL.m
 
 ## Parse rules (from user message)
 
-| Input                  | Rule                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Problem / question** | Required; quote it verbatim in the report header                                                                                               |
-| **N**                  | Default **3**. User may say “poll 2 agents”, “N=2”, etc. Cap: [`SKILL.md` Quality rule 1](../SKILL.md#quality-rules)                           |
-| **Output format**      | Infer from request: rankings, recommendation + caveats, go/no-go, pros/cons table, risk list, etc. If unclear, ask **one** clarifying question |
-| **Save path**          | Default offer: `tpm-consensus-[YYYY-MM-DD].md` in workspace root (add `-2`, `-3` if taken); honor user path if given                           |
+| Input | Rule |
+| --- | --- |
+| **Problem / question** | Required; quote it verbatim in the report header |
+| **N** | Default **3**. User may say “poll 2 agents”, “N=2”, etc. Cap: [`SKILL.md` Quality rule 1](../SKILL.md#quality-rules) |
+| **Output format** | Infer from request: rankings, recommendation + caveats, go/no-go, pros/cons table, risk list, etc. If unclear, ask **one** clarifying question |
+| **Save path** | Default offer: `tpm-consensus-[YYYY-MM-DD].md` in workspace root (add `-2`, `-3` if taken); honor user path if given |
 
 ---
 
@@ -45,13 +45,13 @@ Dispatch, retry, minimum-success, and sequential-fallback rules live in `SKILL.m
 
 Assign exactly one line per agent run, appended **after** the shared context block:
 
-| Agent index | Framing line                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1           | You are the **skeptical** reviewer: prioritize risks, failure modes, and hidden assumptions.                                                |
-| 2           | You are the **constructive** reviewer: prioritize viable paths, mitigations, and stakeholder alignment.                                     |
-| 3           | You are the **neutral** reviewer: make trade-offs explicit; do not optimize for optimism or pessimism.                                      |
-| 4           | You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment. |
-| 5           | You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment.            |
+| Agent index | Framing line |
+| --- | --- |
+| 1 | You are the **skeptical** reviewer: prioritize risks, failure modes, and hidden assumptions. |
+| 2 | You are the **constructive** reviewer: prioritize viable paths, mitigations, and stakeholder alignment. |
+| 3 | You are the **neutral** reviewer: make trade-offs explicit; do not optimize for optimism or pessimism. |
+| 4 | You are the **stakeholder-centric** reviewer: prioritize customer and sponsor outcomes, communication risk, and cross-functional alignment. |
+| 5 | You are the **execution-focused** reviewer: prioritize delivery feasibility, sequencing, ownership, and operational sustainment. |
 
 Use indices **1…N** in order. For **N=2**, use indices 1 and 2 only; for **N=3**, use 1–3; for **N=4**, use 1–4. Above **5** (an explicit cap override), start again at index 1: agent 6 uses framing 1, agent 7 framing 2, and so on.
 
@@ -82,13 +82,13 @@ This schema makes cross-run diffing mechanical.
 
 ## Aggregation definitions
 
-| Concept                 | Operational rule                                                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Consensus (mode)**    | Same theme or same discrete choice appears in **more than N/2** completed runs after normalization (2/2, 2/3, 3/4, 3/5)                                                                                                                                  |
-| **Split**               | A **decision-relevant** dimension (not tone) where no position has a strict majority: ties (2/4 vs 2/4, 1/2 vs 1/2) and positions backed by 2 or more runs but not more than N/2. Document each position with its count and agent index or framing label |
-| **Outlier**             | A substantive bullet or option appears in **exactly 1/N** runs, is not a position in a split, and is not a trivial restatement of a consensus theme                                                                                                      |
-| **Raw ideas**           | Count bullets across all runs before deduplication                                                                                                                                                                                                       |
-| **Deduplicated themes** | Count after merging synonymous bullets                                                                                                                                                                                                                   |
+| Concept | Operational rule |
+| --- | --- |
+| **Consensus (mode)** | Same theme or same discrete choice appears in **more than N/2** completed runs after normalization (2/2, 2/3, 3/4, 3/5) |
+| **Split** | A **decision-relevant** dimension (not tone) where no position has a strict majority: ties (2/4 vs 2/4, 1/2 vs 1/2) and positions backed by 2 or more runs but not more than N/2. Document each position with its count and agent index or framing label |
+| **Outlier** | A substantive bullet or option appears in **exactly 1/N** runs, is not a position in a split, and is not a trivial restatement of a consensus theme |
+| **Raw ideas** | Count bullets across all runs before deduplication |
+| **Deduplicated themes** | Count after merging synonymous bullets |
 
 ---
 

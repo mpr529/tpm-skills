@@ -6,8 +6,9 @@ description: >-
   Not for: TODO the nearest sibling case (use tpm-other-skill).
 version: 1.0.0
 updated: {{date}}
-author: TPM Skills Repository
-tags: [tpm, todo]
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, todo]
 ---
 
 # {{name}}
@@ -18,7 +19,7 @@ Full human context, templates, and failure modes: [process-reference.md](process
 
 TODO: the requests that should run this skill, and the ones that should not.
 
-## Steps
+## Instructions
 
 1. TODO: first imperative step.
 2. TODO: next step.

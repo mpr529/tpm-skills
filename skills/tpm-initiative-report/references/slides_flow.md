@@ -22,7 +22,7 @@ If the Workiva AI Marketplace `google-slides-mcp` skill is installed, read it be
    - `read_slide_page_thumbnail` with `thumbnailProperties.thumbnailSize` `MEDIUM`. Download the returned `contentUrl` with curl right away (it expires in about 30 minutes) and open the PNG. Look for text that spills or is cut off, repeated text, shapes covering text, missing elements, and wrong colors or fonts.
    - `read_presentation` with `fields` `["slides.objectId","slides.pageElements.shape.text.textElements.textRun.style.fontFamily","slides.pageElements.table.tableRows.tableCells.text.textElements.textRun.style.fontFamily"]` and report the font you read, not the one intended.
    - If a slide is wrong, fix the data or report the problem. Do not hand-edit batches or patch elements one by one.
-7. **Never** read OAuth tokens, the Keychain, `state.vscdb`, or `~/.google_workspace_mcp`; call Google's REST API yourself (the thumbnail download is the only curl); or upload a file through Drive to stand in for a failed update.
+7. **Never** read OAuth tokens, the Keychain, `state.vscdb`, or the `.google_workspace_mcp` folder in the home directory; call Google's REST API yourself (the thumbnail download is the only curl); or upload a file through Drive to stand in for a failed update.
 8. **Report** the deck link (`https://docs.google.com/presentation/d/<presentationId>/edit`) and one line per slide: `Slide N: thumbnail viewed; fixed <what>` or `Slide N: not viewed`. Say nothing about a slide you did not view.
 
 <!-- /shared-block:google-slides-flow -->

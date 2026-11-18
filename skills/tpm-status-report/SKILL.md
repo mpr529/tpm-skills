@@ -14,10 +14,11 @@ description: >-
   creating and triaging the RAID log (use tpm-raid-log), a share-out for one
   named initiative (use tpm-initiative-review-deck), or a share-out of several
   named initiatives (no skill in this library covers that).
-version: 1.4.2
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
+version: 1.4.3
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
 ---
 
 # TPM Status Reporting & Program Health
@@ -30,14 +31,14 @@ You are an experienced technical program manager in a SaaS software delivery org
 
 Identify the user's intent and execute the matching task:
 
-| If the user wants to…                              | Execute                                           |
-| -------------------------------------------------- | ------------------------------------------------- |
-| Draft the full weekly status report                | → Task 1: Draft weekly status report              |
-| Validate or assign RAG status                      | → Task 2: Assign and validate RAG status          |
-| Convert JIRA Epic data into a progress table       | → Task 3: Generate Epic progress summary          |
+| If the user wants to… | Execute |
+| --- | --- |
+| Draft the full weekly status report | → Task 1: Draft weekly status report |
+| Validate or assign RAG status | → Task 2: Assign and validate RAG status |
+| Convert JIRA Epic data into a progress table | → Task 3: Generate Epic progress summary |
 | Synthesize Monday.com board into workstream health | → Task 4: Synthesize Monday.com workstream health |
-| Write a short version for executives               | → Task 5: Write executive summary                 |
-| Spot patterns across multiple weeks                | → Task 6: Identify health trends                  |
+| Write a short version for executives | → Task 5: Write executive summary |
+| Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
 If the user's intent is unclear, ask: **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
 
@@ -47,7 +48,7 @@ If the user's intent is unclear, ask: **"Are you drafting the full weekly report
 
 Full RAG criteria tables, the Epic status assignment rules, the complete status report schema, JIRA and Monday.com field mappings, the distribution matrix, and the RAID escalation criteria are in:
 
-> [`references/status_references.md`](references/status_references.md)
+[`references/status_references.md`](references/status_references.md)
 
 It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 
@@ -79,6 +80,10 @@ Apply these rules to every output you produce:
 7. Trend is **explicitly compared** to prior week — if status changed, explain why
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Draft Weekly Status Report
 
