@@ -41,7 +41,7 @@ The order and look come from the Sustainability Pillar Review of Nov 4, 2026. Th
 | 14 | Appendix divider | Jira as-of date |
 | 15 to N | One slide per L1 initiative | Pillar L1s: every L2. Another pillar's L1: every pillar-labeled L2 that rolls up to it. Allocation is —% on the L1 and each listed L2 |
 
-Without a board deck or key efforts, slides 4 or 5 are left out and the slides after them move up.
+Without a board deck or key efforts, slides 4, 5, or 6 (the board, key efforts, or asks slide) are left out when their data is absent and the slides after them move up.
 
 Today's actions slide is intentionally blank. The next review's "Last review's actions" slide is read from it, so the loop closes from one review to the next.
 
@@ -135,7 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.5.0 | 2026-11-18 | TPM Skills Repository | Adds an asks slide: the committed asks other pillars made of this pillar, from the Asks sheet, each with the cone-of-probability forecast and a verdict against its need-by day (on track when the average day is on or before it, amber when only the optimistic day reaches it, red beyond the cone, Overdue when the day has already passed), the status linked to the cone, tickets that are missing called out, and uncommitted asks outlined in one line. Files the deck in the pillar's Drive folder under the review's year, and gives the pre-read send-by day and a draft message in the report. Update mode covers the asks slide (--only asks). |
+| 1.5.0 | 2026-11-18 | TPM Skills Repository | Adds an asks slide: the committed asks other pillars made of this pillar, from the Asks sheet, each with the cone-of-probability forecast and a verdict against its need-by day (on track when the average day is on or before it, amber when only the optimistic day reaches it, red beyond the cone, Overdue when the day has already passed), the status linked to the cone, tickets that are missing called out, and uncommitted asks outlined in one line. Files the deck in the pillar's Drive folder under the review's year, and gives the pre-read send-by day and a draft message in the report. Update mode covers the asks slide (--only asks). Needs the `initiative cone` command from tpm-utility-apps (Workiva/tpm-utility-apps#901); without it the asks slide still builds with every verdict Unknown. |
 | 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | The title-slide date sits beside the PILLAR REVIEW label, and the title box holds two lines. New template file `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` (1.4.1). |
 | 1.4.0 | 2026-11-16 | TPM Skills Repository | Reads the L1 TPM from the Jira assignee, then the TPM Lead heading, and reads the North Star Metric heading whatever date its title carries. The retired PMO Lead, UX Lead and L1 Product Manager headings are no longer read as fallbacks; the TPM is warned to rename them. |

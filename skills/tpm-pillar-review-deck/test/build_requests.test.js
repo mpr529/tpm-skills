@@ -2020,14 +2020,14 @@ test('the asks slide copies the product review slide after key efforts and joins
     'the gray note is deleted like the other copies'
   );
   const agenda = insertedText(requests(deck, 'agenda'), 's02_tb');
-  assert.ok(agenda.includes('Asks of Sustainability'));
-  assert.deepEqual(
-    agenda.slice(
-      agenda.indexOf('Asks of Sustainability'),
-      agenda.indexOf('Asks of Sustainability') + 3
-    ),
-    ['Asks of Sustainability', '~5 min', '6']
-  );
+  // Board, key efforts, and asks share one row, so the agenda stays at eight rows.
+  const at = agenda.indexOf('Board roadmap, key efforts and asks of Sustainability');
+  assert.ok(at >= 0);
+  assert.deepEqual(agenda.slice(at, at + 3), [
+    'Board roadmap, key efforts and asks of Sustainability',
+    '~10 min',
+    '4–6',
+  ]);
   const appendix = requests(deck, 'tokens on every slide').find(
     (r) => r.replaceAllText.containsText.text === '{{APPENDIX_SLIDES}}'
   );

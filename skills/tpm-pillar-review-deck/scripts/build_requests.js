@@ -494,7 +494,11 @@ function validateAsks(asks, { need, text, optional }) {
     'expected an object with items (leave it out when there is nothing)'
   );
   const items = asks && Array.isArray(asks.items) ? asks.items : [];
-  need(items.length > 0, 'asks.items', 'expected at least one committed ask');
+  need(
+    items.length > 0,
+    'asks.items',
+    'expected at least one committed ask (with none, leave `asks` out; the logged, not committed asks go in a key topic or the speaker notes by hand)'
+  );
   need(
     items.length <= ASK_MAX_ROWS,
     'asks.items',
@@ -987,6 +991,28 @@ function writeRuns(target, runs, clear) {
   return reqs;
 }
 
+// Re-sets only the link on each linked run. The deck read carries text, not links, so a cell whose
+// text is unchanged cannot show that its cone link moved; writing the same link again is harmless.
+function relinkRequests(target, runs) {
+  const reqs = [];
+  let i = 0;
+  for (const span of runs) {
+    const j = i + span.text.length;
+    if (span.link && j > i) {
+      reqs.push({
+        updateTextStyle: {
+          ...target,
+          textRange: { type: 'FIXED_RANGE', startIndex: i, endIndex: j },
+          style: { link: { url: span.link } },
+          fields: 'link',
+        },
+      });
+    }
+    i = j;
+  }
+  return reqs;
+}
+
 function replace(token, value, pageObjectIds) {
   const req = {
     replaceAllText: {
@@ -1354,13 +1380,23 @@ function agendaRows(slides, keyTopicCount, pillar = '') {
     (sl) => sl.objectId === 's12_pg' || /^l1_\d{2}_pg$/.test(sl.objectId)
   );
   const rows = [['Shipped since last review', '~10 min', String(at('s03_pg'))]];
-  const copies = slides.filter((sl) => COPIED_PAGES.includes(sl.objectId));
-  if (copies.length === 2) rows.push(['Board roadmap and key efforts', '~10 min', span(copies)]);
-  else if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
+  // The agenda table fits eight rows, so the copied slides (board, key efforts, asks) share one
+  // row whenever two or more are present; one alone keeps its own row.
+  const copies = slides.filter((sl) => [...COPIED_PAGES, ASKS_PAGE].includes(sl.objectId));
+  const asksName = pillar ? `asks of ${pillar}` : 'asks';
+  if (copies.length >= 2) {
+    const has = (page) => copies.some((sl) => sl.objectId === page);
+    const parts = [
+      has(BOARD_PAGE) ? 'board roadmap' : '',
+      has(SOLUTION_PAGE) ? 'key efforts' : '',
+      has(ASKS_PAGE) ? asksName : '',
+    ].filter(Boolean);
+    const label = `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    rows.push([label.charAt(0).toUpperCase() + label.slice(1), '~10 min', span(copies)]);
+  } else if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
   else if (at(SOLUTION_PAGE)) {
     rows.push(['Key efforts by solution', '~5 min', String(at(SOLUTION_PAGE))]);
-  }
-  if (at(ASKS_PAGE)) {
+  } else if (at(ASKS_PAGE)) {
     rows.push([pillar ? `Asks of ${pillar}` : 'Asks', '~5 min', String(at(ASKS_PAGE))]);
   }
   rows.push(["Last review's actions", '~5 min', String(at('s04_pg'))]);
@@ -2234,7 +2270,7 @@ function buildUpdate(data, snapshot, options = {}) {
     asks,
     ASKS_PAGE,
     ASKS_IDS,
-    'Asks of the pillar',
+    `Asks of ${data.pillar.trim()}`,
     [SOLUTION_PAGE, BOARD_PAGE, 's03_pg'],
     'asks'
   );
@@ -2386,7 +2422,15 @@ function buildUpdate(data, snapshot, options = {}) {
       if (table.covered && table.covered.has(`${r}:${c}`)) return;
       const current = table.rows[r][c];
       const next = cellText(runs);
-      if (current === next) return;
+      if (current === next) {
+        out[section].push(
+          ...relinkRequests(
+            { objectId: tableId, cellLocation: { rowIndex: r, columnIndex: c } },
+            runs
+          )
+        );
+        return;
+      }
       const ref = `${tableId}:${r}:${c}`;
       const where = `${label(pageId)}, ${r ? `row ${r}` : 'header'}, ${names[c]}`;
       if (isKept(ref, { slide, where, deck: current, review: next })) return;

@@ -11,7 +11,7 @@ Each pillar keeps its Pillar Review decks in one Drive folder, with a subfolder 
 | Frameworks | `1VaR0jhCXUGd1OrleQGQ5vEixjZOulY2C` |
 | any other | ask the TPM for the folder; offer to add the row in a follow-up change |
 
-Find the year folder for the review date with the Drive search tool: `parentId = '<folder id>' and title = '<YYYY>' and mimeType = 'application/vnd.google-apps.folder'`. A new deck is copied there (`parentId` of `copy_file`). When it does not exist, the Step 10 summary asks whether to create it (`create_file` with the folder mime type); on no, the deck goes in the pillar folder itself. Folders in a shared drive take the same `parentId`. A pillar not in the table, or a folder the TPM cannot write to, falls back to the previous review deck's folder, else My Drive, and the report says so.
+Find the year folder for the review date with the Drive search tool: `parentId = '<folder id>' and title = '<YYYY>' and mimeType = 'application/vnd.google-apps.folder'`. A new deck is copied there (`parentId` of `copy_file`). When it does not exist, the Step 10 summary asks whether to create it (`create_file` with the folder mime type; `mcp__<connector id>__create_file` for a claude.ai connector in Claude Code, the bare name in Cursor); on no, the deck goes in the pillar folder itself. Folders in a shared drive take the same `parentId`. A pillar not in the table, or a folder the TPM cannot write to, falls back to the previous review deck's folder, else My Drive, and the report says so.
 
 ## Previous Pillar Review deck
 
@@ -144,7 +144,7 @@ List open Follow-Up Items in the Step 10 summary so the TPM sees them. They do n
 
 ## Asks of the pillar
 
-The asks other pillars made of this one come from the P&T Pillar to Pillar Asks List, spreadsheet id `11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`, tab `Asks`. Read it with `get_values` (`Asks!A1:S400`, and further when the last row is full). Row 1 is the header:
+The asks other pillars made of this one come from the P&T Pillar to Pillar Asks List, spreadsheet id `11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`, tab `Asks`. Read it with `get_values` (`mcp__<connector id>__get_values` for a claude.ai connector in Claude Code, the bare name in Cursor; `Asks!A1:S400`, and further when the last row is full). Row 1 is the header:
 
 `Quarter | Ask Status | Asking Pillar | Initiative L1 Jira Key | Initiative L1 Name | Capability L2 Jira Key | Capability L2 Name | Feature L3 Jira Key | Feature L3 Name | Dependency (what we need) | Why / Impact | Need-By (date) | Priority | Dependent Team | Dependent Pillar | Pillar Product Lead | Dependency Ticket (team L3 epic) | Linked in Jira? | Date Linked`
 
@@ -160,7 +160,7 @@ Keep the rows whose `Dependent Pillar` is this pillar, spelled as the sheet's `T
 | `from` | `Asking Pillar` |
 | `l2` | `Capability L2 Jira Key` (not printed) |
 | `ticket` | `Dependency Ticket (team L3 epic)` when it is a Jira key; `""` for `N/A`, `TBD`, or empty (not printed) |
-| `need_by` | `Need-By (date)` as `YYYY-MM-DD`. A day written `2026-11-1` is read as Nov 1 and padded. Anything else (`ASAP`, a quarter, empty) is `""`: tell the TPM, because that ask can only be Unknown |
+| `need_by` | `Need-By (date)` as `YYYY-MM-DD`. A day written `2026-11-1` is read as Nov 1 and padded. Anything else (`ASAP`, a quarter, empty) is `""`: tell the TPM: the ask prints "No need-by date" and gets no verdict (`verdict` is `""`), so it is never on track or at risk |
 | `state`, `verdict`, `forecast`, `needs_optimistic`, `beyond_cone`, `delivered_on`, `due`, `cone_url` | The cone step, below. With no ticket, `state` is `no_ticket` and `verdict` is `unknown` (or `""` with no need-by day) |
 | `note` | Optional, at most 40 characters, replaces the forecast cell text, such as `Cone not run` |
 
