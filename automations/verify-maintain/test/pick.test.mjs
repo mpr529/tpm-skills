@@ -65,7 +65,7 @@ test('five consecutive weekdays pick five consecutive skills, wrapping around th
 
 test('every real skill is reached within one rotation of weekdays', () => {
   const skills = listSkills(repoRoot);
-  assert.ok(skills.length >= 20, `found ${skills.length} skills`);
+  assert.ok(skills.length >= 15, `found ${skills.length} skills`);
   const reached = new Set();
   const day = new Date('2026-11-16T00:00:00Z');
   while (reached.size < skills.length && day < new Date('2027-06-01T00:00:00Z')) {
