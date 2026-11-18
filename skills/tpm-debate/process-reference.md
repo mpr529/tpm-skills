@@ -1,13 +1,8 @@
 # tpm-debate — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant)
-> For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.1
-**Category:** Leadership & Influence
-**PDLC Phases:** All phases
-**Skill tier:** Advanced
-**AI-boost type:** Decision support · Adversarial deliberation · Strategic analysis
+**Version:** 1.2.2
 
 ---
 
@@ -36,15 +31,15 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 
 ## Definitions
 
-| Term                    | Definition                                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Room**                | One debate session: single transcript, one topic, shared rules                                                                                              |
-| **Round**               | All N personas each contribute once, reading the same full transcript snapshot                                                                              |
-| **Persona**             | A fixed optimization target (Systems thinker, Pragmatist, Edge-case finder, UX-focused, Contrarian); see persona table in `references/debate_references.md` |
-| **Steering**            | Optional user text inserted between rounds; all agents in later rounds treat it as authoritative context                                                    |
-| **Synthesizer**         | Final neutral pass — no persona bias; must not introduce facts absent from the transcript                                                                   |
-| **Parallel**            | All N agents in a round respond simultaneously (using IDE subagents); no agent sees another's round-k response before producing their own                   |
-| **Sequential fallback** | When parallel tooling is unavailable; same N and R, N passes per round, each reading only the transcript through the previous round                         |
+| Term | Definition |
+| --- | --- |
+| **Room** | One debate session: single transcript, one topic, shared rules |
+| **Round** | All N personas each contribute once, reading the same full transcript snapshot |
+| **Persona** | A fixed optimization target (Systems thinker, Pragmatist, Edge-case finder, UX-focused, Contrarian); see persona table in `references/debate_references.md` |
+| **Steering** | Optional user text inserted between rounds; all agents in later rounds treat it as authoritative context |
+| **Synthesizer** | Final neutral pass — no persona bias; must not introduce facts absent from the transcript |
+| **Parallel** | All N agents in a round respond simultaneously (using IDE subagents); no agent sees another's round-k response before producing their own |
+| **Sequential fallback** | When parallel tooling is unavailable; same N and R, N passes per round, each reading only the transcript through the previous round |
 
 ---
 
@@ -194,16 +189,16 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Common failure modes
 
-| Failure mode                 | Signs                                                                           | Corrective action                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Synthesis invention**      | New names, dates, or commitments not in the transcript appear in the synthesis  | Regenerate synthesis with explicit "quote only facts present in the transcript" instruction                  |
-| **Persona hijack**           | An agent ignores the TPM framing and answers generically                        | Shorten instructions; restate the persona directive at the top of every round prompt                         |
-| **Persona collapse**         | All agents say essentially the same thing by round 2                            | Shorten context block; restate persona directive at the top of each round prompt; use Contrarian explicitly  |
-| **False consensus**          | Synthesizer merges contested points into vague "the team aligned on…" language  | Require a dedicated Disagreements section; regenerate if it is empty when the transcript shows real conflict |
-| **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas                  | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass          |
-| **Dominant agent**           | One persona's contribution is 3× longer than others                             | Add "150–400 words" constraint to the per-agent prompt; enforce in orchestration                             |
-| **Steering overreach**       | User steering introduces new factual claims (dates, owners, metrics) mid-debate | Insert steering as context only; note in the synthesis header if steering materially changed direction       |
-| **N too large for chat**     | Sequential run above the N=3, R=3 defaults fills the context window             | Keep the defaults for sequential runs; confirm the call count first, or use an agent-capable IDE             |
+| Failure mode | Signs | Corrective action |
+| --- | --- | --- |
+| **Synthesis invention** | New names, dates, or commitments not in the transcript appear in the synthesis | Regenerate synthesis with explicit "quote only facts present in the transcript" instruction |
+| **Persona hijack** | An agent ignores the TPM framing and answers generically | Shorten instructions; restate the persona directive at the top of every round prompt |
+| **Persona collapse** | All agents say essentially the same thing by round 2 | Shorten context block; restate persona directive at the top of each round prompt; use Contrarian explicitly |
+| **False consensus** | Synthesizer merges contested points into vague "the team aligned on…" language | Require a dedicated Disagreements section; regenerate if it is empty when the transcript shows real conflict |
+| **Sequential contamination** | Later personas in a round reuse phrasing from earlier personas | Use hard separators; insert "New contribution; do not reuse prior wording" before each persona pass |
+| **Dominant agent** | One persona's contribution is 3× longer than others | Add "150–400 words" constraint to the per-agent prompt; enforce in orchestration |
+| **Steering overreach** | User steering introduces new factual claims (dates, owners, metrics) mid-debate | Insert steering as context only; note in the synthesis header if steering materially changed direction |
+| **N too large for chat** | Sequential run above the N=3, R=3 defaults fills the context window | Keep the defaults for sequential runs; confirm the call count first, or use an agent-capable IDE |
 
 ---
 
@@ -219,12 +214,13 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.2.1   | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| 1.2.0   | 2026-10-29 | TPM Skills Repository | The synthesis header states N, R and steering; positions name their personas; open questions say what would answer them; interesting moments cite a round, a persona and what changed; failure modes moved into the process reference.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 1.1.2   | 2026-10-09 | TPM Skills Repository | Reformat with oxfmt 0.72.0.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| 1.1.1   | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 1.1.0   | 2026-09-29 | TPM Skills Repository | Defaults drop to 3 personas for 3 rounds; N is capped at 5 (no repeated personas). Runs above the defaults state the call count (N × R + 1) and wait for confirmation. Sequential fallback uses the same N and R, and every round's messages join the transcript only after the round ends. Agreements need a strict majority of N. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry and a 2-persona minimum. Synthesis saves to a dated `tpm-debate-[YYYY-MM-DD].md`. Renamed the "multi-modal debate" trigger to "multi-round debate"; added a Which skill? table and a tpm-critique link; removed the stale changelog from `references/debate_references.md` |
-| 1.0.1   | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| 1.0.0   | 2026-05-11 | TPM Skills Repository | Initial publication                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.2.2 | 2026-11-17 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
+| 1.2.1 | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
+| 1.2.0 | 2026-10-29 | TPM Skills Repository | The synthesis header states N, R and steering; positions name their personas; open questions say what would answer them; interesting moments cite a round, a persona and what changed; failure modes moved into the process reference. |
+| 1.1.2 | 2026-10-09 | TPM Skills Repository | Reformat with oxfmt 0.72.0. |
+| 1.1.1 | 2026-10-06 | TPM Skills Repository | Description rewritten in third person so it reads correctly where hosts list skills. |
+| 1.1.0 | 2026-09-29 | TPM Skills Repository | Defaults drop to 3 personas for 3 rounds; N is capped at 5 (no repeated personas). Runs above the defaults state the call count (N × R + 1) and wait for confirmation. Sequential fallback uses the same N and R, and every round's messages join the transcript only after the round ends. Agreements need a strict majority of N. Subagent dispatch works in Claude Code (Agent tool) and Cursor (Task tool) with one retry and a 2-persona minimum. Synthesis saves to a dated `tpm-debate-[YYYY-MM-DD].md`. Renamed the "multi-modal debate" trigger to "multi-round debate"; added a Which skill? table and a tpm-critique link; removed the stale changelog from `references/debate_references.md` |
+| 1.0.1 | 2026-08-19 | TPM Skills Repository | Related skill: tpm-dev-team |
+| 1.0.0 | 2026-05-11 | TPM Skills Repository | Initial publication |

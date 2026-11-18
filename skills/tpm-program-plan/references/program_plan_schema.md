@@ -24,13 +24,13 @@ The program plan must include **all** sections below. Optional subsections are m
 
 ## 1. Document control
 
-| Field            | Description                                                                 |
-| ---------------- | --------------------------------------------------------------------------- |
-| Program name     | Plain-language name, aligned with JIRA Initiative title                     |
-| Document version | e.g. `1.0`, `1.1` after baseline changes                                    |
-| Last updated     | Date                                                                        |
-| Author           | TPM                                                                         |
-| Approvers        | Names/roles who signed off on this baseline (sponsor, product, engineering) |
+| Field | Description |
+| --- | --- |
+| Program name | Plain-language name, aligned with JIRA Initiative title |
+| Document version | e.g. `1.0`, `1.1` after baseline changes |
+| Last updated | Date |
+| Author | TPM |
+| Approvers | Names/roles who signed off on this baseline (sponsor, product, engineering) |
 
 ## 2. Program overview
 
@@ -40,11 +40,11 @@ The program plan must include **all** sections below. Optional subsections are m
 
 ## 3. Scope
 
-| Subsection                  | Content                                                               |
-| --------------------------- | --------------------------------------------------------------------- |
-| **In scope**                | Bulleted capabilities, geographies, user segments, or technical areas |
-| **Out of scope**            | Explicit exclusions — prevents scope creep arguments later            |
-| **Deferred / future phase** | Items acknowledged but not this program                               |
+| Subsection | Content |
+| --- | --- |
+| **In scope** | Bulleted capabilities, geographies, user segments, or technical areas |
+| **Out of scope** | Explicit exclusions — prevents scope creep arguments later |
+| **Deferred / future phase** | Items acknowledged but not this program |
 
 ## 4. Stakeholders & governance
 
@@ -57,7 +57,7 @@ The program plan must include **all** sections below. Optional subsections are m
 Table:
 
 | Workstream | Description | Lead (name) | Proposed Epic name | Proposed Epic owner | Notes |
-| ---------- | ----------- | ----------- | ------------------ | ------------------- | ----- |
+| --- | --- | --- | --- | --- | --- |
 
 Rules:
 
@@ -69,7 +69,7 @@ Rules:
 Table:
 
 | M-ID | Milestone | Success criteria (binary pass/fail) | Target date | Owner | Owner email (optional) | Depends on (M-IDs) | Critical path? (Y/N) |
-| ---- | --------- | ----------------------------------- | ----------- | ----- | ---------------------- | ------------------ | -------------------- |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 Rules:
 
@@ -91,16 +91,16 @@ Maintain this alongside §6 so milestones can be **imported or pasted** into Mon
 
 **Column mapping (create on the board before import)**
 
-| CSV column       | Monday column type | Maps from plan field | Notes                                                                                                                                      |
-| ---------------- | ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Name             | Name (item title)  | Milestone            | Primary item name; required; keep concise                                                                                                  |
-| M-ID             | Text               | M-ID                 | e.g. `M04`; use for filters, formulas, and joins to the status report                                                                      |
-| Target date      | Date               | Target date          | Use **Date** for single-day gates, or **Timeline** (single-day span) if the org standard requires it                                       |
-| Owner email      | People             | Owner                | Use work email; Monday matches users on import when the column is mapped to People; else assign manually                                   |
-| Success criteria | Text or Long Text  | Success criteria     | Paste binary criteria verbatim                                                                                                             |
-| Depends on       | Text               | Depends on           | Comma-separated M-IDs; optionally upgrade to an **Item link** column later                                                                 |
-| Critical path    | Text               | Critical path        | `Y` or `N`                                                                                                                                 |
-| Status           | Status             | _(import default)_   | Pre-create labels: `Not started`, `On track`, `At risk`, `Done`, `Missed` — set imported items to `Not started` unless plan says otherwise |
+| CSV column | Monday column type | Maps from plan field | Notes |
+| --- | --- | --- | --- |
+| Name | Name (item title) | Milestone | Primary item name; required; keep concise |
+| M-ID | Text | M-ID | e.g. `M04`; use for filters, formulas, and joins to the status report |
+| Target date | Date | Target date | Use **Date** for single-day gates, or **Timeline** (single-day span) if the org standard requires it |
+| Owner email | People | Owner | Use work email; Monday matches users on import when the column is mapped to People; else assign manually |
+| Success criteria | Text or Long Text | Success criteria | Paste binary criteria verbatim |
+| Depends on | Text | Depends on | Comma-separated M-IDs; optionally upgrade to an **Item link** column later |
+| Critical path | Text | Critical path | `Y` or `N` |
+| Status | Status | _(import default)_ | Pre-create labels: `Not started`, `On track`, `At risk`, `Done`, `Missed` — set imported items to `Not started` unless plan says otherwise |
 
 **CSV (for Monday "Import items")**
 
@@ -123,8 +123,8 @@ After import: attach the board link in §9 Tooling; verify **People** and **Date
 
 ## 7. Dependency register
 
-| ID  | Type (Internal / Vendor / Infra / Compliance / Data / Other) | Description | Program contact | External owner | Need-by date | Status | Link to RAID? |
-| --- | ------------------------------------------------------------ | ----------- | --------------- | -------------- | ------------ | ------ | ------------- |
+| ID | Type (Internal / Vendor / Infra / Compliance / Data / Other) | Description | Program contact | External owner | Need-by date | Status | Link to RAID? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## 8. Resourcing & capacity
 
@@ -134,13 +134,13 @@ After import: attach the board link in §9 Tooling; verify **People** and **Date
 
 ## 9. Tooling & sources of truth
 
-| Artifact                  | System     | Location / link pattern |
-| ------------------------- | ---------- | ----------------------- |
-| Program plan              | Wiki / Doc |                         |
-| Delivery (Epics, stories) | JIRA       | Initiative key          |
-| Cross-functional tasks    | Monday.com | Board name / link       |
-| RAID log                  |            |                         |
-| Status report             |            |                         |
+| Artifact | System | Location / link pattern |
+| --- | --- | --- |
+| Program plan | Wiki / Doc |  |
+| Delivery (Epics, stories) | JIRA | Initiative key |
+| Cross-functional tasks | Monday.com | Board name / link |
+| RAID log |  |  |
+| Status report |  |  |
 
 ## 10. Communication cadence
 

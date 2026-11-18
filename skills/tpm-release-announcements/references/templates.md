@@ -1,7 +1,6 @@
 # Message templates
 
-Source: Tech PMO Release Communications Process Update (Google Doc, "Slack Message Templates").
-Both messages are readable by **all audiences** (GTM and Tech), so keep them non-technical.
+Source: Tech PMO Release Communications Process Update (Google Doc, "Slack Message Templates"). Both messages are readable by **all audiences** (GTM and Tech), so keep them non-technical.
 
 Keep the emoji headers and resource icons exactly as shown.
 

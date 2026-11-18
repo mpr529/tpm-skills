@@ -4,19 +4,16 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.1.1
-updated: 2026-11-16
-author: TPM Skills Repository
-tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
+version: 1.1.2
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
 ---
 
 # tpm-initiative-review-deck
 
-Full human context and failure modes: [process-reference.md](process-reference.md).
-Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).
-Input shape for the builder: [references/review_data_format.md](references/review_data_format.md).
-How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
-Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 ## Task detection
 
@@ -36,7 +33,7 @@ Do not run it for a share-out covering several named initiatives (no skill in th
 
 Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
 
-## Steps
+## Instructions
 
 1. **Get the initiative key and the output folder.** Both are required input. If either is missing, ask in one message "Which initiative ticket (TPMO-XXXX) should I build the review for, and which Google Drive folder (link) should the deck go in?" and stop until they answer. Take one key and check it matches `^TPMO-\d+$` before it goes into any Drive query; otherwise ask again. Do not pick it from a dashboard, a pillar, or a label. Take the folder id from the link (`https://drive.google.com/drive/folders/<FOLDER_ID>`, optionally ending in `?usp=...`); a link that is not a Drive folder link (a file, a Doc, a shortcut) is not accepted, so ask again. Confirm the folder with the Drive `get_file_metadata` tool: `mimeType` must be `application/vnd.google-apps.folder`, `trashed` false, and `capabilities.canAddChildren` true (a folder you can add to often has `canEdit` false, so do not test `canEdit`). If not, say so and stop. Never fall back to a default folder or My Drive root.
 2. **Confirm it is an Initiative.** Fetch the key with `jira_batch_get_issues`. If it is not an Initiative, say what it is and stop. Do not walk up to a parent or down into children.

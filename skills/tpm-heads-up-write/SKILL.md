@@ -4,10 +4,11 @@ description: >-
   Drafts new risks, and changes to existing risks, for Heads Up (the Initiative Risk Ledger) by writing proposals to its agent inbox spreadsheet. A person reviews and accepts each draft in Heads Up; nothing reaches the ledger until they do. Use only when the request names Heads Up, an enrolled initiative or capability ledger, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which. Can also check what happened to drafts it wrote and withdraw them.
   Triggers: "draft Heads Up risks from these notes", "add this risk to Heads Up", "log a risk in Heads Up", "capture the risks in this doc for Heads Up", "update a Heads Up risk", "close a Heads Up risk", "what happened to my Heads Up drafts", "/tpm-heads-up-write".
   Not for: reading or summarizing Heads Up risks (use tpm-heads-up-read), enrolling an initiative or starting a ledger (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.0
-updated: 2026-11-01
-author: TPM Skills Repository
-tags: [tpm, risk, heads-up, drafts, program-management]
+version: 1.0.1
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, risk, heads-up, drafts, program-management]
 ---
 
 # Heads Up: draft risks
@@ -42,7 +43,7 @@ This skill writes to one place: the `Drafts` tab of the Heads Up agent inbox, a 
 - **Fixing a draft:** a fix that only corrects a format problem named in the row's `feedback` (a wrong allowed value, a malformed link) is covered by the yes already given; say what you changed. Any fix that changes what the draft says needs a new yes.
 - **Large batches:** with more than 10 drafts, say the count, and that the ledger's owner accepts them one at a time or, with 3 or more waiting, together with Bulk accept, and that each expires after 14 days. Offer to write them in batches by capability.
 
-## Steps
+## Instructions
 
 1. **Know who the drafts are from.** `proposed_by` is the work email of the person you are working for, not yours. If you do not know it from the conversation, ask once and reuse it. Never repeat the email back in a report; refer to the person by name.
 2. **Check the inbox is the one you expect.** Read `Drafts!A1:S1`. It must match the headers in [references/draft_columns.md](references/draft_columns.md) exactly, in order. If not, stop and say the inbox looks changed; ask the user to tell the owner of Heads Up.

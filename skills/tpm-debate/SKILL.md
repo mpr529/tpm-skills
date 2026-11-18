@@ -8,10 +8,11 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.1
-updated: 2026-11-12
-author: TPM Skills Repository
-tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
+version: 1.2.2
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
 ---
 
 # TPM multi-agent debate
@@ -26,11 +27,11 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Which skill?
 
-| Skill           | Use it to                                                    |
-| --------------- | ------------------------------------------------------------ |
-| `tpm-critique`  | Score an existing artifact before you send it                |
-| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
-| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+| Skill | Use it to |
+| --- | --- |
+| `tpm-critique` | Score an existing artifact before you send it |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot |
+| `tpm-debate` | Work through a contested decision that needs rebuttal rounds |
 
 <!-- /shared-block:judgment-skill-chooser -->
 
@@ -38,10 +39,10 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Task detection
 
-| If the user wants to…                                                                | Execute                       |
-| ------------------------------------------------------------------------------------ | ----------------------------- |
-| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate**     |
-| Combine tpm-consensus-style framing with **rebuttal rounds**                         | → **Task 1** (set rounds > 1) |
+| If the user wants to… | Execute |
+| --- | --- |
+| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
+| Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
 
 If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** clarifying question only if the **topic** itself is missing. If the user wants a draft reviewed before sending, suggest `tpm-critique` instead.
 
@@ -51,11 +52,11 @@ If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** c
 
 Persona table, transcript rules (including the sequential fallback), and synthesizer sections:
 
-> [`references/debate_references.md`](references/debate_references.md)
+[`references/debate_references.md`](references/debate_references.md)
 
 Human-oriented copy-paste prompts, wiki context, and failure modes:
 
-> [`process-reference.md`](process-reference.md)
+[`process-reference.md`](process-reference.md)
 
 ---
 
@@ -99,6 +100,10 @@ Apply these rules to every subagent this skill spawns.
 In this skill, each round is one step, and the synthesizer is a step with one subagent. When a persona does not complete a round, add `[Label] did not respond in round k` to the transcript in its place.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Full debate
 

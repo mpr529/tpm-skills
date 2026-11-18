@@ -21,17 +21,17 @@ Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, 
 
 When a Workiva Product Brief (`product-brief-workiva` / `wk-product-brief`) is available, use this table to extract inputs rather than authoring from scratch. The Brief is the source of truth for product intent; the program plan is the source of truth for delivery execution.
 
-| Product Brief section                                          | Program plan section                    | Extraction guidance                                                                     |
-| -------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| Header: Project Name, Product Owner                            | §1 Document control; §4 Stakeholder map | Align Initiative title; Product Owner = Accountable for scope decisions                 |
-| **Section 1: Goal**                                            | §2 Mission                              | Use verbatim or lightly adapted; do not write a second north star                       |
-| **Section 3: GSM** — Objective + primary metric + target       | §2 Target outcomes                      | Pull as verifiable outcomes; these become status report RAG anchors                     |
-| **Section 4: User Stories** — In scope / Out of scope / Future | §3 Scope                                | In scope → capabilities; Out of scope / Future → explicit exclusions; do not contradict |
-| **Section 5: KPRs** — functional area headings                 | §5 Workstreams & Epic mapping           | Use area headings as workstream candidates; name Epics as outcomes, not KPR bullets     |
-| **Section 6: Launch Plan** — stage table                       | §6 Milestone plan                       | See launch layering rules below                                                         |
-| **Section 10–11: Approvers / Project Team**                    | §4 RACI + §8 Resourcing                 | Align names; TPM extends with engineering roles                                         |
-| **Section 9: Resource Links**                                  | §9 Tooling & sources of truth           | Link Opportunity Proposal, Productboard, Figma, Amplitude tracking plan                 |
-| **Section 8: Decision Log**                                    | §12 Revision history + RAID D-*         | Import as D-* entries; reference rather than re-argue                                   |
+| Product Brief section | Program plan section | Extraction guidance |
+| --- | --- | --- |
+| Header: Project Name, Product Owner | §1 Document control; §4 Stakeholder map | Align Initiative title; Product Owner = Accountable for scope decisions |
+| **Section 1: Goal** | §2 Mission | Use verbatim or lightly adapted; do not write a second north star |
+| **Section 3: GSM** — Objective + primary metric + target | §2 Target outcomes | Pull as verifiable outcomes; these become status report RAG anchors |
+| **Section 4: User Stories** — In scope / Out of scope / Future | §3 Scope | In scope → capabilities; Out of scope / Future → explicit exclusions; do not contradict |
+| **Section 5: KPRs** — functional area headings | §5 Workstreams & Epic mapping | Use area headings as workstream candidates; name Epics as outcomes, not KPR bullets |
+| **Section 6: Launch Plan** — stage table | §6 Milestone plan | See launch layering rules below |
+| **Section 10–11: Approvers / Project Team** | §4 RACI + §8 Resourcing | Align names; TPM extends with engineering roles |
+| **Section 9: Resource Links** | §9 Tooling & sources of truth | Link Opportunity Proposal, Productboard, Figma, Amplitude tracking plan |
+| **Section 8: Decision Log** | §12 Revision history + RAID D-* | Import as D-* entries; reference rather than re-argue |
 
 **What stays in the Brief — do not duplicate:**  
 Full JTBD narrative, complete GSM / KPR tables, instrumentation plan, LLM evaluation criteria. Reference or quote one sentence; link to the Brief for depth.
@@ -44,12 +44,12 @@ Product Brief Section 6 describes **customer-facing release strategy** (EAP, Bet
 
 Use this layering pattern for each customer stage:
 
-| Brief stage (customer-facing) | Backing internal M-IDs to add in the plan                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| EAP / Early Access            | Feature complete (scope slice), QA entry, security review initiated, instrumentation signed off |
-| Beta                          | Regression complete, partner or CPX readiness confirmed, legal/compliance review closed         |
-| Limited Availability          | Launch readiness review signed off, runbook complete, support team trained                      |
-| GA                            | All internal gates above closed, go/no-go meeting held, rollout plan confirmed                  |
+| Brief stage (customer-facing) | Backing internal M-IDs to add in the plan |
+| --- | --- |
+| EAP / Early Access | Feature complete (scope slice), QA entry, security review initiated, instrumentation signed off |
+| Beta | Regression complete, partner or CPX readiness confirmed, legal/compliance review closed |
+| Limited Availability | Launch readiness review signed off, runbook complete, support team trained |
+| GA | All internal gates above closed, go/no-go meeting held, rollout plan confirmed |
 
 **Rule:** Every GA-related Brief milestone must have a chain of internal M-IDs feeding it. A program plan that lists only the customer-facing stages is incomplete. The TPM adds the internal gates; the PM does not.
 
@@ -63,13 +63,13 @@ Workiva PMO programs use a three-level, link-based hierarchy. Levels are joined 
 
 The `jira_*` tools named below are on the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_link_types`; Cursor: the same tool name on the Atlassian MCP server). Without that server, follow the fallback in [SKILL.md — Jira access](../SKILL.md#jira-access).
 
-| Plan artifact               | JIRA object                                | Field / convention                                                                                                          |
-| --------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Program                     | **L1 Initiative** in `TPMO`                | Summary = program name from plan §2. Description = mission + link to program plan wiki.                                     |
-| Workstream                  | **L2 Capability** (Jira type usually Epic) | Summary = proposed Epic name from plan §5. Linked to the Initiative with `Contents`: Initiative "is made up of" Capability. |
-| Feature within a workstream | **L3 Feature** (Jira type usually Epic)    | One per shippable slice of a Capability. Linked to its Capability with `Contents`: Capability "is made up of" Feature.      |
-| Milestone                   | **Not usually a ticket type**              | Represent as fixVersion, label, or linked milestone field if used; otherwise track in plan + status report only.            |
-| Delivery date signal        | Epic dates                                 | Target end, sprint, or release field — must reconcile to milestone table monthly.                                           |
+| Plan artifact | JIRA object | Field / convention |
+| --- | --- | --- |
+| Program | **L1 Initiative** in `TPMO` | Summary = program name from plan §2. Description = mission + link to program plan wiki. |
+| Workstream | **L2 Capability** (Jira type usually Epic) | Summary = proposed Epic name from plan §5. Linked to the Initiative with `Contents`: Initiative "is made up of" Capability. |
+| Feature within a workstream | **L3 Feature** (Jira type usually Epic) | One per shippable slice of a Capability. Linked to its Capability with `Contents`: Capability "is made up of" Feature. |
+| Milestone | **Not usually a ticket type** | Represent as fixVersion, label, or linked milestone field if used; otherwise track in plan + status report only. |
+| Delivery date signal | Epic dates | Target end, sprint, or release field — must reconcile to milestone table monthly. |
 
 **`Contents` link facts (defaults)**
 
@@ -95,12 +95,12 @@ Run this only after the user approves a dry run of the batch under [SKILL.md —
 
 ## Monday.com mapping
 
-| Plan artifact          | Monday.com pattern                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workstream             | **Group** (or board section) per workstream; name matches plan §5                                                                                     |
-| Cross-functional tasks | **Items** with owner, status, due date; use for GTM, legal, ops, support readiness                                                                    |
-| Milestone              | **One item per milestone** in a **Program milestones** group; **M-ID** in a Text column; **Date** / **Timeline** for target; see import section below |
-| RAID surfacing         | Optional **mirror** of escalation-flagged items (one line + link), not full RAID                                                                      |
+| Plan artifact | Monday.com pattern |
+| --- | --- |
+| Workstream | **Group** (or board section) per workstream; name matches plan §5 |
+| Cross-functional tasks | **Items** with owner, status, due date; use for GTM, legal, ops, support readiness |
+| Milestone | **One item per milestone** in a **Program milestones** group; **M-ID** in a Text column; **Date** / **Timeline** for target; see import section below |
+| RAID surfacing | Optional **mirror** of escalation-flagged items (one line + link), not full RAID |
 
 **Rule:** Engineering granular truth lives in **JIRA**; Monday.com holds **cross-functional** and **non-JIRA** work. If both show the same Epic status, define which is authoritative (usually JIRA for engineering).
 
@@ -131,11 +131,11 @@ The CSV header row, column types, and CSV rules are defined once, in [`program_p
 
 ## Milestone granularity guide
 
-| Program length (indicative) | Typical milestone count | Examples                                                                                   |
-| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| ≤ 6 weeks                   | 4–6                     | Kickoff complete · Design signed · Feature complete · QA entry · Launch readiness · Launch |
-| 2–4 months                  | 6–10                    | Above + Beta · Security review · Legal sign-off                                            |
-| 6+ months                   | 8–12                    | Add phase gates per major release train; avoid >12 unless regulated phases require it      |
+| Program length (indicative) | Typical milestone count | Examples |
+| --- | --- | --- |
+| ≤ 6 weeks | 4–6 | Kickoff complete · Design signed · Feature complete · QA entry · Launch readiness · Launch |
+| 2–4 months | 6–10 | Above + Beta · Security review · Legal sign-off |
+| 6+ months | 8–12 | Add phase gates per major release train; avoid >12 unless regulated phases require it |
 
 **Bad milestone examples (reject or rewrite)**
 
@@ -153,13 +153,13 @@ The CSV header row, column types, and CSV rules are defined once, in [`program_p
 
 Use for **program-level** decisions only. Expand in wiki if needed.
 
-| Activity / deliverable         | Sponsor | Product | Engineering | TPM | Legal/Sec (if applicable) |
-| ------------------------------ | ------- | ------- | ----------- | --- | ------------------------- |
-| Program plan baseline approval | A       | C       | C           | R   | I                         |
-| Scope change (material)        | A       | R       | C           | R   | C                         |
-| Committed date change          | A       | C       | R           | R   | I                         |
-| Launch go / no-go              | A       | R       | R           | R   | C                         |
-| RAID executive escalation      | A       | I       | I           | R   | I                         |
+| Activity / deliverable | Sponsor | Product | Engineering | TPM | Legal/Sec (if applicable) |
+| --- | --- | --- | --- | --- | --- |
+| Program plan baseline approval | A | C | C | R | I |
+| Scope change (material) | A | R | C | R | C |
+| Committed date change | A | C | R | R | I |
+| Launch go / no-go | A | R | R | R | C |
+| RAID executive escalation | A | I | I | R | I |
 
 Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed — adjust to org norms.
 
@@ -176,13 +176,13 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 
 ## Dependency types (register)
 
-| Type       | Description                          | Typical external owner                 |
-| ---------- | ------------------------------------ | -------------------------------------- |
-| Internal   | Another engineering team or platform | That team's EM or TPM                  |
-| Vendor     | Third-party SaaS, API, or contractor | Vendor PM or internal procurement lead |
-| Infra      | Cloud, networking, capacity          | Infra/SRE lead                         |
-| Compliance | Legal, security, privacy sign-off    | Named counsel or security partner      |
-| Data       | Schema, migration, warehouse         | Data engineering lead                  |
+| Type | Description | Typical external owner |
+| --- | --- | --- |
+| Internal | Another engineering team or platform | That team's EM or TPM |
+| Vendor | Third-party SaaS, API, or contractor | Vendor PM or internal procurement lead |
+| Infra | Cloud, networking, capacity | Infra/SRE lead |
+| Compliance | Legal, security, privacy sign-off | Named counsel or security partner |
+| Data | Schema, migration, warehouse | Data engineering lead |
 
 ---
 

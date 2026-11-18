@@ -7,10 +7,11 @@ description: >-
   "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
   "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
   Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.1.0
-updated: 2026-10-29
-author: TPM Skills Repository
-tags: [tpm, program-management, monday, launch, reporting]
+version: 1.1.1
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, monday, launch, reporting]
 ---
 
 # Monday board launch report (MCP)
@@ -22,12 +23,12 @@ tags: [tpm, program-management, monday, launch, reporting]
 
 ## Task detection
 
-| If the user wants…                                                   | Do this                                                                                                            |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Who owes what on a launch board: in progress, past due, and upcoming | Run the full **MCP workflow** and **Output format** below                                                          |
-| Only what is past due, or only what starts this week                 | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee               |
-| The board's columns and status labels before a review                | Steps 1–2 only; output column id, title, and type, the parent and subitem status labels, and the subitems board id |
-| Different statuses to count as In progress (for example Blocked)     | Use the user's status lists for this run; keep every other rule; add a footer that names the change                |
+| If the user wants… | Do this |
+| --- | --- |
+| Who owes what on a launch board: in progress, past due, and upcoming | Run the full **MCP workflow** and **Output format** below |
+| Only what is past due, or only what starts this week | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee |
+| The board's columns and status labels before a review | Steps 1–2 only; output column id, title, and type, the parent and subitem status labels, and the subitems board id |
+| Different statuses to count as In progress (for example Blocked) | Use the user's status lists for this run; keep every other rule; add a footer that names the change |
 
 Not this skill: a program-level status report, RAG score, or executive summary (use tpm-status-report).
 
@@ -52,7 +53,7 @@ Ask only if blocking:
 
 ---
 
-## MCP workflow
+## Instructions
 
 ### 1. Resolve the board
 

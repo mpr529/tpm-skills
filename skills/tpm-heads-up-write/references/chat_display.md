@@ -14,29 +14,29 @@ Priority comes from Severity × Likelihood on a new draft, or from the ledger on
 
 <!-- shared-block:heads-up-chat-labels -->
 
-| Priority | In chat            |
-| -------- | ------------------ |
-| High     | 🔴 High            |
-| Medium   | 🟠 Medium          |
-| Low      | 🟡 Low             |
-| Unrated  | Unrated (no emoji) |
+| Priority | In chat |
+| --- | --- |
+| High | 🔴 High |
+| Medium | 🟠 Medium |
+| Low | 🟡 Low |
+| Unrated | Unrated (no emoji) |
 
-| Impact (stored) | In chat (default)      | Short on dense lists |
-| --------------- | ---------------------- | -------------------- |
-| Timeline        | ⏱️ Timeline & Delivery | ⏱️ Timeline          |
-| Customer        | 💚 Customer Value      | 💚 Value             |
-| Cost            | 💸 Cost & Liability    | 💸 Cost              |
+| Impact (stored) | In chat (default) | Short on dense lists |
+| --- | --- | --- |
+| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline |
+| Customer | 💚 Customer Value | 💚 Value |
+| Cost | 💸 Cost & Liability | 💸 Cost |
 
 Always show a source's name with its emoji, since some emojis are not self-explanatory.
 
-| Source (stored)       | In chat                  |
-| --------------------- | ------------------------ |
-| Technical             | ⚙️ Technical             |
-| People & Capacity     | 🧑‍💻 People & Capacity     |
-| Dependency            | 🔗 Dependency            |
+| Source (stored) | In chat |
+| --- | --- |
+| Technical | ⚙️ Technical |
+| People & Capacity | 👥 People & Capacity |
+| Dependency | 🔗 Dependency |
 | Security & Compliance | 🛡️ Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |
-| Customer & Market     | 📈 Customer & Market     |
+| Customer & Market | 📈 Customer & Market |
 
 <!-- /shared-block:heads-up-chat-labels -->
 
@@ -53,10 +53,10 @@ In the sheet, write the stored values from [draft_columns.md](draft_columns.md#a
 
 **Write gate plan** (before append): a short table with new or change, target, title, and what changes. No draft ID (it means nothing to the reader) and never the draft columns or full rows. The emojis go inside those cells:
 
-| Kind   | Target    | Title                                      | What                               |
-| ------ | --------- | ------------------------------------------ | ---------------------------------- |
-| New    | TPMO-9002 | Custom roles may not survive the migration | ⏱️ Timeline & Delivery · 🟠 Medium |
-| Change | R-0101    | Platform API may slip the March release    | Next step updated · ✋ Raised      |
+| Kind | Target | Title | What |
+| --- | --- | --- | --- |
+| New | TPMO-9002 | Custom roles may not survive the migration | ⏱️ Timeline & Delivery · 🟠 Medium |
+| Change | R-0101 | Platform API may slip the March release | Next step updated · ✋ Raised |
 
 ## Drafts in the report
 
