@@ -101,10 +101,14 @@ def write_skill(
         fm_lines.append(f"version: {version}")
     if updated is not None:
         fm_lines.append(f"updated: {updated}")
+    metadata_lines = []
     if include_author:
-        fm_lines.append("author: TPM Skills Repository")
+        metadata_lines.append("  author: TPM Skills Repository")
     if include_tags:
-        fm_lines.append("tags: [tpm, test]")
+        metadata_lines.append("  tags: [tpm, test]")
+    if metadata_lines:
+        fm_lines.append("metadata:")
+        fm_lines.extend(metadata_lines)
     if extra_frontmatter:
         fm_lines.append(extra_frontmatter)
     fm_lines.append("---")
@@ -452,12 +456,24 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
     def test_missing_author_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", include_author=False)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("missing required key: author" in e for e in errors))
+        self.assertTrue(any("missing required key: metadata.author" in e for e in errors))
 
     def test_missing_tags_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", include_tags=False)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("missing required key: tags" in e for e in errors))
+        self.assertTrue(any("missing required key: metadata.tags" in e for e in errors))
+
+    def test_top_level_author_and_tags_error(self) -> None:
+        write_skill(
+            self.skills_root,
+            "sample-skill",
+            include_author=False,
+            include_tags=False,
+            extra_frontmatter="author: TPM Skills Repository\ntags: [tpm]",
+        )
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("author must sit under the metadata: mapping" in e for e in errors))
+        self.assertTrue(any("tags must sit under the metadata: mapping" in e for e in errors))
 
     def test_ci_only_skill_skips_author_tags(self) -> None:
         write_skill(
@@ -477,20 +493,22 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             self.skills_root,
             "sample-skill",
             include_author=False,
-            extra_frontmatter="author:",
+            include_tags=False,
+            extra_frontmatter="metadata:\n  author:\n  tags: [tpm]",
         )
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("author must be a non-empty string" in e for e in errors))
+        self.assertTrue(any("metadata.author must be a non-empty string" in e for e in errors))
 
     def test_empty_tags_errors(self) -> None:
         write_skill(
             self.skills_root,
             "sample-skill",
+            include_author=False,
             include_tags=False,
-            extra_frontmatter="tags: []",
+            extra_frontmatter="metadata:\n  author: TPM Skills Repository\n  tags: []",
         )
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("tags must include at least one keyword" in e for e in errors))
+        self.assertTrue(any("metadata.tags must include at least one keyword" in e for e in errors))
 
     def test_strict_duplicate_triggers_promotes_only_duplicate_phrase(self) -> None:
         write_skill(

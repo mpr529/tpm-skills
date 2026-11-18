@@ -350,19 +350,19 @@ Provide your review in exactly this structure:
 
 Score as a number out of 100. Assign the letter grade matching the range.
 
-| Score       | Letter | Description                                     |
-| ----------- | ------ | ----------------------------------------------- |
-| 95–100      | A      | Publish-ready                                   |
-| 90–94       | A-     | Strong with minor polish                        |
-| 87–89       | B+     | Good — clear strengths, a few gaps to close     |
-| 83–86       | B      | Solid foundation, specific areas need attention |
-| 80–82       | B-     | Good foundation, noticeable gaps to address     |
-| 77–79       | C+     | Has merit, but significant gaps remain          |
-| 73–76       | C      | Core structure present, major revision needed   |
-| 70–72       | C-     | Fundamental issues to resolve                   |
-| 65–69       | D      | Needs substantial rework                        |
-| 60–64       | D-     | Critical gaps throughout                        |
-| 59 or below | F      | Major rework needed — do not send               |
+| Score | Letter | Description |
+| --- | --- | --- |
+| 95–100 | A | Publish-ready |
+| 90–94 | A- | Strong with minor polish |
+| 87–89 | B+ | Good — clear strengths, a few gaps to close |
+| 83–86 | B | Solid foundation, specific areas need attention |
+| 80–82 | B- | Good foundation, noticeable gaps to address |
+| 77–79 | C+ | Has merit, but significant gaps remain |
+| 73–76 | C | Core structure present, major revision needed |
+| 70–72 | C- | Fundamental issues to resolve |
+| 65–69 | D | Needs substantial rework |
+| 60–64 | D- | Critical gaps throughout |
+| 59 or below | F | Major rework needed — do not send |
 
 ---
 
@@ -594,7 +594,7 @@ This artifact is a runbook or migration plan. Calibrate accordingly:
   the intended operator. Do penalize for ambiguous steps, missing rollback, absent
   validation, or assumptions that aren't stated.
 - 90-100: A competent operator unfamiliar with this system could execute this end-to-end
-  without asking questions. Rollback is documented. Validation confirms success.
+  and need no clarifying questions. Rollback is documented. Validation confirms success.
 - 85-89: Strong. Steps are clear and sequential. Minor gaps in edge case handling or
   rollback detail.
 - 80-84: Good structure but some steps assume unstated knowledge, or rollback/validation

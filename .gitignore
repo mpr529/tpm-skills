@@ -6,3 +6,4 @@ node_modules/
 **/__pycache__/
 .tpm-skills-manifest.json
 .agents/
+skill-evaluator-reports/

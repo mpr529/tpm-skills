@@ -693,24 +693,44 @@ def collect_errors_and_warnings(
 
         updated: str | None = None
         if not exempt:
-            author = fm.get("author")
-            if "author" not in fm:
+            for key in ("author", "tags"):
+                if key in fm:
+                    errors.append(
+                        f"{prefix} Frontmatter {key} must sit under the metadata: mapping, "
+                        "not at the top level"
+                    )
+            metadata = fm.get("metadata")
+            if "metadata" not in fm:
                 errors.append(
-                    f"{prefix} Frontmatter missing required key: author "
+                    f"{prefix} Frontmatter missing required key: metadata "
+                    "(a mapping with author and tags)"
+                )
+                metadata = {}
+            elif not isinstance(metadata, dict):
+                errors.append(f"{prefix} Frontmatter metadata must be a mapping")
+                metadata = {}
+            author = metadata.get("author")
+            if "metadata" in fm and "author" not in metadata:
+                errors.append(
+                    f"{prefix} Frontmatter missing required key: metadata.author "
                     "(use author: TPM Skills Repository for product skills)"
                 )
-            elif not isinstance(author, str) or not author.strip():
-                errors.append(f"{prefix} Frontmatter author must be a non-empty string")
-            tags = fm.get("tags")
-            if "tags" not in fm:
+            elif "author" in metadata and (not isinstance(author, str) or not author.strip()):
+                errors.append(f"{prefix} Frontmatter metadata.author must be a non-empty string")
+            tags = metadata.get("tags")
+            if "metadata" in fm and "tags" not in metadata:
                 errors.append(
-                    f"{prefix} Frontmatter missing required key: tags "
+                    f"{prefix} Frontmatter missing required key: metadata.tags "
                     "(YAML list of discovery keywords)"
                 )
-            elif not isinstance(tags, list) or not tags:
-                errors.append(f"{prefix} Frontmatter tags must include at least one keyword")
-            elif not all(isinstance(tag, str) and tag.strip() for tag in tags):
-                errors.append(f"{prefix} Frontmatter tags must be non-empty strings")
+            elif "tags" in metadata and (not isinstance(tags, list) or not tags):
+                errors.append(
+                    f"{prefix} Frontmatter metadata.tags must include at least one keyword"
+                )
+            elif "tags" in metadata and not all(
+                isinstance(tag, str) and tag.strip() for tag in tags
+            ):
+                errors.append(f"{prefix} Frontmatter metadata.tags must be non-empty strings")
             if "updated" not in fm:
                 errors.append(f"{prefix} Frontmatter missing required key: updated")
             elif not isinstance(fm["updated"], str) or not _is_iso_date(fm["updated"]):

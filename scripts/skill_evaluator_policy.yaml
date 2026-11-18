@@ -1,0 +1,13 @@
+# SkillEvaluator policy overlay for `scripts/skill_evaluator_gate.py`, layered on the
+# bundled `default` profile. It promotes the SkillSpector rules that name a real risk
+# class to HIGH, which fails `checks / skill-evaluator`. Keys are
+# `SECURITY.<SkillSpector check name>`; the rule id sits in the parentheses.
+severity_overrides:
+  # npx without a pinned version: a later release can change what runs.
+  'SECURITY.Unknown (RP1)': high
+  # sudo or root execution.
+  'SECURITY.Sudo/Root Execution (PE2)': high
+  # A tool grant with no restriction.
+  'SECURITY.Unrestricted Tool Access (EA1)': high
+  # Instructions that persist state or behavior across sessions.
+  'SECURITY.Session Persistence (RA2)': high

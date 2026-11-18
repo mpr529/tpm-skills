@@ -16,7 +16,8 @@ Output keys:
   jira_base_url the Jira host taken from the initiative's `self` URL, or null
   initiative    key, title, status, rag, assignee, status_update, leads, risks
   capabilities  one per L2 in Jira link order (key, name, status, rag, em, pm, roles, eap, ga,
-                update, status_update, blockers, risks, shared, moves). roles is a list of
+                update, status_update, blockers, risks, shared, moves). eap and ga are the Jira fields, else a
+                day in the description section of the same name. roles is a list of
                 {role, name} in the order PM, EM, Eng, UX, TPM; unknown roles are left out. co is the Customer
                 Zero date from the description: ISO date, `YYYY-Qn`, `N/A`, `TBD` or null.
   baseline_date prior review date, else generated minus 14 days
@@ -107,13 +108,18 @@ def clean_section(text):
     return "" if text.lower() in EMPTY_SECTION else text
 
 
-def section(description, name):
+def section_text(description, name):
+    """The raw text under `h2. <name>` (trailing text allowed) or a `{panel:title=<name>}` block."""
     desc = description or ""
-    m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*\n(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
+    m = re.search(r"h2\.\s*" + re.escape(name) + r"[^\n]*(.*?)(?=\nh2\.|\Z)", desc, re.S | re.I)
     if m:
-        return clean_section(m.group(1))
+        return m.group(1)
     m = re.search(r"\{panel:title=" + re.escape(name) + r"[^}]*\}(.*?)\{panel\}", desc, re.S | re.I)
-    return clean_section(m.group(1)) if m else ""
+    return m.group(1) if m else ""
+
+
+def section(description, name):
+    return clean_section(section_text(description, name))
 
 
 def humanize_mentions(text):
@@ -131,7 +137,7 @@ def humanize_mentions(text):
 def person_section(description, *names):
     """Leads sit under a heading as `h2. Product Manager` then the name on the next line.
 
-    Pass several heading names to accept renamed templates; the first one that has a value wins.
+    Pass several heading names to accept more than one; the first one that has a value wins.
     """
     desc = description or ""
     for name in names:
@@ -156,15 +162,16 @@ def person_names(description, *headings):
 
 
 def build_roles(f, ids, desc):
-    """Who is on a capability. Jira fields win; description headings fill the gaps."""
-    pm = display(f.get(ids["pm"])) or next(
-        iter(person_names(desc, "Product Lead", "Product Manager")), None
-    )
+    """Who is on a capability. Jira fields win; description headings fill the gaps.
+
+    The TPM is the assignee; the `TPM Lead` section is read only when the ticket has none.
+    """
+    pm = display(f.get(ids["pm"])) or next(iter(person_names(desc, "Product Manager")), None)
     ux = [display(f.get(ids[k])) for k in ("ux_designer", "ux_researcher")]
-    ux = [n for n in ux if n] or person_names(desc, "UX Lead", "UXD Lead", "UX Designer")
+    ux = [n for n in ux if n] or person_names(desc, "UXD Lead", "UXR Lead", "UX Designer")
     ux = list(dict.fromkeys(ux))
     eng = person_names(desc, "Engineering Lead")
-    tpm = next(iter(person_names(desc, "TPM Lead", "PMO Lead")), None) or display(f.get("assignee"))
+    tpm = display(f.get("assignee")) or next(iter(person_names(desc, "TPM Lead")), None)
     found = {
         "PM": pm,
         "EM": display(f.get(ids["em"])),
@@ -173,6 +180,37 @@ def build_roles(f, ids, desc):
         "TPM": tpm,
     }
     return [{"role": r, "name": found[r]} for r in ROLE_ORDER if found[r]]
+
+
+# Headings the current L1 and L2 templates replaced: (retired, current, role it filled).
+RETIRED_HEADINGS = {
+    "L1": [
+        ("PMO Lead", "TPM Lead", "pmo"),
+        ("UX Lead", "UXD Lead", "ux"),
+        ("Product Manager", "Product Lead", "product"),
+    ],
+    "L2": [
+        ("PMO Lead", "TPM Lead", "TPM"),
+        ("UX Lead", "UXD Lead", "UX"),
+        ("Product Lead", "Product Manager", "PM"),
+    ],
+}
+
+
+def retired_heading_warnings(key, desc, level, filled):
+    """A warning for each retired heading that has a name while its role came out blank.
+
+    `filled` is the set of roles that have a value. The retired heading is not read, so the
+    TPM has to rename it for the name to reach the deck.
+    """
+    warnings = []
+    for old, new, role in RETIRED_HEADINGS[level]:
+        if role not in filled and person_names(desc, old):
+            warnings.append(
+                f"{key} has a name under the retired `{old}` heading, which is not read; "
+                f"rename it to `{new}` in Jira"
+            )
+    return warnings
 
 
 def display(value):
@@ -287,6 +325,92 @@ def customer_zero(description):
     return raw[:24]
 
 
+MONTHS = {
+    name: i + 1
+    for i, names in enumerate(
+        [
+            ("jan", "january"),
+            ("feb", "february"),
+            ("mar", "march"),
+            ("apr", "april"),
+            ("may",),
+            ("jun", "june"),
+            ("jul", "july"),
+            ("aug", "august"),
+            ("sep", "sept", "september"),
+            ("oct", "october"),
+            ("nov", "november"),
+            ("dec", "december"),
+        ]
+    )
+    for name in names
+}
+
+
+# Any full date in a line, used to spot a line that holds more than one.
+ANY_DATE = re.compile(
+    r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}"
+)
+# Jira strikethrough, `-old text-`, bounded by spaces or the line ends.
+STRUCK = re.compile(r"(?<!\S)-(?=\S)[^\n]*?(?<=\S)-(?!\S)")
+
+
+def milestone_from_description(description, heading):
+    """An EAP or GA date written in its description section, as an ISO date, else None.
+
+    Read when the Jira field is empty, from the heading line (`h2. EAP Date: 2026-11-15`), then
+    the heading section or a panel of that name; the first line that starts with a date wins, and
+    text after the date (`2026-11-15 (moved from Oct)`) is ignored. Struck-through text
+    (`-2026-10-01- 2026-11-15`) is dropped first. A line that still holds two dates, such as
+    `2026-10-01 (slipped to 2026-11-15)`, is skipped rather than guessing which one is current.
+    Takes `2026-11-15`, `11/15/2026` and `Nov 15, 2026`. A quarter, Yes, No, TBD, a month with no
+    day, or a day with no year is not a full date, so it returns None rather than guessing the year.
+    """
+    desc = description or ""
+    tail = re.search(r"h2\.\s*" + re.escape(heading) + r"[ \t]*[:\-–—]?([^\n]*)", desc, re.I)
+    lines = [tail.group(1)] if tail else []
+    for line in lines + section_text(desc, heading).splitlines():
+        text = re.sub(r"^\s*[-•]\s+", "", line)
+        text = STRUCK.sub("", re.sub(r"[*_]", "", text)).strip().rstrip(".")
+        if len(ANY_DATE.findall(text)) > 1:
+            continue
+        iso = date_from_text(text)
+        if iso:
+            return iso
+    return None
+
+
+def date_from_text(raw):
+    """A full date at the start of `raw`, as ISO, else None. Text after the date is ignored."""
+    try:
+        iso = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", raw)
+        if iso:
+            return date(*(int(x) for x in iso.groups())).isoformat()
+        mdy = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)", raw)
+        if mdy:
+            mo, dy, yr = (int(x) for x in mdy.groups())
+            return date(yr, mo, dy).isoformat()
+        named = re.match(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)", raw)
+        if named and named.group(1).lower() in MONTHS:
+            return date(
+                int(named.group(3)), MONTHS[named.group(1).lower()], int(named.group(2))
+            ).isoformat()
+    except ValueError:
+        return None
+    return None
+
+
+def date_field(fields, fid):
+    """A Jira date field as an ISO date, or None when it is empty, not text, or not a date."""
+    value = field_value(fields, fid)
+    if not isinstance(value, str):
+        return None
+    try:
+        return parse_iso(value.strip()).isoformat() if value.strip() else None
+    except ValueError:
+        return None
+
+
 def build_capability(issue, ids, baseline, names=None, seen=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
@@ -301,8 +425,8 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
         "roles": build_roles(f, ids, desc),
         "assignee": display(f.get("assignee")),
         "co": customer_zero(desc),
-        "eap": f.get(ids["eap"]),
-        "ga": f.get(ids["ga"]),
+        "eap": date_field(f, ids["eap"]) or milestone_from_description(desc, "EAP Date"),
+        "ga": date_field(f, ids["ga"]) or milestone_from_description(desc, "GA Date"),
         "update": status_update_date(update_text),
         "status_update": update_text,
         "blockers": section(desc, "Blockers"),
@@ -444,6 +568,24 @@ def main():
         names["rag_names"] = [names["rag_names"]]
     seen = {"items": 0, "matched": 0, "suspect": 0}
     caps = [build_capability(issues[k], ids, baseline, names, seen) for k in keys]
+    leads = {
+        "pmo": display(f.get("assignee")) or humanize_mentions(person_section(desc, "TPM Lead")),
+        "product": humanize_mentions(person_section(desc, "Product Lead")),
+        "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
+        "ux": humanize_mentions(person_section(desc, "UXD Lead")),
+    }
+    retired = retired_heading_warnings(
+        initiative["key"], desc, "L1", {k for k, v in leads.items() if v}
+    )
+    for cap in caps:
+        retired += retired_heading_warnings(
+            cap["key"],
+            issues[cap["key"]]["fields"].get("description"),
+            "L2",
+            {r["role"] for r in cap["roles"]},
+        )
+    for line in dict.fromkeys(retired):
+        print(f"extract_jira: warning: {line}", file=sys.stderr)
     if seen["suspect"] and not seen["matched"]:
         print(
             "extract_jira: warning: changelog entries since the baseline look like date, health or status fields but match none of the "
@@ -459,14 +601,7 @@ def main():
             "rag": field_value(f, ids["rag"]),
             "assignee": display(f.get("assignee")),
             "status_update": (field_value(f, ids["status_update"]) or "").strip(),
-            "leads": {
-                "pmo": humanize_mentions(person_section(desc, "TPM Lead", "PMO Lead")),
-                "product": humanize_mentions(
-                    person_section(desc, "Product Lead", "Product Manager")
-                ),
-                "engineering": humanize_mentions(person_section(desc, "Engineering Lead")),
-                "ux": humanize_mentions(person_section(desc, "UX Lead", "UXD Lead")),
-            },
+            "leads": leads,
             "risks": section(desc, "Elevated Risks & Issues"),
         },
         "jira_base_url": jira_base_url(initiative),

@@ -2,21 +2,18 @@
 name: tpm-initiative-review-deck
 description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
-  Triggers: "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
-  Not for: a stakeholder share-out of several named initiatives (use tpm-initiative-review), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.0.1
-updated: 2026-11-14
-author: TPM Skills Repository
-tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
+  Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
+  Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
+version: 1.1.2
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
 ---
 
 # tpm-initiative-review-deck
 
-Full human context and failure modes: [process-reference.md](process-reference.md).
-Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).
-Input shape for the builder: [references/review_data_format.md](references/review_data_format.md).
-How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
-Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 ## Task detection
 
@@ -24,7 +21,7 @@ Run this when a TPM or initiative lead wants the initiative review deck for one 
 
 Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
 
-Do not run it for a share-out covering several named initiatives (`tpm-initiative-review`), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
+Do not run it for a share-out covering several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (`tpm-initiative-report`), or a written status report (`tpm-status-report`).
 
 ## Requirements
 
@@ -36,7 +33,7 @@ Do not run it for a share-out covering several named initiatives (`tpm-initiativ
 
 Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
 
-## Steps
+## Instructions
 
 1. **Get the initiative key and the output folder.** Both are required input. If either is missing, ask in one message "Which initiative ticket (TPMO-XXXX) should I build the review for, and which Google Drive folder (link) should the deck go in?" and stop until they answer. Take one key and check it matches `^TPMO-\d+$` before it goes into any Drive query; otherwise ask again. Do not pick it from a dashboard, a pillar, or a label. Take the folder id from the link (`https://drive.google.com/drive/folders/<FOLDER_ID>`, optionally ending in `?usp=...`); a link that is not a Drive folder link (a file, a Doc, a shortcut) is not accepted, so ask again. Confirm the folder with the Drive `get_file_metadata` tool: `mimeType` must be `application/vnd.google-apps.folder`, `trashed` false, and `capabilities.canAddChildren` true (a folder you can add to often has `canEdit` false, so do not test `canEdit`). If not, say so and stop. Never fall back to a default folder or My Drive root.
 2. **Confirm it is an Initiative.** Fetch the key with `jira_batch_get_issues`. If it is not an Initiative, say what it is and stop. Do not walk up to a parent or down into children.
@@ -51,7 +48,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    python3 <skill-dir>/scripts/extract_jira.py --initiative-key <KEY> --generated <GENERATED> [--prior-date <PRIOR_DATE>] [--fields fields.json] --out "$WORK/extract.json" <result files>
    ```
 
-   Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`.
+   Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`. Keep each `extract_jira: warning:` line for the delivery note; a retired-heading warning names the ticket and the heading the TPM should rename in Jira.
 
 7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
 8. **Build the Slides requests.**
@@ -65,7 +62,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
 9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `FOLDER_ID`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes as in step 4 of the flow, for the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`. These notes tell leads how to clear the template material.
-10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, each `extract_jira: warning:` line, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Finalize
 

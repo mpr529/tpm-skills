@@ -6,43 +6,39 @@ description: >-
   Triggers: "generate TPMO initiative report", "refresh initiative deck",
   "run initiative report", "update program status deck", "pull latest initiative data",
   "/tpm-initiative-report". Not for: a written status report or RAG summary for one
-  program (use tpm-status-report), or a stakeholder share-out of named initiatives
-  (use tpm-initiative-review).
-version: 2.4.3
-updated: 2026-11-14
-author: TPM Skills Repository
-tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
+  program (use tpm-status-report), a share-out for one named initiative (use
+  tpm-initiative-review-deck), or a share-out of several named initiatives (no
+  skill in this library covers that).
+version: 2.4.5
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
 ---
 
 # TPMO Initiative Report Generator
 
 Full human context, dependencies, and failure modes: [process-reference.md](process-reference.md).
 
-Generates a live, Workiva-branded initiative report deck from Jira data. When triggered,
-fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create
-the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit
-`scripts/slides_requests.js` or `references/initiatives.json` during a run. The Slides flow is
-in [references/slides_flow.md](references/slides_flow.md).
+Generates a live, Workiva-branded initiative report deck from Jira data. When triggered, fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
 
 ---
 
 ## Task detection
 
-| If the user wants to…                                                                | Do                                                                                                                                  |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Generate or refresh the TPMO initiative deck from live Jira                          | Run Steps 1–6 below.                                                                                                                |
+| If the user wants to… | Do |
+| --- | --- |
+| Generate or refresh the TPMO initiative deck from live Jira | Run Steps 1–6 below. |
 | Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `references/initiatives.json`). |
-| Write a status report or RAG summary for one program                                 | Stop and point the user to `tpm-status-report`.                                                                                     |
-| Build a stakeholder share-out for initiatives the user names                         | Stop and point the user to `tpm-initiative-review`.                                                                                 |
+| Write a status report or RAG summary for one program | Stop and point the user to `tpm-status-report`. |
+| Build a share-out for one named initiative | Stop and point the user to `tpm-initiative-review-deck`. |
+| Build a share-out for several named initiatives | Stop. No skill in this library covers a share-out of several initiatives. |
 
 ---
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file in the user's My Drive, created with
-the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in
-Step 6 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file; a
-deck with the same title is left alone and a new file is made.
+Writes to **Google Drive** only: one new Google Slides file in the user's My Drive, created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 6 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file; a deck with the same title is left alone and a new file is made.
 
 ---
 
@@ -55,59 +51,36 @@ A Light Workiva theme deck:
 3. **Section splitter slides** — full-color Workiva branded dividers, one per group
 4. **Initiative detail slides** — Overview, Status Update, and Epics table, one per initiative
 
-Groups, their accent colors, and which initiatives appear are curated in
-[`references/initiatives.json`](references/initiatives.json). Read the ticket list from that
-file; do not keep a copy anywhere else.
+Groups, their accent colors, and which initiatives appear are curated in [`references/initiatives.json`](references/initiatives.json). Read the ticket list from that file; do not keep a copy anywhere else.
 
 ---
 
-## How to run
+## Instructions
 
-Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g.
-`mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP
-server). Take parameter names from the tool schemas in the host's tool list.
+Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.
 
-**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not
-build a deck from `test/fixtures/live_data_sample.json` or from data left over from an earlier run.
+**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `test/fixtures/live_data_sample.json` or from data left over from an earlier run.
 
 ### Step 1 — Brand images (optional)
 
-Slides can only load an image from a public `https` URL, so the deck has brand images only when
-the user gives you a small JSON file that maps image names to URLs, for example
-`{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in
-`scripts/slides_requests.js`; any name left out is skipped. Use the file the user names, and pass
-it as `--assets` in Step 5.
+Slides can only load an image from a public `https` URL, so the deck has brand images only when the user gives you a small JSON file that maps image names to URLs, for example `{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in `scripts/slides_requests.js`; any name left out is skipped. Use the file the user names, and pass it as `--assets` in Step 5.
 
-**If the user has no such file:** skip this step and tell them. The deck still builds, without
-logos, backgrounds, or section art. Do not look for images on disk or in another skill.
+**If the user has no such file:** skip this step and tell them. The deck still builds, without logos, backgrounds, or section art. Do not look for images on disk or in another skill.
 
 ### Step 2 — Resolve field and link names
 
-1. **Status Update field:** call `jira_get_fields` and pick the field whose name is exactly
-   `Status Update`. Field IDs vary by Jira site, so do not assume one. If no field or more than
-   one matches, fall back to `customfield_24320` and say so in chat.
-2. **Composition link:** call `jira_get_link_types` and find the PMO composition type. Default:
-   name **`Contents`** (id `10071`), inward **"is made up of"**, outward **"partly makes up"**. If
-   the site returns something different, use what it returns and tell the user.
+1. **Status Update field:** call `jira_get_fields` and pick the field whose name is exactly `Status Update`. Field IDs vary by Jira site, so do not assume one. If no field or more than one matches, fall back to `customfield_24320` and say so in chat.
+2. **Composition link:** call `jira_get_link_types` and find the PMO composition type. Default: name **`Contents`** (id `10071`), inward **"is made up of"**, outward **"partly makes up"**. If the site returns something different, use what it returns and tell the user.
 
 ### Step 3 — Fetch live Jira data
 
-Collect every Jira key in `references/initiatives.json`: each initiative's `detailsKey` and
-`epicsKey`, falling back to `key` (which key supplies which field:
-[`references/live_data_format.md`](references/live_data_format.md)). Fetch them with
-`jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field from
-Step 2.
+Collect every Jira key in `references/initiatives.json`: each initiative's `detailsKey` and `epicsKey`, falling back to `key` (which key supplies which field: [`references/live_data_format.md`](references/live_data_format.md)). Fetch them with `jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field from Step 2.
 
-**Epics:** an initiative's epics are its **child** composition links only. On the initiative's
-`issuelinks`, keep entries where `type.name` is the composition link from Step 2 (default
-`Contents`) **and** `inwardIssue` is set **and** `inwardIssue.fields.issuetype.name` is `Epic`.
-Ignore every other link type and every `outwardIssue` (those are parents or unrelated links).
+**Epics:** an initiative's epics are its **child** composition links only. On the initiative's `issuelinks`, keep entries where `type.name` is the composition link from Step 2 (default `Contents`) **and** `inwardIssue` is set **and** `inwardIssue.fields.issuetype.name` is `Epic`. Ignore every other link type and every `outwardIssue` (those are parents or unrelated links).
 
 ### Step 4 — Write the live data file
 
-Write the fetched data to `${TPMO_OUTPUT_DIR}/tpmo_live_data.json` in the shape defined in
-[`references/live_data_format.md`](references/live_data_format.md): an `issues` object keyed by
-Jira key, with `status`, raw `statusUpdate` (or `null`), and `epics` (`name`, `status`).
+Write the fetched data to `${TPMO_OUTPUT_DIR}/tpmo_live_data.json` in the shape defined in [`references/live_data_format.md`](references/live_data_format.md): an `issues` object keyed by Jira key, with `status`, raw `statusUpdate` (or `null`), and `epics` (`name`, `status`).
 
 ### Step 5 — Build the Slides requests
 
@@ -122,45 +95,33 @@ node scripts/slides_requests.js --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" \
 
 Outputs `plan.json` and one `batch-NN.json` per slide in `${TPMO_OUTPUT_DIR}/slides`.
 
-A non-zero exit means nothing was written. The script prints each problem (missing issue key,
-malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run. Never work
-around a failure by editing `slides_requests.js`. Lines starting `slides_requests: warning` name
-initiatives with an empty Status Update and any table that runs past the bottom margin. Report
-them to the user.
+A non-zero exit means nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run. Never work around a failure by editing `slides_requests.js`. Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
 
 ### Step 6 — Confirm, create the deck, and deliver
 
-Tell the user the deck title (`title` in `plan.json`) and its slide count, and ask: "Create this
-Google Slides deck in your My Drive?" Wait for a yes. Then follow
-[references/slides_flow.md](references/slides_flow.md): create the empty deck, send every
-`batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. A deck
-for the full curated set is about 30 slides, so send the batches one after another and keep the
-checklist file. Deliver the Google Slides link and the one-line-per-slide check results.
+Tell the user the deck title (`title` in `plan.json`) and its slide count, and ask: "Create this Google Slides deck in your My Drive?" Wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md): create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. A deck for the full curated set is about 30 slides, so send the batches one after another and keep the checklist file. Deliver the Google Slides link and the one-line-per-slide check results.
 
 ---
 
-## Design decisions (do not change without confirmation)
+## Design decisions (change only after the user confirms)
 
 - **Theme**: Light — warm cream `FCF4E8` background, blue top bar
 - **Font**: Roboto. Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note
 - **Font sizes**: Overview 10pt · Status Update 10pt · Epic names 7pt (global/consistent)
 - **Status pill colors**: 🟠 Orange = In Progress · 🟢 Green = Done/Closed · ⚫ Grey = Open/Not Yet Started
 - **Epic sort order**: Done/Closed → In Progress → Open/Not Yet Started
-- **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated**
-  (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There
-  is **no runtime filter** on Jira status. Membership changes are a PR to that file.
+- **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated** (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There is **no runtime filter** on Jira status. Membership changes are a PR to that file.
 
 ## Data refresh vs. full rebuild
 
 - **Quick refresh** (status, status updates, epics): Steps 2–6. No file in this skill changes. ~2 minutes.
-- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`):
-  edit `references/initiatives.json` and open a PR. `test/initiative-data.test.js` checks it.
+- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `test/initiative-data.test.js` checks it.
 
 ## Bundled files
 
 - `SKILL.md` — this file
 - `scripts/slides_requests.js` — deck builder; reads curated data plus `--data <file>` and writes Google Slides requests
-- `scripts/slides_api.js` — the drawing helper the builder uses (identical in `tpm-initiative-review` and `tpm-sprint-review-slide`)
+- `scripts/slides_api.js` — the drawing helper the builder uses (an identical copy in each Slides skill; `ShippedCopyTests`)
 - `references/slides_flow.md` — create, send, and check the deck through the Google MCPs
 - `references/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
 - `references/live_data_format.md` — live data file shape and validation rules
@@ -183,4 +144,3 @@ After a change to `scripts/slides_requests.js` or `references/initiatives.json`,
 ## Related skills
 
 - [`tpm-status-report`](../tpm-status-report/SKILL.md) — a written status report or RAG summary for one program.
-- [`tpm-initiative-review`](../tpm-initiative-review/SKILL.md) — a stakeholder share-out for the initiatives the user names.

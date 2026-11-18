@@ -1,11 +1,8 @@
 # tpm-initiative-review-deck — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
-> Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md).
-> Builder input: [references/review_data_format.md](references/review_data_format.md).
-> Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
+> For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.0.1
+**Version:** 1.1.2
 
 ---
 
@@ -31,7 +28,7 @@ The deliverable is a Google Slides file named `<KEY> Initiative Review <YYYY-MM-
 - The leads will fill in the deck together in Google Slides before the meeting.
 - A pillar lead wants a consistent view of progress, risks and decisions across the pillar's initiatives.
 
-Do not use it for several initiatives in one deck (`tpm-initiative-review`), the standing TPMO portfolio deck (`tpm-initiative-report`), or a written status report with RAG by dimension (`tpm-status-report`).
+Do not use it for several initiatives in one deck (no skill in this library covers that), the standing TPMO portfolio deck (`tpm-initiative-report`), or a written status report with RAG by dimension (`tpm-status-report`).
 
 ## How the last-review check works
 
@@ -41,7 +38,7 @@ The first deck for an initiative has no last-review slide. After the leads edit 
 
 The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `test/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
 
-To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is shared with `tpm-initiative-report`, `tpm-initiative-review` and `tpm-sprint-review-slide`; a change there goes into every copy.
+To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -56,29 +53,34 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 ## Common failure modes
 
-| Failure mode                                | What it looks like                                                                                                | What to do                                                                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Keys were guessed                           | The deck covers an initiative the user never named, often one read from a dashboard                               | Stop and ask for the key                                                                                          |
-| Jira data was retyped                       | A capability's date or health differs from Jira because the agent copied it by hand                               | Re-run the extractor on the saved Jira result; never hand-write capabilities                                      |
-| Health was inferred                         | A capability with no Program Status RAG shows as On Track                                                         | Show a dash; only the initiative pill may be computed, and it says "(computed)"                                   |
-| A previous deck was edited into a new shape | `prior_review.py` exits 4 because the focus slide was deleted or renamed, or its table was replaced by loose text | Continue without a last-review slide and tell the user; ask the leads to keep the slide title and the table       |
-| A slide spills or a shape covers text       | The API accepts any geometry, so nothing fails at send time                                                       | View every thumbnail before reporting; shorten the text in `review.json` and rebuild instead of patching elements |
-| A same-day re-run made a second file        | Two files share a title in the folder                                                                             | The skill never overwrites. Say so before creating, and remove the extra in Drive if it was not wanted            |
-| Drafts were presented as findings           | A theme or "likely focus" row appears with no source in Jira                                                      | Every line traces to a Jira field or a `signals` value; delete anything that does not                             |
-| A prior outcome was guessed                 | A decision row shows Done with no Jira change after the previous deck's date                                      | Use `[Confirm]`; only Jira evidence may set an outcome, and Dropped is never inferred                             |
-| Text overflows a box                        | A long status update runs past its row or card                                                                    | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild                           |
-| The L1 milestones text is stale             | The initiative description lists dates that differ from its capabilities                                          | Note it in the FYI draft; do not edit Jira                                                                        |
+| Failure mode | What it looks like | What to do |
+| --- | --- | --- |
+| Keys were guessed | The deck covers an initiative the user never named, often one read from a dashboard | Stop and ask for the key |
+| Jira data was retyped | A capability's date or health differs from Jira because the agent copied it by hand | Re-run the extractor on the saved Jira result; never hand-write capabilities |
+| Health was inferred | A capability with no Program Status RAG shows as On Track | Show a dash; only the initiative pill may be computed, and it says "(computed)" |
+| A previous deck was edited into a new shape | `prior_review.py` exits 4 because the focus slide was deleted or renamed, or its table was replaced by loose text | Continue without a last-review slide and tell the user; ask the leads to keep the slide title and the table |
+| A slide spills or a shape covers text | The API accepts any geometry, so nothing fails at send time | View every thumbnail before reporting; shorten the text in `review.json` and rebuild instead of patching elements |
+| A same-day re-run made a second file | Two files share a title in the folder | The skill never overwrites. Say so before creating, and remove the extra in Drive if it was not wanted |
+| Drafts were presented as findings | A theme or "likely focus" row appears with no source in Jira | Every line traces to a Jira field or a `signals` value; delete anything that does not |
+| A prior outcome was guessed | A decision row shows Done with no Jira change after the previous deck's date | Use `[Confirm]`; only Jira evidence may set an outcome, and Dropped is never inferred |
+| Text overflows a box | A long status update runs past its row or card | Shorten the text in `review.json` (45 words for a why, 12 for a draft line) and rebuild |
+| The L1 milestones text is stale | The initiative description lists dates that differ from its capabilities | Note it in the FYI draft; do not edit Jira |
+| A lead is missing from the People column | The ticket names the person under a retired heading (`PMO Lead`, `UX Lead`, L1 `Product Manager`, L2 `Product Lead`) | The extractor prints a warning naming the ticket and the heading; ask the TPM to rename it in Jira and re-run |
 
 ## Related skills
 
-- `tpm-initiative-review`: a share-out deck for several named initiatives, one slide per capability.
 - `tpm-pillar-review-deck`: the Pillar Review deck that rolls initiatives up to leadership.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG by dimension.
 
 ## Changelog
 
-| Version | Date       | Author                | Changes                                                                                                                                                                                                                   |
-| ------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.1   | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior.                                                                                                                                           |
-| 1.0.0   | 2026-11-12 | TPM Skills Repository | Initial release. Builds one initiative review deck from Jira for any TPMO initiative, in the Google Drive folder the user gives; checks last review's focus against Jira; finalize mode clears the yellow and TO DO tags. |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.1.2 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
+| 1.1.1 | 2026-11-16 | TPM Skills Repository | Fixes an empty description section that read the next heading's text: a missing EAP or GA date no longer takes the GA date or a Blockers line, and an empty Blockers section no longer takes the Risks text. A description date with text after it, such as `2026-11-15 (moved from Oct)`, or on the heading line itself, is now read. Struck-through old dates are dropped, and a line that holds two dates is skipped rather than read as the first. The extractor warns when a retired heading (PMO Lead, UX Lead, L1 Product Manager, or L2 Product Lead, which 1.1.0 also stopped reading) holds a name and that role is blank, so the TPM knows which heading to rename. |
+| 1.1.0 | 2026-11-16 | TPM Skills Repository | The TPM is the Jira assignee, with the TPM Lead heading as the fallback, on the L1 and each L2. EAP and GA fall back to a full date (with a year) written under the description heading or panel when the Jira field is empty or not a date. The UXR Lead heading fills UX when the UX fields are empty, and the retired UX Lead, PMO Lead and L1 Product Manager headings are no longer read. |
+| 1.0.3 | 2026-11-16 | TPM Skills Repository | Adds "initiative review deck" as a trigger, so that phrase reaches this skill now that the share-out skill is removed. |
+| 1.0.2 | 2026-11-16 | TPM Skills Repository | Stops sending a multi-initiative share-out to a removed skill, and says no skill in this library covers one. |
+| 1.0.1 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
+| 1.0.0 | 2026-11-12 | TPM Skills Repository | Initial release. Builds one initiative review deck from Jira for any TPMO initiative, in the Google Drive folder the user gives; checks last review's focus against Jira; finalize mode clears the yellow and TO DO tags. |

@@ -6,13 +6,14 @@ description: >-
   "review this before I send it", "gut check this update", "critique my status report",
   "get feedback on this draft", "stress test this document", "what would stakeholders
   think of this", "persona panel review", "is this ready to send",
-  "multi-perspective feedback". Not for: code pull requests (use tpm-guided-review),
+  "multi-perspective feedback". Not for: code pull requests (use the host's code review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.4
-updated: 2026-10-29
-author: TPM Skills Repository
-tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
+version: 1.1.6
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
 ---
 
 # TPM Review Panel
@@ -25,11 +26,11 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ## Which skill?
 
-| Skill           | Use it to                                                    |
-| --------------- | ------------------------------------------------------------ |
-| `tpm-critique`  | Score an existing artifact before you send it                |
-| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
-| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+| Skill | Use it to |
+| --- | --- |
+| `tpm-critique` | Score an existing artifact before you send it |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot |
+| `tpm-debate` | Work through a contested decision that needs rebuttal rounds |
 
 <!-- /shared-block:judgment-skill-chooser -->
 
@@ -37,10 +38,10 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ## Task detection
 
-| If the user wants to…                     | Execute                         |
-| ----------------------------------------- | ------------------------------- |
-| Review an artifact with all five personas | → Task 1: Full panel review     |
-| Review with a single specific persona     | → Task 2: Single-persona review |
+| If the user wants to… | Execute |
+| --- | --- |
+| Review an artifact with all five personas | → Task 1: Full panel review |
+| Review with a single specific persona | → Task 2: Single-persona review |
 
 If unclear, ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."**
 
@@ -100,6 +101,10 @@ Apply these rules to every subagent this skill spawns.
 In this skill, the step is the five persona reviews (Task 1) or the one review (Task 2). A review is usable when it contains Overall Rating, What's Working, What Needs Improvement, and Specific Suggested Edits.
 
 ---
+
+## Instructions
+
+Run the task below that matches the request, using Task detection. Each task section is self-contained.
 
 ## Task 1: Full panel review
 
@@ -236,5 +241,3 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)
-- `SKILL: tpm-dev-team` (`tpm-dev-team`) — critique a PR or design doc produced by the virtual dev-team pipeline; see [`../tpm-dev-team/SKILL.md`](../tpm-dev-team/SKILL.md)
-- `SKILL: Guided PR Review` (`tpm-guided-review`) — tpm-critique reviews TPM artifacts; use tpm-guided-review for code pull requests; see [`../tpm-guided-review/SKILL.md`](../tpm-guided-review/SKILL.md)
