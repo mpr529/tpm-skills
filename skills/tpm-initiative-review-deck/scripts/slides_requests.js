@@ -58,6 +58,7 @@ const LEAD_ROWS = [
 ];
 
 const MAX_ATTENTION_PER_SLIDE = 6;
+const MAX_ATTENTION_WITH_HEADS_UP = 5;
 const MAX_REST_PER_SLIDE = 5;
 const MAX_NOTE_CHARS = 130;
 const MAX_NEXT = 6;
@@ -263,6 +264,26 @@ function validate(data) {
       if (!/^https:\/\//.test(hu.l1_link || '')) err('heads_up.l1_link must be an https link');
     }
   }
+  const openIds = new Set(
+    data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
+  );
+  const matching = Boolean(data.heads_up && data.heads_up.enrolled);
+  const checkMatches = (label, value) => {
+    if (matching) {
+      if (!Array.isArray(value))
+        err(
+          `${label}.heads_up is required with Heads Up data: list the ids of the open Heads Up risks it matches, or [] when none does`
+        );
+      else
+        value.forEach((id) => {
+          if (!openIds.has(id))
+            err(
+              `${label}.heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
+            );
+        });
+    } else if (value !== undefined)
+      err(`${label}.heads_up needs --heads-up data for an initiative enrolled in Heads Up`);
+  };
   const list = (v, label, min, max) => {
     if (!Array.isArray(v)) {
       err(`${label} must be an array`);
@@ -330,6 +351,7 @@ function validate(data) {
         } else if (w.tags.some((t) => !TAGS.includes(t))) {
           err(`why.${c.key}.tags must come from ${TAGS.join(', ')}`);
         }
+        if (w) checkMatches(`why.${c.key}`, w.heads_up);
       });
     }
   }
@@ -381,26 +403,9 @@ function validate(data) {
         err(`moves[${i}].direction must be one of ${DIRECTIONS.join(', ')}`);
     });
   }
-  const openIds = new Set(
-    data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
-  );
-  const matching = Boolean(data.heads_up && data.heads_up.enrolled);
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
-      if (matching) {
-        if (!Array.isArray(t.heads_up))
-          err(
-            `themes[${i}].heads_up is required with Heads Up data: list the ids of the open Heads Up risks it matches, or [] when none does`
-          );
-        else
-          t.heads_up.forEach((id) => {
-            if (!openIds.has(id))
-              err(
-                `themes[${i}].heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
-              );
-          });
-      } else if (t.heads_up !== undefined)
-        err(`themes[${i}].heads_up needs --heads-up data for an initiative enrolled in Heads Up`);
+      checkMatches(`themes[${i}]`, t.heads_up);
       ['title', 'evidence'].forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
       });
@@ -1498,7 +1503,10 @@ function buildDeck(data) {
   };
   const attention = attentionCapabilities(caps);
   const rest = restCapabilities(caps);
-  const attentionPages = chunk(attention, MAX_ATTENTION_PER_SLIDE);
+  const attentionPages = chunk(
+    attention,
+    headsUp ? MAX_ATTENTION_WITH_HEADS_UP : MAX_ATTENTION_PER_SLIDE
+  );
   const restPages = rest.length ? restRows(caps, data.groups, MAX_REST_PER_SLIDE) : [];
   const totalPages = attentionPages.length + restPages.length;
   const crit = attention.filter((c) => ragClass(c.rag) === 'red').length;
@@ -1507,6 +1515,40 @@ function buildDeck(data) {
     ? `Needs attention: ${[crit && `${crit} critical`, risk && `${risk} at risk`].filter(Boolean).join(', ')}`
     : 'Needs attention: nothing critical or at risk';
 
+  /** Status and why, plus whether the reason is already logged in Heads Up (or a yellow gap). */
+  const whyCell = (c, w) => {
+    const runs = [
+      {
+        text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
+        options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
+      },
+      {
+        text: w.text,
+        options: { fontSize: 10.5, italic: true, breakLine: Array.isArray(w.heads_up) },
+      },
+    ];
+    if (!headsUp || !Array.isArray(w.heads_up)) return tc(runs);
+    if (w.heads_up.length === 0) {
+      runs.push(
+        { text: `${TODO_TAG}  `, options: { fontSize: 7.5, bold: true, color: C.purple } },
+        {
+          text: '[Not in Heads Up yet: log it there, or delete this reason]',
+          options: { fontSize: 8.5, bold: true, color: C.blue },
+        }
+      );
+      return tc(runs, { fill: { color: C.todo } });
+    }
+    const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
+    runs.push({ text: 'In Heads Up: ', options: { fontSize: 8.5, bold: true, color: C.steel } });
+    w.heads_up.forEach((id, n) => {
+      if (n) runs.push({ text: '  ·  ', options: { fontSize: 8.5, color: C.steel } });
+      runs.push({
+        text: id,
+        options: { fontSize: 8.5, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+      });
+    });
+    return tc(runs);
+  };
   attentionPages.forEach((page, p) => {
     const s = addSlide(
       kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages} · PRE-READ`),
@@ -1530,7 +1572,7 @@ function buildDeck(data) {
       });
       return;
     }
-    const rh = page.length <= 3 ? 1.0 : 0.8;
+    const rh = headsUp ? (page.length <= 3 ? 1.1 : 0.92) : page.length <= 3 ? 1.0 : 0.8;
     const body = page.map((c) => {
       const w = data.why[c.key];
       return [
@@ -1543,13 +1585,7 @@ function buildDeck(data) {
           ...headsUpRuns(c),
         ]),
         healthCell(c),
-        tc([
-          {
-            text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
-            options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
-          },
-          { text: w.text, options: { fontSize: 10.5, italic: true } },
-        ]),
+        whyCell(c, w),
         who(c),
         tc(fmtCo(c.co)),
         tc(fmtDate(c.eap)),

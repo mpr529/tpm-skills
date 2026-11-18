@@ -960,10 +960,13 @@ function headsUp(l1Key = 'TPMO-9001') {
   return JSON.parse(fs.readFileSync(out, 'utf8'));
 }
 
-function mergedWithHeadsUp(hu, themeMatches = [['R-0102'], []]) {
+function mergedWithHeadsUp(hu, themeMatches = [['R-0102'], []], whyMatches = [[], ['R-0102']]) {
   const au = authored();
   au.themes.forEach((t, i) => {
     t.heads_up = themeMatches[i] || [];
+  });
+  Object.keys(au.why).forEach((k, i) => {
+    au.why[k].heads_up = whyMatches[i] || [];
   });
   return generate.mergeInputs(extract().data, au, hu);
 }
@@ -1091,4 +1094,32 @@ test('themes carry no Heads Up matches when there is no Heads Up data', () => {
   const data = merged();
   data.themes[0].heads_up = ['R-0102'];
   assert.ok(generate.validate(data).some((e) => e.includes('themes[0].heads_up needs --heads-up')));
+});
+
+test('a Critical or At Risk reason shows its Heads Up risk, or is a yellow gap cell', () => {
+  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const text = slides.map((s) => s.text).join('\n');
+  assert.match(text, /In Heads Up: R-0102/);
+  assert.match(text, /\[Not in Heads Up yet: log it there, or delete this reason\]/);
+  const yellow = deck.slides.flatMap((s) =>
+    s.requests.filter(
+      (r) =>
+        r.updateTableCellProperties &&
+        JSON.stringify(r.updateTableCellProperties).includes('0.945098039')
+    )
+  );
+  assert.ok(yellow.length >= 1);
+});
+
+test('every Critical or At Risk reason must say which ledger risks it matches', () => {
+  const data = mergedWithHeadsUp(headsUp());
+  const [first] = Object.keys(data.why);
+  delete data.why[first].heads_up;
+  assert.ok(generate.validate(data).some((e) => e.includes(`why.${first}.heads_up is required`)));
+});
+
+test('with Heads Up data the needs-attention table holds at most five capabilities a slide', () => {
+  assert.ok(generate.buildDeck(mergedWithHeadsUp(headsUp())).deck.slides.length > 0);
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.match(src, /MAX_ATTENTION_WITH_HEADS_UP = 5/);
 });

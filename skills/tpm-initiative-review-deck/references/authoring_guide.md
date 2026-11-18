@@ -41,7 +41,7 @@ Write one `why` per Critical or At Risk capability and none for the rest. `text`
 
 ## themes (1 to 5)
 
-**With Heads Up data**, compare each theme with `open_risks` in `heads_up.json` before you write the file, and set `heads_up` on every theme: the ids of the open risks that describe the same thing, or `[]` when none does. Match on meaning (same cause and same capabilities), not on shared words; when unsure, list the closest risk rather than call it a gap. A match shows as "In Heads Up: R-0042" on the theme; `[]` shows as a yellow "[Not in Heads Up yet: log it there, or delete this theme]" box the leads must resolve, and finalize leaves it yellow. Do the same check for every Critical or At Risk reason in `why` and report the ones with no match in your reply to the user (not in the deck).
+**With Heads Up data**, compare each theme with `open_risks` in `heads_up.json` before you write the file, and set `heads_up` on every theme: the ids of the open risks that describe the same thing, or `[]` when none does. Match on meaning (same cause and same capabilities), not on shared words; when unsure, list the closest risk rather than call it a gap. A match shows as "In Heads Up: R-0042" on the theme; `[]` shows as a yellow "[Not in Heads Up yet: log it there, or delete this theme]" box the leads must resolve, and finalize leaves it yellow. Do the same for every Critical or At Risk reason: set `why.<KEY>.heads_up`. A matched reason shows "In Heads Up: R-0042" under its text; `[]` makes the whole Status and why cell yellow with "[Not in Heads Up yet: log it there, or delete this reason]". The table then holds five capabilities a slide instead of six. Name the gaps in your reply to the user too.
 
 ### Names before numbers
 

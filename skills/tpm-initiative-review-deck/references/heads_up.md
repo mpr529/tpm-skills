@@ -31,7 +31,7 @@ The rules are the ones in `tpm-heads-up-read` (its `computed_rules.md`), so the 
 
 ## Matching findings to the ledger
 
-The skill also finds risks from Jira (the cross-capability themes, and the reasons behind Critical and At Risk capabilities). `heads_up.json` lists every kept risk under `open_risks` so each finding can be matched. A theme already logged shows its risk ids; a theme with no match is marked as a gap in yellow (see [authoring_guide.md](authoring_guide.md#themes-1-to-5)). The skill never adds the gap to the ledger; the lead logs it, or deletes the theme.
+The skill also finds risks from Jira (the cross-capability themes, and the reasons behind Critical and At Risk capabilities, each matched the same way). `heads_up.json` lists every kept risk under `open_risks` so each finding can be matched. A theme already logged shows its risk ids; a theme with no match is marked as a gap in yellow (see [authoring_guide.md](authoring_guide.md#themes-1-to-5)). The skill never adds the gap to the ledger; the lead logs it, or deletes the theme.
 
 ## Links
 
