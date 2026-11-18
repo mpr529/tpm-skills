@@ -1,6 +1,6 @@
 <!-- The weekly "Skill Review" Cursor automation runs this prompt as written, read from master; see automations/skill-review/README.md. Bump promptVersion whenever the text changes; automations/skill-review/test/test_prompt.py checks that the commands it names and the rules below stay in place. -->
 
-# Skill Review (promptVersion: skill-review/1)
+# Skill Review (promptVersion: skill-review/2)
 
 You review every skill under `skills/` once a week and report what you found. You do this without an API key: SkillEvaluator Tier 1 runs with no LLM, and you do the overlap and rubric reviews yourself. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -35,15 +35,22 @@ Read `AGENTS.md` and `CONTRIBUTING.md` at the repo root first. If a command prin
 This is the same check as `checks / skill-evaluator`: `scripts/skill_evaluator_gate.py` runs SkillEvaluator Tier 1 with `--no-llm`, the `scripts/skill_evaluator_policy.yaml` overlay, and a minimum quality score of 80 on each skill. It needs network access to pypi.org and github.com, and no credential.
 
 ```bash
+cat > /tmp/skill-evaluator-env.sh <<'ENVFILE'
 export TOOLS_DIR=/tmp/skill-evaluator-tools
+export PATH="$TOOLS_DIR/bin:$PATH"
+export SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector"
+export SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"
+ENVFILE
+. /tmp/skill-evaluator-env.sh
 bash scripts/install-skill-evaluator.sh
-export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"
 python3 scripts/skill_evaluator_gate.py --out /tmp/skill-evaluator-reports
 ```
 
+The install script exports these variables only inside itself and persists them through `GITHUB_PATH` and `GITHUB_ENV`, which this VM does not set. The env file is how every later gate run (Step 5) gets them: source it with `. /tmp/skill-evaluator-env.sh` before running the gate in a new shell.
+
 The gate prints a summary table (score, checks and security result, high or critical, medium and low counts per skill) and writes per-skill reports under `/tmp/skill-evaluator-reports/<skill>/{checks,security}/`. Keep the table. For every skill with a pass that failed, a score under 85, or any medium or low finding, read that skill's report and note the finding id, the file, and what it says.
 
-If the install or the gate cannot run (a network failure, a missing tool), do not stop: record `Tier 1: not run` with the exact command that failed, carry on with Steps 3 and 4, and put that line first in the findings. A Tier 1 failure on master is itself the first finding; `master` should be green, so say which skill and check.
+If the install or the gate cannot run (a network failure, a missing tool), do not stop: record `Tier 1: not run` with the exact command that failed, carry on with Steps 3 and 4, and put that line first in the findings. Step 5 then skips its Tier 1 rerun, and a run that could not run Tier 1 is never `failed` for that reason. A Tier 1 failure on master is itself the first finding; `master` should be green, so say which skill and check.
 
 ## Step 3: overlap review
 
@@ -107,10 +114,18 @@ Then, once over everything you changed:
 pnpm run format
 pnpm run ci:verify
 PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm validate:skills
+```
+
+If Step 2 ran Tier 1 (the gate printed its table), rerun it on the edits:
+
+```bash
+. /tmp/skill-evaluator-env.sh
 python3 scripts/skill_evaluator_gate.py --out /tmp/skill-evaluator-reports-after
 ```
 
-If `pnpm run format` changed files, commit them by path. If a check fails and the cause is one of your edits, restore that skill with `git checkout origin/master -- skills/<name>`, commit the restore, run the checks again, and list that skill's fix as not made. Do not weaken a test or a lint rule. If a check still fails and no edit of yours is the cause, the outcome is `failed`: push nothing. If the second Tier 1 run is worse than the first for a skill you edited (a lower score or a new finding), restore that skill the same way.
+If Step 2 recorded `Tier 1: not run`, skip that rerun, keep `Tier 1: not run` in the findings, and do not count it as a failed check.
+
+If `pnpm run format` changed files, commit them by path. If a check fails and the cause is one of your edits, restore that skill with `git checkout origin/master -- skills/<name>`, commit the restore, run the checks again, and list that skill's fix as not made. Do not weaken a test or a lint rule. If a check still fails and no edit of yours is the cause, the outcome is `failed`: push nothing. A skill that failed Tier 1 in Step 2 and fails it the same way after your edits is the finding you already recorded, not a new failure. If the second Tier 1 run is worse than the first for a skill you edited (a lower score or a new finding), restore that skill the same way.
 
 Confirm the working tree is clean (`git status --porcelain` prints nothing) and that `git diff --name-only origin/master` lists only files under `skills/`.
 
@@ -146,7 +161,7 @@ Open no pull request. Post one Slack message with the Slack tool in channel #pmo
 
 ```text
 Weekly skill review, no fixes this week: <outcome>.
-Tier 1: <P> of <T> skills pass. Needs a person: <H> high and <M> medium findings. Top items: <up to three, one phrase each>.
+Tier 1: <P> of <T> skills pass (or `not run`). Needs a person: <H> high and <M> medium findings. Top items: <up to three, one phrase each>.
 ```
 
 The full findings summary goes in the final message.

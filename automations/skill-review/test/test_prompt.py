@@ -46,6 +46,19 @@ class SkillReviewPromptTests(PromptChecks):
         self.assertIn("`Tier 1: not run`", PROMPT)
         self.assertRegex(PROMPT, r"do not stop: record `Tier 1: not run`")
 
+    def test_gate_reruns_reuse_the_exports_and_are_skipped_when_tier_1_did_not_run(self) -> None:
+        self.assertIn("cat > /tmp/skill-evaluator-env.sh", PROMPT)
+        self.assertGreaterEqual(PROMPT.count(". /tmp/skill-evaluator-env.sh"), 2)
+        for name in ("PATH", "SKILLEVALUATOR_SKILLSPECTOR_PATH", "SKILLEVALUATOR_BANDIT_PATH"):
+            self.assertRegex(PROMPT, rf"(?m)^export {name}=")
+        self.assertIn("`GITHUB_PATH` and `GITHUB_ENV`", PROMPT)
+        self.assertIn("Step 5 then skips its Tier 1 rerun", PROMPT)
+        self.assertIn("never `failed` for that reason", PROMPT)
+        self.assertIn("If Step 2 recorded `Tier 1: not run`, skip that rerun", PROMPT)
+        rerun = PROMPT.index("skill-evaluator-reports-after")
+        self.assertLess(PROMPT.rindex(". /tmp/skill-evaluator-env.sh", 0, rerun), rerun)
+        self.assertIn("fails it the same way after your edits", PROMPT)
+
     def test_reviews_overlap_duplication_and_conflicts(self) -> None:
         self.assertIn("Read every `skills/*/SKILL.md` in full", PROMPT)
         for label in ("Same-request overlap", "Duplicated content", "Conflicting guidance"):
