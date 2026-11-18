@@ -1032,6 +1032,18 @@ test('an initiative not in Heads Up gets no slide and the cross-capability slide
   assert.ok(warnings.some((w) => w.includes('not enrolled in Heads Up')));
 });
 
+test('validate accepts authored heads_up arrays when the initiative is not enrolled', () => {
+  const data = mergedWithHeadsUp({
+    ...headsUp(),
+    enrolled: false,
+    l1_view: [],
+    by_l2: {},
+    open_risks: [],
+  });
+  data.themes[0].heads_up = [];
+  assert.deepEqual(generate.validate(data), []);
+});
+
 test('validate refuses Heads Up data for another initiative', () => {
   const data = mergedWithHeadsUp({ ...headsUp(), l1_key: 'TPMO-1' });
   assert.ok(generate.validate(data).some((e) => e.includes('heads_up.l1_key TPMO-1')));

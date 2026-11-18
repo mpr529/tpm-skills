@@ -281,8 +281,8 @@ function validate(data) {
               `${label}.heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
             );
         });
-    } else if (value !== undefined)
-      err(`${label}.heads_up needs --heads-up data for an initiative enrolled in Heads Up`);
+    } else if (value !== undefined && !data.heads_up)
+      err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.py`);
   };
   const list = (v, label, min, max) => {
     if (!Array.isArray(v)) {
