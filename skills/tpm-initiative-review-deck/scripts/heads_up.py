@@ -16,7 +16,8 @@ Order is the app's: Materialized, then Raised to L1, then Priority (High, Medium
 Unrated), then `last_updated` oldest first.
 
 Output (--out): JSON with `enrolled`, `l1_link`, `counts`, `l1_view` (shown risks, `l1_more` for
-the rest) and `by_l2` (`open`, `high`, `raised`, `link`, `shown`). When the L1 has no non-archived L1 row on
+the rest) and `by_l2` (`open`, `high`, `raised`, `link`, `shown`) and `open_risks` (every
+kept risk in brief, so findings drawn from Jira can be matched to a ledger risk). When the L1 has no non-archived L1 row on
 the Ledgers tab, `enrolled` is false and nothing else is selected.
 
 Exit codes: 0 written, 2 bad input.
@@ -163,6 +164,7 @@ def select(ledgers, risks, l1_key, app_url, today):
         "l1_view": [],
         "l1_more": 0,
         "by_l2": {},
+        "open_risks": [],
     }
     if not enrolled:
         return out
@@ -183,6 +185,10 @@ def select(ledgers, risks, l1_key, app_url, today):
         "materialized": sum(r["materialized"] for r in shaped),
         "high": sum(r["priority"] == "High" for r in shaped),
     }
+    out["open_risks"] = [
+        {k: r[k] for k in ("id", "key", "title", "status", "priority", "raised", "link")}
+        for r in shaped
+    ]
     out["l1_view"] = l1_view[:MAX_L1_SHOWN]
     out["l1_more"] = max(0, len(l1_view) - MAX_L1_SHOWN)
     for risk in shaped:

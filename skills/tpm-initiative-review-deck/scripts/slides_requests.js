@@ -381,8 +381,26 @@ function validate(data) {
         err(`moves[${i}].direction must be one of ${DIRECTIONS.join(', ')}`);
     });
   }
+  const openIds = new Set(
+    data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
+  );
+  const matching = Boolean(data.heads_up && data.heads_up.enrolled);
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
+      if (matching) {
+        if (!Array.isArray(t.heads_up))
+          err(
+            `themes[${i}].heads_up is required with Heads Up data: list the ids of the open Heads Up risks it matches, or [] when none does`
+          );
+        else
+          t.heads_up.forEach((id) => {
+            if (!openIds.has(id))
+              err(
+                `themes[${i}].heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
+              );
+          });
+      } else if (t.heads_up !== undefined)
+        err(`themes[${i}].heads_up needs --heads-up data for an initiative enrolled in Heads Up`);
       ['title', 'evidence'].forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
       });
@@ -1605,6 +1623,10 @@ function buildDeck(data) {
     );
   });
 
+  const gapNote =
+    headsUp && data.themes.some((t) => Array.isArray(t.heads_up) && t.heads_up.length === 0)
+      ? ' Yellow rows are not in Heads Up yet.'
+      : '';
   const riskToolNote = headsUp
     ? 'Risks logged in Heads Up are on the next slide.'
     : data.heads_up
@@ -1677,11 +1699,12 @@ function buildDeck(data) {
         [...refRuns, { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } }],
         { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
       );
+      const marked = Boolean(headsUp) && Array.isArray(t.heads_up);
       s.addText(t.evidence, {
         x: 3.4,
         y,
         w: 5.65,
-        h: 0.96,
+        h: marked ? 0.64 : 0.96,
         fontFace: FONT,
         fontSize: 10,
         italic: true,
@@ -1698,6 +1721,38 @@ function buildDeck(data) {
         answer.push({ text: 'Q: ', options: { bold: true, italic: false } });
         answer.push({ text: t.question, options: {} });
       }
+      if (marked && t.heads_up.length === 0) {
+        placeholder(
+          s,
+          3.3,
+          y + 0.66,
+          5.85,
+          0.26,
+          '[Not in Heads Up yet: log it there, or delete this theme]',
+          9
+        );
+      } else if (marked) {
+        const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
+        const runs = [
+          { text: 'In Heads Up: ', options: { fontSize: 9, bold: true, color: C.steel } },
+        ];
+        t.heads_up.forEach((id, n) => {
+          if (n) runs.push({ text: '  ·  ', options: { fontSize: 9, color: C.steel } });
+          runs.push({
+            text: id,
+            options: { fontSize: 9, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+          });
+        });
+        s.addText(runs, {
+          x: 3.4,
+          y: y + 0.66,
+          w: 5.65,
+          h: 0.26,
+          fontFace: FONT,
+          valign: 'middle',
+          margin: 0,
+        });
+      }
       s.addText(answer, {
         x: 9.2,
         y,
@@ -1713,7 +1768,7 @@ function buildDeck(data) {
     });
     note(
       s,
-      `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}`,
+      `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}${gapNote}`,
       6.82
     );
   }
@@ -1823,12 +1878,20 @@ function buildDeck(data) {
           text: `${summary}. `,
           options: { fontSize: 11, bold: true, color: C.steel },
         },
+        ...(headsUp.l1_more
+          ? [
+              {
+                text: `${headsUp.l1_more} more on this view. `,
+                options: { fontSize: 11, bold: true, color: C.steel },
+              },
+            ]
+          : []),
         {
-          text: headsUp.l1_more
-            ? `${headsUp.l1_more} more on this view. Open ${key} in Heads Up`
-            : `Open ${key} in Heads Up`,
+          text: 'Open in Heads Up',
           options: { fontSize: 11, bold: true, color: C.blue, ...safeUrl(headsUp.l1_link) },
         },
+        { text: '  ·  Jira: ', options: { fontSize: 11, bold: true, color: C.steel } },
+        { text: key, options: { fontSize: 11, bold: true, color: C.blue } },
       ],
       { x: MX, y: linkY, w: 12.13, h: 0.34, fontFace: FONT, valign: 'middle', margin: 0 }
     );

@@ -94,6 +94,14 @@ class HeadsUpTest(unittest.TestCase):
         by_id = {r["id"]: r for e in d["by_l2"].values() for r in e["shown"]}
         self.assertEqual(by_id["R-0104"]["owners"], ["Tom Becker"])
 
+    def test_open_risks_lists_every_kept_risk_for_matching(self):
+        _, d = run()
+        ids = [r["id"] for r in d["open_risks"]]
+        self.assertEqual(len(ids), d["counts"]["open"])
+        self.assertIn("R-0103", ids)
+        self.assertNotIn("R-0105", ids)
+        self.assertEqual(set(d["open_risks"][0]), {"id", "key", "title", "status", "priority", "raised", "link"})
+
     def test_links_use_the_app_url(self):
         _, d = run()
         self.assertEqual(d["l1_link"], f"{APP}?l1=TPMO-9001")

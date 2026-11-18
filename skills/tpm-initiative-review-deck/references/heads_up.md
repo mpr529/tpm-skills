@@ -29,6 +29,10 @@ The rules are the ones in `tpm-heads-up-read` (its `computed_rules.md`), so the 
 - **L1 view** (the "Risks in Heads Up" slide): the initiative's own risks plus its open L2 risks raised to L1, at most five, with the number left out and a link to the initiative in Heads Up.
 - **By capability** (the line in each capability's first cell): every other open risk, counted per L2, with how many are High and how many are raised, and a link to that capability in Heads Up.
 
+## Matching findings to the ledger
+
+The skill also finds risks from Jira (the cross-capability themes, and the reasons behind Critical and At Risk capabilities). `heads_up.json` lists every kept risk under `open_risks` so each finding can be matched. A theme already logged shows its risk ids; a theme with no match is marked as a gap in yellow (see [authoring_guide.md](authoring_guide.md#themes-1-to-5)). The skill never adds the gap to the ledger; the lead logs it, or deletes the theme.
+
 ## Links
 
 `APP_URL?risk=R-0042`, `APP_URL?l2=TPMO-1`, `APP_URL?l1=TPMO-1`. The deck links the risk ID, each capability's count line and the "Open <KEY> in Heads Up" line. Open risks beyond the shown ones are reached through those links, not listed.
