@@ -5,7 +5,7 @@ const path = require('path');
 const { createDeck, rgbColor } = require('./slides_api.js');
 
 const USAGE =
-  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
+  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir> [--heads-up <heads_up.json>]';
 
 const FONT = 'Roboto';
 const C = {
@@ -252,6 +252,17 @@ function fileBaseName(initiative, generated) {
 function validate(data) {
   const errors = [];
   const err = (msg) => errors.push(`slides_requests: ${msg}`);
+  const hu = data.heads_up;
+  if (hu) {
+    const key = (data.initiative || {}).key;
+    if (hu.l1_key !== key) err(`heads_up.l1_key ${hu.l1_key} is not this initiative (${key})`);
+    if (typeof hu.enrolled !== 'boolean') err('heads_up.enrolled must be true or false');
+    else if (hu.enrolled) {
+      if (!Array.isArray(hu.l1_view)) err('heads_up.l1_view must be an array');
+      if (!hu.by_l2 || typeof hu.by_l2 !== 'object') err('heads_up.by_l2 must be an object');
+      if (!/^https:\/\//.test(hu.l1_link || '')) err('heads_up.l1_link must be an https link');
+    }
+  }
   const list = (v, label, min, max) => {
     if (!Array.isArray(v)) {
       err(`${label} must be an array`);
@@ -507,7 +518,7 @@ function mergeInitiative(fromJira, authored) {
   return merged;
 }
 
-function mergeInputs(extract, authored) {
+function mergeInputs(extract, authored, headsUp) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
   const keep = [
@@ -563,6 +574,7 @@ function mergeInputs(extract, authored) {
     next: Array.isArray(au.next) ? au.next.map((r) => ({ ...r, text: ex1(r.text) })) : au.next,
     moves: au.moves || [],
     signals: ex.signals || null,
+    heads_up: headsUp && typeof headsUp === 'object' ? headsUp : null,
   };
 }
 
@@ -1110,6 +1122,24 @@ function buildDeck(data) {
       margin: 0,
     });
 
+  const headsUp = data.heads_up && data.heads_up.enrolled ? data.heads_up : null;
+  const safeUrl = (u) => (/^https:\/\/[^\s]+$/.test(u || '') ? { hyperlink: { url: u } } : {});
+  /** The Heads Up count line for a capability's first table cell, or no runs. */
+  const headsUpRuns = (c) => {
+    const e = headsUp && (headsUp.by_l2 || {})[c.key];
+    if (!e) return [];
+    const parts = [`Heads Up: ${e.open} open`];
+    if (e.high) parts.push(`${e.high} High`);
+    if (e.raised) parts.push(`${e.raised} raised to L1`);
+    return [
+      {
+        text: parts.join(' · '),
+        options: { fontSize: 8, bold: true, color: C.blue, ...safeUrl(e.link) },
+      },
+    ];
+  };
+  const capByKey = Object.fromEntries(caps.map((c) => [c.key, c]));
+
   {
     const s = addSlide(kicker('HOW TO USE THIS DECK'), 'How to use this deck', null);
     s.addText(
@@ -1488,7 +1518,11 @@ function buildDeck(data) {
       return [
         tc([
           { text: c.key, options: { fontSize: 9, bold: true, color: C.blue, breakLine: true } },
-          { text: capabilityName(c, data.short_names), options: { fontSize: 10.5 } },
+          {
+            text: capabilityName(c, data.short_names),
+            options: { fontSize: 10.5, breakLine: headsUpRuns(c).length > 0 },
+          },
+          ...headsUpRuns(c),
         ]),
         healthCell(c),
         tc([
@@ -1544,7 +1578,11 @@ function buildDeck(data) {
       return [
         tc([
           { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
-          { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
+          {
+            text: capabilityName(c, data.short_names),
+            options: { fontSize: 9.5, breakLine: headsUpRuns(c).length > 0 },
+          },
+          ...headsUpRuns(c),
         ]),
         healthCell(c),
         statusCell(c),
@@ -1567,6 +1605,11 @@ function buildDeck(data) {
     );
   });
 
+  const riskToolNote = headsUp
+    ? 'Risks logged in Heads Up are on the next slide.'
+    : data.heads_up
+      ? 'Risk tool: this initiative is not enrolled in Heads Up.'
+      : 'Risk tool: not connected.';
   {
     const s = addSlide(
       kicker('ACROSS THE CAPABILITIES · PRE-READ'),
@@ -1670,8 +1713,133 @@ function buildDeck(data) {
     });
     note(
       s,
-      'Themes are read across epics and the L1 description, not from any single Jira field. Risk tool: not connected.',
+      `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}`,
       6.82
+    );
+  }
+
+  if (headsUp) {
+    const s = addSlide(kicker('RISKS IN HEADS UP · PRE-READ'), 'Risks in Heads Up', null);
+    preReadTag(s);
+    const c = headsUp.counts || {};
+    const rows = headsUp.l1_view || [];
+    const summary = `${c.open || 0} open · ${c.raised || 0} raised to L1 · ${c.materialized || 0} materialized · ${c.high || 0} High priority`;
+    if (!rows.length) {
+      card(s, MX, 1.3, 12.13, 1.0, null);
+      s.addText('No open risk is raised to L1 or logged on this initiative in Heads Up.', {
+        x: 0.85,
+        y: 1.3,
+        w: 11.6,
+        h: 1.0,
+        fontFace: FONT,
+        fontSize: 14,
+        bold: true,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    } else {
+      const priorityCell = (p) =>
+        tc(p, {
+          bold: true,
+          align: 'center',
+          fontSize: 10,
+          fill: { color: p === 'High' ? C.red : p === 'Medium' ? C.orange : C.paper },
+          color: p === 'High' ? C.paper : C.steel,
+        });
+      const body = rows.map((r) => {
+        const flags = [
+          r.materialized ? 'MATERIALIZED' : '',
+          r.raised ? 'RAISED TO L1' : '',
+          r.update_due ? 'UPDATE DUE' : '',
+        ].filter(Boolean);
+        const cap = r.key === data.initiative.key ? null : capByKey[r.key];
+        const where = [
+          {
+            text: r.key === data.initiative.key ? 'Initiative' : r.key,
+            options: { fontSize: 9, bold: true, color: C.blue },
+          },
+        ];
+        if (cap)
+          where.push({
+            text: capabilityName(cap, data.short_names),
+            options: { fontSize: 9, breakLine: false },
+          });
+        return [
+          tc([
+            {
+              text: r.id,
+              options: { fontSize: 9.5, bold: true, color: C.blue, ...safeUrl(r.link) },
+            },
+          ]),
+          tc([
+            ...(flags.length
+              ? [
+                  {
+                    text: flags.join(' · '),
+                    options: { fontSize: 8, bold: true, color: C.purple, breakLine: true },
+                  },
+                ]
+              : []),
+            { text: r.title, options: { fontSize: 10, bold: true } },
+          ]),
+          tc(
+            where.length > 1
+              ? [{ ...where[0], options: { ...where[0].options, breakLine: true } }, where[1]]
+              : where
+          ),
+          priorityCell(r.priority),
+          tc(r.status, { fontSize: 10 }),
+          tc(r.next_step || 'No next step set', { fontSize: 9, italic: !r.next_step }),
+        ];
+      });
+      const rh = Math.min(0.8, 4.3 / rows.length);
+      s.addTable(
+        [
+          [
+            hc('Risk'),
+            hc('What could happen'),
+            hc('Where'),
+            hc('Priority'),
+            hc('Status'),
+            hc('Next step'),
+          ],
+        ].concat(body),
+        {
+          ...TBL,
+          y: 1.4,
+          colW: [0.95, 3.6, 1.9, 0.95, 1.2, 3.53],
+          rowH: [0.34].concat(rows.map(() => rh)),
+          h: 0.34 + rows.length * rh,
+        }
+      );
+    }
+    const linkY = rows.length
+      ? 1.4 + 0.34 + rows.length * Math.min(0.8, 4.3 / rows.length) + 0.12
+      : 2.5;
+    s.addText(
+      [
+        {
+          text: `${summary}. `,
+          options: { fontSize: 11, bold: true, color: C.steel },
+        },
+        {
+          text: headsUp.l1_more
+            ? `${headsUp.l1_more} more on this view. Open ${key} in Heads Up`
+            : `Open ${key} in Heads Up`,
+          options: { fontSize: 11, bold: true, color: C.blue, ...safeUrl(headsUp.l1_link) },
+        },
+      ],
+      { x: MX, y: linkY, w: 12.13, h: 0.34, fontFace: FONT, valign: 'middle', margin: 0 }
+    );
+    note(
+      s,
+      `Source: Heads Up, read ${data.generated}. Shows the initiative's own risks and capability risks raised to L1, most urgent first. Other capability risks are counted under each capability on the health slides. Edit risks in Heads Up, not here.`,
+      6.55
+    );
+  } else if (data.heads_up) {
+    warnings.push(
+      `${key} is not enrolled in Heads Up, so the deck has no risk slide; the cross-capability slide says so.`
     );
   }
 
@@ -1939,6 +2107,7 @@ function parseArgs(argv) {
     if (argv[i] === '--extract') out.extract = argv[++i];
     else if (argv[i] === '--authored') out.authored = argv[++i];
     else if (argv[i] === '--out-dir') out.outDir = argv[++i];
+    else if (argv[i] === '--heads-up') out.headsUp = argv[++i];
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
     else throw new Error(`slides_requests: unknown argument ${argv[i]}\n${USAGE}`);
   }
@@ -1970,7 +2139,11 @@ function main() {
     console.error(USAGE);
     process.exit(2);
   }
-  const data = mergeInputs(readJson(args.extract), readJson(args.authored));
+  const data = mergeInputs(
+    readJson(args.extract),
+    readJson(args.authored),
+    args.headsUp ? readJson(args.headsUp) : null
+  );
   if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env.JIRA_BASE_URL);
   const errors = validate(data);
   if (errors.length) {

@@ -4,8 +4,8 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.1.2
-updated: 2026-11-17
+version: 1.2.0
+updated: 2026-11-18
 metadata:
   author: TPM Skills Repository
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
@@ -27,6 +27,7 @@ Do not run it for a share-out covering several named initiatives (no skill in th
 
 - Jira through the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, for example `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). If it is missing or a Jira call fails, stop and tell the user. Do not build a deck from `test/fixtures/` or data left over from an earlier run.
 - The Google Drive MCP and the Google Slides MCP, both signed in. The deck is built in Google Slides; there is no PPTX fallback. If either is missing, stop and tell the user.
+- Optional: the Google Sheets MCP, to read the Heads Up risk ledger ([references/heads_up.md](references/heads_up.md)). It is read-only. Without it, or when the initiative is not enrolled in Heads Up, the deck is built without the risk slide and says so.
 - Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The slide requests are written only by `<skill-dir>/scripts/slides_requests.js`. Nothing is installed.
 
 ## Write gate
@@ -50,11 +51,13 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 
    Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`. Keep each `extract_jira: warning:` line for the delivery note; a retired-heading warning names the ticket and the heading the TPM should rename in Jira.
 
+   **Heads Up risks (optional, after Step 6).** Follow [references/heads_up.md](references/heads_up.md): read the Heads Up `Ledgers` and `Risks` tabs with the Sheets MCP, save each unchanged, and run `python3 <skill-dir>/scripts/heads_up.py --l1-key <KEY> --app-url "<APP_URL>" --ledgers "$WORK/ledgers.json" --risks "$WORK/risks.json" --out "$WORK/heads_up.json"`. If the Sheets MCP is missing, a read fails, or the script exits 2, say so and continue without it. If it reports the initiative is not enrolled, keep `heads_up.json` anyway: the deck then says so. Never write to the ledger.
+
 7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
 8. **Build the Slides requests.**
 
    ```bash
-   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides"
+   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides" [--heads-up "$WORK/heads_up.json"]
    ```
 
    - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
@@ -62,7 +65,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
 9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `FOLDER_ID`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes as in step 4 of the flow, for the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`. These notes tell leads how to clear the template material.
-10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, stale status updates, each `extract_jira: warning:` line, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Finalize
 
