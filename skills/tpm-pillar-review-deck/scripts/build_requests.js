@@ -2481,8 +2481,9 @@ function buildUpdate(data, snapshot, options = {}) {
       horizon: () =>
         (/^(?:When|Time Horizon): (.*)$/.exec(p.shapes.get(`kt${n}_su`) || '') || [])[1],
       owner: () =>
-        (/^Owner: (.*?) {2,}(?:Related L2|Supports): /.exec(p.shapes.get(`kt${n}_own`) || '') ||
-          [])[1],
+        (
+          /^Owner: (.*?) {2,}(?:Related L2|Supports): /.exec(p.shapes.get(`kt${n}_own`) || '') || []
+        )[1],
       related: () =>
         (/ {2,}(?:Related L2|Supports): (.*)$/.exec(p.shapes.get(`kt${n}_own`) || '') || [])[1],
     };
