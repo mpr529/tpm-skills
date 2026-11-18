@@ -1069,6 +1069,44 @@ snapshots:
                 self.assertIsNone(re.match(r"^(pnpm|npm|npx|node|corepack|yarn)\b", line))
 
 
+class SkillTablePaddingTests(unittest.TestCase):
+    """Padded Markdown tables read as whitespace padding to SkillSpector (`P9`, `MP2`)."""
+
+    PADDED_CELL = re.compile(r"[^\s|] {2,}\|")
+    PADDED_RULE = re.compile(r"\|\s*:?-{4,}")
+
+    def skill_markdown(self) -> list:
+        return sorted(
+            path
+            for path in (REPO_ROOT / "skills").rglob("*.md")
+            if "vendor" not in path.relative_to(REPO_ROOT).parts
+        )
+
+    def test_oxfmt_prints_skill_tables_compact(self) -> None:
+        text = (REPO_ROOT / ".oxfmtrc.jsonc").read_text(encoding="utf-8")
+        config = json.loads(text)
+        override = next(o for o in config["overrides"] if "skills/**/*.md" in o["files"])
+        self.assertEqual(override["options"], {"proseWrap": "never", "printWidth": 1})
+
+    def test_no_skill_markdown_has_a_padded_table(self) -> None:
+        found = []
+        for path in self.skill_markdown():
+            fenced = False
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if line.lstrip().startswith(("```", "~~~")):
+                    fenced = not fenced
+                    continue
+                if fenced or not line.startswith("|"):
+                    continue
+                if self.PADDED_CELL.search(line) or self.PADDED_RULE.match(line):
+                    found.append(f"{path.relative_to(REPO_ROOT)}:{number}")
+        self.assertEqual(
+            found[:10],
+            [],
+            "padded table rows; run `pnpm run format` (Oxfmt prints skill tables compact)",
+        )
+
+
 class BugbotRulesTests(unittest.TestCase):
     """`.cursor/BUGBOT.md` must stay in step with the workflows."""
 

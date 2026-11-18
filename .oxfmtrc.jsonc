@@ -7,8 +7,8 @@
   "embeddedLanguageFormatting": "off",
   "overrides": [
     {
-      "files": ["skills/*/process-reference.md", "skills/*/references/**/*.md"],
-      "options": { "proseWrap": "never" }
+      "files": ["skills/**/*.md"],
+      "options": { "proseWrap": "never", "printWidth": 1 }
     }
   ],
   "ignorePatterns": [
