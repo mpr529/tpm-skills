@@ -4,10 +4,11 @@ description: >-
   Reads and summarizes risks in Heads Up, the Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1, materialized, high priority, stale or missing a next step for an initiative or capability. Read-only; it cannot add or change risks. Use only when the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which.
   Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger", "/tpm-heads-up-read".
   Not for: adding or changing a Heads Up risk (use tpm-heads-up-write), getting an initiative or capability onto Heads Up (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.0
-updated: 2026-11-01
-author: TPM Skills Repository
-tags: [tpm, risk, heads-up, read-only, program-management]
+version: 1.0.1
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, risk, heads-up, read-only, program-management]
 ---
 
 # Heads Up: read risks
@@ -34,7 +35,7 @@ The Google Sheets MCP must be connected. The two tools used are `get_spreadsheet
 
 The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md). If a value there is a placeholder, stop and tell the user the skill is not configured.
 
-## Steps
+## Instructions
 
 1. **Pick the scope** from the request: an initiative (its key or name), a capability, one risk (`R-0042`), or company-wide. Match a name against the Ledgers tab. See [Narrowing](references/data_model.md#narrowing). "The risks for an initiative" means what the app's L1 view shows: the initiative's own risks plus its **raised** capability risks. Say so in the answer, and offer all capability risks if the user wants them.
 2. **Read Ledgers first** (small). If the key or name is not on a ledger whose `link_state` is not `Archived`, or the question covers more than one initiative or is company-wide, also read the Jira cache tab (see [When a key has no ledger](#when-a-key-has-no-ledger)). Then read the whole Risks tab. Use the sheet name alone as the range (`Risks`), not a fixed range such as `A1:AH1000`, and compare the rows you got with the tab's row count from `get_spreadsheet`. If the tab is large, read it in blocks of 1,000 rows until you reach the row count. If you could not read all of it, say so in the answer. Find every column by its header name in row 1, never by position. A row can be shorter than the header row, so treat a missing cell as blank. See [references/data_model.md](references/data_model.md) for the tabs, stored values, and which rows to skip.
@@ -54,7 +55,7 @@ Work out which state it is in from the Ledgers and Jira cache rows (`l1_keys` is
 
 ## Rules
 
-- Use only the read tools above. Do not call any tool that changes the spreadsheet; it is view-only for everyone but its owner, so a change would only fail.
+- Use only the read tools above. Never call a tool that changes the spreadsheet; it is view-only for everyone but its owner, so a change would only fail.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
 - Asked to add, update, close, delete, raise or mark a risk materialized? Say this skill cannot, name `tpm-heads-up-write`, and give the change as text with the risk's link.
 - Show a person's name, never an email address, in an answer. See [People](references/data_model.md#people).

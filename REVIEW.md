@@ -91,8 +91,8 @@ In order:
 ### External APIs & side effects
 
 - Writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive follow the skill's confirm-first
-  pattern, stated in its `## Write gate` section (for example the publication confirmation in
-  `tpm-guided-review` and the channel confirmation in `tpm-async-standup-threads`). Read-only
+  pattern, stated in its `## Write gate` section (for example the channel confirmation in
+  `tpm-async-standup-threads`). Read-only
   skills stay read-only. A skill that gains a write must also gain a `write_gates` entry in
   `scripts/validate_skills.config.json`; the validator only warns on unlisted skills, so check
   new post, create, and transition steps by reading.
@@ -131,6 +131,17 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
+  commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
+  github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
+  Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
+  as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
+  binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
+  `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
+  to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
+  INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
+  [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
   and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
@@ -186,9 +197,6 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   metrics, or ticket keys when they run. `SampleDataTests` in
   [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails on a person-shaped
   `first.last@workiva.com` address; names without an email are checked by hand.
-- **`tpm-guided-review` repo profiles** (`references/repo_*.md`) defer to each repo's `REVIEW.md`
-  and must keep the phrase "cite the live file, not this profile", which `test_skill_packages.py`
-  checks.
 - **Retired names stay retired.** `LeftoverReferenceTests` in
   [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills,
   top-level docs, Bugbot rules, or tool configs mention a retired installer or bot, or any `tpm-*`
@@ -200,15 +208,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 Every skill appears in one row with the siblings it is most likely to collide with. When a PR
 changes a description or triggers, compare it against its row; when it adds a skill, add it here.
 
-| Cluster                | Skills                                                                                                                                                                              | Watch for                                                                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Judgment and review    | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                                                       | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                                                                                                                     |
-| Reporting and writing  | `tpm-status-report`, `tpm-raid-log`, `tpm-initiative-report`, `tpm-initiative-review-deck`, `tpm-pillar-review-deck`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | One program vs the curated TPMO deck vs a single-initiative bi-weekly review (`tpm-initiative-review-deck`) vs a pillar's leadership review; a Monday board; a status report vs a Coming Soon or Release Announcement                 |
-| Risk ledger            | `tpm-heads-up-read`, `tpm-heads-up-write`, `tpm-heads-up-onboarding`, `tpm-raid-log`                                                                                                | Heads Up ledger questions vs drafting into Heads Up vs getting started or enrolling vs a standalone RAID log; all four ask "Heads Up or standalone?" when a request could be either                                                   |
-| Program plans          | `tpm-program-plan`                                                                                                                                                                  | Building or refining a plan vs reporting status against it; plan-driven Jira hierarchy mapping vs a standalone Initiative audit or orphan-epic scan, which no skill covers                                                            |
-| Code and pull requests | `tpm-dev-team`, `tpm-guided-review`                                                                                                                                                 | Building a change vs reviewing someone else's PR vs the host's code review                                                                                                                                                            |
-| Visual output          | `tpm-highlights-video`                                                                                                                                                              | A video reel vs the TPMO slide deck                                                                                                                                                                                                   |
-| Team rituals           | `tpm-async-standup-threads`, `tpm-sprint-review-slide`                                                                                                                              | Posting to Slack vs writing a status report; standup threads vs a drafted release message (`tpm-release-announcements`); one sprint's review slide vs program status (`tpm-status-report`) or the TPMO deck (`tpm-initiative-report`) |
+| Cluster               | Skills                                                                                                                                                                              | Watch for                                                                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Judgment and review   | `tpm-critique`, `tpm-consensus`, `tpm-debate`                                                                                                                                       | Scoring a finished artifact vs a one-shot poll vs rebuttal rounds                                                                                                                                                                     |
+| Reporting and writing | `tpm-status-report`, `tpm-raid-log`, `tpm-initiative-report`, `tpm-initiative-review-deck`, `tpm-pillar-review-deck`, `tpm-monday-board-launch-report`, `tpm-release-announcements` | One program vs the curated TPMO deck vs a single-initiative bi-weekly review (`tpm-initiative-review-deck`) vs a pillar's leadership review; a Monday board; a status report vs a Coming Soon or Release Announcement                 |
+| Risk ledger           | `tpm-heads-up-read`, `tpm-heads-up-write`, `tpm-heads-up-onboarding`, `tpm-raid-log`                                                                                                | Heads Up ledger questions vs drafting into Heads Up vs getting started or enrolling vs a standalone RAID log; all four ask "Heads Up or standalone?" when a request could be either                                                   |
+| Program plans         | `tpm-program-plan`                                                                                                                                                                  | Building or refining a plan vs reporting status against it; plan-driven Jira hierarchy mapping vs a standalone Initiative audit or orphan-epic scan, which no skill covers                                                            |
+| Visual output         | `tpm-highlights-video`                                                                                                                                                              | A video reel vs the TPMO slide deck                                                                                                                                                                                                   |
+| Team rituals          | `tpm-async-standup-threads`, `tpm-sprint-review-slide`                                                                                                                              | Posting to Slack vs writing a status report; standup threads vs a drafted release message (`tpm-release-announcements`); one sprint's review slide vs program status (`tpm-status-report`) or the TPMO deck (`tpm-initiative-report`) |
 
 ## Do not flag
 
@@ -225,8 +232,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
 
 ## Reporting findings
 
-Use the severity ladder from
-[`tpm-guided-review`](skills/tpm-guided-review/references/finding_contract.md):
+Use this severity ladder:
 
 | Icon | Label        | Means                                                                                          |
 | ---- | ------------ | ---------------------------------------------------------------------------------------------- |
@@ -260,4 +266,3 @@ Update this file in the same PR when you:
 - [CONTRIBUTING.md](CONTRIBUTING.md) — skill structure, authoring rules, review expectations
 - [SECURITY.md](SECURITY.md) — secrets and auth contracts
 - [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md) — Cursor Bugbot rules and secret inventory
-- [`tpm-guided-review`](skills/tpm-guided-review/SKILL.md) — the guided PR review skill

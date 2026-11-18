@@ -103,6 +103,36 @@ jobs:
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
 
+  # Blocking. Installs pinned scanners straight from pypi.org and github.com (checksum-verified
+  # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
+  skill-evaluator:
+    name: checks / skill-evaluator
+    runs-on: small-al2023
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
+        run: bash scripts/install-skill-evaluator.sh
+
+      - name: Validate skills (SkillEvaluator Tier 1, no LLM)
+        run: python3 scripts/skill_evaluator_gate.py --out skill-evaluator-reports
+
+      - name: Upload SkillEvaluator reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: skill-evaluator-reports
+          path: skill-evaluator-reports
+          retention-days: 14
+          if-no-files-found: ignore
+
   ci-extras:
     name: checks / ci-extras
     runs-on: small-al2023

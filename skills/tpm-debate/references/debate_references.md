@@ -9,13 +9,13 @@
 
 Use the first **N** rows in order (default N=3: Systems thinker, Pragmatist, Edge-case finder). N is capped at 5 because the table has five personas; do not repeat personas.
 
-| Order | `agent_id`         | Label            | Directive                                                                              |
-| ----: | ------------------ | ---------------- | -------------------------------------------------------------------------------------- |
-|     1 | `systems_thinker`  | Systems thinker  | Map feedback loops, dependencies, and second-order effects; call out structural risks. |
-|     2 | `pragmatist`       | Pragmatist       | Optimize for what can ship and be governed next; favor reversible decisions.           |
-|     3 | `edge_case_finder` | Edge-case finder | Stress-test assumptions with corner cases, failure modes, and boundary conditions.     |
-|     4 | `ux_focused`       | UX-focused       | Center operator and customer experience; surface communication and adoption risks.     |
-|     5 | `contrarian`       | Contrarian       | Steel-man the opposing view; force explicit trade-offs; avoid false consensus.         |
+| Order | `agent_id` | Label | Directive |
+| --: | --- | --- | --- |
+| 1 | `systems_thinker` | Systems thinker | Map feedback loops, dependencies, and second-order effects; call out structural risks. |
+| 2 | `pragmatist` | Pragmatist | Optimize for what can ship and be governed next; favor reversible decisions. |
+| 3 | `edge_case_finder` | Edge-case finder | Stress-test assumptions with corner cases, failure modes, and boundary conditions. |
+| 4 | `ux_focused` | UX-focused | Center operator and customer experience; surface communication and adoption risks. |
+| 5 | `contrarian` | Contrarian | Steel-man the opposing view; force explicit trade-offs; avoid false consensus. |
 
 **Synthesizer** (final pass only): neutral integrator — no persona bias; must not invent facts absent from the transcript.
 
@@ -38,7 +38,7 @@ When the host cannot spawn parallel subagents, run the same N and R as a paralle
 - The input for every pass in round _k_ is the transcript through round _k_−1 plus steering. Ignore the same-round passes printed above it.
 - Assign personas in order (first N rows of the table above).
 - Append all N round-_k_ outputs to the transcript after the last pass of round _k_ (Transcript rule 1).
-- Sequential runs above the defaults fill the context window quickly; the cost confirmation in `SKILL.md` Quality rule 4 applies here too.
+- Sequential runs above the defaults use up the context window quickly; the cost confirmation in `SKILL.md` Quality rule 4 applies here too.
 
 ---
 
@@ -59,8 +59,8 @@ An **agreement** is a position held by a strict majority of the N personas (more
 
 ## Tooling hints
 
-| Capability                | Typical tools                                                   |
-| ------------------------- | --------------------------------------------------------------- |
+| Capability | Typical tools |
+| --- | --- |
 | Parallel agents per round | Claude Code **Agent** tool; Cursor **Task** tool (omit `model`) |
-| Read prior artifacts      | `read`, `grep`, `glob`                                          |
-| Persist synthesis         | `write` / editor patch                                          |
+| Read prior artifacts | `read`, `grep`, `glob` |
+| Persist synthesis | `write` / editor patch |

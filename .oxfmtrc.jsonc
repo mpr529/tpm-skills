@@ -5,6 +5,12 @@
   "trailingComma": "es5",
   "sortPackageJson": false,
   "embeddedLanguageFormatting": "off",
+  "overrides": [
+    {
+      "files": ["skills/**/*.md"],
+      "options": { "proseWrap": "never", "printWidth": 1 }
+    }
+  ],
   "ignorePatterns": [
     "pnpm-lock.yaml",
     "skills/**/references/vendor/**",

@@ -8,24 +8,24 @@ Heads Up has two levels. An **initiative** (L1, a TPMO initiative in Jira) has i
 
 Read by header name. Tabs and columns used:
 
-| Tab          | Columns                                                                                                | Tells you                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `Ledgers`    | `ledger_key`, `ledger_type` (L1 or L2), `name`, `assignee_name`, `l1_key`, `link_state`, `jira_status` | which keys are enrolled, who is assigned, whether a ledger is Archived |
-| `Jira cache` | `key`, `type` (Initiative or Capability), `name`, `status_category`, `assignee_name`, `l1_keys`        | initiatives and capabilities in Jira, enrolled or not                  |
+| Tab | Columns | Tells you |
+| --- | --- | --- |
+| `Ledgers` | `ledger_key`, `ledger_type` (L1 or L2), `name`, `assignee_name`, `l1_key`, `link_state`, `jira_status` | which keys are enrolled, who is assigned, whether a ledger is Archived |
+| `Jira cache` | `key`, `type` (Initiative or Capability), `name`, `status_category`, `assignee_name`, `l1_keys` | initiatives and capabilities in Jira, enrolled or not |
 
 Keys starting `DEMO-` are made-up initiatives used for demos; do not onboard real users onto them.
 
 Check these in order; the first that matches is the state.
 
-| State                                                                              | How you see it                                                                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Ledgers` row with `link_state` Archived                                           | **Archived**: its tab is gone and its risks no longer count                                 |
-| `Ledgers` row with `jira_status` Done                                              | **Enrolled, Done in Jira**: it keeps its ledger and risks, with a Done in Jira notice       |
-| Initiative or capability in `Ledgers`                                              | **Enrolled**                                                                                |
-| Capability in `Jira cache` with `status_category` Done, no `Ledgers` row           | **Done in Jira**: it does not get a ledger, and Refresh L2 links will not add one           |
-| Capability in `Jira cache` with an enrolled `l1_keys` initiative, no `Ledgers` row | **Missing ledger**: see path C                                                              |
-| In `Jira cache`, not in `Ledgers`                                                  | **Not enrolled** (an initiative), or a capability whose initiative is not enrolled (path B) |
-| In neither tab                                                                     | **Not found**. Check the key, or that it is a TPMO initiative or a capability linked to one |
+| State | How you see it |
+| --- | --- |
+| `Ledgers` row with `link_state` Archived | **Archived**: its tab is gone and its risks no longer count |
+| `Ledgers` row with `jira_status` Done | **Enrolled, Done in Jira**: it keeps its ledger and risks, with a Done in Jira notice |
+| Initiative or capability in `Ledgers` | **Enrolled** |
+| Capability in `Jira cache` with `status_category` Done, no `Ledgers` row | **Done in Jira**: it does not get a ledger, and Refresh L2 links will not add one |
+| Capability in `Jira cache` with an enrolled `l1_keys` initiative, no `Ledgers` row | **Missing ledger**: see path C |
+| In `Jira cache`, not in `Ledgers` | **Not enrolled** (an initiative), or a capability whose initiative is not enrolled (path B) |
+| In neither tab | **Not found**. Check the key, or that it is a TPMO initiative or a capability linked to one |
 
 ## Path A: where it stands
 

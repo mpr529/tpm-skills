@@ -4,10 +4,11 @@ description: >-
   Guides a TPM through getting started with Heads Up, the Initiative Risk Ledger: whether an initiative or capability is enrolled, who can enroll it and how, getting a ledger for a new capability, moving an existing RAID log in as drafts, and who can accept, edit or delete. Read-only; it explains the steps a person takes in the app and hands drafting to tpm-heads-up-write. Use only when the request names Heads Up or the Initiative Risk Ledger.
   Triggers: "get started with Heads Up", "is my initiative enrolled in Heads Up", "how do I enroll an initiative in Heads Up", "start a new capability ledger in Heads Up", "move my RAID log into Heads Up", "who can accept Heads Up drafts", "/tpm-heads-up-onboarding".
   Not for: asking what the risks in Heads Up are (use tpm-heads-up-read), drafting or changing Heads Up risks (use tpm-heads-up-write), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.0
-updated: 2026-11-01
-author: TPM Skills Repository
-tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
+version: 1.0.1
+updated: 2026-11-17
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
 ---
 
 # Heads Up: onboarding
@@ -18,13 +19,13 @@ Helps someone start using Heads Up (the Initiative Risk Ledger): find out where 
 
 Run this skill when the request is about getting started with, or getting access to, Heads Up. Pick the path:
 
-| The user wants to                                           | Path                     |
-| ----------------------------------------------------------- | ------------------------ |
-| know if an initiative or capability is on Heads Up          | A: check where it stands |
-| get an initiative on Heads Up                               | B: enroll an initiative  |
+| The user wants to | Path |
+| --- | --- |
+| know if an initiative or capability is on Heads Up | A: check where it stands |
+| get an initiative on Heads Up | B: enroll an initiative |
 | get a ledger for a new capability on an enrolled initiative | C: new capability ledger |
-| bring an existing RAID log or risk list in                  | D: move a RAID log in    |
-| know who can enroll, accept, edit or delete                 | E: who can do what       |
+| bring an existing RAID log or risk list in | D: move a RAID log in |
+| know who can enroll, accept, edit or delete | E: who can do what |
 
 Do not run it, and say which skill to use instead, when the request is to:
 
@@ -40,7 +41,7 @@ The Google Sheets MCP must be connected. Tools used: `get_spreadsheet` and `get_
 
 The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md).
 
-## Steps
+## Instructions
 
 1. **Find out what and who.** Get the initiative or capability key (or name), and whether the user is its Jira assignee, an assignee of one of its capabilities, or neither. Ask once if you cannot tell from the request.
 2. **Read the state.** Read the `Ledgers` tab, then the `Jira cache` tab, by header name, never by position (see [references/onboarding_paths.md](references/onboarding_paths.md#reading-the-state)). Work out which state the key is in: not in Jira, in Jira but not enrolled, enrolled, a capability missing a ledger, or archived.

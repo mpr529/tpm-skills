@@ -28,13 +28,13 @@
 
 Only BYOF sets both (`PRG-165` for details, `TPMO-47` for epics). Every other initiative uses its own key for all three fields.
 
-| Field            | Type             | Source                                                                                                                                               |
-| ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`         | non-empty string | Jira `status.name` of the details key                                                                                                                |
-| `statusUpdate`   | string or `null` | The **Status Update** custom field, raw. `null` or `""` when the field is empty. The builder strips wiki markup.                                     |
-| `epics`          | array            | One `{ "name", "status" }` per child epic: `issuelinks` where `type.name` is the composition link (default `Contents`) and `inwardIssue` is an Epic. |
-| `epics[].name`   | non-empty string | `inwardIssue.fields.summary`                                                                                                                         |
-| `epics[].status` | non-empty string | `inwardIssue.fields.status.name`                                                                                                                     |
+| Field | Type | Source |
+| --- | --- | --- |
+| `status` | non-empty string | Jira `status.name` of the details key |
+| `statusUpdate` | string or `null` | The **Status Update** custom field, raw. `null` or `""` when the field is empty. The builder strips wiki markup. |
+| `epics` | array | One `{ "name", "status" }` per child epic: `issuelinks` where `type.name` is the composition link (default `Contents`) and `inwardIssue` is an Epic. |
+| `epics[].name` | non-empty string | `inwardIssue.fields.summary` |
+| `epics[].status` | non-empty string | `inwardIssue.fields.status.name` |
 
 Extra fields and extra issue keys are ignored. Epic order does not matter; the builder sorts by status.
 
