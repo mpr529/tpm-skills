@@ -6,6 +6,8 @@ MCP (`get_values`, whole tab by name) and saved unchanged; this script only sele
 
 Input: the Ledgers tab and the Risks tab, each as the `get_values` result (an object with a
 `values` list, with or without a `content` wrapper) or a bare list of rows. Row 1 is the header.
+A tab read in blocks is passed as several files after one `--risks` (or `--ledgers`): the first
+has the header; later blocks may repeat it or leave it out. Dates must be ISO 8601 (exit 2 if not).
 
 What it keeps, using the same rules as tpm-heads-up-read:
   - risks of this L1 (`l1_key`) that are not Closed and not soft-deleted
@@ -16,14 +18,14 @@ Order is the app's: Materialized, then Raised to L1, then Priority (High, Medium
 Unrated), then `last_updated` oldest first.
 
 Output (--out): JSON with `enrolled`, `l1_link`, `counts`, `l1_view` (shown risks, `l1_more` for
-the rest) and `by_l2` (`open`, `high`, `raised`, `link`, `shown`) and `open_risks` (every
-kept risk in brief, so findings drawn from Jira can be matched to a ledger risk). When the L1 has no non-archived L1 row on
-the Ledgers tab, `enrolled` is false and nothing else is selected.
+the rest) and `by_l2` (`open`, `high`, `raised`, `link`) and `open_risks` (every kept
+risk in brief, so findings drawn from Jira can be matched to a ledger risk). When the L1 has no
+non-archived L1 row on the Ledgers tab, `enrolled` is false and nothing else is selected.
 
 Exit codes: 0 written, 2 bad input.
 
-Usage: heads_up.py --l1-key TPMO-1 --app-url URL --ledgers ledgers.json --risks risks.json
-                   [--today YYYY-MM-DD] --out heads_up.json
+Usage: heads_up.py --l1-key TPMO-1 --app-url URL --ledgers ledgers.json
+                   --risks risks.json [more.json ...] [--today YYYY-MM-DD] --out heads_up.json
 """
 
 import argparse
@@ -33,8 +35,8 @@ import re
 import sys
 
 MAX_L1_SHOWN = 5
-MAX_L2_SHOWN = 2
-NEXT_STEP_MAX = 140
+NEXT_STEP_MAX = 100
+TITLE_MAX = 90
 PRIORITY = {
     "Critical": {
         "Unlikely": "Medium",
@@ -65,7 +67,7 @@ def fail(code, msg):
     sys.exit(code)
 
 
-def load_rows(path, what):
+def read_values(path, what):
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
@@ -76,30 +78,30 @@ def load_rows(path, what):
         data = data.get("values") if isinstance(data, dict) else data
     if not isinstance(data, list) or not data or not isinstance(data[0], list):
         fail(2, f"{what} must be a get_values result: a `values` list with a header row first")
-    header = [str(h).strip() for h in data[0]]
+    return data
+
+
+def load_rows(paths, what):
+    """Rows of one tab as dicts. Several files are blocks of one tab: the first has the header,
+    later blocks may repeat it or leave it out."""
+    header = None
     rows = []
-    for row in data[1:]:
-        if row:
-            rows.append({h: (row[i] if i < len(row) else "") for i, h in enumerate(header)})
+    for path in paths:
+        data = read_values(path, what)
+        if header is None:
+            header = [str(h).strip() for h in data[0]]
+            data = data[1:]
+        elif [str(h).strip() for h in data[0]] == header:
+            data = data[1:]
+        for row in data:
+            if row:
+                rows.append({h: (row[i] if i < len(row) else "") for i, h in enumerate(header)})
     return rows
 
 
 def require_columns(rows, columns, what):
     if rows and not set(columns) <= set(rows[0]):
         fail(2, f"{what} is missing columns: {sorted(set(columns) - set(rows[0]))}")
-
-
-def person(value):
-    """`jordan.avery@example.com` becomes "Jordan Avery"; anything else is shown as written."""
-    value = value.strip()
-    if "@" not in value:
-        return value
-    words = re.split(r"[._]", value.split("@")[0])
-    return " ".join(w.rstrip("0123456789").capitalize() for w in words if w.rstrip("0123456789"))
-
-
-def owners_of(cell):
-    return [person(o) for o in str(cell or "").split(",") if o.strip()]
 
 
 def priority_of(risk):
@@ -133,17 +135,23 @@ def order_key(risk):
 def shape(raw, app_url, today, l1_key):
     prio = priority_of(raw)
     updated = chicago_date(raw.get("last_updated", ""))
-    stale = bool(updated and (today - updated).days > STALE_DAYS[prio])
+    if updated is None:
+        fail(
+            2,
+            f"{raw['risk_id']} has last_updated {raw.get('last_updated')!r}, which is not an "
+            "ISO 8601 timestamp such as 2026-11-17T16:09:25.736Z; read the tab with its "
+            "values unformatted",
+        )
+    stale = (today - updated).days > STALE_DAYS[prio]
     is_l1 = raw["tracker_key"] == l1_key
     return {
         "id": raw["risk_id"],
         "key": raw["tracker_key"],
-        "title": trim(raw.get("title"), 110),
+        "title": trim(raw.get("title"), TITLE_MAX),
         "status": raw.get("status", ""),
         "priority": prio,
         "materialized": raw.get("materialized") == "TRUE",
         "raised": raw.get("raised_to_l1") == "TRUE" and not is_l1,
-        "owners": owners_of(raw.get("owners")),
         "next_step": trim(raw.get("next_step_or_outcome"), NEXT_STEP_MAX),
         "update_due": stale,
         "last_updated": raw.get("last_updated", ""),
@@ -157,9 +165,7 @@ def select(ledgers, risks, l1_key, app_url, today):
     out = {
         "l1_key": l1_key,
         "enrolled": enrolled,
-        "app_url": app_url,
         "l1_link": f"{app_url}?l1={l1_key}",
-        "today": today.isoformat(),
         "counts": {"open": 0, "raised": 0, "materialized": 0, "high": 0},
         "l1_view": [],
         "l1_more": 0,
@@ -186,7 +192,7 @@ def select(ledgers, risks, l1_key, app_url, today):
         "high": sum(r["priority"] == "High" for r in shaped),
     }
     out["open_risks"] = [
-        {k: r[k] for k in ("id", "key", "title", "status", "priority", "raised", "link")}
+        {k: r[k] for k in ("id", "key", "title", "status", "priority", "raised", "update_due", "link")}
         for r in shaped
     ]
     out["l1_view"] = l1_view[:MAX_L1_SHOWN]
@@ -196,13 +202,11 @@ def select(ledgers, risks, l1_key, app_url, today):
             continue
         entry = out["by_l2"].setdefault(
             risk["key"],
-            {"open": 0, "high": 0, "raised": 0, "link": f"{app_url}?l2={risk['key']}", "shown": []},
+            {"open": 0, "high": 0, "raised": 0, "link": f"{app_url}?l2={risk['key']}"},
         )
         entry["open"] += 1
         entry["high"] += risk["priority"] == "High"
         entry["raised"] += risk["raised"]
-        if len(entry["shown"]) < MAX_L2_SHOWN:
-            entry["shown"].append(risk)
     return out
 
 
@@ -210,9 +214,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--l1-key", required=True)
     ap.add_argument("--app-url", required=True, help="the Heads Up app URL, ending in /exec")
-    ap.add_argument("--ledgers", required=True, help="get_values result for the Ledgers tab")
-    ap.add_argument("--risks", required=True, help="get_values result for the Risks tab")
-    ap.add_argument("--today", help="YYYY-MM-DD (default: today)")
+    ap.add_argument(
+        "--ledgers", required=True, nargs="+", help="get_values result(s) for the Ledgers tab"
+    )
+    ap.add_argument("--risks", required=True, nargs="+", help="get_values result(s), Risks tab")
+    ap.add_argument("--today", help="YYYY-MM-DD (default: today in America/Chicago)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -221,7 +227,11 @@ def main():
     if not re.fullmatch(r"https://[^\s?#]+", args.app_url):
         fail(2, "--app-url must be an https URL without a query string")
     try:
-        today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
+        today = (
+            datetime.date.fromisoformat(args.today)
+            if args.today
+            else (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=6)).date()
+        )
     except ValueError:
         fail(2, "--today must be YYYY-MM-DD")
 
@@ -230,7 +240,20 @@ def main():
     require_columns(ledgers, ["ledger_key", "ledger_type", "link_state"], "the Ledgers tab")
     require_columns(
         risks,
-        ["risk_id", "tracker_key", "l1_key", "status", "deleted_on", "last_updated"],
+        [
+            "risk_id",
+            "tracker_key",
+            "l1_key",
+            "title",
+            "severity",
+            "likelihood",
+            "next_step_or_outcome",
+            "status",
+            "materialized",
+            "raised_to_l1",
+            "last_updated",
+            "deleted_on",
+        ],
         "the Risks tab",
     )
     result = select(ledgers, risks, args.l1_key, args.app_url, today)

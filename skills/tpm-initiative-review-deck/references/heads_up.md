@@ -11,13 +11,13 @@ These are the same identifiers `tpm-heads-up-read` uses. If the ledger or app is
 
 ## Reading the ledger
 
-Read two tabs with the Sheets MCP `get_values`, by tab name and the whole tab: `Ledgers` and `Risks`. Check the rows you received against each tab's row count (`get_spreadsheet`); for a big tab read in blocks of 1,000 rows. Save each result unchanged (large results are already saved to a file), then:
+Read two tabs with the Google Sheets MCP tools `get_values` and `get_spreadsheet` (Claude Code: the claude.ai Google Sheets connector, for example `mcp__<connector id>__get_values`; Cursor: the same tool names on the Google Sheets MCP server), by tab name and the whole tab: `Ledgers` and `Risks`. Check the rows you received against each tab's row count (`get_spreadsheet`); for a big tab read in blocks of 1,000 rows. Save each result unchanged (large results are already saved to a file), and pass every block of a tab to the script as extra files after one `--ledgers` or `--risks` (the first block has the header; later blocks may repeat it or leave it out). Then:
 
 ```bash
 python3 <skill-dir>/scripts/heads_up.py --l1-key <KEY> --app-url "<APP_URL>" --ledgers "$WORK/ledgers.json" --risks "$WORK/risks.json" --out "$WORK/heads_up.json"
 ```
 
-Exit 2 means the input is not the `get_values` shape or a column is missing: say so and build the deck without Heads Up.
+Exit 2 means the input is not the `get_values` shape, a column is missing (the script needs `risk_id`, `tracker_key`, `l1_key`, `title`, `severity`, `likelihood`, `next_step_or_outcome`, `status`, `materialized`, `raised_to_l1`, `last_updated` and `deleted_on` on Risks), or a `last_updated` is not an ISO 8601 timestamp such as `2026-11-17T16:09:25.736Z` (read the tab unformatted): say so and build the deck without Heads Up.
 
 ## What is selected
 

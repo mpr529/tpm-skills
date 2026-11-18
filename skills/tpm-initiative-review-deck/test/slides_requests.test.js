@@ -1012,7 +1012,7 @@ test('an enrolled initiative gets a Heads Up slide after the cross-capability sl
 test('capabilities with Heads Up risks show a linked count line', () => {
   const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
   const all = slides.map((s) => s.text).join('\n');
-  assert.match(all, /Heads Up: 4 open · 1 High · 1 raised to L1/);
+  assert.match(all, /Heads Up: 4 open · 1 High · 1 raised/);
   assert.match(all, /Heads Up: 1 open · 1 High/);
   assert.ok(linksIn(deck).includes('https://app.example.com/exec?l2=TPMO-9101'));
 });

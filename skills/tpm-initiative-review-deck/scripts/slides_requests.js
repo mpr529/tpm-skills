@@ -1153,11 +1153,11 @@ function buildDeck(data) {
     if (!e) return [];
     const parts = [`Heads Up: ${e.open} open`];
     if (e.high) parts.push(`${e.high} High`);
-    if (e.raised) parts.push(`${e.raised} raised to L1`);
+    if (e.raised) parts.push(`${e.raised} raised`);
     return [
       {
         text: parts.join(' · '),
-        options: { fontSize: 8, bold: true, color: C.blue, ...safeUrl(e.link) },
+        options: { fontSize: 7.5, bold: true, color: C.blue, ...safeUrl(e.link) },
       },
     ];
   };
@@ -1575,14 +1575,15 @@ function buildDeck(data) {
     const rh = headsUp ? (page.length <= 3 ? 1.1 : 0.92) : page.length <= 3 ? 1.0 : 0.8;
     const body = page.map((c) => {
       const w = data.why[c.key];
+      const hu = headsUpRuns(c);
       return [
         tc([
           { text: c.key, options: { fontSize: 9, bold: true, color: C.blue, breakLine: true } },
           {
             text: capabilityName(c, data.short_names),
-            options: { fontSize: 10.5, breakLine: headsUpRuns(c).length > 0 },
+            options: { fontSize: 10.5, breakLine: hu.length > 0 },
           },
-          ...headsUpRuns(c),
+          ...hu,
         ]),
         healthCell(c),
         whyCell(c, w),
@@ -1629,14 +1630,15 @@ function buildDeck(data) {
     ];
     const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap)));
     function capRow(c) {
+      const hu = headsUpRuns(c);
       return [
         tc([
           { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
           {
             text: capabilityName(c, data.short_names),
-            options: { fontSize: 9.5, breakLine: headsUpRuns(c).length > 0 },
+            options: { fontSize: 9.5, breakLine: hu.length > 0 },
           },
-          ...headsUpRuns(c),
+          ...hu,
         ]),
         healthCell(c),
         statusCell(c),
@@ -1814,6 +1816,7 @@ function buildDeck(data) {
     preReadTag(s);
     const c = headsUp.counts || {};
     const rows = headsUp.l1_view || [];
+    const rh = rows.length ? Math.min(0.86, 4.4 / rows.length) : 0;
     const summary = `${c.open || 0} open · ${c.raised || 0} raised to L1 · ${c.materialized || 0} materialized · ${c.high || 0} High priority`;
     if (!rows.length) {
       card(s, MX, 1.3, 12.13, 1.0, null);
@@ -1847,15 +1850,13 @@ function buildDeck(data) {
         const cap = r.key === data.initiative.key ? null : capByKey[r.key];
         const where = [
           {
-            text: r.key === data.initiative.key ? 'Initiative' : r.key,
-            options: { fontSize: 9, bold: true, color: C.blue },
+            text: cap ? r.key : 'Initiative',
+            options: { fontSize: 9, bold: true, color: C.blue, breakLine: Boolean(cap) },
           },
+          ...(cap
+            ? [{ text: capabilityName(cap, data.short_names), options: { fontSize: 9 } }]
+            : []),
         ];
-        if (cap)
-          where.push({
-            text: capabilityName(cap, data.short_names),
-            options: { fontSize: 9, breakLine: false },
-          });
         return [
           tc([
             {
@@ -1874,17 +1875,12 @@ function buildDeck(data) {
               : []),
             { text: r.title, options: { fontSize: 10, bold: true } },
           ]),
-          tc(
-            where.length > 1
-              ? [{ ...where[0], options: { ...where[0].options, breakLine: true } }, where[1]]
-              : where
-          ),
+          tc(where),
           priorityCell(r.priority),
           tc(r.status, { fontSize: 10 }),
           tc(r.next_step || 'No next step set', { fontSize: 9, italic: !r.next_step }),
         ];
       });
-      const rh = Math.min(0.8, 4.3 / rows.length);
       s.addTable(
         [
           [
@@ -1905,9 +1901,7 @@ function buildDeck(data) {
         }
       );
     }
-    const linkY = rows.length
-      ? 1.4 + 0.34 + rows.length * Math.min(0.8, 4.3 / rows.length) + 0.12
-      : 2.5;
+    const linkY = rows.length ? 1.4 + 0.34 + rows.length * rh + 0.12 : 2.5;
     s.addText(
       [
         {

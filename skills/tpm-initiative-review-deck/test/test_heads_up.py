@@ -12,7 +12,7 @@ RISKS = os.path.join(HERE, "fixtures", "heads_up_risks.json")
 APP = "https://app.example.com/exec"
 
 
-def run(key="TPMO-9001", ledgers=LEDGERS, risks=RISKS, extra=()):
+def run(key="TPMO-9001", ledgers=LEDGERS, risks=RISKS, extra=(), today="2026-11-18"):
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "hu.json")
         proc = subprocess.run(
@@ -25,11 +25,10 @@ def run(key="TPMO-9001", ledgers=LEDGERS, risks=RISKS, extra=()):
                 "--app-url",
                 APP,
                 "--ledgers",
-                ledgers,
+                *([ledgers] if isinstance(ledgers, str) else ledgers),
                 "--risks",
-                risks,
-                "--today",
-                "2026-11-18",
+                *([risks] if isinstance(risks, str) else risks),
+                *(["--today", today] if today else []),
                 "--out",
                 out,
                 *extra,
@@ -59,40 +58,41 @@ class HeadsUpTest(unittest.TestCase):
         self.assertTrue(d["l1_view"][0]["raised"])
         self.assertNotIn("R-0103", ids)
 
-    def test_capability_risks_are_grouped_per_l2_with_counts_and_a_link(self):
+    def test_capability_risks_are_counted_per_l2_with_a_link(self):
         _, d = run()
         dr = d["by_l2"]["TPMO-9101"]
-        self.assertEqual((dr["open"], dr["high"]), (4, 1))
-        self.assertEqual([r["id"] for r in dr["shown"]], ["R-0102", "R-0110"])
+        self.assertEqual((dr["open"], dr["high"], dr["raised"]), (4, 1, 1))
         self.assertEqual(dr["link"], f"{APP}?l2=TPMO-9101")
-        self.assertEqual(d["by_l2"]["TPMO-9102"]["shown"][0]["materialized"], True)
+        self.assertEqual(set(dr), {"open", "high", "raised", "link"})
+        self.assertEqual(d["by_l2"]["TPMO-9102"]["open"], 1)
 
     def test_skips_closed_deleted_archived_and_other_initiatives(self):
         _, d = run()
-        shown = {r["id"] for e in d["by_l2"].values() for r in e["shown"]}
-        shown |= {r["id"] for r in d["l1_view"]}
-        self.assertFalse(shown & {"R-0105", "R-0106", "R-0107", "R-0109"})
+        ids = {r["id"] for r in d["open_risks"]}
+        self.assertFalse(ids & {"R-0105", "R-0106", "R-0107", "R-0109"})
         self.assertNotIn("TPMO-9199", d["by_l2"])
 
     def test_priority_comes_from_severity_and_likelihood(self):
         _, d = run()
-        by_id = {r["id"]: r for e in d["by_l2"].values() for r in e["shown"]}
-        by_id.update({r["id"]: r for r in d["l1_view"]})
+        by_id = {r["id"]: r for r in d["open_risks"]}
         self.assertEqual(by_id["R-0101"]["priority"], "High")
         self.assertEqual(by_id["R-0102"]["priority"], "Medium")
         self.assertEqual(by_id["R-0111"]["priority"], "Low")
+        self.assertEqual(by_id["R-0108"]["priority"], "Unrated")
 
     def test_stale_risks_are_marked_update_due(self):
         _, d = run()
-        by_id = {r["id"]: r for e in d["by_l2"].values() for r in e["shown"]}
+        by_id = {r["id"]: r for r in d["open_risks"]}
         self.assertTrue(by_id["R-0110"]["update_due"])
         self.assertFalse(by_id["R-0102"]["update_due"])
 
-    def test_owners_become_names_and_free_text_is_kept(self):
+    def test_output_has_only_what_the_deck_reads(self):
         _, d = run()
-        self.assertEqual(d["l1_view"][0]["owners"], ["Elena Fischer", "Platform team"])
-        by_id = {r["id"]: r for e in d["by_l2"].values() for r in e["shown"]}
-        self.assertEqual(by_id["R-0104"]["owners"], ["Tom Becker"])
+        self.assertEqual(
+            set(d),
+            {"l1_key", "enrolled", "l1_link", "counts", "l1_view", "l1_more", "by_l2", "open_risks"},
+        )
+        self.assertNotIn("owners", d["l1_view"][0])
 
     def test_open_risks_lists_every_kept_risk_for_matching(self):
         _, d = run()
@@ -101,7 +101,8 @@ class HeadsUpTest(unittest.TestCase):
         self.assertIn("R-0103", ids)
         self.assertNotIn("R-0105", ids)
         self.assertEqual(
-            set(d["open_risks"][0]), {"id", "key", "title", "status", "priority", "raised", "link"}
+            set(d["open_risks"][0]),
+            {"id", "key", "title", "status", "priority", "raised", "update_due", "link"},
         )
 
     def test_links_use_the_app_url(self):
@@ -128,6 +129,52 @@ class HeadsUpTest(unittest.TestCase):
         os.unlink(fh.name)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("missing columns", proc.stderr)
+
+    def test_a_tab_read_in_blocks_is_joined(self):
+        with open(RISKS) as fh:
+            values = json.load(fh)["values"]
+        header, rows = values[0], values[1:]
+        files = []
+        for block in ([header] + rows[:5], rows[5:]):
+            fh = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+            json.dump({"values": block}, fh)
+            fh.close()
+            files.append(fh.name)
+        proc, d = run(risks=files)
+        for f in files:
+            os.unlink(f)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(d["counts"]["open"], 11)
+
+    def test_a_missing_flag_or_priority_column_is_refused(self):
+        with open(RISKS) as fh:
+            values = json.load(fh)["values"]
+        for drop in ("raised_to_l1", "severity", "title"):
+            col = values[0].index(drop)
+            cut = [[c for i, c in enumerate(row) if i != col] for row in values]
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+                json.dump({"values": cut}, fh)
+            proc, _ = run(risks=fh.name)
+            os.unlink(fh.name)
+            self.assertEqual(proc.returncode, 2, drop)
+            self.assertIn(drop, proc.stderr)
+
+    def test_an_unparseable_last_updated_is_refused(self):
+        with open(RISKS) as fh:
+            values = json.load(fh)["values"]
+        col = values[0].index("last_updated")
+        values[1][col] = "11/17/2026 14:03:00"
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump({"values": values}, fh)
+        proc, _ = run(risks=fh.name)
+        os.unlink(fh.name)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("not an ISO 8601", proc.stderr)
+
+    def test_today_defaults_without_a_flag(self):
+        proc, d = run(today=None)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(d["enrolled"])
 
     def test_accepts_a_content_wrapper_and_a_bare_list(self):
         with open(RISKS) as fh:

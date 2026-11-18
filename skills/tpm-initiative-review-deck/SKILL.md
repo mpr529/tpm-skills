@@ -27,7 +27,7 @@ Do not run it for a share-out covering several named initiatives (no skill in th
 
 - Jira through the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, for example `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). If it is missing or a Jira call fails, stop and tell the user. Do not build a deck from `test/fixtures/` or data left over from an earlier run.
 - The Google Drive MCP and the Google Slides MCP, both signed in. The deck is built in Google Slides; there is no PPTX fallback. If either is missing, stop and tell the user.
-- Optional: the Google Sheets MCP, to read the Heads Up risk ledger ([references/heads_up.md](references/heads_up.md)). It is read-only. Without it, or when the initiative is not enrolled in Heads Up, the deck is built without the risk slide and says so.
+- Optional: the Google Sheets MCP tools `get_values` and `get_spreadsheet` (Claude Code: the claude.ai Google Sheets connector, for example `mcp__<connector id>__get_values`; Cursor: the same tool names on the Google Sheets MCP server), to read the Heads Up risk ledger ([references/heads_up.md](references/heads_up.md)). It is read-only. Without it, or when the initiative is not enrolled in Heads Up, the deck is built without the risk slide and says so.
 - Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The slide requests are written only by `<skill-dir>/scripts/slides_requests.js`. Nothing is installed.
 
 ## Write gate
@@ -51,7 +51,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 
    Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`. Keep each `extract_jira: warning:` line for the delivery note; a retired-heading warning names the ticket and the heading the TPM should rename in Jira.
 
-   **Heads Up risks (optional, after Step 6).** Follow [references/heads_up.md](references/heads_up.md): read the Heads Up `Ledgers` and `Risks` tabs with the Sheets MCP, save each unchanged, and run `python3 <skill-dir>/scripts/heads_up.py --l1-key <KEY> --app-url "<APP_URL>" --ledgers "$WORK/ledgers.json" --risks "$WORK/risks.json" --out "$WORK/heads_up.json"`. If the Sheets MCP is missing, a read fails, or the script exits 2, say so and continue without it. If it reports the initiative is not enrolled, keep `heads_up.json` anyway: the deck then says so. Never write to the ledger. In Step 7, set `heads_up` on every theme and every `why` entry from `open_risks` as the authoring guide says; ones with no match become yellow gaps, which the leads resolve.
+   **Heads Up risks (optional, after Step 6).** Follow [references/heads_up.md](references/heads_up.md): read the Heads Up `Ledgers` and `Risks` tabs with `get_values` (see Requirements for the tool names), save each unchanged (blocks of one tab as several files), and run `python3 <skill-dir>/scripts/heads_up.py --l1-key <KEY> --app-url "<APP_URL>" --ledgers "$WORK/ledgers.json" --risks "$WORK/risks.json" --out "$WORK/heads_up.json"`. If the Sheets MCP is missing, a read fails, or the script exits 2, say so and continue without it. If it reports the initiative is not enrolled, keep `heads_up.json` anyway: the deck then says so. Never write to the ledger. In Step 7, set `heads_up` on every theme and every `why` entry from `open_risks` as the authoring guide says; ones with no match become yellow gaps, which the leads resolve.
 
 7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
 8. **Build the Slides requests.**
@@ -60,7 +60,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides" [--heads-up "$WORK/heads_up.json"]
    ```
 
-   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
+   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. For a `heads_up.` line, the data is wrong, not `review.json`: rerun `heads_up.py` for this initiative (a `heads_up.json` left from another one has the wrong `l1_key`), or build without `--heads-up`. Do not edit the script to get past a validation error.
    - Do not write Slides requests by hand and do not build the deck from another library.
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
