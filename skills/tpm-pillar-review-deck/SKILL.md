@@ -14,7 +14,7 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.4.3
+version: 1.4.2
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -23,11 +23,7 @@ metadata:
 
 # tpm-pillar-review-deck
 
-Full human context, deck anatomy, setup, and failure modes: [process-reference.md](process-reference.md).
-Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md).
-Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [references/example_review.json](references/example_review.json)).
-Where each field comes from: [references/data_sources.md](references/data_sources.md).
-Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context, deck anatomy, setup, and failure modes: [process-reference.md](process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [references/example_review.json](references/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 `<skill-dir>` is this skill's folder. Work in a scratch folder such as `"$(mktemp -d)"`, never inside `<skill-dir>`.
 

@@ -27,11 +27,11 @@
 
 Derive priority from Probability × Impact. Never assign priority by gut feel.
 
-|                        | **Low impact** | **Medium impact** | **High impact** |
-| ---------------------- | -------------- | ----------------- | --------------- |
-| **High probability**   | P2             | P2                | P1              |
-| **Medium probability** | P3             | P2                | P2              |
-| **Low probability**    | P3             | P3                | P2              |
+|  | **Low impact** | **Medium impact** | **High impact** |
+| --- | --- | --- | --- |
+| **High probability** | P2 | P2 | P1 |
+| **Medium probability** | P3 | P2 | P2 |
+| **Low probability** | P3 | P3 | P2 |
 
 **P1** — Requires immediate mitigation plan and escalation review. **P2** — Requires an active mitigation plan with a named owner and target date. **P3** — Monitor; revisit at next weekly sync.
 
@@ -80,17 +80,17 @@ Same schema as Risk, with these differences:
 
 ### Decision entry
 
-| Field              | Required | Acceptable values / format                               |
-| ------------------ | -------- | -------------------------------------------------------- |
-| ID                 | Yes      | `D-001`, `D-002`, …                                      |
-| Title              | Yes      | Past-tense action: "Decided to…", "Agreed to…", "Chose…" |
-| Context            | Yes      | What problem or trade-off prompted this decision?        |
-| Options considered | Yes      | What alternatives were evaluated? (minimum two)          |
-| Rationale          | Yes      | Why was this option chosen over the alternatives?        |
-| Made by            | Yes      | Named decision-maker(s)                                  |
-| Date               | Yes      | Date decision was finalized                              |
-| Implications       | Yes      | What downstream changes or constraints does this create? |
-| Revisit trigger    | Yes      | Under what conditions should this decision be revisited? |
+| Field | Required | Acceptable values / format |
+| --- | --- | --- |
+| ID | Yes | `D-001`, `D-002`, … |
+| Title | Yes | Past-tense action: "Decided to…", "Agreed to…", "Chose…" |
+| Context | Yes | What problem or trade-off prompted this decision? |
+| Options considered | Yes | What alternatives were evaluated? (minimum two) |
+| Rationale | Yes | Why was this option chosen over the alternatives? |
+| Made by | Yes | Named decision-maker(s) |
+| Date | Yes | Date decision was finalized |
+| Implications | Yes | What downstream changes or constraints does this create? |
+| Revisit trigger | Yes | Under what conditions should this decision be revisited? |
 
 ---
 

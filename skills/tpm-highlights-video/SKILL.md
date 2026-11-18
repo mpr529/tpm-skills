@@ -12,7 +12,7 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a generic video skill).
-version: 2.3.5
+version: 2.3.4
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -21,47 +21,35 @@ metadata:
 
 # TPM Highlights Video
 
-You assemble local screen recordings into a single Workiva-branded motion reel.
-Interview the TPM for the reel title, the date, the look, and — per clip — who
-created it and what it shows. Write `manifest.json`. Then run the assembler.
+You assemble local screen recordings into a single Workiva-branded motion reel. Interview the TPM for the reel title, the date, the look, and — per clip — who created it and what it shows. Write `manifest.json`. Then run the assembler.
 
-**Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the
-generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and
-the build log. Everything goes through `scripts/assemble.py`.
+**Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
 
 Full human context, prerequisites, and failure modes: [process-reference.md](process-reference.md).
 
 ## Available Scripts
 
-| Script                                       | Purpose                                                              |
-| -------------------------------------------- | -------------------------------------------------------------------- |
+| Script | Purpose |
+| --- | --- |
 | [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
-| [`scripts/synth.mjs`](scripts/synth.mjs)     | The music bed, synthesized from scratch in Node                      |
+| [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
 
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag
-> [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference
-> [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in
-> [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it
-> [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
 
 ---
 
 ## Task detection
 
-| If the user wants to…                                               | Execute                           |
-| ------------------------------------------------------------------- | --------------------------------- |
-| Combine several local recordings into one branded reel              | → Task 1: Assemble a reel         |
-| Make a demo, sprint review, or release highlights video             | → Task 1: Assemble a reel         |
-| Rebuild after editing `manifest.json`, or re-render a past project  | → Task 2: Rebuild from a manifest |
+| If the user wants to… | Execute |
+| --- | --- |
+| Combine several local recordings into one branded reel | → Task 1: Assemble a reel |
+| Make a demo, sprint review, or release highlights video | → Task 1: Assemble a reel |
+| Rebuild after editing `manifest.json`, or re-render a past project | → Task 2: Rebuild from a manifest |
 | Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild from a manifest |
 
-Output is always full-screen 1920×1080. If they want vertical 9:16, captions, or
-clips from Google Drive or a URL, say those are out of scope and ask them to
-download the files locally. If they want a video from a website, a pull request, a
-topic, or a single clip, say this skill does not make those and suggest a general
-video skill.
+Output is always full-screen 1920×1080. If they want vertical 9:16, captions, or clips from Google Drive or a URL, say those are out of scope and ask them to download the files locally. If they want a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
 
 ---
 
@@ -85,10 +73,7 @@ If it exits `2`, do not install anything yet. Print the plan first; it runs noth
 python3 <path-to-this-skill>/scripts/assemble.py --install --dry-run
 ```
 
-Show the user what `--check` reported missing and every command the plan lists
-(Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say
-plainly that the `winget` commands pass `--accept-package-agreements` and
-`--accept-source-agreements`, which accept those agreements on their behalf. Ask:
+Show the user what `--check` reported missing and every command the plan lists (Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, which accept those agreements on their behalf. Ask:
 
 > "These are the installs I'd run. Go ahead?"
 
@@ -98,15 +83,9 @@ Run the installer only after an explicit yes. It never uses `sudo`:
 python3 <path-to-this-skill>/scripts/assemble.py --install
 ```
 
-If they say no, stop and leave the commands with them. After an install, tell the
-user exactly what was installed. If `--install` stops because a step
-needs `sudo` (Linux), show them the printed command, ask them to run it with
-`! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
+If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
 
-If `--check` fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to
-refresh their registry login or fetch HyperFrames from the public registry. If they
-choose the public registry, add `--npm-registry https://registry.npmjs.org` to
-**every** assembler command in this session. It never changes their npm config.
+If `--check` fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
 
 ### Step 2 — Interview
 
@@ -122,8 +101,7 @@ Default to `light` if they skip. Then ask which per-clip chrome to show:
 
 > "Want lower-third callouts on the clips, section slides between clips, both, or neither?"
 
-Map the answer to `lower_thirds` and `section_cards` (`true`/`false`). Default both
-to `true` if they skip. The title card and end slate always render.
+Map the answer to `lower_thirds` and `section_cards` (`true`/`false`). Default both to `true` if they skip. The title card and end slate always render.
 
 Ask about music once, and default to off:
 
@@ -139,9 +117,7 @@ If they name a folder:
 python3 <path-to-this-skill>/scripts/assemble.py --list-clips <folder>
 ```
 
-That prints one absolute path per video in that folder (not nested subfolders),
-sorted by name. Confirm the list and the order with them. Then walk **each listed
-file** for creator and about — bulk import is the files, not the credits.
+That prints one absolute path per video in that folder (not nested subfolders), sorted by name. Confirm the list and the order with them. Then walk **each listed file** for creator and about — bulk import is the files, not the credits.
 
 For each clip collect:
 
@@ -153,10 +129,7 @@ For each clip collect:
 
 > "`onboarding.mov` — who created this clip, and what does it show? Should it play whole, or start and stop somewhere?"
 
-The title card lists every clip as a numbered pill, and a pill holds **30
-characters**. An `about` line of 30 characters or fewer is its own pill. For a
-longer one, count the characters as soon as you have it and ask for a short label
-before moving on. Offer a suggestion they can accept or change:
+The title card lists every clip as a numbered pill, and a pill holds **30 characters**. An `about` line of 30 characters or fewer is its own pill. For a longer one, count the characters as soon as you have it and ask for a short label before moving on. Offer a suggestion they can accept or change:
 
 > "On the title card this clip gets a pill that fits 30 characters. 'Row labels column configuration in Data Transformation' is 54. Would 'Row labels column config' work, or what should it say?"
 
@@ -170,15 +143,11 @@ Rules for the interview:
 - Only add `in` / `out` when the user gives them. Never guess a trim.
 - Confirm the clip order, and read back every pill label, before writing the manifest.
 
-Then ask where to save the finished video (default: the clips folder if they gave
-one, else `~/Desktop`) and what to call it (default `highlights.mp4`). Record them
-as `--output-dir` and `--output-name`.
+Then ask where to save the finished video (default: the clips folder if they gave one, else `~/Desktop`) and what to call it (default `highlights.mp4`). Record them as `--output-dir` and `--output-name`.
 
 ### Step 3 — Write the manifest
 
-Write `manifest.json` next to the clips (or in a folder the user names). `timing`
-and `audio` default inside the assembler if omitted. The assembler never rewrites
-this file.
+Write `manifest.json` next to the clips (or in a folder the user names). `timing` and `audio` default inside the assembler if omitted. The assembler never rewrites this file.
 
 ```json
 {
@@ -208,10 +177,7 @@ this file.
 }
 ```
 
-Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler
-rejects a clip outside that folder. Write text exactly as typed. The assembler HTML-escapes it, so
-colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when
-the `about` line already fits in 30 characters.
+Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed. The assembler HTML-escapes it, so colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when the `about` line already fits in 30 characters.
 
 ### Step 4 — Validate
 
@@ -219,14 +185,9 @@ the `about` line already fits in 30 characters.
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
 ```
 
-Exit `3` lists every problem at once. Fix them all in one pass. If the list includes
-`created_by is required` or `about is required`, go back and ask — do not invent a
-name and do not write "Unknown". A trim past the end of a recording is reported
-here too. `too long for its title-card pill` or `the title-card pill holds 30`
-means a clip needs a shorter `pill` label: ask the user for it.
+Exit `3` lists every problem at once. Fix them all in one pass. If the list includes `created_by is required` or `about is required`, go back and ask — do not invent a name and do not write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
 
-On success, the run prints the text each title-card pill will show. Show that
-list to the user before rendering.
+On success, the run prints the text each title-card pill will show. Show that list to the user before rendering.
 
 ### Step 5 — Render a draft and review it
 
@@ -234,17 +195,13 @@ list to the user before rendering.
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --quality draft --snapshots --force
 ```
 
-The draft renders fast and writes one PNG per key moment to `DIR/snapshots/`
-(title, every section card, every lower-third, end slate). **Open and look at every
-snapshot.** Check for text that is cut off or crowded, a lower-third covering the
-important part of a recording, and a wrong name or date.
+The draft renders fast and writes one PNG per key moment to `DIR/snapshots/` (title, every section card, every lower-third, end slate). **Open and look at every snapshot.** Check for text that is cut off or crowded, a lower-third covering the important part of a recording, and a wrong name or date.
 
 - If an `about` line is too long to read comfortably, shorten it with the user and re-run the draft.
 - If a lower-third hides something important, offer a trim or `lower_thirds: false`.
 - Report anything you cannot fix from the manifest; never edit the generated HTML.
 
-`--force` is fine here because the draft replaces your own draft. Do not use it
-over a file the user made unless they ask.
+`--force` is fine here because the draft replaces your own draft. Do not use it over a file the user made unless they ask.
 
 ### Step 6 — Render the final reel
 
@@ -252,12 +209,9 @@ over a file the user made unless they ask.
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --output-dir DIR --output-name NAME --force
 ```
 
-Delivery quality extracts video frames as PNG so small UI text stays crisp, and
-bakes a settled title frame in as frame 0 so thumbnails aren't blank.
+Delivery quality extracts video frames as PNG so small UI text stays crisp, and bakes a settled title frame in as frame 0 so thumbnails aren't blank.
 
-The run prints the absolute path of the output file as the **last line of stdout**.
-Read that line; do not guess the path. If a render fails, fix the cause and re-run
-the same command.
+The run prints the absolute path of the output file as the **last line of stdout**. Read that line; do not guess the path. If a render fails, fix the cause and re-run the same command.
 
 ### Step 7 — Report
 
@@ -277,30 +231,22 @@ Offer to open the file, and open it only after the user says yes.
 No interview. The manifest already carries every answer.
 
 1. Locate `manifest.json` next to the clips (or wherever the user points).
-2. If the user described a change — a corrected name, a new date, a reordered clip,
-   a different `about` line, a theme or music switch, a trim — edit that field in
-   place. Leave `timing` and `audio` alone unless they asked for a timing change.
-   A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light
-   theme, no music); set it to `2` only if you add a v2 field.
-3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with
-   `too long for its title-card pill`; ask the user for a `pill` label for each
-   clip it names.
-4. Render a draft with `--quality draft --snapshots --force`, review the snapshots,
-   then render the final with `--force`. `--force` is required because the
-   assembler never silently overwrites an existing reel.
+2. If the user described a change — a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim — edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
+3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
+4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
 5. Report the new path, the rundown, and what changed.
 
 ---
 
 ## Exit codes
 
-| Exit | Meaning                    | What to do                                                                                                                       |
-| ---- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | success                    | Read the output path from the last line of stdout.                                                                               |
-| 1    | unexpected internal error  | Show the user the traceback. Do not retry blindly.                                                                               |
-| 2    | toolchain unusable         | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any step that needs administrator rights to the user. |
-| 3    | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing.                                       |
-| 4    | a render step failed       | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault.    |
+| Exit | Meaning | What to do |
+| --- | --- | --- |
+| 0 | success | Read the output path from the last line of stdout. |
+| 1 | unexpected internal error | Show the user the traceback. Do not retry blindly. |
+| 2 | toolchain unusable | Show the `--install --dry-run` plan, get a yes, then run `--install`; hand any step that needs administrator rights to the user. |
+| 3 | invalid manifest or inputs | Fix every listed item in one pass; re-interview if attribution or a pill label is missing. |
+| 4 | a render step failed | Show the failing step and the log tail from `build-log.txt`; for `hyperframes check`, the findings name the element at fault. |
 
 Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
 

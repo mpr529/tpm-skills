@@ -11,11 +11,11 @@ Heads Up does not store these. Compute them exactly as written. Contents: [Dates
 Priority (High, Medium, Low, Unrated) comes from Severity and Likelihood. It is **Unrated** if either is blank.
 
 | Severity \ Likelihood | Unlikely | Possible | Likely | Almost certain |
-| --------------------- | -------- | -------- | ------ | -------------- |
-| Critical              | Medium   | High     | High   | High           |
-| Major                 | Low      | Medium   | High   | High           |
-| Moderate              | Low      | Low      | Medium | Medium         |
-| Minor                 | Low      | Low      | Low    | Low            |
+| --- | --- | --- | --- | --- |
+| Critical | Medium | High | High | High |
+| Major | Low | Medium | High | High |
+| Moderate | Low | Low | Medium | Medium |
+| Minor | Low | Low | Low | Low |
 
 ## Open, stale, no next step
 

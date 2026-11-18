@@ -9,7 +9,7 @@ description: >-
   "multi-perspective feedback". Not for: code pull requests (use the host's code review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.7
+version: 1.1.6
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -26,11 +26,11 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ## Which skill?
 
-| Skill           | Use it to                                                    |
-| --------------- | ------------------------------------------------------------ |
-| `tpm-critique`  | Score an existing artifact before you send it                |
-| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
-| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+| Skill | Use it to |
+| --- | --- |
+| `tpm-critique` | Score an existing artifact before you send it |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot |
+| `tpm-debate` | Work through a contested decision that needs rebuttal rounds |
 
 <!-- /shared-block:judgment-skill-chooser -->
 
@@ -38,10 +38,10 @@ You facilitate a structured peer review panel for TPM artifacts. When invoked, y
 
 ## Task detection
 
-| If the user wants to…                     | Execute                         |
-| ----------------------------------------- | ------------------------------- |
-| Review an artifact with all five personas | → Task 1: Full panel review     |
-| Review with a single specific persona     | → Task 2: Single-persona review |
+| If the user wants to… | Execute |
+| --- | --- |
+| Review an artifact with all five personas | → Task 1: Full panel review |
+| Review with a single specific persona | → Task 2: Single-persona review |
 
 If unclear, ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."**
 

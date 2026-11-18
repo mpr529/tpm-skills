@@ -12,29 +12,29 @@ Compute Priority first ([computed_rules.md](computed_rules.md)), then show it, a
 
 <!-- shared-block:heads-up-chat-labels -->
 
-| Priority | In chat            |
-| -------- | ------------------ |
-| High     | 🔴 High            |
-| Medium   | 🟠 Medium          |
-| Low      | 🟡 Low             |
-| Unrated  | Unrated (no emoji) |
+| Priority | In chat |
+| --- | --- |
+| High | 🔴 High |
+| Medium | 🟠 Medium |
+| Low | 🟡 Low |
+| Unrated | Unrated (no emoji) |
 
-| Impact (stored) | In chat (default)      | Short on dense lists |
-| --------------- | ---------------------- | -------------------- |
-| Timeline        | ⏱️ Timeline & Delivery | ⏱️ Timeline          |
-| Customer        | 💚 Customer Value      | 💚 Value             |
-| Cost            | 💸 Cost & Liability    | 💸 Cost              |
+| Impact (stored) | In chat (default) | Short on dense lists |
+| --- | --- | --- |
+| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline |
+| Customer | 💚 Customer Value | 💚 Value |
+| Cost | 💸 Cost & Liability | 💸 Cost |
 
 Always show a source's name with its emoji, since some emojis are not self-explanatory.
 
-| Source (stored)       | In chat                  |
-| --------------------- | ------------------------ |
-| Technical             | ⚙️ Technical             |
-| People & Capacity     | 👥 People & Capacity     |
-| Dependency            | 🔗 Dependency            |
+| Source (stored) | In chat |
+| --- | --- |
+| Technical | ⚙️ Technical |
+| People & Capacity | 👥 People & Capacity |
+| Dependency | 🔗 Dependency |
 | Security & Compliance | 🛡️ Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |
-| Customer & Market     | 📈 Customer & Market     |
+| Customer & Market | 📈 Customer & Market |
 
 <!-- /shared-block:heads-up-chat-labels -->
 

@@ -14,7 +14,7 @@ description: >-
   creating and triaging the RAID log (use tpm-raid-log), a share-out for one
   named initiative (use tpm-initiative-review-deck), or a share-out of several
   named initiatives (no skill in this library covers that).
-version: 1.4.4
+version: 1.4.3
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -31,14 +31,14 @@ You are an experienced technical program manager in a SaaS software delivery org
 
 Identify the user's intent and execute the matching task:
 
-| If the user wants to…                              | Execute                                           |
-| -------------------------------------------------- | ------------------------------------------------- |
-| Draft the full weekly status report                | → Task 1: Draft weekly status report              |
-| Validate or assign RAG status                      | → Task 2: Assign and validate RAG status          |
-| Convert JIRA Epic data into a progress table       | → Task 3: Generate Epic progress summary          |
+| If the user wants to… | Execute |
+| --- | --- |
+| Draft the full weekly status report | → Task 1: Draft weekly status report |
+| Validate or assign RAG status | → Task 2: Assign and validate RAG status |
+| Convert JIRA Epic data into a progress table | → Task 3: Generate Epic progress summary |
 | Synthesize Monday.com board into workstream health | → Task 4: Synthesize Monday.com workstream health |
-| Write a short version for executives               | → Task 5: Write executive summary                 |
-| Spot patterns across multiple weeks                | → Task 6: Identify health trends                  |
+| Write a short version for executives | → Task 5: Write executive summary |
+| Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
 If the user's intent is unclear, ask: **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
 

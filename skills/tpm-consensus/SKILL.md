@@ -7,7 +7,7 @@ description: >-
   "multi-agent vote", "get multiple opinions on this call", "poll on topic",
   "/tpm-consensus". Not for: scoring a finished artifact (use tpm-critique) or a
   contested decision that needs rebuttal rounds (use tpm-debate).
-version: 1.4.2
+version: 1.4.1
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -24,11 +24,11 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Which skill?
 
-| Skill           | Use it to                                                    |
-| --------------- | ------------------------------------------------------------ |
-| `tpm-critique`  | Score an existing artifact before you send it                |
-| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
-| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+| Skill | Use it to |
+| --- | --- |
+| `tpm-critique` | Score an existing artifact before you send it |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot |
+| `tpm-debate` | Work through a contested decision that needs rebuttal rounds |
 
 <!-- /shared-block:judgment-skill-chooser -->
 
@@ -36,10 +36,10 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Task detection
 
-| If the user wants to…                                                           | Execute                                                                   |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Poll multiple agents, run consensus, or reduce hallucination on a judgment call | → **Task 1: Full consensus run**                                          |
-| Rank options, pick a path, or strategic analysis with variance across runs      | → **Task 1** (set output format to ranking or recommendation as inferred) |
+| If the user wants to… | Execute |
+| --- | --- |
+| Poll multiple agents, run consensus, or reduce hallucination on a judgment call | → **Task 1: Full consensus run** |
+| Rank options, pick a path, or strategic analysis with variance across runs | → **Task 1** (set output format to ranking or recommendation as inferred) |
 
 If **N** or the **output format** is ambiguous, ask **one** clarifying question: _"Should I run 2–5 parallel analyses (default 3), and do you want a ranked list, a single recommendation, or a go/no-go with conditions?"_
 

@@ -90,16 +90,16 @@ Build these sections in this order:
 
 ### Header fields
 
-| Field            | Description                                           |
-| ---------------- | ----------------------------------------------------- |
-| Program name     | Matches the JIRA Initiative ticket name exactly       |
-| JIRA Initiative  | Initiative ticket key and hyperlink (e.g. `PROG-001`) |
-| Monday.com board | Direct link to the program board                      |
-| Report date      | Date this report was produced                         |
-| Reporting period | e.g. "Week of April 14–18, 2026"                      |
-| TPM              | Report author (full name)                             |
-| Overall RAG      | Derived composite health signal                       |
-| Trend            | ↑ Improving / → Stable / ↓ Declining vs. prior week   |
+| Field | Description |
+| --- | --- |
+| Program name | Matches the JIRA Initiative ticket name exactly |
+| JIRA Initiative | Initiative ticket key and hyperlink (e.g. `PROG-001`) |
+| Monday.com board | Direct link to the program board |
+| Report date | Date this report was produced |
+| Reporting period | e.g. "Week of April 14–18, 2026" |
+| TPM | Report author (full name) |
+| Overall RAG | Derived composite health signal |
+| Trend | ↑ Improving / → Stable / ↓ Declining vs. prior week |
 
 ### RAG dashboard (example)
 
@@ -114,35 +114,35 @@ Build these sections in this order:
 
 ### Milestone tracker (example)
 
-| Milestone              | Target date | Status      | Notes                         |
-| ---------------------- | ----------- | ----------- | ----------------------------- |
-| Design review complete | Apr 4       | ✅ Done     |                               |
-| Engineering kickoff    | Apr 7       | ✅ Done     |                               |
-| Feature complete       | May 16      | 🟡 At risk  | PROJ-42 dependency            |
-| QA entry               | May 19      | 🟡 At risk  | Dependent on feature complete |
-| Beta launch            | Jun 2       | 🟢 On track |                               |
-| GA                     | Jun 16      | 🟢 On track |                               |
+| Milestone | Target date | Status | Notes |
+| --- | --- | --- | --- |
+| Design review complete | Apr 4 | ✅ Done |  |
+| Engineering kickoff | Apr 7 | ✅ Done |  |
+| Feature complete | May 16 | 🟡 At risk | PROJ-42 dependency |
+| QA entry | May 19 | 🟡 At risk | Dependent on feature complete |
+| Beta launch | Jun 2 | 🟢 On track |  |
+| GA | Jun 16 | 🟢 On track |  |
 
 ### Milestone tracker fields
 
-| Field        | Values                                          |
-| ------------ | ----------------------------------------------- |
-| Milestone    | Named checkpoint from the program plan          |
-| Target date  | Original committed date                         |
-| Revised date | If slipped; blank if on track                   |
-| Status       | ✅ Done · 🟢 On track · 🟡 At risk · 🔴 Slipped |
-| Notes        | One line for At risk or Slipped milestones only |
+| Field | Values |
+| --- | --- |
+| Milestone | Named checkpoint from the program plan |
+| Target date | Original committed date |
+| Revised date | If slipped; blank if on track |
+| Status | ✅ Done · 🟢 On track · 🟡 At risk · 🔴 Slipped |
+| Notes | One line for At risk or Slipped milestones only |
 
 ### Epic progress summary fields
 
-| Field             | Description                                        |
-| ----------------- | -------------------------------------------------- |
-| Epic key & name   | e.g. `PROJ-38 — User authentication`               |
-| Owner             | Engineering lead (named individual)                |
-| % complete        | Story points done ÷ total, expressed as percentage |
-| Target completion | Sprint name or specific date                       |
-| Status            | 🟢 On track · 🟡 At risk · 🔴 Blocked              |
-| Blocker / notes   | One line for Amber or Red only                     |
+| Field | Description |
+| --- | --- |
+| Epic key & name | e.g. `PROJ-38 — User authentication` |
+| Owner | Engineering lead (named individual) |
+| % complete | Story points done ÷ total, expressed as percentage |
+| Target completion | Sprint name or specific date |
+| Status | 🟢 On track · 🟡 At risk · 🔴 Blocked |
+| Blocker / notes | One line for Amber or Red only |
 
 ### Epic status assignment rules
 
@@ -154,15 +154,15 @@ Build these sections in this order:
 
 ## JIRA Data Mapping
 
-| Status report field  | JIRA source                                            |
-| -------------------- | ------------------------------------------------------ |
-| Program name         | Initiative ticket Summary field                        |
-| Initiative link      | Initiative ticket URL                                  |
-| Epic key & name      | Epic ticket key + Summary field                        |
-| % complete           | Epic story points: Done ÷ (Done + To Do + In Progress) |
-| Target completion    | Epic Fix Version or due date field                     |
-| Blocker              | Epic linked blocking issues or flagged tickets         |
-| Overall schedule RAG | Derived from Epic completion status vs. sprint plan    |
+| Status report field | JIRA source |
+| --- | --- |
+| Program name | Initiative ticket Summary field |
+| Initiative link | Initiative ticket URL |
+| Epic key & name | Epic ticket key + Summary field |
+| % complete | Epic story points: Done ÷ (Done + To Do + In Progress) |
+| Target completion | Epic Fix Version or due date field |
+| Blocker | Epic linked blocking issues or flagged tickets |
+| Overall schedule RAG | Derived from Epic completion status vs. sprint plan |
 
 **Pull JIRA data fresh each week.** Never copy-paste Epic percentages from the prior report.
 
@@ -170,13 +170,13 @@ Build these sections in this order:
 
 ## Monday.com Data Mapping
 
-| Status report field | Monday.com source                                   |
-| ------------------- | --------------------------------------------------- |
-| Workstream name     | Board group name                                    |
-| Owner               | Person column                                       |
-| % tasks complete    | Count of Done items ÷ total items in group          |
-| Blocked items       | Items with Status = Stuck or flagged                |
-| Overdue items       | Items with due date in the past and status not Done |
+| Status report field | Monday.com source |
+| --- | --- |
+| Workstream name | Board group name |
+| Owner | Person column |
+| % tasks complete | Count of Done items ÷ total items in group |
+| Blocked items | Items with Status = Stuck or flagged |
+| Overdue items | Items with due date in the past and status not Done |
 
 Monday.com covers non-engineering workstreams not tracked in JIRA: QA coordination, ops readiness, marketing, legal review, support enablement, and documentation. Apply the same RAG thresholds — do not use softer standards for non-engineering tracks.
 

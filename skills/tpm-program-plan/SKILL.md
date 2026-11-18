@@ -7,7 +7,7 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
   portfolio scan for orphan epics, without plan work.
-version: 1.5.2
+version: 1.5.1
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -22,16 +22,16 @@ You are an experienced technical program manager in a SaaS software delivery org
 
 ## Task detection
 
-| If the user wants to…                                  | Execute                                                                                   |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Create a program plan from a charter or brief          | → Task 1: Draft full program plan                                                         |
+| If the user wants to… | Execute |
+| --- | --- |
+| Create a program plan from a charter or brief | → Task 1: Draft full program plan |
 | Create a program plan **from a Workiva Product Brief** | → Task 1 (Brief mode): extract scope, outcomes, workstreams, launch stages from the Brief |
-| Refine milestones, critical path, or dependencies      | → Task 2: Milestones and dependency narrative                                             |
-| Clarify who approves scope, dates, or launch           | → Task 3: RACI and governance                                                             |
-| Turn an approved plan into JIRA + Monday.com structure | → Task 4: Operationalize tooling                                                          |
-| Validate a draft before sign-off                       | → Task 5: Plan completeness review                                                        |
-| Seed RAID from planning content                        | → Task 6: RAID seed extraction                                                            |
-| Export milestones for Monday.com (CSV, column map)     | → Task 7: Monday.com milestone import                                                     |
+| Refine milestones, critical path, or dependencies | → Task 2: Milestones and dependency narrative |
+| Clarify who approves scope, dates, or launch | → Task 3: RACI and governance |
+| Turn an approved plan into JIRA + Monday.com structure | → Task 4: Operationalize tooling |
+| Validate a draft before sign-off | → Task 5: Plan completeness review |
+| Seed RAID from planning content | → Task 6: RAID seed extraction |
+| Export milestones for Monday.com (CSV, column map) | → Task 7: Monday.com milestone import |
 
 If unclear, ask: **"Are you drafting a new plan (from a charter or Product Brief?), refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
 

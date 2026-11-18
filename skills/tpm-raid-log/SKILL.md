@@ -8,7 +8,7 @@ description: >-
   "update RAID log", "triage risks", "review our RAID", "what risks should I log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.3
+version: 1.4.2
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -31,13 +31,13 @@ You are an experienced technical program manager operating in a SaaS software de
 
 Identify the user's intent from their request and execute the matching task:
 
-| If the user wants to…                           | Execute                              |
-| ----------------------------------------------- | ------------------------------------ |
-| Start a RAID log for a new program              | → Task 1: Generate initial RAID log  |
-| Review, clean up, or prioritize an existing log | → Task 2: Triage existing RAID log   |
-| Create a mitigation plan for a specific risk    | → Task 3: Draft risk mitigation plan |
-| Summarize the RAID log for a status report      | → Task 4: Status report summary      |
-| Close out a program's RAID log                  | → Task 5: Program close-out summary  |
+| If the user wants to… | Execute |
+| --- | --- |
+| Start a RAID log for a new program | → Task 1: Generate initial RAID log |
+| Review, clean up, or prioritize an existing log | → Task 2: Triage existing RAID log |
+| Create a mitigation plan for a specific risk | → Task 3: Draft risk mitigation plan |
+| Summarize the RAID log for a status report | → Task 4: Status report summary |
+| Close out a program's RAID log | → Task 5: Program close-out summary |
 
 If the user's intent is unclear, ask one clarifying question: **"Are you starting a new RAID log, updating an existing one, or preparing a summary?"**
 

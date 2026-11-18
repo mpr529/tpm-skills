@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
 
-**Version:** 1.5.2 **Category:** Discovery & Planning **PDLC Phases:** Discovery · Planning **Skill tier:** Foundational **AI-boost type:** Draft generation · Structuring · Dependency mapping · Tooling alignment
+**Version:** 1.5.1
 
 ---
 
@@ -326,8 +326,7 @@ Existing JIRA Initiative key (if any): [key or none]
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.5.2 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 1.5.1 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.5.1 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.5.0 | 2026-10-29 | TPM Skills Repository | Names the Atlassian MCP tools for both hosts and what happens when the server is missing. The Jira write gate is stated once. Quality rules add M-ID, CSV and Product Brief checks. Failure modes and the Brief mapping are kept in one place each. |
 | 1.4.4 | 2026-10-22 | TPM Skills Repository | Adds a Write gate section that names what the skill writes and the approval it waits for first. |
 | 1.4.3 | 2026-10-21 | TPM Skills Repository | Restored the confirm-first gate for Jira writes that the 1.4.2 change dropped with the hand-off: the skill documents the hierarchy and creates or links nothing until the user approves a dry run. The Task 4 prompt template and the link-creation procedure in `references/program_plan_references.md` are now gated on that approval. |

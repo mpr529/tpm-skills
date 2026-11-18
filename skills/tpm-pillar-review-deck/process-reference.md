@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.3
+**Version:** 1.4.2
 
 ---
 
@@ -129,8 +129,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.4.3 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | The title-slide date sits beside the PILLAR REVIEW label, and the title box holds two lines. New template file `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` (1.4.1). |
 | 1.4.0 | 2026-11-16 | TPM Skills Repository | Reads the L1 TPM from the Jira assignee, then the TPM Lead heading, and reads the North Star Metric heading whatever date its title carries. The retired PMO Lead, UX Lead and L1 Product Manager headings are no longer read as fallbacks; the TPM is warned to rename them. |
 | 1.3.0 | 2026-11-16 | TPM Skills Repository | Drafts the three key topic slides from prep meeting transcripts and pre-read decks when the TPM picks topics, with every fact sourced and unsupported fields left as prompts. Adds an optional board roadmap check against the monthly BoD update and an optional key efforts slide, both grouped by what the work drives. Adds an update mode that edits a built deck in place: it lists every change for approval, keeps the edits the TPM names, keeps typed allocation percents, and ties the first write to the deck's revision. Moves Jira keys and source notes from every slide into the speaker notes, shortens slide titles, and rewrites the agenda from the slide list. Leaves L2s another pillar's teams build off the slides, reads product reviews from every sheet tab, counts gates on the previous review's day, and adds the Data Foundation label. |

@@ -8,7 +8,7 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.3
+version: 1.2.2
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -27,11 +27,11 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Which skill?
 
-| Skill           | Use it to                                                    |
-| --------------- | ------------------------------------------------------------ |
-| `tpm-critique`  | Score an existing artifact before you send it                |
-| `tpm-consensus` | Poll one judgment question N ways in a single shot           |
-| `tpm-debate`    | Work through a contested decision that needs rebuttal rounds |
+| Skill | Use it to |
+| --- | --- |
+| `tpm-critique` | Score an existing artifact before you send it |
+| `tpm-consensus` | Poll one judgment question N ways in a single shot |
+| `tpm-debate` | Work through a contested decision that needs rebuttal rounds |
 
 <!-- /shared-block:judgment-skill-chooser -->
 
@@ -39,10 +39,10 @@ You are an experienced technical program manager. When this skill is invoked, ru
 
 ## Task detection
 
-| If the user wants to…                                                                | Execute                       |
-| ------------------------------------------------------------------------------------ | ----------------------------- |
-| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate**     |
-| Combine tpm-consensus-style framing with **rebuttal rounds**                         | → **Task 1** (set rounds > 1) |
+| If the user wants to… | Execute |
+| --- | --- |
+| Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
+| Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
 
 If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** clarifying question only if the **topic** itself is missing. If the user wants a draft reviewed before sending, suggest `tpm-critique` instead.
 

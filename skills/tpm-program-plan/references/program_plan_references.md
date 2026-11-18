@@ -176,13 +176,13 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed â€
 
 ## Dependency types (register)
 
-| Type       | Description                          | Typical external owner                 |
-| ---------- | ------------------------------------ | -------------------------------------- |
-| Internal   | Another engineering team or platform | That team's EM or TPM                  |
-| Vendor     | Third-party SaaS, API, or contractor | Vendor PM or internal procurement lead |
-| Infra      | Cloud, networking, capacity          | Infra/SRE lead                         |
-| Compliance | Legal, security, privacy sign-off    | Named counsel or security partner      |
-| Data       | Schema, migration, warehouse         | Data engineering lead                  |
+| Type | Description | Typical external owner |
+| --- | --- | --- |
+| Internal | Another engineering team or platform | That team's EM or TPM |
+| Vendor | Third-party SaaS, API, or contractor | Vendor PM or internal procurement lead |
+| Infra | Cloud, networking, capacity | Infra/SRE lead |
+| Compliance | Legal, security, privacy sign-off | Named counsel or security partner |
+| Data | Schema, migration, warehouse | Data engineering lead |
 
 ---
 

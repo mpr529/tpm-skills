@@ -19,13 +19,13 @@ Helps someone start using Heads Up (the Initiative Risk Ledger): find out where 
 
 Run this skill when the request is about getting started with, or getting access to, Heads Up. Pick the path:
 
-| The user wants to                                           | Path                     |
-| ----------------------------------------------------------- | ------------------------ |
-| know if an initiative or capability is on Heads Up          | A: check where it stands |
-| get an initiative on Heads Up                               | B: enroll an initiative  |
+| The user wants to | Path |
+| --- | --- |
+| know if an initiative or capability is on Heads Up | A: check where it stands |
+| get an initiative on Heads Up | B: enroll an initiative |
 | get a ledger for a new capability on an enrolled initiative | C: new capability ledger |
-| bring an existing RAID log or risk list in                  | D: move a RAID log in    |
-| know who can enroll, accept, edit or delete                 | E: who can do what       |
+| bring an existing RAID log or risk list in | D: move a RAID log in |
+| know who can enroll, accept, edit or delete | E: who can do what |
 
 Do not run it, and say which skill to use instead, when the request is to:
 

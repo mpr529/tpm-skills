@@ -61,12 +61,12 @@ Zesty Neue on Warm Light fails contrast for text, so light-theme accent text use
 
 **Section colours** rotate through the toolkit's primary colours, each with the text colour the toolkit pairs with it:
 
-| Section | Fill                          | Text            |
-| ------- | ----------------------------- | --------------- |
-| 1, 5, … | Link Blue `#0074E8`           | Paper `#FFFFFF` |
-| 2, 6, … | Purple Mountain `#8C4CBD`     | Paper `#FFFFFF` |
+| Section | Fill | Text |
+| --- | --- | --- |
+| 1, 5, … | Link Blue `#0074E8` | Paper `#FFFFFF` |
+| 2, 6, … | Purple Mountain `#8C4CBD` | Paper `#FFFFFF` |
 | 3, 7, … | Presentation Yellow `#FBAD17` | Steel `#333333` |
-| 4, 8, … | Zesty Neue `#66CC66`          | Steel `#333333` |
+| 4, 8, … | Zesty Neue `#66CC66` | Steel `#333333` |
 
 The same colour marks that clip's pill on the title card, its lower-third bar, and its wipe.
 
@@ -114,10 +114,10 @@ The rules HyperFrames enforces are built into the template: reveals are `fromTo`
 
 **Music (optional, off by default).** [`scripts/synth.mjs`](../scripts/synth.mjs) synthesizes the bed from scratch in Node — no samples, no dependencies — from `cues.json`, which the assembler writes from the same plan the picture uses.
 
-| Theme | Key     | Sound                                                                 |
-| ----- | ------- | --------------------------------------------------------------------- |
+| Theme | Key | Sound |
+| --- | --- | --- |
 | light | F major | round kick, clap, hats, bouncy bass, marimba pluck, soft triangle pad |
-| dark  | A minor | 808 kick, clap, hats, sustained bass, saw pad, softer pluck           |
+| dark | A minor | 808 kick, clap, hats, sustained bass, saw pad, softer pluck |
 
 - The groove plays on cards only and restarts on each card's first frame.
 - Under clips the drums stop and the pad drops about 18 dB, so narration stays clear.

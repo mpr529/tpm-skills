@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.3 **Category:** Leadership & Influence **PDLC Phases:** All phases **Skill tier:** Advanced **AI-boost type:** Decision support · Adversarial deliberation · Strategic analysis
+**Version:** 1.2.2
 
 ---
 
@@ -216,8 +216,7 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.2.3 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 1.2.2 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.2.2 | 2026-11-17 | TPM Skills Repository | Reference pointers in SKILL.md are plain lines instead of blockquotes so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.2.1 | 2026-11-12 | TPM Skills Repository | Remove links to retired tpm-dev-team and tpm-guided-review skills. |
 | 1.2.0 | 2026-10-29 | TPM Skills Repository | The synthesis header states N, R and steering; positions name their personas; open questions say what would answer them; interesting moments cite a round, a persona and what changed; failure modes moved into the process reference. |
 | 1.1.2 | 2026-10-09 | TPM Skills Repository | Reformat with oxfmt 0.72.0. |

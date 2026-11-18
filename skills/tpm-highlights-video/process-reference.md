@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.3.5
+**Version:** 2.3.4
 
 ## Overview
 
@@ -50,10 +50,10 @@ The questions, their order, and the rules for each answer are in [SKILL.md — S
 
 That insistence is the point of the skill. Attribution is the thing everyone forgets and nobody can reconstruct three weeks later, and "what is this about" is what becomes the section card, the lower-third, the title-card pill, and the recap wall. A reel without them is a pile of clips with a nice font.
 
-| Question               | Weak answer       | Strong answer                                      |
-| ---------------------- | ----------------- | -------------------------------------------------- |
-| Who created this clip? | "the team"        | "Dana Reyes"                                       |
-| What is it about?      | "the new feature" | "New tenant onboarding flow, first-run experience" |
+| Question | Weak answer | Strong answer |
+| --- | --- | --- |
+| Who created this clip? | "the team" | "Dana Reyes" |
+| What is it about? | "the new feature" | "New tenant onboarding flow, first-run experience" |
 
 Text shrinks to fit its box, but short lines read better in motion.
 
@@ -149,8 +149,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 2.3.5 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 2.3.4 | 2026-11-16 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 2.3.4 | 2026-11-17 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 2.3.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; the assembler no longer type-checks the ignored `title_card` field. |
 | 2.3.2 | 2026-11-10 | TPM Skills Repository | Vendor gsap 3.15.1 and @fontsource/source-sans-3 5.3.1. |
 | 2.3.1 | 2026-11-06 | TPM Skills Repository | Fixed the assembler failing when HyperFrames printed a status line (for example a notice about an HEVC recording) before its JSON check report. It now finds the report in the output, skipping any leading lines, and says so plainly when no report was printed. |

@@ -62,12 +62,12 @@ Cells are plain text. Checkboxes are `TRUE` or blank. Dates are `2026-10-03`; `c
 
 ## Statuses
 
-| Status         | Meaning                                                |
-| -------------- | ------------------------------------------------------ |
-| **Open**       | Logged; no response under way yet                      |
-| **Responding** | A response is actively under way                       |
+| Status | Meaning |
+| --- | --- |
+| **Open** | Logged; no response under way yet |
+| **Responding** | A response is actively under way |
 | **Monitoring** | Response done or risk accepted; watching for a trigger |
-| **Closed**     | Done. A close reason and an outcome are always set     |
+| **Closed** | Done. A close reason and an outcome are always set |
 
 Any status can move to any other. **Materialized** is a flag, not a status: the risk happened, so Likelihood is Almost certain. **Raise to L1** is a flag the L2 sets so the L1 sees the risk; it does not apply to L1-level risks. Closing a risk turns both flags off.
 

@@ -4,7 +4,7 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.1.3
+version: 1.1.2
 updated: 2026-11-17
 metadata:
   author: TPM Skills Repository
@@ -13,11 +13,7 @@ metadata:
 
 # tpm-initiative-review-deck
 
-Full human context and failure modes: [process-reference.md](process-reference.md).
-Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md).
-Input shape for the builder: [references/review_data_format.md](references/review_data_format.md).
-How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
-Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 ## Task detection
 

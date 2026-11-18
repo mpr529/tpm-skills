@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.6 **Category:** Cross-cutting **PDLC Phases:** All phases **Skill tier:** Specialized **AI-boost type:** Data synthesis · Report generation · Live Jira integration
+**Version:** 2.4.5
 
 ---
 
@@ -41,15 +41,15 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); requests that 
 
 ## What gets refreshed vs. what stays stable
 
-| Field                     | Refreshed from Jira each run | Stable (hand-curated) |
-| ------------------------- | ---------------------------- | --------------------- |
-| `status`                  | ✅                           |                       |
-| `statusUpdate`            | ✅                           |                       |
-| `epics` array             | ✅                           |                       |
-| `name`, `owner`           |                              | ✅                    |
-| `overview`                |                              | ✅                    |
-| `tableSummary`            |                              | ✅                    |
-| Groupings, colors, layout |                              | ✅                    |
+| Field | Refreshed from Jira each run | Stable (hand-curated) |
+| --- | --- | --- |
+| `status` | ✅ |  |
+| `statusUpdate` | ✅ |  |
+| `epics` array | ✅ |  |
+| `name`, `owner` |  | ✅ |
+| `overview` |  | ✅ |
+| `tableSummary` |  | ✅ |
+| Groupings, colors, layout |  | ✅ |
 
 Live values reach the builder as a JSON file (`node scripts/slides_requests.js --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in [`references/live_data_format.md`](references/live_data_format.md). Hand-curated fields live in [`references/initiatives.json`](references/initiatives.json); how to change them is in [SKILL.md — Data refresh vs. full rebuild](SKILL.md#data-refresh-vs-full-rebuild).
 
@@ -95,8 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 2.4.6 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 2.4.5 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 2.4.5 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 2.4.4 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |
 | 2.4.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
 | 2.4.2 | 2026-11-11 | TPM Skills Repository | Stop linking the sample fixture from live_data_format.md; the published plugin does not ship test/. |

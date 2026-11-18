@@ -24,13 +24,13 @@ The program plan must include **all** sections below. Optional subsections are m
 
 ## 1. Document control
 
-| Field            | Description                                                                 |
-| ---------------- | --------------------------------------------------------------------------- |
-| Program name     | Plain-language name, aligned with JIRA Initiative title                     |
-| Document version | e.g. `1.0`, `1.1` after baseline changes                                    |
-| Last updated     | Date                                                                        |
-| Author           | TPM                                                                         |
-| Approvers        | Names/roles who signed off on this baseline (sponsor, product, engineering) |
+| Field | Description |
+| --- | --- |
+| Program name | Plain-language name, aligned with JIRA Initiative title |
+| Document version | e.g. `1.0`, `1.1` after baseline changes |
+| Last updated | Date |
+| Author | TPM |
+| Approvers | Names/roles who signed off on this baseline (sponsor, product, engineering) |
 
 ## 2. Program overview
 
@@ -57,7 +57,7 @@ The program plan must include **all** sections below. Optional subsections are m
 Table:
 
 | Workstream | Description | Lead (name) | Proposed Epic name | Proposed Epic owner | Notes |
-| ---------- | ----------- | ----------- | ------------------ | ------------------- | ----- |
+| --- | --- | --- | --- | --- | --- |
 
 Rules:
 
@@ -134,13 +134,13 @@ After import: attach the board link in §9 Tooling; verify **People** and **Date
 
 ## 9. Tooling & sources of truth
 
-| Artifact                  | System     | Location / link pattern |
-| ------------------------- | ---------- | ----------------------- |
-| Program plan              | Wiki / Doc |                         |
-| Delivery (Epics, stories) | JIRA       | Initiative key          |
-| Cross-functional tasks    | Monday.com | Board name / link       |
-| RAID log                  |            |                         |
-| Status report             |            |                         |
+| Artifact | System | Location / link pattern |
+| --- | --- | --- |
+| Program plan | Wiki / Doc |  |
+| Delivery (Epics, stories) | JIRA | Initiative key |
+| Cross-functional tasks | Monday.com | Board name / link |
+| RAID log |  |  |
+| Status report |  |  |
 
 ## 10. Communication cadence
 

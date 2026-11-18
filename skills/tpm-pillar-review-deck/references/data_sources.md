@@ -54,13 +54,13 @@ A pillar not in the table: ask for its label or for explicit L1 keys. Never gues
 
 Resolve field ids with `jira_get_fields` by name. Use the fallback id only when the name is missing or matches more than once, and say so.
 
-| Use              | Name                                        | Fallback id         |
-| ---------------- | ------------------------------------------- | ------------------- |
-| Health           | `Program Status`, else `Program Status RAG` | `customfield_37121` |
-| Status narrative | `Status Update`, else `Narrative Update`    | `customfield_24320` |
-| EAP date         | `EAP Date`                                  | `customfield_39724` |
-| GA date          | `GA Date`                                   | `customfield_39725` |
-| Next milestone   | `Next Milestone`                            | none                |
+| Use | Name | Fallback id |
+| --- | --- | --- |
+| Health | `Program Status`, else `Program Status RAG` | `customfield_37121` |
+| Status narrative | `Status Update`, else `Narrative Update` | `customfield_24320` |
+| EAP date | `EAP Date` | `customfield_39724` |
+| GA date | `GA Date` | `customfield_39725` |
+| Next milestone | `Next Milestone` | none |
 
 There is no Customer Zero custom field. Each L2's C0 date is in its description, under the `Customer Zero Date` heading (Jira wiki markup: a line starting `h2. ` or `h3. `; the section runs to the next such heading). When no L2 of the pillar has the heading, ask the TPM for C0 dates or leave C0 milestones out, and say which. Read the first date in that section:
 

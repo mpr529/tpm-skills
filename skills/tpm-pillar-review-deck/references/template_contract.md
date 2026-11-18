@@ -76,15 +76,15 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 
 ## Style map
 
-| Use                                 | Style                                    |
-| ----------------------------------- | ---------------------------------------- |
-| Gate GA                             | `ACCENT1` bold                           |
-| Gate Customer Zero, C0, EAP, Beta   | `ACCENT4` bold                           |
-| Any other gate                      | `LIGHT2` regular                         |
-| Table body text                     | `DARK2`, 8 pt (8.5 pt on slides 8 and 9) |
-| Action status Done / In progress    | `ACCENT3` / `ACCENT1` bold               |
-| Action status Blocked / Dropped     | `ACCENT5` / `ACCENT6` bold               |
-| Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot    |
-| Health not in delivery / done       | `ACCENT6` / `ACCENT3` dot                |
+| Use | Style |
+| --- | --- |
+| Gate GA | `ACCENT1` bold |
+| Gate Customer Zero, C0, EAP, Beta | `ACCENT4` bold |
+| Any other gate | `LIGHT2` regular |
+| Table body text | `DARK2`, 8 pt (8.5 pt on slides 8 and 9) |
+| Action status Done / In progress | `ACCENT3` / `ACCENT1` bold |
+| Action status Blocked / Dropped | `ACCENT5` / `ACCENT6` bold |
+| Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot |
+| Health not in delivery / done | `ACCENT6` / `ACCENT3` dot |
 
 Every written run sets Inter and turns italics off, because the template's placeholder rows are italic.

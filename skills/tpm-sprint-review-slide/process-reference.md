@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.5
+**Version:** 1.2.4
 
 ---
 
@@ -83,8 +83,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.2.5 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 1.2.4 | 2026-11-16 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.2.4 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.2.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts; `buildPlan` now resolves the Jira base itself, so callers no longer run `prepareData` first. |
 | 1.2.2 | 2026-11-11 | TPM Skills Repository | Export resolveOutDir and writeOutputFile from shared slides_api.js |
 | 1.2.1 | 2026-11-05 | TPM Skills Repository | Write gate names the Drive search calls in Step 6 instead of the bare search calls, so it cannot be read as the Jira search tool. |

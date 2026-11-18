@@ -31,12 +31,12 @@
 
 ### Global header (once per run)
 
-| Field                      | Required | Description                                           |
-| -------------------------- | -------- | ----------------------------------------------------- |
-| Board title                | Yes      | Exact string from `get_board_info` or search result   |
-| Board URL                  | Yes      | Canonical board link when available                   |
-| Reporting date (**today**) | Yes      | ISO date used for past/upcoming logic                 |
-| Rules summary              | Optional | One short paragraph if stakeholders need auditability |
+| Field | Required | Description |
+| --- | --- | --- |
+| Board title | Yes | Exact string from `get_board_info` or search result |
+| Board URL | Yes | Canonical board link when available |
+| Reporting date (**today**) | Yes | ISO date used for past/upcoming logic |
+| Rules summary | Optional | One short paragraph if stakeholders need auditability |
 
 ### Per-assignee block (repeat for each person with ≥1 row)
 

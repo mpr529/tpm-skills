@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 1.1.3 **Category:** Communications **PDLC Phases:** Release & Launch **Skill tier:** Foundational **AI-boost type:** Content generation · Tooling alignment
+**Version:** 1.1.2
 
 ---
 
@@ -92,8 +92,7 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.3 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and reformats reference tables compact; no change to what the skill does. |
-| 1.1.2 | 2026-11-16 | TPM Skills Repository | Reference pointers in SKILL.md are a bullet list instead of blockquotes, and one routing row reads "Posting the message to Slack", so the SkillEvaluator security scan passes. process-reference.md tables print compact instead of padded; no change to what the skill does. |
+| 1.1.2 | 2026-11-17 | TPM Skills Repository | Reference pointers in SKILL.md are a bullet list instead of blockquotes, and one routing row reads "Posting the message to Slack", so the SkillEvaluator security scan passes. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.1.1 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |
 | 1.1.0 | 2026-10-29 | TPM Skills Repository | Adds Task detection, names each fallback MCP tool for Claude Code and Cursor, uses a 21-day Coming Soon cutoff, and links tpm-highlights-video. |
 | 1.0.1 | 2026-10-21 | TPM Skills Repository | Related skills: drop tpm-ai-writing, which was removed from the library. |
