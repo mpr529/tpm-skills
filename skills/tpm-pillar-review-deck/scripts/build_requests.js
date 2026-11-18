@@ -2748,6 +2748,7 @@ function writeOutput(deck, outDir) {
           slides: deck.slides,
           keyTopics: deck.keyTopics,
           groups: deck.groups,
+          asks: deck.asks,
           changes: deck.changes,
           kept: deck.kept,
           skipped: deck.skipped,
@@ -2760,6 +2761,8 @@ function writeOutput(deck, outDir) {
           slides: deck.slides,
           keyTopics: deck.keyTopics,
           groups: deck.groups,
+          asks: deck.asks,
+          preRead: deck.preRead,
           followUp: deck.followUp,
           batches: files,
         };

@@ -2304,3 +2304,35 @@ test('an update rewrites a changed ask verdict and removes a delivered-and-dropp
   const slidesPlan = build.buildUpdate(next, snapshotOf(model), { only: ['asks'] });
   assert.deepEqual(slidesPlan.changes, []);
 });
+
+test('CLI writes the asks summary and the pre-read day into plan.json', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pillar-review-asks-'));
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const data = path.join(dir, 'review.json');
+    fs.writeFileSync(data, JSON.stringify(asksData()));
+    assert.equal(build.main(['--data', data, '--out-dir', path.join(dir, 'new')]), 0);
+    const plan = JSON.parse(fs.readFileSync(path.join(dir, 'new', 'plan.json'), 'utf8'));
+    assert.equal(plan.asks.committed, 6);
+    assert.equal(plan.asks.missingTickets[0].ask, 'Projects-aware DPE/APE');
+    assert.equal(plan.preRead.sendBy, '2026-11-03');
+    const plain = path.join(dir, 'plain.json');
+    fs.writeFileSync(plain, JSON.stringify(example()));
+    assert.equal(build.main(['--data', plain, '--out-dir', path.join(dir, 'plain')]), 0);
+    const without = JSON.parse(fs.readFileSync(path.join(dir, 'plain', 'plan.json'), 'utf8'));
+    assert.equal(without.asks, null);
+    // An update plan carries the asks summary too.
+    const model = built(asksData());
+    const snap = path.join(dir, 'deck.json');
+    fs.writeFileSync(snap, JSON.stringify(snapshotOf(model, 'rev-3')));
+    assert.equal(
+      build.main(['--data', data, '--deck', snap, '--out-dir', path.join(dir, 'up')]),
+      0
+    );
+    const up = JSON.parse(fs.readFileSync(path.join(dir, 'up', 'plan.json'), 'utf8'));
+    assert.equal(up.asks.committed, 6);
+  } finally {
+    console.log = log;
+  }
+});
