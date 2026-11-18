@@ -1726,7 +1726,7 @@ function buildDeck(data) {
           s,
           3.3,
           y + 0.66,
-          5.85,
+          5.7,
           0.26,
           '[Not in Heads Up yet: log it there, or delete this theme]',
           9
