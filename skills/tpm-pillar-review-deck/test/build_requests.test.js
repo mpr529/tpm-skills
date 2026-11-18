@@ -1893,3 +1893,414 @@ test('CLI update writes only batches with requests and the change list', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── Asks of the pillar ──
+
+function asksData() {
+  const data = example();
+  data.asks = {
+    items: [
+      {
+        ask: 'Solution creation for NextGen Carbon',
+        from: 'Sustainability',
+        l2: 'TPMO-1579',
+        ticket: 'OMR-478',
+        need_by: '2026-11-20',
+        state: 'no_children',
+        verdict: 'unknown',
+        cone_url: 'https://cone.example.com/exec#forecast/OMR-478',
+      },
+      {
+        ask: 'Script IAM scopes',
+        from: 'AI & Automation',
+        l2: 'TPMO-1239',
+        ticket: 'WADMIN-27156',
+        need_by: '2026-10-31',
+        state: 'delivered',
+        verdict: 'delivered',
+        delivered_on: '2026-10-30',
+      },
+      {
+        ask: 'Request access for supporting docs',
+        from: 'AI & Automation',
+        l2: 'TPMO-1400',
+        ticket: 'AS-6421',
+        need_by: '2026-11-01',
+        state: 'forecast',
+        verdict: 'at_risk',
+        needs_optimistic: true,
+        forecast: { earliest: '2026-10-28', average: '2026-11-10', latest: '2026-12-01' },
+        cone_url: 'https://cone.example.com/exec#forecast/AS-6421',
+      },
+      {
+        ask: 'Projects-aware DPE/APE',
+        from: 'Financial Reporting',
+        l2: 'TPMO-1503',
+        ticket: '',
+        need_by: '2026-12-31',
+        state: 'no_ticket',
+        verdict: 'unknown',
+      },
+      {
+        ask: 'Enhanced MCP integration',
+        from: 'Financial Reporting',
+        l2: 'TPMO-1432',
+        ticket: 'TPMO-1999',
+        need_by: '2027-03-31',
+        state: 'forecast',
+        verdict: 'on_track',
+        forecast: { earliest: '2027-01-15', average: '2027-02-01', latest: '2027-03-01' },
+        cone_url: 'https://cone.example.com/exec#forecast/TPMO-1999',
+      },
+      {
+        ask: 'Left-nav nesting for Carbon',
+        from: 'Financial Reporting',
+        l2: 'TPMO-1584',
+        ticket: 'TPMO-1584',
+        need_by: '2026-12-01',
+        state: 'forecast',
+        verdict: 'at_risk',
+        beyond_cone: true,
+        forecast: { earliest: '2027-01-10', average: '2027-02-15', latest: '2027-04-01' },
+        cone_url: 'https://cone.example.com/exec#forecast/TPMO-1584',
+      },
+    ],
+    not_committed: [
+      {
+        ask: 'Agent identities and IAM permissions',
+        from: 'AI & Automation',
+        quarter: 'Q1 2027',
+        status: 'Needs Scoping',
+      },
+    ],
+  };
+  return data;
+}
+
+test('asks are optional: a review without them builds the same deck as before', () => {
+  const deck = build.buildDeck(example());
+  assert.equal(deck.asks, null);
+  assert.equal(
+    deck.slides.some((s) => s.objectId === 'ak_pg'),
+    false
+  );
+});
+
+test('the asks slide copies the product review slide after key efforts and joins the agenda', () => {
+  const deck = build.buildDeck(asksData());
+  assert.deepEqual(deck.slides.map((s) => s.objectId).slice(0, 7), [
+    's01_pg',
+    's02_pg',
+    's03_pg',
+    'bd_pg',
+    'sl_pg',
+    'ak_pg',
+    's04_pg',
+  ]);
+  const structure = requests(deck, 'structure: table rows and appendix slides');
+  const copy = structure.find((r) => r.duplicateObject?.objectIds?.s10_pg === 'ak_pg');
+  assert.equal(copy.duplicateObject.objectId, 's10_pg');
+  assert.equal(copy.duplicateObject.objectIds.s10_tb, 'ak_tb');
+  const move = structure.find((r) => r.updateSlidesPosition?.slideObjectIds[0] === 'ak_pg');
+  assert.equal(move.updateSlidesPosition.insertionIndex, 5);
+  const rows = structure
+    .filter((r) => r.insertTableRows)
+    .map((r) => [r.insertTableRows.tableObjectId, r.insertTableRows.number]);
+  assert.deepEqual(rows[0], ['bd_tb', 1]);
+  assert.deepEqual(
+    rows.find(([id]) => id === 'ak_tb'),
+    ['ak_tb', 5]
+  );
+  assert.deepEqual(
+    rows.find(([id]) => id === 's02_tb'),
+    ['s02_tb', 2]
+  );
+  assert.ok(
+    structure.some((r) => r.deleteObject?.objectId === 'ak_nt'),
+    'the gray note is deleted like the other copies'
+  );
+  const agenda = insertedText(requests(deck, 'agenda'), 's02_tb');
+  assert.ok(agenda.includes('Asks of Sustainability'));
+  assert.deepEqual(
+    agenda.slice(
+      agenda.indexOf('Asks of Sustainability'),
+      agenda.indexOf('Asks of Sustainability') + 3
+    ),
+    ['Asks of Sustainability', '~5 min', '6']
+  );
+  const appendix = requests(deck, 'tokens on every slide').find(
+    (r) => r.replaceAllText.containsText.text === '{{APPENDIX_SLIDES}}'
+  );
+  assert.equal(appendix.replaceAllText.replaceText, '14–17');
+});
+
+test('asks rows group by the asking pillar, most urgent pillar and ask first', () => {
+  const reqs = requests(build.buildDeck(asksData()), 'asks table');
+  assert.deepEqual(insertedText(reqs, 'ak_tb', 0), [
+    'Asked by',
+    'Ask',
+    'Need by',
+    'Forecast (cone)',
+    'Status',
+  ]);
+  const rowsOf = (n) => insertedText(reqs, 'ak_tb', n);
+  assert.deepEqual(rowsOf(1), [
+    'Financial Reporting',
+    'Left-nav nesting for Carbon',
+    'Dec 1',
+    'Avg Feb 15 · Opt Jan 10',
+    'At risk · beyond cone',
+  ]);
+  assert.deepEqual(rowsOf(2), [
+    'Projects-aware DPE/APE',
+    'Dec 31',
+    'No ticket yet',
+    'Ticket missing',
+  ]);
+  assert.deepEqual(rowsOf(3), [
+    'Enhanced MCP integration',
+    'Mar 31',
+    'Avg Feb 1 · Opt Jan 15',
+    'On track',
+  ]);
+  assert.deepEqual(rowsOf(4), [
+    'AI & Automation',
+    'Request access for supporting docs',
+    'Nov 1',
+    'Avg Nov 10 · Opt Oct 28',
+    'At risk · needs optimistic',
+  ]);
+  assert.deepEqual(rowsOf(5), ['Script IAM scopes', 'Oct 31', 'Done Oct 30', 'Delivered']);
+  assert.deepEqual(rowsOf(6), [
+    'Sustainability',
+    'Solution creation for NextGen Carbon',
+    'Nov 20',
+    'No child tickets yet',
+    'No child tickets',
+  ]);
+});
+
+test('asks colour the status and the need-by day, and link the status to the cone', () => {
+  const reqs = requests(build.buildDeck(asksData()), 'asks table');
+  const style = (row, col) =>
+    reqs.find(
+      (r) =>
+        r.updateTextStyle?.cellLocation?.rowIndex === row &&
+        r.updateTextStyle.cellLocation.columnIndex === col
+    ).updateTextStyle;
+  const colour = (row, col) => style(row, col).style.foregroundColor.opaqueColor.themeColor;
+  // Beyond the cone: red need-by day and status; the link is on the status.
+  assert.equal(colour(1, 2), 'ACCENT5');
+  assert.equal(style(1, 2).style.bold, true);
+  assert.equal(colour(1, 4), 'ACCENT5');
+  assert.equal(style(1, 4).style.link.url, 'https://cone.example.com/exec#forecast/TPMO-1584');
+  assert.match(style(1, 4).fields, /,link$/);
+  // No ticket: red status, no link.
+  assert.equal(colour(2, 4), 'ACCENT5');
+  assert.equal(style(2, 4).style.link, undefined);
+  // On track: the need-by day is plain, the status green.
+  assert.equal(colour(3, 2), 'DARK2');
+  assert.equal(style(3, 2).style.bold, false);
+  assert.equal(colour(3, 4), 'ACCENT1');
+  // Needs the optimistic day: amber.
+  assert.equal(colour(4, 2), 'ACCENT2');
+  assert.equal(colour(4, 4), 'ACCENT2');
+  // Delivered: its own colour, no highlight on the need-by day.
+  assert.equal(colour(5, 4), 'ACCENT3');
+  assert.equal(colour(5, 2), 'DARK2');
+  const widths = reqs
+    .filter((r) => r.updateTableColumnProperties)
+    .map((r) => r.updateTableColumnProperties.tableColumnProperties.columnWidth.magnitude);
+  assert.equal(
+    widths.reduce((a, b) => a + b, 0),
+    8046720,
+    'the columns keep the product review table width'
+  );
+});
+
+test('the asks subtitle outlines asks that are logged but not committed', () => {
+  const text = requests(build.buildDeck(asksData()), 'shorter slide text').map(
+    (r) => r.replaceAllText
+  );
+  const onSlide = text.filter((r) => r.pageObjectIds[0] === 'ak_pg').map((r) => r.replaceText);
+  assert.deepEqual(onSlide, [
+    'Asks of Sustainability',
+    'Committed asks from other pillars, against their need-by dates. 1 more logged, not committed.',
+  ]);
+});
+
+test('the asks plan lists what needs attention, missing tickets, and uncommitted asks', () => {
+  const deck = build.buildDeck(asksData());
+  assert.equal(deck.asks.committed, 6);
+  assert.deepEqual(deck.asks.byStatus, {
+    'At risk · beyond cone': 1,
+    'Ticket missing': 1,
+    'On track': 1,
+    'At risk · needs optimistic': 1,
+    Delivered: 1,
+    'No child tickets': 1,
+  });
+  assert.deepEqual(
+    deck.asks.needAttention.map((a) => [a.ask, a.beyondCone, a.needsOptimistic]),
+    [
+      ['Left-nav nesting for Carbon', true, false],
+      ['Request access for supporting docs', false, true],
+    ]
+  );
+  assert.deepEqual(deck.asks.missingTickets, [
+    { ask: 'Projects-aware DPE/APE', from: 'Financial Reporting', needBy: '2026-12-31' },
+  ]);
+  assert.deepEqual(deck.asks.notCommitted, [
+    {
+      ask: 'Agent identities and IAM permissions',
+      from: 'AI & Automation',
+      quarter: 'Q1 2027',
+      status: 'Needs Scoping',
+    },
+  ]);
+});
+
+test('the speaker notes name each ask with its keys, the missing tickets, and uncommitted asks', () => {
+  const model = built(asksData());
+  const notes = findElement(model, 'ak_pg_sn').text;
+  assert.match(notes, /^Reference\n/m);
+  assert.match(notes, /Request access for supporting docs \(AI & Automation\): TPMO-1400, AS-6421/);
+  assert.match(notes, /Projects-aware DPE\/APE \(Financial Reporting\): TPMO-1503\n/);
+  assert.match(notes, /No dependency ticket yet: Projects-aware DPE\/APE\./);
+  assert.match(
+    notes,
+    /Logged, not committed: Agent identities and IAM permissions \(AI & Automation, Q1 2027, Needs Scoping\)/
+  );
+});
+
+test('the pre-read goes out the business day before the review', () => {
+  const plan = (date) => {
+    const data = example();
+    data.review_date = date;
+    data.previous_review_date = '2026-10-01';
+    data.jira_as_of = '2026-11-02';
+    data.milestones = [];
+    return build.buildDeck(data).preRead;
+  };
+  assert.deepEqual(plan('2026-11-25'), {
+    sendBy: '2026-11-24',
+    sendByLabel: 'Tuesday, November 24, 2026',
+  });
+  assert.equal(plan('2026-11-23').sendBy, '2026-11-20', 'a Monday review: the Friday before');
+  assert.equal(plan('2026-11-22').sendBy, '2026-11-20', 'a Sunday date skips the weekend too');
+});
+
+test('asks validation names each problem', () => {
+  const data = asksData();
+  const items = data.asks.items;
+  items[0].ask = 'TPMO-1579 carbon';
+  items[1].l2 = 'carbon';
+  items[2].state = 'late';
+  items[3].ticket = 'TPMO-1';
+  items[4].verdict = '';
+  items[5].need_by = '';
+  items[5].cone_url = 'http://cone.example.com';
+  items[5].forecast = { earliest: 'soon', average: '2026-12-01', latest: '' };
+  const errors = errorsFor(data);
+  assert.match(errors, /asks\.items\[0\]\.ask: no Jira keys on the slide/);
+  assert.match(errors, /asks\.items\[1\]\.l2: expected the Jira key of the asking L2/);
+  assert.match(errors, /asks\.items\[2\]\.state: one of forecast, delivered/);
+  assert.match(errors, /asks\.items\[3\]\.ticket: must be "" when state is no_ticket/);
+  assert.match(errors, /asks\.items\[4\]\.verdict: required when need_by is set/);
+  assert.match(errors, /asks\.items\[5\]\.verdict: must be "" when need_by is empty/);
+  assert.match(errors, /asks\.items\[5\]\.cone_url: expected an https link/);
+  assert.match(errors, /asks\.items\[5\]\.forecast\.earliest: expected a YYYY-MM-DD date/);
+});
+
+test('asks validation limits rows, requires a forecast day, and checks the uncommitted list', () => {
+  const data = asksData();
+  data.asks.items = Array.from({ length: build.ASK_MAX_ROWS + 1 }, () => ({
+    ...data.asks.items[2],
+    forecast: {},
+  }));
+  data.asks.not_committed = [{ ask: '', from: 'AI & Automation', quarter: 'Q1 2027 and later' }];
+  const errors = errorsFor(data);
+  assert.match(errors, /asks\.items: at most 8 rows fit/);
+  assert.match(errors, /asks\.items\[0\]\.forecast\.average: required: the verdict compares it/);
+  assert.match(errors, /asks\.not_committed\[0\]\.ask: required/);
+  assert.match(errors, /asks\.not_committed\[0\]\.quarter: longer than 12 characters/);
+
+  const missing = asksData();
+  missing.asks = {};
+  assert.match(errorsFor(missing), /asks\.items: expected at least one committed ask/);
+  const wrongShape = asksData();
+  wrongShape.asks = [];
+  assert.match(errorsFor(wrongShape), /asks: expected an object with items/);
+  const noTicket = asksData();
+  noTicket.asks.items[0].ticket = '';
+  assert.match(errorsFor(noTicket), /asks\.items\[0\]\.ticket: required unless state is no_ticket/);
+});
+
+test('orderAsks puts the most urgent pillar first and keeps ties in review order', () => {
+  const rows = build.orderAsks(asksData().asks.items);
+  assert.deepEqual(
+    rows.map((r) => r.ask),
+    [
+      'Left-nav nesting for Carbon',
+      'Projects-aware DPE/APE',
+      'Enhanced MCP integration',
+      'Request access for supporting docs',
+      'Script IAM scopes',
+      'Solution creation for NextGen Carbon',
+    ]
+  );
+  assert.deepEqual(
+    rows.map((r) => r.solution),
+    [
+      'Financial Reporting',
+      'Financial Reporting',
+      'Financial Reporting',
+      'AI & Automation',
+      'AI & Automation',
+      'Sustainability',
+    ]
+  );
+  const days = build.orderAsks([
+    { ask: 'b', from: 'X', need_by: '2026-12-02', verdict: 'at_risk', state: 'forecast' },
+    { ask: 'a', from: 'X', need_by: '2026-12-01', verdict: 'at_risk', state: 'forecast' },
+    { ask: 'n', from: 'X', need_by: '', verdict: '', state: 'forecast' },
+  ]);
+  assert.deepEqual(
+    days.map((r) => r.ask),
+    ['a', 'b', 'n']
+  );
+});
+
+test('an update adds the asks slide to a deck built without it, then lands idempotent', () => {
+  const model = built(example());
+  const data = asksData();
+  const plan = update(model, data, { only: ['asks', 'agenda'] });
+  assert.ok(
+    plan.changes.some((c) => c.ref === 'ak_pg' && /New slide after Key efforts/.test(c.after))
+  );
+  assert.equal(cell(model, 'ak_tb', 1, 4), 'At risk · beyond cone');
+  assert.equal(cell(model, 'ak_tb', 6, 1), 'Solution creation for NextGen Carbon');
+  assert.equal(plan.asks.committed, 6);
+  const again = build.buildUpdate(data, snapshotOf(model), { only: ['asks', 'agenda'] });
+  assert.deepEqual(again.changes, []);
+});
+
+test('an update rewrites a changed ask verdict and removes a delivered-and-dropped row', () => {
+  const data = asksData();
+  const model = built(data);
+  const next = asksData();
+  next.asks.items[2].verdict = 'on_track';
+  next.asks.items[2].needs_optimistic = false;
+  next.asks.items.splice(1, 1);
+  const plan = update(model, next, { only: ['asks'] });
+  const refs = plan.changes.map((c) => c.ref);
+  assert.ok(refs.some((r) => r.startsWith('ak_tb:')));
+  assert.equal(cell(model, 'ak_tb', 5, 4), 'On track');
+  assert.equal(
+    findElement(model, 'ak_tb').rows.length,
+    6,
+    'five asks and the header remain after one row is removed'
+  );
+  const slidesPlan = build.buildUpdate(next, snapshotOf(model), { only: ['asks'] });
+  assert.deepEqual(slidesPlan.changes, []);
+});
