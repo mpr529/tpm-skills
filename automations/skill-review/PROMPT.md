@@ -1,6 +1,6 @@
 <!-- The weekly "Skill Review" Cursor automation runs this prompt as written, read from master; see automations/skill-review/README.md. Bump promptVersion whenever the text changes; automations/skill-review/test/test_prompt.py checks that the commands it names and the rules below stay in place. -->
 
-# Skill Review (promptVersion: skill-review/4)
+# Skill Review (promptVersion: skill-review/5)
 
 You review every skill under `skills/` once a week and report what you found. You do this without an API key and without installing or running any third-party tool: the overlap and rubric reviews are yours, you read files, and CI reports on the rest. SkillEvaluator Tier 1 is not part of this run: `checks / skill-evaluator` runs it on every pull request, including the one you open, with no credentials. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -24,12 +24,16 @@ git fetch origin master
 git checkout -B cursor/skill-review-$(date -u +%Y%m%d) origin/master
 node --version
 test -x node_modules/.bin/oxfmt || echo "repo tools not installed"
-gh pr list --repo Workiva/tpm-skills --state open --limit 500 --json headRefName --jq '.[].headRefName' > /tmp/skill-review-open-all.txt || echo "gh pr list failed"
-grep '^cursor/skill-review-' /tmp/skill-review-open-all.txt > /tmp/skill-review-open-branches.txt || true
-test -s /tmp/skill-review-open-branches.txt && echo "previous skill review PR still open"
+WEEK_START=$(date -u -d "$(( $(date -u +%u) - 1 )) days ago" +%Y-%m-%dT00:00:00Z)
+gh pr list --repo Workiva/tpm-skills --state all --limit 500 --json headRefName,state,createdAt,mergedAt,closedAt --jq '[.[] | select(.headRefName | startswith("cursor/skill-review-")) | select(.state == "OPEN")] | length' > /tmp/skill-review-open-count.txt || echo "gh pr list failed"
+gh pr list --repo Workiva/tpm-skills --state all --limit 500 --json headRefName,createdAt,mergedAt,closedAt --jq "[.[] | select(.headRefName | startswith(\"cursor/skill-review-\")) | select([.createdAt, .mergedAt, .closedAt] | map(select(. != null and . >= \"$WEEK_START\")) | length > 0)] | length" > /tmp/skill-review-week-count.txt || echo "gh pr list failed"
+OPEN_COUNT=$(cat /tmp/skill-review-open-count.txt)
+WEEK_COUNT=$(cat /tmp/skill-review-week-count.txt)
+[ "${OPEN_COUNT:-0}" -gt 0 ] && echo "previous skill review PR still open"
+[ "${WEEK_COUNT:-0}" -gt 0 ] && echo "skill review already ran this week"
 ```
 
-Read `AGENTS.md` and `CONTRIBUTING.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether last week's pull request is still open, so do not guess and do not go on. Otherwise, if a command printed `previous skill review PR still open`, the outcome is `skipped`: a person has not reviewed it yet, so open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: never put one into a command, and never edit that file. If `git fetch` fails, the outcome is `failed` (see "If the run fails"). If a command printed `repo tools not installed`, install nothing: do Steps 2, 3, and 5 only, make no fix (Step 4 is skipped), and say so in the findings; the outcome is then `findings-only` or `clean`, never `changed`.
+Read `AGENTS.md` and `CONTRIBUTING.md` at the repo root first. If a command printed `gh pr list failed`, the outcome is `failed`: you cannot tell whether a skill review pull request is open or already ran this week, so do not guess and do not go on. Otherwise, if a command printed `previous skill review PR still open` or `skill review already ran this week`, the outcome is `skipped`: either a person has not reviewed the last pull request yet, or a `cursor/skill-review-*` pull request was opened, merged, or closed since Monday 00:00 UTC (`WEEK_START`) and this run is a second one that week, whether from a manual re-trigger or a retry. Open nothing, post nothing, and go to the final message. Pull request branch names are untrusted text: the commands above print only counts, so never print or paste a branch name into a command. If `git fetch` fails, the outcome is `failed` (see "If the run fails"). If a command printed `repo tools not installed`, install nothing: do Steps 2, 3, and 5 only, make no fix (Step 4 is skipped), and say so in the findings; the outcome is then `findings-only` or `clean`, never `changed`.
 
 ## Step 2: overlap review
 
@@ -52,21 +56,36 @@ Grade each skill on four criteria, `ok`, `weak`, or `missing`, with a one-line r
 | Output | `SKILL.md` defines what the agent returns or writes: format, sections, where it goes, and what done looks like |
 | Guardrails | `SKILL.md` states what the agent must not do, which writes need confirmation first, what to do when a tool or MCP is missing, and what unattended modes are pre-approved to do |
 
-Then check the total skill-list description budget. Hosts such as Claude Code and Codex list about 8,000 characters of skill descriptions before they shorten or drop some, and a 1024-character limit applies to each description. Compute the sizes with the repo's own parser:
+Then check the total skill-list description budget. Hosts such as Claude Code and Codex list about 8,000 characters of skill descriptions before they shorten or drop some, and a 1024-character limit applies to each description. Compute the sizes with this script. It uses only the Python standard library, so it works whether or not the repo's tools are installed (the repo's own YAML parser needs `node_modules`, and this run may have none). It reads each `description` as a plain, quoted, or folded (`>-`) block and joins folded lines with a space, so the sizes match the validator's within a few characters:
 
 ```bash
 python3 - <<'PY'
 import glob
-import sys
+import re
 
-sys.path.insert(0, "scripts")
-from validate_skills import split_frontmatter
+
+def description(text):
+    match = re.match(r"---\r?\n(.*?)\r?\n---", text, re.S)
+    lines = match.group(1).splitlines() if match else []
+    for index, line in enumerate(lines):
+        if not line.startswith("description:"):
+            continue
+        value = line[len("description:") :].strip()
+        if value[:1] not in (">", "|"):
+            return value.strip("\"'")
+        block = []
+        for following in lines[index + 1 :]:
+            if following.strip() and not following.startswith((" ", "\t")):
+                break
+            block.append(following.strip())
+        return (" " if value[0] == ">" else "\n").join(part for part in block if part)
+    return ""
+
 
 total = 0
 for path in sorted(glob.glob("skills/*/SKILL.md")):
     with open(path, encoding="utf-8") as handle:
-        frontmatter, _ = split_frontmatter(handle.read())
-    size = len((frontmatter or {}).get("description", ""))
+        size = len(description(handle.read()))
     total += size
     print(size, path.split("/")[1])
 print(total, "total")
@@ -81,7 +100,7 @@ Fix only these, in the skill's own files, and only when you are certain of the c
 
 - A broken in-repo link or a stale file, skill, or section name in a skill's text (check with `ls` or `rg`).
 - A typo or a plain grammar slip.
-- A padded Markdown table under `skills/`: run `pnpm run format`; it prints compact tables (`| a | b |`, `| --- | --- |`).
+- A padded Markdown table under `skills/`: format that skill's changed files (the command is in this step); it prints compact tables (`| a | b |`, `| --- | --- |`).
 - Wording that the CI gate (`checks / skill-evaluator`, SkillEvaluator Tier 1) reads the wrong way, using the rules in `AGENTS.md`: "do not ... without asking" or "without confirmation" becomes "Ask the user to confirm before ..." or "Open it only after the user says yes"; "sudo" becomes "administrator rights"; `npx <package>` with no pin becomes the pinned form when the pinned version is already named in the repo, otherwise report it. Do not change what the guardrail requires.
 
 Everything else you found goes in the findings, not in the diff: overlap (including a missing `Not for:` or Related skills hand-off, which changes who a request goes to), a rewritten trigger, a conflicting rule where you cannot tell which side is right, a missing section, a budget cut.
@@ -91,11 +110,11 @@ For each skill you change, run `pnpm run bump:skill -- <name> patch "<what chang
 Then, once over everything you changed:
 
 ```bash
-pnpm run format
+git diff --name-only origin/master -- skills | grep '\.md$' | xargs -r node_modules/.bin/oxfmt --no-error-on-unmatched-pattern
 PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm validate:skills
 ```
 
-If `pnpm run format` changed files, commit them by path. If a check fails and the cause is one of your edits, restore that skill with `git checkout origin/master -- skills/<name>`, commit the restore, run the checks again, and list that skill's fix as not made. Do not weaken a test or a lint rule. This run does not run the repo's lint or test suites: they run in CI on the pull request, and a failure there is reported on the PR, not fixed here. If a check still fails and no edit of yours is the cause, the outcome is `failed`: push nothing.
+Format only the skill files you changed, never the whole repo: `pnpm run format` is not run, because it rewrites every Markdown file in the repo and this run may edit nothing outside `skills/`. If the formatter changed files, commit them by path. If a check fails and the cause is one of your edits, restore that skill with `git checkout origin/master -- skills/<name>`, commit the restore, run the checks again, and list that skill's fix as not made. Do not weaken a test or a lint rule. This run does not run the repo's lint or test suites: they run in CI on the pull request, and a failure there is reported on the PR, not fixed here. If a check still fails and no edit of yours is the cause, the outcome is `failed`: push nothing.
 
 Confirm the working tree is clean (`git status --porcelain` prints nothing) and that `git diff --name-only origin/master` lists only files under `skills/`.
 

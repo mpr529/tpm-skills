@@ -3,16 +3,31 @@
 
 from __future__ import annotations
 
+import datetime
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from prompt_checks import PromptChecks, load_automation, read  # noqa: E402
+from prompt_checks import ROOT, PromptChecks, load_automation, read  # noqa: E402
 
 PROMPT, README = load_automation("skill-review")
+
+
+def bash_blocks() -> list[str]:
+    return re.findall(r"(?s)```bash\n(.*?)```", PROMPT)
+
+
+def budget_script() -> str:
+    block = next(b for b in bash_blocks() if "total" in b and "description" in b)
+    match = re.search(r"(?s)python3 - <<'PY'\n(.*?)\nPY\n", block)
+    assert match, "budget script not found"
+    return match.group(1)
 
 
 class SkillReviewPromptTests(PromptChecks):
@@ -85,17 +100,52 @@ class SkillReviewPromptTests(PromptChecks):
             self.assertRegex(PROMPT, rf"(?m)^\| {criterion} \|")
         self.assertIn("first 60 characters", PROMPT)
 
-    def test_checks_the_description_budget_with_the_repo_parser(self) -> None:
+    def test_checks_the_description_budget_with_only_the_standard_library(self) -> None:
         self.assertIn("about 8,000 characters", PROMPT)
-        self.assertIn("from validate_skills import split_frontmatter", PROMPT)
         self.assertIn("1024", PROMPT)
         self.assertRegex(PROMPT, r"the budget is always a finding for a person to decide on")
-        validator = read("scripts/validate_skills.py")
-        self.assertIn("def split_frontmatter(", validator)
+        self.assertIn("uses only the Python standard library", PROMPT)
+        script = budget_script()
+        for needle in ("validate_skills", "sys.path", "yaml", "node"):
+            self.assertNotIn(needle, script)
+
+    def test_budget_script_runs_without_node_modules_and_matches_the_validator(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from validate_skills import split_frontmatter
+
+        expected = {}
+        for path in sorted((ROOT / "skills").glob("*/SKILL.md")):
+            frontmatter, _ = split_frontmatter(path.read_text(encoding="utf-8"))
+            expected[path.parent.name] = len((frontmatter or {}).get("description", ""))
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(
+                ROOT / "skills", Path(tmp) / "skills", ignore=shutil.ignore_patterns("node_modules")
+            )
+            done = subprocess.run(
+                [sys.executable, "-c", budget_script()],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        rows = [line.split() for line in done.stdout.splitlines()]
+        total_row = rows.pop()
+        self.assertEqual(total_row[1], "total")
+        self.assertEqual(sorted(name for _, name in rows), sorted(expected))
+        for size, name in rows:
+            self.assertLessEqual(abs(int(size) - expected[name]), 2, name)
+        self.assertEqual(int(total_row[0]), sum(int(size) for size, _ in rows))
 
     def test_fixes_are_low_risk_and_versioned(self) -> None:
         self.assertIn("pnpm run bump:skill -- <name> patch", PROMPT)
-        self.assertIn("pnpm run format", PROMPT)
+        self.assertIn(
+            "git diff --name-only origin/master -- skills | grep '\\.md$' | xargs -r "
+            "node_modules/.bin/oxfmt --no-error-on-unmatched-pattern",
+            PROMPT,
+        )
+        self.assertIn("Format only the skill files you changed, never the whole repo", PROMPT)
+        for block in bash_blocks():
+            self.assertNotRegex(block, r"pnpm run format\b")
         self.assertNotIn("ci:verify", PROMPT)
         self.assertIn("PR_BASE_SHA=$(git rev-parse origin/master)", PROMPT)
         self.assertIn("pnpm validate:skills", PROMPT)
@@ -130,12 +180,39 @@ class SkillReviewPromptTests(PromptChecks):
         self.assertIn("cursor/skill-review-$(date -u +%Y%m%d)", PROMPT)
         self.assertIn("(no Jira key)", PROMPT)
 
-    def test_skips_when_last_weeks_pr_is_open_and_fails_on_a_gh_error(self) -> None:
+    def test_skips_when_a_skill_review_pr_is_open_and_fails_on_a_gh_error(self) -> None:
         self.assertIn("--limit 500", PROMPT)
         self.assertIn('|| echo "gh pr list failed"', PROMPT)
         self.assertIn("previous skill review PR still open", PROMPT)
         self.assertRegex(PROMPT, r"the outcome is `skipped`")
         self.assertRegex(PROMPT, r"the outcome is `failed`")
+
+    def test_runs_at_most_once_a_week_even_after_a_merged_or_closed_pr(self) -> None:
+        self.assertIn("skill review already ran this week", PROMPT)
+        self.assertIn("WEEK_START=", PROMPT)
+        self.assertIn("--json headRefName,createdAt,mergedAt,closedAt", PROMPT)
+        self.assertIn("[.createdAt, .mergedAt, .closedAt]", PROMPT)
+        self.assertIn("--state all", PROMPT)
+        self.assertIn("opened, merged, or closed since Monday 00:00 UTC", PROMPT)
+        self.assertIn("manual re-trigger", PROMPT)
+        self.assertIn("the commands above print only counts", PROMPT)
+        self.assertIn("enforces once a week", README)
+
+    def test_week_start_is_this_weeks_monday_at_midnight_utc(self) -> None:
+        line = next(line for line in PROMPT.splitlines() if line.startswith("WEEK_START=$(date"))
+        out = subprocess.run(
+            ["bash", "-c", f'{line}\necho "$WEEK_START"'],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        start = datetime.datetime.strptime(out, "%Y-%m-%dT00:00:00Z").replace(
+            tzinfo=datetime.timezone.utc
+        )
+        now = datetime.datetime.now(datetime.timezone.utc)
+        self.assertEqual(start.weekday(), 0)
+        self.assertLessEqual(start, now)
+        self.assertLess((now - start).days, 7)
 
     def test_puts_judgment_calls_in_the_findings_not_the_diff(self) -> None:
         self.assertRegex(PROMPT, r"Anything that changes what a skill triggers on")
