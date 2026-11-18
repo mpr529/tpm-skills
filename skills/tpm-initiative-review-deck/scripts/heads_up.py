@@ -192,7 +192,10 @@ def select(ledgers, risks, l1_key, app_url, today):
         "high": sum(r["priority"] == "High" for r in shaped),
     }
     out["open_risks"] = [
-        {k: r[k] for k in ("id", "key", "title", "status", "priority", "raised", "update_due", "link")}
+        {
+            k: r[k]
+            for k in ("id", "key", "title", "status", "priority", "raised", "update_due", "link")
+        }
         for r in shaped
     ]
     out["l1_view"] = l1_view[:MAX_L1_SHOWN]

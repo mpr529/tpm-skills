@@ -90,7 +90,16 @@ class HeadsUpTest(unittest.TestCase):
         _, d = run()
         self.assertEqual(
             set(d),
-            {"l1_key", "enrolled", "l1_link", "counts", "l1_view", "l1_more", "by_l2", "open_risks"},
+            {
+                "l1_key",
+                "enrolled",
+                "l1_link",
+                "counts",
+                "l1_view",
+                "l1_more",
+                "by_l2",
+                "open_risks",
+            },
         )
         self.assertNotIn("owners", d["l1_view"][0])
 
