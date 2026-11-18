@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `automations/*/test/`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -141,6 +141,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
+- `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, `test/test_prompt.py`), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, runs Tier 1 with the same commands as `checks / skill-evaluator`, limits its edits to low-risk text under `skills/` (patch bump and changelog row per skill, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/test_prompt.py` still matches the prompt.
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
   and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that

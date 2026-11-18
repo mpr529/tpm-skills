@@ -1,0 +1,51 @@
+# Skill Review automation
+
+A weekly review of every skill under `skills/` with no API key. It runs SkillEvaluator Tier 1 the way `checks / skill-evaluator` does, reads all the skills for overlap (skills likely to trigger on the same request, duplicated content, conflicting guidance), grades each skill against a four-point rubric (trigger, steps, output, guardrails), and checks the total skill-list description budget. It then opens one draft PR with low-risk fixes (patch version bumps and changelog rows included) and puts everything judgment-heavy in the PR body as a findings summary. When there is nothing to fix, it posts a short summary to #pmo-app-alerts instead.
+
+This is a keyless stand-in for SkillEvaluator's Tier 2 (overlap and duplication, which needs an embeddings key) plus a rubric review. It is the "scheduled Cursor automation" option from the skill evaluation write-up: agent-written reviews, not scored evaluations, and not a replacement for Tier 3 (running an agent on test tasks).
+
+## Setup
+
+The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
+
+- **Trigger:** schedule, Mondays at 4:17 AM Central (cron `17 4 * * 1`, time zone `America/Chicago`). The odd minute and early hour stay clear of the 8 AM Cloud Build run, the 2:47 AM monthly No Comments run, and the repo's weekly Renovate (Saturday 00:00 UTC) and security scan (Tuesday 02:55 UTC) crons. Run it no more than once a week: a PR from a previous run that is still open makes the next run skip.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv. Tier 1 also needs network access to pypi.org and github.com (no credentials); if that is blocked, the run says `Tier 1: not run` and still does the overlap and rubric reviews.
+- **Repository:** Workiva/tpm-skills, branch `master`. The run pushes a `cursor/skill-review-<YYYYMMDD>` branch and opens a draft PR.
+- **Tools:** `git`, `gh` (read-only), the Cursor pull request tool, and the Slack MCP, which posts to #pmo-app-alerts. No API key, no model API, and no other MCP.
+
+### Pointing the automation at the prompt
+
+The automation reads `PROMPT.md` from master, so a change to the prompt goes live when its PR merges; there is no saved prompt to sync. Paste the stub only after the PR that adds `PROMPT.md` has merged. In the Cursor automation's settings, replace the prompt with this text:
+
+```text
+Your instructions are in automations/skill-review/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/skill-review/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
+```
+
+## How a run ends
+
+The final message starts with `Outcome: <outcome>` and carries the full findings summary. `changed` has a draft PR (fixes plus the findings in the body) and one Slack message with the link. `findings-only` and `clean` open nothing and post a short summary to #pmo-app-alerts; `findings-only` means something needs a person, `clean` means nothing does. `skipped` means last week's `cursor/skill-review-*` PR is still open. `failed` names the command that stopped it, including a failed `gh pr list` or a check that fails with no edit of the run as the cause, adds a `NOT CLEAN:` line, and posts nothing.
+
+## What it fixes and what it reports
+
+It fixes only low-risk text in a skill's own files: broken in-repo links, stale names, typos, padded tables (`pnpm run format`), and wording that SkillSpector reads the wrong way (the guardrail phrasing and the `RP1` pin rule in [AGENTS.md](../../AGENTS.md)). Each skill it changes gets one `pnpm run bump:skill -- <name> patch` and its own commit.
+
+It never edits `scripts/`, the policy overlay, workflows, `aviary.yaml`, or a skill's `scripts/` and `test/`, and never adds a baseline or waiver. Rewritten triggers, merging or splitting overlapping skills, hand-off changes, conflicting rules, and any cut to the description budget go in the findings for a person to decide.
+
+## Credentials
+
+The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps, and calling any hosted model API. It still runs `git` and `gh` normally; they sign in on their own. Do not add a key or token to the prompt or to the automation's settings text.
+
+## Files
+
+| File                  | Purpose                                                                                                                                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                 |
+| `test/test_prompt.py` | Checks the Tier 1 commands match CI, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
+
+The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
+
+## Tests
+
+```bash
+python3 -m unittest discover -s automations/skill-review/test -p 'test_*.py'   # also part of pnpm run test:skills
+```
