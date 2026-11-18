@@ -185,12 +185,12 @@ Pass each ask's ticket with its need-by day (`KEY:YYYY-MM-DD`); a ticket named t
 | `state` | `state` (`forecast`, `delivered`, `no_children`, `no_history`, `not_epic`, `not_found`) |
 | `verdict` | `verdict` (`on_track`, `at_risk`, `delivered`, `delivered_late`, `unknown`, or `""`) |
 | `forecast.earliestEnd`, `averageEnd`, `latestEnd` | `forecast.earliest`, `average`, `latest` |
-| `needsOptimistic`, `beyondCone` | `needs_optimistic`, `beyond_cone` |
+| `needsOptimistic`, `beyondCone`, `overdue` | `needs_optimistic`, `beyond_cone`, `overdue` |
 | `deliveredOn`, `dueDate` | `delivered_on`, `due` |
 | `coneUrl` | `cone_url`: the status on the slide links to the cone |
 | `warnings`, `reason` | Show to the TPM; not on the slide |
 
-**The rule.** On track means the cone's average day is on or before the need-by day. At risk means it is after it. Where the optimistic day still reaches the need-by day the status says needs optimistic (amber), and where even that misses it says beyond cone (red); the need-by day is highlighted in the same colours. The skill copies the verdict; it never recomputes it or types a date.
+**The rule.** On track means the cone's average day is on or before the need-by day. At risk means it is after it. Where the optimistic day still reaches the need-by day the status says needs optimistic (amber), and where even that misses it says beyond cone (red); the need-by day is highlighted in the same colours. A need-by day that has already passed on an open ticket is Overdue (red), even for an epic with no child tickets, because no date can still meet it. The skill copies the verdict; it never recomputes it or types a date.
 
 **What the cone cannot say.** An epic with no child tickets (`no_children`) has no forecast: say so, because the work has not been broken down yet. An epic with no done tickets (`no_history`) has no velocity. A Task or Story (`not_epic`) has no cone, so its due date is used. The command reads an epic's direct tickets only, so for a nested epic or an Initiative open its `coneUrl`. A ticket that is not found, or a `warnings` line about done tickets with no resolution date, goes to the TPM before the summary. Without the tool or the credentials, ask the TPM whether to continue without verdicts: every ask then gets `verdict` `unknown` and `note` `Cone not run`.
 

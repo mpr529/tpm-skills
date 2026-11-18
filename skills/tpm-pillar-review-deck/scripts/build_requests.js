@@ -563,7 +563,7 @@ function validateAsks(asks, { need, text, optional }) {
         'required: the verdict compares it with need_by'
       );
     }
-    for (const flag of ['needs_optimistic', 'beyond_cone']) {
+    for (const flag of ['needs_optimistic', 'beyond_cone', 'overdue']) {
       need(
         it && (it[flag] == null || typeof it[flag] === 'boolean'),
         `${where}.${flag}`,
@@ -1157,6 +1157,7 @@ function askStatus(it) {
   if (verdict === 'delivered_late') return ['Delivered late', 'ACCENT5'];
   if (verdict === 'on_track') return ['On track', 'ACCENT1'];
   if (verdict === 'at_risk') {
+    if (it.overdue) return ['Overdue', 'ACCENT5'];
     if (it.beyond_cone) return ['At risk · beyond cone', 'ACCENT5'];
     if (it.needs_optimistic) return ['At risk · needs optimistic', 'ACCENT2'];
     return ['At risk', 'ACCENT2'];
@@ -1190,7 +1191,9 @@ function askForecast(it) {
 // from, then unknown, then on track, then delivered.
 function askRank(it) {
   if (it.state === 'no_ticket' || it.state === 'not_found') return ASK_RANK.missing;
-  if (it.verdict === 'at_risk') return it.beyond_cone ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
+  if (it.verdict === 'at_risk') {
+    return it.beyond_cone || it.overdue ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
+  }
   if (it.verdict === 'delivered_late') return ASK_RANK.delivered_late;
   if (it.verdict === 'on_track') return ASK_RANK.on_track;
   if (it.verdict === 'delivered' || it.state === 'delivered') return ASK_RANK.delivered;
@@ -1224,7 +1227,8 @@ function orderAsks(items) {
 function askNeedBy(it) {
   if (!parseDate(it.need_by)) return [run('—', 'LIGHT2', false, 8.5)];
   const late = it.verdict === 'at_risk' || it.verdict === 'delivered_late';
-  const tone = it.beyond_cone || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
+  const tone =
+    it.beyond_cone || it.overdue || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
   return [run(formatDate(it.need_by, 'day'), late ? tone : 'DARK2', late, 8.5)];
 }
 
@@ -1720,6 +1724,7 @@ function askPlan(rows, notCommitted) {
         verdict: r.verdict,
         needsOptimistic: Boolean(r.needs_optimistic),
         beyondCone: Boolean(r.beyond_cone),
+        overdue: Boolean(r.overdue),
       })),
     missingTickets: rows.filter((r) => r.state === 'no_ticket').map(brief),
     notCommitted: notCommitted.map((n) => ({

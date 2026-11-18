@@ -91,7 +91,7 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 | Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot |
 | Health not in delivery / done | `ACCENT6` / `ACCENT3` dot |
 | Ask status on track / at risk, needs optimistic / delivered | `ACCENT1` / `ACCENT2` / `ACCENT3` bold |
-| Ask status beyond cone, delivered late, ticket missing / other unknown | `ACCENT5` / `ACCENT6` bold |
+| Ask status beyond cone, overdue, delivered late, ticket missing / other unknown | `ACCENT5` / `ACCENT6` bold |
 | Ask need-by day, average day after it / even the optimistic day after it | `ACCENT2` / `ACCENT5` bold |
 
 Every written run sets Inter and turns italics off, because the template's placeholder rows are italic.

@@ -2336,3 +2336,33 @@ test('CLI writes the asks summary and the pre-read day into plan.json', () => {
     console.log = log;
   }
 });
+
+test('an overdue ask reads Overdue in red, ranks with the asks out of reach, and is in the plan', () => {
+  const data = asksData();
+  data.asks.items[0] = {
+    ...data.asks.items[0],
+    state: 'no_children',
+    verdict: 'at_risk',
+    beyond_cone: true,
+    overdue: true,
+  };
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'asks table');
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  assert.deepEqual(rows[0].at(-1), 'Overdue');
+  assert.equal(rows[0][1], 'Solution creation for NextGen Carbon');
+  const style = reqs.find(
+    (r) =>
+      r.updateTextStyle?.cellLocation?.rowIndex === 1 &&
+      r.updateTextStyle.cellLocation.columnIndex === 4
+  ).updateTextStyle.style;
+  assert.equal(style.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
+  assert.equal(deck.asks.needAttention[0].overdue, true);
+  assert.deepEqual(deck.asks.needAttention.map((a) => a.ask).slice(0, 2), [
+    'Solution creation for NextGen Carbon',
+    'Left-nav nesting for Carbon',
+  ]);
+  const flag = asksData();
+  flag.asks.items[0].overdue = 'yes';
+  assert.match(errorsFor(flag), /asks\.items\[0\]\.overdue: expected true or false/);
+});
