@@ -9,7 +9,7 @@ This is a keyless stand-in for SkillEvaluator's Tier 2 (overlap and duplication,
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
 
 - **Trigger:** schedule, Mondays at 4:17 AM Central (cron `17 4 * * 1`, time zone `America/Chicago`). The odd minute and early hour stay clear of the 8 AM Cloud Build run, the 2:47 AM monthly No Comments run, and the repo's weekly Renovate (Saturday 00:00 UTC) and security scan (Tuesday 02:55 UTC) crons. Run it no more than once a week: a PR from a previous run that is still open makes the next run skip.
-- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv. The run needs no network access beyond git and GitHub.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which has already installed the repo's Node dependencies. The run installs nothing: no `pip`, `uv`, `npm`, `npx`, or `pnpm install`, no scanner, and no package or release asset built in the session, because the session holds the environment's GitHub and registry logins. If the repo's tools are missing, it makes no fixes and reports findings only.
 - **Repository:** Workiva/tpm-skills, branch `master`. The run pushes a `cursor/skill-review-<YYYYMMDD>` branch and opens a draft PR.
 - **Tools:** `git`, `gh` (read-only), the Cursor pull request tool, and the Slack MCP, which posts to #pmo-app-alerts. No API key, no model API, and no other MCP.
 

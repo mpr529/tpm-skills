@@ -45,6 +45,27 @@ class SkillReviewPromptTests(PromptChecks):
         self.assertIn("checks / skill-evaluator", read(".github/workflows/ci.yml"))
         self.assertIn("Writing for it:", read("AGENTS.md"))
 
+    def test_installs_and_builds_nothing_in_the_credentialed_session(self) -> None:
+        self.assertIn("Install nothing and build nothing in this session", PROMPT)
+        for banned in ("`pip`", "`uv`", "`uvx`", "`npm`", "`npx`", "`pnpm install`", "`pnpm dlx`"):
+            self.assertIn(banned, PROMPT)
+        self.assertRegex(PROMPT, r"never run a scanner, linter, or test suite")
+        commands = "\n".join(re.findall(r"(?s)```bash\n(.*?)```", PROMPT))
+        for forbidden in (
+            r"\bpip3?\b",
+            r"\buvx?\b",
+            r"\bnpx\b",
+            r"\bpnpm (install|add|dlx|run (ci|lint|test|depcheck))",
+            r"\bcurl\b",
+            r"\bwget\b",
+            "ci:verify",
+            "lint-python",
+        ):
+            self.assertIsNone(re.search(forbidden, commands), forbidden)
+        self.assertIn("`repo tools not installed`", PROMPT)
+        self.assertRegex(PROMPT, r"install nothing: do Steps 2, 3, and 5 only")
+        self.assertIn("they run in CI on the pull request", PROMPT)
+
     def test_steps_are_numbered_without_gaps(self) -> None:
         steps = re.findall(r"(?m)^## Step (\d+):", PROMPT)
         self.assertEqual(steps, ["1", "2", "3", "4", "5"])
@@ -75,7 +96,7 @@ class SkillReviewPromptTests(PromptChecks):
     def test_fixes_are_low_risk_and_versioned(self) -> None:
         self.assertIn("pnpm run bump:skill -- <name> patch", PROMPT)
         self.assertIn("pnpm run format", PROMPT)
-        self.assertIn("pnpm run ci:verify", PROMPT)
+        self.assertNotIn("ci:verify", PROMPT)
         self.assertIn("PR_BASE_SHA=$(git rev-parse origin/master)", PROMPT)
         self.assertIn("pnpm validate:skills", PROMPT)
         self.assertIn('"do not ... without asking"', PROMPT)
