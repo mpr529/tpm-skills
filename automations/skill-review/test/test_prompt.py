@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from prompt_checks import ROOT, PromptChecks, load_automation, read  # noqa: E402
+from prompt_checks import PromptChecks, load_automation, read  # noqa: E402
 
 PROMPT, README = load_automation("skill-review")
 
@@ -23,41 +24,34 @@ class SkillReviewPromptTests(PromptChecks):
         self.assert_prompt_points_at_its_readme(PROMPT, "skill-review")
         self.assertIn("--repo Workiva/tpm-skills", PROMPT)
 
-    def test_runs_tier_1_the_way_ci_does(self) -> None:
-        ci = read(".github/workflows/ci.yml")
-        self.assertIn("bash scripts/install-skill-evaluator.sh", ci)
-        self.assertIn("python3 scripts/skill_evaluator_gate.py", ci)
-        self.assertIn("bash scripts/install-skill-evaluator.sh", PROMPT)
-        self.assertIn(
-            "python3 scripts/skill_evaluator_gate.py --out /tmp/skill-evaluator-reports", PROMPT
-        )
-        self.assertIn("SKILLEVALUATOR_SKILLSPECTOR_PATH", PROMPT)
-        self.assertIn("SKILLEVALUATOR_BANDIT_PATH", PROMPT)
-        self.assertIn("--no-llm", PROMPT)
-        self.assertIn("scripts/skill_evaluator_policy.yaml", PROMPT)
-        for path in (
-            "scripts/install-skill-evaluator.sh",
-            "scripts/skill_evaluator_gate.py",
-            "scripts/skill_evaluator_policy.yaml",
+    def test_runs_no_scanner_and_leaves_tier_1_to_ci(self) -> None:
+        for gone in (
+            "install-skill-evaluator",
+            "skill_evaluator_gate",
+            "SKILLEVALUATOR_",
+            "skill-evaluator-env",
+            "Tier 1: not run",
+            "--no-llm",
+            "--min-score",
+            "GITHUB_ENV",
         ):
-            self.assertTrue((ROOT / path).exists(), path)
+            self.assertNotIn(gone, PROMPT)
+        self.assertIn("`checks / skill-evaluator` runs it on every pull request", PROMPT)
+        self.assertIn("the fix pull request gets `checks / skill-evaluator` automatically", PROMPT)
+        self.assertIn("every fix has to keep that gate green", PROMPT)
+        self.assertIn('("Writing for it")', PROMPT)
+        self.assertIn("compact tables", PROMPT)
+        self.assertIn("This run does not run SkillEvaluator", PROMPT)
+        self.assertIn("checks / skill-evaluator", read(".github/workflows/ci.yml"))
+        self.assertIn("Writing for it:", read("AGENTS.md"))
 
-    def test_keeps_going_when_tier_1_cannot_run(self) -> None:
-        self.assertIn("`Tier 1: not run`", PROMPT)
-        self.assertRegex(PROMPT, r"do not stop: record `Tier 1: not run`")
-
-    def test_gate_reruns_reuse_the_exports_and_are_skipped_when_tier_1_did_not_run(self) -> None:
-        self.assertIn("cat > /tmp/skill-evaluator-env.sh", PROMPT)
-        self.assertGreaterEqual(PROMPT.count(". /tmp/skill-evaluator-env.sh"), 2)
-        for name in ("PATH", "SKILLEVALUATOR_SKILLSPECTOR_PATH", "SKILLEVALUATOR_BANDIT_PATH"):
-            self.assertRegex(PROMPT, rf"(?m)^export {name}=")
-        self.assertIn("`GITHUB_PATH` and `GITHUB_ENV`", PROMPT)
-        self.assertIn("Step 5 then skips its Tier 1 rerun", PROMPT)
-        self.assertIn("never `failed` for that reason", PROMPT)
-        self.assertIn("If Step 2 recorded `Tier 1: not run`, skip that rerun", PROMPT)
-        rerun = PROMPT.index("skill-evaluator-reports-after")
-        self.assertLess(PROMPT.rindex(". /tmp/skill-evaluator-env.sh", 0, rerun), rerun)
-        self.assertIn("fails it the same way after your edits", PROMPT)
+    def test_steps_are_numbered_without_gaps(self) -> None:
+        steps = re.findall(r"(?m)^## Step (\d+):", PROMPT)
+        self.assertEqual(steps, ["1", "2", "3", "4", "5"])
+        self.assertIn("Fix only what is low-risk (Step 4)", PROMPT)
+        self.assertIn("the Step 2 findings, rated", PROMPT)
+        self.assertIn("summary from Step 5", PROMPT)
+        self.assertNotRegex(PROMPT, r"Step [6-9]")
 
     def test_reviews_overlap_duplication_and_conflicts(self) -> None:
         self.assertIn("Read every `skills/*/SKILL.md` in full", PROMPT)
@@ -88,7 +82,7 @@ class SkillReviewPromptTests(PromptChecks):
         self.assertIn("Ask the user to confirm before", PROMPT)
         self.assertIn("administrator rights", PROMPT)
         self.assertRegex(PROMPT, r"never reword a skill's prose only to hide a finding")
-        self.assertRegex(PROMPT, r"Never add a baseline or waiver file, lower `--min-score`")
+        self.assertRegex(PROMPT, r"Never add a baseline or waiver file or weaken the CI gate")
 
     def test_edits_only_skill_text_and_never_the_gate_or_infosec_files(self) -> None:
         self.assertRegex(PROMPT, r"Edit only files under `skills/<name>/`")

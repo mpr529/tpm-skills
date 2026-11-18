@@ -1,15 +1,15 @@
 # Skill Review automation
 
-A weekly review of every skill under `skills/` with no API key. It runs SkillEvaluator Tier 1 the way `checks / skill-evaluator` does, reads all the skills for overlap (skills likely to trigger on the same request, duplicated content, conflicting guidance), grades each skill against a four-point rubric (trigger, steps, output, guardrails), and checks the total skill-list description budget. It then opens one draft PR with low-risk fixes (patch version bumps and changelog rows included) and puts everything judgment-heavy in the PR body as a findings summary. When there is nothing to fix, it posts a short summary to #pmo-app-alerts instead.
+A weekly review of every skill under `skills/` with no API key. It reads all the skills for overlap (skills likely to trigger on the same request, duplicated content, conflicting guidance), grades each skill against a four-point rubric (trigger, steps, output, guardrails), and checks the total skill-list description budget. It then opens one draft PR with low-risk fixes (patch version bumps and changelog rows included) and puts everything judgment-heavy in the PR body as a findings summary. When there is nothing to fix, it posts a short summary to #pmo-app-alerts instead.
 
-This is a keyless stand-in for SkillEvaluator's Tier 2 (overlap and duplication, which needs an embeddings key) plus a rubric review. It is the "scheduled Cursor automation" option from the skill evaluation write-up: agent-written reviews, not scored evaluations, and not a replacement for Tier 3 (running an agent on test tasks).
+This is a keyless stand-in for SkillEvaluator's Tier 2 (overlap and duplication, which needs an embeddings key) plus a rubric review. It does not run SkillEvaluator Tier 1: `checks / skill-evaluator` runs it on every pull request, so the automation's fix PR is gated by CI like any other, and its prompt tells it to follow the `AGENTS.md` wording rules so a fix keeps that gate green. It is the "scheduled Cursor automation" option from the skill evaluation write-up: agent-written reviews, not scored evaluations, and not a replacement for Tier 3 (running an agent on test tasks).
 
 ## Setup
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
 
 - **Trigger:** schedule, Mondays at 4:17 AM Central (cron `17 4 * * 1`, time zone `America/Chicago`). The odd minute and early hour stay clear of the 8 AM Cloud Build run, the 2:47 AM monthly No Comments run, and the repo's weekly Renovate (Saturday 00:00 UTC) and security scan (Tuesday 02:55 UTC) crons. Run it no more than once a week: a PR from a previous run that is still open makes the next run skip.
-- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv. Tier 1 also needs network access to pypi.org and github.com (no credentials); if that is blocked, the run says `Tier 1: not run` and still does the overlap and rubric reviews.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv. The run needs no network access beyond git and GitHub.
 - **Repository:** Workiva/tpm-skills, branch `master`. The run pushes a `cursor/skill-review-<YYYYMMDD>` branch and opens a draft PR.
 - **Tools:** `git`, `gh` (read-only), the Cursor pull request tool, and the Slack MCP, which posts to #pmo-app-alerts. No API key, no model API, and no other MCP.
 
@@ -37,10 +37,10 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                  | Purpose                                                                                                                                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                 |
-| `test/test_prompt.py` | Checks the Tier 1 commands match CI, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
+| File                  | Purpose                                                                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                   |
+| `test/test_prompt.py` | Checks that the prompt runs no Tier 1 install or gate, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
 
 The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
 
