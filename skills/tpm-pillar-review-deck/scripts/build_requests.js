@@ -1818,8 +1818,8 @@ function buildDeck(data) {
       });
     }
   });
-  // The board and key efforts slides share one agenda row; the asks slide has its own.
-  const agendaExtra = (board || solutions ? 1 : 0) + (asks ? 1 : 0);
+  // The board, key efforts, and asks slides share one agenda row when two or more are present.
+  const agendaExtra = board || solutions || asks ? 1 : 0;
   if (agendaExtra) {
     structure.push({
       insertTableRows: {

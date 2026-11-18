@@ -2013,14 +2013,22 @@ test('the asks slide copies the product review slide after key efforts and joins
   );
   assert.deepEqual(
     rows.find(([id]) => id === 's02_tb'),
-    ['s02_tb', 2]
+    ['s02_tb', 1]
   );
   assert.ok(
     structure.some((r) => r.deleteObject?.objectId === 'ak_nt'),
     'the gray note is deleted like the other copies'
   );
   const agenda = insertedText(requests(deck, 'agenda'), 's02_tb');
-  // Board, key efforts, and asks share one row, so the agenda stays at eight rows.
+  // Board, key efforts, and asks share one row, so the agenda stays at eight rows: one row is
+  // inserted into the seven-row template, not two.
+  const inserted = requests(deck, 'structure: table rows and appendix slides').filter(
+    (r) => r.insertTableRows && r.insertTableRows.tableObjectId === 's02_tb'
+  );
+  assert.equal(
+    inserted.reduce((n, r) => n + r.insertTableRows.number, 0),
+    1
+  );
   const at = agenda.indexOf('Board roadmap, key efforts and asks of Sustainability');
   assert.ok(at >= 0);
   assert.deepEqual(agenda.slice(at, at + 3), [
