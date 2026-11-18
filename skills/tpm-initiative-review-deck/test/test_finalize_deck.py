@@ -258,9 +258,7 @@ class FinalizeDeckTest(unittest.TestCase):
         where = [
             (c["tableRange"]["location"]["rowIndex"], c["tableRange"]["location"]["columnIndex"])
             for c in (
-                r["updateTableCellProperties"]
-                for r in requests
-                if "updateTableCellProperties" in r
+                r["updateTableCellProperties"] for r in requests if "updateTableCellProperties" in r
             )
         ]
         self.assertNotIn((3, 1), where)

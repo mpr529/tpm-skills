@@ -100,7 +100,9 @@ class HeadsUpTest(unittest.TestCase):
         self.assertEqual(len(ids), d["counts"]["open"])
         self.assertIn("R-0103", ids)
         self.assertNotIn("R-0105", ids)
-        self.assertEqual(set(d["open_risks"][0]), {"id", "key", "title", "status", "priority", "raised", "link"})
+        self.assertEqual(
+            set(d["open_risks"][0]), {"id", "key", "title", "status", "priority", "raised", "link"}
+        )
 
     def test_links_use_the_app_url(self):
         _, d = run()
