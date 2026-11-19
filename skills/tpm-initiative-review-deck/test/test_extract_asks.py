@@ -249,6 +249,15 @@ class Flags(unittest.TestCase):
         quarter = run([row(**{"Need-By (date)": "Q1 2027"})])
         self.assertEqual(quarter["warnings"], [])
 
+    def test_a_blank_dependency_shows_the_ticket_summary_or_a_placeholder(self):
+        blank = {"Dependency (what we need)": ""}
+        with_ticket = run([row(**blank)], issues=[issue("AUTH-1")])
+        self.assertEqual(with_ticket["outbound"][0]["need"], "AUTH-1 work")
+        self.assertTrue(any("no Dependency text" in w for w in with_ticket["warnings"]))
+        without = run([row(**blank)])
+        self.assertEqual(without["outbound"][0]["need"], ea.NO_NEED_TEXT)
+        self.assertTrue(all(a["need"] for a in without["outbound"] + without["inbound"]))
+
     def test_the_first_key_in_a_ticket_cell_is_the_ticket(self):
         cell = "https://jira.example.com/browse/CUBE-1105 (epic)"
         out = run(

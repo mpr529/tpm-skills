@@ -56,6 +56,7 @@ SLIPPING = [
     "RE-CONFIRM",
 ]
 SKIP_STATUSES = {"not an ask - intra-pillar"}
+NO_NEED_TEXT = "Dependency not written on the list"
 OPEN_UNCOMMITTED = {"new", "needs scoping", "in discussion"}
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 KEY_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
@@ -359,6 +360,9 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
         if warning:
             warnings.append(f"row {row['row']} {warning}")
         issue = issues.get(t) if t else None
+        need = row["need"] or (issue["summary"] if issue else "") or NO_NEED_TEXT
+        if not row["need"]:
+            warnings.append(f"row {row['row']} has no Dependency text; the slide shows {need!r}")
         flags = flags_for(row, need_by, t, issue, today, soon)
         if mismatch:
             flags.append("OWNER UNCLEAR")
@@ -373,7 +377,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
                 l1=row["l1"].upper(),
                 l2=row["l2"].upper(),
                 l2_name=row.get("l2_name", ""),
-                need=row["need"],
+                need=need,
                 why=row.get("why", ""),
                 need_by=need_by.isoformat() if need_by else None,
                 need_by_text=None if need_by else (row["need_by"] or None),
@@ -416,7 +420,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
                     direction="in",
                     status="Not on list",
                     l2=linked[0],
-                    need=issue["summary"],
+                    need=issue["summary"] or NO_NEED_TEXT,
                     dependent_pillar=pillar,
                     ticket=k,
                     ticket_status=issue["status"],
