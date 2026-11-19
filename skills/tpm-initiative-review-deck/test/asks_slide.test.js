@@ -240,6 +240,7 @@ test('an ask with a blank Dependency and no ticket shows a yellow bracketed box'
     ticket: null,
     ticket_status: null,
     need: '[Dependency not written on the list]',
+    need_missing: true,
   });
   const { deck, slideTitles } = build(data(asksFile([blank])));
   const slide = deck.slides[slideTitles.indexOf('Cross-team asks')];
@@ -268,6 +269,38 @@ test('an ask with a blank Dependency and no ticket shows a yellow bracketed box'
     ),
     'a short label written by the agent clears the yellow'
   );
+});
+
+function yellowCells(slide) {
+  const todo = JSON.stringify(rgbColor('FFF1BF'));
+  return slide.requests.filter(
+    (r) =>
+      r.updateTableCellProperties &&
+      JSON.stringify(
+        r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill.solidFill.color
+          .rgbColor
+      ) === todo
+  );
+}
+
+test('a blank Dependency with an unfetched ticket starts its cell with the bracket', () => {
+  const blank = ask('A8', { need: '[Dependency not written on the list]', need_missing: true });
+  const { deck, slideTitles } = build(data(asksFile([blank])));
+  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')];
+  const body = texts(slide);
+  const cell = body.slice(body.indexOf('[Dependency not written on the list]'));
+  assert.ok(cell.startsWith('[Dependency not written on the list]  CUBE-11'), cell.slice(0, 60));
+  assert.equal(yellowCells(slide).length, 1);
+  const links = slide.requests.filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
+  assert.ok(links.some((r) => r.updateTextStyle.style.link.url.endsWith('/browse/CUBE-11')));
+});
+
+test('list text that happens to start with a bracket is not a placeholder', () => {
+  const real = ask('A6', { need: '[Carbon] BI read access' });
+  const { deck, slideTitles } = build(data(asksFile([real])));
+  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')];
+  assert.match(texts(slide), /CUBE-11 {2}\[Carbon\] BI read access/);
+  assert.equal(yellowCells(slide).length, 0);
 });
 
 test('the asks slide stays on the page and inside the Workiva palette', () => {

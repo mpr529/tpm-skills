@@ -281,6 +281,7 @@ def ask_record(**over):
         "l2": "",
         "l2_name": "",
         "need": "",
+        "need_missing": False,
         "why": "",
         "need_by": None,
         "need_by_text": None,
@@ -361,7 +362,8 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
         if warning:
             warnings.append(f"row {row['row']} {warning}")
         issue = issues.get(t) if t else None
-        need = row["need"] or (issue["summary"] if issue else "") or NO_NEED_TEXT
+        summary = issue["summary"] if issue else ""
+        need = row["need"] or summary or NO_NEED_TEXT
         if not row["need"]:
             warnings.append(f"row {row['row']} has no Dependency text; the slide shows {need!r}")
         flags = flags_for(row, need_by, t, issue, today, soon)
@@ -379,6 +381,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
                 l2=row["l2"].upper(),
                 l2_name=row.get("l2_name", ""),
                 need=need,
+                need_missing=not row["need"] and not summary,
                 why=row.get("why", ""),
                 need_by=need_by.isoformat() if need_by else None,
                 need_by_text=None if need_by else (row["need_by"] or None),
@@ -422,6 +425,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
                     status="Not on list",
                     l2=linked[0],
                     need=issue["summary"] or NO_NEED_TEXT,
+                    need_missing=not issue["summary"],
                     dependent_pillar=pillar,
                     ticket=k,
                     ticket_status=issue["status"],

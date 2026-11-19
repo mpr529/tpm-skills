@@ -254,8 +254,12 @@ class Flags(unittest.TestCase):
         with_ticket = run([row(**blank)], issues=[issue("AUTH-1")])
         self.assertEqual(with_ticket["outbound"][0]["need"], "AUTH-1 work")
         self.assertTrue(any("no Dependency text" in w for w in with_ticket["warnings"]))
+        self.assertFalse(with_ticket["outbound"][0]["need_missing"])
         without = run([row(**blank)])
         self.assertEqual(without["outbound"][0]["need"], ea.NO_NEED_TEXT)
+        self.assertTrue(without["outbound"][0]["need_missing"])
+        written = run([row()])
+        self.assertFalse(written["outbound"][0]["need_missing"])
         self.assertTrue(all(a["need"] for a in without["outbound"] + without["inbound"]))
 
     def test_the_first_key_in_a_ticket_cell_is_the_ticket(self):
