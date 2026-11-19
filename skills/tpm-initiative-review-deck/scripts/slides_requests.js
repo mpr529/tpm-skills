@@ -5,7 +5,7 @@ const path = require('path');
 const { createDeck, rgbColor } = require('./slides_api.js');
 
 const USAGE =
-  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
+  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> [--asks <asks.json>] --out-dir <dir>';
 
 const FONT = 'Roboto';
 const C = {
@@ -69,6 +69,11 @@ const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 const MAX_STATUS_ITEMS = 3;
+const MAX_ASK_ROWS = 6;
+const ASK_TEXT_MAX = 70;
+const ASK_POINT_MAX = 70;
+const ASK_RED = ['NOT COMMITTED', 'DEFERRED', 'PAST NEED-BY'];
+const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM'];
 const KEY_IN_TEXT = /\bTPMO-\d+\b/g;
 
 const SW = 13.33;
@@ -238,6 +243,23 @@ function refLines(refs, names) {
   };
   if (refs.length <= 3) return refs.map(label);
   return [...refs.slice(0, 2).map(label), `+${refs.length - 2} more`];
+}
+
+function trimText(t, max) {
+  const s = String(t || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  const kept = space > max * 0.6 ? cut.slice(0, space) : cut;
+  return `${kept.replace(/[\s,;:.\u2013-]+$/, '')}\u2026`;
+}
+
+function shownAsks(asks) {
+  const all = [...((asks && asks.outbound) || []), ...((asks && asks.inbound) || [])];
+  const ordered = [...all.filter((x) => x.needs_point), ...all.filter((x) => !x.needs_point)];
+  return { shown: ordered.slice(0, MAX_ASK_ROWS), hidden: ordered.slice(MAX_ASK_ROWS) };
 }
 
 function carriedSuffix(n) {
@@ -475,6 +497,46 @@ function validate(data) {
       });
     }
   }
+
+  if (data.asks != null) {
+    const a = data.asks;
+    if (!a || typeof a !== 'object' || !Array.isArray(a.outbound) || !Array.isArray(a.inbound)) {
+      err('asks must be the output of scripts/extract_asks.py');
+    } else {
+      if (ini && a.initiative_key !== ini.key)
+        err(`asks is for ${a.initiative_key}, not ${ini.key}; run extract_asks.py for this key`);
+      const all = [...a.outbound, ...a.inbound];
+      all.forEach((x, i) => {
+        if (
+          !isText(x.id) ||
+          !isText(x.need) ||
+          !Array.isArray(x.flags) ||
+          typeof x.needs_point !== 'boolean'
+        )
+          err(`asks entry ${i} needs id, need, flags and needs_point`);
+      });
+      const ids = new Set(all.map((x) => x.id));
+      const points = data.ask_points || {};
+      Object.keys(points).forEach((id) => {
+        if (!ids.has(id)) err(`ask_points.${id} is not an ask in asks.json`);
+      });
+      Object.entries(data.ask_short || {}).forEach(([id, t]) => {
+        if (!ids.has(id)) err(`ask_short.${id} is not an ask in asks.json`);
+        else if (!isText(t) || t.length > ASK_TEXT_MAX)
+          err(`ask_short.${id} must be 1–${ASK_TEXT_MAX} characters`);
+      });
+      shownAsks(a)
+        .shown.filter((x) => x.needs_point)
+        .forEach((x) => {
+          const point = points[x.id];
+          if (!isText(point)) err(`ask_points.${x.id} is required (${x.flags.join(', ')})`);
+          else if (point.length > ASK_POINT_MAX)
+            err(`ask_points.${x.id} is ${point.length} characters; keep it to ${ASK_POINT_MAX}`);
+        });
+    }
+  } else if (data.ask_points && Object.keys(data.ask_points).length) {
+    err('ask_points needs the asks file from extract_asks.py (--asks)');
+  }
   return errors;
 }
 
@@ -495,6 +557,12 @@ function speakerNotes(key) {
 function normalizeBase(url) {
   const u = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
+}
+
+function httpsLink(url) {
+  const u = typeof url === 'string' ? url.trim() : '';
+  if (!/^https:\/\/\S+$/.test(u) || /[.,)]$/.test(u)) return null;
+  return u;
 }
 
 function mergeInitiative(fromJira, authored) {
@@ -555,6 +623,9 @@ function mergeInputs(extract, authored) {
           Object.entries(au.why).map(([k, w]) => [k, w && w.text ? { ...w, text: ex1(w.text) } : w])
         )
       : {},
+    ask_points: au.ask_points
+      ? Object.fromEntries(Object.entries(au.ask_points).map(([k, v]) => [k, ex1(v)]))
+      : au.ask_points,
     initiative: mergeInitiative(ex.initiative, au.initiative),
     generated: au.generated || ex.generated,
     baseline_date: au.baseline_date || ex.baseline_date,
@@ -1161,6 +1232,9 @@ function buildDeck(data) {
           'every capability, who is on it, and what needs attention (can run several slides)',
         ],
         ['Risks that span capabilities', 'what only shows up across the epics'],
+        ...(data.asks
+          ? [['Cross-team asks', 'what other pillars owe us, and what we owe them']]
+          : []),
       ],
       'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.'
     );
@@ -1197,12 +1271,16 @@ function buildDeck(data) {
     block(
       MX,
       'Initiative leads, before the review',
-      'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
+      data.asks
+        ? 'Fill every bracketed box. Review each draft on the "Cross-team asks", "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira and the asks list; they are a starting point, not a finding.'
+        : 'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
     );
     block(
       6.78,
       'Pillar leads, before the review',
-      'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
+      data.asks
+        ? 'Read the four pre-read sections: Status in 60 seconds, Capability health, Risks that span capabilities, and Cross-team asks. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
+        : 'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
     );
     s.addText(
       'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
@@ -1675,6 +1753,178 @@ function buildDeck(data) {
     );
   }
 
+  if (data.asks) {
+    const a = data.asks;
+    const { shown, hidden } = shownAsks(a);
+    const s = addSlide(kicker('CROSS-TEAM ASKS · PRE-READ'), 'Cross-team asks', null);
+    preReadTag(s);
+    const base = data.jira_base_url;
+    const short = data.ask_short || {};
+    const points = data.ask_points || {};
+    const names = data.key_names || {};
+    const sheetUrl = httpsLink(a.sheet_url);
+    if (shown.length) {
+      const flagCell = (flags) => {
+        const red = flags.some((f) => ASK_RED.includes(f));
+        const orange = !red && flags.some((f) => ASK_ORANGE.includes(f));
+        return tc(flags.length ? flags.join('\n') : '–', {
+          fontSize: 8.5,
+          bold: red || orange,
+          color: red ? C.paper : C.steel,
+          ...(red ? { fill: { color: C.red } } : orange ? { fill: { color: C.orange } } : {}),
+          ...(flags.length ? {} : { align: 'center' }),
+        });
+      };
+      const body = shown.map((x) => {
+        const askRuns = [];
+        if (x.ticket) {
+          askRuns.push({
+            text: x.ticket,
+            options: {
+              bold: true,
+              color: C.blue,
+              ...(base ? { hyperlink: { url: `${base}/browse/${x.ticket}` } } : {}),
+            },
+          });
+        }
+        askRuns.push({
+          text: `${x.ticket ? '  ' : ''}${short[x.id] || trimText(x.need, ASK_TEXT_MAX)}`,
+          options: { breakLine: true },
+        });
+        askRuns.push({ text: x.row ? `List row ${x.row}` : 'Jira only', options: { fontSize: 8 } });
+        const capName = (x.direction === 'out' && names[x.l2]) || x.l2_name;
+        const statusRuns = [
+          { text: x.status || '–', options: { breakLine: Boolean(x.ticket_status) } },
+        ];
+        if (x.ticket_status) {
+          statusRuns.push({ text: `Jira: ${x.ticket_status}`, options: { fontSize: 8 } });
+        }
+        return [
+          tc(x.direction === 'out' ? 'We need' : 'Asked of us', {
+            bold: true,
+            color: C.paper,
+            fill: { color: x.direction === 'out' ? C.purple : C.blue },
+            align: 'center',
+            fontSize: 9.5,
+          }),
+          { text: askRuns, options: { fontSize: 9.5, color: C.steel } },
+          {
+            text: [
+              { text: x.l2 || '–', options: { bold: true, breakLine: Boolean(capName) } },
+              ...(capName ? [{ text: trimText(capName, 40), options: { fontSize: 8 } }] : []),
+            ],
+            options: { fontSize: 9.5, color: C.steel },
+          },
+          tc(`${x.asking_pillar || '–'} → ${x.team || x.dependent_pillar || '–'}`, {
+            fontSize: 9,
+          }),
+          tc(x.need_by ? fmtDate(x.need_by) : x.need_by_text || '–', {
+            fontSize: 9.5,
+            align: 'center',
+          }),
+          { text: statusRuns, options: { fontSize: 9.5, color: C.steel } },
+          flagCell(x.flags),
+          x.needs_point
+            ? tc(points[x.id], { fontSize: 9, italic: true, fill: { color: C.todo } })
+            : tc('–', { fontSize: 9.5, align: 'center' }),
+        ];
+      });
+      const rh = 0.62;
+      s.addTable(
+        [
+          [
+            hc('', { fontSize: 9.5 }),
+            hc('Ask', { fontSize: 9.5 }),
+            hc('For', { fontSize: 9.5 }),
+            hc('From → to', { fontSize: 9.5 }),
+            hc('Need by', { fontSize: 9.5 }),
+            hc('List status', { fontSize: 9.5 }),
+            hc('Flag', { fontSize: 9.5 }),
+            hc('Talking point · draft', { fontSize: 9.5 }),
+          ],
+        ].concat(body),
+        {
+          x: MX,
+          y: 1.3,
+          w: 12.13,
+          colW: [0.95, 2.9, 1.45, 1.75, 0.75, 1.15, 1.35, 1.83],
+          rowH: [0.34].concat(body.map(() => rh)),
+          h: 0.34 + body.length * rh,
+          border,
+          fill: { color: C.paper },
+          valign: 'middle',
+        }
+      );
+    } else {
+      card(s, MX, 1.3, 12.13, 1.0, null);
+      const none = `No open asks on the ${a.source || 'asks list'} touch ${key} or its capabilities.`;
+      s.addText(none, {
+        x: MX + 0.3,
+        y: 1.3,
+        w: 11.5,
+        h: 1.0,
+        fontFace: FONT,
+        fontSize: 14,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    }
+    if (shown.some((x) => x.needs_point)) {
+      placeholder(
+        s,
+        MX,
+        6.02,
+        12.13,
+        0.38,
+        '[Leads: for each red or orange ask, bring what slips if it is not delivered and the decision you need from pillar leads]',
+        10.5
+      );
+    }
+    const more = [];
+    const hiddenFlagged = hidden.filter((x) => x.needs_point).length;
+    if (hidden.length)
+      more.push(
+        `+${hidden.length} more on the list${
+          hiddenFlagged ? `, ${hiddenFlagged} of them flagged` : ''
+        }.`
+      );
+    const c = a.counts || {};
+    if (c.completed) more.push(`${c.completed} completed left out.`);
+    if (c.other_inbound)
+      more.push(
+        `${c.other_inbound} other open asks of ${a.pillar} are not tied to this initiative.`
+      );
+    const labelOnly = a.label_not_on_list || [];
+    if (a.label && labelOnly.length) {
+      const keys = labelOnly.slice(0, 4).map((x) => x.key);
+      more.push(
+        `${a.label} in Jira but not on the list: ${keys.join(', ')}${
+          labelOnly.length > 4 ? '\u2026' : ''
+        }.`
+      );
+    }
+    note(
+      s,
+      [
+        { text: 'From the ', options: {} },
+        {
+          text: a.source || 'asks list',
+          options: sheetUrl ? { hyperlink: { url: sheetUrl }, color: C.blue } : {},
+        },
+        {
+          text: [
+            ` (read ${fmtMonthDay(a.read_on)}) and each ticket's Jira status.`,
+            'Red and orange flags need a talking point.',
+            ...more,
+          ].join(' '),
+          options: {},
+        },
+      ],
+      6.62
+    );
+  }
+
   {
     const s = addSlide(kicker("IN THE LEADS' WORDS"), 'Concerns, asks and FYIs', null);
     s.addText('Your answer', {
@@ -1939,6 +2189,7 @@ function parseArgs(argv) {
     if (argv[i] === '--extract') out.extract = argv[++i];
     else if (argv[i] === '--authored') out.authored = argv[++i];
     else if (argv[i] === '--out-dir') out.outDir = argv[++i];
+    else if (argv[i] === '--asks') out.asks = argv[++i];
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
     else throw new Error(`slides_requests: unknown argument ${argv[i]}\n${USAGE}`);
   }
@@ -1972,6 +2223,7 @@ function main() {
   }
   const data = mergeInputs(readJson(args.extract), readJson(args.authored));
   if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env.JIRA_BASE_URL);
+  if (args.asks) data.asks = readJson(args.asks);
   const errors = validate(data);
   if (errors.length) {
     console.error(errors.join('\n'));
@@ -2019,6 +2271,9 @@ module.exports = {
   expandKeys,
   refLines,
   carriedSuffix,
+  trimText,
+  shownAsks,
+  httpsLink,
   fileBaseName,
   fmtDate,
   fmtCo,
