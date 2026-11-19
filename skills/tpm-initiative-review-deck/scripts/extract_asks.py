@@ -58,7 +58,34 @@ SLIPPING = [
 SKIP_STATUSES = {"not an ask - intra-pillar"}
 OPEN_UNCOMMITTED = {"new", "needs scoping", "in discussion"}
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
-KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]+-\d+$")
+KEY_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
+QUARTER_RE = re.compile(r"q[1-4](?:\s+\d{4})?")
+MONTHS = {
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
+}
 
 COLUMNS = {
     "quarter": ["quarter"],
@@ -136,14 +163,45 @@ def read_asks(path):
     return rows
 
 
-def parse_date(text):
-    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", norm(text))
-    if not m:
-        return None
+def ymd(year, month, day):
     try:
-        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        return date(year, month, day)
     except ValueError:
         return None
+
+
+def parse_date(text):
+    """ISO, US M/D/YYYY or M/D/YY, or 'Nov 15, 2026'. Anything else is not a date."""
+    s = norm(text)
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+    if m:
+        return ymd(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})", s)
+    if m:
+        year = int(m.group(3))
+        if year < 100:
+            year += 2000 if year < 70 else 1900
+        return ymd(year, int(m.group(1)), int(m.group(2)))
+    m = re.fullmatch(r"([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})", s)
+    if m:
+        month = MONTHS.get(m.group(1).lower())
+        if month:
+            return ymd(int(m.group(3)), month, int(m.group(2)))
+    return None
+
+
+def need_by_warning(text, parsed):
+    s = norm(text)
+    if parsed or not s or low(s) == "asap" or QUARTER_RE.fullmatch(low(s)):
+        return None
+    return f"need-by {s!r} is not a date, so the date flags were not applied"
+
+
+def require_day(text, label):
+    try:
+        return date.fromisoformat(norm(text))
+    except ValueError:
+        fail(2, f"{label} must be YYYY-MM-DD, got {text!r}")
 
 
 def jira_issues(paths):
@@ -181,8 +239,12 @@ def jira_issues(paths):
 
 
 def ticket_key(text):
-    t = norm(text)
-    return t.upper() if KEY_RE.match(t) else None
+    m = KEY_RE.search(norm(text).upper())
+    return m.group(0) if m else None
+
+
+def team_parts(text):
+    return {low(part) for part in re.split(r"[,/;]", text) if low(part)}
 
 
 def classify(row, key, l2s, pillar, teams):
@@ -198,11 +260,39 @@ def classify(row, key, l2s, pillar, teams):
         return "out", False
     if ticket and (ticket in l2s or ticket == key):
         return "in", elsewhere
-    if dependent and (l2 in l2s or low(row["team"]) in teams):
+    if dependent and (l2 in l2s or team_parts(row["team"]) & teams):
         return "in", False
     if l2 in l2s and not asking:
         return "in", elsewhere
     return None, False
+
+
+def ask_record(**over):
+    ask = {
+        "id": None,
+        "row": None,
+        "direction": "in",
+        "quarter": "",
+        "status": "–",
+        "asking_pillar": "",
+        "l1": "",
+        "l2": "",
+        "l2_name": "",
+        "need": "",
+        "why": "",
+        "need_by": None,
+        "need_by_text": None,
+        "priority": "",
+        "team": "",
+        "dependent_pillar": "",
+        "product_lead": "",
+        "ticket": None,
+        "ticket_status": None,
+        "flags": [],
+        "needs_point": False,
+    }
+    ask.update(over)
+    return ask
 
 
 def flags_for(row, need_by, ticket, issue, today, soon):
@@ -241,6 +331,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
     asks = {"out": [], "in": []}
     completed = 0
     other_in = []
+    warnings = []
     listed_tickets = set()
     for row in rows:
         status = low(row["status"])
@@ -248,6 +339,12 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
         if t:
             listed_tickets.add(t)
         if status in SKIP_STATUSES:
+            continue
+        if (
+            pillar_l
+            and low(row["asking_pillar"]) == pillar_l
+            and low(row["dependent_pillar"]) == pillar_l
+        ):
             continue
         direction, mismatch = classify(row, key, l2s, pillar_l, teams_l)
         if direction is None:
@@ -258,34 +355,37 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
             completed += 1
             continue
         need_by = parse_date(row["need_by"])
+        warning = need_by_warning(row["need_by"], need_by)
+        if warning:
+            warnings.append(f"row {row['row']} {warning}")
         issue = issues.get(t) if t else None
         flags = flags_for(row, need_by, t, issue, today, soon)
         if mismatch:
             flags.append("OWNER UNCLEAR")
         asks[direction].append(
-            {
-                "id": f"A{row['row']}",
-                "row": row["row"],
-                "direction": direction,
-                "quarter": row.get("quarter", ""),
-                "status": row["status"] or "–",
-                "asking_pillar": row["asking_pillar"],
-                "l1": row["l1"].upper(),
-                "l2": row["l2"].upper(),
-                "l2_name": row.get("l2_name", ""),
-                "need": row["need"],
-                "why": row.get("why", ""),
-                "need_by": need_by.isoformat() if need_by else None,
-                "need_by_text": None if need_by else (row["need_by"] or None),
-                "priority": row.get("priority", ""),
-                "team": row["team"],
-                "dependent_pillar": row["dependent_pillar"],
-                "product_lead": row.get("product_lead", ""),
-                "ticket": t,
-                "ticket_status": issue["status"] if issue else None,
-                "flags": flags,
-                "needs_point": any(f in SLIPPING for f in flags),
-            }
+            ask_record(
+                id=f"A{row['row']}",
+                row=row["row"],
+                direction=direction,
+                quarter=row.get("quarter", ""),
+                status=row["status"] or "–",
+                asking_pillar=row["asking_pillar"],
+                l1=row["l1"].upper(),
+                l2=row["l2"].upper(),
+                l2_name=row.get("l2_name", ""),
+                need=row["need"],
+                why=row.get("why", ""),
+                need_by=need_by.isoformat() if need_by else None,
+                need_by_text=None if need_by else (row["need_by"] or None),
+                priority=row.get("priority", ""),
+                team=row["team"],
+                dependent_pillar=row["dependent_pillar"],
+                product_lead=row.get("product_lead", ""),
+                ticket=t,
+                ticket_status=issue["status"] if issue else None,
+                flags=flags,
+                needs_point=any(f in SLIPPING for f in flags),
+            )
         )
 
     def order(a):
@@ -311,29 +411,17 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
                 )
                 continue
             asks["in"].append(
-                {
-                    "id": k,
-                    "row": None,
-                    "direction": "in",
-                    "quarter": "",
-                    "status": "Not on list",
-                    "asking_pillar": "",
-                    "l1": "",
-                    "l2": linked[0],
-                    "l2_name": "",
-                    "need": issue["summary"],
-                    "why": "",
-                    "need_by": None,
-                    "need_by_text": None,
-                    "priority": "",
-                    "team": "",
-                    "dependent_pillar": pillar,
-                    "product_lead": "",
-                    "ticket": k,
-                    "ticket_status": issue["status"],
-                    "flags": ["NOT ON LIST"],
-                    "needs_point": False,
-                }
+                ask_record(
+                    id=k,
+                    direction="in",
+                    status="Not on list",
+                    l2=linked[0],
+                    need=issue["summary"],
+                    dependent_pillar=pillar,
+                    ticket=k,
+                    ticket_status=issue["status"],
+                    flags=["NOT ON LIST"],
+                )
             )
     for d in asks:
         asks[d].sort(key=order)
@@ -359,6 +447,7 @@ def summarize(extract, rows, issues, pillar, teams, label, today, soon, sheet_ur
         "other_inbound_teams": sorted({r["team"] for r in other_in if r["team"]}),
         "label_not_on_list": label_only,
         "flag_meanings": {f: FLAGS[f] for f in sorted({f for a in every for f in a["flags"]})},
+        "warnings": warnings,
     }
 
 
@@ -410,11 +499,14 @@ def main():
         print(json.dumps({"keys": sorted(keys), "jql": f'labels = "{label}"' if label else None}))
         return
 
-    today = date.fromisoformat(args.today or extract.get("generated") or date.today().isoformat())
+    raw_today = args.today or extract.get("generated") or date.today().isoformat()
+    today = require_day(str(raw_today), "--today" if args.today else "generated")
     issues = jira_issues(args.jira)
     out = summarize(
         extract, rows, issues, pillar, teams, label, today, args.soon_days, args.sheet_url
     )
+    for warning in out["warnings"]:
+        print(f"extract_asks: warning: {warning}", file=sys.stderr)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2, ensure_ascii=False)
     print(args.out)

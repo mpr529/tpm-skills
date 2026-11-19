@@ -149,6 +149,18 @@ class Direction(unittest.TestCase):
         self.assertEqual(out["counts"]["other_inbound"], 1)
         self.assertEqual(out["other_inbound_teams"], ["Cube"])
 
+    def test_a_team_cell_matches_when_one_named_part_is_ours(self):
+        asked = {
+            "Asking Pillar": "Frameworks",
+            "Initiative L1 Jira Key": "TPMO-6",
+            "Capability L2 Jira Key": "TPMO-60",
+            "Dependent Pillar": "Data Foundation",
+            "Dependent Team": "Fact Repo / Data Modeling & Extensibility",
+            "Dependency Ticket (team L3 epic)": "FR-1",
+        }
+        out = run([row(**asked)], teams=["Fact Repo"])
+        self.assertEqual([a["id"] for a in out["inbound"]], ["A2"])
+
     def test_another_pillar_named_for_our_l2_is_owner_unclear(self):
         fr = {"Asking Pillar": "Financial Reporting", "Initiative L1 Jira Key": "TPMO-28"}
         out = run([row(**fr, **{"Dependent Pillar": "AI & Automation"})])
@@ -163,6 +175,21 @@ class Direction(unittest.TestCase):
         )
         self.assertEqual(out["outbound"], [])
         self.assertEqual(out["counts"]["completed"], 1)
+
+    def test_a_row_asked_and_delivered_by_our_pillar_is_skipped(self):
+        out = run(
+            [
+                row(
+                    **{
+                        "Dependent Pillar": "Data Foundation",
+                        "Ask Status": "New",
+                        "Need-By (date)": "2026-12-01",
+                    }
+                )
+            ]
+        )
+        self.assertEqual((out["outbound"], out["inbound"]), ([], []))
+        self.assertEqual(out["counts"]["other_inbound"], 0)
 
 
 class Flags(unittest.TestCase):
@@ -207,6 +234,30 @@ class Flags(unittest.TestCase):
         a = run([row(**{"Need-By (date)": "ASAP"})])["outbound"][0]
         self.assertEqual((a["need_by"], a["need_by_text"]), (None, "ASAP"))
         self.assertNotIn("NO NEED-BY", a["flags"])
+
+    def test_sheet_date_formats_still_flag_a_past_need_by(self):
+        self.assertIn("PAST NEED-BY", self.flags(**{"Need-By (date)": "11/1/2026"}))
+        self.assertIn("PAST NEED-BY", self.flags(**{"Need-By (date)": "Nov 1, 2026"}))
+        self.assertIn("PAST NEED-BY", self.flags(**{"Need-By (date)": "11/1/26"}))
+
+    def test_text_that_is_not_a_date_is_warned_and_shown_as_written(self):
+        out = run([row(**{"Need-By (date)": "end of sprint"})])
+        a = out["outbound"][0]
+        self.assertEqual((a["need_by"], a["need_by_text"]), (None, "end of sprint"))
+        self.assertNotIn("NO NEED-BY", a["flags"])
+        self.assertTrue(any("end of sprint" in w for w in out["warnings"]))
+        quarter = run([row(**{"Need-By (date)": "Q1 2027"})])
+        self.assertEqual(quarter["warnings"], [])
+
+    def test_the_first_key_in_a_ticket_cell_is_the_ticket(self):
+        cell = "https://jira.example.com/browse/CUBE-1105 (epic)"
+        out = run(
+            [row(**{"Dependency Ticket (team L3 epic)": cell})],
+            issues=[issue("CUBE-1105", cat="done", status="Closed")],
+        )
+        a = out["outbound"][0]
+        self.assertEqual(a["ticket"], "CUBE-1105")
+        self.assertEqual(a["flags"], ["DONE IN JIRA"])
 
 
 class Output(unittest.TestCase):
@@ -290,6 +341,18 @@ class Cli(unittest.TestCase):
             )
             self.assertEqual(r.returncode, 2)
             self.assertIn("pass --pillar", r.stderr)
+
+    def test_a_bad_today_exits_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            asks = self.write(d, "asks.json", tab(row()))
+            ex = self.write(d, "extract.json", EXTRACT)
+            r = subprocess.run(
+                [sys.executable, SCRIPT, "--extract", ex, "--asks", asks, "--today", "11/18/2026"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("YYYY-MM-DD", r.stderr)
 
 
 if __name__ == "__main__":

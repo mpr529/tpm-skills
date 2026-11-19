@@ -559,6 +559,12 @@ function normalizeBase(url) {
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
 }
 
+function httpsLink(url) {
+  const u = typeof url === 'string' ? url.trim() : '';
+  if (!/^https:\/\/\S+$/.test(u) || /[.,)]$/.test(u)) return null;
+  return u;
+}
+
 function mergeInitiative(fromJira, authored) {
   const merged = { ...fromJira, ...authored };
   if (fromJira) {
@@ -1756,7 +1762,7 @@ function buildDeck(data) {
     const short = data.ask_short || {};
     const points = data.ask_points || {};
     const names = data.key_names || {};
-    let bottom = 1.3;
+    const sheetUrl = httpsLink(a.sheet_url);
     if (shown.length) {
       const flagCell = (flags) => {
         const red = flags.some((f) => ASK_RED.includes(f));
@@ -1849,7 +1855,6 @@ function buildDeck(data) {
           valign: 'middle',
         }
       );
-      bottom = 1.3 + 0.34 + body.length * rh;
     } else {
       card(s, MX, 1.3, 12.13, 1.0, null);
       const none = `No open asks on the ${a.source || 'asks list'} touch ${key} or its capabilities.`;
@@ -1864,13 +1869,12 @@ function buildDeck(data) {
         valign: 'middle',
         margin: 0,
       });
-      bottom = 2.3;
     }
     if (shown.some((x) => x.needs_point)) {
       placeholder(
         s,
         MX,
-        bottom + 0.1,
+        6.02,
         12.13,
         0.38,
         '[Leads: for each red or orange ask, bring what slips if it is not delivered and the decision you need from pillar leads]',
@@ -1906,7 +1910,7 @@ function buildDeck(data) {
         { text: 'From the ', options: {} },
         {
           text: a.source || 'asks list',
-          options: a.sheet_url ? { hyperlink: { url: a.sheet_url }, color: C.blue } : {},
+          options: sheetUrl ? { hyperlink: { url: sheetUrl }, color: C.blue } : {},
         },
         {
           text: [
@@ -2269,6 +2273,7 @@ module.exports = {
   carriedSuffix,
   trimText,
   shownAsks,
+  httpsLink,
   fileBaseName,
   fmtDate,
   fmtCo,

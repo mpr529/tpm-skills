@@ -276,5 +276,35 @@ test('the asks slide stays on the page and inside the Workiva palette', () => {
     .sort((a, b) => a.top - b.top);
   assert.equal(below.length, 2, 'the leads prompt and the note sit under the table');
   assert.ok(below[0].bottom <= below[1].top, 'the leads prompt clears the note');
-  assert.ok(tableBottom <= 5.4, `six rows end at ${tableBottom} in, leaving room for rows to grow`);
+  assert.ok(tableBottom <= 5.4, `six rows end at ${tableBottom} in`);
+  const grown = 1.3 + 0.34 + 6 * 0.7;
+  assert.ok(
+    below[0].top >= grown,
+    `the prompt stays under rows that grow to 0.7in (table ${grown}, prompt ${below[0].top})`
+  );
+});
+
+test('a sheet link needs https and no trailing punctuation', () => {
+  const linksOf = (url) => {
+    const { deck, slideTitles } = build(data(asksFile([FLAGGED], { sheet_url: url })));
+    const slide = deck.slides[slideTitles.indexOf('Cross-team asks')];
+    return slide.requests
+      .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link)
+      .map((r) => r.updateTextStyle.style.link.url);
+  };
+  assert.ok(
+    linksOf('https://docs.google.com/spreadsheets/d/example/edit').some((u) =>
+      u.includes('docs.google.com')
+    )
+  );
+  assert.ok(!linksOf('notes').some((u) => u === 'notes'));
+  assert.ok(
+    !linksOf('https://docs.google.com/spreadsheets/d/example/edit.').some((u) => u.endsWith('.'))
+  );
+  assert.equal(
+    sr.httpsLink('https://docs.google.com/spreadsheets/d/example/edit'),
+    'https://docs.google.com/spreadsheets/d/example/edit'
+  );
+  assert.equal(sr.httpsLink('https://docs.google.com/spreadsheets/d/example/edit.'), null);
+  assert.equal(sr.httpsLink('http://docs.google.com/spreadsheets/d/example/edit'), null);
 });
