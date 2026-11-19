@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.4.2
+**Version:** 1.5.0
 
 ---
 
@@ -32,15 +32,16 @@ The order and look come from the Sustainability Pillar Review of Nov 4, 2026. Th
 | 3 | Shipped since last review | Jira C0 / EAP / GA dates in the review window, plus TPM-supplied evidence |
 | 4 | Board roadmap check (when a board deck is given) | The latest BoD update's items for the pillar against Jira and prep meetings |
 | 5 | Key efforts by solution (when the TPM names them) | The pillar's other capabilities and asks, most urgent first |
-| 6 | Last review's actions | The previous deck's actions table, with a status per item |
-| 7–9 | Key topics (3) | Topics the TPM approved from prep meetings; else prompts for the TPM |
-| 10 | Product reviews | Product Review Sign-Up Sheet rows for the pillar's L1s, any tab, in window |
-| 11 | Demo candidates | Proposed from milestones and product reviews; the TPM confirms |
-| 12 | Today's actions | Left blank; captured live in the meeting |
-| 13 | Appendix divider | Jira as-of date |
-| 14 to N | One slide per L1 initiative | Pillar L1s: every L2. Another pillar's L1: every pillar-labeled L2 that rolls up to it. Allocation is —% on the L1 and each listed L2 |
+| 6 | Asks of the pillar (when the Asks sheet has committed asks) | Committed asks other pillars made of this one, with each need-by day, the cone's forecast, and a verdict; asks without a ticket are flagged |
+| 7 | Last review's actions | The previous deck's actions table, with a status per item |
+| 8–10 | Key topics (3) | Topics the TPM approved from prep meetings; else prompts for the TPM |
+| 11 | Product reviews | Product Review Sign-Up Sheet rows for the pillar's L1s, any tab, in window |
+| 12 | Demo candidates | Proposed from milestones and product reviews; the TPM confirms |
+| 13 | Today's actions | Left blank; captured live in the meeting |
+| 14 | Appendix divider | Jira as-of date |
+| 15 to N | One slide per L1 initiative | Pillar L1s: every L2. Another pillar's L1: every pillar-labeled L2 that rolls up to it. Allocation is —% on the L1 and each listed L2 |
 
-Without a board deck or key efforts, slides 4 or 5 are left out and the slides after them move up.
+Without a board deck or key efforts, slides 4, 5, or 6 (the board, key efforts, or asks slide) are left out when their data is absent and the slides after them move up.
 
 Today's actions slide is intentionally blank. The next review's "Last review's actions" slide is read from it, so the loop closes from one review to the next.
 
@@ -75,6 +76,8 @@ The script exists because the tables and appendix lists need exact character ran
 - Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
 - View access to the template deck (`1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`, "Pillar Review Template (1.4.1)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.4.0 and earlier copied `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
+- For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from `tpm-utility-apps` (`apps/initiative-cli`, with its `cone` command) run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` in the TPM's own shell. Without the tool the slide builds with every verdict Unknown.
+- Write access to the pillar's Drive folder (`data_sources.md`, Pillar folder), so the deck lands there under the review's year.
 - For drafted key topics: read access to each prep meeting's Gemini notes (with transcript) and pre-read deck. Gemini saves notes in the meeting organizer's Drive and shares them with invitees; the transcript is only there when transcription was on, so ask organizers to turn it on.
 
 ## Changing the template
@@ -87,6 +90,9 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 ## Common failure modes
 
+- **A verdict typed by hand.** The asks slide's status is the cone's average day against the sheet's need-by day. A date the skill or the TPM types in its place goes stale the moment the epic's tickets move; rerun the cone and update the deck instead.
+- **An ask with no ticket treated as unknown work.** Tickets are created after the ask is logged and often never written back to the sheet. Look for the ticket in Jira first, flag the gap on the slide, and give the TPM the keys to add to the sheet.
+- **An empty epic read as on track.** An epic with no child tickets has no cone. The slide says No child tickets until the work is broken down.
 - **Jira keys and L2 lists on executive slides.** Leadership cannot make sense of ticket numbers. Name the board item, the effort, or the solution; keep keys in `review.json` and the speaker notes.
 - **Work that is not on the board deck.** It still needs a place to report wins and risks. Put it on the key efforts slide under its solution instead of stretching the board slide.
 - **A key topic with no "who is it for".** Tie each topic to the solution or launch it serves; without that, leadership cannot judge how much it matters.
@@ -129,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.0 | 2026-11-18 | TPM Skills Repository | Adds an asks slide: the committed asks other pillars made of this pillar, from the Asks sheet, each with the cone-of-probability forecast and a verdict against its need-by day (on track when the average day is on or before it, amber when only the optimistic day reaches it, red beyond the cone, Overdue when the day has already passed), the status linked to the cone, tickets that are missing called out, and uncommitted asks outlined in one line. Files the deck in the pillar's Drive folder under the review's year, and gives the pre-read send-by day and a draft message in the report. Update mode covers the asks slide (--only asks). Needs the `initiative cone` command from tpm-utility-apps (Workiva/tpm-utility-apps#901); without it the asks slide still builds with every verdict Unknown. |
 | 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | The title-slide date sits beside the PILLAR REVIEW label, and the title box holds two lines. New template file `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` (1.4.1). |
 | 1.4.0 | 2026-11-16 | TPM Skills Repository | Reads the L1 TPM from the Jira assignee, then the TPM Lead heading, and reads the North Star Metric heading whatever date its title carries. The retired PMO Lead, UX Lead and L1 Product Manager headings are no longer read as fallbacks; the TPM is warned to rename them. |
