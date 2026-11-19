@@ -1173,6 +1173,22 @@ function solutionRows(items) {
 
 // Status text, colour, and the forecast cell for an ask. The forecast always names the average day
 // and, when it has one, the optimistic day, because the verdict is the average against the need-by.
+// Delivered, on time or late: the cone's verdict, or a delivered ticket with no verdict.
+function askDelivered(it) {
+  const verdict = it.verdict || '';
+  return (
+    verdict === 'delivered' ||
+    verdict === 'delivered_late' ||
+    (it.state === 'delivered' && !verdict)
+  );
+}
+
+// The need-by day has passed and the ask is not delivered. The cone sets `overdue` whatever the
+// verdict, so an epic with no child tickets past its day is Overdue too, not Unknown.
+function askOverdue(it) {
+  return it.overdue === true && !askDelivered(it) && Boolean(parseDate(it.need_by));
+}
+
 function askStatus(it) {
   const verdict = it.verdict || '';
   if (it.state === 'no_ticket') return ['Ticket missing', 'ACCENT5'];
@@ -1181,9 +1197,9 @@ function askStatus(it) {
     return ['Delivered', 'ACCENT3'];
   }
   if (verdict === 'delivered_late') return ['Delivered late', 'ACCENT5'];
+  if (askOverdue(it)) return ['Overdue', 'ACCENT5'];
   if (verdict === 'on_track') return ['On track', 'ACCENT1'];
   if (verdict === 'at_risk') {
-    if (it.overdue) return ['Overdue', 'ACCENT5'];
     if (it.beyond_cone) return ['At risk · beyond cone', 'ACCENT5'];
     if (it.needs_optimistic) return ['At risk · needs optimistic', 'ACCENT2'];
     return ['At risk', 'ACCENT2'];
@@ -1196,12 +1212,13 @@ function askStatus(it) {
 function askForecast(it) {
   if (isText(it.note)) return it.note.trim();
   const f = it.forecast || {};
+  // A delivered ask shows its done day whatever state the cone reported.
+  if (it.state === 'delivered' || askDelivered(it)) {
+    return parseDate(it.delivered_on) ? `Done ${formatDate(it.delivered_on, 'day')}` : 'Done';
+  }
   if (it.state === 'forecast' && parseDate(f.average)) {
     const opt = parseDate(f.earliest) ? ` · Opt ${formatDate(f.earliest, 'day')}` : '';
     return `Avg ${formatDate(f.average, 'day')}${opt}`;
-  }
-  if (it.state === 'delivered') {
-    return parseDate(it.delivered_on) ? `Done ${formatDate(it.delivered_on, 'day')}` : 'Done';
   }
   if (it.state === 'not_epic') {
     return parseDate(it.due) ? `Due ${formatDate(it.due, 'day')}` : 'No due date';
@@ -1217,9 +1234,8 @@ function askForecast(it) {
 // from, then unknown, then on track, then delivered.
 function askRank(it) {
   if (it.state === 'no_ticket' || it.state === 'not_found') return ASK_RANK.missing;
-  if (it.verdict === 'at_risk') {
-    return it.beyond_cone || it.overdue ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
-  }
+  if (askOverdue(it)) return ASK_RANK.beyond_cone;
+  if (it.verdict === 'at_risk') return it.beyond_cone ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
   if (it.verdict === 'delivered_late') return ASK_RANK.delivered_late;
   if (it.verdict === 'on_track') return ASK_RANK.on_track;
   if (it.verdict === 'delivered' || it.state === 'delivered') return ASK_RANK.delivered;
@@ -1252,9 +1268,9 @@ function orderAsks(items) {
 // reaches it), and in red when even that day misses it.
 function askNeedBy(it) {
   if (!parseDate(it.need_by)) return [run('—', 'LIGHT2', false, 8.5)];
-  const late = it.verdict === 'at_risk' || it.verdict === 'delivered_late';
-  const tone =
-    it.beyond_cone || it.overdue || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
+  const overdue = askOverdue(it);
+  const late = overdue || it.verdict === 'at_risk' || it.verdict === 'delivered_late';
+  const tone = it.beyond_cone || overdue || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
   return [run(formatDate(it.need_by, 'day'), late ? tone : 'DARK2', late, 8.5)];
 }
 
@@ -1754,13 +1770,13 @@ function askPlan(rows, notCommitted) {
     committed: rows.length,
     byStatus,
     needAttention: rows
-      .filter((r) => r.verdict === 'at_risk' || r.verdict === 'delivered_late')
+      .filter((r) => askOverdue(r) || r.verdict === 'at_risk' || r.verdict === 'delivered_late')
       .map((r) => ({
         ...brief(r),
         verdict: r.verdict,
         needsOptimistic: Boolean(r.needs_optimistic),
         beyondCone: Boolean(r.beyond_cone),
-        overdue: Boolean(r.overdue),
+        overdue: askOverdue(r),
       })),
     missingTickets: rows.filter((r) => r.state === 'no_ticket').map(brief),
     notCommitted: notCommitted.map((n) => ({
