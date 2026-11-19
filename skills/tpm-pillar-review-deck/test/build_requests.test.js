@@ -2366,6 +2366,9 @@ test('an overdue ask reads Overdue whatever its verdict, but a delivered one doe
   ).updateTextStyle.style;
   assert.equal(needBy.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
   assert.equal(needBy.bold, true);
+  // The plan's status counts, which the Step 10 summary and the pre-read message read, agree.
+  assert.equal(deck.asks.byStatus.Overdue, 1);
+  assert.equal(deck.asks.byStatus.Delivered, 1);
   const attention = deck.asks.needAttention.map((a) => [a.ask, a.overdue]);
   assert.deepEqual(attention[0], ['Solution creation for NextGen Carbon', true]);
   assert.ok(!attention.some(([ask]) => ask === 'Script IAM scopes'));
