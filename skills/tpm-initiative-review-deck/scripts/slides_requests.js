@@ -1792,8 +1792,12 @@ function buildDeck(data) {
         // ticket key, because finalize keeps a yellow cell only when its text starts with "[".
         const missing = !short[x.id] && x.need_missing === true;
         if (missing) {
-          askRuns.push({ text: x.ticket ? `${label}  ` : label, options: { breakLine: !x.ticket } });
-          if (ticketRun) askRuns.push({ ...ticketRun, options: { ...ticketRun.options, breakLine: true } });
+          askRuns.push({
+            text: x.ticket ? `${label}  ` : label,
+            options: { breakLine: !x.ticket },
+          });
+          if (ticketRun)
+            askRuns.push({ ...ticketRun, options: { ...ticketRun.options, breakLine: true } });
         } else {
           if (ticketRun) askRuns.push(ticketRun);
           askRuns.push({
