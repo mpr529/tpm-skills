@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.5.0
+**Version:** 1.6.0
 
 ---
 
@@ -135,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.6.0 | 2026-11-19 | TPM Skills Repository | Asks: read the Asks sheet's need-by dates in M/D/YYYY, M/D/YY, and Nov 20, 2026 forms, and a dependency ticket given as a Jira link, the way the initiative review deck reads the same sheet |
 | 1.5.0 | 2026-11-18 | TPM Skills Repository | Adds an asks slide: the committed asks other pillars made of this pillar, from the Asks sheet, each with the cone-of-probability forecast and a verdict against its need-by day (on track when the average day is on or before it, amber when only the optimistic day reaches it, red beyond the cone, Overdue when the day has already passed), the status linked to the cone, tickets that are missing called out, and uncommitted asks outlined in one line. Files the deck in the pillar's Drive folder under the review's year, and gives the pre-read send-by day and a draft message in the report. Update mode covers the asks slide (--only asks). Needs the `initiative cone` command from tpm-utility-apps (Workiva/tpm-utility-apps#901); without it the asks slide still builds with every verdict Unknown. |
 | 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.4.1 | 2026-11-17 | TPM Skills Repository | The title-slide date sits beside the PILLAR REVIEW label, and the title box holds two lines. New template file `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` (1.4.1). |
