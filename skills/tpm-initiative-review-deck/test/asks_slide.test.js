@@ -235,6 +235,41 @@ test('a short label replaces the trimmed ask text and is held to 70 characters',
   assert.equal(sr.trimText('short enough', 20), 'short enough');
 });
 
+test('an ask with a blank Dependency and no ticket shows a yellow bracketed box', () => {
+  const blank = ask('A7', {
+    ticket: null,
+    ticket_status: null,
+    need: '[Dependency not written on the list]',
+  });
+  const { deck, slideTitles } = build(data(asksFile([blank])));
+  const slide = deck.slides[slideTitles.indexOf('Cross-team asks')];
+  assert.match(texts(slide), /\[Dependency not written on the list\]/);
+  const todo = JSON.stringify(rgbColor('FFF1BF'));
+  const yellow = slide.requests.filter(
+    (r) =>
+      r.updateTableCellProperties &&
+      JSON.stringify(
+        r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill.solidFill.color
+          .rgbColor
+      ) === todo
+  );
+  assert.equal(yellow.length, 1, 'only the blank ask cell is yellow');
+  assert.equal(yellow[0].updateTableCellProperties.tableRange.location.columnIndex, 1);
+  const named = build(data(asksFile([blank]), { ask_short: { A7: 'Cube support for Carbon BI' } }));
+  const namedSlide = named.deck.slides[named.slideTitles.indexOf('Cross-team asks')];
+  assert.ok(
+    !namedSlide.requests.some(
+      (r) =>
+        r.updateTableCellProperties &&
+        JSON.stringify(
+          r.updateTableCellProperties.tableCellProperties.tableCellBackgroundFill.solidFill.color
+            .rgbColor
+        ) === todo
+    ),
+    'a short label written by the agent clears the yellow'
+  );
+});
+
 test('the asks slide stays on the page and inside the Workiva palette', () => {
   const rows = Array.from({ length: 6 }, (_, i) =>
     ask(`A${20 + i}`, { flags: ['NOT STARTED', 'NOT LINKED', 'OWNER UNCLEAR'], needs_point: true })

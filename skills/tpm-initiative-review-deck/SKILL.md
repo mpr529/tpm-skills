@@ -66,7 +66,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" [--asks "$WORK/asks.json"] --out-dir "$WORK/slides"
    ```
 
-   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. Do not edit the script to get past a validation error.
+   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. A line that starts with `asks` (not `ask_points` or `ask_short`) means `asks.json` is wrong, not `review.json`: rerun `extract_asks.py` for this initiative, or build without `--asks`. Do not edit the script to get past a validation error.
    - Do not write Slides requests by hand and do not build the deck from another library.
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 

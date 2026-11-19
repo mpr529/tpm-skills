@@ -1787,6 +1787,8 @@ function buildDeck(data) {
             },
           });
         }
+        // extract_asks.py writes a bracketed placeholder when the list's Dependency cell is blank.
+        const missing = !short[x.id] && String(x.need || '').startsWith('[');
         askRuns.push({
           text: `${x.ticket ? '  ' : ''}${short[x.id] || trimText(x.need, ASK_TEXT_MAX)}`,
           options: { breakLine: true },
@@ -1807,7 +1809,14 @@ function buildDeck(data) {
             align: 'center',
             fontSize: 9.5,
           }),
-          { text: askRuns, options: { fontSize: 9.5, color: C.steel } },
+          {
+            text: askRuns,
+            options: {
+              fontSize: 9.5,
+              color: C.steel,
+              ...(missing ? { fill: { color: C.todo } } : {}),
+            },
+          },
           {
             text: [
               { text: x.l2 || '–', options: { bold: true, breakLine: Boolean(capName) } },

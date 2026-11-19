@@ -56,7 +56,8 @@ SLIPPING = [
     "RE-CONFIRM",
 ]
 SKIP_STATUSES = {"not an ask - intra-pillar"}
-NO_NEED_TEXT = "Dependency not written on the list"
+# Bracketed, so the slide shows it as a yellow box for the leads and finalize leaves it in place.
+NO_NEED_TEXT = "[Dependency not written on the list]"
 OPEN_UNCOMMITTED = {"new", "needs scoping", "in discussion"}
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 KEY_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
