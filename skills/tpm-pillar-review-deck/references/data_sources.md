@@ -160,7 +160,7 @@ Keep the rows whose `Dependent Pillar` is this pillar, spelled as the sheet's `T
 | `from` | `Asking Pillar` |
 | `l2` | `Capability L2 Jira Key` (not printed) |
 | `ticket` | `Dependency Ticket (team L3 epic)`: its first Jira key, whether the cell holds the bare key (`TPMO-1234`) or a Jira link (`https://<host>/browse/TPMO-1234`, which reads as `TPMO-1234`); `""` for `N/A`, `TBD`, or a cell with no key (not printed) |
-| `need_by` | `Need-By (date)` as `YYYY-MM-DD`. A day written `2026-11-1` is read as Nov 1 and padded. The sheet also holds `M/D/YYYY`, `M/D/YY`, and `Nov 20, 2026` forms, each read as its day (`11/20/2026` and `11/20/26` are both Nov 20, 2026). Anything else (`ASAP`, a quarter, empty) is `""`: tell the TPM: the ask prints "No need-by date" and gets no verdict (`verdict` is `""`), so it is never on track or at risk |
+| `need_by` | `Need-By (date)` as `YYYY-MM-DD`. A day written `2026-11-1` is read as Nov 1 and padded. The sheet also holds `M/D/YYYY`, `M/D/YY`, and `Nov 20, 2026` forms, each read as its day (`11/20/2026` and `11/20/26` are both Nov 20, 2026; a two-digit year under 70 is 20YY, otherwise 19YY, as the initiative review deck reads it). Anything else (`ASAP`, a quarter, empty) is `""`: tell the TPM: the ask prints "No need-by date" and gets no verdict (`verdict` is `""`), so it is never on track or at risk |
 | `state`, `verdict`, `forecast`, `needs_optimistic`, `beyond_cone`, `delivered_on`, `due`, `cone_url` | The cone step, below. With no ticket, `state` is `no_ticket` and `verdict` is `unknown` (or `""` with no need-by day) |
 | `note` | Optional, at most 40 characters, replaces the forecast cell text, such as `Cone not run` |
 

@@ -1173,30 +1173,30 @@ function solutionRows(items) {
 
 // Status text, colour, and the forecast cell for an ask. The forecast always names the average day
 // and, when it has one, the optimistic day, because the verdict is the average against the need-by.
-// Delivered, on time or late: the cone's verdict, or a delivered ticket with no verdict.
+// Delivered, on time or late: the cone's verdict says so, or Jira has the ticket done.
 function askDelivered(it) {
-  const verdict = it.verdict || '';
-  return (
-    verdict === 'delivered' ||
-    verdict === 'delivered_late' ||
-    (it.state === 'delivered' && !verdict)
-  );
+  return it.verdict === 'delivered' || it.verdict === 'delivered_late' || it.state === 'delivered';
 }
 
 // The need-by day has passed and the ask is not delivered. The cone sets `overdue` whatever the
-// verdict, so an epic with no child tickets past its day is Overdue too, not Unknown.
+// verdict, so an epic with no child tickets past its day is Overdue too, not Unknown. An ask with
+// no ticket, or one Jira did not return, says so instead.
 function askOverdue(it) {
-  return it.overdue === true && !askDelivered(it) && Boolean(parseDate(it.need_by));
+  return (
+    it.overdue === true &&
+    it.state !== 'no_ticket' &&
+    it.state !== 'not_found' &&
+    !askDelivered(it) &&
+    Boolean(parseDate(it.need_by))
+  );
 }
 
 function askStatus(it) {
   const verdict = it.verdict || '';
   if (it.state === 'no_ticket') return ['Ticket missing', 'ACCENT5'];
   if (it.state === 'not_found') return ['Ticket not found', 'ACCENT5'];
-  if (verdict === 'delivered' || (it.state === 'delivered' && !verdict)) {
-    return ['Delivered', 'ACCENT3'];
-  }
   if (verdict === 'delivered_late') return ['Delivered late', 'ACCENT5'];
+  if (askDelivered(it)) return ['Delivered', 'ACCENT3'];
   if (askOverdue(it)) return ['Overdue', 'ACCENT5'];
   if (verdict === 'on_track') return ['On track', 'ACCENT1'];
   if (verdict === 'at_risk') {
@@ -1213,7 +1213,7 @@ function askForecast(it) {
   if (isText(it.note)) return it.note.trim();
   const f = it.forecast || {};
   // A delivered ask shows its done day whatever state the cone reported.
-  if (it.state === 'delivered' || askDelivered(it)) {
+  if (askDelivered(it)) {
     return parseDate(it.delivered_on) ? `Done ${formatDate(it.delivered_on, 'day')}` : 'Done';
   }
   if (it.state === 'forecast' && parseDate(f.average)) {
@@ -1237,8 +1237,8 @@ function askRank(it) {
   if (askOverdue(it)) return ASK_RANK.beyond_cone;
   if (it.verdict === 'at_risk') return it.beyond_cone ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
   if (it.verdict === 'delivered_late') return ASK_RANK.delivered_late;
+  if (askDelivered(it)) return ASK_RANK.delivered;
   if (it.verdict === 'on_track') return ASK_RANK.on_track;
-  if (it.verdict === 'delivered' || it.state === 'delivered') return ASK_RANK.delivered;
   return ASK_RANK.unknown;
 }
 

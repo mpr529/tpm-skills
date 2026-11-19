@@ -2371,6 +2371,31 @@ test('an overdue ask reads Overdue whatever its verdict, but a delivered one doe
   assert.ok(!attention.some(([ask]) => ask === 'Script IAM scopes'));
 });
 
+test('a done ticket or a missing one is never Overdue, even with the flag set', () => {
+  const data = asksData();
+  // Jira has it done but the cone gave no delivered verdict.
+  data.asks.items[1] = { ...data.asks.items[1], verdict: 'unknown', overdue: true };
+  // No ticket: the row says Ticket missing, and its need-by day is not marked late.
+  data.asks.items[3] = { ...data.asks.items[3], need_by: '2026-10-01', overdue: true };
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'asks table');
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  const at = (ask) => rows.findIndex((r) => r.includes(ask));
+  assert.equal(rows[at('Script IAM scopes')].at(-1), 'Delivered');
+  assert.equal(rows[at('Projects-aware DPE/APE')].at(-1), 'Ticket missing');
+  const needBy = (ask) =>
+    reqs.find(
+      (r) =>
+        r.updateTextStyle?.cellLocation?.rowIndex === at(ask) + 1 &&
+        r.updateTextStyle.cellLocation.columnIndex === 2
+    ).updateTextStyle.style;
+  assert.equal(needBy('Projects-aware DPE/APE').foregroundColor.opaqueColor.themeColor, 'DARK2');
+  assert.equal(needBy('Script IAM scopes').bold, false);
+  const attention = deck.asks.needAttention.map((a) => a.ask);
+  assert.ok(!attention.includes('Script IAM scopes'));
+  assert.ok(!attention.includes('Projects-aware DPE/APE'));
+});
+
 test('a delivered-late ask the cone left in forecast state shows its done day', () => {
   const data = asksData();
   data.asks.items[4] = {
