@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 
 ---
 
@@ -77,11 +77,13 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 - `tpm-pillar-review-deck`: the Pillar Review deck that rolls initiatives up to leadership.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG by dimension.
+- `tpm-heads-up-read`: reads and summarizes the Heads Up risk ledger; this skill reuses its selection rules.
 
 ## Changelog
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.0 | 2026-11-18 | TPM Skills Repository | Reads the Heads Up risk ledger: a pre-read "Risks in Heads Up" slide for risks raised to L1 and the initiative's own risks, and a linked open-risk count on each capability, and each cross-capability theme and each Critical or At Risk reason is matched to the ledger (already logged, or a yellow gap for the leads). Read-only; built without it when the initiative is not enrolled or the Sheets MCP is missing. |
 | 1.2.0 | 2026-11-18 | TPM Skills Repository | Adds an optional Cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List. `scripts/extract_asks.py` matches the asks that touch the initiative (asked by it, or of it by L2, dependency ticket or named team), checks each dependency ticket in Jira and an optional ask label, and flags asks that are slipping or no longer committed. Each flagged ask on the slide needs a drafted talking point, which finalize clears like other drafts. Without `--asks` the deck is unchanged. |
 | 1.1.2 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.1.1 | 2026-11-16 | TPM Skills Repository | Fixes an empty description section that read the next heading's text: a missing EAP or GA date no longer takes the GA date or a Blockers line, and an empty Blockers section no longer takes the Risks text. A description date with text after it, such as `2026-11-15 (moved from Oct)`, or on the heading line itself, is now read. Struck-through old dates are dropped, and a line that holds two dates is skipped rather than read as the first. The extractor warns when a retired heading (PMO Lead, UX Lead, L1 Product Manager, or L2 Product Lead, which 1.1.0 also stopped reading) holds a name and that role is blank, so the TPM knows which heading to rename. |
