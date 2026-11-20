@@ -128,8 +128,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   runs steps. `test_repo_scripts.py` checks all of these.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
-  cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
+  cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
+  `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
+  `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
+  another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
+  `.cursor/` setup installs pnpm and uv from Artifactory only; push back on a new outside
+  download there unless the PR says Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
