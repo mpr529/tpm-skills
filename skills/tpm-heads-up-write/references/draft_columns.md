@@ -2,7 +2,7 @@
 
 Contents: [Headers](#headers) · [draft_id](#draft_id) · [The 19 columns](#the-19-columns) · [Allowed values](#allowed-values) · [Closing and flags](#closing-and-flags)
 
-Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order. The inbox's columns are formatted as plain text, which keeps dates (`2026-11-02`), `TRUE`/`FALSE`, numbers, and lines starting `- ` or `1. ` as text. One thing still gets through: a cell that **starts with `=` or `+`** is read as a formula (checked 2026-11-02), so never start a cell with either.
+Every cell is **text**. Write blank cells as empty strings and keep all 19 values in order: never fewer, and never more. Append to the bounded range `Drafts!A:S`, and do not pad a row to the sheet's 23-column width, not even with empty strings; check that every row has length 19 before sending. The inbox's columns are formatted as plain text, which keeps dates (`2026-11-02`), `TRUE`/`FALSE`, numbers, and lines starting `- ` or `1. ` as text. One thing still gets through: a cell that **starts with `=` or `+`** is read as a formula (checked 2026-11-02), so never start a cell with either.
 
 ## Headers
 
@@ -10,7 +10,7 @@ Every cell is **text**. Write blank cells as empty strings and keep all 19 value
 
 `draft_id · target · title · description · impact · source · severity · likelihood · owners · next_step_or_outcome · status · close_reason · materialized · raised_to_l1 · links · proposed_by · proposed_at · reason · withdrawn`
 
-Columns T to W (`feedback`, `resolved_on`, `resolved_by`, `result`) belong to Heads Up and are protected. Never write them.
+Columns T to W (`feedback`, `resolved_on`, `resolved_by`, `result`) belong to Heads Up and are protected. Never write them. Row 1 is protected too. Only the app's owner can edit either, so a write that touches them fails for everyone else but succeeds for the owner; test a change to the write path as someone who is not the owner.
 
 ## draft_id
 
@@ -26,7 +26,7 @@ Format **`D-YYYYMMDD-xxxx`**: the date, then 4 random lowercase letters or digit
 | `severity` · `likelihood` · `owners` · `next_step_or_outcome` · `status` · `close_reason` · `materialized` · `raised_to_l1` · `links` | optional | fill only what you are changing |
 | `proposed_by` | required: the work email of the person you work for | required |
 | `proposed_at` | required: **today** as `YYYY-MM-DD` in the America/Chicago time zone | same |
-| `reason` | where this came from, at most 300 characters ("Wed sync notes") | same |
+| `reason` | where this came from and who said it, at most 300 characters ("Wed sync notes, raised by the platform lead"). It stays on the draft row only and is not copied to the risk | same |
 | `withdrawn` | blank | blank |
 
 **Blank means "no change".** A value you write **replaces the whole field**. To change `next_step_or_outcome`, `owners`, `links` or `description`, read the risk's current value first and write the full new value (for example the existing next step plus the new line, or the existing links plus the new one). A draft cannot clear a field; leave that for the person.
@@ -47,7 +47,7 @@ Capitals and extra spaces do not matter for choice values (`major` is read as Ma
 | `close_reason` | `Mitigated` · `Avoided` · `Expired` · `Resolved` · `Transferred or escalated` · `Impact accepted (re-baselined)` · `No longer relevant or duplicate` |
 | `materialized` · `raised_to_l1` | `TRUE` or `FALSE`, never "yes", "x" or "1". Blank means no change |
 | `owners` | emails, or "First Last", separated by **commas**. Never "Last, First", because the comma splits it into two people. Free text is fine for people outside the company ("Vendor rep"). To look up emails, see [writing_risks.md](writing_risks.md#owners-looking-people-up) |
-| `links` | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters |
+| `links` | one per line as `display text \| https://…` (for example `Roadmap \| https://docs.example.com/roadmap`). Display text at most 40 characters. For a draft built from a document, thread or notes, include a link to that source when one is available: `links` lives on the risk, so it is the durable record of where the risk came from |
 | `title` | at most 80 characters |
 | `description` · `next_step_or_outcome` | plain text, at most 2,000 characters. A line starting `- ` is a bullet, `1. ` a numbered item, `**x**` is bold |
 

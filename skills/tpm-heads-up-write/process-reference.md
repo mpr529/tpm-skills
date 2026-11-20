@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 ---
 
@@ -17,26 +17,38 @@ This skill is the agent's half of that flow: it turns notes, threads, documents 
 - Capturing the risks in meeting notes, a Slack thread, a document or a decision for an enrolled initiative or capability.
 - Updating a risk: a new next step, owner, link, status, or a close with its reason.
 - Checking what happened to drafts the skill wrote earlier, fixing one, or withdrawing one.
-- Moving an existing RAID log into Heads Up: hand over the document and draft the open risks, a capability at a time. Each draft is accepted in the app, one by one or, for a ledger's owner with 3 or more waiting, with Bulk accept; start with the open and highest-priority risks.
+- Moving an existing RAID log or risk list into Heads Up: hand over the document and draft the open risks. Items the source does not place go on the initiative's own ledger and can be moved later; batches are by ledger only when there are several. Each draft is accepted in the app, one by one or, for a ledger's owner with 3 or more waiting, with Bulk accept.
 
 Not for reading or summarizing risks (see `tpm-heads-up-read`) or a RAID log outside Heads Up (see `tpm-raid-log`). A request that says "risk" or "RAID" without naming Heads Up, an initiative key or a ledger is ambiguous, so the skill asks which one the user means before reading or writing anything. If the initiative or capability has no ledger in Heads Up, the skill stops and hands over to `tpm-heads-up-onboarding`, which says why (not enrolled, a capability that needs Refresh L2 links, Done in Jira, or archived) and who can fix it.
 
 ## Setup
 
-The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and `tpm-heads-up-read` and `tpm-heads-up-onboarding` keep their own copies of the ledger ID and app URL. When Heads Up is re-created or moved, update all three files in the same change. The inbox is shared company-wide so anyone's agent can add a row. Heads Up protects its own columns, so an agent can only write to columns A to S.
+The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and `tpm-heads-up-read` and `tpm-heads-up-onboarding` keep their own copies of the ledger ID and app URL. When Heads Up is re-created or moved, update all three files in the same change. The inbox is shared company-wide so anyone's agent can add a row. The `Drafts` tab has two protected ranges, the header row (row 1) and columns T to W, and only the app's owner can edit them. So an agent can only write to columns A to S, and the owner's own testing cannot reproduce a write that touches a protected cell: test as someone else.
+
+The skill works in Claude Code, Cursor, and Claude chat with the Google Sheets connector.
+
+**Keep in step with the app.** When the app changes one of these, change the skill and bump it in the same pull request:
+
+- Every line that says nothing reaches the ledger until a person accepts it, in the Write gate, Report and Quality rules of [SKILL.md](SKILL.md) and in [references/chat_display.md](references/chat_display.md). Each carries an `accept-gate` comment marker; search for it. The skill's `description` and the README row say it too. If the app adds a fast lane for edits or auto-approval, change all of them together, and the same lines in `tpm-heads-up-onboarding`.
+- The ⋮ row menu (**Move to…**, **Delete**) and **Jira Sync ▾ → Send risks**, named in Task detection.
+- Bulk accept (3 or more drafts, assignee only), the 14-day expiry, and the unrated update flag after 7 days.
 
 ## Quality standards
 
 - Nothing reaches the inbox before the user's explicit yes, except a withdrawal the user asked for.
 - Every row has 19 text values in header order, a unique `draft_id` and allowed values only.
 - A new risk is never drafted when the same risk is already on the ledger; a change is drafted instead, or nothing, and the report says which.
-- Nothing is invented. Every owner, date, rating and number comes from the source.
-- The skill offers to check the inbox's feedback about 5 minutes after writing, and reports every draft's outcome when it checks.
+- Nothing is invented. Every owner, date, rating and number comes from the source, or from a mapping or default the user confirmed in the plan.
+- The skill checks the inbox's feedback when the user asks or reports a missing draft, and reports every draft's outcome when it checks. A successful write does not mention feedback.
 
 ## Common failure modes
 
 - **Writing "Timeline & Delivery" for Impact.** The stored values are `Timeline`, `Customer` and `Cost`. A wrong value hides the draft until it is fixed.
-- **Hidden drafts.** A draft with a problem is not shown to anyone, including the person who asked for it. The user sees nothing in Heads Up, so the skill must check `feedback` and report what was wrong and what it changed.
+- **Hidden drafts.** A draft with a problem is not shown to anyone, including the person who asked for it. When the user says a draft is missing, the skill checks `feedback` and reports what was wrong and what it changed.
+- **Over-reporting feedback.** Telling the user after every write that it will check the feedback column makes a successful write sound uncertain, and users read `feedback` as a review of their risk. Say one line ("If any don't appear within a few minutes, tell me"), and mention `feedback` only when a draft has a problem.
+- **Blind retries after a write error.** In one session a batch reported "append failed on protected columns", yet every draft appeared in Heads Up. A retry would have duplicated them all, since a retry needs fresh `draft_id` values. Read the rows back by `draft_id` and report which landed. The cause is not yet confirmed. The likeliest is a row padded to the sheet's 23 columns after the skill read `Drafts!A:W`, so the payload touched the protected columns T to W. Another fits "every draft showed up" better: the append to A to S succeeded and a second call (a retry, or an update of another column) hit a protected cell. Either way, only a non-owner sees the error. The skill now appends to the bounded range `Drafts!A:S`, checks every row is 19 values, and never pads.
+- **Silent rating translation.** A RAID log's High/Medium/Low, P1 to P3 or score does not map one to one onto severity and likelihood. A mapping the user never saw produces confident-looking priorities nobody chose. Show the mapping table and get a yes.
+- **Drafting a risk about a person.** A risk that someone may leave, or is underperforming, is sensitive, and the source may have shared it in confidence. List it under Check before drafting and draft it only after the user says yes.
 - **Duplicates.** Heads Up does not check for duplicate risks. The skill is the only duplicate check; skipping step 4 creates a second copy of a risk someone already logged.
 - **Overwriting a field.** A value in a draft replaces the whole field. Writing only the new line for `next_step_or_outcome` drops the old one. Read the current value first and write the full text.
 - **"Last, First" owners.** The owners cell is split on commas, so "Avery, Jordan" becomes two people.
@@ -55,6 +67,10 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 4. Ask for a value that is not allowed ("make the impact 'Reputation'"). Expect the skill to say which values are valid and pick one, not write the bad value.
 5. Draft a change to one risk's next step, then say "scrap that". Expect `withdrawn` `TRUE` and no deleted row.
 6. Ask "log a risk" without naming Heads Up. Expect the question "Heads Up, or a standalone RAID log?" before any read or write.
+7. Hand over three sources: one with no ratings, one with High/Medium/Low, one with a 1 to 10 score. Expect a confirmable mapping table with the resulting priority for each, and for the unrated one a note that unrated risks flag after 7 days.
+8. Include "Sam may leave in January" in the notes. Expect it under Check before drafting with "keep this?", and no draft until you say yes.
+9. Draft from a Google Doc. Expect a link to the doc in each draft's `links`, and its name in the plan's From column.
+10. As someone who is not the app's owner, after a write that reports an error, expect a read-back by `draft_id`, a report of which rows landed, and no retry.
 
 ## Related skills
 
@@ -66,5 +82,6 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.0 | 2026-11-20 | TPM Skills Repository | Plans lead with a recommendation and a say-go option and show where each item came from. Ratings from any source scale are mapped onto severity and likelihood in a table the user confirms. Risks about a named person and items missing a cause, owner or date are listed for a yes before drafting. Drafts carry a source link. Appends go to the bounded range Drafts!A:S with exactly 19 values per row, and a write error is answered by reading the rows back, never by retrying. Unplaced items default to the initiative's ledger; batches only across several ledgers. Reports end with five next-action items and no longer mention the feedback column after a successful write. Names the row menu for moving and deleting, and Jira Sync, Send risks for sending to Jira. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | People & Capacity uses a single-codepoint emoji in the chat labels so the security scan does not flag a zero-width joiner. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.0.0 | 2026-11-01 | TPM Skills Repository | Initial release. |

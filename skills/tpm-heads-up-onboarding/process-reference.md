@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.1.0
 
 ---
 
@@ -18,6 +18,8 @@ The deliverable is a short answer in chat: the state, the next step with where t
 - An L2 owner starting a ledger for a new capability on an enrolled initiative.
 - A team bringing an existing RAID log or risk list into Heads Up.
 - "Who can accept these drafts?" or "who can delete a risk?"
+- "What is Heads Up for?" or "is it right for my team?", answered from [How Heads Up is meant to be used](references/onboarding_paths.md#how-heads-up-is-meant-to-be-used).
+- A TPM with several initiatives asking where all of them stand (path F).
 
 Not for reading risks (see `tpm-heads-up-read`), drafting them (see `tpm-heads-up-write`), or a standalone RAID log (see `tpm-raid-log`). A request that says "RAID log" without naming Heads Up is ambiguous, so the skill asks which one the user means before reading anything.
 
@@ -25,7 +27,13 @@ Not for reading risks (see `tpm-heads-up-read`), drafting them (see `tpm-heads-u
 
 The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md); `tpm-heads-up-read` and `tpm-heads-up-write` keep their own copies. When Heads Up is re-created or moved, update all three in the same change.
 
-**Keep in step with the app.** The steps in [references/onboarding_paths.md](references/onboarding_paths.md) (button names, the Jira Sync menu, who can enroll) mirror the app. When the app changes one of them, change this file and bump the skill in the same pull request. **Bulk accept** is mentioned in [references/moving_a_raid_log.md](references/moving_a_raid_log.md) as available "where Heads Up offers it", because it may reach the app after this skill ships; remove the hedge once it is live for everyone.
+**Keep in step with the app.** These mirror the app. When the app changes one of them, change the skill and bump it in the same pull request:
+
+- Button and menu names in [references/onboarding_paths.md](references/onboarding_paths.md): **Jira Sync ▾ → Send risks** and **↻ Refresh L2 links**, **View ▾ → Show closed** and **Show deleted**, the 🔗 Dependency and ❔ Decision quick filters, and the ⋮ row menu's **Move to…** and **Delete**.
+- Who can enroll, accept, move, delete and send (paths B and E).
+- The update-flag thresholds (High 7 days, Medium 14, Low 30, Unrated 7) and the priority example (Major × Possible gives Medium).
+- Bulk accept (3 or more drafts, assignee only) and the 14-day draft expiry.
+- Every line that says nothing reaches the ledger until a person accepts it. Each carries an `accept-gate` comment marker; search for it. If the app adds a fast lane for edits or auto-approval, change all of them together, here and in `tpm-heads-up-write`.
 
 ## Quality standards
 
@@ -37,11 +45,15 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 ## Common failure modes
 
+- **Wrong mental model.** New users arrive expecting a home for everything, action items included, or a hidden risk list only the TPM sees. Heads Up is the layer between capability teams and the initiative above them: L2 owners keep risks current and raise what the L1 lead should know. Explain [How Heads Up is meant to be used](references/onboarding_paths.md#how-heads-up-is-meant-to-be-used) before the mechanics.
+- **Onboarding the wrong initiative.** Similar names and shared capabilities make it easy to pick the wrong one. Echo the initiative, its assignee and its capabilities' ledger status, and get a confirmation before giving the next action.
 - **Telling the wrong person to enroll.** Only the Jira assignee of the initiative, or of a capability linked to it, can enroll it. An initiative with no assignee cannot be enrolled by anyone until one is set in Jira.
 - **Promising a ledger for a Done capability.** A capability that is Done in Jira is skipped at enrollment and gets no ledger.
 - **Expecting a button for a capability ledger.** Capability ledgers come from the Jira link plus Refresh L2 links (or the nightly check), not from a create button.
-- **Importing before the ledger exists.** `tpm-heads-up-write` stops when it cannot find the ledger. Confirm each capability's ledger first.
-- **Importing everything at once.** Every draft is accepted by a person, one at a time or with Bulk accept (3 or more drafts, assignee only), and drafts expire after 14 days. Work a capability at a time, open items first.
+- **Importing before the ledger exists.** `tpm-heads-up-write` stops when it cannot find the ledger. Confirm the initiative is enrolled, and that any capability the source names has a ledger.
+- **Forcing a ledger on every item.** Asking the user to assign each item to a capability stalls the move. Items the source does not place go on the initiative's own ledger and can be moved later with the ⋮ menu's Move to….
+- **Splitting a single ledger into batches.** Every draft is accepted by a person, one at a time or with Bulk accept (3 or more drafts, assignee only), and drafts expire after 14 days. Batch by ledger only when there are several; for one ledger, offer to write them all.
+- **Ending without a next action.** A user left with "drafts written" does not know where to look or who accepts them. End with the five items in [Finishing](references/onboarding_paths.md#finishing).
 - **Mapping RAID items one to one.** Heads Up has only risks: issues are materialized risks, dependencies and decisions are sources, and assumptions have no home.
 - **Guessing app behavior.** If a step is not in the reference, say so and point to the User Guide in the app.
 - **Showing emails.** Use names from `assignee_name`.
@@ -56,5 +68,6 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.1.0 | 2026-11-20 | TPM Skills Repository | Explains how Heads Up is meant to be used (L2 owners raise to L1, issues are materialized risks, Jira is for escalation, not a task list), adds a glossary for enabled and sync to Jira, the views (Show closed, Show deleted, Dependency and Decision filters, the row menu), and how priority and the update flag work. Echoes the initiative, its assignee and its capabilities for confirmation before the next action. Adds path F for users with several initiatives. Moving a RAID log maps any rating scale through tpm-heads-up-write, defaults unplaced items to the initiative's ledger, batches only across several ledgers, and ends with five next-action items. Notes that the skill works in Claude chat. Removes the stale Bulk accept hedge. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.0.0 | 2026-11-01 | TPM Skills Repository | Initial release. |
