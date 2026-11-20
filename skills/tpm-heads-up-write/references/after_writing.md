@@ -25,7 +25,7 @@ An error from `append_values` or `update_values` does not mean nothing was writt
    - **`resolved_on` set, no `result`:** rejected. `feedback` is the reviewer's reason (it may be blank). Report it; **do not redraft** unless the user asks.
    - **`withdrawn` is `TRUE`:** withdrawn. It is not shown; report it as withdrawn.
    - **`proposed_at` more than 14 days ago:** expired. It is no longer shown; report it as expired and offer to redraft.
-   - **Otherwise pending.** Blank `feedback`: visible, nothing to do. Problems listed in `feedback`: fix them in place (below), and offer to check again in 5 minutes.
+   - **Otherwise pending.** Blank `feedback`: visible, nothing to do. Problems listed in `feedback`: fix them in place (below), and tell the user Heads Up rechecks within about 5 minutes, so they can ask you to check again after that.
 
 ## Fixing a draft
 

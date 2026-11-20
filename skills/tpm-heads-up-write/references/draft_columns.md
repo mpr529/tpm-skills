@@ -27,6 +27,7 @@ Indices count from 0 and the end is exclusive, so column index 19 is T and 22 is
 - The writable area is rows 2 and below of the columns whose headers are the 19 above. If any protected range overlaps it, stop: the inbox has changed.
 - A new protected range elsewhere is fine as long as it stays clear of that area. Do not mention it.
 - Never show the `editors` list from the response; it holds email addresses.
+- If the connector returns no protected ranges (some hosts ignore the field mask or omit them), use the two in the table above. Every later check against "the protected ranges" uses them.
 
 ## draft_id
 

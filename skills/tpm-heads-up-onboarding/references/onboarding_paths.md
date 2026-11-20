@@ -111,7 +111,7 @@ If the user cannot do something, name who can (by name from `assignee_name`) rat
 
 ## Path F: all my initiatives
 
-For a user who covers several initiatives. Match the user's full name exactly against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). One person assigned to many initiatives is the normal case and needs no confirmation. Ask the user to confirm the name only when there is no exact match, or when only a partial name was given and it matches more than one distinct `assignee_name`. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities that are missing a ledger: split each capability's `l1_keys` on commas and match the initiative key exactly, never as a substring (`TPMO-90` must not match `TPMO-901`).
+For a user who covers several initiatives. Match the user's full name exactly against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). One person assigned to many initiatives is the normal case and needs no confirmation. Ask the user to confirm the name only when there is no exact match, or when only a partial name was given and it matches more than one distinct `assignee_name`. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities that are missing a ledger, leaving out capabilities Done in Jira (they never get one): split each capability's `l1_keys` on commas and match the initiative key exactly, never as a substring (`TPMO-90` must not match `TPMO-901`).
 
 Show one row per initiative, then one line on what to do first:
 
@@ -126,7 +126,7 @@ A TPM covering many initiatives is usually not the one logging every risk. The e
 
 For someone who owns no capability but was asked by an owner (a TPM, or a capability's assignee) to add risks: an engineering manager, a product manager, an engineer.
 
-1. **Confirm the ledger and its owner.** Echo the capability or initiative and its assignee by name, as in step 3. If it is not enrolled, or the capability has no ledger, the owner fixes that first (paths B and C); name them.
+1. **Confirm the ledger and its owner.** Echo the capability or initiative and its assignee by name, as in step 3 of the [Instructions](../SKILL.md#instructions). If it is not enrolled, or the capability has no ledger, the owner fixes that first (paths B and C); name them.
 2. **Say what they can do.** Anyone signed in can create and edit any risk on an enrolled ledger, so they can open the ledger's link and choose **＋ New risk**, or have `tpm-heads-up-write` draft risks from their notes. They can accept their own drafts one at a time; Bulk accept is only for the ledger's or initiative's assignee. They can raise a risk to L1 or mark it materialized like anyone else.
 3. **Say what is the owner's.** Deleting a risk someone else logged, and Bulk accept, belong to the capability's or initiative's assignee.
 4. **Suggest telling the owner.** Adding or raising a risk notifies nobody, so the contributor should tell the owner what they logged.
