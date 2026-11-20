@@ -1,6 +1,6 @@
 # Moving a RAID log into Heads Up
 
-Contents: [Before you start](#before-you-start) · [How RAID items map](#how-raid-items-map) · [Placing and batching](#placing-and-batching) · [What happens to the drafts](#what-happens-to-the-drafts) · [What to tell the user](#what-to-tell-the-user)
+Contents: [Before you start](#before-you-start) · [How RAID items map](#how-raid-items-map) · [Elevated risks in Jira](#elevated-risks-in-jira) · [Placing and batching](#placing-and-batching) · [What happens to the drafts](#what-happens-to-the-drafts) · [What to tell the user](#what-to-tell-the-user)
 
 This applies to any existing risk list: a RAID log, a spreadsheet, a doc, meeting notes. This skill only prepares and explains. Drafting is done by `tpm-heads-up-write`, which shows a plan and waits for the user's explicit yes before it writes anything. Nothing reaches the ledger until a person accepts it in Heads Up. <!-- accept-gate -->
 
@@ -29,6 +29,25 @@ Heads Up has one kind of item: a risk. There is no Type field.
 | Priority or score | Severity and Likelihood. Do not assume a structure: the source may use High/Medium/Low, P1 to P3, a number, colors, free text or nothing. `tpm-heads-up-write` proposes a mapping onto severity and likelihood and shows it, with the resulting priority, for the user to confirm. Priority itself is calculated and cannot be set directly |
 
 Each item that is not already a risk statement needs one written from the source. Do not invent causes, dates or owners.
+
+## Elevated risks in Jira
+
+Many TPMO tickets already list risks in an **Elevated Risks & Issues** section of the description, mostly capability (L2) tickets; the L1 template has no such heading. Those are a ready-made source for a first import.
+
+**Which tickets.** The initiative's own ticket, and each capability whose `l1_keys` in `Jira cache`, split on commas, include the initiative key exactly. Leave out capabilities Done in Jira. Read them with `jira_batch_get_issues`, asking only for `summary` and `description`, a few dozen keys per call.
+
+**Finding the section.** A heading line (`h1.` to `h6.`) whose text starts with "Elevated Risks", usually `h2. Elevated Risks & Issues`, or a `{panel:title=Elevated Risks…}` block. The section runs from the line after the heading to the next heading line, `{panel` or the end of the description. No such heading means no elevated risks on that ticket.
+
+**What counts as an item.** Each bullet (a line starting `*`, `-` or `#`) is one item; with no bullets, each non-blank line is. Leave out:
+
+- **Empty markers.** A section that is blank or holds only `-`, `None`, `N/A`, `NA`, `TBD`, `None at this time` or `None recorded` has no risks.
+- **Lines Heads Up sent.** A line whose link contains `?risk=` was written by **Jira Sync ▾ → Send risks** and is already a risk in Heads Up. Do not import it; name its Risk ID if the link shows one.
+- **Link only.** An item that is only a link to a risk register kept elsewhere is not a risk. Offer to read that register as a RAID log instead.
+- **Not a risk.** Pasted overview text or status notes. Leave them out and say so.
+
+**Where each item goes.** Items from a capability's ticket go on that capability's ledger, so that ledger must exist (path C); items from the initiative's ticket go on the initiative's ledger. Hand the items to `tpm-heads-up-write` with, for each one, the ticket key and a link to the ticket, built from the `self` URL of the issue you fetched (`https://<host>/rest/api/2/issue/123` gives `https://<host>/browse/<KEY>`); with no `self` URL, give the key alone. These items rarely carry severity, likelihood or an owner, so expect `tpm-heads-up-write` to offer its unrated defaults. A label such as "(Rising Concern)" stays in the text as a hint for severity, never as a rating on its own.
+
+**What it does not change.** Reading does not touch the tickets. Once the risks are in Heads Up, the ticket's assignee can choose **Jira Sync ▾ → Send risks**, which replaces that whole section with Heads Up's lines, so the ticket and the ledger say the same thing. Anything left out of the import is dropped from the ticket then, so say which items you are leaving out and why.
 
 ## Placing and batching
 

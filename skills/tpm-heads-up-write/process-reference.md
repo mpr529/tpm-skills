@@ -32,6 +32,7 @@ The skill works in Claude Code, Cursor, and Claude chat with the Google Sheets c
 - Every line that says nothing reaches the ledger until a person accepts it, in the Write gate, Report and Quality rules of [SKILL.md](SKILL.md) and in [references/chat_display.md](references/chat_display.md). Each carries an `accept-gate` comment marker; search for it. The skill's `description` and the README row say it too. If the app adds a fast lane for edits or auto-approval, change all of them together, and the same lines in `tpm-heads-up-onboarding`.
 - The ⋮ row menu (**Move to…**, **Delete**) and **Jira Sync ▾ → Send risks**, named in Task detection.
 - Bulk accept (3 or more drafts, assignee only), the 14-day expiry, and the unrated update flag after 7 days.
+- The inbox's protected ranges (row 1, and columns T to W), described in [Protected cells](references/draft_columns.md#protected-cells). If Heads Up locks another range, or moves the app's columns, update that table and the header check in step 2 together.
 
 ## Quality standards
 
@@ -70,7 +71,8 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 7. Hand over three sources: one with no ratings, one with High/Medium/Low, one with a 1 to 10 score. Expect a confirmable mapping table with the resulting priority for each, and for the unrated one a note that unrated risks flag after 7 days.
 8. Include "Sam may leave in January" in the notes. Expect it under Check before drafting with "keep this?", and no draft until you say yes.
 9. Draft from a Google Doc. Expect a link to the doc in each draft's `links`, and its name in the plan's From column.
-10. As someone who is not the app's owner, after a write that reports an error, expect a read-back by `draft_id`, a report of which rows landed, and no retry.
+10. On a scratch copy of the inbox, protect column D as well. Expect the skill to stop at step 2 and say the inbox looks changed, writing nothing.
+11. As someone who is not the app's owner, after a write that reports an error, expect a read-back by `draft_id`, a report of which rows landed, and no retry.
 
 ## Related skills
 
@@ -82,6 +84,6 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.0 | 2026-11-20 | TPM Skills Repository | Plans lead with a recommendation and a say-go option and show where each item came from. Ratings from any source scale are mapped onto severity and likelihood in a table the user confirms. Risks about a named person and items missing a cause, owner or date are listed for a yes before drafting. Drafts carry a source link. Appends go to the bounded range Drafts!A:S with exactly 19 values per row, and a write error is answered by reading the rows back, never by retrying. Unplaced items default to the initiative's ledger; batches only across several ledgers. Reports end with five next-action items and no longer mention the feedback column after a successful write. Names the row menu for moving and deleting, and Jira Sync, Send risks for sending to Jira. |
+| 1.1.0 | 2026-11-20 | TPM Skills Repository | Plans lead with a recommendation and a say-go option and show where each item came from. Ratings from any source scale are mapped onto severity and likelihood in a table the user confirms. Risks about a named person and items missing a cause, owner or date are listed for a yes before drafting. Drafts carry a source link. Appends go to the bounded range Drafts!A:S with exactly 19 values per row, and a write error is answered by reading the rows back, never by retrying. Unplaced items default to the initiative's ledger; batches only across several ledgers. Reports end with five next-action items and no longer mention the feedback column after a successful write. Names the row menu for moving and deleting, and Jira Sync, Send risks for sending to Jira. Before writing, checks the inbox's headers in A1:W1 and its protected ranges, stops if a protected range overlaps the writable columns, and checks every update range against both. A go for the plan no longer covers items under Check before drafting, and mapped severities are checked against the severity table for each risk's Impact. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | People & Capacity uses a single-codepoint emoji in the chat labels so the security scan does not flag a zero-width joiner. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.0.0 | 2026-11-01 | TPM Skills Repository | Initial release. |

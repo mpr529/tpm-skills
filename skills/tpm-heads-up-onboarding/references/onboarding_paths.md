@@ -111,7 +111,7 @@ If the user cannot do something, name who can (by name from `assignee_name`) rat
 
 ## Path F: all my initiatives
 
-For a user who covers several initiatives. Match the user's name against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). If the name matches nobody, or more than one person, ask the user to confirm the name before going on. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities (`Jira cache` rows whose `l1_keys` include it) that are missing a ledger.
+For a user who covers several initiatives. Match the user's full name exactly against `assignee_name` on the `Jira cache` rows whose `type` is Initiative (leave out `DEMO-` keys and initiatives Done in Jira). One person assigned to many initiatives is the normal case and needs no confirmation. Ask the user to confirm the name only when there is no exact match, or when only a partial name was given and it matches more than one distinct `assignee_name`. For each matching initiative, work out its state from [Reading the state](#reading-the-state), and list its capabilities that are missing a ledger: split each capability's `l1_keys` on commas and match the initiative key exactly, never as a substring (`TPMO-90` must not match `TPMO-901`).
 
 Show one row per initiative, then one line on what to do first:
 

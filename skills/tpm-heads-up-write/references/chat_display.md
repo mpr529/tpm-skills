@@ -56,7 +56,7 @@ In the sheet, write the stored values from [draft_columns.md](draft_columns.md#a
 1. One line with a recommendation and how to proceed, in plain words: "I'd write these 6 new risks to TPMO-9002. Say go and I'll write them, or tell me what to change." No internal jargon ("batch one proposed", "draft rows").
 2. A short table with new or change, target, title, what changes, and where it came from. No draft ID (it means nothing to the reader) and never the draft columns or full rows. The emojis go inside those cells.
 3. When ratings were translated from another scale, the mapping table from [writing_risks.md](writing_risks.md#translating-other-scales).
-4. Under **Check before drafting**, any risk about a named person, with "keep this?", and any item missing a cause, owner or date, saying what is missing.
+4. Under **Check before drafting**, any risk about a named person, with "keep this?", and any item missing a cause, owner or date, saying what is missing. Say that a "go" covers the table only, and these need their own answer.
 5. That drafts expire after 14 days and that nothing reaches the ledger until a person accepts them. <!-- accept-gate -->
 
 | Kind | Target | Title | What | From |

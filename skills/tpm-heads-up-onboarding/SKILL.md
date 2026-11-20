@@ -21,11 +21,12 @@ Run this skill when the request is about getting started with, or getting access
 
 | The user wants to | Path |
 | --- | --- |
-| know what Heads Up is for, or whether it suits their team | explain [How Heads Up is meant to be used](references/onboarding_paths.md#how-heads-up-is-meant-to-be-used), then offer path A |
+| know what Heads Up is for, or whether it suits their team | explain [How Heads Up is meant to be used](references/onboarding_paths.md#how-heads-up-is-meant-to-be-used) with no reads, then offer path A; run the Instructions only if they take it |
 | know if an initiative or capability is on Heads Up | A: check where it stands |
 | get an initiative on Heads Up | B: enroll an initiative |
 | get a ledger for a new capability on an enrolled initiative | C: new capability ledger |
 | bring an existing RAID log or risk list in | D: move a RAID log in |
+| bring the elevated risks written on the initiative's Jira tickets in | D, with the Jira tickets as the source (step 4) |
 | know who can enroll, accept, edit or delete | E: who can do what |
 | see where all of their initiatives stand | F: all my initiatives |
 
@@ -43,6 +44,8 @@ If the request says "RAID log" or "risk register" but never names Heads Up, ask 
 
 The Google Sheets MCP must be connected. Tools used: `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server; Claude chat: the Google Sheets connector's tools for the same two operations). If they are not available, stop and tell the user to enable the Google Sheets MCP or connector; do not guess the state of an initiative.
 
+To look for elevated risks on the Jira tickets (step 4), the Atlassian MCP is also needed, for one read tool: `jira_batch_get_issues` (Claude Code: `mcp__atlassian__jira_batch_get_issues`; Cursor: the same name on the Atlassian MCP server; Claude chat: the Atlassian connector's tool for reading issues). If it is not available, skip step 4 and say that Jira could not be checked.
+
 The skill works in Claude chat with the Google Sheets connector, not only in Claude Code or Cursor. To move a RAID log in (path D), the user also needs access to wherever the source lives (a Google Doc, a sheet, a file), or can paste it.
 
 The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md).
@@ -52,12 +55,13 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 1. **Find out what and who.** Get the initiative or capability key (or name), and whether the user is its Jira assignee, an assignee of one of its capabilities, or neither. Ask once if you cannot tell from the request. For path F, get the user's name instead.
 2. **Read the state.** Read the `Ledgers` tab, then the `Jira cache` tab, by header name, never by position (see [references/onboarding_paths.md](references/onboarding_paths.md#reading-the-state)). Work out which state the key is in: not in Jira, in Jira but not enrolled, enrolled, a capability missing a ledger, or archived. Use only these two tabs.
 3. **Confirm the structure, then give the next action.** Before any next action, echo what you read: the initiative's key and name, its assignee by name (`assignee_name`), and each of its capabilities with its ledger status (enrolled, missing ledger, or Done in Jira). Ask the user to confirm it is the right initiative. Then give the next action for the state and the user's role, from [references/onboarding_paths.md](references/onboarding_paths.md): the exact place to click in the app, who can do it if the user cannot, and what to expect. Link the initiative or capability (see [Links](references/heads_up_config.md#links)). For path F, show one row per initiative instead (see [Path F](references/onboarding_paths.md#path-f-all-my-initiatives)).
-4. **For a RAID log (path D),** confirm the initiative is enrolled, then follow [references/moving_a_raid_log.md](references/moving_a_raid_log.md): prepare the source and hand it to `tpm-heads-up-write`, which shows a plan and waits for the user's yes before it writes anything. Explain how the drafts get accepted (Accept per draft, Bulk accept for the assignee).
-5. **Finish with a clear next action.** End every onboarding or RAID log flow with all five items in [Finishing](references/onboarding_paths.md#finishing): the app link and click path, how drafts are accepted, the 14-day expiry, who accepts them, and one suggestion to retire the old risk list. Then offer the next step in one line (for example "Want me to draft the risks from that document?"). Start it only after the user says yes.
+4. **Look for elevated risks in Jira.** Once the structure is confirmed, read the description of the initiative's ticket and of each capability's ticket, and find their **Elevated Risks & Issues** sections as in [Elevated risks in Jira](references/moving_a_raid_log.md#elevated-risks-in-jira). If any hold real items, say how many on which tickets, leaving out lines Heads Up already sent, and offer to bring them in as drafts (path D). If the initiative is not enrolled yet, say they can be brought in once it is. If none do, say so in one line.
+5. **For a RAID log or Jira's elevated risks (path D),** confirm the initiative is enrolled, then follow [references/moving_a_raid_log.md](references/moving_a_raid_log.md): prepare the source and hand it to `tpm-heads-up-write`, which shows a plan and waits for the user's yes before it writes anything. Explain how the drafts get accepted (Accept per draft, Bulk accept for the assignee).
+6. **Finish with a clear next action.** End every onboarding or RAID log flow with all five items in [Finishing](references/onboarding_paths.md#finishing): the app link and click path, how drafts are accepted, the 14-day expiry, who accepts them, and one suggestion to retire the old risk list. Then offer the next step in one line (for example "Want me to draft the risks from that document?"). Start it only after the user says yes.
 
 ## Rules
 
-- Read only. Never call a tool that changes a spreadsheet. Enrolling, refreshing links, and accepting drafts are done by a person in the app; say so and say where.
+- Read only. Never call a tool that changes a spreadsheet or a Jira ticket. Enrolling, refreshing links, accepting drafts and sending risks to Jira are done by a person in the app; say so and say where.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
 - Never show an email address. Name people by their name from the `assignee_name` columns.
 - Say only what the app does today. If something is not in [references/onboarding_paths.md](references/onboarding_paths.md), say you are not sure and point to the User Guide in the app, not a guess.
@@ -71,4 +75,5 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 - The final message of an onboarding or RAID log flow has all five items in [Finishing](references/onboarding_paths.md#finishing).
 - The skill never claims to have enrolled, refreshed, accepted or changed anything.
 - A RAID log is never drafted in this skill; it is handed to `tpm-heads-up-write` after the ledger is confirmed.
+- For an enrolled initiative whose structure was confirmed, the answer says whether its Jira tickets hold elevated risks (or that Jira could not be checked); lines Heads Up sent itself are never offered for import.
 - No email address appears in the answer.
