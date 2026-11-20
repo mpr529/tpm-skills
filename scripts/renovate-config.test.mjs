@@ -162,33 +162,33 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   });
 });
 
-test('renovate holds the pnpm plugin for 4 days, like every other npm package', () => {
-  const rules = readRenovateConfig().packageRules.filter((rule) => rule.minimumReleaseAge);
+test('renovate holds every package for 7 days, including the pnpm plugin', () => {
+  const renovate = readRenovateConfig();
+  assert.equal(renovate.minimumReleaseAge, '7 days');
+  const rules = renovate.packageRules.filter((rule) => rule.minimumReleaseAge);
   const pluginRule = rules.find((rule) =>
     rule.matchPackageNames?.includes('@workiva/pnpm-plugin-config')
   );
   assert.ok(pluginRule, 'expected a minimumReleaseAge packageRule for @workiva/pnpm-plugin-config');
-  assert.equal(pluginRule.minimumReleaseAge, '4 days');
+  assert.equal(pluginRule.minimumReleaseAge, '7 days');
   assert.deepEqual(pluginRule.matchFileNames, ['pnpm-workspace.yaml']);
   assert.equal(pluginRule.matchManagers, undefined);
   assert.equal(pluginRule.matchDatasources, undefined);
   assert.deepEqual(
-    rules.filter(
-      (rule) => !rule.matchPackageNames?.length && !rule.matchDatasources?.includes('pypi')
-    ),
-    []
+    rules.filter((rule) => !rule.matchPackageNames?.length),
+    [],
+    'no other packageRule may shorten or lengthen the 7 day cooldown'
   );
 });
 
-test('renovate holds pypi packages as long as the uv exclude-newer window', () => {
+test('pnpm, uv, and Renovate use the same 7 day dependency cooldown', () => {
   const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
-  const window = pyproject.match(/exclude-newer\s*=\s*"(\d+ days)"/);
-  assert.ok(window, 'expected exclude-newer in .github/pyproject.toml');
-  const rule = readRenovateConfig().packageRules.find((candidate) =>
-    candidate.matchDatasources?.includes('pypi')
-  );
-  assert.ok(rule, 'expected a pypi minimumReleaseAge packageRule in renovate.json');
-  assert.equal(rule.minimumReleaseAge, window[1]);
+  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
+  const pnpmfile = readFileSync(join(root, '.pnpmfile.mjs'), 'utf8');
+  assert.match(pnpmfile, /MINIMUM_RELEASE_AGE_MINUTES\s*=\s*7 \* 24 \* 60/);
+  assert.match(pnpmfile, /config\.minimumReleaseAge\s*=\s*MINIMUM_RELEASE_AGE_MINUTES/);
+  const workspace = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
+  assert.doesNotMatch(workspace, /minimumReleaseAge/);
 });
 
 test('renovate lock file maintenance runs on the Renovate cron day and rebuilds every vendor bundle', () => {
@@ -392,4 +392,15 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
     '/^\\.github/workflows/ci\\.yml$/',
     '/^\\.github/zizmor\\.yml$/',
   ]);
+});
+
+test('renovate bumps the uv version the Cloud Agent install pins', () => {
+  const uv = jsonataManager(readRenovateConfig(), 'UV_VERSION');
+  assert.ok(uv, 'expected a regex manager for UV_VERSION');
+  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/install\\.sh$/']);
+  assert.equal(uv.datasourceTemplate, 'pypi');
+  assert.match(
+    readFileSync(join(root, '.cursor/install.sh'), 'utf8'),
+    /^UV_VERSION=\d+\.\d+\.\d+$/m
+  );
 });

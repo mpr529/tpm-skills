@@ -31,6 +31,10 @@ When `review.json` has `solutions`, batch 1 makes a second copy of `s10_pg`, wit
 
 Both copies use one layout: Initiative/Use Case (L1), board item or Capability (L2), board says or status, Now (headed Status on the board slide), and the call (headed Action, with Next under it) or Next, at the same column widths, 1.6, 2.3, 1.1, 2.4, and 1.4 in. Key effort rows are ordered from most urgent down (delayed, at risk, on track, not started, shipped). Rows sit under the groups in `review.json` `groups`, in that order on both slides. A group's name prints on its first row only, and the `row groups` batch sets the border above each body row to 1.5 pt, or 4.5 pt where a new solution starts, in the template's border color.
 
+## Asks of the pillar (`ak_pg`)
+
+When `review.json` has `asks`, batch 1 makes a third copy of `s10_pg`, with ids `ak_pg`, `ak_eb`, `ak_ti`, `ak_su`, `ak_tb`, `ak_nt`, and `ak_ft`, and moves it right after the key efforts slide (or after the board slide, or to slide 4, when those are absent). Its title (`Asks of <pillar>`) and subtitle are swapped, its note is deleted like the others, and the agenda gets its own row, or shares the board and key efforts row when either slide is present (the table fits eight rows). The template itself has no asks slide. Columns: Asked by, Ask, Need by, Forecast (cone), and Status, at 1.3, 2.5, 1.05, 1.9, and 2.05 inches (the product review table's 8.8 inches). The first column names the asking pillar on its first row, and a wider gap separates pillars. The Status text carries a hyperlink to the cone when a row has `cone_url`; it keeps its colour: green on track, amber at risk (and needs optimistic), red beyond cone or ticket missing, blue delivered, gray unknown.
+
 ## Shorter slide text
 
 Batch 2 swaps these template strings, each on its own page, before the tokens. If the template's text changes, change `SHORT_TEXT`, `APPENDIX_NOTE`, `L1_EYEBROW_KEY`, `L1_EYEBROW`, and `KT_SWAPS` in the script to match, or the old text stays on the slide.
@@ -86,5 +90,8 @@ Each token is written `{{NAME}}` in the template. A replacement keeps the style 
 | Action status Blocked / Dropped | `ACCENT5` / `ACCENT6` bold |
 | Health on track / at risk / delayed | `ACCENT1` / `ACCENT2` / `ACCENT5` dot |
 | Health not in delivery / done | `ACCENT6` / `ACCENT3` dot |
+| Ask status on track / at risk, needs optimistic / delivered | `ACCENT1` / `ACCENT2` / `ACCENT3` bold |
+| Ask status beyond cone, overdue, delivered late, ticket missing / other unknown | `ACCENT5` / `ACCENT6` bold |
+| Ask need-by day, average day after it / even the optimistic day after it | `ACCENT2` / `ACCENT5` bold |
 
 Every written run sets Inter and turns italics off, because the template's placeholder rows are italic.

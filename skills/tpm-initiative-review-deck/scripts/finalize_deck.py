@@ -34,6 +34,7 @@ import sys
 TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
 TOLERANCE = 0.02
 TODO_TAG = "TO DO"
+GAP_MARK = "[Not in Heads Up yet"
 INTRO_NOTE_START = "Before you send"
 FOOTER_MARK = re.compile(r"TPMO-\d+ Initiative Review · Generated \d{4}-\d{2}-\d{2}")
 TITLE_MARK = re.compile(r"^TPMO-\d+ Initiative Review \d{4}-\d{2}-\d{2}$")
@@ -123,10 +124,15 @@ def scan(deck):
                         where = f"{el['objectId']} r{r + 1}c{c + 1}"
                         props = cell.get("tableCellProperties") or {}
                         fill = is_todo_fill(props.get("tableCellBackgroundFill"))
-                        kind = "bracket" if text.startswith("[") else "draft" if fill else None
-                        if kind is None:
+                        gap = GAP_MARK in text
+                        if text.startswith("[") or gap:
+                            kind = "bracket"
+                        elif fill:
+                            kind = "draft"
+                        else:
                             continue
-                        item = _item(number, kind, text, where)
+                        shown = text[text.index(GAP_MARK) :] if gap else text
+                        item = _item(number, kind, shown, where)
                         if fill:
                             item["cell"] = {"id": el["objectId"], "row": r, "col": c}
                         item["tagged"] = False

@@ -1,0 +1,11 @@
+{
+  "range": "Ledgers!A1:F6",
+  "values": [
+    ["ledger_key", "ledger_id", "ledger_type", "name", "l1_key", "link_state"],
+    ["TPMO-9001", "1", "L1", "Customer Trust", "TPMO-9001", ""],
+    ["TPMO-9101", "2", "L2", "Disaster Recovery", "TPMO-9001", "Linked"],
+    ["TPMO-9102", "3", "L2", "Least Privilege", "TPMO-9001", "Linked"],
+    ["TPMO-9199", "4", "L2", "Retired capability", "TPMO-9001", "Archived"],
+    ["TPMO-9100", "5", "L1", "Other L1", "TPMO-9100", "Archived"]
+  ]
+}
