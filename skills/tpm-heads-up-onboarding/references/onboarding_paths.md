@@ -141,7 +141,7 @@ A capability tab can carry a notice: **Orphaned** (not linked to an initiative i
 
 End any onboarding or RAID log flow with all five:
 
-1. **Where to go:** the app link and the click path to the ledger (see [Links](heads_up_config.md#links)). Heads Up is a standalone app today, not part of the initiative dashboard.
+1. **Where to go:** a direct link to the ledger (`?l2=` for a capability, `?l1=` for an initiative; see [Links](heads_up_config.md#links)); opening it is what loads any drafts. Heads Up is a standalone app today, not part of the initiative dashboard.
 2. **How drafts are accepted:** **Accept** on each draft, or **Bulk accept** for the ledger's or initiative's assignee when 3 or more are waiting.
 3. **Expiry:** a draft not accepted or rejected within 14 days expires.
 4. **Who accepts:** the user can accept their own drafts one at a time. When they are not the assignee, also name the assignee, from `assignee_name`, who sees the drafts too and is the only one with Bulk accept.

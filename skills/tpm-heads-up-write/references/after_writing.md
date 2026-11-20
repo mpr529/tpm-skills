@@ -6,7 +6,9 @@ Contents: [What Heads Up does](#what-heads-up-does) · [If a write reports an er
 
 Heads Up reads the inbox whenever someone opens an initiative. A draft shows to **the person it is from and the owner of its ledger** (the capability's or initiative's Jira assignee), as a marked row in the ledger's risk table with **Accept** and **Reject**. Nobody else sees it. **Accept** saves the draft at once, with no form. The owner of a ledger with 3 or more drafts also gets **Bulk accept**, to tick drafts and accept them together. A draft not accepted or rejected in **14 days** expires.
 
-**A draft with a problem is not shown to anyone.** Heads Up writes what is wrong into the row's `feedback` cell (column T) within about **5 minutes**. Check when the user asks or reports a missing draft.
+Opening the ledger is what makes Heads Up read the inbox, so a draft without problems appears within a minute of the user opening the link.
+
+**A draft with a problem is not shown to anyone.** Heads Up checks rows on a schedule and writes what is wrong into the row's `feedback` cell (column T), so `feedback` can still be blank for a while after a write. Check when the user asks or reports a missing draft.
 
 ## If a write reports an error
 
@@ -25,7 +27,8 @@ An error from `append_values` or `update_values` does not mean nothing was writt
    - **`resolved_on` set, no `result`:** rejected. `feedback` is the reviewer's reason (it may be blank). Report it; **do not redraft** unless the user asks.
    - **`withdrawn` is `TRUE`:** withdrawn. It is not shown; report it as withdrawn.
    - **`proposed_at` more than 14 days ago:** expired. It is no longer shown; report it as expired and offer to redraft.
-   - **Otherwise pending.** Blank `feedback`: visible, nothing to do. Problems listed in `feedback`: fix them in place (below), and tell the user Heads Up rechecks within about 5 minutes, so they can ask you to check again after that.
+   - **Otherwise pending.** Problems listed in `feedback`: fix them in place (below), then ask the user to reload the ledger; a fixed draft appears as soon as Heads Up reads it.
+3. **A pending draft the user cannot see, with blank `feedback`.** Do not tell the user to wait for `feedback`. Check the row yourself: every value allowed and in its column (see [draft_columns.md](draft_columns.md)), a new risk's title, description, impact and source filled, `target` an enrolled, non-archived ledger or a live risk, and `draft_id` not repeated. Fix what you find as below. If nothing is wrong, check that the user opened the ledger the draft is on and is its drafter or the ledger's assignee, then ask them to reload.
 
 ## Fixing a draft
 

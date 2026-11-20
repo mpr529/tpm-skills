@@ -85,6 +85,6 @@ A **change** links the existing risk ID and lists only what changes (a rating ch
 
 - Changes: Next step updated to "Chris to confirm TSO capacity"; ✋ Raise to L1 off → on.
 
-End the report with the five next-action items from the Report section of [SKILL.md](../SKILL.md#report) and the one line "If any don't appear in Heads Up within a few minutes, tell me and I'll check." Do not mention `feedback` after a successful write.
+End the report with the five next-action items from the Report section of [SKILL.md](../SKILL.md#report) and the one line "Open the link and give it a minute for the drafts to appear. If any don't, tell me and I'll check them for errors." Do not mention `feedback` after a successful write.
 
 Do not list full row text unless asked.

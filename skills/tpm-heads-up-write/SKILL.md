@@ -96,12 +96,12 @@ Tell the user, in a few lines. Use [references/chat_display.md](references/chat_
 - Anything you left blank or guessed: an owner you could not match, an Impact or Source that could go either way (say which and why).
 - That nothing is in the ledger until someone accepts it. <!-- accept-gate -->
 - **Next action**, all five:
-  - the app link and the click path to the ledger (see [Links](references/heads_up_config.md#links)); Heads Up is a standalone app today, not part of the initiative dashboard;
+  - a direct link to each ledger you drafted to (`?l2=` for a capability, `?l1=` for an initiative; see [Links](references/heads_up_config.md#links)), because opening it is what loads the drafts; Heads Up is a standalone app today, not part of the initiative dashboard;
   - how drafts are accepted: **Accept** per draft, or **Bulk accept** for the ledger's or initiative's assignee when 3 or more are waiting;
   - that drafts expire after 14 days;
   - that the user can accept their own drafts one at a time, and, when they are not the assignee, who else sees them and has Bulk accept (name from `assignee_name`);
   - one suggestion: retire or redirect wherever the user tracked these risks before, so there is one source of truth.
-- One short line: "If any don't appear in Heads Up within a few minutes, tell me and I'll check."
+- One short line: "Open the link and give it a minute for the drafts to appear. If any don't, tell me and I'll check them for errors."
 
 Do not mention the `feedback` column after a successful write. Do not list the rows' full text unless asked.
 
@@ -117,7 +117,7 @@ Do not mention the `feedback` column after a successful write. Do not list the r
 - Nothing is invented: owners, dates, severity, likelihood and numbers appear only if the source gave them, or as a mapping or default the user confirmed in the plan. Nothing is guessed silently.
 - A risk about a named person, or an item missing a cause, owner or date, is listed under **Check before drafting**; a named-person risk is drafted only after the user says yes to it.
 - Every draft built from a document or thread carries a source link in `links` when one is available.
-- The final report has all five next-action items, and a successful write does not mention `feedback`.
+- The final report has all five next-action items, including a direct link to each ledger drafted to, and a successful write does not mention `feedback` or a wait time.
 - Columns T to W, row 1, other tabs and the ledger are never written.
 - No email address appears in the report.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md); inbox rows use plain stored values only.
