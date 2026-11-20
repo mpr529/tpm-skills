@@ -8,7 +8,7 @@ Heads Up reads the inbox whenever someone opens an initiative. A draft shows to 
 
 Opening the ledger is what makes Heads Up read the inbox, so a draft without problems appears within a minute of the user opening the link.
 
-**A draft with a problem is not shown to anyone.** Heads Up checks rows on a schedule and writes what is wrong into the row's `feedback` cell (column T), so `feedback` can still be blank for a while after a write. Check when the user asks or reports a missing draft.
+**A draft with a problem is not shown to anyone.** When the ledger is opened, Heads Up writes what is wrong into the row's `feedback` cell (column T); it also checks every few minutes on its own. Check when the user asks or reports a missing draft.
 
 ## If a write reports an error
 
@@ -28,7 +28,7 @@ An error from `append_values` or `update_values` does not mean nothing was writt
    - **`withdrawn` is `TRUE`:** withdrawn. It is not shown; report it as withdrawn.
    - **`proposed_at` more than 14 days ago:** expired. It is no longer shown; report it as expired and offer to redraft.
    - **Otherwise pending.** Problems listed in `feedback`: fix them in place (below), then ask the user to reload the ledger; a fixed draft appears as soon as Heads Up reads it.
-3. **A pending draft the user cannot see, with blank `feedback`.** Do not tell the user to wait for `feedback`. Check the row yourself: every value allowed and in its column (see [draft_columns.md](draft_columns.md)), a new risk's title, description, impact and source filled, `target` an enrolled, non-archived ledger or a live risk, and `draft_id` not repeated. Fix what you find as below. If nothing is wrong, check that the user opened the ledger the draft is on and is its drafter or the ledger's assignee, then ask them to reload.
+3. **A pending draft the user cannot see, with blank `feedback`.** This is rare once the ledger has been opened. Do not tell the user to wait for `feedback`. Check the row yourself: every value allowed and in its column (see [draft_columns.md](draft_columns.md)), a new risk's title, description, impact and source filled, `target` an enrolled, non-archived ledger or a live risk, and `draft_id` not repeated. Fix what you find as below. If nothing is wrong, check that the user opened the ledger the draft is on and is its drafter or the ledger's assignee, then ask them to reload.
 
 ## Fixing a draft
 
