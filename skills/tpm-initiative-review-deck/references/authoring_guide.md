@@ -1,6 +1,6 @@
 # Authoring guide
 
-How to write each judgment field in the authored file. The agent instructions are in [SKILL.md](../SKILL.md); the file shape is in [review_data_format.md](review_data_format.md). Every sentence must trace to a Jira field, a changelog entry, or a value in `extract.json` `signals`. If you cannot point to the source, leave it out.
+How to write each judgment field in the authored file. The agent instructions are in [SKILL.md](../SKILL.md); the file shape is in [review_data_format.md](review_data_format.md). Every sentence must trace to a Jira field, a changelog entry, a value in `extract.json` `signals`, or, for the asks slide, a row in `asks.json`. If you cannot point to the source, leave it out.
 
 ## The meeting this deck serves
 
@@ -63,6 +63,12 @@ A theme is something the line items do not show on their own. Draw each from `si
 ## lead_drafts
 
 Up to four lines of 70 characters or fewer for each of concerns, questions, help and fyi, taken from the same evidence. `help` lines name the person or group, the deliverable (a date, an owner, a decision), and by when; there is no separate decisions row. For an On Hold capability, draft "Should <name> be prioritized, and when?", not "name an owner". Do not draft an ask for a decision that the status update says is already being made another way (for example by user testing). Use counts and percentages from Jira where they exist. Collect them from `next` rows of type Decision, capabilities whose `why` has a DECISION tag, and status-update next steps that ask a named person or product to decide or confirm. They show on the slide as "Draft from Jira · confirm or delete". The leads' own answers stay as placeholders; never fill them.
+
+## ask_points and ask_short
+
+With `--asks`, write one talking point for every ask on the Cross-team asks slide whose `needs_point` is true: a red or orange flag (see [cross_team_asks.md](cross_team_asks.md)). At most 70 characters. Say what slips if the ask is not delivered and the date or decision the leads need, from the ask's `why`, its flags and need-by, the ticket's Jira status, and the status update of the L2 it serves. Do not invent a date or an owner: when the list and Jira name neither, write the question, such as "Who sets a start date for CUBE-1105, and by when?". Hygiene flags (DONE IN JIRA, NOT LINKED, NO NEED-BY, OWNER UNCLEAR, NOT ON LIST) get no point; list them in the delivery note so the TPM can fix the list. For a red or orange We need ask, also consider a `help` line in `lead_drafts` that names the dependent pillar's product lead and the need-by date.
+
+`ask_short` is optional: a shorter label of at most 70 characters when the trimmed Dependency text loses the point. Restate the list's words; add nothing.
 
 ## Drafted text is italic
 

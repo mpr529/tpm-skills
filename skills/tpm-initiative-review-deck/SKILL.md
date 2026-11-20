@@ -1,10 +1,10 @@
 ---
 name: tpm-initiative-review-deck
 description: >-
-  Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link.
+  Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link. Can add a cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.2.0
+version: 1.3.0
 updated: 2026-11-18
 metadata:
   author: TPM Skills Repository
@@ -13,7 +13,7 @@ metadata:
 
 # tpm-initiative-review-deck
 
-Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md). Cross-team asks slide (optional): [references/cross_team_asks.md](references/cross_team_asks.md).
 
 ## Task detection
 
@@ -29,10 +29,11 @@ Do not run it for a share-out covering several named initiatives (no skill in th
 - The Google Drive MCP and the Google Slides MCP, both signed in. The deck is built in Google Slides; there is no PPTX fallback. If either is missing, stop and tell the user.
 - Optional: the Google Sheets MCP tools `get_values` and `get_spreadsheet` (Claude Code: the claude.ai Google Sheets connector, for example `mcp__<connector id>__get_values`; Cursor: the same tool names on the Google Sheets MCP server), to read the Heads Up risk ledger ([references/heads_up.md](references/heads_up.md)). It is read-only. Without it, or when the initiative is not enrolled in Heads Up, the deck is built without the risk slide and says so.
 - Node.js and Python 3. `<skill-dir>` below is this skill's folder, the one that contains this `SKILL.md`. The slide requests are written only by `<skill-dir>/scripts/slides_requests.js`. Nothing is installed.
+- Optional, for the cross-team asks slide: the Google Sheets MCP, used read-only on the P&T Pillar to Pillar Asks List. Claude Code: `mcp__google-sheets__get_values`. Cursor: `get_values` on the Google Sheets MCP server. Without it, or when the user does not want the slide, skip the asks part of Step 6 and build without `--asks`.
 
 ## Write gate
 
-Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, and the previous deck, but never writes to Jira. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
+Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, the previous deck and, for the asks slide, the asks list, but never writes to Jira or to the asks list. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
 
 ## Instructions
 
@@ -51,13 +52,21 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 
    Exit 3 lists missing keys: fetch them and run again. Exit 2 means the input is not usable: fix it or stop. Read `extract.json`: capabilities, `baseline_date`, and `signals`. Keep each `extract_jira: warning:` line for the delivery note; a retired-heading warning names the ticket and the heading the TPM should rename in Jira.
 
+   **Cross-team asks (optional).** Do this when the user wants the asks slide or gives the asks list link. Read the `Asks` tab of the P&T Pillar to Pillar Asks List (`11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`, or the sheet the user names) with `get_values` (Claude Code: `mcp__google-sheets__get_values`; Cursor: `get_values` on the Google Sheets MCP server) and the range `Asks`, and save the result unchanged to `$WORK/asks_tab.json`; if it came back inline, write it unchanged, never retyped. The initiative's pillar and the teams that work on it decide which asks are "asked of us": if the user has not named them, ask once, in one message, and ask in the same message whether their pillar tags its asks with a Jira label (for example `df-ask`). There is no default label. Then list the tickets to check:
+
    **Heads Up risks (optional, after Step 6).** Follow [references/heads_up.md](references/heads_up.md): read the Heads Up `Ledgers` and `Risks` tabs with `get_values` (see Requirements for the tool names), save each unchanged (blocks of one tab as several files), and run `python3 <skill-dir>/scripts/heads_up.py --l1-key <KEY> --app-url "<APP_URL>" --ledgers "$WORK/ledgers.json" --risks "$WORK/risks.json" --out "$WORK/heads_up.json"`. If the Sheets MCP is missing, a read fails, or the script exits 2, say so and continue without it. If it reports the initiative is not enrolled, keep `heads_up.json` anyway: the deck then says so. Never write to the ledger. In Step 7, set `heads_up` on every theme and every `why` entry from `open_risks` as the authoring guide says; ones with no match become yellow gaps, which the leads resolve.
 
-7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none.
+   ```bash
+   python3 <skill-dir>/scripts/extract_asks.py --extract "$WORK/extract.json" --asks "$WORK/asks_tab.json" --pillar "<PILLAR>" [--teams "<TEAM>,<TEAM>"] [--label <LABEL>] --list-tickets
+   ```
+
+   Fetch the printed `keys` with `jira_batch_get_issues` (Claude Code: `mcp__atlassian__jira_batch_get_issues`; Cursor: the same name on the Atlassian MCP server; fields `summary`, `status`, `labels`, `issuelinks`) and, with a label, run the printed `jql` with `jira_search_issues` (Claude Code: `mcp__atlassian__jira_search_issues`; Cursor: the same name; same fields). Save each result unchanged, then run the same command without `--list-tickets`, adding `--jira <result files> --sheet-url <asks list link> --out "$WORK/asks.json"`. Exit 2 means the tab or an input is not usable: say why and build the deck without `--asks`. Keep each `extract_asks: warning:` line for the delivery note. What each flag means is in [references/cross_team_asks.md](references/cross_team_asks.md).
+
+7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none. With `asks.json`, also write `ask_points` for every red or orange ask on the slide, as [references/authoring_guide.md](references/authoring_guide.md#ask_points-and-ask_short) says.
 8. **Build the Slides requests.**
 
    ```bash
-   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" --out-dir "$WORK/slides" [--heads-up "$WORK/heads_up.json"]
+   node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" [--asks "$WORK/asks.json"] --out-dir "$WORK/slides" [--heads-up "$WORK/heads_up.json"]
    ```
 
    - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. For a `heads_up.` line, the data is wrong, not `review.json`: rerun `heads_up.py` for this initiative (a `heads_up.json` left from another one has the wrong `l1_key`), or build without `--heads-up`. Do not edit the script to get past a validation error.
@@ -65,7 +74,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
 9. **Confirm, then create the deck.** Tell the user the deck title (`title` in `$WORK/slides/plan.json`, `<KEY> Initiative Review <GENERATED>`) and its slide count. If the folder search showed a deck with that title, say so and that this run adds another file and never replaces it. Ask "Create this Google Slides deck in <folder name>?" (name the folder from the metadata in Step 1) and wait for a yes. Then follow [references/slides_flow.md](references/slides_flow.md) with `parentId` `FOLDER_ID`: create the empty deck, send every `batch-NN.json` in order, delete the starting slide, and check each slide's thumbnail. Then add the speaker notes as in step 4 of the flow, for the slide named in `$WORK/slides/speaker-notes.json`, with that file's `text`. These notes tell leads how to clear the template material.
-10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
+10. **Report.** Give the Google Slides link, one line per slide from the flow's check step, the key and date in the file name, whether a previous deck (with its date) was used, any health that is unset, whether Heads Up was read (open risks, how many raised to L1, and any not shown), stale status updates, each `extract_jira: warning:` line, each `extract_asks: warning:` line, with an asks slide each flag shown and its meaning (`flag_meanings` in `asks.json`) and the labelled tickets missing from the list, the Roboto-for-Adelle-Sans swap, and a reminder that every yellow item (bracketed boxes and the "draft from Jira" lines) is for the leads to resolve before the review, and that saying "finalize the deck" with its link clears the yellow and the template material afterwards. Say a slide was viewed only when its thumbnail was opened in this run.
 
 ## Finalize
 
@@ -90,3 +99,4 @@ For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). The
 - Draft content is labeled "draft from Jira" on the slide. Placeholders for the leads stay in brackets. Do not invent a risk, theme, owner or date.
 - Nothing is created in Drive before the user confirms in Step 9, and an existing file is never overwritten.
 - The deck uses only the Workiva palette; `scripts/slides_requests.js` enforces it.
+- The cross-team asks slide shows only what `scripts/extract_asks.py` read from the asks list and Jira. Every red or orange ask on it has an `ask_points` talking point; other flags get none. Nothing is written to the asks list or to Jira.

@@ -51,6 +51,7 @@ REPLACEMENTS = [
     ("Question to raise · draft", "Question to raise"),
     ("Likely focus · draft from Jira", "Likely focus"),
     ("Likely focus · draft", "Likely focus"),
+    ("Talking point · draft", "Talking point"),
 ]
 
 
