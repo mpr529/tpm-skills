@@ -2345,6 +2345,75 @@ test('CLI writes the asks summary and the pre-read day into plan.json', () => {
   }
 });
 
+test('an overdue ask reads Overdue whatever its verdict, but a delivered one does not', () => {
+  const data = asksData();
+  // No child tickets and no verdict to compare: still overdue once the need-by day has passed.
+  data.asks.items[0] = { ...data.asks.items[0], overdue: true };
+  // A delivered ask is never overdue, even with the flag set.
+  data.asks.items[1] = { ...data.asks.items[1], overdue: true };
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'asks table');
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  // A pillar's later rows leave the Asked by cell empty, so find a row by its ask text.
+  const row = (ask) => rows.find((r) => r.includes(ask));
+  assert.equal(row('Solution creation for NextGen Carbon').at(-1), 'Overdue');
+  assert.equal(row('Script IAM scopes').at(-1), 'Delivered');
+  const overdueAt = rows.findIndex((r) => r.includes('Solution creation for NextGen Carbon')) + 1;
+  const needBy = reqs.find(
+    (r) =>
+      r.updateTextStyle?.cellLocation?.rowIndex === overdueAt &&
+      r.updateTextStyle.cellLocation.columnIndex === 2
+  ).updateTextStyle.style;
+  assert.equal(needBy.foregroundColor.opaqueColor.themeColor, 'ACCENT5');
+  assert.equal(needBy.bold, true);
+  // The plan's status counts, which the Step 10 summary and the pre-read message read, agree.
+  assert.equal(deck.asks.byStatus.Overdue, 1);
+  assert.equal(deck.asks.byStatus.Delivered, 1);
+  const attention = deck.asks.needAttention.map((a) => [a.ask, a.overdue]);
+  assert.deepEqual(attention[0], ['Solution creation for NextGen Carbon', true]);
+  assert.ok(!attention.some(([ask]) => ask === 'Script IAM scopes'));
+});
+
+test('a done ticket or a missing one is never Overdue, even with the flag set', () => {
+  const data = asksData();
+  // Jira has it done but the cone gave no delivered verdict.
+  data.asks.items[1] = { ...data.asks.items[1], verdict: 'unknown', overdue: true };
+  // No ticket: the row says Ticket missing, and its need-by day is not marked late.
+  data.asks.items[3] = { ...data.asks.items[3], need_by: '2026-10-01', overdue: true };
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'asks table');
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  const at = (ask) => rows.findIndex((r) => r.includes(ask));
+  assert.equal(rows[at('Script IAM scopes')].at(-1), 'Delivered');
+  assert.equal(rows[at('Projects-aware DPE/APE')].at(-1), 'Ticket missing');
+  const needBy = (ask) =>
+    reqs.find(
+      (r) =>
+        r.updateTextStyle?.cellLocation?.rowIndex === at(ask) + 1 &&
+        r.updateTextStyle.cellLocation.columnIndex === 2
+    ).updateTextStyle.style;
+  assert.equal(needBy('Projects-aware DPE/APE').foregroundColor.opaqueColor.themeColor, 'DARK2');
+  assert.equal(needBy('Script IAM scopes').bold, false);
+  const attention = deck.asks.needAttention.map((a) => a.ask);
+  assert.ok(!attention.includes('Script IAM scopes'));
+  assert.ok(!attention.includes('Projects-aware DPE/APE'));
+});
+
+test('a delivered-late ask the cone left in forecast state shows its done day', () => {
+  const data = asksData();
+  data.asks.items[4] = {
+    ...data.asks.items[4],
+    verdict: 'delivered_late',
+    delivered_on: '2027-04-02',
+  };
+  const deck = build.buildDeck(data);
+  const reqs = requests(deck, 'asks table');
+  const rows = [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  const late = rows.find((r) => r.includes('Enhanced MCP integration'));
+  assert.ok(late.includes(`Done ${build.formatDate('2027-04-02', 'day')}`), late.join(' | '));
+  assert.equal(late.at(-1), 'Delivered late');
+});
+
 test('an overdue ask reads Overdue in red, ranks with the asks out of reach, and is in the plan', () => {
   const data = asksData();
   data.asks.items[0] = {
