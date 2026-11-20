@@ -29,6 +29,7 @@ Run this skill when the request is about getting started with, or getting access
 | bring the elevated risks written on the initiative's Jira tickets in | D, with the Jira tickets as the source (step 4) |
 | know who can enroll, accept, edit or delete | E: who can do what |
 | see where all of their initiatives stand | F: all my initiatives |
+| add risks to a capability or initiative someone else owns, because the owner asked them to | G: contributing to someone else's ledger |
 
 Users often say "enabled" for **enrolled**. Treat the two as the same and answer with "enrolled", the app's word.
 

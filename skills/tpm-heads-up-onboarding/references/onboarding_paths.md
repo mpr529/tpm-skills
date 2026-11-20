@@ -1,6 +1,6 @@
 # Onboarding paths
 
-Contents: [How Heads Up is meant to be used](#how-heads-up-is-meant-to-be-used) · [Words people use](#words-people-use) · [Priority and the update flag](#priority-and-the-update-flag) · [Views](#views) · [Reading the state](#reading-the-state) · [Path A: where it stands](#path-a-where-it-stands) · [Path B: enroll an initiative](#path-b-enroll-an-initiative) · [Path C: a new capability ledger](#path-c-a-new-capability-ledger) · [Path E: who can do what](#path-e-who-can-do-what) · [Path F: all my initiatives](#path-f-all-my-initiatives) · [Ledger notices](#ledger-notices) · [Finishing](#finishing)
+Contents: [How Heads Up is meant to be used](#how-heads-up-is-meant-to-be-used) · [Words people use](#words-people-use) · [Priority and the update flag](#priority-and-the-update-flag) · [Views](#views) · [Reading the state](#reading-the-state) · [Path A: where it stands](#path-a-where-it-stands) · [Path B: enroll an initiative](#path-b-enroll-an-initiative) · [Path C: a new capability ledger](#path-c-a-new-capability-ledger) · [Path E: who can do what](#path-e-who-can-do-what) · [Path F: all my initiatives](#path-f-all-my-initiatives) · [Path G: contributing to someone else's ledger](#path-g-contributing-to-someone-elses-ledger) · [Ledger notices](#ledger-notices) · [Finishing](#finishing)
 
 Heads Up has two levels. An **initiative** (L1, a TPMO initiative in Jira) has its own ledger for risks about the whole initiative, and it shows the capability risks raised to it. Every **capability** (L2, an epic linked to the initiative in Jira) has exactly one ledger. Heads Up follows Jira: it never changes Jira on its own, and it never deletes a ledger or a risk because of a change in Jira.
 
@@ -8,7 +8,7 @@ Heads Up has two levels. An **initiative** (L1, a TPMO initiative in Jira) has i
 
 Heads Up connects the capability teams (L2) to the initiative above them (L1) without a meeting or a status chase.
 
-- **L2 owners** keep their capability's risks current in its ledger. When a risk is high enough that the L1 lead should know, they choose **Raise to L1**. It is an easy way to keep the L1 lead up to speed, not a request for action. Raising does not notify anyone. It makes the risk visible on the L1 ledger view. There is no formal review process for raised risks yet.
+- **L2 owners** keep their capability's risks current in its ledger, and can ask others (an engineering manager, a product manager, an engineer) to log risks there too; contributors need no ownership. When a risk is high enough that the L1 lead should know, they choose **Raise to L1**. It is an easy way to keep the L1 lead up to speed, not a request for action. Raising does not notify anyone. It makes the risk visible on the L1 ledger view. There is no formal review process for raised risks yet.
 - **L1 owners** see their initiative's own risks and every capability risk raised to them in one place, instead of tracking each L2 separately.
 - **Issues are materialized risks.** There is no separate issue type. When a risk is happening, mark it **Materialized**. That locks its likelihood at Almost certain.
 - **Decisions and dependencies** are risks whose **Source** is Decisions & Alignment or Dependency. Use the **🔗 Dependency** and **❔ Decision** quick filters above the risk table to get a dependency view or a decision log.
@@ -122,6 +122,17 @@ Show one row per initiative, then one line on what to do first:
 
 A TPM covering many initiatives is usually not the one logging every risk. The expected pattern is that team members log risks on their capability's ledger and the TPM reviews them as a first filter, raising what the L1 lead should see. So the first steps are to enroll every initiative and share the app link (see [Links](heads_up_config.md#links)) with the capability owners.
 
+## Path G: contributing to someone else's ledger
+
+For someone who owns no capability but was asked by an owner (a TPM, or a capability's assignee) to add risks: an engineering manager, a product manager, an engineer.
+
+1. **Confirm the ledger and its owner.** Echo the capability or initiative and its assignee by name, as in step 3. If it is not enrolled, or the capability has no ledger, the owner fixes that first (paths B and C); name them.
+2. **Say what they can do.** Anyone signed in can create and edit any risk on an enrolled ledger, so they can open the ledger's link and choose **＋ New risk**, or have `tpm-heads-up-write` draft risks from their notes. They can accept their own drafts one at a time; Bulk accept is only for the ledger's or initiative's assignee. They can raise a risk to L1 or mark it materialized like anyone else.
+3. **Say what is the owner's.** Deleting a risk someone else logged, and Bulk accept, belong to the capability's or initiative's assignee.
+4. **Suggest telling the owner.** Adding or raising a risk notifies nobody, so the contributor should tell the owner what they logged.
+
+Then finish as in [Finishing](#finishing).
+
 ## Ledger notices
 
 A capability tab can carry a notice: **Orphaned** (not linked to an initiative in Jira; it stays where it was until linked again), **Moved out** (linked in Jira to an initiative that is not on Heads Up), or **Done in Jira**. When a capability is linked to a different enrolled initiative, it moves there with its risks. The assignee of an orphaned capability, or of its last initiative, can archive its ledger.
@@ -133,5 +144,5 @@ End any onboarding or RAID log flow with all five:
 1. **Where to go:** the app link and the click path to the ledger (see [Links](heads_up_config.md#links)). Heads Up is a standalone app today, not part of the initiative dashboard.
 2. **How drafts are accepted:** **Accept** on each draft, or **Bulk accept** for the ledger's or initiative's assignee when 3 or more are waiting.
 3. **Expiry:** a draft not accepted or rejected within 14 days expires.
-4. **Who accepts:** when the user is not the assignee, name the person who will see and accept the drafts, from `assignee_name`.
+4. **Who accepts:** the user can accept their own drafts one at a time. When they are not the assignee, also name the assignee, from `assignee_name`, who sees the drafts too and is the only one with Bulk accept.
 5. **One source of truth:** suggest retiring or redirecting wherever the user tracked risks before, so there is one place to look.

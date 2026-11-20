@@ -7,7 +7,7 @@ This applies to any existing risk list: a RAID log, a spreadsheet, a doc, meetin
 ## Before you start
 
 1. **The initiative is enrolled.** If not, give path B in [onboarding_paths.md](onboarding_paths.md) first. A capability ledger is needed only for items the source places on that capability (path C).
-2. **The user can see the result.** Drafts show to the person they are drafted for and to the ledger's Jira assignee or its initiative's assignee. If the user is neither assignee, name who will see and accept them.
+2. **The user can see the result.** Drafts show to the person they are drafted for and to the ledger's Jira assignee or its initiative's assignee. The user can accept their own drafts one at a time. If they are neither assignee, name the assignee, who also sees the drafts and is the only one with Bulk accept.
 3. **The source is readable.** A Google Doc, a sheet, a pasted table or a file. If the agent cannot read it, ask the user to paste it.
 4. **Check what is already there.** `tpm-heads-up-write` reads each ledger and matches risks that are already on it, so a repeat import does not duplicate them.
 

@@ -99,7 +99,7 @@ Tell the user, in a few lines. Use [references/chat_display.md](references/chat_
   - the app link and the click path to the ledger (see [Links](references/heads_up_config.md#links)); Heads Up is a standalone app today, not part of the initiative dashboard;
   - how drafts are accepted: **Accept** per draft, or **Bulk accept** for the ledger's or initiative's assignee when 3 or more are waiting;
   - that drafts expire after 14 days;
-  - who will see and accept them when the user is not the assignee (name from `assignee_name`);
+  - that the user can accept their own drafts one at a time, and, when they are not the assignee, who else sees them and has Bulk accept (name from `assignee_name`);
   - one suggestion: retire or redirect wherever the user tracked these risks before, so there is one source of truth.
 - One short line: "If any don't appear in Heads Up within a few minutes, tell me and I'll check."
 
