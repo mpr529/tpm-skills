@@ -31,11 +31,15 @@ The rules are the ones in `tpm-heads-up-read` (its `computed_rules.md`), so the 
 
 ## Matching findings to the ledger
 
-The skill also finds risks from Jira (the cross-capability themes, and the reasons behind Critical and At Risk capabilities, each matched the same way). `heads_up.json` lists every kept risk under `open_risks` so each finding can be matched. A theme already logged shows its risk ids; a theme with no match is marked as a gap in yellow (see [authoring_guide.md](authoring_guide.md#themes-1-to-5)). The skill never adds the gap to the ledger; the lead logs it, or deletes the theme.
+The skill also finds risks from Jira (the cross-capability themes, and the reasons behind Critical and At Risk capabilities, each matched the same way). `heads_up.json` lists every kept risk under `open_risks` so each finding can be matched. A theme already logged shows its risk ids; a theme with no match is marked as a gap in yellow (see Writing the matches below). The skill never adds the gap to the ledger; the lead logs it, or deletes the theme.
 
 ## Links
 
 `APP_URL?risk=R-0042`, `APP_URL?l2=TPMO-1`, `APP_URL?l1=TPMO-1`. The deck links the risk ID, each capability's count line and the "Open <KEY> in Heads Up" line. Open risks beyond the shown ones are reached through those links, not listed.
+
+## Writing the matches
+
+With Heads Up data, compare each theme with `open_risks` in `heads_up.json` before you write the file, and set `heads_up` on every theme: the ids of the open risks that describe the same thing, or `[]` when none does. Match on meaning (same cause and same capabilities), not on shared words; when unsure, list the closest risk rather than call it a gap. A match shows as "In Heads Up: R-0042" on the theme; `[]` shows as a yellow "[Not in Heads Up yet: log it there, or delete this theme]" box the leads must resolve, and finalize leaves it yellow. Do the same for every Critical or At Risk reason: set `why.<KEY>.heads_up`. A matched reason shows "In Heads Up: R-0042" under its text; `[]` makes the whole Status and why cell yellow with "[Not in Heads Up yet: log it there, or delete this reason]". The table then holds five capabilities a slide instead of six. Name the gaps in your reply to the user too.
 
 ## Not covered
 
