@@ -315,11 +315,20 @@ jobs:
             got_uv="$(uv --version | awk "{ print \$2 }")"
             echo "uv ${got_uv} (want ${WANT_UV})"
             [ "$got_uv" = "$WANT_UV" ]
-            # pnpm and uv must be the Artifactory installs, not a GitHub release.
+            # pnpm must be the Artifactory install, not a GitHub release. uv must be
+            # the ensure_uv install: the Artifactory wheel, or the astral-sh/uv
+            # GitHub release when Artifactory cannot serve it, which the job warns about.
             [ "$(readlink -f "$(command -v pnpm)")" = "$(readlink -f "$HOME/.local/lib/pnpm-${WANT_PNPM}/node_modules/.bin/pnpm")" ] ||
               { echo "::error::pnpm is not the Artifactory npm install" >&2; exit 1; }
             case "$(readlink -f "$(command -v uv)")" in
               "$HOME/.local/lib/uv-${WANT_UV}/"*) ;;
-              *) echo "::error::uv is not the Artifactory PyPI install" >&2; exit 1 ;;
+              *) echo "::error::uv is not the ensure_uv install" >&2; exit 1 ;;
+            esac
+            uv_source="$(cat "$HOME/.local/lib/uv-${WANT_UV}/source" 2>/dev/null || true)"
+            echo "uv source: ${uv_source:-none recorded}"
+            case "$uv_source" in
+              artifactory) ;;
+              github-release) echo "::warning::uv ${WANT_UV} came from the astral-sh/uv GitHub release because Artifactory could not serve it" ;;
+              *) echo "::error::uv ${WANT_UV} has no recorded install source" >&2; exit 1 ;;
             esac
           '
