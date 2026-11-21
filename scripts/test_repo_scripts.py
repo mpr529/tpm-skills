@@ -1673,10 +1673,14 @@ while [ $# -gt 0 ]; do
 done
 case "$url" in
   */uv/)
-    [ -e {state}/uv-index-404 ] && exit 22
-    cp {state}/uv.json "$out" ;;
-  *.whl) cp {state}/uv.whl "$out" ;;
-  https://github.com/astral-sh/uv/releases/download/0.13.0/*.tar.gz.sha256) cp {state}/uv.tar.gz.sha256 "$out" ;;
+    [ -e {state}/uv-index-transport-error ] && exit 6
+    code=200
+    [ -e {state}/uv-index-status ] && code="$(cat {state}/uv-index-status)"
+    [ "$code" = 200 ] && cp {state}/uv.json "$out"
+    printf '%s' "$code" ;;
+  *.whl)
+    [ -e {state}/uv-wheel-404 ] && exit 22
+    cp {state}/uv.whl "$out" ;;
   https://github.com/astral-sh/uv/releases/download/0.13.0/*.tar.gz) cp {state}/uv.tar.gz "$out" ;;
   *) exit 22 ;;
 esac
@@ -1685,11 +1689,14 @@ esac
 UV_VERSION_UNDER_TEST = "0.13.0"
 
 
-def uv_wheel_fixture(state: Path, *, sha_matches: bool = True) -> None:
-    """Writes a PEP 691 index and a wheel holding fake uv and uvx scripts."""
+def uv_wheel_fixture(state: Path, *, sha_matches: bool = True, wheel_unpacks: bool = True) -> None:
+    """Writes a PEP 691 index and a wheel holding fake uv and uvx scripts.
+
+    With `wheel_unpacks=False` the wheel has no `uvx`, so its (valid) SHA-256 passes and
+    unpacking fails."""
     wheel = state / "uv.whl"
     with zipfile.ZipFile(wheel, "w") as zf:
-        for tool in ("uv", "uvx"):
+        for tool in ("uv", "uvx") if wheel_unpacks else ("uv",):
             zf.writestr(
                 f"uv-{UV_VERSION_UNDER_TEST}.data/scripts/{tool}",
                 f'#!/bin/sh\necho "uv {UV_VERSION_UNDER_TEST} (fake)"\n',
@@ -1736,8 +1743,8 @@ def uv_wheel_fixture(state: Path, *, sha_matches: bool = True) -> None:
     (state / "uv.json").write_text(json.dumps({"meta": {"api-version": "1.4"}, "files": files}))
 
 
-def uv_github_release_fixture(state: Path, *, sha_matches: bool = True) -> None:
-    """Writes a uv release tarball (both Linux arches) and its published .sha256 file."""
+def uv_github_release_fixture(state: Path) -> str:
+    """Writes a uv release tarball (both Linux arches) and returns its SHA-256."""
     tarball = state / "uv.tar.gz"
     with tarfile.open(tarball, "w:gz") as tf:
         for arch in ("x86_64", "aarch64"):
@@ -1747,12 +1754,9 @@ def uv_github_release_fixture(state: Path, *, sha_matches: bool = True) -> None:
                 info.size = len(data)
                 info.mode = 0o755
                 tf.addfile(info, io.BytesIO(data))
-    digest = subprocess.run(
+    return subprocess.run(
         ["sha256sum", str(tarball)], capture_output=True, text=True, check=True
     ).stdout.split()[0]
-    if not sha_matches:
-        digest = "0" * 64
-    (state / "uv.tar.gz.sha256").write_text(f"{digest}  uv-x86_64-unknown-linux-gnu.tar.gz\n")
 
 
 class CloudAgentArtifactoryInstallTests(unittest.TestCase):
@@ -1769,8 +1773,11 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         existing_pnpm: bool = False,
         existing_foreign_pnpm: bool = False,
         uv_sha_matches: bool = True,
-        uv_index_missing: bool = False,
-        github_sha_matches: bool = True,
+        uv_index_status: str = "200",
+        uv_index_transport_error: bool = False,
+        uv_wheel_missing: bool = False,
+        uv_wheel_unpacks: bool = True,
+        uv_pin: str | None = "match",
         env_extra: dict[str, str] | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], Path]:
         tmp = tempfile.TemporaryDirectory()
@@ -1801,15 +1808,23 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             "sha256sum",
             "tar",
             "gzip",
+            "sed",
         ):
             found = shutil.which(tool)
             self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
             (bin_dir / tool).symlink_to(found)
         (state / "registry").write_text(registry + "\n", encoding="utf-8")
-        uv_wheel_fixture(state, sha_matches=uv_sha_matches)
-        uv_github_release_fixture(state, sha_matches=github_sha_matches)
-        if uv_index_missing:
-            (state / "uv-index-404").touch()
+        uv_wheel_fixture(state, sha_matches=uv_sha_matches, wheel_unpacks=uv_wheel_unpacks)
+        tarball_sha = uv_github_release_fixture(state)
+        (state / "uv-index-status").write_text(uv_index_status)
+        if uv_index_transport_error:
+            (state / "uv-index-transport-error").touch()
+        if uv_wheel_missing:
+            (state / "uv-wheel-404").touch()
+        pins: dict[str, str] = {}
+        if uv_pin is not None:
+            pin = tarball_sha if uv_pin == "match" else uv_pin
+            pins = {"UV_RELEASE_SHA256_X86_64": pin, "UV_RELEASE_SHA256_AARCH64": pin}
         quoted = shlex.quote(str(state))
         for name, body_text in (("npm", FAKE_NPM), ("curl", FAKE_CURL)):
             path = bin_dir / name
@@ -1841,6 +1856,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             env={
                 "PATH": f"{bin_dir}{os.pathsep}{home / '.local' / 'bin'}",
                 "HOME": str(home),
+                **pins,
                 **(env_extra or {}),
             },
             capture_output=True,
@@ -1916,42 +1932,63 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertEqual(source.read_text(encoding="utf-8").strip(), "artifactory")
         self.assertNotIn("falling back", proc.stderr)
 
+    def _github_curls(self, root: Path) -> list[str]:
+        return [line for line in self._lines(root, "curl-args") if "github.com" in line]
+
+    def _assert_uv_not_installed(self, root: Path) -> None:
+        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
+        self.assertFalse((root / "home" / ".local" / "lib" / "uv-0.13.0").exists())
+
     def test_uv_is_not_installed_when_the_wheel_fails_its_sha256(self) -> None:
         proc, root = self._run(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_sha_matches=False)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("SHA-256", proc.stderr)
-        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
-        self.assertFalse((root / "home" / ".local" / "lib" / "uv-0.13.0").exists())
-        self.assertFalse(any("github.com" in line for line in self._lines(root, "curl-args")))
+        self._assert_uv_not_installed(root)
+        self.assertEqual(self._github_curls(root), [])
 
-    def test_uv_fails_when_neither_artifactory_nor_github_has_the_pinned_version(self) -> None:
+    def test_uv_does_not_fall_back_on_auth_server_or_transport_errors(self) -> None:
+        cases = {
+            "401": {"uv_index_status": "401"},
+            "403": {"uv_index_status": "403"},
+            "500": {"uv_index_status": "500"},
+            "503": {"uv_index_status": "503"},
+            "transport": {"uv_index_transport_error": True},
+            "wheel download 404": {"uv_wheel_missing": True},
+            "wheel does not unpack": {"uv_wheel_unpacks": False},
+        }
+        for name, options in cases.items():
+            with self.subTest(name):
+                proc, root = self._run(f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", **options)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertNotIn("falling back", proc.stderr)
+                self.assertEqual(self._github_curls(root), [])
+                self._assert_uv_not_installed(root)
+
+    def test_uv_falls_back_only_for_a_confirmed_absence_and_fails_without_the_pin(self) -> None:
         proc, root = self._run(f"ensure_uv 0.13.1 {ARTIFACTORY_PYPI}")
         self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("no sha256-checked uv 0.13.1", proc.stderr)
+        self.assertIn("lists no uv 0.13.1 manylinux wheel", proc.stderr)
         self.assertIn("falling back", proc.stderr)
         self.assertTrue(
-            any(
-                "github.com/astral-sh/uv/releases/download/0.13.1/" in line
-                for line in self._lines(root, "curl-args")
-            )
+            any("releases/download/0.13.1/" in line for line in self._github_curls(root))
         )
         self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
 
-    def test_uv_falls_back_to_the_github_release_when_artifactory_cannot_serve_it(self) -> None:
+    def test_uv_falls_back_to_the_pinned_github_release_when_the_index_answers_404(self) -> None:
         proc, root = self._run(
             f'ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\n"$HOME/.local/bin/uv" --version',
-            uv_index_missing=True,
+            uv_index_status="404",
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("uv 0.13.0 (github)", proc.stdout)
-        self.assertIn("falling back to the astral-sh/uv GitHub release", proc.stderr)
-        github = [line for line in self._lines(root, "curl-args") if "github.com" in line]
-        self.assertEqual(len(github), 2)
-        for line in github:
-            self.assertIn("https://github.com/astral-sh/uv/releases/download/0.13.0/uv-", line)
-            self.assertIn("-unknown-linux-gnu.tar.gz", line)
-            self.assertNotIn("--netrc", line)
-        self.assertTrue(github[1].split()[-3].endswith(".tar.gz.sha256"))
+        self.assertIn("HTTP 404", proc.stderr)
+        self.assertIn("falling back to the SHA-256-pinned astral-sh/uv GitHub release", proc.stderr)
+        github = self._github_curls(root)
+        self.assertEqual(len(github), 1)
+        self.assertIn("https://github.com/astral-sh/uv/releases/download/0.13.0/uv-", github[0])
+        self.assertIn("-unknown-linux-gnu.tar.gz", github[0])
+        self.assertNotIn(".sha256", github[0])
+        self.assertNotIn("--netrc", github[0])
         lib = root / "home" / ".local" / "lib" / "uv-0.13.0"
         self.assertEqual((lib / "source").read_text(encoding="utf-8").strip(), "github-release")
         for tool in ("uv", "uvx"):
@@ -1959,24 +1996,92 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertEqual(os.path.realpath(link), os.path.realpath(lib / "bin" / tool))
 
-    def test_uv_github_fallback_is_not_installed_when_it_fails_its_sha256(self) -> None:
-        proc, root = self._run(
-            f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-            uv_index_missing=True,
-            github_sha_matches=False,
-        )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("GitHub release tarball failed its SHA-256 check", proc.stderr)
-        self.assertFalse((root / "home" / ".local" / "bin" / "uv").exists())
-        self.assertFalse((root / "home" / ".local" / "lib" / "uv-0.13.0").exists())
+    def test_uv_github_fallback_checks_the_repo_pin_and_installs_nothing_on_a_mismatch(
+        self,
+    ) -> None:
+        for name, pin in (("wrong pin", "0" * 64), ("no pin", None), ("short pin", "abc123")):
+            with self.subTest(name):
+                proc, root = self._run(
+                    f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}", uv_index_status="404", uv_pin=pin
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn("pinned SHA-256", proc.stderr)
+                self._assert_uv_not_installed(root)
+                self.assertFalse(any(".sha256" in line for line in self._github_curls(root)))
 
-    def test_uv_from_the_github_fallback_is_kept_on_the_next_run(self) -> None:
+    def test_uv_from_the_github_fallback_is_kept_while_artifactory_still_404s(self) -> None:
         proc, root = self._run(
             f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}\nensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
-            uv_index_missing=True,
+            uv_index_status="404",
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(len(self._lines(root, "curl-args")), 3)
+        self.assertIn("keeping the pinned astral-sh/uv GitHub release install", proc.stderr)
+        curl = self._lines(root, "curl-args")
+        self.assertEqual(len(curl), 3)
+        self.assertIn(f"{ARTIFACTORY_PYPI}/uv/", curl[2])
+        self.assertEqual(len(self._github_curls(root)), 1)
+
+    def test_uv_from_the_github_fallback_is_replaced_once_artifactory_serves_it(self) -> None:
+        body = "\n".join(
+            [
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                'cat "$HOME/.local/lib/uv-0.13.0/source"',
+                'state="$(dirname @BIN@)/state"',
+                'rm "$state/uv-index-status"',
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                'cat "$HOME/.local/lib/uv-0.13.0/source"',
+                '"$HOME/.local/bin/uv" --version',
+            ]
+        )
+        proc, root = self._run(body, uv_index_status="404")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.split(), ["github-release", "artifactory", "uv", "0.13.0", "(fake)"]
+        )
+        self.assertEqual(len(self._github_curls(root)), 1)
+
+    def test_uv_from_the_github_fallback_fails_closed_when_artifactory_errors(self) -> None:
+        body = "\n".join(
+            [
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                'state="$(dirname @BIN@)/state"',
+                'printf 500 > "$state/uv-index-status"',
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+            ]
+        )
+        proc, root = self._run(body, uv_index_status="404")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("HTTP 500", proc.stderr)
+        self.assertEqual(len(self._github_curls(root)), 1)
+
+    def test_start_replaces_a_github_release_uv_through_ensure_uv_with_the_install_pins(
+        self,
+    ) -> None:
+        start = (REPO_ROOT / ".cursor" / "start.sh").read_text(encoding="utf-8")
+        self.assertIn("load_uv_pins", start)
+        self.assertIn('ensure_uv "$UV_VERSION" "$PYPI_PROD_INDEX"', start)
+        self.assertIn("github-release", start)
+        proc, _ = self._run(
+            'load_uv_pins\nprintf "%s %s %s\\n" "$UV_VERSION" "$UV_RELEASE_SHA256_X86_64" '
+            '"$UV_RELEASE_SHA256_AARCH64"\npypi_prod_index',
+            uv_pin=None,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        version, x86, aarch64, index = proc.stdout.split()
+        install = (REPO_ROOT / ".cursor" / "install.sh").read_text(encoding="utf-8")
+        self.assertEqual(version, re.search(r"^UV_VERSION=(.+)$", install, re.M).group(1))
+        self.assertRegex(x86, r"^[0-9a-f]{64}$")
+        self.assertRegex(aarch64, r"^[0-9a-f]{64}$")
+        self.assertNotEqual(x86, aarch64)
+        self.assertTrue(index.startswith("https://workivaeast.jfrog.io/"))
+
+    def test_ci_accepts_the_github_release_uv_only_when_the_step_opts_in(self) -> None:
+        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn('[ "$ALLOW_GITHUB_UV" = 1 ] ||', ci)
+        self.assertIn(
+            "exit 1", ci.split('[ "$ALLOW_GITHUB_UV" = 1 ] ||', 1)[1].split("::warning::", 1)[0]
+        )
+        self.assertRegex(ci, r"UV_ALLOW_GITHUB_RELEASE: '[01]'")
 
     def test_uv_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
         body = "\n".join(

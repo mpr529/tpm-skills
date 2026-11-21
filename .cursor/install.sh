@@ -37,12 +37,18 @@ export PATH="${NODE_BIN}:$PATH"
 ensure_pnpm "$NODE_BIN"
 pnpm install --frozen-lockfile
 
-PYPI_PROD_INDEX="$(sed -n '/^name = "pypi-prod"$/{n;s/^url = "\(.*\)"$/\1/p;}' .github/pyproject.toml)"
+PYPI_PROD_INDEX="$(pypi_prod_index)"
 [ -n "$PYPI_PROD_INDEX" ] || {
   echo "pypi-prod index url not found in .github/pyproject.toml" >&2
   exit 1
 }
 UV_VERSION=0.13.0
+# SHA-256 of the astral-sh/uv release tarballs for UV_VERSION, the only thing the
+# GitHub fallback in ensure_uv accepts. Bump them with UV_VERSION: a stale pin
+# fails the fallback closed. Take each from the .sha256 file beside the tarball
+# in that release, and confirm it against the digest of the downloaded tarball.
+UV_RELEASE_SHA256_X86_64=1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154
+UV_RELEASE_SHA256_AARCH64=3ccfb6af6e242433eb552f7d9676abd5412c6595c497e990d9c8cb7b5bd4d2c3
 export PATH="$HOME/.local/bin:$PATH"
 ensure_uv "$UV_VERSION" "$PYPI_PROD_INDEX"
 

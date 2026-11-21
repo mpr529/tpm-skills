@@ -2,6 +2,7 @@
 
 # shellcheck disable=SC2034
 CLOUD_ENV_FILE=/etc/profile.d/tpm-skills-cloud-agent.sh
+CURSOR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 require_cloud_agent_vm() {
   if [ "$(uname -s)" != "Linux" ] || [ "$(hostname)" != "cursor" ]; then
@@ -74,62 +75,104 @@ install_pnpm_from_artifactory() {
   ln -sfn "$install_dir/node_modules/.bin/pnpm" "$node_bin/pnpm"
 }
 
+# The pypi-prod index url from .github/pyproject.toml.
+pypi_prod_index() {
+  sed -n '/^name = "pypi-prod"$/{n;s/^url = "\(.*\)"$/\1/p;}' "$CURSOR_DIR/../.github/pyproject.toml"
+}
+
+# Sets UV_VERSION and the per-arch uv release SHA-256 pins from install.sh, the
+# one file that holds them, so start.sh checks the same constants install.sh does.
+load_uv_pins() {
+  local name
+  for name in UV_VERSION UV_RELEASE_SHA256_X86_64 UV_RELEASE_SHA256_AARCH64; do
+    printf -v "$name" '%s' "$(sed -n "s/^${name}=//p" "$CURSOR_DIR/install.sh")"
+  done
+}
+
 # Installs the uv $1 from Artifactory's PyPI index $2, linked into ~/.local/bin;
 # a uv that did not come from here is replaced. The `uv` wheel from Artifactory
-# comes first. When Artifactory cannot serve it (its uv lookup 404s, or it has
-# no wheel for the pin), the astral-sh/uv GitHub release tarball is the
-# fallback, the same source astral-sh/setup-uv uses in CI here and in
-# tpm-utility-apps. A non-Artifactory index or a wheel that fails its SHA-256
-# never falls back. curl and python3's standard library do the work because pip
-# is not on every runner and wk's profile exports a public extra pip index.
-# $install_dir/source records which path installed it.
+# comes first. Only a confirmed absence there (the index answers HTTP 404, or
+# lists no manylinux wheel for the pin) falls back to the astral-sh/uv GitHub
+# release tarball, and that tarball must match the SHA-256 pinned in
+# install.sh (UV_RELEASE_SHA256_X86_64 and _AARCH64, read from the shell). Every
+# other failure fails closed: a non-Artifactory index, a wheel that fails its
+# SHA-256, a 401/403/5xx or transport error, a missing wheel file, or a wheel
+# that does not unpack. curl and python3's standard library do the work because
+# pip is not on every runner and wk's profile exports a public extra pip index.
+# $install_dir/source records which path installed it. A github-release install
+# is never final: each ensure_uv asks Artifactory again and replaces it as soon
+# as Artifactory serves the pin.
 ensure_uv() {
-  local version="$1" index="$2" uv="$HOME/.local/bin/uv" status=0
+  local version="$1" index="$2" uv="$HOME/.local/bin/uv" status=0 cached=""
   case "$(readlink -f "$uv" 2>/dev/null || true)" in
     "$HOME/.local/lib/uv-${version}/"*)
       if [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]; then
-        return 0
+        cached="$(cat "$HOME/.local/lib/uv-${version}/source" 2>/dev/null || true)"
+        if [ "$cached" = artifactory ]; then
+          return 0
+        fi
       fi
       ;;
   esac
   install_uv_from_artifactory "$version" "$index" || status=$?
   case "$status" in
     0) ;;
-    "$UV_NO_FALLBACK") return 1 ;;
-    *)
-      echo "uv ${version} is not installable from Artifactory; falling back to the astral-sh/uv GitHub release" >&2
-      install_uv_from_github "$version"
+    "$UV_ABSENT")
+      if [ "$cached" = github-release ]; then
+        echo "uv ${version} is still not on Artifactory; keeping the pinned astral-sh/uv GitHub release install" >&2
+        return 0
+      fi
+      echo "uv ${version} is not on Artifactory; falling back to the SHA-256-pinned astral-sh/uv GitHub release" >&2
+      install_uv_from_github "$version" || return 1
       ;;
+    *) return 1 ;;
   esac
   [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]
 }
 
-# install_uv_from_artifactory returns this when falling back would hide a
-# problem: a non-Artifactory index or a wheel that fails its SHA-256.
-UV_NO_FALLBACK=3
+# install_uv_from_artifactory returns this when the index answered HTTP 404 or
+# lists no wheel for the pin: the only results that allow the GitHub fallback.
+UV_ABSENT=4
 
 install_uv_from_artifactory() {
-  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha
+  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha http pick_status
   case "$index" in
     "https://${ARTIFACTORY_HOST}/"*) ;;
     *)
       echo "uv index is not Artifactory (${ARTIFACTORY_HOST}): ${index}" >&2
-      return "$UV_NO_FALLBACK"
+      return 1
       ;;
   esac
   tmp="$(mktemp -d)"
   # Artifactory answers the HTML simple index with a 404; PEP 691 JSON works.
   # ensure_uv calls this under ||, which turns off set -e, so every step that can
-  # fail returns on its own.
-  curl -fsSL --netrc -H 'Accept: application/vnd.pypi.simple.v1+json' \
-    "${index%/}/uv/" -o "$tmp/uv.json" || {
+  # fail returns on its own. No -f: the status code, not curl's exit code, tells
+  # a missing package (404) from an auth, server, or transport failure.
+  http="$(curl -sSL --netrc -H 'Accept: application/vnd.pypi.simple.v1+json' \
+    -w '%{http_code}' "${index%/}/uv/" -o "$tmp/uv.json")" || {
     rm -rf "$tmp"
+    echo "uv index request failed before an HTTP status; no GitHub fallback" >&2
     return 1
   }
+  case "$http" in
+    200) ;;
+    404)
+      rm -rf "$tmp"
+      echo "uv index answered HTTP 404 for the uv package" >&2
+      return "$UV_ABSENT"
+      ;;
+    *)
+      rm -rf "$tmp"
+      echo "uv index answered HTTP ${http}; no GitHub fallback" >&2
+      return 1
+      ;;
+  esac
+  pick_status=0
   pick="$(python3 - "$tmp/uv.json" "${index%/}/uv/" "$version" "$(uname -m)" <<'PY'
 import json, re, sys
 from urllib.parse import urljoin
 
+ABSENT = 4
 path, base, version, machine = sys.argv[1:]
 arch = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machine)
 if arch is None:
@@ -142,16 +185,23 @@ files = sorted(
     (f for f in json.load(open(path))["files"] if pattern.match(f["filename"])),
     key=lambda f: f["filename"],
 )
-if not files or not files[0].get("hashes", {}).get("sha256"):
-    sys.exit(f"Artifactory has no sha256-checked uv {version} manylinux wheel for {arch}")
+if not files:
+    print(f"Artifactory lists no uv {version} manylinux wheel for {arch}", file=sys.stderr)
+    sys.exit(ABSENT)
+if not files[0].get("hashes", {}).get("sha256"):
+    sys.exit(f"Artifactory lists the uv {version} wheel for {arch} without a sha256")
 # The digest is hex, so it never holds a space. It goes first so the URL can be
 # the rest of the line.
 print(files[0]["hashes"]["sha256"], urljoin(base, files[0]["url"]))
 PY
-  )" || {
+  )" || pick_status=$?
+  if [ "$pick_status" -ne 0 ]; then
     rm -rf "$tmp"
+    if [ "$pick_status" -eq "$UV_ABSENT" ]; then
+      return "$UV_ABSENT"
+    fi
     return 1
-  }
+  fi
   sha="${pick%% *}"
   url="${pick#* }"
   curl -fsSL --netrc "$url" -o "$tmp/uv.whl" || {
@@ -161,7 +211,7 @@ PY
   if [ "$(sha256sum "$tmp/uv.whl" | awk '{ print $1 }')" != "$sha" ]; then
     rm -rf "$tmp"
     echo "uv ${version} wheel failed its SHA-256 check" >&2
-    return "$UV_NO_FALLBACK"
+    return 1
   fi
   rm -rf "$install_dir"
   mkdir -p "$install_dir/bin" "$HOME/.local/bin" || {
@@ -191,30 +241,46 @@ PY
 }
 
 # Installs the uv $1 from its astral-sh/uv GitHub release into the same
-# ~/.local/lib/uv-<version> layout. The tarball must match the .sha256 file
-# published beside it in that release.
+# ~/.local/lib/uv-<version> layout. The tarball must match the SHA-256 pinned in
+# the repo for this arch (UV_RELEASE_SHA256_X86_64 or UV_RELEASE_SHA256_AARCH64,
+# set in install.sh beside UV_VERSION), never the .sha256 file published beside
+# it. A mismatch, a missing pin, or any download or unpack error installs nothing.
 install_uv_from_github() {
-  local version="$1" install_dir="$HOME/.local/lib/uv-$1" arch asset base tmp sha bin
+  local version="$1" install_dir="$HOME/.local/lib/uv-$1" arch asset base tmp want bin
   case "$(uname -m)" in
-    x86_64) arch=x86_64 ;;
-    aarch64 | arm64) arch=aarch64 ;;
+    x86_64)
+      arch=x86_64
+      want="${UV_RELEASE_SHA256_X86_64:-}"
+      ;;
+    aarch64 | arm64)
+      arch=aarch64
+      want="${UV_RELEASE_SHA256_AARCH64:-}"
+      ;;
     *)
       echo "no uv GitHub release for $(uname -m)" >&2
       return 1
       ;;
   esac
+  if [[ ! "$want" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "no valid pinned SHA-256 for the uv ${version} ${arch} GitHub release" >&2
+    return 1
+  fi
   asset="uv-${arch}-unknown-linux-gnu"
   base="https://github.com/astral-sh/uv/releases/download/${version}"
   tmp="$(mktemp -d)"
-  curl -fsSL --retry 3 "$base/$asset.tar.gz" -o "$tmp/uv.tar.gz"
-  curl -fsSL --retry 3 "$base/$asset.tar.gz.sha256" -o "$tmp/uv.tar.gz.sha256"
-  sha="$(awk '{ print $1; exit }' "$tmp/uv.tar.gz.sha256")"
-  if [ -z "$sha" ] || [ "$(sha256sum "$tmp/uv.tar.gz" | awk '{ print $1 }')" != "$sha" ]; then
+  curl -fsSL --retry 3 "$base/$asset.tar.gz" -o "$tmp/uv.tar.gz" || {
     rm -rf "$tmp"
-    echo "uv ${version} GitHub release tarball failed its SHA-256 check" >&2
+    return 1
+  }
+  if [ "$(sha256sum "$tmp/uv.tar.gz" | awk '{ print $1 }')" != "$want" ]; then
+    rm -rf "$tmp"
+    echo "uv ${version} GitHub release tarball failed its pinned SHA-256 check" >&2
     return 1
   fi
-  tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "$asset/uv" "$asset/uvx"
+  tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "$asset/uv" "$asset/uvx" || {
+    rm -rf "$tmp"
+    return 1
+  }
   rm -rf "$install_dir"
   mkdir -p "$install_dir/bin" "$HOME/.local/bin"
   for bin in uv uvx; do

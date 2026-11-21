@@ -288,13 +288,17 @@ jobs:
           PATH="$shim:$PATH" bash .cursor/install.sh
 
       - name: Check the installed toolchain
+        env:
+          # '1' accepts a uv installed from the SHA-256-pinned astral-sh/uv release
+          # when Artifactory does not serve it. Anything else fails the check.
+          UV_ALLOW_GITHUB_RELEASE: '1'
         run: |
           set -euo pipefail
           want_node="$(tr -d ' \n\r' < .nvmrc)"
           want_node="${want_node#v}"
           want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
           want_uv="$(sed -n 's/^UV_VERSION=//p' .cursor/install.sh)"
-          env -i HOME="$HOME" PATH=/usr/bin:/bin WANT_NODE="${want_node%%.*}" WANT_PNPM="$want_pnpm" WANT_UV="$want_uv" bash -c '
+          env -i HOME="$HOME" PATH=/usr/bin:/bin WANT_NODE="${want_node%%.*}" WANT_PNPM="$want_pnpm" WANT_UV="$want_uv" ALLOW_GITHUB_UV="$UV_ALLOW_GITHUB_RELEASE" bash -c '
             set -euo pipefail
             hook=/etc/profile.d/tpm-skills-cloud-agent.sh
             test -r "$hook" || { echo "::error::install.sh left no readable $hook" >&2; exit 1; }
@@ -316,8 +320,9 @@ jobs:
             echo "uv ${got_uv} (want ${WANT_UV})"
             [ "$got_uv" = "$WANT_UV" ]
             # pnpm must be the Artifactory install, not a GitHub release. uv must be
-            # the ensure_uv install: the Artifactory wheel, or the astral-sh/uv
-            # GitHub release when Artifactory cannot serve it, which the job warns about.
+            # the Artifactory wheel too, unless this step sets UV_ALLOW_GITHUB_RELEASE=1:
+            # then the SHA-256-pinned astral-sh/uv release ensure_uv falls back to is
+            # accepted, with a warning.
             [ "$(readlink -f "$(command -v pnpm)")" = "$(readlink -f "$HOME/.local/lib/pnpm-${WANT_PNPM}/node_modules/.bin/pnpm")" ] ||
               { echo "::error::pnpm is not the Artifactory npm install" >&2; exit 1; }
             case "$(readlink -f "$(command -v uv)")" in
@@ -328,7 +333,12 @@ jobs:
             echo "uv source: ${uv_source:-none recorded}"
             case "$uv_source" in
               artifactory) ;;
-              github-release) echo "::warning::uv ${WANT_UV} came from the astral-sh/uv GitHub release because Artifactory could not serve it" ;;
+              github-release)
+                [ "$ALLOW_GITHUB_UV" = 1 ] || {
+                  echo "::error::uv ${WANT_UV} came from the astral-sh/uv GitHub release, not Artifactory; fix the Artifactory uv route, or set UV_ALLOW_GITHUB_RELEASE to 1 on this step to accept the pinned fallback" >&2
+                  exit 1
+                }
+                echo "::warning::uv ${WANT_UV} came from the SHA-256-pinned astral-sh/uv GitHub release because Artifactory does not serve it (UV_ALLOW_GITHUB_RELEASE=1)" ;;
               *) echo "::error::uv ${WANT_UV} has no recorded install source" >&2; exit 1 ;;
             esac
           '
