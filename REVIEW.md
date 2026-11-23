@@ -133,6 +133,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `ensure_uv` falls back to the `astral-sh/uv` GitHub release only for a confirmed absence on
+  Artifactory (index HTTP 404, or no wheel for the pin), and only to a tarball that matches the
+  SHA-256 pinned in `.cursor/install.sh` (`UV_RELEASE_SHA256_*`, bumped with `UV_VERSION`). Push
+  back on the same fallback for pnpm, a check against the release's sibling `.sha256` instead of
+  the pin, a fallback after a non-Artifactory index, a 401, 403, 5xx, transport, download,
+  SHA-256, or unpack failure, a `github-release` install that `ensure_uv` or `start.sh` does not
+  retry against Artifactory, and a `checks / cloud-agent` job that passes on a GitHub-release uv
+  without the explicit `UV_ALLOW_GITHUB_RELEASE: '1'` opt-in.
 - The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
   `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
   `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
