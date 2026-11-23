@@ -135,7 +135,7 @@ ensure_uv() {
 UV_ABSENT=4
 
 install_uv_from_artifactory() {
-  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha http pick_status
+  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha http pick_status staging
   case "$index" in
     "https://${ARTIFACTORY_HOST}/"*) ;;
     *)
@@ -213,12 +213,16 @@ PY
     echo "uv ${version} wheel failed its SHA-256 check" >&2
     return 1
   fi
-  rm -rf "$install_dir"
-  mkdir -p "$install_dir/bin" "$HOME/.local/bin" || {
-    rm -rf "$tmp"
+  # Unpack beside the live install and swap it in only once it is complete, so a
+  # failed unpack leaves a working install (the github-release one this replaces)
+  # and the uv symlinks pointing at it.
+  staging="$install_dir.staging"
+  rm -rf "$staging"
+  mkdir -p "$staging/bin" "$HOME/.local/bin" || {
+    rm -rf "$tmp" "$staging"
     return 1
   }
-  python3 - "$tmp/uv.whl" "$install_dir/bin" <<'PY' || {
+  python3 - "$tmp/uv.whl" "$staging/bin" <<'PY' || {
 import os, sys, zipfile
 
 wheel, dest = sys.argv[1:]
@@ -232,12 +236,34 @@ with zipfile.ZipFile(wheel) as zf:
             out.write(zf.read(member))
         os.chmod(target, 0o755)
 PY
-    rm -rf "$tmp" "$install_dir"
+    rm -rf "$tmp" "$staging"
     return 1
   }
   rm -rf "$tmp"
-  printf 'artifactory\n' >"$install_dir/source"
+  printf 'artifactory\n' >"$staging/source"
+  swap_in_dir "$staging" "$install_dir" || return 1
   link_uv "$install_dir"
+}
+
+# Moves the finished directory $1 to $2. A directory already at $2 is set aside
+# first and put back if the move fails, so $2 is never left missing or half-written.
+swap_in_dir() {
+  local staging="$1" dest="$2" old="$2.old"
+  rm -rf "$old"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    mv "$dest" "$old" || {
+      rm -rf "$staging"
+      return 1
+    }
+  fi
+  if ! mv "$staging" "$dest"; then
+    rm -rf "$staging"
+    if [ -e "$old" ]; then
+      mv "$old" "$dest"
+    fi
+    return 1
+  fi
+  rm -rf "$old"
 }
 
 # Installs the uv $1 from its astral-sh/uv GitHub release into the same
@@ -246,7 +272,7 @@ PY
 # set in install.sh beside UV_VERSION), never the .sha256 file published beside
 # it. A mismatch, a missing pin, or any download or unpack error installs nothing.
 install_uv_from_github() {
-  local version="$1" install_dir="$HOME/.local/lib/uv-$1" arch asset base tmp want bin
+  local version="$1" install_dir="$HOME/.local/lib/uv-$1" arch asset base tmp want bin staging
   case "$(uname -m)" in
     x86_64)
       arch=x86_64
@@ -281,14 +307,21 @@ install_uv_from_github() {
     rm -rf "$tmp"
     return 1
   }
-  rm -rf "$install_dir"
-  mkdir -p "$install_dir/bin" "$HOME/.local/bin"
+  staging="$install_dir.staging"
+  rm -rf "$staging"
+  mkdir -p "$staging/bin" "$HOME/.local/bin" || {
+    rm -rf "$tmp" "$staging"
+    return 1
+  }
   for bin in uv uvx; do
-    cp "$tmp/$asset/$bin" "$install_dir/bin/$bin"
-    chmod 0755 "$install_dir/bin/$bin"
+    cp "$tmp/$asset/$bin" "$staging/bin/$bin" && chmod 0755 "$staging/bin/$bin" || {
+      rm -rf "$tmp" "$staging"
+      return 1
+    }
   done
   rm -rf "$tmp"
-  printf 'github-release\n' >"$install_dir/source"
+  printf 'github-release\n' >"$staging/source"
+  swap_in_dir "$staging" "$install_dir" || return 1
   link_uv "$install_dir"
 }
 

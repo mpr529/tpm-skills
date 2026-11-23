@@ -1809,6 +1809,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             "tar",
             "gzip",
             "sed",
+            "mv",
         ):
             found = shutil.which(tool)
             self.assertIsNotNone(found, f"{tool} is needed to run the install helpers")
@@ -2039,6 +2040,58 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             proc.stdout.split(), ["github-release", "artifactory", "uv", "0.13.0", "(fake)"]
         )
         self.assertEqual(len(self._github_curls(root)), 1)
+
+    def test_a_failed_upgrade_leaves_the_working_github_release_uv_in_place(self) -> None:
+        body = "\n".join(
+            [
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI}",
+                'state="$(dirname @BIN@)/state"',
+                'rm "$state/uv-index-status"',
+                f"ensure_uv 0.13.0 {ARTIFACTORY_PYPI} || echo upgrade-failed",
+                'cat "$HOME/.local/lib/uv-0.13.0/source"',
+                '"$HOME/.local/bin/uv" --version',
+                '"$HOME/.local/bin/uvx" --version',
+            ]
+        )
+        proc, root = self._run(body, uv_index_status="404", uv_wheel_unpacks=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.split(),
+            [
+                "upgrade-failed",
+                "github-release",
+                "uv",
+                "0.13.0",
+                "(github)",
+                "uv",
+                "0.13.0",
+                "(github)",
+            ],
+        )
+        lib = root / "home" / ".local" / "lib"
+        for tool in ("uv", "uvx"):
+            link = root / "home" / ".local" / "bin" / tool
+            self.assertEqual(
+                os.path.realpath(link), os.path.realpath(lib / "uv-0.13.0" / "bin" / tool)
+            )
+        self.assertEqual(sorted(path.name for path in lib.iterdir()), ["uv-0.13.0"])
+
+    def test_a_failed_swap_puts_the_previous_directory_back(self) -> None:
+        body = "\n".join(
+            [
+                'mkdir -p "$HOME/live"',
+                'echo previous > "$HOME/live/marker"',
+                'swap_in_dir "$HOME/missing-staging" "$HOME/live" || echo swap-failed',
+                'cat "$HOME/live/marker"',
+            ]
+        )
+        proc, root = self._run(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.split(), ["swap-failed", "previous"])
+        self.assertEqual(
+            sorted(path.name for path in (root / "home").iterdir() if path.name != ".local"),
+            ["live"],
+        )
 
     def test_uv_from_the_github_fallback_fails_closed_when_artifactory_errors(self) -> None:
         body = "\n".join(
