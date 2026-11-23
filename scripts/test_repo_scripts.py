@@ -1656,8 +1656,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 mkdir -p "$prefix/node_modules/.bin"
+[ -e {state}/npm-no-bin ] && exit 0
 printf '#!/bin/sh\necho %s\n' "${{spec#pnpm@}}" > "$prefix/node_modules/.bin/pnpm"
 chmod +x "$prefix/node_modules/.bin/pnpm"
+[ -e {state}/npm-fails ] && exit 1
+exit 0
 """
 
 FAKE_CURL = """#!/bin/sh
@@ -1772,6 +1775,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         registry: str = ARTIFACTORY_NPM,
         existing_pnpm: bool = False,
         existing_foreign_pnpm: bool = False,
+        npm_install: str = "ok",
         uv_sha_matches: bool = True,
         uv_index_status: str = "200",
         uv_index_transport_error: bool = False,
@@ -1818,6 +1822,10 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         uv_wheel_fixture(state, sha_matches=uv_sha_matches, wheel_unpacks=uv_wheel_unpacks)
         tarball_sha = uv_github_release_fixture(state)
         (state / "uv-index-status").write_text(uv_index_status)
+        if npm_install == "fail":
+            (state / "npm-fails").touch()
+        elif npm_install == "no-bin":
+            (state / "npm-no-bin").touch()
         if uv_index_transport_error:
             (state / "uv-index-transport-error").touch()
         if uv_wheel_missing:
@@ -1903,6 +1911,59 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             len([line for line in self._lines(root, "npm-args") if "install" in line]), 1
         )
         self.assertTrue((root / "bin" / "pnpm").is_symlink())
+
+    def _assert_previous_pnpm_survives(self, proc: subprocess.CompletedProcess[str], root: Path):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.split(), ["install-failed", self.VERSION])
+        lib = root / "home" / ".local" / "lib"
+        self.assertEqual(sorted(path.name for path in lib.iterdir()), [f"pnpm-{self.VERSION}"])
+        self.assertEqual(
+            os.path.realpath(root / "bin" / "pnpm"),
+            os.path.realpath(lib / f"pnpm-{self.VERSION}" / "node_modules" / ".bin" / "pnpm"),
+        )
+
+    def test_a_failed_pnpm_install_leaves_the_previous_pnpm_working(self) -> None:
+        body = "\n".join(
+            [
+                "install_pnpm_from_artifactory " + self.VERSION + " @BIN@ || echo install-failed",
+                "pnpm --version",
+            ]
+        )
+        proc, root = self._run(body, existing_pnpm=True, npm_install="fail")
+        self._assert_previous_pnpm_survives(proc, root)
+
+    def test_a_pnpm_install_without_a_bin_leaves_the_previous_pnpm_working(self) -> None:
+        body = "\n".join(
+            [
+                "install_pnpm_from_artifactory " + self.VERSION + " @BIN@ || echo install-failed",
+                "pnpm --version",
+            ]
+        )
+        proc, root = self._run(body, existing_pnpm=True, npm_install="no-bin")
+        self._assert_previous_pnpm_survives(proc, root)
+        self.assertIn("has no bin/pnpm", proc.stderr)
+
+    def test_a_failed_pnpm_install_into_an_empty_home_leaves_nothing_behind(self) -> None:
+        body = f"install_pnpm_from_artifactory {self.VERSION} @BIN@ || echo install-failed"
+        proc, root = self._run(body, npm_install="fail")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.split(), ["install-failed"])
+        lib = root / "home" / ".local" / "lib"
+        self.assertEqual(list(lib.iterdir()) if lib.exists() else [], [])
+        self.assertFalse((root / "bin" / "pnpm").exists())
+
+    def test_pnpm_is_installed_into_staging_and_swapped_in(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        prefixes = [
+            line.split("--prefix ")[1].split()[0]
+            for line in self._lines(root, "npm-args")
+            if "install" in line
+        ]
+        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
+        self.assertEqual(prefixes, [f"{live}.staging"])
+        self.assertFalse(Path(f"{live}.staging").exists())
+        self.assertTrue((live / "node_modules" / ".bin" / "pnpm").exists())
 
     def test_pnpm_refuses_a_registry_that_is_not_artifactory(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", registry="https://registry.npmjs.org/")
