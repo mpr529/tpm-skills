@@ -190,7 +190,7 @@ importers:
         version: 5.3.1
       '@workiva/oxlint-config':
         specifier: ^0.2.1
-        version: 0.2.18(oxlint@1.93.0)
+        version: 0.2.19(oxlint@1.93.0)
       gsap:
         specifier: 3.15.1
         version: 3.15.1
@@ -709,8 +709,8 @@ packages:
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
-  '@workiva/oxlint-config@0.2.18':
-    resolution: {integrity: sha512-Nys0AwWcppmvsS9w+xwLP3VMmmH1I6ughycjMI4KlhWD7njrqvDbmRE3s5hj8iX6twIH/5NCj+nh3fvTzqvlug==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.18.tgz}
+  '@workiva/oxlint-config@0.2.19':
+    resolution: {integrity: sha512-6oPX6IxJ/ROeXsoFoe1Re0Xa62fXLx0q+TSComTeCftdwWNHJMBMg2Qqpo7NQlH9H9/YjbyVc2F1q0G5gFr6yg==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.19.tgz}
     engines: {node: ^26.0.0}
     peerDependencies:
       eslint-plugin-formatjs: ^6.0.0 || ^7.0.0 || ^8.0.0
@@ -1152,7 +1152,7 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@workiva/oxlint-config@0.2.18(oxlint@1.93.0)':
+  '@workiva/oxlint-config@0.2.19(oxlint@1.93.0)':
     dependencies:
       local-pkg: 2.0.0
       oxlint: 1.93.0
