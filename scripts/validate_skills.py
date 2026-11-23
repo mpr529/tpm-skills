@@ -347,10 +347,32 @@ def parse_changelog(process_text: str) -> tuple[list[dict[str, str]] | None, lis
     return rows, errors
 
 
+def under_evals(rel_parts: tuple[str, ...]) -> bool:
+    """True when a path below the skill folder sits in a lowercase `evals/` directory.
+
+    Matches the packer: the `package.json` `files` negations are case-sensitive, so
+    `Evals/` is not skipped here (see `evals_case_errors`).
+    """
+    return "evals" in rel_parts
+
+
+def evals_case_errors(skill_dir: str) -> list[str]:
+    """Reject `Evals/`, `EVALS/`, and other mixed-case `evals` directories in a skill folder."""
+    package = SKILLS / skill_dir
+    return [
+        f"[{skill_dir}] Directory {path.relative_to(REPO_ROOT)} must be named lowercase "
+        "`evals/`: the release tarball excludes only lowercase `evals/`, so rename it"
+        for path in sorted(package.rglob("*"))
+        if path.is_dir() and path.name.lower() == "evals" and path.name != "evals"
+    ]
+
+
 def validate_relative_markdown_links(skill_dir: str, errors: list[str]) -> None:
     """Require relative Markdown links in a skill package to resolve in the repository."""
     package = SKILLS / skill_dir
     for source in sorted(package.rglob("*.md")):
+        if under_evals(source.relative_to(package).parts):
+            continue
         text = source.read_text(encoding="utf-8")
         for match in MARKDOWN_LINK_RE.finditer(text):
             raw_target = match.group(1)
@@ -579,7 +601,7 @@ def _validate_changelog(
     heading_files: list[str] = []
     for path in sorted(package.rglob("*.md")):
         rel = path.relative_to(package)
-        if "test" not in rel.parts:
+        if "test" not in rel.parts and not under_evals(rel.parts):
             heading_files += [rel.as_posix()] * count_changelog_headings(
                 path.read_text(encoding="utf-8")
             )
@@ -654,6 +676,7 @@ def collect_errors_and_warnings(
         prefix = f"[{skill_dir}]"
         exempt = dual_format_exempt(skill_dir)
         validate_relative_markdown_links(skill_dir, errors)
+        errors.extend(evals_case_errors(skill_dir))
         errors.extend(skill_hygiene.hygiene_errors(skill_dir, SKILLS / skill_dir, allowed_bundles))
         errors.extend(skill_test_coverage.coverage_errors(skill_dir, SKILLS / skill_dir))
 
@@ -741,6 +764,8 @@ def collect_errors_and_warnings(
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
         for reference_doc in reference_docs:
+            if under_evals(reference_doc.relative_to(refs_dir).parts):
+                continue
             if not REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name):
                 errors.append(
                     f"{prefix} Reference Markdown filename must use lowercase_snake_case: "
@@ -837,7 +862,16 @@ def readme_errors_for_new_skills(base_sha: str, head_sha: str) -> list[str]:
         return ["README.md is missing — cannot verify new skills are listed."]
 
     proc = subprocess.run(
-        ["git", "diff", "--name-only", "--diff-filter=A", base_sha, head_sha],
+        [
+            "git",
+            "-c",
+            "core.quotePath=false",
+            "diff",
+            "--name-only",
+            "--diff-filter=A",
+            base_sha,
+            head_sha,
+        ],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -918,7 +952,9 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     """
     merge_base = _git("merge-base", base_sha, head_sha)
     base = merge_base.stdout.strip() if merge_base.returncode == 0 else base_sha
-    diff = _git("diff", "--name-only", base, head_sha, "--", "skills/")
+    diff = _git(
+        "-c", "core.quotePath=false", "diff", "--name-only", base, head_sha, "--", "skills/"
+    )
     if diff.returncode != 0:
         err = (diff.stderr or diff.stdout or "").strip() or "no output"
         return [

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUFF_VERSION="0.17.4"
+RUFF_VERSION="0.17.5"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 

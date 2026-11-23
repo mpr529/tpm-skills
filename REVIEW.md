@@ -78,6 +78,9 @@ In order:
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
   not a test.
+- Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
+  `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
+  `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
   `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
@@ -135,8 +138,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   runs steps. `test_repo_scripts.py` checks all of these.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
-  cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
+  cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
+  `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
+  `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
+  another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
+  `.cursor/` setup installs pnpm and uv from Artifactory only; push back on a new outside
+  download there unless the PR says Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator

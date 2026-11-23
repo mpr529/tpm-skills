@@ -18,82 +18,149 @@ as_root() {
   fi
 }
 
-# Installs the pnpm that package.json `packageManager` names, with its links in
-# $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
-# the repo root. Always pnpm's checksum-verified GitHub release, never
-# Corepack: Node 26 from nvm often omits corepack, and when it is present it
-# pulls @pnpm/exe.* from the npm registry, which is missing on Artifactory, so
-# `corepack prepare` can exit 0 and leave a pnpm that fails. One path also means
-# the `checks / cloud-agent` job runs exactly what the VM runs.
-ensure_pnpm() {
-  local node_bin="$1" version
-  version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-  if pnpm --version 2>/dev/null | grep -qxF "$version"; then
-    return 0
-  fi
-  install_pnpm_standalone "$version" "$node_bin"
-  pnpm --version | grep -qxF "$version"
-}
+ARTIFACTORY_HOST=workivaeast.jfrog.io
 
-install_pnpm_standalone() {
-  local version="$1" node_bin="$2" arch asset digest actual tmp install_dir
-  case "$(uname -m)" in
-    x86_64) arch=linux-x64 ;;
-    aarch64 | arm64) arch=linux-arm64 ;;
+# Fails unless npm resolves packages through Workiva's Artifactory, so a missing
+# or unmanaged ~/.npmrc cannot quietly fall back to the public registry. Runs in
+# $TMPDIR because package.json's devEngines makes npm refuse to run in the repo.
+require_artifactory_npm() {
+  local registry
+  registry="$(cd "${TMPDIR:-/tmp}" && npm config get registry)"
+  case "$registry" in
+    "https://${ARTIFACTORY_HOST}/"*) ;;
     *)
-      echo "no pnpm build for $(uname -m)" >&2
+      echo "npm registry is not Artifactory (${ARTIFACTORY_HOST}); run wk login and link_registry_auth first" >&2
       return 1
       ;;
   esac
-  asset="pnpm-${arch}.tar.gz"
-  digest="$(pnpm_release_digest "$version" "$asset")" || digest=""
-  digest="${digest#sha256:}"
-  if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
-    echo "could not read the SHA-256 for pnpm ${version} (${asset})" >&2
-    return 1
-  fi
-  tmp="$(mktemp -d)"
-  curl -fsSL -o "$tmp/$asset" "https://github.com/pnpm/pnpm/releases/download/v${version}/${asset}"
-  actual="$(sha256sum "$tmp/$asset" | awk '{ print $1 }')"
-  if [ "$actual" != "$digest" ]; then
-    rm -rf "$tmp"
-    echo "pnpm ${version} (${asset}) failed its SHA-256 check" >&2
-    return 1
-  fi
-  install_dir="/usr/local/lib/pnpm-${version}"
-  as_root rm -rf "$install_dir"
-  as_root mkdir -p "$install_dir"
-  as_root tar -xzf "$tmp/$asset" -C "$install_dir" --no-same-owner
-  rm -rf "$tmp"
-  if [ ! -x "$install_dir/pnpm" ] || [ ! -d "$install_dir/dist" ]; then
-    as_root rm -rf "$install_dir"
-    echo "pnpm ${version} (${asset}) is missing pnpm or dist/" >&2
+}
+
+# Installs the pnpm that package.json `packageManager` names, with its links in
+# $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
+# the repo root. A pnpm that did not come from here is replaced. Always the
+# `pnpm` npm package from Artifactory, never Corepack and never a GitHub
+# release: Corepack pulls @pnpm/exe.* from the npm registry, which Artifactory
+# does not cache, so `corepack prepare` can exit 0 and leave a pnpm that fails.
+# One path also means the `checks / cloud-agent` job runs exactly what the VM
+# runs.
+ensure_pnpm() {
+  local node_bin="$1" version
+  version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+  case "$(readlink -f "$node_bin/pnpm" 2>/dev/null || true)" in
+    "$HOME/.local/lib/pnpm-${version}/"*)
+      if pnpm --version 2>/dev/null | grep -qxF "$version"; then
+        return 0
+      fi
+      ;;
+  esac
+  install_pnpm_from_artifactory "$version" "$node_bin"
+  pnpm --version | grep -qxF "$version"
+}
+
+install_pnpm_from_artifactory() {
+  local version="$1" node_bin="$2" install_dir="$HOME/.local/lib/pnpm-$1"
+  require_artifactory_npm
+  rm -rf "$install_dir"
+  mkdir -p "$install_dir"
+  # --ignore-scripts skips pnpm's postinstall; its bin finds the native
+  # @pnpm/exe.<platform> optional dependency without it.
+  (cd "$install_dir" && npm install --prefix "$install_dir" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}")
+  if [ ! -x "$install_dir/node_modules/.bin/pnpm" ]; then
+    rm -rf "$install_dir"
+    echo "pnpm ${version} from Artifactory has no bin/pnpm" >&2
     return 1
   fi
   rm -f "$node_bin/pnpx"
-  ln -sfn "$install_dir/pnpm" "$node_bin/pnpm"
+  ln -sfn "$install_dir/node_modules/.bin/pnpm" "$node_bin/pnpm"
 }
 
-# Prints the digest GitHub publishes for asset $2 of pnpm release v$1. gh goes
-# first because GitHub rate-limits API calls without a token, and shared egress
-# IPs run out of that quota. When gh is logged out or its token cannot read
-# pnpm/pnpm, the same public endpoint is read without a token.
-pnpm_release_digest() {
-  local version="$1" asset="$2" path digest
-  path="repos/pnpm/pnpm/releases/tags/v${version}"
-  if digest="$(gh api "$path" --jq ".assets[] | select(.name == \"${asset}\") | .digest" 2>/dev/null)" &&
-    [ -n "$digest" ]; then
-    printf '%s\n' "$digest"
-    return 0
+# Installs the uv $1 from Artifactory's PyPI index $2, linked into ~/.local/bin;
+# a uv that did not come from here is replaced. Always the `uv` wheel, never a
+# GitHub release. curl and python3's standard library do the work because pip is
+# not on every runner and wk's profile exports a public extra pip index.
+ensure_uv() {
+  local version="$1" index="$2" uv="$HOME/.local/bin/uv"
+  case "$(readlink -f "$uv" 2>/dev/null || true)" in
+    "$HOME/.local/lib/uv-${version}/"*)
+      if [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]; then
+        return 0
+      fi
+      ;;
+  esac
+  install_uv_from_artifactory "$version" "$index"
+  [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]
+}
+
+install_uv_from_artifactory() {
+  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha bin
+  case "$index" in
+    "https://${ARTIFACTORY_HOST}/"*) ;;
+    *)
+      echo "uv index is not Artifactory (${ARTIFACTORY_HOST}): ${index}" >&2
+      return 1
+      ;;
+  esac
+  tmp="$(mktemp -d)"
+  # Artifactory answers the HTML simple index with a 404; PEP 691 JSON works.
+  curl -fsSL --netrc -H 'Accept: application/vnd.pypi.simple.v1+json' \
+    "${index%/}/uv/" -o "$tmp/uv.json"
+  pick="$(python3 - "$tmp/uv.json" "${index%/}/uv/" "$version" "$(uname -m)" <<'PY'
+import json, re, sys
+from urllib.parse import urljoin
+
+path, base, version, machine = sys.argv[1:]
+arch = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machine)
+if arch is None:
+    sys.exit(f"no uv wheel for {machine}")
+pattern = re.compile(rf"^uv-{re.escape(version)}-py3-none-(manylinux[^-]*_{arch}[^-]*)\.whl$")
+# Several manylinux wheels can match (uv 0.13.0 on aarch64 lists manylinux_2_17
+# and manylinux_2_28). Take the first by filename: that is the lowest glibc
+# floor, and it makes the pick the same on every run.
+files = sorted(
+    (f for f in json.load(open(path))["files"] if pattern.match(f["filename"])),
+    key=lambda f: f["filename"],
+)
+if not files or not files[0].get("hashes", {}).get("sha256"):
+    sys.exit(f"Artifactory has no sha256-checked uv {version} manylinux wheel for {arch}")
+# The digest is hex, so it never holds a space. It goes first so the URL can be
+# the rest of the line.
+print(files[0]["hashes"]["sha256"], urljoin(base, files[0]["url"]))
+PY
+  )" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  sha="${pick%% *}"
+  url="${pick#* }"
+  curl -fsSL --netrc "$url" -o "$tmp/uv.whl"
+  if [ "$(sha256sum "$tmp/uv.whl" | awk '{ print $1 }')" != "$sha" ]; then
+    rm -rf "$tmp"
+    echo "uv ${version} wheel failed its SHA-256 check" >&2
+    return 1
   fi
-  echo "gh api could not read the pnpm ${version} release; retrying without a token" >&2
-  curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/${path}" |
-    ASSET="$asset" node -e '
-      const release = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const found = (release.assets || []).find((a) => a.name === process.env.ASSET);
-      if (!found || !found.digest) process.exit(1);
-      console.log(found.digest);
-    '
+  rm -rf "$install_dir"
+  mkdir -p "$install_dir/bin" "$HOME/.local/bin"
+  python3 - "$tmp/uv.whl" "$install_dir/bin" <<'PY' || {
+import os, sys, zipfile
+
+wheel, dest = sys.argv[1:]
+with zipfile.ZipFile(wheel) as zf:
+    for name in ("uv", "uvx"):
+        member = next((n for n in zf.namelist() if n.endswith(f".data/scripts/{name}")), None)
+        if member is None:
+            sys.exit(f"uv wheel has no {name}")
+        target = os.path.join(dest, name)
+        with open(target, "wb") as out:
+            out.write(zf.read(member))
+        os.chmod(target, 0o755)
+PY
+    rm -rf "$tmp" "$install_dir"
+    return 1
+  }
+  rm -rf "$tmp"
+  for bin in uv uvx; do
+    ln -sfn "$install_dir/bin/$bin" "$HOME/.local/bin/$bin"
+  done
 }
 
 # Ubuntu's stock ~/.bashrc returns immediately when the shell is not
