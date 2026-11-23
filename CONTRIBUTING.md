@@ -54,7 +54,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 9. **Related skills.** Link related skills both ways under `## Related skills` (`RelatedSkillsTests` in `scripts/test_skill_packages.py` checks in-repo links).
 10. **Validate.** Run `pnpm run format` and `pnpm validate:skills`, then `pnpm run ci` before opening the PR.
 
-`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) is meant to keep `skills/*/test/`, `evals/` directories, and Python bytecode out of the tarball; `pnpm run test:pack` checks a packed tarball for these paths.
+`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) keeps `skills/*/test/`, `evals/` directories, and Python bytecode out of the tarball, and the pack tests in [`scripts/test_pack_tarball.py`](scripts/test_pack_tarball.py) (run by `pnpm run test:python`) fail when a packed tarball contains any of them. Eval content must live in a lowercase `evals/` directory (never `Evals/` or `EVALS/`): the `files` negations are case-sensitive, so `pnpm validate:skills` rejects a differently cased `evals` directory in a skill folder. The layout is directory-only: the packer and the Workiva AI Marketplace sync strip `evals/` directories, so a root-level `evals.json` or `*.eval.*` file would ship; put it inside `evals/`. `pnpm run test:python` sets `REQUIRE_PNPM=1`, so a machine without `pnpm` fails the pack tests instead of skipping them.
 
 ### Content split between SKILL.md and references/
 
@@ -164,7 +164,7 @@ A skill package meets the bar when:
 
 ### Versioning a skill change
 
-Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, an `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump.
+Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
 - Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes all four edits and formats the files.
@@ -205,7 +205,7 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - required keys, semver `version`, and `YYYY-MM-DD` `updated`;
 - a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
-- process-reference pairing, portable relative links within skill packages, and reference naming and linkage;
+- process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
 - on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.

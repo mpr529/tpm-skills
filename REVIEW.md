@@ -78,6 +78,9 @@ In order:
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
   not a test.
+- Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
+  `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
+  `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Prompt-only skills have no tests; review their steps and quality rules instead.
 
 ### Security, secrets & logging
