@@ -8,8 +8,8 @@ description: >-
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
   artifact before sending it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
-version: 1.2.2
-updated: 2026-11-17
+version: 1.2.3
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]

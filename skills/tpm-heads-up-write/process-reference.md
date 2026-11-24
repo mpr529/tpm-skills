@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 
 ---
 
@@ -66,5 +66,6 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.0.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, reworded trigger phrases and the description in the third person, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. |
 | 1.0.1 | 2026-11-17 | TPM Skills Repository | People & Capacity uses a single-codepoint emoji in the chat labels so the security scan does not flag a zero-width joiner. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.0.0 | 2026-11-01 | TPM Skills Repository | Initial release. |

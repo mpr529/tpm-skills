@@ -7,8 +7,8 @@ description: >-
   "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
   "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
   Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.1.1
-updated: 2026-11-17
+version: 1.1.2
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, monday, launch, reporting]

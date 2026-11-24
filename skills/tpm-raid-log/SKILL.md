@@ -8,8 +8,8 @@ description: >-
   "update RAID log", "triage risks", "review the RAID log", "what risks to log",
   "summarize RAID for status report", "/tpm-raid-log". Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.2
-updated: 2026-11-17
+version: 1.4.3
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, risk, saas, cross-cutting]

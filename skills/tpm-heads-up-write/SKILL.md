@@ -4,8 +4,8 @@ description: >-
   Drafts new risks, and changes to existing risks, for Heads Up (the Initiative Risk Ledger) by writing proposals to its agent inbox spreadsheet. A person reviews and accepts each draft in Heads Up; nothing reaches the ledger until they do. Use only when the request names Heads Up, an enrolled initiative or capability ledger, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which. Can also check what happened to drafts it wrote and withdraw them.
   Triggers: "draft Heads Up risks from these notes", "add this risk to Heads Up", "log a risk in Heads Up", "capture the risks in this doc for Heads Up", "update a Heads Up risk", "close a Heads Up risk", "what happened to the Heads Up drafts", "/tpm-heads-up-write".
   Not for: reading or summarizing Heads Up risks (use tpm-heads-up-read), enrolling an initiative or starting a ledger (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.1
-updated: 2026-11-17
+version: 1.0.2
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, risk, heads-up, drafts, program-management]

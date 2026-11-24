@@ -9,8 +9,8 @@ description: >-
   "multi-perspective feedback". Not for: code pull requests (use the host's code review),
   a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
   that needs rebuttal rounds (use tpm-debate).
-version: 1.1.6
-updated: 2026-11-17
+version: 1.1.7
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]

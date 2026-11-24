@@ -14,8 +14,8 @@ description: >-
   creating and triaging the RAID log (use tpm-raid-log), a share-out for one
   named initiative (use tpm-initiative-review-deck), or a share-out of several
   named initiatives (no skill in this library covers that).
-version: 1.4.3
-updated: 2026-11-17
+version: 1.4.4
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]

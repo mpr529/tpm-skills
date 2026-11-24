@@ -10,8 +10,8 @@ description: >-
   "turn these release notes into an announcement", "announce this feature internally",
   "/tpm-release-announcements". Not for: customer-facing release notes or help articles
   (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
-version: 1.1.2
-updated: 2026-11-17
+version: 1.1.3
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, release, communications, slack, announcement, pdlc]

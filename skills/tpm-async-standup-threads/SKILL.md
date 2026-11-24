@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.2.3
-updated: 2026-11-17
+version: 1.2.4
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, jira, slack, mcp, standup, sprint]

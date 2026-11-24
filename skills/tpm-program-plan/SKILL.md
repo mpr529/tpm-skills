@@ -7,8 +7,8 @@ description: >-
   "critical path for this program", "Monday milestones CSV", "/tpm-program-plan".
   Not for: a standalone walk or audit of an existing Jira Initiative hierarchy, or a
   portfolio scan for orphan epics, without plan work.
-version: 1.5.1
-updated: 2026-11-17
+version: 1.5.2
+updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
