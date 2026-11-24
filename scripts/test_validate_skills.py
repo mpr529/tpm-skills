@@ -81,6 +81,7 @@ def write_skill(
     references: dict[str, str] | None = None,
     mention_references: bool = True,
     reference_link_in_body: str | None = None,
+    with_tests: bool = True,
 ) -> Path:
     """Write a minimal (optionally defective) skill package for tests."""
     skill_dir = skills_root / (dir_name or name)
@@ -132,6 +133,14 @@ def write_skill(
 
     if no_process_reference_marker:
         (skill_dir / ".no-process-reference").touch()
+
+    if with_tests:
+        (skill_dir / "test").mkdir(exist_ok=True)
+        (skill_dir / "test" / "test_skill.py").write_text(
+            "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n"
+            "        self.assertTrue(True)\n",
+            encoding="utf-8",
+        )
 
     if with_process_reference:
         if process_version == "__same__":
@@ -702,6 +711,71 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         self.assertTrue(any("SKILL.md must point to process-reference.md" in e for e in errors))
 
 
+class EvalsExclusionTests(unittest.TestCase):
+    """Eval fixtures never ship, so the content validators skip lowercase `evals/` paths."""
+
+    FIXTURE = "# Fixture\n\n[placeholder](missing.md)\n\n## Changelog\n\n| a | b |\n"
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+        self.skill = write_skill(self.skills_root, "sample-skill", references={"notes.md": "x\n"})
+
+    def plant(self, rel: str, name: str = "Case-File.md") -> Path:
+        path = self.skill / rel / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(self.FIXTURE, encoding="utf-8")
+        return path
+
+    def test_fixtures_under_evals_are_skipped(self) -> None:
+        for rel in ("evals", "evals/files", "references/evals", "references/evals/files"):
+            self.plant(rel)
+        errors, warnings = collect_errors_and_warnings()
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+
+    def test_same_content_outside_evals_still_errors(self) -> None:
+        self.plant("fixtures")
+        self.plant("references")
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("Broken Markdown link" in e for e in errors))
+        self.assertTrue(any("`## Changelog` sections" in e for e in errors))
+        self.assertTrue(any("lowercase_snake_case" in e for e in errors))
+
+    def test_each_validator_skips_evals_on_its_own(self) -> None:
+        self.plant("references/evals")
+        link_errors: list[str] = []
+        validate_relative_markdown_links("sample-skill", link_errors)
+        self.assertEqual(link_errors, [])
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertEqual(errors, [])
+
+    def test_mixed_case_evals_directories_are_rejected(self) -> None:
+        for rel in ("Evals", "references/EVALS"):
+            (self.skill / rel).mkdir(parents=True)
+        errors, _warnings = collect_errors_and_warnings()
+        messages = [e for e in errors if "lowercase `evals/`" in e]
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(any("skills/sample-skill/Evals" in e for e in messages))
+        self.assertTrue(any("skills/sample-skill/references/EVALS" in e for e in messages))
+        self.assertTrue(all("rename it" in e for e in messages))
+
+    def test_mixed_case_evals_content_is_not_skipped(self) -> None:
+        self.plant("Evals")
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertTrue(any("Broken Markdown link" in e for e in errors))
+
+    def test_lowercase_evals_directory_and_evals_file_are_accepted(self) -> None:
+        (self.skill / "evals").mkdir()
+        (self.skill / "references" / "evals").mkdir()
+        (self.skill / "references" / "evals.md").write_text("Eval notes.\n", encoding="utf-8")
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertEqual(errors, [])
+
+
 class TriggerParsingTests(unittest.TestCase):
     def test_parses_quoted_list_and_not_for(self) -> None:
         phrases, not_for, error = parse_triggers(
@@ -1097,6 +1171,48 @@ class WriteGateTests(unittest.TestCase):
         self.assertEqual(self.run_validator(), ([], []))
 
 
+class TestCoverageGateTests(unittest.TestCase):
+    """`collect_errors_and_warnings` fails a skill that ships no tests."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def run_validator(self) -> list[str]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
+
+    def test_a_skill_without_tests_fails_and_names_the_fix(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", with_tests=False)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("[tpm-sample] ships no tests", errors[0])
+
+    def test_a_skill_with_a_test_passes(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        self.assertEqual(self.run_validator(), [])
+
+    def test_the_rule_applies_to_single_format_skills_too(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            with_process_reference=False,
+            no_process_reference_marker=True,
+            with_tests=False,
+        )
+        self.assertTrue(any("ships no tests" in e for e in self.run_validator()))
+
+    def test_an_untested_script_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "scripts").mkdir()
+        (skill / "scripts" / "build.py").write_text("X = 1\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("scripts/build.py has no test", errors[0])
+
+
 class HygieneGateTests(unittest.TestCase):
     """`collect_errors_and_warnings` runs scripts/skill_hygiene.py on every skill."""
 
@@ -1331,6 +1447,30 @@ class VersionBumpGateTests(unittest.TestCase):
             ),
             {"d"},
         )
+
+    def test_shipped_skill_changes_does_not_skip_mixed_case_evals(self) -> None:
+        self.assertEqual(
+            shipped_skill_changes(
+                [
+                    "skills/a/Evals/x",
+                    "skills/b/references/EVALS/y.md",
+                    "skills/c/evals/z",
+                ]
+            ),
+            {"a", "b"},
+        )
+
+    def test_non_ascii_skill_path_still_requires_a_bump(self) -> None:
+        write_skill(self.skills_root, "tpm-é", version="1.0.0", updated="2026-01-01")
+        base = self.commit("add non-ascii skill")
+        self.edit("skills/tpm-é/process-reference.md")
+        head = self.commit("edit without bump")
+        self.git("config", "core.quotePath", "true")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertTrue(self.git("diff", "--name-only", base, head).startswith('"skills/'))
+            errors = version_bump_errors(base, head)
+        self.assertTrue(any("[tpm-é]" in e and "version did not increase" in e for e in errors))
 
     def test_version_skip_trailers_parses_multiple(self) -> None:
         self.assertEqual(

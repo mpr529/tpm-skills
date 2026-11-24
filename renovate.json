@@ -2,8 +2,9 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>Workiva/gha-renovate", ":disableDependencyDashboard"],
   "timezone": "UTC",
+  "minimumReleaseAge": "7 days",
   "lockFileMaintenance": {
-    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; pnpm minimumReleaseAge and uv exclude-newer gate new releases. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
+    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) and uv exclude-newer instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
     "enabled": true,
     "minimumReleaseAge": null,
     "schedule": ["* * * * 6"]
@@ -54,6 +55,14 @@
     },
     {
       "customType": "regex",
+      "description": "Bump the uv version .cursor/install.sh installs from the Artifactory PyPI index",
+      "managerFilePatterns": ["/^\\.cursor/install\\.sh$/"],
+      "matchStrings": ["^UV_VERSION=(?<currentValue>[^\\s]+)$"],
+      "depNameTemplate": "uv",
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
       "description": "Bump the Ruff version scripts/lint-python.sh runs through uvx",
       "managerFilePatterns": ["/^scripts/lint-python\\.sh$/"],
       "matchStrings": ["RUFF_VERSION=\"(?<currentValue>[^\"]+)\""],
@@ -97,14 +106,9 @@
       }
     },
     {
-      "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for 4 days, like every other npm package (the preset default, and the age the plugin sets in pnpm), so it follows the same supply-chain policy and always clears pnpm's 1 day floor. No manager filter: whichever manager (pnpm, npm, or the gha-renovate jsonata manager) bumps configDependencies in pnpm-workspace.yaml gets the gate.",
+      "description": "pnpm gates configDependencies at its own 1 day default, but the Workiva/gha-renovate preset exempts them from Renovate's age gate. Hold the plugin for the same 7 days as every other package (the top-level minimumReleaseAge, which overrides the preset's 4 day default), so it follows the same supply-chain policy and always clears pnpm's 1 day floor. No manager filter: whichever manager (pnpm, npm, or the gha-renovate jsonata manager) bumps configDependencies in pnpm-workspace.yaml gets the gate.",
       "matchPackageNames": ["@workiva/pnpm-plugin-config"],
       "matchFileNames": ["pnpm-workspace.yaml"],
-      "minimumReleaseAge": "4 days"
-    },
-    {
-      "description": "uv excludes anything newer than 7 days (exclude-newer in .github/pyproject.toml), longer than the preset's 4 days. Hold Python packages for 7 days so Renovate never proposes a version uv will reject.",
-      "matchDatasources": ["pypi"],
       "minimumReleaseAge": "7 days"
     },
     {

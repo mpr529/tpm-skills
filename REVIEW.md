@@ -37,7 +37,7 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/`, never under repo `scripts/`, and no skill reads another skill's files at run time
+   `test/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
    ([AGENTS.md — Change map](AGENTS.md#change-map)).
 
 ## Before you review
@@ -78,7 +78,17 @@ In order:
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
   not a test.
-- Prompt-only skills have no tests; review their steps and quality rules instead.
+- Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
+  `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
+  `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
+- Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
+  `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
+  templates, and rules the skill defines. Check that a changed doc rule or table still has a test
+  that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
+  `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+- `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
+  `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
+  (`automations/*/test/*.test.mjs`).
 
 ### Security, secrets & logging
 
@@ -128,8 +138,22 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   runs steps. `test_repo_scripts.py` checks all of these.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
-  cache, or a step that skips `wk login`, `nvm install`, or `ensure_pnpm`. A red run on a Node or
+  cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
   pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
+- `ensure_uv` falls back to the `astral-sh/uv` GitHub release only for a confirmed absence on
+  Artifactory (index HTTP 404, or no wheel for the pin), and only to a tarball that matches the
+  SHA-256 pinned in `.cursor/install.sh` (`UV_RELEASE_SHA256_*`, bumped with `UV_VERSION`). Push
+  back on the same fallback for pnpm, a check against the release's sibling `.sha256` instead of
+  the pin, a fallback after a non-Artifactory index, a 401, 403, 5xx, transport, download,
+  SHA-256, or unpack failure, a `github-release` install that `ensure_uv` or `start.sh` does not
+  retry against Artifactory, and a `checks / cloud-agent` job that passes on a GitHub-release uv
+  without the explicit `UV_ALLOW_GITHUB_RELEASE: '1'` opt-in.
+- The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
+  `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
+  `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
+  another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
+  `.cursor/` setup installs pnpm and uv from Artifactory only; push back on a new outside
+  download there unless the PR says Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator

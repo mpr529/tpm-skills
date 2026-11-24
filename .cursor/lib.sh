@@ -2,6 +2,7 @@
 
 # shellcheck disable=SC2034
 CLOUD_ENV_FILE=/etc/profile.d/tpm-skills-cloud-agent.sh
+CURSOR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 require_cloud_agent_vm() {
   if [ "$(uname -s)" != "Linux" ] || [ "$(hostname)" != "cursor" ]; then
@@ -18,82 +19,325 @@ as_root() {
   fi
 }
 
-# Installs the pnpm that package.json `packageManager` names, with its links in
-# $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
-# the repo root. Always pnpm's checksum-verified GitHub release, never
-# Corepack: Node 26 from nvm often omits corepack, and when it is present it
-# pulls @pnpm/exe.* from the npm registry, which is missing on Artifactory, so
-# `corepack prepare` can exit 0 and leave a pnpm that fails. One path also means
-# the `checks / cloud-agent` job runs exactly what the VM runs.
-ensure_pnpm() {
-  local node_bin="$1" version
-  version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-  if pnpm --version 2>/dev/null | grep -qxF "$version"; then
-    return 0
-  fi
-  install_pnpm_standalone "$version" "$node_bin"
-  pnpm --version | grep -qxF "$version"
-}
+ARTIFACTORY_HOST=workivaeast.jfrog.io
 
-install_pnpm_standalone() {
-  local version="$1" node_bin="$2" arch asset digest actual tmp install_dir
-  case "$(uname -m)" in
-    x86_64) arch=linux-x64 ;;
-    aarch64 | arm64) arch=linux-arm64 ;;
+# Fails unless npm resolves packages through Workiva's Artifactory, so a missing
+# or unmanaged ~/.npmrc cannot quietly fall back to the public registry. Runs in
+# $TMPDIR because package.json's devEngines makes npm refuse to run in the repo.
+require_artifactory_npm() {
+  local registry
+  registry="$(cd "${TMPDIR:-/tmp}" && npm config get registry)"
+  case "$registry" in
+    "https://${ARTIFACTORY_HOST}/"*) ;;
     *)
-      echo "no pnpm build for $(uname -m)" >&2
+      echo "npm registry is not Artifactory (${ARTIFACTORY_HOST}); run wk login and link_registry_auth first" >&2
       return 1
       ;;
   esac
-  asset="pnpm-${arch}.tar.gz"
-  digest="$(pnpm_release_digest "$version" "$asset")" || digest=""
-  digest="${digest#sha256:}"
-  if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
-    echo "could not read the SHA-256 for pnpm ${version} (${asset})" >&2
-    return 1
-  fi
-  tmp="$(mktemp -d)"
-  curl -fsSL -o "$tmp/$asset" "https://github.com/pnpm/pnpm/releases/download/v${version}/${asset}"
-  actual="$(sha256sum "$tmp/$asset" | awk '{ print $1 }')"
-  if [ "$actual" != "$digest" ]; then
-    rm -rf "$tmp"
-    echo "pnpm ${version} (${asset}) failed its SHA-256 check" >&2
-    return 1
-  fi
-  install_dir="/usr/local/lib/pnpm-${version}"
-  as_root rm -rf "$install_dir"
-  as_root mkdir -p "$install_dir"
-  as_root tar -xzf "$tmp/$asset" -C "$install_dir" --no-same-owner
-  rm -rf "$tmp"
-  if [ ! -x "$install_dir/pnpm" ] || [ ! -d "$install_dir/dist" ]; then
-    as_root rm -rf "$install_dir"
-    echo "pnpm ${version} (${asset}) is missing pnpm or dist/" >&2
-    return 1
-  fi
-  rm -f "$node_bin/pnpx"
-  ln -sfn "$install_dir/pnpm" "$node_bin/pnpm"
 }
 
-# Prints the digest GitHub publishes for asset $2 of pnpm release v$1. gh goes
-# first because GitHub rate-limits API calls without a token, and shared egress
-# IPs run out of that quota. When gh is logged out or its token cannot read
-# pnpm/pnpm, the same public endpoint is read without a token.
-pnpm_release_digest() {
-  local version="$1" asset="$2" path digest
-  path="repos/pnpm/pnpm/releases/tags/v${version}"
-  if digest="$(gh api "$path" --jq ".assets[] | select(.name == \"${asset}\") | .digest" 2>/dev/null)" &&
-    [ -n "$digest" ]; then
-    printf '%s\n' "$digest"
-    return 0
+# Installs the pnpm that package.json `packageManager` names, with its links in
+# $1 (the .nvmrc Node's bin directory, ahead of the image's on PATH). Run from
+# the repo root. A pnpm that did not come from here is replaced. Always the
+# `pnpm` npm package from Artifactory, never Corepack and never a GitHub
+# release: Corepack pulls @pnpm/exe.* from the npm registry, which Artifactory
+# does not cache, so `corepack prepare` can exit 0 and leave a pnpm that fails.
+# One path also means the `checks / cloud-agent` job runs exactly what the VM
+# runs.
+ensure_pnpm() {
+  local node_bin="$1" version
+  version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+  case "$(readlink -f "$node_bin/pnpm" 2>/dev/null || true)" in
+    "$HOME/.local/lib/pnpm-${version}/"*)
+      if pnpm --version 2>/dev/null | grep -qxF "$version"; then
+        return 0
+      fi
+      ;;
+  esac
+  install_pnpm_from_artifactory "$version" "$node_bin"
+  pnpm --version | grep -qxF "$version"
+}
+
+# Installs into $install_dir.staging and swaps it in only once npm has finished
+# and the bin exists, so a failed install leaves the previous pnpm working.
+install_pnpm_from_artifactory() {
+  local version="$1" node_bin="$2" install_dir="$HOME/.local/lib/pnpm-$1" staging
+  staging="$install_dir.staging"
+  require_artifactory_npm
+  rm -rf "$staging"
+  mkdir -p "$staging" || return 1
+  # --ignore-scripts skips pnpm's postinstall; its bin finds the native
+  # @pnpm/exe.<platform> optional dependency without it.
+  (cd "$staging" && npm install --prefix "$staging" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}") || {
+    rm -rf "$staging"
+    echo "npm install of pnpm ${version} from Artifactory failed" >&2
+    return 1
+  }
+  if [ ! -x "$staging/node_modules/.bin/pnpm" ]; then
+    rm -rf "$staging"
+    echo "pnpm ${version} from Artifactory has no bin/pnpm" >&2
+    return 1
   fi
-  echo "gh api could not read the pnpm ${version} release; retrying without a token" >&2
-  curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/${path}" |
-    ASSET="$asset" node -e '
-      const release = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const found = (release.assets || []).find((a) => a.name === process.env.ASSET);
-      if (!found || !found.digest) process.exit(1);
-      console.log(found.digest);
-    '
+  swap_in_dir "$staging" "$install_dir" || return 1
+  rm -f "$node_bin/pnpx"
+  ln -sfn "$install_dir/node_modules/.bin/pnpm" "$node_bin/pnpm"
+}
+
+# The pypi-prod index url from .github/pyproject.toml.
+pypi_prod_index() {
+  sed -n '/^name = "pypi-prod"$/{n;s/^url = "\(.*\)"$/\1/p;}' "$CURSOR_DIR/../.github/pyproject.toml"
+}
+
+# Sets UV_VERSION and the per-arch uv release SHA-256 pins from install.sh, the
+# one file that holds them, so start.sh checks the same constants install.sh does.
+load_uv_pins() {
+  local name
+  for name in UV_VERSION UV_RELEASE_SHA256_X86_64 UV_RELEASE_SHA256_AARCH64; do
+    printf -v "$name" '%s' "$(sed -n "s/^${name}=//p" "$CURSOR_DIR/install.sh")"
+  done
+}
+
+# Installs the uv $1 from Artifactory's PyPI index $2, linked into ~/.local/bin;
+# a uv that did not come from here is replaced. The `uv` wheel from Artifactory
+# comes first. Only a confirmed absence there (the index answers HTTP 404, or
+# lists no manylinux wheel for the pin) falls back to the astral-sh/uv GitHub
+# release tarball, and that tarball must match the SHA-256 pinned in
+# install.sh (UV_RELEASE_SHA256_X86_64 and _AARCH64, read from the shell). Every
+# other failure fails closed: a non-Artifactory index, a wheel that fails its
+# SHA-256, a 401/403/5xx or transport error, a missing wheel file, or a wheel
+# that does not unpack. curl and python3's standard library do the work because
+# pip is not on every runner and wk's profile exports a public extra pip index.
+# $install_dir/source records which path installed it. A github-release install
+# is never final: each ensure_uv asks Artifactory again and replaces it as soon
+# as Artifactory serves the pin.
+ensure_uv() {
+  local version="$1" index="$2" uv="$HOME/.local/bin/uv" status=0 cached=""
+  case "$(readlink -f "$uv" 2>/dev/null || true)" in
+    "$HOME/.local/lib/uv-${version}/"*)
+      if [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]; then
+        cached="$(cat "$HOME/.local/lib/uv-${version}/source" 2>/dev/null || true)"
+        if [ "$cached" = artifactory ]; then
+          return 0
+        fi
+      fi
+      ;;
+  esac
+  install_uv_from_artifactory "$version" "$index" || status=$?
+  case "$status" in
+    0) ;;
+    "$UV_ABSENT")
+      if [ "$cached" = github-release ]; then
+        echo "uv ${version} is still not on Artifactory; keeping the pinned astral-sh/uv GitHub release install" >&2
+        return 0
+      fi
+      echo "uv ${version} is not on Artifactory; falling back to the SHA-256-pinned astral-sh/uv GitHub release" >&2
+      install_uv_from_github "$version" || return 1
+      ;;
+    *) return 1 ;;
+  esac
+  [ "$("$uv" --version | awk '{ print $2 }')" = "$version" ]
+}
+
+# install_uv_from_artifactory returns this when the index answered HTTP 404 or
+# lists no wheel for the pin: the only results that allow the GitHub fallback.
+UV_ABSENT=4
+
+install_uv_from_artifactory() {
+  local version="$1" index="$2" install_dir="$HOME/.local/lib/uv-$1" tmp pick url sha http pick_status staging
+  case "$index" in
+    "https://${ARTIFACTORY_HOST}/"*) ;;
+    *)
+      echo "uv index is not Artifactory (${ARTIFACTORY_HOST}): ${index}" >&2
+      return 1
+      ;;
+  esac
+  tmp="$(mktemp -d)"
+  # Artifactory answers the HTML simple index with a 404; PEP 691 JSON works.
+  # ensure_uv calls this under ||, which turns off set -e, so every step that can
+  # fail returns on its own. No -f: the status code, not curl's exit code, tells
+  # a missing package (404) from an auth, server, or transport failure.
+  http="$(curl -sSL --netrc -H 'Accept: application/vnd.pypi.simple.v1+json' \
+    -w '%{http_code}' "${index%/}/uv/" -o "$tmp/uv.json")" || {
+    rm -rf "$tmp"
+    echo "uv index request failed before an HTTP status; no GitHub fallback" >&2
+    return 1
+  }
+  case "$http" in
+    200) ;;
+    404)
+      rm -rf "$tmp"
+      echo "uv index answered HTTP 404 for the uv package" >&2
+      return "$UV_ABSENT"
+      ;;
+    *)
+      rm -rf "$tmp"
+      echo "uv index answered HTTP ${http}; no GitHub fallback" >&2
+      return 1
+      ;;
+  esac
+  pick_status=0
+  pick="$(python3 - "$tmp/uv.json" "${index%/}/uv/" "$version" "$(uname -m)" <<'PY'
+import json, re, sys
+from urllib.parse import urljoin
+
+ABSENT = 4
+path, base, version, machine = sys.argv[1:]
+arch = {"x86_64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machine)
+if arch is None:
+    sys.exit(f"no uv wheel for {machine}")
+pattern = re.compile(rf"^uv-{re.escape(version)}-py3-none-(manylinux[^-]*_{arch}[^-]*)\.whl$")
+# Several manylinux wheels can match (uv 0.13.0 on aarch64 lists manylinux_2_17
+# and manylinux_2_28). Take the first by filename: that is the lowest glibc
+# floor, and it makes the pick the same on every run.
+files = sorted(
+    (f for f in json.load(open(path))["files"] if pattern.match(f["filename"])),
+    key=lambda f: f["filename"],
+)
+if not files:
+    print(f"Artifactory lists no uv {version} manylinux wheel for {arch}", file=sys.stderr)
+    sys.exit(ABSENT)
+if not files[0].get("hashes", {}).get("sha256"):
+    sys.exit(f"Artifactory lists the uv {version} wheel for {arch} without a sha256")
+# The digest is hex, so it never holds a space. It goes first so the URL can be
+# the rest of the line.
+print(files[0]["hashes"]["sha256"], urljoin(base, files[0]["url"]))
+PY
+  )" || pick_status=$?
+  if [ "$pick_status" -ne 0 ]; then
+    rm -rf "$tmp"
+    if [ "$pick_status" -eq "$UV_ABSENT" ]; then
+      return "$UV_ABSENT"
+    fi
+    return 1
+  fi
+  sha="${pick%% *}"
+  url="${pick#* }"
+  curl -fsSL --netrc "$url" -o "$tmp/uv.whl" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  if [ "$(sha256sum "$tmp/uv.whl" | awk '{ print $1 }')" != "$sha" ]; then
+    rm -rf "$tmp"
+    echo "uv ${version} wheel failed its SHA-256 check" >&2
+    return 1
+  fi
+  # Unpack beside the live install and swap it in only once it is complete, so a
+  # failed unpack leaves a working install (the github-release one this replaces)
+  # and the uv symlinks pointing at it.
+  staging="$install_dir.staging"
+  rm -rf "$staging"
+  mkdir -p "$staging/bin" "$HOME/.local/bin" || {
+    rm -rf "$tmp" "$staging"
+    return 1
+  }
+  python3 - "$tmp/uv.whl" "$staging/bin" <<'PY' || {
+import os, sys, zipfile
+
+wheel, dest = sys.argv[1:]
+with zipfile.ZipFile(wheel) as zf:
+    for name in ("uv", "uvx"):
+        member = next((n for n in zf.namelist() if n.endswith(f".data/scripts/{name}")), None)
+        if member is None:
+            sys.exit(f"uv wheel has no {name}")
+        target = os.path.join(dest, name)
+        with open(target, "wb") as out:
+            out.write(zf.read(member))
+        os.chmod(target, 0o755)
+PY
+    rm -rf "$tmp" "$staging"
+    return 1
+  }
+  rm -rf "$tmp"
+  printf 'artifactory\n' >"$staging/source"
+  swap_in_dir "$staging" "$install_dir" || return 1
+  link_uv "$install_dir"
+}
+
+# Moves the finished directory $1 to $2. A directory already at $2 is set aside
+# first and put back if the move fails, so $2 is never left missing or half-written.
+swap_in_dir() {
+  local staging="$1" dest="$2" old="$2.old"
+  rm -rf "$old"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    mv "$dest" "$old" || {
+      rm -rf "$staging"
+      return 1
+    }
+  fi
+  if ! mv "$staging" "$dest"; then
+    rm -rf "$staging"
+    if [ -e "$old" ]; then
+      mv "$old" "$dest"
+    fi
+    return 1
+  fi
+  rm -rf "$old"
+}
+
+# Installs the uv $1 from its astral-sh/uv GitHub release into the same
+# ~/.local/lib/uv-<version> layout. The tarball must match the SHA-256 pinned in
+# the repo for this arch (UV_RELEASE_SHA256_X86_64 or UV_RELEASE_SHA256_AARCH64,
+# set in install.sh beside UV_VERSION), never the .sha256 file published beside
+# it. A mismatch, a missing pin, or any download or unpack error installs nothing.
+install_uv_from_github() {
+  local version="$1" install_dir="$HOME/.local/lib/uv-$1" arch asset base tmp want bin staging
+  case "$(uname -m)" in
+    x86_64)
+      arch=x86_64
+      want="${UV_RELEASE_SHA256_X86_64:-}"
+      ;;
+    aarch64 | arm64)
+      arch=aarch64
+      want="${UV_RELEASE_SHA256_AARCH64:-}"
+      ;;
+    *)
+      echo "no uv GitHub release for $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+  if [[ ! "$want" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "no valid pinned SHA-256 for the uv ${version} ${arch} GitHub release" >&2
+    return 1
+  fi
+  asset="uv-${arch}-unknown-linux-gnu"
+  base="https://github.com/astral-sh/uv/releases/download/${version}"
+  tmp="$(mktemp -d)"
+  curl -fsSL --retry 3 "$base/$asset.tar.gz" -o "$tmp/uv.tar.gz" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  if [ "$(sha256sum "$tmp/uv.tar.gz" | awk '{ print $1 }')" != "$want" ]; then
+    rm -rf "$tmp"
+    echo "uv ${version} GitHub release tarball failed its pinned SHA-256 check" >&2
+    return 1
+  fi
+  tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "$asset/uv" "$asset/uvx" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  staging="$install_dir.staging"
+  rm -rf "$staging"
+  mkdir -p "$staging/bin" "$HOME/.local/bin" || {
+    rm -rf "$tmp" "$staging"
+    return 1
+  }
+  for bin in uv uvx; do
+    cp "$tmp/$asset/$bin" "$staging/bin/$bin" && chmod 0755 "$staging/bin/$bin" || {
+      rm -rf "$tmp" "$staging"
+      return 1
+    }
+  done
+  rm -rf "$tmp"
+  printf 'github-release\n' >"$staging/source"
+  swap_in_dir "$staging" "$install_dir" || return 1
+  link_uv "$install_dir"
+}
+
+link_uv() {
+  local bin
+  for bin in uv uvx; do
+    ln -sfn "$1/bin/$bin" "$HOME/.local/bin/$bin"
+  done
 }
 
 # Ubuntu's stock ~/.bashrc returns immediately when the shell is not

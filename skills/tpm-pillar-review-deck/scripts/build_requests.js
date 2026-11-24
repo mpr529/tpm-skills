@@ -56,6 +56,11 @@ const LIMITS = {
   effort: 34,
   effortNow: 60,
   effortNext: 40,
+  // Asks: the ask itself may wrap once; the asking pillar and the status share a narrow column.
+  ask: 44,
+  askNote: 40,
+  askQuarter: 12,
+  askStatus: 24,
 };
 
 // A key topic card (Where we are, Options, Ask) fits about 15 lines of 40 characters at 9 pt (the
@@ -184,6 +189,40 @@ const HEALTH_LABELS = {
   done: 'Shipped',
 };
 const COPIED_PAGES = [BOARD_PAGE, SOLUTION_PAGE];
+
+// Asks of the pillar: a third copy of the product review slide, after key efforts. One row per
+// committed ask other pillars logged with this pillar, with the cone's verdict against the need-by
+// day. Rows group by the asking pillar, like key efforts group by use case.
+const ASKS_PAGE = 'ak_pg';
+const ASKS_IDS = Object.fromEntries(
+  Object.keys(BOARD_IDS).map((id) => [id, id.replace(/^s10_/, 'ak_')])
+);
+const ASK_HEADER = ['Asked by', 'Ask', 'Need by', 'Forecast (cone)', 'Status'];
+// Status carries the verdict and how far it is from the need-by day, so it gets the room.
+const ASK_COLUMN_WIDTHS = [1188720, 2286000, 960120, 1737360, 1874520];
+// One-line rows, with the note gone, fit eight.
+const ASK_MAX_ROWS = 8;
+const ASK_STATES = [
+  'forecast',
+  'delivered',
+  'no_children',
+  'no_history',
+  'not_epic',
+  'not_found',
+  'no_ticket',
+];
+const ASK_VERDICTS = ['', 'on_track', 'at_risk', 'delivered', 'delivered_late', 'unknown'];
+// Asks read from the most urgent down: out of reach, then at risk, then no ticket, then unknown.
+const ASK_RANK = {
+  beyond_cone: 0,
+  delivered_late: 1,
+  at_risk: 2,
+  missing: 3,
+  unknown: 4,
+  on_track: 5,
+  delivered: 6,
+};
+const ASK_HTTPS = /^https:\/\/[^\s]+$/;
 const JIRA_KEY_IN_TEXT = /\b[A-Z][A-Z0-9]+-\d+\b/;
 
 // The gray note under each table and each appendix source line are deleted; what they said, and
@@ -447,6 +486,113 @@ function checkNoKeys(r, keys, where, need) {
   }
 }
 
+// The committed asks of the pillar and the asks logged but not committed (outlined in a line).
+function validateAsks(asks, { need, text, optional }) {
+  need(
+    asks && typeof asks === 'object' && !Array.isArray(asks),
+    'asks',
+    'expected an object with items (leave it out when there is nothing)'
+  );
+  const items = asks && Array.isArray(asks.items) ? asks.items : [];
+  need(
+    items.length > 0,
+    'asks.items',
+    'expected at least one committed ask (with none, leave `asks` out; the logged, not committed asks go in a key topic or the speaker notes by hand)'
+  );
+  need(
+    items.length <= ASK_MAX_ROWS,
+    'asks.items',
+    `at most ${ASK_MAX_ROWS} rows fit; merge the asks of one pillar into one row`
+  );
+  const day = (obj, key, where) => {
+    need(
+      obj && (obj[key] == null || obj[key] === '' || parseDate(obj[key])),
+      `${where}.${key}`,
+      'expected a YYYY-MM-DD date, or ""'
+    );
+  };
+  items.forEach((it, i) => {
+    const where = `asks.items[${i}]`;
+    text(it, 'ask', where, LIMITS.ask);
+    text(it, 'from', where, LIMITS.solution);
+    optional(it, 'note', where, LIMITS.askNote);
+    checkNoKeys(it, ['ask', 'from', 'note'], where, need);
+    need(it && KEY_RE.test(it.l2 || ''), `${where}.l2`, 'expected the Jira key of the asking L2');
+    need(
+      it && (it.ticket == null || it.ticket === '' || KEY_RE.test(it.ticket)),
+      `${where}.ticket`,
+      'expected the dependency ticket key, or "" when the ask has none yet'
+    );
+    need(it && ASK_STATES.includes(it.state), `${where}.state`, `one of ${ASK_STATES.join(', ')}`);
+    need(
+      it && ASK_VERDICTS.includes(it.verdict == null ? '' : it.verdict),
+      `${where}.verdict`,
+      `one of ${ASK_VERDICTS.filter(Boolean).join(', ')}, or "" with no need_by`
+    );
+    day(it, 'need_by', where);
+    day(it, 'due', where);
+    day(it, 'delivered_on', where);
+    if (it && it.state === 'no_ticket') {
+      need(!it.ticket, `${where}.ticket`, 'must be "" when state is no_ticket');
+    }
+    if (it && it.state !== 'no_ticket' && it.state !== 'not_found') {
+      need(!!it.ticket, `${where}.ticket`, 'required unless state is no_ticket or not_found');
+    }
+    // A verdict is a comparison with the need-by day, so each needs the other.
+    if (it && ASK_VERDICTS.includes(it.verdict == null ? '' : it.verdict)) {
+      const verdict = it.verdict || '';
+      need(
+        !(parseDate(it.need_by) && verdict === ''),
+        `${where}.verdict`,
+        'required when need_by is set: judge the ask against it'
+      );
+      need(
+        !(!parseDate(it.need_by) && verdict !== ''),
+        `${where}.verdict`,
+        'must be "" when need_by is empty'
+      );
+    }
+    if (it && it.forecast != null) {
+      need(
+        typeof it.forecast === 'object' && !Array.isArray(it.forecast),
+        `${where}.forecast`,
+        'expected earliest, average, and latest days'
+      );
+      for (const k of ['earliest', 'average', 'latest']) day(it.forecast, k, `${where}.forecast`);
+    }
+    if (it && (it.verdict === 'on_track' || it.verdict === 'at_risk') && it.state === 'forecast') {
+      need(
+        it.forecast && parseDate(it.forecast.average),
+        `${where}.forecast.average`,
+        'required: the verdict compares it with need_by'
+      );
+    }
+    for (const flag of ['needs_optimistic', 'beyond_cone', 'overdue']) {
+      need(
+        it && (it[flag] == null || typeof it[flag] === 'boolean'),
+        `${where}.${flag}`,
+        'expected true or false'
+      );
+    }
+    need(
+      it && (it.cone_url == null || it.cone_url === '' || ASK_HTTPS.test(it.cone_url)),
+      `${where}.cone_url`,
+      'expected an https link to the cone, or ""'
+    );
+  });
+  if (asks && asks.not_committed != null) {
+    need(Array.isArray(asks.not_committed), 'asks.not_committed', 'expected a list');
+    (Array.isArray(asks.not_committed) ? asks.not_committed : []).forEach((n, i) => {
+      const where = `asks.not_committed[${i}]`;
+      text(n, 'ask', where, LIMITS.ask);
+      text(n, 'from', where, LIMITS.solution);
+      checkNoKeys(n, ['ask', 'from'], where, need);
+      optional(n, 'quarter', where, LIMITS.askQuarter);
+      optional(n, 'status', where, LIMITS.askStatus);
+    });
+  }
+}
+
 function validate(data) {
   const errors = [];
   const need = (cond, where, msg) => {
@@ -699,6 +845,8 @@ function validate(data) {
     });
   }
 
+  if (data.asks != null) validateAsks(data.asks, { need, text, optional });
+
   // Groups name what the work drives, in one order for both slides, and hold every L2 and ask.
   if (data.groups != null) {
     const groups = Array.isArray(data.groups) ? data.groups : [];
@@ -803,18 +951,25 @@ function color(themeColor) {
 }
 
 function styleReq(target, start, end, span) {
+  const style = {
+    fontFamily: FONT,
+    bold: span.bold,
+    italic: false,
+    foregroundColor: color(span.color),
+    fontSize: { magnitude: span.size, unit: 'PT' },
+  };
+  let fields = 'fontFamily,bold,italic,foregroundColor,fontSize';
+  // A linked run keeps its colour; the link opens the cone for that ask.
+  if (span.link) {
+    style.link = { url: span.link };
+    fields += ',link';
+  }
   return {
     updateTextStyle: {
       ...target,
       textRange: { type: 'FIXED_RANGE', startIndex: start, endIndex: end },
-      style: {
-        fontFamily: FONT,
-        bold: span.bold,
-        italic: false,
-        foregroundColor: color(span.color),
-        fontSize: { magnitude: span.size, unit: 'PT' },
-      },
-      fields: 'fontFamily,bold,italic,foregroundColor,fontSize',
+      style,
+      fields,
     },
   };
 }
@@ -836,6 +991,28 @@ function writeRuns(target, runs, clear) {
   return reqs;
 }
 
+// Re-sets only the link on each linked run. The deck read carries text, not links, so a cell whose
+// text is unchanged cannot show that its cone link moved; writing the same link again is harmless.
+function relinkRequests(target, runs) {
+  const reqs = [];
+  let i = 0;
+  for (const span of runs) {
+    const j = i + span.text.length;
+    if (span.link && j > i) {
+      reqs.push({
+        updateTextStyle: {
+          ...target,
+          textRange: { type: 'FIXED_RANGE', startIndex: i, endIndex: j },
+          style: { link: { url: span.link } },
+          fields: 'link',
+        },
+      });
+    }
+    i = j;
+  }
+  return reqs;
+}
+
 function replace(token, value, pageObjectIds) {
   const req = {
     replaceAllText: {
@@ -847,8 +1024,10 @@ function replace(token, value, pageObjectIds) {
   return req;
 }
 
-function run(text, colorName, bold, size) {
-  return { text, color: colorName, bold, size };
+function run(text, colorName, bold, size, link) {
+  return link
+    ? { text, color: colorName, bold, size, link }
+    : { text, color: colorName, bold, size };
 }
 
 function milestoneRow(m, i, items) {
@@ -992,6 +1171,123 @@ function solutionRows(items) {
   ]);
 }
 
+// Status text, colour, and the forecast cell for an ask. The forecast always names the average day
+// and, when it has one, the optimistic day, because the verdict is the average against the need-by.
+// Delivered, on time or late: the cone's verdict says so, or Jira has the ticket done.
+function askDelivered(it) {
+  return it.verdict === 'delivered' || it.verdict === 'delivered_late' || it.state === 'delivered';
+}
+
+// The need-by day has passed and the ask is not delivered. The cone sets `overdue` whatever the
+// verdict, so an epic with no child tickets past its day is Overdue too, not Unknown. An ask with
+// no ticket, or one Jira did not return, says so instead.
+function askOverdue(it) {
+  return (
+    it.overdue === true &&
+    it.state !== 'no_ticket' &&
+    it.state !== 'not_found' &&
+    !askDelivered(it) &&
+    Boolean(parseDate(it.need_by))
+  );
+}
+
+function askStatus(it) {
+  const verdict = it.verdict || '';
+  if (it.state === 'no_ticket') return ['Ticket missing', 'ACCENT5'];
+  if (it.state === 'not_found') return ['Ticket not found', 'ACCENT5'];
+  if (verdict === 'delivered_late') return ['Delivered late', 'ACCENT5'];
+  if (askDelivered(it)) return ['Delivered', 'ACCENT3'];
+  if (askOverdue(it)) return ['Overdue', 'ACCENT5'];
+  if (verdict === 'on_track') return ['On track', 'ACCENT1'];
+  if (verdict === 'at_risk') {
+    if (it.beyond_cone) return ['At risk · beyond cone', 'ACCENT5'];
+    if (it.needs_optimistic) return ['At risk · needs optimistic', 'ACCENT2'];
+    return ['At risk', 'ACCENT2'];
+  }
+  if (it.state === 'no_children') return ['No child tickets', 'ACCENT6'];
+  if (it.state === 'no_history') return ['No velocity yet', 'ACCENT6'];
+  return [parseDate(it.need_by) ? 'Unknown' : 'No need-by date', 'ACCENT6'];
+}
+
+function askForecast(it) {
+  if (isText(it.note)) return it.note.trim();
+  const f = it.forecast || {};
+  // A delivered ask shows its done day whatever state the cone reported.
+  if (askDelivered(it)) {
+    return parseDate(it.delivered_on) ? `Done ${formatDate(it.delivered_on, 'day')}` : 'Done';
+  }
+  if (it.state === 'forecast' && parseDate(f.average)) {
+    const opt = parseDate(f.earliest) ? ` · Opt ${formatDate(f.earliest, 'day')}` : '';
+    return `Avg ${formatDate(f.average, 'day')}${opt}`;
+  }
+  if (it.state === 'not_epic') {
+    return parseDate(it.due) ? `Due ${formatDate(it.due, 'day')}` : 'No due date';
+  }
+  if (it.state === 'no_children') return 'No child tickets yet';
+  if (it.state === 'no_history') return 'No done tickets yet';
+  if (it.state === 'no_ticket') return 'No ticket yet';
+  if (it.state === 'not_found') return 'Jira did not return it';
+  return '—';
+}
+
+// The urgency of an ask: out of reach even optimistically, then at risk, then no ticket to forecast
+// from, then unknown, then on track, then delivered.
+function askRank(it) {
+  if (it.state === 'no_ticket' || it.state === 'not_found') return ASK_RANK.missing;
+  if (askOverdue(it)) return ASK_RANK.beyond_cone;
+  if (it.verdict === 'at_risk') return it.beyond_cone ? ASK_RANK.beyond_cone : ASK_RANK.at_risk;
+  if (it.verdict === 'delivered_late') return ASK_RANK.delivered_late;
+  if (askDelivered(it)) return ASK_RANK.delivered;
+  if (it.verdict === 'on_track') return ASK_RANK.on_track;
+  return ASK_RANK.unknown;
+}
+
+// Asks grouped by the pillar that asked, the most urgent pillar first and each pillar's asks by
+// urgency and then need-by day; ties keep the order of review.json. Each row's `solution` is its
+// asking pillar, so the first column and the group borders work as on the key efforts slide.
+function orderAsks(items) {
+  const blocks = new Map();
+  items.forEach((it, at) => {
+    const name = it.from.trim();
+    if (!blocks.has(name)) blocks.set(name, []);
+    blocks.get(name).push({ ...it, solution: name, at });
+  });
+  const byDay = (a, b) => (a.need_by || '9999').localeCompare(b.need_by || '9999');
+  return [...blocks.values()]
+    .map((rows, i) => {
+      const sorted = [...rows].sort(
+        (a, b) => askRank(a) - askRank(b) || byDay(a, b) || a.at - b.at
+      );
+      return { i, top: askRank(sorted[0]), rows: sorted };
+    })
+    .sort((a, b) => a.top - b.top || a.i - b.i)
+    .flatMap((b) => b.rows);
+}
+
+// The need-by day stands out in amber when the average day is after it (only the optimistic day
+// reaches it), and in red when even that day misses it.
+function askNeedBy(it) {
+  if (!parseDate(it.need_by)) return [run('—', 'LIGHT2', false, 8.5)];
+  const overdue = askOverdue(it);
+  const late = overdue || it.verdict === 'at_risk' || it.verdict === 'delivered_late';
+  const tone = it.beyond_cone || overdue || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
+  return [run(formatDate(it.need_by, 'day'), late ? tone : 'DARK2', late, 8.5)];
+}
+
+function askRows(items) {
+  return items.map((it, i) => {
+    const [label, tone] = askStatus(it);
+    const link = isText(it.cone_url) ? it.cone_url.trim() : '';
+    return [
+      solutionCell(items, i),
+      [run(it.ask.trim(), 'DARK2', false, 8.5)],
+      askNeedBy(it),
+      [run(askForecast(it), 'DARK2', false, 8.5)],
+      [run(label, tone, true, 8.5, link)],
+    ];
+  });
+}
+
 // A wider gap above the first row of each solution after the first, so groups stand apart.
 function groupBorderRequests(tableId, items) {
   return items.slice(1).map((it, j) => ({
@@ -1085,7 +1381,7 @@ function agendaRequests(rows, templateRows) {
 }
 
 // Agenda rows from the slide list: short name, time, and slide numbers.
-function agendaRows(slides, keyTopicCount) {
+function agendaRows(slides, keyTopicCount, pillar = '') {
   const at = (page) => {
     const slide = slides.find((sl) => sl.objectId === page);
     return slide ? slide.number : null;
@@ -1100,11 +1396,24 @@ function agendaRows(slides, keyTopicCount) {
     (sl) => sl.objectId === 's12_pg' || /^l1_\d{2}_pg$/.test(sl.objectId)
   );
   const rows = [['Shipped since last review', '~10 min', String(at('s03_pg'))]];
-  const copies = slides.filter((sl) => COPIED_PAGES.includes(sl.objectId));
-  if (copies.length === 2) rows.push(['Board roadmap and key efforts', '~10 min', span(copies)]);
-  else if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
+  // The agenda table fits eight rows, so the copied slides (board, key efforts, asks) share one
+  // row whenever two or more are present; one alone keeps its own row.
+  const copies = slides.filter((sl) => [...COPIED_PAGES, ASKS_PAGE].includes(sl.objectId));
+  const asksName = pillar ? `asks of ${pillar}` : 'asks';
+  if (copies.length >= 2) {
+    const has = (page) => copies.some((sl) => sl.objectId === page);
+    const parts = [
+      has(BOARD_PAGE) ? 'board roadmap' : '',
+      has(SOLUTION_PAGE) ? 'key efforts' : '',
+      has(ASKS_PAGE) ? asksName : '',
+    ].filter(Boolean);
+    const label = `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    rows.push([label.charAt(0).toUpperCase() + label.slice(1), '~10 min', span(copies)]);
+  } else if (at(BOARD_PAGE)) rows.push(['Board roadmap check', '~10 min', String(at(BOARD_PAGE))]);
   else if (at(SOLUTION_PAGE)) {
     rows.push(['Key efforts by solution', '~5 min', String(at(SOLUTION_PAGE))]);
+  } else if (at(ASKS_PAGE)) {
+    rows.push([pillar ? `Asks of ${pillar}` : 'Asks', '~5 min', String(at(ASKS_PAGE))]);
   }
   rows.push(["Last review's actions", '~5 min', String(at('s04_pg'))]);
   if (kts.length) {
@@ -1125,7 +1434,7 @@ function pageOf(shapeId) {
 }
 
 // Every owned text shape with its template text and the text the builder writes there.
-function ownedText(data, hasBoard, hasSolutions, l1Pages) {
+function ownedText(data, hasBoard, hasSolutions, hasAsks, l1Pages) {
   const list = SHORT_TEXT.map(([id, template, short]) => ({ id, template, short }));
   const from = Object.fromEntries(SHORT_TEXT.map(([id, template]) => [id, template]));
   if (hasBoard) {
@@ -1148,6 +1457,19 @@ function ownedText(data, hasBoard, hasSolutions, l1Pages) {
       }
     );
   }
+  if (hasAsks) {
+    const more = (data.asks.not_committed || []).length;
+    list.push(
+      { id: 'ak_ti', template: from.s10_ti, short: `Asks of ${data.pillar.trim()}` },
+      {
+        id: 'ak_su',
+        template: from.s10_su,
+        short: `Committed asks from other pillars, against their need-by dates.${
+          more ? ` ${more} more logged, not committed.` : ''
+        }`,
+      }
+    );
+  }
   list.push({ id: 's12_su', template: APPENDIX_NOTE, short: APPENDIX_NOTE });
   for (const page of l1Pages) {
     list.push({ id: page.replace(/_pg$/, '_eb'), template: L1_EYEBROW, short: L1_EYEBROW });
@@ -1165,9 +1487,9 @@ function swapReq(page, from, to) {
   };
 }
 
-function conciseRequests(data, hasBoard, hasSolutions, l1Pages) {
+function conciseRequests(data, hasBoard, hasSolutions, hasAsks, l1Pages) {
   const reqs = [];
-  for (const t of ownedText(data, hasBoard, hasSolutions, [])) {
+  for (const t of ownedText(data, hasBoard, hasSolutions, hasAsks, [])) {
     if (t.template !== t.short) reqs.push(swapReq(t.page, t.template, t.short));
   }
   for (const page of l1Pages) reqs.push(swapReq(page, L1_EYEBROW_KEY, ''));
@@ -1223,6 +1545,28 @@ function notesBlocks(data, pageIds) {
         ...orderEfforts(data.solutions, data.groups).map((r) => keyed(r.effort, r.l2s)),
         hidden.length ? 'Not on the board or key efforts slides:' : '',
         ...hidden.map((g) => keyed(g.name, g.keys))
+      )
+    );
+  }
+  if (data.asks) {
+    const items = orderAsks(data.asks.items);
+    const missing = items.filter((r) => r.state === 'no_ticket').map((r) => r.ask.trim());
+    blocks.set(
+      ASKS_PAGE,
+      lines(
+        `Asks from the P&T Pillar to Pillar Asks List; need-by days from that sheet, dates and status from Jira (${asOf}), forecast from the Cone of Probability. On track means the cone's average day is on or before the need-by day.`,
+        ...items.map((r) =>
+          keyed(`${r.ask} (${r.from.trim()})`, [r.l2, ...(r.ticket ? [r.ticket] : [])])
+        ),
+        missing.length ? `No dependency ticket yet: ${missing.join(', ')}.` : '',
+        ...(data.asks.not_committed || []).map((n) =>
+          [
+            `Logged, not committed: ${n.ask.trim()} (${n.from.trim()}`,
+            isText(n.quarter) ? `, ${n.quarter.trim()}` : '',
+            isText(n.status) ? `, ${n.status.trim()}` : '',
+            ')',
+          ].join('')
+        )
       )
     );
   }
@@ -1413,6 +1757,48 @@ function invalid(errors) {
   return err;
 }
 
+// What the report and the pre-read message need to say about the asks slide: where each verdict
+// landed, which asks need the TPM's attention, and which have no dependency ticket yet.
+function askPlan(rows, notCommitted) {
+  const byStatus = {};
+  for (const r of rows) {
+    const [label] = askStatus(r);
+    byStatus[label] = (byStatus[label] || 0) + 1;
+  }
+  const brief = (r) => ({ ask: r.ask.trim(), from: r.from.trim(), needBy: r.need_by || '' });
+  return {
+    committed: rows.length,
+    byStatus,
+    needAttention: rows
+      .filter((r) => askOverdue(r) || r.verdict === 'at_risk' || r.verdict === 'delivered_late')
+      .map((r) => ({
+        ...brief(r),
+        verdict: r.verdict,
+        needsOptimistic: Boolean(r.needs_optimistic),
+        beyondCone: Boolean(r.beyond_cone),
+        overdue: askOverdue(r),
+      })),
+    missingTickets: rows.filter((r) => r.state === 'no_ticket').map(brief),
+    notCommitted: notCommitted.map((n) => ({
+      ask: n.ask.trim(),
+      from: n.from.trim(),
+      quarter: isText(n.quarter) ? n.quarter.trim() : '',
+      status: isText(n.status) ? n.status.trim() : '',
+    })),
+  };
+}
+
+// The pre-read is the deck itself, sent the business day before the review (weekends only; the
+// builder does not know the company holidays).
+function preReadPlan(reviewDate) {
+  const day = parseDate(reviewDate);
+  do {
+    day.setUTCDate(day.getUTCDate() - 1);
+  } while (day.getUTCDay() === 0 || day.getUTCDay() === 6);
+  const sendBy = day.toISOString().slice(0, 10);
+  return { sendBy, sendByLabel: formatDate(sendBy, 'long') };
+}
+
 function buildDeck(data) {
   const errors = validate(data);
   if (errors.length) throw invalid(errors);
@@ -1421,8 +1807,9 @@ function buildDeck(data) {
   const topics = data.key_topics || [];
   const board = data.board ? data.board.items : null;
   const solutions = data.solutions ? orderEfforts(data.solutions, data.groups) : null;
+  const asks = data.asks ? orderAsks(data.asks.items) : null;
   const milestones = orderMilestones(data);
-  const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0);
+  const fixedSlides = FIXED_SLIDES + (board ? 1 : 0) + (solutions ? 1 : 0) + (asks ? 1 : 0);
   const lastSlide = fixedSlides + l1s.length;
   // Batch 1: structure. Duplicates land right after the original, so add them last-first.
   // The board and key effort slides are copied before any row goes into the product review
@@ -1431,6 +1818,7 @@ function buildDeck(data) {
   const copies = [
     [board, BOARD_PAGE, BOARD_IDS, 'bd_tb'],
     [solutions, SOLUTION_PAGE, SOLUTION_IDS, 'sl_tb'],
+    [asks, ASKS_PAGE, ASKS_IDS, 'ak_tb'],
   ].filter(([rows]) => rows);
   copies.forEach(([rows, pageId, objectIds, tableObjectId], i) => {
     structure.push({ duplicateObject: { objectId: 's10_pg', objectIds } });
@@ -1446,13 +1834,15 @@ function buildDeck(data) {
       });
     }
   });
-  if (copies.length) {
+  // The board, key efforts, and asks slides share one agenda row when two or more are present.
+  const agendaExtra = board || solutions || asks ? 1 : 0;
+  if (agendaExtra) {
     structure.push({
       insertTableRows: {
         tableObjectId: 's02_tb',
         cellLocation: { rowIndex: AGENDA_TEMPLATE_ROWS, columnIndex: 0 },
         insertBelow: true,
-        number: 1,
+        number: agendaExtra,
       },
     });
   }
@@ -1538,6 +1928,7 @@ function buildDeck(data) {
     ['s03_pg', 'Shipped since last review'],
     ...(board ? [[BOARD_PAGE, 'Board roadmap check']] : []),
     ...(solutions ? [[SOLUTION_PAGE, 'Key efforts by solution']] : []),
+    ...(asks ? [[ASKS_PAGE, `Asks of ${data.pillar.trim()}`]] : []),
     ['s04_pg', "Last review's actions"],
     ...Array.from({ length: KT_COUNT }, (_, i) => i + 1).map((n) => [
       `kt${n}_pg`,
@@ -1552,7 +1943,7 @@ function buildDeck(data) {
     ...l1s.map((l1) => [l1.page, `Appendix: ${l1.key} ${l1.name.trim()}`]),
   ].map(([objectId, label], i) => ({ number: i + 1, objectId, label }));
 
-  const agenda = agendaRows(slides, topics.length);
+  const agenda = agendaRows(slides, topics.length, data.pillar.trim());
 
   const batches = [
     { label: 'structure: table rows and appendix slides', pages: [], requests: structure },
@@ -1563,6 +1954,7 @@ function buildDeck(data) {
         data,
         Boolean(board),
         Boolean(solutions),
+        Boolean(asks),
         l1s.map((l1) => l1.page)
       ),
     },
@@ -1594,6 +1986,15 @@ function buildDeck(data) {
           },
         ]
       : []),
+    ...(asks
+      ? [
+          {
+            label: 'asks table',
+            pages: [ASKS_PAGE],
+            requests: copiedTableRequests('ak_tb', ASK_HEADER, ASK_COLUMN_WIDTHS, askRows(asks)),
+          },
+        ]
+      : []),
     {
       label: 'previous actions table',
       pages: ['s04_pg'],
@@ -1616,11 +2017,17 @@ function buildDeck(data) {
     ...groupBorderRequests('s03_tb', milestones),
     ...(board ? groupBorderRequests('bd_tb', board) : []),
     ...(solutions ? groupBorderRequests('sl_tb', solutions) : []),
+    ...(asks ? groupBorderRequests('ak_tb', asks) : []),
   ];
   if (groups.length) {
     batches.push({
       label: 'row groups',
-      pages: ['s03_pg', ...(board ? [BOARD_PAGE] : []), ...(solutions ? [SOLUTION_PAGE] : [])],
+      pages: [
+        's03_pg',
+        ...(board ? [BOARD_PAGE] : []),
+        ...(solutions ? [SOLUTION_PAGE] : []),
+        ...(asks ? [ASKS_PAGE] : []),
+      ],
       requests: groups,
     });
   }
@@ -1631,6 +2038,8 @@ function buildDeck(data) {
     slides,
     keyTopics: keyTopicPlan(topics),
     groups: groupPlan(data),
+    asks: asks ? askPlan(asks, data.asks.not_committed || []) : null,
+    preRead: preReadPlan(data.review_date),
     followUp:
       'Read the deck and run update mode with --only notes to fill the speaker notes: a new deck has no notes ids until it exists.',
     batches,
@@ -1650,6 +2059,7 @@ const UPDATE_SECTIONS = [
   'milestones',
   'board',
   'solutions',
+  'asks',
   'previous_actions',
   'key_topics',
   'product_reviews',
@@ -1664,6 +2074,7 @@ const SLIDE_LABELS = {
   s03_pg: 'Shipped since last review',
   [BOARD_PAGE]: 'Board roadmap check',
   [SOLUTION_PAGE]: 'Key efforts by solution',
+  [ASKS_PAGE]: 'Asks of the pillar',
   s04_pg: "Last review's actions",
   s10_pg: 'Product reviews',
   dm_pg: 'Demo candidates',
@@ -1828,10 +2239,11 @@ function buildUpdate(data, snapshot, options = {}) {
   const board = data.board && want('board') ? data.board.items : null;
   const solutions =
     data.solutions && want('solutions') ? orderEfforts(data.solutions, data.groups) : null;
+  const asks = data.asks && want('asks') ? orderAsks(data.asks.items) : null;
 
-  // A missing board or key efforts slide is copied from the product review slide and moved
-  // after the milestones (and the board slide, for key efforts).
-  const ensureCopy = (rows, pageId, objectIds, name, after) => {
+  // A missing board, key efforts, or asks slide is copied from the product review slide and moved
+  // after the milestones (and the slides before it, for the later ones).
+  const ensureCopy = (rows, pageId, objectIds, name, after, section) => {
     if (rows && !page(pageId)) {
       const source = page('s10_pg');
       objectIds = Object.fromEntries(
@@ -1853,11 +2265,7 @@ function buildUpdate(data, snapshot, options = {}) {
         before: '',
         after: `New slide after ${SLIDE_LABELS[anchor.id]}`,
       });
-    } else if (
-      !rows &&
-      page(pageId) &&
-      want(name === 'Board roadmap check' ? 'board' : 'solutions')
-    ) {
+    } else if (!rows && page(pageId) && want(section)) {
       skipped.push({
         ref: pageId,
         where: name,
@@ -1865,11 +2273,23 @@ function buildUpdate(data, snapshot, options = {}) {
       });
     }
   };
-  ensureCopy(board, BOARD_PAGE, BOARD_IDS, 'Board roadmap check', ['s03_pg']);
-  ensureCopy(solutions, SOLUTION_PAGE, SOLUTION_IDS, 'Key efforts by solution', [
-    BOARD_PAGE,
-    's03_pg',
-  ]);
+  ensureCopy(board, BOARD_PAGE, BOARD_IDS, 'Board roadmap check', ['s03_pg'], 'board');
+  ensureCopy(
+    solutions,
+    SOLUTION_PAGE,
+    SOLUTION_IDS,
+    'Key efforts by solution',
+    [BOARD_PAGE, 's03_pg'],
+    'solutions'
+  );
+  ensureCopy(
+    asks,
+    ASKS_PAGE,
+    ASKS_IDS,
+    `Asks of ${data.pillar.trim()}`,
+    [SOLUTION_PAGE, BOARD_PAGE, 's03_pg'],
+    'asks'
+  );
 
   const number = (id) => deck.pages.findIndex((p) => p.id === id) + 1;
   const label = (id) => {
@@ -2018,7 +2438,15 @@ function buildUpdate(data, snapshot, options = {}) {
       if (table.covered && table.covered.has(`${r}:${c}`)) return;
       const current = table.rows[r][c];
       const next = cellText(runs);
-      if (current === next) return;
+      if (current === next) {
+        out[section].push(
+          ...relinkRequests(
+            { objectId: tableId, cellLocation: { rowIndex: r, columnIndex: c } },
+            runs
+          )
+        );
+        return;
+      }
       const ref = `${tableId}:${r}:${c}`;
       const where = `${label(pageId)}, ${r ? `row ${r}` : 'header'}, ${names[c]}`;
       if (isKept(ref, { slide, where, deck: current, review: next })) return;
@@ -2048,11 +2476,13 @@ function buildUpdate(data, snapshot, options = {}) {
   const values = tokenValues(data);
   const hasBoard = Boolean(data.board && page(BOARD_PAGE));
   const hasSolutions = Boolean(data.solutions && page(SOLUTION_PAGE));
+  const hasAsks = Boolean(data.asks && page(ASKS_PAGE));
   // The gray notes and appendix source lines are deleted; their text is in the speaker notes.
   const footnotes = [
     ...FOOTNOTES,
     BOARD_IDS.s10_nt,
     SOLUTION_IDS.s10_nt,
+    ASKS_IDS.s10_nt,
     ...l1Pages.map((p) => p.id.replace(/_pg$/, '_src')),
   ];
   for (const id of footnotes) {
@@ -2071,6 +2501,7 @@ function buildUpdate(data, snapshot, options = {}) {
     data,
     hasBoard,
     hasSolutions,
+    hasAsks,
     l1Pages.map((p) => p.id)
   )) {
     const section = t.id === 's12_su' || t.id.startsWith('l1_') ? 'appendix' : 'text';
@@ -2171,7 +2602,12 @@ function buildUpdate(data, snapshot, options = {}) {
       const title = page(sl.objectId).shapes.get(`kt${kt[1]}_ti`);
       return isText(title) && !title.startsWith('[Key topic');
     }).length;
-    syncTable('agenda', 's02_pg', 's02_tb', agendaCells(agendaRows(slides, filled)));
+    syncTable(
+      'agenda',
+      's02_pg',
+      's02_tb',
+      agendaCells(agendaRows(slides, filled, data.pillar.trim()))
+    );
   }
   for (const key of Object.keys(TABLES)) {
     const pageId = pageOf(TABLES[key]);
@@ -2255,6 +2691,9 @@ function buildUpdate(data, snapshot, options = {}) {
       SOLUTION_HEADER
     );
   }
+  if (asks) {
+    syncGrouped('asks', ASKS_PAGE, 'ak_tb', askRows(asks), asks, ASK_HEADER, ASK_COLUMN_WIDTHS);
+  }
   if (want('appendix')) {
     data.initiatives.forEach((l1, i) => {
       const { prefix, page: pageId } = l1Ids(i);
@@ -2325,13 +2764,18 @@ function buildUpdate(data, snapshot, options = {}) {
     { label: 'milestones table', pages: ['s03_pg'], requests: out.milestones },
     { label: 'board roadmap table', pages: [BOARD_PAGE], requests: out.board },
     { label: 'key efforts table', pages: [SOLUTION_PAGE], requests: out.solutions },
+    { label: 'asks table', pages: [ASKS_PAGE], requests: out.asks },
     { label: 'previous actions table', pages: ['s04_pg'], requests: out.previous_actions },
     { label: 'key topic prompts', pages: [], requests: out.key_topics },
     { label: 'product review table', pages: ['s10_pg'], requests: out.product_reviews },
     { label: 'demo candidates table', pages: ['dm_pg'], requests: out.demo_candidates },
     { label: 'appendix', pages: l1Pages.map((p) => p.id), requests: out.appendix },
     { label: 'speaker notes', pages: [], requests: out.notes },
-    { label: 'row groups', pages: ['s03_pg', BOARD_PAGE, SOLUTION_PAGE], requests: groups },
+    {
+      label: 'row groups',
+      pages: ['s03_pg', BOARD_PAGE, SOLUTION_PAGE, ASKS_PAGE],
+      requests: groups,
+    },
   ].filter((b) => b.requests.length);
 
   return {
@@ -2343,6 +2787,7 @@ function buildUpdate(data, snapshot, options = {}) {
     slides,
     keyTopics: keyTopicPlan(topics),
     groups: groupPlan(data),
+    asks: asks ? askPlan(asks, data.asks.not_committed || []) : null,
     changes,
     kept,
     skipped,
@@ -2369,6 +2814,7 @@ function writeOutput(deck, outDir) {
           slides: deck.slides,
           keyTopics: deck.keyTopics,
           groups: deck.groups,
+          asks: deck.asks,
           changes: deck.changes,
           kept: deck.kept,
           skipped: deck.skipped,
@@ -2381,6 +2827,8 @@ function writeOutput(deck, outDir) {
           slides: deck.slides,
           keyTopics: deck.keyTopics,
           groups: deck.groups,
+          asks: deck.asks,
+          preRead: deck.preRead,
           followUp: deck.followUp,
           batches: files,
         };
@@ -2485,6 +2933,7 @@ if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
 module.exports = {
   ACTION_STATUS,
+  ASK_MAX_ROWS,
   BOARD_CALLS,
   DECK_TOKENS,
   HEALTH,
@@ -2501,6 +2950,7 @@ module.exports = {
   formatDate,
   gateStyle,
   main,
+  orderAsks,
   parseDate,
   validate,
 };

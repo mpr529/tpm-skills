@@ -5,7 +5,7 @@ const path = require('path');
 const { createDeck, rgbColor } = require('./slides_api.js');
 
 const USAGE =
-  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> --out-dir <dir>';
+  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>';
 
 const FONT = 'Roboto';
 const C = {
@@ -58,6 +58,7 @@ const LEAD_ROWS = [
 ];
 
 const MAX_ATTENTION_PER_SLIDE = 6;
+const MAX_ATTENTION_WITH_HEADS_UP = 5;
 const MAX_REST_PER_SLIDE = 5;
 const MAX_NOTE_CHARS = 130;
 const MAX_NEXT = 6;
@@ -69,6 +70,11 @@ const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 const MAX_STATUS_ITEMS = 3;
+const MAX_ASK_ROWS = 6;
+const ASK_TEXT_MAX = 70;
+const ASK_POINT_MAX = 70;
+const ASK_RED = ['NOT COMMITTED', 'DEFERRED', 'PAST NEED-BY'];
+const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM'];
 const KEY_IN_TEXT = /\bTPMO-\d+\b/g;
 
 const SW = 13.33;
@@ -240,6 +246,23 @@ function refLines(refs, names) {
   return [...refs.slice(0, 2).map(label), `+${refs.length - 2} more`];
 }
 
+function trimText(t, max) {
+  const s = String(t || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  const kept = space > max * 0.6 ? cut.slice(0, space) : cut;
+  return `${kept.replace(/[\s,;:.\u2013-]+$/, '')}\u2026`;
+}
+
+function shownAsks(asks) {
+  const all = [...((asks && asks.outbound) || []), ...((asks && asks.inbound) || [])];
+  const ordered = [...all.filter((x) => x.needs_point), ...all.filter((x) => !x.needs_point)];
+  return { shown: ordered.slice(0, MAX_ASK_ROWS), hidden: ordered.slice(MAX_ASK_ROWS) };
+}
+
 function carriedSuffix(n) {
   if (!n) return '';
   return n > 1 ? `  [Carried over ${n}x]` : '  [Carried over]';
@@ -252,6 +275,37 @@ function fileBaseName(initiative, generated) {
 function validate(data) {
   const errors = [];
   const err = (msg) => errors.push(`slides_requests: ${msg}`);
+  const hu = data.heads_up;
+  if (hu) {
+    const key = (data.initiative || {}).key;
+    if (hu.l1_key !== key) err(`heads_up.l1_key ${hu.l1_key} is not this initiative (${key})`);
+    if (typeof hu.enrolled !== 'boolean') err('heads_up.enrolled must be true or false');
+    else if (hu.enrolled) {
+      if (!Array.isArray(hu.l1_view)) err('heads_up.l1_view must be an array');
+      if (!hu.by_l2 || typeof hu.by_l2 !== 'object') err('heads_up.by_l2 must be an object');
+      if (!/^https:\/\//.test(hu.l1_link || '')) err('heads_up.l1_link must be an https link');
+    }
+  }
+  const openIds = new Set(
+    data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
+  );
+  const matching = Boolean(data.heads_up && data.heads_up.enrolled);
+  const checkMatches = (label, value) => {
+    if (matching) {
+      if (!Array.isArray(value))
+        err(
+          `${label}.heads_up is required with Heads Up data: list the ids of the open Heads Up risks it matches, or [] when none does`
+        );
+      else
+        value.forEach((id) => {
+          if (!openIds.has(id))
+            err(
+              `${label}.heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
+            );
+        });
+    } else if (value !== undefined && !data.heads_up)
+      err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.py`);
+  };
   const list = (v, label, min, max) => {
     if (!Array.isArray(v)) {
       err(`${label} must be an array`);
@@ -319,6 +373,7 @@ function validate(data) {
         } else if (w.tags.some((t) => !TAGS.includes(t))) {
           err(`why.${c.key}.tags must come from ${TAGS.join(', ')}`);
         }
+        if (w) checkMatches(`why.${c.key}`, w.heads_up);
       });
     }
   }
@@ -372,6 +427,7 @@ function validate(data) {
   }
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
+      checkMatches(`themes[${i}]`, t.heads_up);
       ['title', 'evidence'].forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
       });
@@ -475,6 +531,46 @@ function validate(data) {
       });
     }
   }
+
+  if (data.asks != null) {
+    const a = data.asks;
+    if (!a || typeof a !== 'object' || !Array.isArray(a.outbound) || !Array.isArray(a.inbound)) {
+      err('asks must be the output of scripts/extract_asks.py');
+    } else {
+      if (ini && a.initiative_key !== ini.key)
+        err(`asks is for ${a.initiative_key}, not ${ini.key}; run extract_asks.py for this key`);
+      const all = [...a.outbound, ...a.inbound];
+      all.forEach((x, i) => {
+        if (
+          !isText(x.id) ||
+          !isText(x.need) ||
+          !Array.isArray(x.flags) ||
+          typeof x.needs_point !== 'boolean'
+        )
+          err(`asks entry ${i} needs id, need, flags and needs_point`);
+      });
+      const ids = new Set(all.map((x) => x.id));
+      const points = data.ask_points || {};
+      Object.keys(points).forEach((id) => {
+        if (!ids.has(id)) err(`ask_points.${id} is not an ask in asks.json`);
+      });
+      Object.entries(data.ask_short || {}).forEach(([id, t]) => {
+        if (!ids.has(id)) err(`ask_short.${id} is not an ask in asks.json`);
+        else if (!isText(t) || t.length > ASK_TEXT_MAX)
+          err(`ask_short.${id} must be 1–${ASK_TEXT_MAX} characters`);
+      });
+      shownAsks(a)
+        .shown.filter((x) => x.needs_point)
+        .forEach((x) => {
+          const point = points[x.id];
+          if (!isText(point)) err(`ask_points.${x.id} is required (${x.flags.join(', ')})`);
+          else if (point.length > ASK_POINT_MAX)
+            err(`ask_points.${x.id} is ${point.length} characters; keep it to ${ASK_POINT_MAX}`);
+        });
+    }
+  } else if (data.ask_points && Object.keys(data.ask_points).length) {
+    err('ask_points needs the asks file from extract_asks.py (--asks)');
+  }
   return errors;
 }
 
@@ -497,6 +593,12 @@ function normalizeBase(url) {
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
 }
 
+function httpsLink(url) {
+  const u = typeof url === 'string' ? url.trim() : '';
+  if (!/^https:\/\/\S+$/.test(u) || /[.,)]$/.test(u)) return null;
+  return u;
+}
+
 function mergeInitiative(fromJira, authored) {
   const merged = { ...fromJira, ...authored };
   if (fromJira) {
@@ -507,7 +609,7 @@ function mergeInitiative(fromJira, authored) {
   return merged;
 }
 
-function mergeInputs(extract, authored) {
+function mergeInputs(extract, authored, headsUp) {
   const ex = extract && typeof extract === 'object' ? extract : {};
   const au = authored && typeof authored === 'object' ? authored : {};
   const keep = [
@@ -555,6 +657,9 @@ function mergeInputs(extract, authored) {
           Object.entries(au.why).map(([k, w]) => [k, w && w.text ? { ...w, text: ex1(w.text) } : w])
         )
       : {},
+    ask_points: au.ask_points
+      ? Object.fromEntries(Object.entries(au.ask_points).map(([k, v]) => [k, ex1(v)]))
+      : au.ask_points,
     initiative: mergeInitiative(ex.initiative, au.initiative),
     generated: au.generated || ex.generated,
     baseline_date: au.baseline_date || ex.baseline_date,
@@ -563,6 +668,7 @@ function mergeInputs(extract, authored) {
     next: Array.isArray(au.next) ? au.next.map((r) => ({ ...r, text: ex1(r.text) })) : au.next,
     moves: au.moves || [],
     signals: ex.signals || null,
+    heads_up: headsUp && typeof headsUp === 'object' ? headsUp : null,
   };
 }
 
@@ -1110,6 +1216,24 @@ function buildDeck(data) {
       margin: 0,
     });
 
+  const headsUp = data.heads_up && data.heads_up.enrolled ? data.heads_up : null;
+  const safeUrl = (u) => (/^https:\/\/[^\s]+$/.test(u || '') ? { hyperlink: { url: u } } : {});
+  /** The Heads Up count line for a capability's first table cell, or no runs. */
+  const headsUpRuns = (c) => {
+    const e = headsUp && (headsUp.by_l2 || {})[c.key];
+    if (!e) return [];
+    const parts = [`Heads Up: ${e.open} open`];
+    if (e.high) parts.push(`${e.high} High`);
+    if (e.raised) parts.push(`${e.raised} raised`);
+    return [
+      {
+        text: parts.join(' · '),
+        options: { fontSize: 7.5, bold: true, color: C.blue, ...safeUrl(e.link) },
+      },
+    ];
+  };
+  const capByKey = Object.fromEntries(caps.map((c) => [c.key, c]));
+
   {
     const s = addSlide(kicker('HOW TO USE THIS DECK'), 'How to use this deck', null);
     s.addText(
@@ -1161,6 +1285,9 @@ function buildDeck(data) {
           'every capability, who is on it, and what needs attention (can run several slides)',
         ],
         ['Risks that span capabilities', 'what only shows up across the epics'],
+        ...(data.asks
+          ? [['Cross-team asks', 'what other pillars owe us, and what we owe them']]
+          : []),
       ],
       'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.'
     );
@@ -1197,12 +1324,16 @@ function buildDeck(data) {
     block(
       MX,
       'Initiative leads, before the review',
-      'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
+      data.asks
+        ? 'Fill every bracketed box. Review each draft on the "Cross-team asks", "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira and the asks list; they are a starting point, not a finding.'
+        : 'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
     );
     block(
       6.78,
       'Pillar leads, before the review',
-      'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
+      data.asks
+        ? 'Read the four pre-read sections: Status in 60 seconds, Capability health, Risks that span capabilities, and Cross-team asks. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
+        : 'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
     );
     s.addText(
       'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
@@ -1450,7 +1581,10 @@ function buildDeck(data) {
   };
   const attention = attentionCapabilities(caps);
   const rest = restCapabilities(caps);
-  const attentionPages = chunk(attention, MAX_ATTENTION_PER_SLIDE);
+  const attentionPages = chunk(
+    attention,
+    headsUp ? MAX_ATTENTION_WITH_HEADS_UP : MAX_ATTENTION_PER_SLIDE
+  );
   const restPages = rest.length ? restRows(caps, data.groups, MAX_REST_PER_SLIDE) : [];
   const totalPages = attentionPages.length + restPages.length;
   const crit = attention.filter((c) => ragClass(c.rag) === 'red').length;
@@ -1459,6 +1593,40 @@ function buildDeck(data) {
     ? `Needs attention: ${[crit && `${crit} critical`, risk && `${risk} at risk`].filter(Boolean).join(', ')}`
     : 'Needs attention: nothing critical or at risk';
 
+  /** Status and why, plus whether the reason is already logged in Heads Up (or a yellow gap). */
+  const whyCell = (c, w) => {
+    const runs = [
+      {
+        text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
+        options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
+      },
+      {
+        text: w.text,
+        options: { fontSize: 10.5, italic: true, breakLine: Array.isArray(w.heads_up) },
+      },
+    ];
+    if (!headsUp || !Array.isArray(w.heads_up)) return tc(runs);
+    if (w.heads_up.length === 0) {
+      runs.push(
+        { text: `${TODO_TAG}  `, options: { fontSize: 7.5, bold: true, color: C.purple } },
+        {
+          text: '[Not in Heads Up yet: log it there, or delete this reason]',
+          options: { fontSize: 8.5, bold: true, color: C.blue },
+        }
+      );
+      return tc(runs, { fill: { color: C.todo } });
+    }
+    const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
+    runs.push({ text: 'In Heads Up: ', options: { fontSize: 8.5, bold: true, color: C.steel } });
+    w.heads_up.forEach((id, n) => {
+      if (n) runs.push({ text: '  ·  ', options: { fontSize: 8.5, color: C.steel } });
+      runs.push({
+        text: id,
+        options: { fontSize: 8.5, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+      });
+    });
+    return tc(runs);
+  };
   attentionPages.forEach((page, p) => {
     const s = addSlide(
       kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages} · PRE-READ`),
@@ -1482,22 +1650,21 @@ function buildDeck(data) {
       });
       return;
     }
-    const rh = page.length <= 3 ? 1.0 : 0.8;
+    const rh = headsUp ? (page.length <= 3 ? 1.1 : 0.92) : page.length <= 3 ? 1.0 : 0.8;
     const body = page.map((c) => {
       const w = data.why[c.key];
+      const hu = headsUpRuns(c);
       return [
         tc([
           { text: c.key, options: { fontSize: 9, bold: true, color: C.blue, breakLine: true } },
-          { text: capabilityName(c, data.short_names), options: { fontSize: 10.5 } },
+          {
+            text: capabilityName(c, data.short_names),
+            options: { fontSize: 10.5, breakLine: hu.length > 0 },
+          },
+          ...hu,
         ]),
         healthCell(c),
-        tc([
-          {
-            text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
-            options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
-          },
-          { text: w.text, options: { fontSize: 10.5, italic: true } },
-        ]),
+        whyCell(c, w),
         who(c),
         tc(fmtCo(c.co)),
         tc(fmtDate(c.eap)),
@@ -1541,10 +1708,15 @@ function buildDeck(data) {
     ];
     const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap)));
     function capRow(c) {
+      const hu = headsUpRuns(c);
       return [
         tc([
           { text: `${c.key}  `, options: { fontSize: 9.5, bold: true, color: C.blue } },
-          { text: capabilityName(c, data.short_names), options: { fontSize: 9.5 } },
+          {
+            text: capabilityName(c, data.short_names),
+            options: { fontSize: 9.5, breakLine: hu.length > 0 },
+          },
+          ...hu,
         ]),
         healthCell(c),
         statusCell(c),
@@ -1567,6 +1739,15 @@ function buildDeck(data) {
     );
   });
 
+  const gapNote =
+    headsUp && data.themes.some((t) => Array.isArray(t.heads_up) && t.heads_up.length === 0)
+      ? ' Yellow rows are not in Heads Up yet.'
+      : '';
+  const riskToolNote = headsUp
+    ? 'Risks logged in Heads Up are on the next slide.'
+    : data.heads_up
+      ? 'Risk tool: this initiative is not enrolled in Heads Up.'
+      : 'Risk tool: not connected.';
   {
     const s = addSlide(
       kicker('ACROSS THE CAPABILITIES · PRE-READ'),
@@ -1634,11 +1815,12 @@ function buildDeck(data) {
         [...refRuns, { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } }],
         { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
       );
+      const marked = Boolean(headsUp) && Array.isArray(t.heads_up);
       s.addText(t.evidence, {
         x: 3.4,
         y,
         w: 5.65,
-        h: 0.96,
+        h: marked ? 0.64 : 0.96,
         fontFace: FONT,
         fontSize: 10,
         italic: true,
@@ -1655,6 +1837,38 @@ function buildDeck(data) {
         answer.push({ text: 'Q: ', options: { bold: true, italic: false } });
         answer.push({ text: t.question, options: {} });
       }
+      if (marked && t.heads_up.length === 0) {
+        placeholder(
+          s,
+          3.3,
+          y + 0.66,
+          5.7,
+          0.26,
+          '[Not in Heads Up yet: log it there, or delete this theme]',
+          9
+        );
+      } else if (marked) {
+        const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
+        const runs = [
+          { text: 'In Heads Up: ', options: { fontSize: 9, bold: true, color: C.steel } },
+        ];
+        t.heads_up.forEach((id, n) => {
+          if (n) runs.push({ text: '  ·  ', options: { fontSize: 9, color: C.steel } });
+          runs.push({
+            text: id,
+            options: { fontSize: 9, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+          });
+        });
+        s.addText(runs, {
+          x: 3.4,
+          y: y + 0.66,
+          w: 5.65,
+          h: 0.26,
+          fontFace: FONT,
+          valign: 'middle',
+          margin: 0,
+        });
+      }
       s.addText(answer, {
         x: 9.2,
         y,
@@ -1670,8 +1884,305 @@ function buildDeck(data) {
     });
     note(
       s,
-      'Themes are read across epics and the L1 description, not from any single Jira field. Risk tool: not connected.',
+      `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}${gapNote}`,
       6.82
+    );
+  }
+
+  if (headsUp) {
+    const s = addSlide(kicker('RISKS IN HEADS UP · PRE-READ'), 'Risks in Heads Up', null);
+    preReadTag(s);
+    const c = headsUp.counts || {};
+    const rows = headsUp.l1_view || [];
+    const rh = rows.length ? Math.min(0.86, 4.4 / rows.length) : 0;
+    const summary = `${c.open || 0} open · ${c.raised || 0} raised to L1 · ${c.materialized || 0} materialized · ${c.high || 0} High priority`;
+    if (!rows.length) {
+      card(s, MX, 1.3, 12.13, 1.0, null);
+      s.addText('No open risk is raised to L1 or logged on this initiative in Heads Up.', {
+        x: 0.85,
+        y: 1.3,
+        w: 11.6,
+        h: 1.0,
+        fontFace: FONT,
+        fontSize: 14,
+        bold: true,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    } else {
+      const priorityCell = (p) =>
+        tc(p, {
+          bold: true,
+          align: 'center',
+          fontSize: 10,
+          fill: { color: p === 'High' ? C.red : p === 'Medium' ? C.orange : C.paper },
+          color: p === 'High' ? C.paper : C.steel,
+        });
+      const body = rows.map((r) => {
+        const flags = [
+          r.materialized ? 'MATERIALIZED' : '',
+          r.raised ? 'RAISED TO L1' : '',
+          r.update_due ? 'UPDATE DUE' : '',
+        ].filter(Boolean);
+        const cap = r.key === data.initiative.key ? null : capByKey[r.key];
+        const where = [
+          {
+            text: cap ? r.key : 'Initiative',
+            options: { fontSize: 9, bold: true, color: C.blue, breakLine: Boolean(cap) },
+          },
+          ...(cap
+            ? [{ text: capabilityName(cap, data.short_names), options: { fontSize: 9 } }]
+            : []),
+        ];
+        return [
+          tc([
+            {
+              text: r.id,
+              options: { fontSize: 9.5, bold: true, color: C.blue, ...safeUrl(r.link) },
+            },
+          ]),
+          tc([
+            ...(flags.length
+              ? [
+                  {
+                    text: flags.join(' · '),
+                    options: { fontSize: 8, bold: true, color: C.purple, breakLine: true },
+                  },
+                ]
+              : []),
+            { text: r.title, options: { fontSize: 10, bold: true } },
+          ]),
+          tc(where),
+          priorityCell(r.priority),
+          tc(r.status, { fontSize: 10 }),
+          tc(r.next_step || 'No next step set', { fontSize: 9, italic: !r.next_step }),
+        ];
+      });
+      s.addTable(
+        [
+          [
+            hc('Risk'),
+            hc('What could happen'),
+            hc('Where'),
+            hc('Priority'),
+            hc('Status'),
+            hc('Next step'),
+          ],
+        ].concat(body),
+        {
+          ...TBL,
+          y: 1.4,
+          colW: [0.95, 3.6, 1.9, 0.95, 1.2, 3.53],
+          rowH: [0.34].concat(rows.map(() => rh)),
+          h: 0.34 + rows.length * rh,
+        }
+      );
+    }
+    const linkY = rows.length ? 1.4 + 0.34 + rows.length * rh + 0.12 : 2.5;
+    s.addText(
+      [
+        {
+          text: `${summary}. `,
+          options: { fontSize: 11, bold: true, color: C.steel },
+        },
+        ...(headsUp.l1_more
+          ? [
+              {
+                text: `${headsUp.l1_more} more on this view. `,
+                options: { fontSize: 11, bold: true, color: C.steel },
+              },
+            ]
+          : []),
+        {
+          text: 'Open in Heads Up',
+          options: { fontSize: 11, bold: true, color: C.blue, ...safeUrl(headsUp.l1_link) },
+        },
+        { text: '  ·  Jira: ', options: { fontSize: 11, bold: true, color: C.steel } },
+        { text: key, options: { fontSize: 11, bold: true, color: C.blue } },
+      ],
+      { x: MX, y: linkY, w: 12.13, h: 0.34, fontFace: FONT, valign: 'middle', margin: 0 }
+    );
+    note(
+      s,
+      `Source: Heads Up, read ${data.generated}. Shows the initiative's own risks and capability risks raised to L1, most urgent first. Other capability risks are counted under each capability on the health slides. Edit risks in Heads Up, not here.`,
+      6.55
+    );
+  } else if (data.heads_up) {
+    warnings.push(
+      `${key} is not enrolled in Heads Up, so the deck has no risk slide; the cross-capability slide says so.`
+    );
+  }
+
+  if (data.asks) {
+    const a = data.asks;
+    const { shown, hidden } = shownAsks(a);
+    const s = addSlide(kicker('CROSS-TEAM ASKS · PRE-READ'), 'Cross-team asks', null);
+    preReadTag(s);
+    const base = data.jira_base_url;
+    const short = data.ask_short || {};
+    const points = data.ask_points || {};
+    const names = data.key_names || {};
+    const sheetUrl = httpsLink(a.sheet_url);
+    if (shown.length) {
+      const flagCell = (flags) => {
+        const red = flags.some((f) => ASK_RED.includes(f));
+        const orange = !red && flags.some((f) => ASK_ORANGE.includes(f));
+        return tc(flags.length ? flags.join('\n') : '–', {
+          fontSize: 8.5,
+          bold: red || orange,
+          color: red ? C.paper : C.steel,
+          ...(red ? { fill: { color: C.red } } : orange ? { fill: { color: C.orange } } : {}),
+          ...(flags.length ? {} : { align: 'center' }),
+        });
+      };
+      const body = shown.map((x) => {
+        const askRuns = [];
+        if (x.ticket) {
+          askRuns.push({
+            text: x.ticket,
+            options: {
+              bold: true,
+              color: C.blue,
+              ...(base ? { hyperlink: { url: `${base}/browse/${x.ticket}` } } : {}),
+            },
+          });
+        }
+        askRuns.push({
+          text: `${x.ticket ? '  ' : ''}${short[x.id] || trimText(x.need, ASK_TEXT_MAX)}`,
+          options: { breakLine: true },
+        });
+        askRuns.push({ text: x.row ? `List row ${x.row}` : 'Jira only', options: { fontSize: 8 } });
+        const capName = (x.direction === 'out' && names[x.l2]) || x.l2_name;
+        const statusRuns = [
+          { text: x.status || '–', options: { breakLine: Boolean(x.ticket_status) } },
+        ];
+        if (x.ticket_status) {
+          statusRuns.push({ text: `Jira: ${x.ticket_status}`, options: { fontSize: 8 } });
+        }
+        return [
+          tc(x.direction === 'out' ? 'We need' : 'Asked of us', {
+            bold: true,
+            color: C.paper,
+            fill: { color: x.direction === 'out' ? C.purple : C.blue },
+            align: 'center',
+            fontSize: 9.5,
+          }),
+          { text: askRuns, options: { fontSize: 9.5, color: C.steel } },
+          {
+            text: [
+              { text: x.l2 || '–', options: { bold: true, breakLine: Boolean(capName) } },
+              ...(capName ? [{ text: trimText(capName, 40), options: { fontSize: 8 } }] : []),
+            ],
+            options: { fontSize: 9.5, color: C.steel },
+          },
+          tc(`${x.asking_pillar || '–'} → ${x.team || x.dependent_pillar || '–'}`, {
+            fontSize: 9,
+          }),
+          tc(x.need_by ? fmtDate(x.need_by) : x.need_by_text || '–', {
+            fontSize: 9.5,
+            align: 'center',
+          }),
+          { text: statusRuns, options: { fontSize: 9.5, color: C.steel } },
+          flagCell(x.flags),
+          x.needs_point
+            ? tc(points[x.id], { fontSize: 9, italic: true, fill: { color: C.todo } })
+            : tc('–', { fontSize: 9.5, align: 'center' }),
+        ];
+      });
+      const rh = 0.62;
+      s.addTable(
+        [
+          [
+            hc('', { fontSize: 9.5 }),
+            hc('Ask', { fontSize: 9.5 }),
+            hc('For', { fontSize: 9.5 }),
+            hc('From → to', { fontSize: 9.5 }),
+            hc('Need by', { fontSize: 9.5 }),
+            hc('List status', { fontSize: 9.5 }),
+            hc('Flag', { fontSize: 9.5 }),
+            hc('Talking point · draft', { fontSize: 9.5 }),
+          ],
+        ].concat(body),
+        {
+          x: MX,
+          y: 1.3,
+          w: 12.13,
+          colW: [0.95, 2.9, 1.45, 1.75, 0.75, 1.15, 1.35, 1.83],
+          rowH: [0.34].concat(body.map(() => rh)),
+          h: 0.34 + body.length * rh,
+          border,
+          fill: { color: C.paper },
+          valign: 'middle',
+        }
+      );
+    } else {
+      card(s, MX, 1.3, 12.13, 1.0, null);
+      const none = `No open asks on the ${a.source || 'asks list'} touch ${key} or its capabilities.`;
+      s.addText(none, {
+        x: MX + 0.3,
+        y: 1.3,
+        w: 11.5,
+        h: 1.0,
+        fontFace: FONT,
+        fontSize: 14,
+        color: C.steel,
+        valign: 'middle',
+        margin: 0,
+      });
+    }
+    if (shown.some((x) => x.needs_point)) {
+      placeholder(
+        s,
+        MX,
+        6.02,
+        12.13,
+        0.38,
+        '[Leads: for each red or orange ask, bring what slips if it is not delivered and the decision you need from pillar leads]',
+        10.5
+      );
+    }
+    const more = [];
+    const hiddenFlagged = hidden.filter((x) => x.needs_point).length;
+    if (hidden.length)
+      more.push(
+        `+${hidden.length} more on the list${
+          hiddenFlagged ? `, ${hiddenFlagged} of them flagged` : ''
+        }.`
+      );
+    const c = a.counts || {};
+    if (c.completed) more.push(`${c.completed} completed left out.`);
+    if (c.other_inbound)
+      more.push(
+        `${c.other_inbound} other open asks of ${a.pillar} are not tied to this initiative.`
+      );
+    const labelOnly = a.label_not_on_list || [];
+    if (a.label && labelOnly.length) {
+      const keys = labelOnly.slice(0, 4).map((x) => x.key);
+      more.push(
+        `${a.label} in Jira but not on the list: ${keys.join(', ')}${
+          labelOnly.length > 4 ? '\u2026' : ''
+        }.`
+      );
+    }
+    note(
+      s,
+      [
+        { text: 'From the ', options: {} },
+        {
+          text: a.source || 'asks list',
+          options: sheetUrl ? { hyperlink: { url: sheetUrl }, color: C.blue } : {},
+        },
+        {
+          text: [
+            ` (read ${fmtMonthDay(a.read_on)}) and each ticket's Jira status.`,
+            'Red and orange flags need a talking point.',
+            ...more,
+          ].join(' '),
+          options: {},
+        },
+      ],
+      6.62
     );
   }
 
@@ -1939,6 +2450,8 @@ function parseArgs(argv) {
     if (argv[i] === '--extract') out.extract = argv[++i];
     else if (argv[i] === '--authored') out.authored = argv[++i];
     else if (argv[i] === '--out-dir') out.outDir = argv[++i];
+    else if (argv[i] === '--heads-up') out.headsUp = argv[++i];
+    else if (argv[i] === '--asks') out.asks = argv[++i];
     else if (argv[i] === '--help' || argv[i] === '-h') out.help = true;
     else throw new Error(`slides_requests: unknown argument ${argv[i]}\n${USAGE}`);
   }
@@ -1970,8 +2483,13 @@ function main() {
     console.error(USAGE);
     process.exit(2);
   }
-  const data = mergeInputs(readJson(args.extract), readJson(args.authored));
+  const data = mergeInputs(
+    readJson(args.extract),
+    readJson(args.authored),
+    args.headsUp ? readJson(args.headsUp) : null
+  );
   if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env.JIRA_BASE_URL);
+  if (args.asks) data.asks = readJson(args.asks);
   const errors = validate(data);
   if (errors.length) {
     console.error(errors.join('\n'));
@@ -2019,6 +2537,9 @@ module.exports = {
   expandKeys,
   refLines,
   carriedSuffix,
+  trimText,
+  shownAsks,
+  httpsLink,
   fileBaseName,
   fmtDate,
   fmtCo,

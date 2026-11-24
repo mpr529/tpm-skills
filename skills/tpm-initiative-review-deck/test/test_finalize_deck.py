@@ -177,6 +177,39 @@ class FinalizeDeckTest(unittest.TestCase):
         self.assertEqual(s["Likely focus · draft from Jira"], "Likely focus")
         self.assertNotIn("Question to raise · draft", s)
 
+    def test_clears_the_asks_slide_talking_points_and_their_column_label(self):
+        d = deck()
+        d["slides"].append(
+            {
+                "objectId": "s2",
+                "pageElements": [
+                    {
+                        "objectId": "asks",
+                        "table": {
+                            "tableRows": [
+                                {"tableCells": [cell("Ask"), cell("Talking point · draft")]},
+                                {
+                                    "tableCells": [
+                                        cell("CUBE-11 Cube support"),
+                                        cell("Bring a start date", fill=True),
+                                    ]
+                                },
+                            ]
+                        },
+                    }
+                ],
+            }
+        )
+        proc, requests = run(d)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(swaps(requests)["Talking point · draft"], "Talking point")
+        cleared = [
+            r["updateTableCellProperties"]["objectId"]
+            for r in requests
+            if "updateTableCellProperties" in r
+        ]
+        self.assertIn("asks", cleared)
+
     def test_reports_what_was_uncertain_in_two_lists(self):
         proc, _ = run(deck())
         out = proc.stdout
@@ -239,6 +272,32 @@ class FinalizeDeckTest(unittest.TestCase):
         d["title"] = "TPMO-1 Initiative Review 2026-11-09"
         proc, _ = run(d)
         self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_a_heads_up_gap_cell_stays_yellow_and_is_left_for_a_lead(self):
+        d = deck()
+        d["slides"][1]["pageElements"][-1]["table"]["tableRows"].append(
+            {
+                "tableCells": [
+                    cell("TPMO-9 Capability"),
+                    cell(
+                        "AT RISK · EXTERNAL\nVendor is late.\nTO DO  [Not in Heads Up yet: log it there, or delete this reason]",
+                        fill=True,
+                    ),
+                ]
+            }
+        )
+        proc, requests = run(d)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        where = [
+            (c["tableRange"]["location"]["rowIndex"], c["tableRange"]["location"]["columnIndex"])
+            for c in (
+                r["updateTableCellProperties"] for r in requests if "updateTableCellProperties" in r
+            )
+        ]
+        self.assertNotIn((3, 1), where)
+        self.assertIn("[Not in Heads Up yet", proc.stdout)
+        strict, _ = run(d, "--strict")
+        self.assertEqual(strict.returncode, 3)
 
     def test_accepts_a_deck_without_the_content_wrapper(self):
         proc, _ = run(deck(), wrap=False)

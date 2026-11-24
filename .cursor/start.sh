@@ -18,3 +18,13 @@ if ! command -v wk >/dev/null 2>&1; then
 fi
 wk_login
 link_registry_auth
+
+# A uv that came from the pinned GitHub release is replaced as soon as Artifactory
+# serves it. Best effort: the pinned binary stays when Artifactory still lacks uv
+# or cannot be reached, and the boot does not fail on it.
+load_uv_pins
+if [ "$(cat "$HOME/.local/lib/uv-${UV_VERSION}/source" 2>/dev/null || true)" = github-release ]; then
+  PYPI_PROD_INDEX="$(pypi_prod_index)"
+  ensure_uv "$UV_VERSION" "$PYPI_PROD_INDEX" ||
+    echo "start: could not replace the uv GitHub release install with the Artifactory wheel" >&2
+fi
