@@ -72,6 +72,18 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - Nothing matches: say so and what you checked.
 - More than about 10 risks: show the 10 most urgent in the [order](references/computed_rules.md#order) and give the total.
 
+## Examples
+
+**Example 1: L1 risks**
+
+- Request: "What's raised to L1 in Heads Up for TPMO-9001?"
+- Result: Leads with the count ("3 open risks are raised to L1 on TPMO-9001"), then lists each risk with its linked ID, title, status, priority, owner, description and next step.
+
+**Example 2: Ambiguous ask**
+
+- Request: "Summarize the risks for the Atlas program."
+- Result: Asks "Do you mean the risks in Heads Up, or a standalone RAID log?" before reading anything.
+
 ## Quality rules
 
 - Every count and date comes from rows you read in this run, not from memory or an earlier answer.

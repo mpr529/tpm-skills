@@ -89,6 +89,18 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 5. **Send and check.** Follow [slides_flow.md](references/slides_flow.md#update-an-existing-deck): the first batch carries the snapshot's revision id, and every changed slide's thumbnail is viewed.
 6. **Report.** The deck link, the changes made, what was kept or skipped and why, and one line per slide viewed.
 
+## Examples
+
+**Example 1: New deck**
+
+- Request: "Build the pillar review for the Platform pillar."
+- Result: Reads the last deck, Jira, the Asks sheet and the sign-up sheet, shows each proposed row for the TPM to approve, then builds the deck in the pillar's Drive folder and gives the pre-read send-by day.
+
+**Example 2: Update in place**
+
+- Request: "Update the pillar review deck with this week's launches."
+- Result: Updates only the sections it built, keeping the TPM's edits, and reports what changed.
+
 ## Quality rules
 
 1. Nothing is copied into Drive before the user says yes to the Step 10 summary, and the template, previous deck, board update deck, and prep meeting files receive no writes.

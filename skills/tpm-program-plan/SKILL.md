@@ -73,6 +73,18 @@ If the Atlassian MCP server is not connected, keep going without it: build the p
 
 ---
 
+## Examples
+
+**Example 1: Plan from a brief**
+
+- Request: "Draft a program plan from this product brief."
+- Result: Extracts scope, outcomes, workstreams and launch stages, then drafts milestones, dependencies, RACI and JIRA mapping, and lists assumptions and open questions for sign-off.
+
+**Example 2: Monday import**
+
+- Request: "Export the milestones as a Monday CSV."
+- Result: Runs Task 7 and outputs the milestone CSV with its column map.
+
 ## Quality rules
 
 1. **Binary milestones only** — each success criterion is objectively pass/fail.

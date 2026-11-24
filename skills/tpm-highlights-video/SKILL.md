@@ -252,6 +252,18 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 
 ---
 
+## Examples
+
+**Example 1: Assemble a reel**
+
+- Request: "Turn these five screen recordings into a sprint demo reel."
+- Result: Checks the toolchain and installs only what is missing, interviews the user for clip names, dates and theme, writes and validates the manifest, then renders a draft for review and the final 1920x1080 reel.
+
+**Example 2: Rebuild**
+
+- Request: "Fix the date on the title card and rebuild the reel."
+- Result: Skips the interview, edits the date in `manifest.json`, validates, renders a draft to review, then renders the final reel with `--force` and reports what changed.
+
 ## Quality rules
 
 - Never render a clip whose creator or `about` line is missing or invented.

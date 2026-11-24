@@ -57,6 +57,18 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 - Say only what the app does today. If something is not in [references/onboarding_paths.md](references/onboarding_paths.md), say you are not sure and point to the User Guide in the app, not a guess.
 - Keep replies short: the state, the next action, and who can do it.
 
+## Examples
+
+**Example 1: Enrollment check**
+
+- Request: "Is TPMO-9001 enrolled in Heads Up, and how do I enroll it?"
+- Result: Reads the Ledgers and Jira cache tabs, reports that TPMO-9001 is in Jira but not enrolled, and gives the exact place to click in the app for the user's role, or names who can enroll it.
+
+**Example 2: Move a RAID log in**
+
+- Request: "Move our RAID log into Heads Up."
+- Result: Confirms the target ledger exists, then walks the user through preparing the source one capability at a time and hands each batch to `tpm-heads-up-write` as drafts.
+
 ## Quality rules
 
 - The state comes from the Ledgers and Jira cache rows read in this run, not from memory.

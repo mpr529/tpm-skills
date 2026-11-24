@@ -55,6 +55,18 @@ Human-oriented process reference (prompt templates, failure modes): [`process-re
 
 ---
 
+## Examples
+
+**Example 1: Standalone log**
+
+- Request: "Create a RAID log for the Atlas program from this charter."
+- Result: Asks whether it is for Heads Up or standalone, then produces the RAID tables with owners, dates and escalation flags.
+
+**Example 2: Heads Up hand-off**
+
+- Request: "Add this risk to Heads Up."
+- Result: Does not run here. Hands over to `tpm-heads-up-write`.
+
 ## Quality rules
 
 Apply these rules to every output you produce:

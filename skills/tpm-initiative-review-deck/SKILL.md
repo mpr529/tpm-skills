@@ -85,6 +85,18 @@ For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). The
 3. **Apply.** Send `$WORK/cleanup.json` as one `update_presentation` call to that deck.
 4. **Report what was uncertain, in your reply, not in the deck.** Read the script's output and give the user two short lists: what was cleared without a sign-off (drafts that still carried the "confirm or delete" tag, and drafted table cells), and what is left for a lead (bracketed text, still yellow). Run the script again with `--strict` on a fresh read; exit 3 means bracketed text remains. Report the link, and say a slide was viewed only when its thumbnail was opened in this run.
 
+## Examples
+
+**Example 1: New review deck**
+
+- Request: "Prepare the initiative review for TPMO-9001; the Drive folder is <link>."
+- Result: Pulls the initiative, its capabilities and epics from Jira, checks last review's focus against Jira when a previous deck exists, and builds the Slides deck in the given folder.
+
+**Example 2: Finalize**
+
+- Request: "Finalize the TPMO-9001 deck." with its link.
+- Result: Runs finalize mode with no second confirmation: clears the yellow fill and `TO DO` tags in one pass, then reports what was cleared without sign-off and which bracketed text is left for a lead.
+
 ## Quality rules
 
 - No Jira key means no deck. No output folder link means no deck. No Jira access means no deck. No Drive or Slides MCP means no deck.

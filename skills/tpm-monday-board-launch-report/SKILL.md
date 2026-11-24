@@ -153,6 +153,18 @@ Prefer **`url`** returned by the API for pulse links.
 
 ---
 
+## Examples
+
+**Example 1: Board report**
+
+- Request: "Launch board report for Customize Launch."
+- Result: Finds the board by fuzzy name, reads columns and status labels, and returns per-assignee blocks with the paste-ready intro and linked In progress, Past due and Upcoming items.
+
+**Example 2: Past due only**
+
+- Request: "What's past due on the Customize Launch board?"
+- Result: Runs the full workflow and outputs only the Past due subsection for each assignee who has rows.
+
 ## Quality rules
 
 1. **Board identity** — the report header names the board the user asked for, or records how a tie between several search hits was resolved.

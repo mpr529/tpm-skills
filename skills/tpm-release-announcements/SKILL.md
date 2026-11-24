@@ -95,6 +95,18 @@ Fill the template from [`references/templates.md`](references/templates.md).
 
 This skill is draft-only. Never post to Slack, even if asked; a person always does the posting.
 
+## Examples
+
+**Example 1: Release announcement**
+
+- Request: "Turn these release notes into an announcement." (feature Export to CSV shipped)
+- Result: Pulls project context, picks type Release Announcement, and fills the standard template in plain language. Output is a draft only; a person posts it.
+
+**Example 2: Customer-facing request**
+
+- Request: "Write the customer help article for this feature."
+- Result: Stops and says Content Design and PMM own customer-facing copy.
+
 ## Quality rules
 
 - Overview is 1-2 sentences and contains no engineering terms.

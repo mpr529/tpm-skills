@@ -109,6 +109,18 @@ node $SK/scripts/slides_requests.js --data slide.json --out-dir "$WORK/slides" [
 
 If it exits non-zero, fix each `slides_requests:` line in `slide.json` and rerun; do not edit the script. Then follow [references/slides_flow.md](references/slides_flow.md): create the deck in `Sprint Reviews/` under the Step 6 title. If Step 6 found no folder, create it first (`create_file` with `contentMimeType` `application/vnd.google-apps.folder`); then `parentId` = the folder's id (if the Drive refuses the folder, create the deck in My Drive and say so). Send `batch-01.json`, add the speaker notes, delete the starting slide, and check the slide. Hand the user the deck link.
 
+## Examples
+
+**Example 1: Sprint slide**
+
+- Request: "Build the sprint review slide for the Atlas team."
+- Result: Pulls the active or just-closed sprint from Jira, shows each goal beside its result and done-of-total progress, and after the user approves creates the one-slide deck in Drive.
+
+**Example 2: Wrong skill**
+
+- Request: "Give me a multi-sprint program summary."
+- Result: Does not run. Points to `tpm-status-report`.
+
 ## Quality rules
 
 1. Step 1 asks for the team before any Jira call, unless the request already named one.

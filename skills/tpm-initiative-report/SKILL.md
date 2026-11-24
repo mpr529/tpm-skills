@@ -127,6 +127,18 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - `references/live_data_format.md` — live data file shape and validation rules
 - `tests/fixtures/live_data_sample.json` — sample live data (May 2026 snapshot) for tests only
 
+## Examples
+
+**Example 1: Full refresh**
+
+- Request: "Generate the TPMO initiative report."
+- Result: Fetches live Jira data for each curated initiative, builds the Slides requests, and after the user confirms with an explicit yes creates one new Google Slides deck in Drive and links it.
+
+**Example 2: Curated change**
+
+- Request: "Add TPMO-9003 to the Platform group."
+- Result: Does not run the deck. Points the user to a pull request that edits `references/initiatives.json`.
+
 ## Quality rules
 
 Check each before you deliver the deck:

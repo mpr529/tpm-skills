@@ -67,6 +67,18 @@ Human-oriented process reference (prompt templates, failure modes): [`process-re
 
 ---
 
+## Examples
+
+**Example 1: Weekly report**
+
+- Request: "Draft the weekly status report for Atlas."
+- Result: Asks for the Jira initiative key, epic summary, Monday board summary, milestones, escalated RAID items, key events, decisions needed and last week's RAG, then rates the six dimensions from the criteria and outputs the full report as markdown.
+
+**Example 2: Executive summary**
+
+- Request: "Write the executive status summary."
+- Result: Writes 150 to 200 words with overall RAG and trend, the one issue that matters most and the ask for leadership, with no epic-level detail or ticket references.
+
 ## Quality rules
 
 Apply these rules to every output you produce:

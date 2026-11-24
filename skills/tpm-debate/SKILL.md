@@ -69,6 +69,18 @@ Human-oriented copy-paste prompts, wiki context, and failure modes:
 
 ---
 
+## Examples
+
+**Example 1: Default debate**
+
+- Request: "Debate this decision: build the export service in-house or buy a vendor tool."
+- Result: Runs 3 personas for 3 rounds, with each round seeing the transcript so far, then a neutral synthesis of agreements, open disagreements and a recommended next step. Offers to save `tpm-debate-[YYYY-MM-DD].md`.
+
+**Example 2: Wrong skill**
+
+- Request: "Debate whether this draft memo is ready to send."
+- Result: Suggests `tpm-critique` for scoring a finished draft instead of starting a debate.
+
 ## Quality rules
 
 1. **Never fabricate program facts** not supplied by the user or steering text.

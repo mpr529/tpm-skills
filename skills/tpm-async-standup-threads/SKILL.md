@@ -163,6 +163,18 @@ Read back the channel's message history with `get_channel_history` and confirm e
 
 ---
 
+## Examples
+
+**Example 1: Post this sprint's threads**
+
+- Request: "Post async standup threads for project ATLAS in #atlas-standup."
+- Result: Queries the active ATLAS sprint and finds the epics with at least one sprint ticket (for example "Global Companion GA" and "Billing Cleanup"). Previews the lanes and waits for a go, then posts the "Async Stand Up" thread first and one bare thread starter per epic, such as "Global Companion GA 🧵".
+
+**Example 2: Missing channel**
+
+- Request: "Start today's standup threads in Slack."
+- Result: Asks once for the Jira project key and the Slack channel, because neither was given, and posts nothing until both are known.
+
 ## Quality rules
 
 1. **Abort without the Slack post and read tools or the Jira tools** before any Jira fetch (Step 0).

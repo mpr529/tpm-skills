@@ -72,6 +72,18 @@ Load `references/tpm_critique_references.md` when spawning persona subagents or 
 
 ---
 
+## Examples
+
+**Example 1: Full panel**
+
+- Request: "Review this before I send it" with a pasted weekly status update.
+- Result: Detects the artifact type (Status Update), waits for confirmation, runs the five personas, then outputs the Cross-Persona Synthesis table and a Prioritized Action List ordered High, Med, Low with a suggested rewrite for each item.
+
+**Example 2: Single persona**
+
+- Request: "Have the VP/Sponsor look at this product brief."
+- Result: Runs only the VP/Sponsor persona on the brief and returns that review as written, with no synthesis table or action list.
+
 ## Quality rules
 
 1. Every suggested edit references specific content from the artifact (a section name, quoted phrase, or named item) — no generic advice that could apply to any document, such as "be clearer" or "add more detail"

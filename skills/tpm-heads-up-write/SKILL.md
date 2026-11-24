@@ -93,6 +93,18 @@ Tell the user, in a few lines. Use [references/chat_display.md](references/chat_
 
 Do not list the rows' full text unless asked.
 
+## Examples
+
+**Example 1: Draft from notes**
+
+- Request: "Draft Heads Up risks from these meeting notes for TPMO-9002."
+- Result: Shows a short table of planned drafts (new or change, target, title, what changes), waits for an explicit yes, then writes them to the agent inbox. Reports each draft, what was left blank, and that nothing is in the ledger until a person accepts it.
+
+**Example 2: Withdraw a draft**
+
+- Request: "Withdraw the draft about the vendor delay."
+- Result: Names the draft, sets it to withdrawn, and says so. The request is the confirmation.
+
 ## Quality rules
 
 - Nothing is written to the inbox before the user's explicit yes, except a withdrawal the user asked for.

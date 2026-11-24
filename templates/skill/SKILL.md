@@ -24,6 +24,18 @@ TODO: the requests that should run this skill, and the ones that should not.
 1. TODO: first imperative step.
 2. TODO: next step.
 
+## Examples
+
+**Example 1: TODO the most common request**
+
+- Request: "TODO a realistic user message that runs this skill."
+- Result: TODO what the skill does and outputs, in one or two sentences.
+
+**Example 2: TODO a request that should hand off or stop**
+
+- Request: "TODO a message that belongs to a sibling skill."
+- Result: TODO the skill declines and names the sibling.
+
 ## Quality rules
 
 - TODO: a pass/fail rule a reviewer can check.

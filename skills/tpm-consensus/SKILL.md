@@ -67,6 +67,18 @@ Human-oriented process reference, prompt templates, and failure modes: [`process
 
 ---
 
+## Examples
+
+**Example 1: Default poll**
+
+- Request: "Poll agents: should we ship the Q1 migration with a feature flag or cut over in one weekend?"
+- Result: Asks for shared context if none was given, runs 3 parallel analyses under 3 different framings, and reports consensus items with agreement such as 2/3, splits with what would resolve them, and outliers with a next step.
+
+**Example 2: Capped panel**
+
+- Request: "Get 8 opinions on whether to delay the launch."
+- Result: Caps the run at 5 analyses, notes the cap in the report header, and returns the same Consensus, Splits and Outliers sections.
+
 ## Quality rules
 
 1. **Never exceed N=5** unless the user explicitly overrides the cap; record that override in the report header.
