@@ -1162,8 +1162,8 @@ class BrandTests(unittest.TestCase):
 
     def test_bundled_fonts_and_brand_files_exist(self):
         for name, _ in ASM.FALLBACK_FACES:
-            self.assertTrue((ASM.BRAND_DIR / "fonts" / name).is_file(), name)
-        self.assertTrue((ASM.BRAND_DIR / "fonts" / "OFL.txt").is_file())
+            self.assertTrue((ASM.FONTS_DIR / name).is_file(), name)
+        self.assertTrue((ASM.FONTS_DIR / "OFL.txt").is_file())
         self.assertTrue((ASM.VENDOR_DIR / "gsap.min.js").is_file())
         self.assertTrue(ASM.wordmark_path().startswith("M"))
 

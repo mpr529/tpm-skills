@@ -70,7 +70,7 @@ Zesty Neue on Warm Light fails contrast for text, so light-theme accent text use
 
 The same colour marks that clip's pill on the title card, its lower-third bar, and its wipe.
 
-**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the skill ships **Source Sans 3** (SIL OFL, [`brand/fonts/OFL.txt`](brand/fonts/OFL.txt)) at 400, 600, and 900. Put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in `brand/fonts/` and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
+**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the skill ships **Source Sans 3** (SIL OFL, `assets/fonts/OFL.txt`) at 400, 600, and 900. Put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in `assets/fonts/` and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
 
 **Logo.** [`brand/workiva-wordmark.svg`](brand/workiva-wordmark.svg) and [`brand/workiva-w.svg`](brand/workiva-w.svg) are the same paths the tpm-utility-apps dashboard ships. The wordmark is traced with a stroke (`pathLength="1"` plus a dash offset), then filled. It is never stretched.
 

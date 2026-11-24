@@ -79,10 +79,10 @@
         "fileFilters": [
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-400-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-600-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-900-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/OFL.txt",
           "skills/tpm-highlights-video/references/third_party_notices.md",
           "skills/tpm-highlights-video/SKILL.md",
           "skills/tpm-highlights-video/references/process-reference.md"
@@ -144,10 +144,10 @@
         "fileFilters": [
           "skills/tpm-highlights-video/vendor-manifest.json",
           "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-400-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-600-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/source-sans-3-latin-900-normal.woff2",
+          "skills/tpm-highlights-video/assets/fonts/OFL.txt",
           "skills/tpm-highlights-video/references/third_party_notices.md",
           "skills/tpm-highlights-video/SKILL.md",
           "skills/tpm-highlights-video/references/process-reference.md"

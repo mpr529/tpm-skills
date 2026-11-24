@@ -46,6 +46,7 @@ HERE = Path(__file__).resolve().parent
 REFERENCES = HERE.parent / "references"
 COMPOSITION_SRC = REFERENCES / "composition"
 BRAND_DIR = REFERENCES / "brand"
+FONTS_DIR = HERE.parent / "assets" / "fonts"
 VENDOR_DIR = REFERENCES / "vendor"
 SYNTH_SCRIPT = HERE / "synth.mjs"
 
@@ -1117,7 +1118,7 @@ def section_colour(tokens: dict, index: int) -> dict:
 
 def font_faces(fonts_dir: Path | None = None) -> list[tuple[str, int]]:
     """Adelle Sans when its files are present, otherwise the bundled Source Sans 3."""
-    fonts_dir = fonts_dir or BRAND_DIR / "fonts"
+    fonts_dir = fonts_dir or FONTS_DIR
     if all((fonts_dir / name).is_file() for name, _ in ADELLE_FACES):
         return list(ADELLE_FACES)
     return list(FALLBACK_FACES)
@@ -2417,7 +2418,7 @@ def prepare_composition(
     shutil.copyfile(COMPOSITION_SRC / "theme.css", assets_dir / "theme.css")
     faces = font_faces()
     for name, _ in faces:
-        shutil.copyfile(BRAND_DIR / "fonts" / name, assets_dir / "fonts" / name)
+        shutil.copyfile(FONTS_DIR / name, assets_dir / "fonts" / name)
     log.record(f"brand font: {', '.join(name for name, _ in faces)}")
 
     tokens = load_tokens()

@@ -9,10 +9,10 @@ export const VENDOR_BUNDLES = [
       {
         skill: 'tpm-highlights-video',
         extraPaths: [
-          'references/brand/fonts/source-sans-3-latin-400-normal.woff2',
-          'references/brand/fonts/source-sans-3-latin-600-normal.woff2',
-          'references/brand/fonts/source-sans-3-latin-900-normal.woff2',
-          'references/brand/fonts/OFL.txt',
+          'assets/fonts/source-sans-3-latin-400-normal.woff2',
+          'assets/fonts/source-sans-3-latin-600-normal.woff2',
+          'assets/fonts/source-sans-3-latin-900-normal.woff2',
+          'assets/fonts/OFL.txt',
         ],
       },
     ],
