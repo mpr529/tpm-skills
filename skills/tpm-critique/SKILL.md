@@ -1,14 +1,13 @@
 ---
 name: tpm-critique
 description: >-
-  Reviews any TPM artifact through 5 expert personas (EM, PM, UX, VP/Sponsor, TPM).
-  Cross-persona synthesis and prioritized action list. Triggers: "/tpm-critique",
-  "review this before sending it", "gut check this update", "critique this status report",
-  "get feedback on this draft", "stress test this document", "what would stakeholders
-  think of this", "persona panel review", "is this ready to send",
-  "multi-perspective feedback". Not for: code pull requests (use the host's code review),
-  a one-shot poll on a judgment question (use tpm-consensus), or a contested decision
-  that needs rebuttal rounds (use tpm-debate).
+  Triggers: "/tpm-critique", "review this before sending it", "gut check this update", "critique
+  this status report", "get feedback on this draft", "stress test this document", "what would
+  stakeholders think of this", "persona panel review", "is this ready to send",
+  "multi-perspective feedback". Reviews any TPM artifact through 5 expert personas (EM, PM, UX,
+  VP/Sponsor, TPM). Cross-persona synthesis and prioritized action list. Not for: code pull
+  requests (use the host's code review), a one-shot poll on a judgment question (use
+  tpm-consensus), or a contested decision that needs rebuttal rounds (use tpm-debate).
 version: 1.1.7
 updated: 2026-11-24
 metadata:

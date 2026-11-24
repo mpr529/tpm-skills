@@ -1,19 +1,17 @@
 ---
 name: tpm-pillar-review-deck
 description: >-
-  Builds a pillar's Pillar Review deck in Google Slides: launches since the last review,
-  a board roadmap check, key efforts, the asks other pillars made of this one with a
-  cone-of-probability verdict against each need-by day, last review's actions, key topics,
-  product reviews, demo candidates, and an L1/L2 appendix. Reads the last deck, Jira, the
-  Asks sheet, the sign-up sheet, and prep meetings; the TPM approves every row. Files the
-  deck in the pillar's Drive folder by year and gives the pre-read send-by day. Updates a
-  deck it built in place, keeping the TPM's edits.
-  Triggers: "pillar review deck", "build the pillar review", "prep the pillar review",
-  "update the pillar review deck", "pillar review key topics", "/tpm-pillar-review-deck".
-  Not for: one initiative share-out (use tpm-initiative-review-deck), several
-  initiatives (no skill covers that), the curated portfolio (use
-  tpm-initiative-report), a status report (use tpm-status-report), or a sprint
-  slide (use tpm-sprint-review-slide).
+  Triggers: "pillar review deck", "build the pillar review", "prep the pillar review", "update
+  the pillar review deck", "pillar review key topics", "/tpm-pillar-review-deck". Builds a
+  pillar's Pillar Review deck in Google Slides: launches since the last review, a board roadmap
+  check, key efforts, the asks other pillars made of this one with a cone-of-probability verdict
+  against each need-by day, last review's actions, key topics, product reviews, demo candidates,
+  and an L1/L2 appendix. Reads the last deck, Jira, the Asks sheet, the sign-up sheet, and prep
+  meetings; the TPM approves every row. Files the deck in the pillar's Drive folder by year and
+  gives the pre-read send-by day. Updates a deck it built in place, keeping the TPM's edits. Not
+  for: one initiative share-out (use tpm-initiative-review-deck), several initiatives (no skill
+  covers that), the curated portfolio (use tpm-initiative-report), a status report (use
+  tpm-status-report), or a sprint slide (use tpm-sprint-review-slide).
 version: 1.6.1
 updated: 2026-11-24
 metadata:

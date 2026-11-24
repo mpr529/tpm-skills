@@ -1,14 +1,14 @@
 ---
 name: tpm-initiative-report
 description: >-
-  Generates or refreshes the TPMO initiative report deck, as a Google Slides file in the user's Drive, from live Jira:
-  status updates, epics, and grouped summaries for the curated TPMO initiatives.
-  Triggers: "generate TPMO initiative report", "refresh initiative deck",
-  "run initiative report", "update program status deck", "pull latest initiative data",
-  "/tpm-initiative-report". Not for: a written status report or RAG summary for one
+  Triggers: "generate TPMO initiative report", "refresh initiative deck", "run initiative
+  report", "update program status deck", "pull latest initiative data",
+  "/tpm-initiative-report". Generates or refreshes the TPMO initiative report deck, as a Google
+  Slides file in the user's Drive, from live Jira: status updates, epics, and grouped summaries
+  for the curated TPMO initiatives. Not for: a written status report or RAG summary for one
   program (use tpm-status-report), a share-out for one named initiative (use
-  tpm-initiative-review-deck), or a share-out of several named initiatives (no
-  skill in this library covers that).
+  tpm-initiative-review-deck), or a share-out of several named initiatives (no skill in this
+  library covers that).
 version: 2.4.6
 updated: 2026-11-24
 metadata:

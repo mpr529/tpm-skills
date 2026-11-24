@@ -1,17 +1,15 @@
 ---
 name: tpm-highlights-video
 description: >-
-  Assembles local screen recordings into one Workiva-branded motion highlights
-  reel: animated title card with the Workiva wordmark, colour section cards,
-  sliding lower-third attribution, brand-colour wipes, a recap wall, and an
-  optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
-  light or dark theme. Use for any request to combine several local screen
-  recordings into one Workiva-branded video with titles and credits. Triggers:
-  "highlights reel", "workiva highlights reel", "make a demo reel", "stitch
-  these screen recordings", "turn these screen recordings into a reel", "assemble a
-  reel from clips", "sprint demo video", "rebuild the reel",
-  "/tpm-highlights-video". Not for: a video from a website, a pull request, a
-  topic, or a single clip (use a generic video skill).
+  Triggers: "highlights reel", "workiva highlights reel", "make a demo reel", "stitch these
+  screen recordings", "turn these screen recordings into a reel", "assemble a reel from clips",
+  "sprint demo video", "rebuild the reel", "/tpm-highlights-video". Assembles local screen
+  recordings into one Workiva-branded motion highlights reel: animated title card with the
+  Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a
+  recap wall, and an optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
+  light or dark theme. Use for any request to combine several local screen recordings into one
+  Workiva-branded video with titles and credits. Not for: a video from a website, a pull
+  request, a topic, or a single clip (use a generic video skill).
 version: 2.3.5
 updated: 2026-11-24
 metadata:

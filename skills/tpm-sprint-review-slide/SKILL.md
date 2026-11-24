@@ -1,15 +1,15 @@
 ---
 name: tpm-sprint-review-slide
 description: >-
-  Builds a one-slide, Workiva-branded sprint review in Google Slides for a short sprint
-  review call. Asks which team, pulls the active or just-closed sprint from Jira, sets
-  each sprint goal beside its result and done-of-total progress, and anchors the slide
-  to the TPMO L1 Initiative and L2 Capability the sprint's epics ladder up to. Creates
-  the deck in the user's Google Drive through the Google Drive and Google Slides MCPs
-  after the user approves the goals and results. Triggers: "sprint review slide", "build the sprint review slide", "sprint
-  goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
-  Not for: a program status report or RAG summary (use tpm-status-report), or the
-  TPMO initiative report deck (use tpm-initiative-report).
+  Triggers: "sprint review slide", "build the sprint review slide", "sprint goals slide", "end
+  of sprint review slide", "/tpm-sprint-review-slide". Builds a one-slide, Workiva-branded
+  sprint review in Google Slides for a short sprint review call. Asks which team, pulls the
+  active or just-closed sprint from Jira, sets each sprint goal beside its result and
+  done-of-total progress, and anchors the slide to the TPMO L1 Initiative and L2 Capability the
+  sprint's epics ladder up to. Creates the deck in the user's Google Drive through the Google
+  Drive and Google Slides MCPs after the user approves the goals and results. Not for: a program
+  status report or RAG summary (use tpm-status-report), or the TPMO initiative report deck (use
+  tpm-initiative-report).
 version: 1.2.5
 updated: 2026-11-24
 metadata:

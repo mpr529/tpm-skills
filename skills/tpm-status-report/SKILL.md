@@ -1,19 +1,17 @@
 ---
 name: tpm-status-report
 description: >-
-  Drafts, updates, or analyzes a program status report for a SaaS technical program.
-  Use when preparing a weekly status report, assigning RAG health scores,
-  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the
-  executive summary variant, or analyzing health trends across reporting periods.
-  Triggers: "write status report", "update program health", "what's the RAG status",
-  "draft the weekly update", "summarize program status",
-  "write the executive status summary", "/tpm-status-report". Not for: the TPMO
-  initiative report deck (use tpm-initiative-report), reviewing a draft before
-  sending (use tpm-critique),
-  a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
-  creating and triaging the RAID log (use tpm-raid-log), a share-out for one
-  named initiative (use tpm-initiative-review-deck), or a share-out of several
-  named initiatives (no skill in this library covers that).
+  Triggers: "write status report", "update program health", "what's the RAG status", "draft the
+  weekly update", "summarize program status", "write the executive status summary",
+  "/tpm-status-report". Drafts, updates, or analyzes a program status report for a SaaS
+  technical program. Use when preparing a weekly status report, assigning RAG health scores,
+  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the executive
+  summary variant, or analyzing health trends across reporting periods. Not for: the TPMO
+  initiative report deck (use tpm-initiative-report), reviewing a draft before sending (use
+  tpm-critique), a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
+  creating and triaging the RAID log (use tpm-raid-log), a share-out for one named initiative
+  (use tpm-initiative-review-deck), or a share-out of several named initiatives (no skill in
+  this library covers that).
 version: 1.4.4
 updated: 2026-11-24
 metadata:

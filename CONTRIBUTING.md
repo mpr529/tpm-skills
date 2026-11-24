@@ -78,14 +78,15 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
   - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository` for product skills) and `tags` (YAML list of discovery keywords). Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
-- A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Lead with one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then:
-  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
-  - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
+- A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list. Then one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then an optional `Not for:` sentence:
+  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill, and the first thing in the description: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
+  - A sentence on what the skill does — required after the list.
+  - `Not for: <case> (use tpm-other-skill).` — optional single sentence at the end, plain text. Use it where a sibling skill covers a nearby request.
 
   ```yaml
   description: >-
-    Builds a launch-readiness checklist for a program going to GA.
     Triggers: "launch readiness checklist", "are we ready to launch", "/tpm-launch-checklist".
+    Builds a launch-readiness checklist for a program going to GA.
     Not for: milestone and RACI planning (use tpm-program-plan).
   ```
 
@@ -102,7 +103,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 
 With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
 
-- Every installable skill lists its triggers as `Triggers: "phrase one", "phrase two".` inside `description` — double-quoted, comma-separated, ending with a period.
+- Every installable skill starts its `description` with `Triggers: "phrase one", "phrase two".` — double-quoted, comma-separated, ending with a period.
 - A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
 - Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
 - Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
@@ -205,7 +206,7 @@ pnpm validate:skills
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
 
 - required keys, semver `version`, and `YYYY-MM-DD` `updated`;
-- a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
+- a `description` of at most 1024 characters with no `<` or `>`, that starts with a quoted `Triggers:` list (every installable skill), then a sentence on what the skill does, then an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
 - a `description` in the third person, trigger phrases included: none of I, I'm, I'll, me, my, we, our, us, you, your (write "review this before sending it", not "before I send it");

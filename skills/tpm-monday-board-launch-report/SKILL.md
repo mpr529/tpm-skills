@@ -1,12 +1,12 @@
 ---
 name: tpm-monday-board-launch-report
 description: >-
-  Produces a grouped Monday.com board status report via the Monday MCP: fuzzy board
-  lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links.
-  Handles parent/subitem hierarchy (containers, Done parents). Triggers: "launch board report",
-  "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
-  "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
-  Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
+  Triggers: "launch board report", "board health report", "Monday board status", "backlog by
+  owner", "overdue vs upcoming", "scan Monday board", "what's past due on Monday",
+  "/tpm-monday-board-launch-report". Produces a grouped Monday.com board status report via the
+  Monday MCP: fuzzy board lookup; In progress, Past due (deduped), and Upcoming sections by
+  assignee with links. Handles parent/subitem hierarchy (containers, Done parents). Not for: a
+  program-level status report, RAG score, or executive summary (use tpm-status-report).
 version: 1.1.2
 updated: 2026-11-24
 metadata:

@@ -24,6 +24,7 @@ doc it links, trust the live file and report this file as stale (🔵 Info).
 In order:
 
 1. **Routing.** A skill's `description`, `Triggers:`, and `Not for:` decide when an agent loads it.
+   The `description` starts with the `Triggers:` list (the validator checks the position).
    Triggers must be specific and must not overlap in meaning with a sibling skill (see the routing
    clusters below). `pnpm validate:skills` only catches exact duplicate phrases.
 2. **Agent safety.** A skill that writes to Jira, Slack, GitHub, Monday, or a shared file shows a dry

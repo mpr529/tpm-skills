@@ -1,17 +1,16 @@
 ---
 name: tpm-async-standup-threads
 description: >-
-  Posts one Slack thread-starter message per swim lane in a Jira project's active
-  sprint, to anchor an async standup where people reply in-thread with their update
-  for that lane. Swim lanes are epics with at least one ticket in the active sprint
-  (not a literal Jira field), plus a standing "Async Stand Up" lane posted first that
-  isn't tied to Jira. Each message is bare (e.g. "Global Companion GA 🧵") — no
-  pulled-in ticket lists. Needs a Jira project key and a target Slack channel; asks
-  for both if not given. Requires a Slack MCP in the host and stops if none is
-  connected (Cursor usually has none today). Supports a scheduled mode for
-  recurring runs. Triggers: "post async standup threads", "generate swim lane
-  threads", "start today's standup threads in Slack", "post the sprint swim lanes
-  to Slack", "standup thread starters", "/tpm-async-standup-threads".
+  Triggers: "post async standup threads", "generate swim lane threads", "start today's standup
+  threads in Slack", "post the sprint swim lanes to Slack", "standup thread starters",
+  "/tpm-async-standup-threads". Posts one Slack thread-starter message per swim lane in a Jira
+  project's active sprint, to anchor an async standup where people reply in-thread with their
+  update for that lane. Swim lanes are epics with at least one ticket in the active sprint (not
+  a literal Jira field), plus a standing "Async Stand Up" lane posted first that isn't tied to
+  Jira. Each message is bare (e.g. "Global Companion GA 🧵") — no pulled-in ticket lists. Needs a
+  Jira project key and a target Slack channel; asks for both if not given. Requires a Slack MCP
+  in the host and stops if none is connected (Cursor usually has none today). Supports a
+  scheduled mode for recurring runs.
 version: 1.2.4
 updated: 2026-11-24
 metadata:

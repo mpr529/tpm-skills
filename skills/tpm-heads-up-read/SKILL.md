@@ -1,9 +1,16 @@
 ---
 name: tpm-heads-up-read
 description: >-
-  Reads and summarizes risks in Heads Up, the Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1, materialized, high priority, stale or missing a next step for an initiative or capability. Read-only; it cannot add or change risks. Use only when the request names Heads Up, the Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a standalone RAID log instead, ask which.
-  Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger", "/tpm-heads-up-read".
-  Not for: adding or changing a Heads Up risk (use tpm-heads-up-write), getting an initiative or capability onto Heads Up (use tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
+  Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative",
+  "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the
+  Heads Up risk ledger", "/tpm-heads-up-read". Reads and summarizes risks in Heads Up, the
+  Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1,
+  materialized, high priority, stale or missing a next step for an initiative or capability.
+  Read-only; it cannot add or change risks. Use only when the request names Heads Up, the
+  Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a
+  standalone RAID log instead, ask which. Not for: adding or changing a Heads Up risk (use
+  tpm-heads-up-write), getting an initiative or capability onto Heads Up (use
+  tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
 version: 1.0.2
 updated: 2026-11-24
 metadata:

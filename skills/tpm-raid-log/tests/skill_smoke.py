@@ -219,6 +219,17 @@ class PackageSmoke(unittest.TestCase):
         self.assertGreaterEqual(len(phrases), 2, "description needs a quoted Triggers: list")
         self.assertIn(f"/{self.skill.name}", phrases, "keep the slash trigger")
 
+    def test_description_starts_with_the_triggers_list(self) -> None:
+        description = self.skill.frontmatter().get("description", "")
+        self.assertTrue(
+            description.startswith("Triggers:"),
+            "start the description with the Triggers: list (harness skill lists show only its first ~60 characters)",
+        )
+        self.assertTrue(
+            TRIGGERS.sub("", description, count=1).strip(),
+            "follow the Triggers: list with a sentence on what the skill does",
+        )
+
     def test_version_agrees_with_process_reference(self) -> None:
         version = self.skill.frontmatter()["version"]
         process = self.skill.read("process-reference.md")

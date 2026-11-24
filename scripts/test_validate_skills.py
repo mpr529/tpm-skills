@@ -92,8 +92,8 @@ def write_skill(
         fm_lines.append(f"name: {name_override if name_override is not None else name}")
     if description == DEFAULT_DESCRIPTION:
         description = (
-            f"A sufficiently descriptive skill summary for tests. "
-            f'Triggers: "run the {name} fixture".'
+            f'Triggers: "run the {name} fixture". '
+            f"A sufficiently descriptive skill summary for tests."
         )
     if description is not None:
         fm_lines.append(f"description: {json.dumps(description)}")
@@ -529,12 +529,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
         )
         errors, warnings = collect_errors_and_warnings(
             strict_duplicate_triggers=True,
@@ -556,12 +556,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
         )
         errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
@@ -571,12 +571,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
         )
         errors, warnings = collect_errors_and_warnings(strict_duplicate_triggers=True)
         self.assertEqual(warnings, [])
@@ -796,7 +796,7 @@ class EvalsExclusionTests(unittest.TestCase):
 class TriggerParsingTests(unittest.TestCase):
     def test_parses_quoted_list_and_not_for(self) -> None:
         phrases, not_for, error = parse_triggers(
-            'Does a thing. Triggers: "first phrase", "/tpm-x". Not for: other work (use tpm-y).'
+            'Triggers: "first phrase", "/tpm-x". Does a thing. Not for: other work (use tpm-y).'
         )
         self.assertIsNone(error)
         self.assertEqual(phrases, ["first phrase", "/tpm-x"])
@@ -804,7 +804,7 @@ class TriggerParsingTests(unittest.TestCase):
 
     def test_not_for_is_not_counted_as_triggers(self) -> None:
         phrases, _not_for, error = parse_triggers(
-            'Lead. Triggers: "only one". Not for: "quoted aside" work.'
+            'Triggers: "only one". Lead. Not for: "quoted aside" work.'
         )
         self.assertIsNone(error)
         self.assertEqual(phrases, ["only one"])
@@ -814,23 +814,35 @@ class TriggerParsingTests(unittest.TestCase):
         self.assertIn("must include", error)
 
     def test_unquoted_list_rejected(self) -> None:
-        _phrases, _nf, error = parse_triggers("Lead. Triggers: program plan, kickoff.")
+        _phrases, _nf, error = parse_triggers("Triggers: program plan, kickoff. Lead.")
         self.assertIn("double-quoted", error)
 
     def test_missing_period_rejected(self) -> None:
-        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase", "b phrase"')
+        _phrases, _nf, error = parse_triggers('Triggers: "a phrase", "b phrase"')
         self.assertIn("double-quoted", error)
 
-    def test_trailing_text_other_than_not_for_rejected(self) -> None:
-        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase". More prose.')
-        self.assertIn("Not for:", error)
+    def test_description_must_start_with_the_triggers_list(self) -> None:
+        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase". Not for: x (use y).')
+        self.assertIn("must start with the `Triggers:` list", error)
+
+    def test_summary_sentences_may_follow_the_list(self) -> None:
+        phrases, not_for, error = parse_triggers('Triggers: "a phrase". One. Two sentences.')
+        self.assertIsNone(error)
+        self.assertEqual(phrases, ["a phrase"])
+        self.assertIsNone(not_for)
+
+    def test_a_summary_is_required_after_the_list(self) -> None:
+        for text in ('Triggers: "a phrase".', 'Triggers: "a phrase". Not for: x (use y).'):
+            with self.subTest(text=text):
+                _phrases, _nf, error = parse_triggers(text)
+                self.assertIn("what the skill does", error)
 
     def test_two_labels_rejected(self) -> None:
         _phrases, _nf, error = parse_triggers('Triggers: "a". Triggers: "b".')
         self.assertIn("exactly one", error)
 
     def test_empty_phrase_rejected(self) -> None:
-        _phrases, _nf, error = parse_triggers('Lead. Triggers: "a", "  ".')
+        _phrases, _nf, error = parse_triggers('Triggers: "a", "  ". Lead.')
         self.assertIn("empty phrase", error)
 
 
@@ -971,14 +983,14 @@ class NewCatalogRuleTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "sample-skill",
-            description='Use for <thing>. Triggers: "sample angle phrase".',
+            description='Triggers: "sample angle phrase". Use for <thing>.',
         )
         self.assertTrue(any("`<` or `>`" in e for e in self.errors()))
 
     def test_description_at_limit_passes(self) -> None:
         lead = 'Triggers: "sample limit phrase".'
         write_skill(
-            self.skills_root, "sample-skill", description="x" * (1024 - len(lead) - 1) + " " + lead
+            self.skills_root, "sample-skill", description=lead + " " + "x" * (1024 - len(lead) - 1)
         )
         self.assertEqual(self.errors(), [])
 
@@ -988,7 +1000,7 @@ class NewCatalogRuleTests(unittest.TestCase):
 
     def test_unquoted_triggers_rejected(self) -> None:
         write_skill(
-            self.skills_root, "sample-skill", description="Lead. Triggers: plan it, kick it."
+            self.skills_root, "sample-skill", description="Triggers: plan it, kick it. Lead."
         )
         self.assertTrue(any("double-quoted" in e for e in self.errors()))
 
@@ -1006,13 +1018,13 @@ class NewCatalogRuleTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "sample-skill",
-            description='Lead. Triggers: "same phrase", "Same Phrase".',
+            description='Triggers: "same phrase", "Same Phrase". Lead.',
         )
         self.assertTrue(any("listed twice" in e for e in self.errors()))
 
     def test_duplicate_short_unquoted_era_trigger_is_caught(self) -> None:
-        write_skill(self.skills_root, "skill-a", description='A. Triggers: "kickoff".')
-        write_skill(self.skills_root, "skill-b", description='B. Triggers: "Kickoff".')
+        write_skill(self.skills_root, "skill-a", description='Triggers: "kickoff". A.')
+        write_skill(self.skills_root, "skill-b", description='Triggers: "Kickoff". B.')
         errors = self.errors()
         self.assertTrue(any("Duplicate trigger phrase" in e and "'kickoff'" in e for e in errors))
 
@@ -1645,7 +1657,7 @@ class PackageRuleTests(unittest.TestCase):
                 write_skill(
                     self.skills_root,
                     "tpm-sample",
-                    description=f'Builds a plan. Triggers: "{phrase}", "/tpm-sample".',
+                    description=f'Triggers: "{phrase}", "/tpm-sample". Builds a plan.',
                 )
                 errors = self.run_validator()
                 self.assertEqual(len(errors), 1, errors)
@@ -1655,7 +1667,7 @@ class PackageRuleTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "tpm-sample",
-            description='Builds a plan. Triggers: "draft the plan", "/tpm-sample". '
+            description='Triggers: "draft the plan", "/tpm-sample". Builds a plan. '
             "Not for: a status report (use tpm-status-report).",
         )
         self.assertEqual(self.run_validator(), [])
@@ -1805,12 +1817,12 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
+                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
+                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
                 )
                 rc_default, _out, _err = self._run_main(["validate_skills.py"])
                 rc_strict, _out2, err_strict = self._run_main(
@@ -1826,12 +1838,12 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".',
+                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".',
+                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
                 )
                 rc_strict, _out, err_strict = self._run_main(
                     ["validate_skills.py", "--strict-duplicate-triggers"]

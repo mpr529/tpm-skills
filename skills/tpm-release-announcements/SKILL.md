@@ -1,15 +1,14 @@
 ---
 name: tpm-release-announcements
 description: >-
-  Drafts internal Slack "Coming Soon" and "Release Announcement" messages for
-  customer-impacting Tech changes, following the Tech PMO Release Communications
-  process. Takes PM release notes and/or a project name, pulls project context from
-  the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain,
-  non-technical language. Draft only; a person posts. Triggers: "draft a release
-  announcement", "write a coming soon message", "internal launch announcement",
-  "turn these release notes into an announcement", "announce this feature internally",
-  "/tpm-release-announcements". Not for: customer-facing release notes or help articles
-  (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
+  Triggers: "draft a release announcement", "write a coming soon message", "internal launch
+  announcement", "turn these release notes into an announcement", "announce this feature
+  internally", "/tpm-release-announcements". Drafts internal Slack "Coming Soon" and "Release
+  Announcement" messages for customer-impacting Tech changes, following the Tech PMO Release
+  Communications process. Takes PM release notes and/or a project name, pulls project context
+  from the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain,
+  non-technical language. Draft only; a person posts. Not for: customer-facing release notes or
+  help articles (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
 version: 1.1.3
 updated: 2026-11-24
 metadata:

@@ -169,17 +169,27 @@ def split_frontmatter(text: str) -> tuple[dict | None, str]:
 
 def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]:
     """
-    Parse `Triggers: "a", "b". Not for: ...` out of a description.
+    Parse `Triggers: "a", "b". Summary. Not for: ...` out of a description.
 
-    Returns (phrases, not_for_sentence, error). The list must be double-quoted
-    phrases separated by commas and closed with a period; only an optional
-    `Not for:` sentence may follow it.
+    Returns (phrases, not_for_sentence, error). The description starts with the
+    `Triggers:` list (some harnesses show only the first ~60 characters of a
+    description, so the trigger comes first). The list must be double-quoted
+    phrases separated by commas and closed with a period; a sentence on what
+    the skill does follows it, then an optional `Not for:` sentence.
     """
     count = description.count(TRIGGERS_LABEL)
     if count == 0:
         return [], None, ('description must include a `Triggers: "phrase one", "phrase two".` list')
     if count > 1:
         return [], None, f"description has {count} `Triggers:` labels; use exactly one"
+
+    if not description.lstrip().startswith(TRIGGERS_LABEL):
+        return (
+            [],
+            None,
+            "description must start with the `Triggers:` list "
+            "(some harnesses show only the first ~60 characters of a description)",
+        )
 
     malformed = (
         "`Triggers:` must be followed by comma-separated double-quoted phrases "
@@ -212,18 +222,14 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
         return [], None, malformed
 
     rest = text[i:].strip()
-    if not rest:
-        return phrases, None, None
-    if not rest.startswith(NOT_FOR_LABEL):
+    summary, label, not_for = rest.partition(NOT_FOR_LABEL)
+    if not summary.strip():
         return (
             [],
             None,
-            (
-                "only an optional `Not for:` sentence may follow the Triggers list "
-                f"(found {rest[:40]!r})"
-            ),
+            "description needs a sentence on what the skill does after the `Triggers:` list",
         )
-    return phrases, rest, None
+    return phrases, (label + not_for) if label else None, None
 
 
 def skill_body_links_process(body: str) -> bool:
