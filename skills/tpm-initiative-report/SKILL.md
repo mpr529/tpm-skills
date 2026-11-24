@@ -12,7 +12,7 @@ description: >-
 version: 2.4.6
 updated: 2026-11-24
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
   version: "2.4.6"
   updated: "2026-11-24"

@@ -254,7 +254,11 @@ test('no shipped script or sample hardcodes a Workiva host', () => {
     'SKILL.md',
   ];
   for (const f of files) {
-    assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /workiva\.(net|com)/i, f);
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(root, f), 'utf8'),
+      /(?<!@)workiva\.(net|com)/i,
+      f
+    );
   }
 });
 

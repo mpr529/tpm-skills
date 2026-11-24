@@ -222,7 +222,11 @@ class PackageSmoke(unittest.TestCase):
         self.assertEqual(fm.get("name"), self.skill.name)
         self.assertRegex(fm.get("version", ""), SEMVER)
         self.assertRegex(fm.get("updated", ""), r"^\d{4}-\d{2}-\d{2}$")
-        self.assertTrue(fm.get("metadata.author"))
+        self.assertRegex(
+            fm.get("metadata.author", ""),
+            r"^[^<>@]*\w[^<>@]*<[^<>@\s]+@[^<>@\s]+\.[A-Za-z]{2,}>$",
+            "author needs a contact address in the form 'Name <email>' (see CONTRIBUTING.md)",
+        )
         self.assertTrue(fm.get("metadata.tags"))
         self.assertLessEqual(len(fm.get("description", "")), 1024)
 
@@ -239,6 +243,16 @@ class PackageSmoke(unittest.TestCase):
         phrases = self.skill.trigger_phrases()
         self.assertGreaterEqual(len(phrases), 2, "description needs a quoted Triggers: list")
         self.assertIn(f"/{self.skill.name}", phrases, "keep the slash trigger")
+
+    def test_first_trigger_phrase_ends_within_sixty_characters(self) -> None:
+        description = self.skill.frontmatter().get("description", "")
+        first = re.search(r'"[^"]+"', description)
+        self.assertTrue(first, "description needs a quoted trigger phrase")
+        self.assertLessEqual(
+            first.end(),
+            60,
+            "the first trigger phrase must end within the first 60 characters of the description",
+        )
 
     def test_description_starts_with_the_triggers_list(self) -> None:
         description = self.skill.frontmatter().get("description", "")

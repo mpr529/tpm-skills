@@ -15,7 +15,7 @@ description: >-
 version: 1.4.4
 updated: 2026-11-24
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
   version: "1.4.4"
   updated: "2026-11-24"

@@ -7,7 +7,7 @@ description: >-
 version: 1.0.0
 updated: {{date}}
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, todo]
   version: "1.0.0"
   updated: "{{date}}"

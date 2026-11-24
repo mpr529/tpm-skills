@@ -106,7 +106,7 @@ def write_skill(
         fm_lines.append(f"updated: {updated}")
     metadata_lines = []
     if include_author:
-        metadata_lines.append("  author: TPM Skills Repository")
+        metadata_lines.append("  author: TPM Skills Repository <tech-pmo@workiva.com>")
     if include_tags:
         metadata_lines.append("  tags: [tpm, test]")
     if metadata_lines:
@@ -523,7 +523,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             include_author=False,
             include_tags=False,
-            extra_frontmatter="author: TPM Skills Repository\ntags: [tpm]",
+            extra_frontmatter="author: TPM Skills Repository <tech-pmo@workiva.com>\ntags: [tpm]",
         )
         errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("author must sit under the metadata: mapping" in e for e in errors))
@@ -553,13 +553,33 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("metadata.author must be a non-empty string" in e for e in errors))
 
+    def test_author_without_contact_email_errors(self) -> None:
+        for author in ("TPM Skills Repository", "TPM Skills Repository <someone@example.com>"):
+            with self.subTest(author=author):
+                write_skill(
+                    self.skills_root,
+                    "sample-skill",
+                    include_author=False,
+                    include_tags=False,
+                    extra_frontmatter=f"metadata:\n  author: {author}\n  tags: [tpm]",
+                )
+                errors, _warnings = collect_errors_and_warnings()
+                self.assertTrue(
+                    any("must be a name plus the contact address" in e for e in errors), errors
+                )
+
+    def test_author_with_contact_email_passes(self) -> None:
+        write_skill(self.skills_root, "sample-skill")
+        errors, _warnings = collect_errors_and_warnings()
+        self.assertFalse(any("metadata.author" in e for e in errors), errors)
+
     def test_empty_tags_errors(self) -> None:
         write_skill(
             self.skills_root,
             "sample-skill",
             include_author=False,
             include_tags=False,
-            extra_frontmatter="metadata:\n  author: TPM Skills Repository\n  tags: []",
+            extra_frontmatter="metadata:\n  author: TPM Skills Repository <tech-pmo@workiva.com>\n  tags: []",
         )
         errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("metadata.tags must include at least one keyword" in e for e in errors))
@@ -866,6 +886,18 @@ class TriggerParsingTests(unittest.TestCase):
     def test_description_must_start_with_the_triggers_list(self) -> None:
         _phrases, _nf, error = parse_triggers('Lead. Triggers: "a phrase". Not for: x (use y).')
         self.assertIn("must start with the `Triggers:` list", error)
+
+    def test_first_trigger_phrase_must_end_within_the_window(self) -> None:
+        late = 'Triggers: "' + "x" * 60 + '", "short one". Lead.'
+        _phrases, _nf, error = parse_triggers(late)
+        self.assertIn("within the first 60 characters", error)
+
+    def test_first_trigger_phrase_may_end_at_the_window_edge(self) -> None:
+        text = 'Triggers: "' + "x" * 48 + '", "short one". Lead.'
+        self.assertEqual(text.index('",') + 1, 60)
+        phrases, _nf, error = parse_triggers(text)
+        self.assertIsNone(error)
+        self.assertEqual(phrases[0], "x" * 48)
 
     def test_summary_sentences_may_follow_the_list(self) -> None:
         phrases, not_for, error = parse_triggers('Triggers: "a phrase". One. Two sentences.')

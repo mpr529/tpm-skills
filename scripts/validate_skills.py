@@ -89,6 +89,9 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 PROCESS_REFERENCE = "references/process-reference.md"
 TRIGGERS_LABEL = "Triggers:"
 NOT_FOR_LABEL = "Not for:"
+TRIGGER_WINDOW = 60
+AUTHOR_EMAIL = "tech-pmo@workiva.com"
+AUTHOR_PATTERN = re.compile(rf"^[^<>@]*\w[^<>@]*<{re.escape(AUTHOR_EMAIL)}>$")
 _UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 VERSION_SKIP_TRAILER_RE = re.compile(
     r"^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$", re.IGNORECASE | re.MULTILINE
@@ -214,6 +217,16 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
         phrase = text[i + 1 : end].strip()
         if not phrase:
             return [], None, "`Triggers:` contains an empty phrase"
+        if not phrases:
+            first_phrase_end = len(description) - len(text) + end + 1
+            if first_phrase_end > TRIGGER_WINDOW:
+                return (
+                    [],
+                    None,
+                    f"the first trigger phrase ends at character {first_phrase_end}; it must end "
+                    f"within the first {TRIGGER_WINDOW} characters of the description "
+                    "(some harnesses show only that much), so shorten it or lead with a shorter phrase",
+                )
         phrases.append(phrase)
         i = end + 1
         while i < len(text) and text[i].isspace():
@@ -867,10 +880,16 @@ def collect_errors_and_warnings(
             if "metadata" in fm and "author" not in metadata:
                 errors.append(
                     f"{prefix} Frontmatter missing required key: metadata.author "
-                    "(use author: TPM Skills Repository for product skills)"
+                    f"(use author: TPM Skills Repository <{AUTHOR_EMAIL}> for product skills)"
                 )
             elif "author" in metadata and (not isinstance(author, str) or not author.strip()):
                 errors.append(f"{prefix} Frontmatter metadata.author must be a non-empty string")
+            elif author is not None and not AUTHOR_PATTERN.match(author.strip()):
+                errors.append(
+                    f"{prefix} Frontmatter metadata.author {author!r} must be a name plus the "
+                    f"contact address in the form 'Name <{AUTHOR_EMAIL}>' "
+                    "(the skill evaluator flags an author with no email)"
+                )
             tags = metadata.get("tags")
             if "metadata" in fm and "tags" not in metadata:
                 errors.append(

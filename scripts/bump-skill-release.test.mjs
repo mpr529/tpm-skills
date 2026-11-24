@@ -36,7 +36,7 @@ name: example
 version: 1.2.3
 updated: 2026-01-01
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm]
   version: "1.2.3"
   updated: "2026-01-01"

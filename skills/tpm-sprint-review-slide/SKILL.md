@@ -13,7 +13,7 @@ description: >-
 version: 1.2.5
 updated: 2026-11-24
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
   version: "1.2.5"
   updated: "2026-11-24"
