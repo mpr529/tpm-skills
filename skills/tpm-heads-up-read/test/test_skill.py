@@ -65,9 +65,19 @@ def chat_name(cell: str) -> str:
     return re.sub(r"\s*\(no emoji\)$", "", re.sub(r"^[^\w(]+", "", clean(cell))).strip()
 
 
+def chat_emoji(cell: str) -> str:
+    """The leading emoji of a chat label; empty when it has none."""
+    return re.match(r"^[^\w(]*", clean(cell)).group(0).strip()
+
+
 def stored_value(column: str) -> str:
     rows = {clean(r["Column"]): r for r in table_with(section(MODEL, "Stored values"), "Column")}
     return rows[column]["Values and notes"]
+
+
+def stored_list(column: str) -> list[str]:
+    """A '·'-separated stored-values cell as a list, without emphasis marks."""
+    return [s.strip() for s in clean(stored_value(column)).split("·")]
 
 
 class PackageSmoke(skill_smoke.PackageSmoke):
@@ -120,7 +130,8 @@ class PriorityTests(unittest.TestCase):
         self.assertEqual([r["Severity"] for r in rows], SEVERITY)
         for row in rows:
             for impact in IMPACTS:
-                self.assertTrue(clean(row[impact]), f"{row['Severity']} has no {impact} cell")
+                cell = clean(row.get(impact, ""))
+                self.assertTrue(cell, f"{row['Severity']} has no {impact} cell")
 
 
 class StaleTests(unittest.TestCase):
@@ -157,58 +168,60 @@ class StaleTests(unittest.TestCase):
 
 
 class VocabularyTests(unittest.TestCase):
-    def test_stored_values_in_the_data_model_match_the_matrix_axes(self) -> None:
-        rows = {
-            clean(r["Column"]): r for r in table_with(section(MODEL, "Stored values"), "Column")
-        }
+    def assert_distinct_emojis(self, emojis: list[str], what: str) -> None:
+        self.assertTrue(all(emojis), f"every {what} label needs an emoji: {emojis}")
+        self.assertEqual(len(set(emojis)), len(emojis), f"{what} emojis must differ: {emojis}")
 
+    def test_stored_values_in_the_data_model_match_the_matrix_axes(self) -> None:
         def values(name: str) -> list[str]:
-            return [v.strip().split(" (")[0] for v in rows[name]["Values and notes"].split("·")]
+            return [v.split(" (")[0] for v in stored_list(name)]
 
         self.assertEqual(values("severity")[:4], SEVERITY)
         self.assertEqual(values("likelihood")[:4], LIKELIHOOD)
 
     def test_impact_and_source_values_match_the_definitions(self) -> None:
-        rows = {
-            clean(r["Column"]): r for r in table_with(section(MODEL, "Stored values"), "Column")
-        }
-        source = [s.strip() for s in rows["source"]["Values and notes"].split("·")]
+        source = stored_list("source")
         self.assertEqual(len(source), 6)
         for name in source:
             self.assertIn(f"**{name}**", DEFINITIONS)
         for impact in ("Timeline", "Customer", "Cost"):
-            self.assertIn(impact, rows["impact"]["Values and notes"])
+            self.assertIn(impact, stored_value("impact"))
 
     def test_statuses_are_the_four_the_write_side_accepts(self) -> None:
-        statuses = [s.strip() for s in clean(stored_value("status")).split("·")]
-        self.assertEqual(statuses, ["Open", "Responding", "Monitoring", "Closed"])
+        self.assertEqual(stored_list("status"), ["Open", "Responding", "Monitoring", "Closed"])
 
     def test_statuses_table_matches_the_stored_status_values(self) -> None:
         rows = table_with(section(MODEL, "Statuses"), "Status", "Meaning")
-        self.assertEqual(
-            [clean(r["Status"]) for r in rows],
-            [s.strip() for s in clean(stored_value("status")).split("·")],
-        )
+        self.assertEqual([clean(r["Status"]) for r in rows], stored_list("status"))
 
     def test_impact_labels_match_stored_values_and_definitions(self) -> None:
         rows = table_with(section(CHAT, "Labels"), "Impact (stored)", "In chat (default)")
         stored = [clean(r["Impact (stored)"]) for r in rows]
-        self.assertEqual(stored, re.findall(r"`(\w+)`", stored_value("impact")))
+        declared = re.search(r"stored ([^.]*)\.", stored_value("impact"))
+        self.assertIsNotNone(declared, "the impact cell no longer lists 'stored ...' values")
+        self.assertEqual(stored, re.findall(r"`(\w+)`", declared.group(1)))
         short_by_full = {}
         for row in table_with(section(DEFINITIONS, "Impact"), "Impact", "Ask"):
             match = re.match(r"^(.*?) \((\w+)\)$", clean(row["Impact"]))
+            self.assertIsNotNone(match, f"no '(Short)' name in {row['Impact']!r}")
             short_by_full[match.group(1)] = match.group(2)
         self.assertEqual(sorted(short_by_full), sorted(IMPACTS))
-        for row in rows:
+        for row, value in zip(rows, stored):
             full = chat_name(row["In chat (default)"])
+            self.assertIn(full, short_by_full, f"{value} is shown as {full!r}")
+            self.assertTrue(full.startswith(value), f"{value} is shown as {full!r}")
             self.assertEqual(short_by_full[full], chat_name(row["Short on dense lists"]), full)
+            self.assertEqual(
+                chat_emoji(row["Short on dense lists"]), chat_emoji(row["In chat (default)"]), full
+            )
+        self.assert_distinct_emojis([chat_emoji(r["In chat (default)"]) for r in rows], "impact")
 
     def test_source_labels_match_stored_values(self) -> None:
         rows = table_with(section(CHAT, "Labels"), "Source (stored)", "In chat")
-        source = [s.strip() for s in clean(stored_value("source")).split("·")]
-        self.assertEqual([clean(r["Source (stored)"]) for r in rows], source)
+        self.assertEqual([clean(r["Source (stored)"]) for r in rows], stored_list("source"))
         for row in rows:
             self.assertEqual(chat_name(row["In chat"]), clean(row["Source (stored)"]))
+        self.assert_distinct_emojis([chat_emoji(r["In chat"]) for r in rows], "source")
 
     def test_priority_labels_match_the_matrix_and_the_urgency_order(self) -> None:
         rows = table_with(section(CHAT, "Labels"), "Priority", "In chat")
@@ -216,9 +229,12 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(priorities, ["High", "Medium", "Low", "Unrated"])
         for row in rows:
             self.assertEqual(chat_name(row["In chat"]), clean(row["Priority"]))
+        self.assert_distinct_emojis([chat_emoji(r["In chat"]) for r in rows[:3]], "priority")
+        self.assertEqual(chat_emoji(rows[3]["In chat"]), "", "Unrated has no emoji")
         self.assertEqual(set(priorities) - {"Unrated"}, set(priority_matrix().values()))
-        order = re.search(r"Priority \(([^)]*)\)", section(RULES, "Order")).group(1)
-        self.assertEqual(order.split(", "), priorities)
+        order = re.search(r"Priority \(([^)]*)\)", section(RULES, "Order"))
+        self.assertIsNotNone(order, "the Order rule no longer lists 'Priority (...)'")
+        self.assertEqual(order.group(1).split(", "), priorities)
 
 
 class NamesFromEmailTests(unittest.TestCase):
