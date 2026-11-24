@@ -31,8 +31,14 @@ import json
 import re
 import sys
 
-TODO_RGB = (1.0, 0xF1 / 255, 0xBF / 255)
+RGB_MAX = 255
+TODO_GREEN = 0xF1
+TODO_BLUE = 0xBF
+TODO_RGB = (1.0, TODO_GREEN / RGB_MAX, TODO_BLUE / RGB_MAX)
 TOLERANCE = 0.02
+SNIPPET_MAX = 70
+EXIT_BRACKETS_REMAIN = 3
+EXIT_NOT_REVIEW_DECK = 4
 TODO_TAG = "TO DO"
 GAP_MARK = "[Not in Heads Up yet"
 INTRO_NOTE_START = "Before you send"
@@ -85,7 +91,7 @@ def text_of(text_block):
     return "".join(r.get("textRun", {}).get("content", "") for r in runs).strip()
 
 
-def snippet(text, n=70):
+def snippet(text, n=SNIPPET_MAX):
     one = re.sub(r"\s+", " ", text)
     return one if len(one) <= n else one[: n - 1] + "…"
 
@@ -249,7 +255,7 @@ def main():
     problem = None if args.force else check_review_deck(deck, texts)
     if problem:
         fail(
-            4,
+            EXIT_NOT_REVIEW_DECK,
             f"this does not look like an initiative review deck: {problem}. Nothing was changed.",
         )
     reqs = requests_for(deletions, texts, items)
@@ -284,7 +290,7 @@ def main():
                 ensure_ascii=False,
             )
     if args.strict and brackets:
-        sys.exit(3)
+        sys.exit(EXIT_BRACKETS_REMAIN)
 
 
 if __name__ == "__main__":

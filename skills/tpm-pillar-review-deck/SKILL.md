@@ -28,7 +28,7 @@ metadata:
 - Build a pillar's Pillar Review deck in Google Slides from the last deck, Jira, the Asks sheet, the sign-up sheet and prep meetings; the TPM approves every row.
 - Update a deck it built in place, keeping the TPM's edits.
 
-Full human context, deck anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [references/example_review.json](references/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
+Full human context, deck anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [assets/example_review.json](assets/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
 
 `<skill-dir>` is this skill's folder. Work in a scratch folder such as `"$(mktemp -d)"`, never inside `<skill-dir>`.
 

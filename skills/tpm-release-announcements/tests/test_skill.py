@@ -17,7 +17,7 @@ FIELD = re.compile(
     r"^(Release Timing|Status|Overview|How to find it|Availability|Resources|"
     r"Questions & Feedback\?)"
 )
-RESOURCE = re.compile(r"^(📄|🎥|ℹ️)\s+([^:]+):")
+RESOURCE = re.compile(r"^(📄|🎥|📖)\s+([^:]+):")
 
 
 def fields(message: str) -> list[str]:
@@ -38,7 +38,7 @@ class PackageSmoke(skill_smoke.PackageSmoke):
 
 class TemplateTests(unittest.TestCase):
     def test_headers_keep_their_emoji(self) -> None:
-        self.assertTrue(COMING_SOON.startswith("Coming Soon 🗓️\n"))
+        self.assertTrue(COMING_SOON.startswith("Coming Soon 📅\n"))
         self.assertTrue(RELEASE.startswith("Release Announcement 🎉\n"))
 
     def test_field_order_is_fixed_for_each_message_type(self) -> None:

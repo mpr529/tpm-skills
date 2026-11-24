@@ -1,6 +1,6 @@
 # Live data file format
 
-`scripts/slides_requests.js --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
+`scripts/slides_requests.js --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from `assets/initiatives.json`.
 
 ## Shape
 

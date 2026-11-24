@@ -30,7 +30,7 @@ Full human context, dependencies, and failure modes: [process-reference.md](refe
   2. **Group summary tables**: Initiative / Summary / Status / Owner, one per group
   3. **Section splitter slides**: full-color Workiva branded dividers, one per group
   4. **Initiative detail slides**: Overview, Status Update, and Epics table, one per initiative
-- Groups, their accent colors, and which initiatives appear are curated in [`references/initiatives.json`](references/initiatives.json). Read the ticket list from that file; do not keep a copy anywhere else.
+- Groups, their accent colors, and which initiatives appear are curated in [`assets/initiatives.json`](assets/initiatives.json). Read the ticket list from that file; do not keep a copy anywhere else.
 
 ---
 
@@ -39,7 +39,7 @@ Full human context, dependencies, and failure modes: [process-reference.md](refe
 | If the user wants to… | Do |
 | --- | --- |
 | Generate or refresh the TPMO initiative deck from live Jira | Run Steps 1–6 below. |
-| Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `references/initiatives.json`). |
+| Add or remove an initiative, or change a group, owner, `overview`, or `tableSummary` | Do not run the deck. Follow [Data refresh vs. full rebuild](#data-refresh-vs-full-rebuild) (a PR to `assets/initiatives.json`). |
 | Write a status report or RAG summary for one program | Stop and point the user to `tpm-status-report`. |
 | Build a share-out for one named initiative | Stop and point the user to `tpm-initiative-review-deck`. |
 | Build a share-out for several named initiatives | Stop. No skill in this library covers a share-out of several initiatives. |
@@ -70,7 +70,7 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 
 ## Instructions
 
-Run Steps 1 to 6 in order. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run.
+Run Steps 1 to 6 in order. Do not edit `scripts/slides_requests.js` or `assets/initiatives.json` during a run.
 
 ### Step 1 — Brand images (optional)
 
@@ -83,7 +83,7 @@ Slides can only load an image from a public `https` URL, so the deck has brand i
 
 ### Step 3 — Fetch live Jira data
 
-Collect every Jira key in `references/initiatives.json`: each initiative's `detailsKey` and `epicsKey`, falling back to `key` (which key supplies which field: [`references/live_data_format.md`](references/live_data_format.md)). Fetch them with `jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field from Step 2.
+Collect every Jira key in `assets/initiatives.json`: each initiative's `detailsKey` and `epicsKey`, falling back to `key` (which key supplies which field: [`references/live_data_format.md`](references/live_data_format.md)). Fetch them with `jira_batch_get_issues`, requesting `status`, `issuelinks`, and the Status Update field from Step 2.
 
 **Epics:** an initiative's epics are its **child** composition links only. On the initiative's `issuelinks`, keep entries where `type.name` is the composition link from Step 2 (default `Contents`) **and** `inwardIssue` is set **and** `inwardIssue.fields.issuetype.name` is `Epic`. Ignore every other link type and every `outwardIssue` (those are parents or unrelated links).
 
@@ -119,7 +119,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - **Font sizes**: Overview 10pt · Status Update 10pt · Epic names 7pt (global/consistent)
 - **Status pill colors**: 🟠 Orange = In Progress · 🟢 Green = Done/Closed · ⚫ Grey = Open/Not Yet Started
 - **Epic sort order**: Done/Closed → In Progress → Open/Not Yet Started
-- **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated** (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There is **no runtime filter** on Jira status. Membership changes are a PR to that file.
+- **Initiative set**: The `groups` array in `assets/initiatives.json` is **manually curated** (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There is **no runtime filter** on Jira status. Membership changes are a PR to that file.
 
 ## Troubleshooting
 
@@ -134,13 +134,13 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - It creates one new Google Slides file in My Drive and changes nothing else (see Write gate).
 - Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note.
 - Brand images load only from public `https` URLs the user supplies in a JSON file.
-- The initiative set is curated by hand in `references/initiatives.json`; Jira status is shown, never used as a filter.
+- The initiative set is curated by hand in `assets/initiatives.json`; Jira status is shown, never used as a filter.
 - A status report for one program belongs to `tpm-status-report`, and a share-out for one initiative to `tpm-initiative-review-deck`; none covers several initiatives.
 
 ## Data refresh vs. full rebuild
 
 - **Quick refresh** (status, status updates, epics): Steps 2–6. No file in this skill changes. ~2 minutes.
-- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `tests/initiative-data.test.js` checks it.
+- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `assets/initiatives.json` and open a PR. `tests/initiative-data.test.js` checks it.
 
 ## Bundled files
 
@@ -148,7 +148,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - `scripts/slides_requests.js` — deck builder; reads curated data plus `--data <file>` and writes Google Slides requests
 - `scripts/slides_api.js` — the drawing helper the builder uses (an identical copy in each Slides skill; `ShippedCopyTests`)
 - `references/slides_flow.md` — create, send, and check the deck through the Google MCPs
-- `references/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
+- `assets/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
 - `references/live_data_format.md` — live data file shape and validation rules
 - `tests/fixtures/live_data_sample.json` — sample live data (May 2026 snapshot) for tests only
 
@@ -162,7 +162,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 **Example 2: Curated change**
 
 - Request: "Add TPMO-9003 to the Platform group."
-- Result: Does not run the deck. Points the user to a pull request that edits `references/initiatives.json`.
+- Result: Does not run the deck. Points the user to a pull request that edits `assets/initiatives.json`.
 
 ## Quality rules
 
@@ -174,9 +174,9 @@ Check each before you deliver the deck:
 4. Every request sent to Slides came from a `batch-NN.json` the script wrote. None was written by hand.
 5. Nothing was created in Drive before the user confirmed in Step 6, and no existing file was overwritten.
 6. The cover slide shows the current month and year, and the delivery lists one line per slide: thumbnail viewed or not viewed. Slides that were not viewed are not reported as checked.
-7. `scripts/slides_requests.js` and `references/initiatives.json` are unchanged after the run.
+7. `scripts/slides_requests.js` and `assets/initiatives.json` are unchanged after the run.
 
-After a change to `scripts/slides_requests.js` or `references/initiatives.json`, `node --test tests/*.test.js` from this skill folder exits 0.
+After a change to `scripts/slides_requests.js` or `assets/initiatives.json`, `node --test tests/*.test.js` from this skill folder exits 0.
 
 ## Related skills
 

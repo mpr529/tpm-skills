@@ -36,6 +36,8 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 | [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
 | [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
 
+`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+
 Supporting material:
 
 > [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark and fonts sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3 licences
@@ -268,11 +270,9 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
 - Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.
-- Hand any command that needs administrator rights to the user to run.
 - Never build an FFmpeg or HyperFrames command by hand, even to "just check something".
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.
 - Never pass `--force` over a reel the user made unless they asked to replace it.
-- Always read the output path from the last line of stdout.
 - Always report `warning:` lines from stdout.
 
 ---

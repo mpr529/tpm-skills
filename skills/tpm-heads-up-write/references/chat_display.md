@@ -2,7 +2,7 @@
 
 Use these emojis and labels **only in messages to the user** (write plans, reports, status on drafts). They mirror how Heads Up looks in the browser.
 
-**Never** put them in inbox draft rows (columns A–S), titles, descriptions, or next steps. Write stored values only (`Timeline`, not `⏱️`). See `draft_columns.md`.
+**Never** put them in inbox draft rows (columns A–S), titles, descriptions, or next steps. Write stored values only (`Timeline`, not `⏳`). See `draft_columns.md`.
 
 The read skill, `tpm-heads-up-read`, uses the same labels.
 
@@ -23,7 +23,7 @@ Priority comes from Severity × Likelihood on a new draft, or from the ledger on
 
 | Impact (stored) | In chat (default) | Short on dense lists |
 | --- | --- | --- |
-| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline |
+| Timeline | ⏳ Timeline & Delivery | ⏳ Timeline |
 | Customer | 💚 Customer Value | 💚 Value |
 | Cost | 💸 Cost & Liability | 💸 Cost |
 
@@ -31,10 +31,10 @@ Always show a source's name with its emoji, since some emojis are not self-expla
 
 | Source (stored) | In chat |
 | --- | --- |
-| Technical | ⚙️ Technical |
+| Technical | 🔧 Technical |
 | People & Capacity | 👥 People & Capacity |
 | Dependency | 🔗 Dependency |
-| Security & Compliance | 🛡️ Security & Compliance |
+| Security & Compliance | 🔒 Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |
 | Customer & Market | 📈 Customer & Market |
 
@@ -55,7 +55,7 @@ In the sheet, write the stored values from `draft_columns.md#allowed-values`: `T
 
 | Kind | Target | Title | What |
 | --- | --- | --- | --- |
-| New | TPMO-9002 | Custom roles may not survive the migration | ⏱️ Timeline & Delivery · 🟠 Medium |
+| New | TPMO-9002 | Custom roles may not survive the migration | ⏳ Timeline & Delivery · 🟠 Medium |
 | Change | R-0101 | Platform API may slip the March release | Next step updated · ✋ Raised |
 
 ## Drafts in the report
@@ -66,7 +66,7 @@ A **new risk** has no risk ID yet, so no link. Show what went into the priority,
 
 New · Okta group cleanup may slip
 
-- 🟠 Medium (Major × Possible) · ⏱️ Timeline · 🔗 Dependency
+- 🟠 Medium (Major × Possible) · ⏳ Timeline · 🔗 Dependency
 - Owner: Chris Kempf
 - Description: Because TSO has limited capacity, the group cleanup may slip past quarter end.
 - Next step: Confirm TSO availability by Nov 15.

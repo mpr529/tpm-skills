@@ -1,6 +1,6 @@
 # review.json
 
-The one data file [`scripts/build_requests.js`](../scripts/build_requests.js) reads. A complete sample is [example_review.json](example_review.json). The script reports every problem as `build_requests: <path>: <problem>` and exits 1; fix the file and rerun.
+The one data file [`scripts/build_requests.js`](../scripts/build_requests.js) reads. A complete sample is `assets/example_review.json`. The script reports every problem as `build_requests: <path>: <problem>` and exits 1; fix the file and rerun.
 
 Dates are `YYYY-MM-DD`. Text is plain: no markdown, no ticket links.
 

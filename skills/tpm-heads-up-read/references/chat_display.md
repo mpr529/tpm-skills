@@ -21,7 +21,7 @@ Compute Priority first (`computed_rules.md`), then show it, and Impact and Sourc
 
 | Impact (stored) | In chat (default) | Short on dense lists |
 | --- | --- | --- |
-| Timeline | ⏱️ Timeline & Delivery | ⏱️ Timeline |
+| Timeline | ⏳ Timeline & Delivery | ⏳ Timeline |
 | Customer | 💚 Customer Value | 💚 Value |
 | Cost | 💸 Cost & Liability | 💸 Cost |
 
@@ -29,10 +29,10 @@ Always show a source's name with its emoji, since some emojis are not self-expla
 
 | Source (stored) | In chat |
 | --- | --- |
-| Technical | ⚙️ Technical |
+| Technical | 🔧 Technical |
 | People & Capacity | 👥 People & Capacity |
 | Dependency | 🔗 Dependency |
-| Security & Compliance | 🛡️ Security & Compliance |
+| Security & Compliance | 🔒 Security & Compliance |
 | Decisions & Alignment | ❔ Decisions & Alignment |
 | Customer & Market | 📈 Customer & Market |
 
@@ -62,7 +62,7 @@ Example:
 
 [R-0042](https://example.com/exec?risk=R-0042) · Platform API may slip the March release · Responding · 7d over
 
-- 🔴 High · ✋ Raised · ⏱️ Timeline · 🔗 Dependency
+- 🔴 High · ✋ Raised · ⏳ Timeline · 🔗 Dependency
 - Owner: Jordan Avery
 - Description: Because Platform has not committed the API to Q1, our launch may slip and miss the March release.
 - Next step: Identity confirmed for Sprint 42

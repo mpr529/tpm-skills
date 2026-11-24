@@ -57,6 +57,8 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 | [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
 | [`scripts/finalize_deck.py`](scripts/finalize_deck.py) | Builds the cleanup requests for a finished deck and reports what was uncertain |
 
+`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+
 ## Instructions
 
 1. **Get the initiative key and the output folder.** Both are required; if either is missing, ask for it and stop until they answer. The key must match `^TPMO-\d+$` before it goes into any Drive query, and the folder must be a Drive folder link, confirmed with `get_file_metadata` (`mimeType` a folder, `trashed` false, `capabilities.canAddChildren` true). Never fall back to a default folder or My Drive root. Checks: [references/step_details.md](references/step_details.md#step-1-get-the-initiative-key-and-the-output-folder).
@@ -113,6 +115,5 @@ For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). Ask
 - The last-review slide appears only when a previous deck was found. A prior outcome other than `[Confirm]` cites Jira evidence in `happened`. A `Dropped` outcome is never inferred.
 - A row that is Not done carries into the next-2-weeks rows with its `carried` count increased by one.
 - Draft content is labeled "draft from Jira" on the slide. Placeholders for the leads stay in brackets. Do not invent a risk, theme, owner or date.
-- Nothing is created in Drive before the user confirms in Step 9, and an existing file is never overwritten.
 - The deck uses only the Workiva palette; `scripts/slides_requests.js` enforces it.
 - The cross-team asks slide shows only what `scripts/extract_asks.py` read from the asks list and Jira. Every red or orange ask on it has an `ask_points` talking point; other flags get none.

@@ -54,6 +54,14 @@ ROLE_ORDER = ["PM", "EM", "Eng", "UX", "TPM"]
 LOAD_ROLES = ["EM", "Eng", "UX"]
 EMPTY_SECTION = {"", "-", "none", "n/a", "na", "tbd", "tbh", "none recorded", "none recorded."}
 STALE_DAYS = 14
+DEFAULT_BASELINE_DAYS = 14
+ISO_DATE_LEN = 10
+TWO_DIGIT_YEAR_LIMIT = 100
+CENTURY_2000 = 2000
+FREE_TEXT_DATE_MAX_CHARS = 24
+MONTHS_PER_QUARTER = 3
+EXIT_BAD_INPUT = 2
+EXIT_MISSING_INPUT = 3
 OPEN_DONE = {"Done", "Closed"}
 
 
@@ -71,7 +79,7 @@ def fail(code, msg):
 def parse_iso(value):
     if not value:
         return None
-    return datetime.strptime(value[:10], "%Y-%m-%d").date()
+    return datetime.strptime(value[:ISO_DATE_LEN], "%Y-%m-%d").date()
 
 
 def parse_changelog_date(value):
@@ -91,9 +99,9 @@ def status_update_date(text):
     m = re.match(r"\s*\[(\d{1,2})/(\d{1,2})/(\d{2,4})\]", text or "")
     if not m:
         return None
-    month, day, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    if year < 100:
-        year += 2000
+    month, day, year = (int(part) for part in m.groups())
+    if year < TWO_DIGIT_YEAR_LIMIT:
+        year += CENTURY_2000
     try:
         return date(year, month, day).isoformat()
     except ValueError:
@@ -231,7 +239,7 @@ def load_issues(paths):
             with open(path, encoding="utf-8") as fh:
                 payload = json.load(fh)
         except (OSError, json.JSONDecodeError) as e:
-            fail(2, f"cannot read {path}: {e}")
+            fail(EXIT_BAD_INPUT, f"cannot read {path}: {e}")
         for result in payload.get("results", []):
             data = result.get("data") if isinstance(result, dict) else None
             if data and data.get("key"):
@@ -256,7 +264,7 @@ def moves_since(issue, baseline, names=None, seen=None):
     date_names = (names["eap_name"], names["ga_name"])
     out = []
     for history in (issue.get("changelog") or {}).get("histories", []):
-        when = history["created"][:10]
+        when = history["created"][:ISO_DATE_LEN]
         if when < baseline.isoformat():
             continue
         for item in history["items"]:
@@ -313,7 +321,7 @@ def customer_zero(description):
     if mdy:
         mo, dy, yr = (int(x) for x in mdy.groups())
         try:
-            return date(yr + 2000 if yr < 100 else yr, mo, dy).isoformat()
+            return date(yr + CENTURY_2000 if yr < TWO_DIGIT_YEAR_LIMIT else yr, mo, dy).isoformat()
         except ValueError:
             return None
     q = re.match(r"(\d{4})\s*-?\s*Q([1-4])\b", raw, re.I) or None
@@ -322,7 +330,7 @@ def customer_zero(description):
     q = re.match(r"Q([1-4])\s*-?\s*(\d{4})\b", raw, re.I)
     if q:
         return f"{q.group(2)}-Q{q.group(1)}"
-    return raw[:24]
+    return raw[:FREE_TEXT_DATE_MAX_CHARS]
 
 
 MONTHS = {
@@ -392,9 +400,8 @@ def date_from_text(raw):
             return date(yr, mo, dy).isoformat()
         named = re.match(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)", raw)
         if named and named.group(1).lower() in MONTHS:
-            return date(
-                int(named.group(3)), MONTHS[named.group(1).lower()], int(named.group(2))
-            ).isoformat()
+            month_name, day, year = named.groups()
+            return date(int(year), MONTHS[month_name.lower()], int(day)).isoformat()
     except ValueError:
         return None
     return None
@@ -442,7 +449,7 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
 
 def quarter(iso):
     d = parse_iso(iso)
-    return f"{d.year} Q{(d.month - 1) // 3 + 1}" if d else None
+    return f"{d.year} Q{(d.month - 1) // MONTHS_PER_QUARTER + 1}" if d else None
 
 
 def compute_signals(caps, generated):
@@ -526,15 +533,15 @@ def main():
         generated = parse_iso(args.generated)
         prior = parse_iso(args.prior_date) if args.prior_date else None
     except ValueError:
-        fail(2, "--generated and --prior-date must be YYYY-MM-DD")
-    baseline = prior or (generated - timedelta(days=14))
+        fail(EXIT_BAD_INPUT, "--generated and --prior-date must be YYYY-MM-DD")
+    baseline = prior or (generated - timedelta(days=DEFAULT_BASELINE_DAYS))
     ids = dict(DEFAULT_FIELDS)
     if args.fields:
         try:
             with open(args.fields, encoding="utf-8") as fh:
                 overrides = json.load(fh)
         except (OSError, json.JSONDecodeError) as e:
-            fail(2, f"cannot read --fields: {e}")
+            fail(EXIT_BAD_INPUT, f"cannot read --fields: {e}")
         known = set(DEFAULT_FIELDS) | set(DEFAULT_CHANGELOG_NAMES)
         unknown = sorted(set(overrides) - known) if isinstance(overrides, dict) else []
         if not isinstance(overrides, dict) or unknown:
@@ -548,16 +555,20 @@ def main():
     issues = load_issues(args.results)
     initiative = issues.get(args.initiative_key)
     if not initiative:
-        fail(3, f"{args.initiative_key} is not in the inputs; fetch it with jira_batch_get_issues")
+        fail(
+            EXIT_MISSING_INPUT,
+            f"{args.initiative_key} is not in the inputs; fetch it with jira_batch_get_issues",
+        )
     kind = initiative["fields"].get("issuetype", {}).get("name")
     if kind != "Initiative":
-        fail(2, f"{args.initiative_key} is a {kind}, not an Initiative")
+        fail(EXIT_BAD_INPUT, f"{args.initiative_key} is a {kind}, not an Initiative")
 
     keys = l2_keys(initiative)
     missing = [k for k in keys if k not in issues]
     if missing:
         fail(
-            3, "L2 epics missing from the inputs; fetch with expand=changelog: " + " ".join(missing)
+            EXIT_MISSING_INPUT,
+            "L2 epics missing from the inputs; fetch with expand=changelog: " + " ".join(missing),
         )
 
     f = initiative["fields"]

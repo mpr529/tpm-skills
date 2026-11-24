@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const generate = require('../scripts/slides_requests.js');
 
-const EXAMPLE = path.join(__dirname, '../references/example_slide.json');
+const EXAMPLE = path.join(__dirname, '../assets/example_slide.json');
 const SCRIPT = path.join(__dirname, '../scripts/slides_requests.js');
 
 function example() {
@@ -249,7 +249,7 @@ test('no shipped script or sample hardcodes a Workiva host', () => {
     'scripts/slides_requests.js',
     'scripts/slides_api.js',
     'scripts/sprint_tools.py',
-    'references/example_slide.json',
+    'assets/example_slide.json',
     'references/slide_json.md',
     'SKILL.md',
   ];

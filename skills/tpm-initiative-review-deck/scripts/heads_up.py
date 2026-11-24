@@ -58,8 +58,19 @@ PRIORITY = {
     },
     "Minor": {"Unlikely": "Low", "Possible": "Low", "Likely": "Low", "Almost certain": "Low"},
 }
-PRIORITY_RANK = {"High": 0, "Medium": 1, "Low": 2, "Unrated": 3}
-STALE_DAYS = {"High": 7, "Medium": 14, "Low": 30, "Unrated": 7}
+RANK_UNRATED = 3
+PRIORITY_RANK = {"High": 0, "Medium": 1, "Low": 2, "Unrated": RANK_UNRATED}
+STALE_DAYS_HIGH = 7
+STALE_DAYS_MEDIUM = 14
+STALE_DAYS_LOW = 30
+STALE_DAYS = {
+    "High": STALE_DAYS_HIGH,
+    "Medium": STALE_DAYS_MEDIUM,
+    "Low": STALE_DAYS_LOW,
+    "Unrated": STALE_DAYS_HIGH,
+}
+CHICAGO_OFFSET = datetime.timedelta(hours=6)
+EXIT_BAD_INPUT = 2
 
 
 def fail(code, msg):
@@ -72,12 +83,15 @@ def read_values(path, what):
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
     except (OSError, json.JSONDecodeError) as e:
-        fail(2, f"cannot read {what} {path}: {e}")
+        fail(EXIT_BAD_INPUT, f"cannot read {what} {path}: {e}")
     if isinstance(data, dict):
         data = data.get("content", data)
         data = data.get("values") if isinstance(data, dict) else data
     if not isinstance(data, list) or not data or not isinstance(data[0], list):
-        fail(2, f"{what} must be a get_values result: a `values` list with a header row first")
+        fail(
+            EXIT_BAD_INPUT,
+            f"{what} must be a get_values result: a `values` list with a header row first",
+        )
     return data
 
 
@@ -101,7 +115,7 @@ def load_rows(paths, what):
 
 def require_columns(rows, columns, what):
     if rows and not set(columns) <= set(rows[0]):
-        fail(2, f"{what} is missing columns: {sorted(set(columns) - set(rows[0]))}")
+        fail(EXIT_BAD_INPUT, f"{what} is missing columns: {sorted(set(columns) - set(rows[0]))}")
 
 
 def priority_of(risk):
@@ -115,7 +129,7 @@ def chicago_date(timestamp):
         stamp = datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (stamp - datetime.timedelta(hours=6)).date()
+    return (stamp - CHICAGO_OFFSET).date()
 
 
 def trim(text, limit):
@@ -226,17 +240,17 @@ def main():
     args = ap.parse_args()
 
     if not re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", args.l1_key):
-        fail(2, f"--l1-key {args.l1_key!r} is not a Jira key")
+        fail(EXIT_BAD_INPUT, f"--l1-key {args.l1_key!r} is not a Jira key")
     if not re.fullmatch(r"https://[^\s?#]+", args.app_url):
-        fail(2, "--app-url must be an https URL without a query string")
+        fail(EXIT_BAD_INPUT, "--app-url must be an https URL without a query string")
     try:
         today = (
             datetime.date.fromisoformat(args.today)
             if args.today
-            else (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=6)).date()
+            else (datetime.datetime.now(datetime.timezone.utc) - CHICAGO_OFFSET).date()
         )
     except ValueError:
-        fail(2, "--today must be YYYY-MM-DD")
+        fail(EXIT_BAD_INPUT, "--today must be YYYY-MM-DD")
 
     ledgers = load_rows(args.ledgers, "ledgers")
     risks = load_rows(args.risks, "risks")

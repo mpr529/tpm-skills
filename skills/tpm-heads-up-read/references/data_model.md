@@ -48,7 +48,7 @@ Cells are plain text. Checkboxes are `TRUE` or blank. Dates are `2026-10-03`; `c
 
 | Column | Values and notes |
 | --- | --- |
-| `impact` | stored `Timeline`, `Customer`, `Cost`. In **chat**, use `chat_display.md` (⏱️ / 💚 / 💸 plus the full names). When explaining terms, use **Timeline & Delivery**, **Customer Value** (short: **Value**), **Cost & Liability** (short: **Cost**) without requiring emojis. |
+| `impact` | stored `Timeline`, `Customer`, `Cost`. In **chat**, use `chat_display.md` (⏳ / 💚 / 💸 plus the full names). When explaining terms, use **Timeline & Delivery**, **Customer Value** (short: **Value**), **Cost & Liability** (short: **Cost**) without requiring emojis. |
 | `source` | Technical · People & Capacity · Dependency · Security & Compliance · Decisions & Alignment · Customer & Market |
 | `severity` | Minor · Moderate · Major · Critical (blank = not set) |
 | `likelihood` | Unlikely · Possible · Likely · Almost certain (blank = not set) |

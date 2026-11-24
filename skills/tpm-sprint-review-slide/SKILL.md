@@ -53,6 +53,8 @@ Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint 
 | [`scripts/slides_requests.js`](scripts/slides_requests.js) | Builds the Google Slides requests for the one-slide sprint review |
 | [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
 
+`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+
 ## Instructions
 
 ### Step 1 — Ask which team

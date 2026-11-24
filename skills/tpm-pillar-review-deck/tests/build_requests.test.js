@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const build = require('../scripts/build_requests.js');
 
-const EXAMPLE = path.join(__dirname, '..', 'references', 'example_review.json');
+const EXAMPLE = path.join(__dirname, '..', 'assets', 'example_review.json');
 
 function example() {
   return JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'));
