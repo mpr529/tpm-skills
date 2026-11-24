@@ -37,32 +37,20 @@ export PATH="${NODE_BIN}:$PATH"
 ensure_pnpm "$NODE_BIN"
 pnpm install --frozen-lockfile
 
-if ! command -v uv >/dev/null 2>&1; then
-  UV_VERSION=0.13.0
-  case "$(uname -m)" in
-    x86_64)
-      UV_TARGET=x86_64-unknown-linux-gnu
-      UV_SHA256=1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154
-      ;;
-    aarch64 | arm64)
-      UV_TARGET=aarch64-unknown-linux-gnu
-      UV_SHA256=3ccfb6af6e242433eb552f7d9676abd5412c6595c497e990d9c8cb7b5bd4d2c3
-      ;;
-    *)
-      echo "no pinned uv build for $(uname -m)" >&2
-      exit 1
-      ;;
-  esac
-  curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${UV_TARGET}.tar.gz" \
-    -o "/tmp/uv-${UV_TARGET}.tar.gz"
-  echo "${UV_SHA256}  /tmp/uv-${UV_TARGET}.tar.gz" | sha256sum --check -
-  mkdir -p "$HOME/.local/bin"
-  tar -xzf "/tmp/uv-${UV_TARGET}.tar.gz" -C /tmp
-  install -m 755 "/tmp/uv-${UV_TARGET}/uv" "$HOME/.local/bin/uv"
-  install -m 755 "/tmp/uv-${UV_TARGET}/uvx" "$HOME/.local/bin/uvx"
-  rm -rf "/tmp/uv-${UV_TARGET}.tar.gz" "/tmp/uv-${UV_TARGET}"
-fi
+PYPI_PROD_INDEX="$(pypi_prod_index)"
+[ -n "$PYPI_PROD_INDEX" ] || {
+  echo "pypi-prod index url not found in .github/pyproject.toml" >&2
+  exit 1
+}
+UV_VERSION=0.13.0
+# SHA-256 of the astral-sh/uv release tarballs for UV_VERSION, the only thing the
+# GitHub fallback in ensure_uv accepts. Bump them with UV_VERSION: a stale pin
+# fails the fallback closed. Take each from the .sha256 file beside the tarball
+# in that release, and confirm it against the digest of the downloaded tarball.
+UV_RELEASE_SHA256_X86_64=1468ebd5a5541121837c5a2817b9972ba6090fa6caa3d142620850a47fb75154
+UV_RELEASE_SHA256_AARCH64=3ccfb6af6e242433eb552f7d9676abd5412c6595c497e990d9c8cb7b5bd4d2c3
 export PATH="$HOME/.local/bin:$PATH"
+ensure_uv "$UV_VERSION" "$PYPI_PROD_INDEX"
 
 as_root tee "$CLOUD_ENV_FILE" >/dev/null <<EOF
 # Written by tpm-skills .cursor/install.sh; rewritten on every install.
@@ -81,11 +69,6 @@ for tool in "$NODE_BIN"/{node,npm,npx,corepack,pnpm,pnpx} "$HOME"/.local/bin/{uv
   fi
 done
 
-PYPI_PROD_INDEX="$(sed -n '/^name = "pypi-prod"$/{n;s/^url = "\(.*\)"$/\1/p;}' .github/pyproject.toml)"
-[ -n "$PYPI_PROD_INDEX" ] || {
-  echo "pypi-prod index url not found in .github/pyproject.toml" >&2
-  exit 1
-}
 if [[ -n "${ARTIFACTORY_PRO_USER:-}" && -n "${ARTIFACTORY_PRO_PASS:-}" ]]; then
   export UV_INDEX_PYPI_PROD_USERNAME="${ARTIFACTORY_PRO_USER}"
   export UV_INDEX_PYPI_PROD_PASSWORD="${ARTIFACTORY_PRO_PASS}"

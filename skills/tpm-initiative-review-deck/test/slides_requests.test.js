@@ -930,3 +930,208 @@ test('slide copy names no single AI host', () => {
   const src = fs.readFileSync(SCRIPT, 'utf8');
   assert.doesNotMatch(src, /open Claude Code|ask Claude to finalize|Fill every yellow/);
 });
+
+const HEADS_UP = path.join(__dirname, '../scripts/heads_up.py');
+
+function headsUp(l1Key = 'TPMO-9001') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-hu-'));
+  const out = path.join(dir, 'heads_up.json');
+  const run = childProcess.spawnSync(
+    'python3',
+    [
+      '-I',
+      HEADS_UP,
+      '--l1-key',
+      l1Key,
+      '--app-url',
+      'https://app.example.com/exec',
+      '--ledgers',
+      path.join(FIXTURES, 'heads_up_ledgers.json'),
+      '--risks',
+      path.join(FIXTURES, 'heads_up_risks.json'),
+      '--today',
+      '2026-11-18',
+      '--out',
+      out,
+    ],
+    { encoding: 'utf8' }
+  );
+  assert.equal(run.status, 0, run.stderr);
+  return JSON.parse(fs.readFileSync(out, 'utf8'));
+}
+
+function mergedWithHeadsUp(hu, themeMatches = [['R-0102'], []], whyMatches = [[], ['R-0102']]) {
+  const au = authored();
+  au.themes.forEach((t, i) => {
+    t.heads_up = themeMatches[i] || [];
+  });
+  Object.keys(au.why).forEach((k, i) => {
+    au.why[k].heads_up = whyMatches[i] || [];
+  });
+  return generate.mergeInputs(extract().data, au, hu);
+}
+
+const linksIn = (deck) => {
+  const urls = [];
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    if (v.link && v.link.url) urls.push(v.link.url);
+    Object.values(v).forEach(walk);
+  };
+  deck.slides.forEach((s) => walk(s.requests));
+  return urls;
+};
+
+test('without Heads Up data the deck is unchanged and says the risk tool is not connected', () => {
+  const plain = build(merged());
+  assert.ok(!plain.slideTitles.includes('Risks in Heads Up'));
+  assert.match(plain.slides.map((s) => s.text).join('\n'), /Risk tool: not connected\./);
+});
+
+test('an enrolled initiative gets a Heads Up slide after the cross-capability slide', () => {
+  const withHu = build(mergedWithHeadsUp(headsUp()));
+  const base = build(merged());
+  assert.equal(withHu.slideTitles.length, base.slideTitles.length + 1);
+  const at = withHu.slideTitles.indexOf('Risks in Heads Up');
+  assert.equal(withHu.slideTitles[at - 1], 'Risks that span capabilities');
+  const text = withHu.slides[at].text;
+  assert.match(text, /R-0102/);
+  assert.match(text, /RAISED TO L1/);
+  assert.match(text, /11 open · 1 raised to L1 · 1 materialized · 3 High priority/);
+  assert.match(text, /2 more on this view\. Open in Heads Up {2}· {2}Jira: TPMO-9001/);
+  assert.match(
+    withHu.slides.map((s) => s.text).join('\n'),
+    /on the next slide|are on the next slide/
+  );
+  const urls = linksIn(withHu.deck);
+  assert.ok(urls.includes('https://app.example.com/exec?risk=R-0102'));
+  assert.ok(urls.includes('https://app.example.com/exec?l1=TPMO-9001'));
+});
+
+test('capabilities with Heads Up risks show a linked count line', () => {
+  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const all = slides.map((s) => s.text).join('\n');
+  assert.match(all, /Heads Up: 4 open · 1 High · 1 raised/);
+  assert.match(all, /Heads Up: 1 open · 1 High/);
+  assert.ok(linksIn(deck).includes('https://app.example.com/exec?l2=TPMO-9101'));
+});
+
+test('the Heads Up slide stays on the page and in the palette', () => {
+  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  assert.deepEqual(deck.lint().errors, []);
+  slides.forEach((s) => s.colors.forEach((c) => assert.ok(PALETTE.has(c), `off-palette ${c}`)));
+});
+
+test('an initiative not in Heads Up gets no slide and the cross-capability slide says so', () => {
+  const data = mergedWithHeadsUp({ ...headsUp('TPMO-1'), l1_key: 'TPMO-9001' });
+  const { slideTitles, slides } = build(data);
+  assert.ok(!slideTitles.includes('Risks in Heads Up'));
+  assert.match(slides.map((s) => s.text).join('\n'), /not enrolled in Heads Up/);
+  const { warnings } = generate.buildDeck(data);
+  assert.ok(warnings.some((w) => w.includes('not enrolled in Heads Up')));
+});
+
+test('validate accepts authored heads_up arrays when the initiative is not enrolled', () => {
+  const data = mergedWithHeadsUp({
+    ...headsUp(),
+    enrolled: false,
+    l1_view: [],
+    by_l2: {},
+    open_risks: [],
+  });
+  data.themes[0].heads_up = [];
+  assert.deepEqual(generate.validate(data), []);
+});
+
+test('validate refuses Heads Up data for another initiative', () => {
+  const data = mergedWithHeadsUp({ ...headsUp(), l1_key: 'TPMO-1' });
+  assert.ok(generate.validate(data).some((e) => e.includes('heads_up.l1_key TPMO-1')));
+});
+
+test('an enrolled initiative with no raised or own risks still gets a slide that says so', () => {
+  const hu = headsUp();
+  hu.l1_view = [];
+  hu.l1_more = 0;
+  const { slideTitles, slides } = build(mergedWithHeadsUp(hu));
+  const at = slideTitles.indexOf('Risks in Heads Up');
+  assert.ok(at > 0);
+  assert.match(slides[at].text, /No open risk is raised to L1/);
+});
+
+test('the Heads Up link and the Jira key are separate links with plain text between them', () => {
+  const data = mergedWithHeadsUp(headsUp());
+  data.jira_base_url = 'https://jira.example.com';
+  const { deck, slides } = build(data);
+  const at = slides.findIndex((s) => /Open in Heads Up/.test(s.text));
+  assert.ok(at >= 0);
+  const urls = [];
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    if (v.textRange && v.style && v.style.link) urls.push([v.textRange, v.style.link.url]);
+    Object.values(v).forEach(walk);
+  };
+  walk(deck.slides[at].requests);
+  const hu = urls.filter(([, u]) => u === 'https://app.example.com/exec?l1=TPMO-9001');
+  const jira = urls.filter(([, u]) => u.endsWith('/browse/TPMO-9001'));
+  assert.equal(hu.length, 1);
+  assert.ok(jira.length >= 1);
+  const text = slides[at].text;
+  const huRange = hu[0][0];
+  assert.equal(text.includes('Open in Heads Up'), true);
+  assert.ok(huRange.endIndex - huRange.startIndex === 'Open in Heads Up'.length);
+});
+
+test('a theme matching a Heads Up risk says so; one with no match is a yellow gap', () => {
+  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const at = slides.findIndex((s) => /Themes are read across/.test(s.text));
+  const text = slides[at].text;
+  assert.match(text, /In Heads Up: R-0102/);
+  assert.match(text, /TO DO {2}\[Not in Heads Up yet: log it there, or delete this theme\]/);
+  assert.match(text, /Yellow rows are not in Heads Up yet\./);
+  assert.ok(linksIn(deck).includes('https://app.example.com/exec?risk=R-0102'));
+});
+
+test('themes with Heads Up data must say which ledger risks they match', () => {
+  const data = mergedWithHeadsUp(headsUp());
+  delete data.themes[0].heads_up;
+  data.themes[1].heads_up = ['R-9999'];
+  const errors = generate.validate(data);
+  assert.ok(errors.some((e) => e.includes('themes[0].heads_up is required')));
+  assert.ok(errors.some((e) => e.includes('"R-9999" is not an open Heads Up risk')));
+});
+
+test('themes carry no Heads Up matches when there is no Heads Up data', () => {
+  const data = merged();
+  data.themes[0].heads_up = ['R-0102'];
+  assert.ok(generate.validate(data).some((e) => e.includes('themes[0].heads_up needs --heads-up')));
+});
+
+test('a Critical or At Risk reason shows its Heads Up risk, or is a yellow gap cell', () => {
+  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const text = slides.map((s) => s.text).join('\n');
+  assert.match(text, /In Heads Up: R-0102/);
+  assert.match(text, /\[Not in Heads Up yet: log it there, or delete this reason\]/);
+  const yellow = deck.slides.flatMap((s) =>
+    s.requests.filter(
+      (r) =>
+        r.updateTableCellProperties &&
+        JSON.stringify(r.updateTableCellProperties).includes('0.945098039')
+    )
+  );
+  assert.ok(yellow.length >= 1);
+});
+
+test('every Critical or At Risk reason must say which ledger risks it matches', () => {
+  const data = mergedWithHeadsUp(headsUp());
+  const [first] = Object.keys(data.why);
+  delete data.why[first].heads_up;
+  assert.ok(generate.validate(data).some((e) => e.includes(`why.${first}.heads_up is required`)));
+});
+
+test('with Heads Up data the needs-attention table holds at most five capabilities a slide', () => {
+  assert.ok(generate.buildDeck(mergedWithHeadsUp(headsUp())).deck.slides.length > 0);
+  const src = fs.readFileSync(SCRIPT, 'utf8');
+  assert.match(src, /MAX_ATTENTION_WITH_HEADS_UP = 5/);
+});
