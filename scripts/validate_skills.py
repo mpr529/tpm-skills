@@ -479,9 +479,7 @@ def scripts_table_errors(skill_path: Path, body: str) -> list[str]:
         return ["SKILL.md has no `## Available Scripts` section listing the files under scripts/"]
     if not SCRIPTS_TABLE_HEADER_RE.search(section):
         return ["`## Available Scripts` needs a `| Script | Purpose |` table"]
-    return [
-        f"`## Available Scripts` does not list {rel}" for rel in shipped if rel not in section
-    ]
+    return [f"`## Available Scripts` does not list {rel}" for rel in shipped if rel not in section]
 
 
 def reference_hub_errors(skill_path: Path, body: str) -> list[str]:

@@ -1680,7 +1680,9 @@ class PackageRuleTests(unittest.TestCase):
         (skill / "scripts").mkdir(exist_ok=True)
         for name in names or ("build.py",):
             (skill / "scripts" / name).write_text("X = 1\n", encoding="utf-8")
-        covered = "".join(f"# covers scripts/{p.name}\n" for p in sorted((skill / "scripts").iterdir()))
+        covered = "".join(
+            f"# covers scripts/{p.name}\n" for p in sorted((skill / "scripts").iterdir())
+        )
         (skill / "tests" / "test_script.py").write_text(
             covered + "import unittest\n\n\nclass T(unittest.TestCase):\n"
             "    def test_ok(self):\n        pass\n",

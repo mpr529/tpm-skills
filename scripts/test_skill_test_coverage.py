@@ -55,7 +55,9 @@ class NoTestsTests(CoverageCase):
         self.skill.joinpath("tests", "test_skill.py").unlink()
         self.write("tests/thing.test.js", JS_TEST)
         self.assertEqual(self.errors(), [])
-        self.skill.joinpath("tests", "thing.test.js").rename(self.skill / "tests" / "thing.test.mjs")
+        self.skill.joinpath("tests", "thing.test.js").rename(
+            self.skill / "tests" / "thing.test.mjs"
+        )
         self.assertEqual(self.errors(), [])
 
 
