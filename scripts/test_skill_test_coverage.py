@@ -91,19 +91,94 @@ class ScriptCoverageTests(CoverageCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[tpm-sample] scripts/build.js has no test", errors[0])
 
-    def test_the_test_file_name_covers_a_script_across_hyphens_and_underscores(self) -> None:
-        self.write("scripts/extract_jira.js", "")
+    def test_importing_a_python_script_covers_it(self) -> None:
+        self.write("scripts/extract_jira.py", "")
         self.write("scripts/prior_review.py", "")
-        self.write("scripts/synth.mjs", "")
-        self.write("test/extract-jira.test.js", JS_TEST)
-        self.write("test/test_prior_review.py", PY_TEST)
-        self.write("test/synth.test.js", JS_TEST)
+        self.write("scripts/pick.py", "")
+        self.write(
+            "test/test_scripts.py",
+            PY_TEST
+            + "import extract_jira\nfrom scripts.prior_review import run\nfrom scripts import pick\n",
+        )
         self.assertEqual(self.errors(), [])
 
-    def test_a_test_that_names_the_script_in_its_text_covers_it(self) -> None:
+    def test_running_a_script_by_name_from_a_python_test_covers_it(self) -> None:
+        self.write("scripts/extract_jira.py", "")
         self.write("scripts/slides_api.js", "")
-        self.write("test/api.test.js", JS_TEST + "import '../scripts/slides_api.js';\n")
+        self.write(
+            "test/test_scripts.py",
+            PY_TEST
+            + "import subprocess\n"
+            + "subprocess.run(['python3', 'scripts/extract_jira.py'])\n"
+            + "SCRIPT = ROOT / 'scripts' / 'slides_api.js'\n",
+        )
         self.assertEqual(self.errors(), [])
+
+    def test_a_javascript_import_or_spawn_covers_a_script(self) -> None:
+        self.write("scripts/slides_api.js", "")
+        self.write("scripts/synth.mjs", "")
+        self.write("scripts/extract_jira.py", "")
+        self.write(
+            "test/api.test.js",
+            JS_TEST
+            + "import '../scripts/slides_api.js';\n"
+            + "const synth = await import('../scripts/synth');\n"
+            + "spawnSync('python3', [path.join(root, 'scripts', 'extract_jira.py')]);\n",
+        )
+        self.assertEqual(self.errors(), [])
+
+    def test_a_url_in_javascript_is_not_mistaken_for_a_comment(self) -> None:
+        self.write("scripts/slides_api.js", "")
+        self.write(
+            "test/api.test.js",
+            JS_TEST + "load('https://example.com', '../scripts/slides_api.js');\n",
+        )
+        self.assertEqual(self.errors(), [])
+
+    def test_a_test_file_named_for_the_script_but_never_referencing_it_fails(self) -> None:
+        self.write("scripts/extract_jira.js", "")
+        self.write("scripts/prior_review.py", "")
+        self.write("test/extract-jira.test.js", JS_TEST)
+        self.write("test/test_prior_review.py", PY_TEST)
+        errors = self.errors()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("scripts/extract_jira.js has no test", errors[0])
+        self.assertIn("scripts/prior_review.py has no test", errors[1])
+
+    def test_a_python_comment_docstring_or_assertion_naming_the_script_does_not_count(self) -> None:
+        self.write("scripts/extract_jira.py", "")
+        bodies = (
+            "# covers extract_jira.py\n",
+            '"""extract_jira.py is tested elsewhere."""\n',
+            "def helper():\n    '''Runs scripts/extract_jira.py.'''\n",
+            "TEXT = ''\nassert 'extract_jira.py' in TEXT\n",
+            "def check(self):\n    self.assertIn('extract_jira.py', '')\n",
+            "extract_jira = None\n",
+        )
+        for body in bodies:
+            self.write("test/test_skill.py", PY_TEST + body)
+            errors = self.errors()
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn("scripts/extract_jira.py has no test", errors[0])
+
+    def test_a_javascript_comment_or_assertion_naming_the_script_does_not_count(self) -> None:
+        self.write("scripts/slides_api.js", "")
+        bodies = (
+            "// covers ../scripts/slides_api.js\n",
+            "/* slides_api.js is tested\n   in another file */\n",
+            "assert.ok(text.includes('slides_api.js'));\n",
+            "const note = 1; // see 'slides_api.js'\n",
+        )
+        for body in bodies:
+            self.write("test/api.test.js", JS_TEST + body)
+            errors = self.errors()
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn("scripts/slides_api.js has no test", errors[0])
+
+    def test_the_error_says_what_counts(self) -> None:
+        self.write("scripts/build.js", "")
+        self.write("test/other.test.js", JS_TEST)
+        self.assertIn("import it, or run it by name", self.errors()[0])
 
     def test_nested_scripts_are_covered_too(self) -> None:
         self.write("scripts/lib/parse.py", "")

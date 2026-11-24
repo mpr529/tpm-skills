@@ -100,7 +100,7 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/*.test.js suites found", proc.stderr)
+        self.assertIn("no skills/*/test/*.test.{js,mjs} suites found", proc.stderr)
 
     def test_run_skill_node_tests_require_suites_fails_when_required_suite_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,6 +129,49 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
             )
         self.assertEqual(proc.returncode, 1)
         self.assertIn("required suite missing", proc.stderr)
+
+    def run_node_runner(self, root: Path) -> subprocess.CompletedProcess[str]:
+        env = {**os.environ, "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1", "REPO_ROOT": str(root)}
+        return subprocess.run(
+            ["bash", str(RUN_NODE_TESTS_SCRIPT)],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def write_skill_with_mjs_test(self, root: Path, body: str) -> None:
+        scripts_dir = root / "skills" / "tpm-mjs" / "scripts"
+        test_dir = root / "skills" / "tpm-mjs" / "test"
+        scripts_dir.mkdir(parents=True)
+        test_dir.mkdir(parents=True)
+        (scripts_dir / "pick.mjs").write_text("export const pick = () => 1;\n", encoding="utf-8")
+        (test_dir / "pick.test.mjs").write_text(
+            "import test from 'node:test';\nimport assert from 'node:assert/strict';\n" + body,
+            encoding="utf-8",
+        )
+
+    def test_run_skill_node_tests_runs_mjs_tests_and_counts_them_as_the_required_suite(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_skill_with_mjs_test(root, "test('mjs suite ran', () => {});\n")
+            proc = self.run_node_runner(root)
+        self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+        self.assertIn("==> node --test (1 file(s))", proc.stdout)
+        self.assertIn("mjs suite ran", proc.stdout)
+
+    def test_run_skill_node_tests_fails_when_an_mjs_test_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_skill_with_mjs_test(
+                root, "test('mjs suite broke', () => assert.equal(1, 2));\n"
+            )
+            proc = self.run_node_runner(root)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("mjs suite broke", proc.stdout)
 
     def test_run_skill_node_tests_succeeds_on_repo_with_require_flag(self) -> None:
         env = {**os.environ, "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES": "1"}

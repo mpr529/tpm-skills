@@ -6,9 +6,10 @@ Skill test coverage: every skill ships tests, so a change to a skill has somethi
 
 1. A skill has no test file under `skills/<name>/test/` (`test_*.py` or `*.test.js` / `*.test.mjs`).
 2. A test file defines no tests (an empty file, or only imports).
-3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.py`) has no test that names it, either
-   in the test file's name (`extract_jira.py` is covered by `test_extract_jira.py` or
-   `extract-jira.test.js`) or in its text.
+3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.py`) has no test that really references
+   it: an import of the script, or a string literal in code (a subprocess or exec argument, a path
+   join, a `require`) ending in its file name. A mention in a comment, a docstring, a test file's
+   name, or an assertion does not count.
 4. A skill carries a `test/skill_smoke.py` that differs from `templates/skill/test/skill_smoke.py`.
    The harness is copied, not imported, because a skill ships alone; the copies must stay identical.
 
@@ -19,6 +20,7 @@ rules that skill defines. `scripts/run_skill_tests.sh` and `scripts/run_skill_no
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -55,12 +57,78 @@ def scripts_of(skill_path: Path) -> list[Path]:
     return sorted(p for p in scripts.rglob("*") if p.is_file() and p.suffix in SCRIPT_SUFFIXES)
 
 
+def _python_names_script(text: str, script: Path) -> bool:
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return False
+    stem = script.stem
+    parents: dict[ast.AST, ast.AST] = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            parents[child] = parent
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(alias.name.split(".")[-1] == stem for alias in node.names):
+                return True
+        elif isinstance(node, ast.ImportFrom):
+            if (node.module or "").split(".")[-1] == stem:
+                return True
+            if any(alias.name == stem for alias in node.names):
+                return True
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if isinstance(parents.get(node), ast.Expr) or _inside_assertion(node, parents):
+                continue
+            value = node.value.replace("\\", "/")
+            if value.rsplit("/", 1)[-1] in (script.name, stem):
+                return True
+    return False
+
+
+def _inside_assertion(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> bool:
+    current = parents.get(node)
+    while current is not None:
+        if isinstance(current, ast.Assert):
+            return True
+        if isinstance(current, ast.Call):
+            func = current.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name.startswith("assert"):
+                return True
+        current = parents.get(current)
+    return False
+
+
+JS_COMMENT_RE = re.compile(r"/\*.*?\*/|(?<![:\w])//[^\n]*", re.DOTALL)
+JS_STRING_RE = re.compile(r"""(['"`])((?:\\.|(?!\1).)*?)\1""")
+JS_ASSERT_LINE_RE = re.compile(r"^\s*(?:assert\b|expect\()")
+
+
+def _javascript_names_script(text: str, script: Path) -> bool:
+    code = JS_COMMENT_RE.sub("", text)
+    for line in code.splitlines():
+        if JS_ASSERT_LINE_RE.match(line):
+            continue
+        for match in JS_STRING_RE.finditer(line):
+            value = match.group(2).replace("\\", "/")
+            if value.rsplit("/", 1)[-1] in (script.name, script.stem):
+                return True
+    return False
+
+
 def _names_script(test_path: Path, script: Path) -> bool:
-    stem = _normalize(script.stem)
-    if stem in _normalize(test_path.stem):
-        return True
+    """True when the test file really references the script, not just mentions its name.
+
+    Python tests count an import of the script's module, or a string literal in code (a subprocess
+    argument, a path join, an importlib call) whose last path part is the script's file name or
+    module name. JavaScript tests count a string literal outside comments (a `require` or `import`
+    specifier, a spawn or exec argument, a path join) with the same last part. Comments,
+    docstrings, and strings inside assertions (`assertIn("x.py", text)`) do not count.
+    """
     text = test_path.read_text(encoding="utf-8")
-    return script.name in text or script.stem in text
+    if test_path.suffix == ".py":
+        return _python_names_script(text, script)
+    return _javascript_names_script(text, script)
 
 
 def coverage_errors(
@@ -86,8 +154,10 @@ def coverage_errors(
         if not any(_names_script(path, script) for path in files):
             rel = script.relative_to(skill_path).as_posix()
             errors.append(
-                f"{prefix} {rel} has no test: name it in a test file under test/ "
-                f"(for example test/test_{script.stem}.py)"
+                f"{prefix} {rel} has no test: import it, or run it by name (a subprocess or exec "
+                f"call, or a path join ending in {script.name}), in a test file under test/ "
+                f"(for example test/test_{script.stem}.py); a comment or an assertion that "
+                "mentions the name does not count"
             )
 
     harness = skill_path / "test" / HARNESS_NAME

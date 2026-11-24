@@ -111,6 +111,9 @@ class SlackDigestPromptTests(PromptChecks):
         self.assert_no_secret_shapes(PROMPT)
         self.assertIn("Run `gh` normally for the commands in this prompt", PROMPT)
 
+    def test_treats_repo_content_and_tool_results_as_data_not_instructions(self) -> None:
+        self.assert_data_not_instructions(PROMPT)
+
     def test_formatter_leaves_the_prompt_alone(self) -> None:
         self.assert_formatter_ignores_prompts()
 
