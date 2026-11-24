@@ -1,6 +1,6 @@
 # tpm-status-report — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
 **Version:** 1.4.4
 
@@ -39,13 +39,13 @@ This skill defines how to produce, maintain, and continuously improve program st
 
 ## RAG status criteria
 
-RAG status must be assigned against explicit criteria, not intuition. The thresholds for all six dimensions (Schedule, Scope, Quality, Resources, Dependencies, Risks), and the overall RAG derivation rule live in one place: [`references/status_references.md`](references/status_references.md) § RAG Criteria — Full Specification. The Epic status assignment rules are in the same file, under § Full Status Report Schema. Apply them consistently; do not copy them into reports or other docs, so they cannot drift.
+RAG status must be assigned against explicit criteria, not intuition. The thresholds for all six dimensions (Schedule, Scope, Quality, Resources, Dependencies, Risks), and the overall RAG derivation rule live in one place: `status_references.md` § RAG Criteria — Full Specification. The Epic status assignment rules are in the same file, under § Full Status Report Schema. Apply them consistently; do not copy them into reports or other docs, so they cannot drift.
 
 ---
 
 ## Status report schema
 
-Each status report is a single document covering one reporting period. The sections, their order, the field tables, and worked examples of the RAG dashboard and milestone tracker are in [`references/status_references.md`](references/status_references.md) § Full Status Report Schema. In short: header, RAG dashboard, milestone tracker, Epic progress summary, highlights, issues & escalations, key decisions needed, next period plan.
+Each status report is a single document covering one reporting period. The sections, their order, the field tables, and worked examples of the RAG dashboard and milestone tracker are in `status_references.md` § Full Status Report Schema. In short: header, RAG dashboard, milestone tracker, Epic progress summary, highlights, issues & escalations, key decisions needed, next period plan.
 
 Who gets which variant (full report or executive summary) is in the same file's § Distribution Matrix.
 
@@ -53,7 +53,7 @@ Who gets which variant (full report or executive summary) is in the same file's 
 
 ## Quality standards
 
-The pass/fail rules every report is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
+The pass/fail rules every report is checked against are in [SKILL.md — Quality rules](../SKILL.md#quality-rules).
 
 **Timing (advice, not a rule).** Aim to distribute the full report within 24 hours of the weekly program sync, and the executive summary the same day. A report that lands days after the sync is old news: see "Report distributed late" under Common failure modes.
 
@@ -231,15 +231,15 @@ Status reports (oldest first):
 
 ## Related skills
 
-- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
-- [`tpm-release-announcements`](../tpm-release-announcements/process-reference.md) — releases announced to GTM can feed the status report's accomplishments
-- [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test RAG rationale or exec narrative with parallel analyses
-- [`tpm-debate`](../tpm-debate/process-reference.md) — argue out a contested claim in the exec narrative before distribution
-- [`tpm-critique`](../tpm-critique/process-reference.md) — five-persona review of a drafted report before distribution
-- [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — milestones in the status report are defined in the program plan
-- [`tpm-async-standup-threads`](../tpm-async-standup-threads/process-reference.md) — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
-- [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — launch-board per-person reminders that can feed status sections
-- [`tpm-initiative-report`](../tpm-initiative-report/SKILL.md) — the TPMO initiative report deck; use it instead of this skill for that deck
+- `tpm-raid-log` — the RAID log is the source of truth for the Issues & Escalations and Risks dimension of the status report
+- `tpm-release-announcements` — releases announced to GTM can feed the status report's accomplishments
+- `tpm-consensus` — stress-test RAG rationale or exec narrative with parallel analyses
+- `tpm-debate` — argue out a contested claim in the exec narrative before distribution
+- `tpm-critique` — five-persona review of a drafted report before distribution
+- `tpm-program-plan` — milestones in the status report are defined in the program plan
+- `tpm-async-standup-threads` — daily/weekly Slack swim-lane chatter that can feed into the rolled-up status report
+- `tpm-monday-board-launch-report` — launch-board per-person reminders that can feed status sections
+- `tpm-initiative-report` — the TPMO initiative report deck; use it instead of this skill for that deck
 
 ---
 

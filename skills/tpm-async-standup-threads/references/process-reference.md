@@ -1,6 +1,6 @@
 # tpm-async-standup-threads — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
 **Version:** 1.2.4
 
@@ -10,7 +10,7 @@
 
 Teams running async standups need a lightweight anchor per work stream so people can drop updates without a synchronous meeting. On a Jira Scrum/Kanban board, those work streams are visually grouped as **swim lanes** — one per epic that has at least one ticket in the active sprint. This skill turns that grouping into a set of Slack messages: one bare thread-starter per lane (e.g. `Global Companion GA 🧵`), plus a standing `Async Stand Up 🥁` lane posted first that isn't tied to Jira at all. Each message is its own top-level post, so it becomes its own thread — people reply in that thread with their update for that lane.
 
-This skill needs the Atlassian MCP server and a **Slack MCP** server in the host. Which tools it calls, and what it does when either server is missing, is in [SKILL.md](SKILL.md) under Primary integrations and Step 0.
+This skill needs the Atlassian MCP server and a **Slack MCP** server in the host. Which tools it calls, and what it does when either server is missing, is in [SKILL.md](../SKILL.md) under Primary integrations and Step 0.
 
 This was built and validated against a live sprint (Workiva's `AIEI` project, 11 epic lanes plus the standing lane, tested first in a private Slack test channel before any real send) and generalized so any TPM can point it at their own Jira project and Slack channel.
 
@@ -83,13 +83,13 @@ loop:
   start_at += max_results
 ```
 
-A page whose length **equals** `max_results` is a truncation indicator, not completion (agent steps: [SKILL.md](SKILL.md) Step 2). This is distinct from the oversized-inline-payload / file-dump path: that path still has the full page on disk; this path never received the remaining issues.
+A page whose length **equals** `max_results` is a truncation indicator, not completion (agent steps: [SKILL.md](../SKILL.md) Step 2). This is distinct from the oversized-inline-payload / file-dump path: that path still has the full page on disk; this path never received the remaining issues.
 
 ---
 
 ## Scheduled mode
 
-A recurring task (for example every Friday at 9am) has nobody to answer a question, so the skill has a **scheduled mode**. It applies only when the task's prompt says `mode: scheduled`. Which gates it keeps, the one it skips, what makes a run abort, and what the scheduled prompt must contain are in [SKILL.md — Scheduled mode](SKILL.md#scheduled-mode). Prompt template 2 below sets one up.
+A recurring task (for example every Friday at 9am) has nobody to answer a question, so the skill has a **scheduled mode**. It applies only when the task's prompt says `mode: scheduled`. Which gates it keeps, the one it skips, what makes a run abort, and what the scheduled prompt must contain are in [SKILL.md — Scheduled mode](../SKILL.md#scheduled-mode). Prompt template 2 below sets one up.
 
 The scheduled prompt carries a **board id**, not a sprint id, because a sprint id goes stale when the sprint closes; the board id finds the current sprint on each run.
 
@@ -108,7 +108,7 @@ A Jira board's manual swimlane display order (when swimlanes are configured "by 
 
 ## Quality standards
 
-The pass/fail rules every run is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
+The pass/fail rules every run is checked against are in [SKILL.md — Quality rules](../SKILL.md#quality-rules).
 
 ---
 
@@ -204,8 +204,8 @@ not reused.
 
 ## Related skills
 
-- [`tpm-status-report`](../tpm-status-report/process-reference.md) — a natural companion ritual: standup threads surface daily/weekly lane-level chatter that can feed into the rolled-up status report.
-- [`tpm-sprint-review-slide`](../tpm-sprint-review-slide/process-reference.md) — at the end of the same sprint, builds the one-slide review of goals versus results, anchored to the TPMO L1/L2.
+- `tpm-status-report` — a natural companion ritual: standup threads surface daily/weekly lane-level chatter that can feed into the rolled-up status report.
+- `tpm-sprint-review-slide` — at the end of the same sprint, builds the one-slide review of goals versus results, anchored to the TPMO L1/L2.
 
 ---
 

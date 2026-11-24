@@ -28,7 +28,7 @@ const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 
 function skillFixture() {
   const root = mkdtempSync(join(tmpdir(), 'bump-skill-'));
-  mkdirSync(root, { recursive: true });
+  mkdirSync(join(root, 'references'), { recursive: true });
   writeFileSync(
     join(root, 'SKILL.md'),
     `---
@@ -41,7 +41,7 @@ updated: 2026-01-01
 `
   );
   writeFileSync(
-    join(root, 'process-reference.md'),
+    join(root, 'references', 'process-reference.md'),
     `# Example
 
 **Version:** 1.2.3
@@ -84,7 +84,7 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   const release = bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-06' });
   assert.equal(release?.version, '1.2.4');
   const skill = readFileSync(join(root, 'SKILL.md'), 'utf8');
-  const process = readFileSync(join(root, 'process-reference.md'), 'utf8');
+  const process = readFileSync(join(root, 'references', 'process-reference.md'), 'utf8');
   assert.match(skill, /^version: 1\.2\.4$/m);
   assert.match(skill, /^updated: 2026-10-06$/m);
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
@@ -104,7 +104,7 @@ test('bumpSkillRelease minor-bumps and resets the patch number', () => {
   });
   assert.equal(release?.version, '1.3.0');
   assert.match(
-    readFileSync(join(root, 'process-reference.md'), 'utf8'),
+    readFileSync(join(root, 'references', 'process-reference.md'), 'utf8'),
     /^\*\*Version:\*\* 1\.3\.0$/m
   );
   assert.throws(() => bumpSkillRelease(root, 'Other.', { level: 'major' }), /patch or minor/);
@@ -145,7 +145,7 @@ test('bump:skill CLI bumps the named skill', () => {
   assert.match(skill, /^version: 1\.3\.0$/m);
   assert.match(skill, /^updated: 2026-10-22$/m);
   assert.match(
-    readFileSync(join(repo, 'skills', 'tpm-example', 'process-reference.md'), 'utf8'),
+    readFileSync(join(repo, 'skills', 'tpm-example', 'references', 'process-reference.md'), 'utf8'),
     /\| 1\.3\.0 \| 2026-10-22 \| TPM Skills Repository \| Adds a dry run\. \|/
   );
   rmSync(repo, { recursive: true, force: true });

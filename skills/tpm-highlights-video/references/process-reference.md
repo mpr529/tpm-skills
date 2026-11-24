@@ -1,6 +1,6 @@
 # tpm-highlights-video — process reference
 
-> For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
+> For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
 **Version:** 2.3.5
 
@@ -10,7 +10,7 @@
 
 The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.mjs`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
 
-The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.py`, the composition template, or `scripts/synth.mjs` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](SKILL.md#quality-rules)).
+The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.py`, the composition template, or `scripts/synth.mjs` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](../SKILL.md#quality-rules)).
 
 ## When to use it
 
@@ -26,11 +26,11 @@ Poor fits:
 - Vertical 9:16 social cuts — the reel is always full-screen 1920×1080
 - Footage that lives in Google Drive or behind a URL — download it locally first
 
-Trigger phrases are in the `description` in [SKILL.md](SKILL.md); in Cursor or Claude Code, `/tpm-highlights-video` runs it directly.
+Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); in Cursor or Claude Code, `/tpm-highlights-video` runs it directly.
 
 ## Prerequisites
 
-The reel needs three things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
+The reel needs three things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](../SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
 
 | Tool | Why | Installed by `--install` |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The installer never uses `sudo`. On Linux, where FFmpeg and Node come from `apt`
 
 ## The interview
 
-The questions, their order, and the rules for each answer are in [SKILL.md — Step 2](SKILL.md#step-2--interview). The agent will not move past a clip until it has a named creator and a concrete `about` line.
+The questions, their order, and the rules for each answer are in [SKILL.md — Step 2](../SKILL.md#step-2--interview). The agent will not move past a clip until it has a named creator and a concrete `about` line.
 
 That insistence is the point of the skill. Attribution is the thing everyone forgets and nobody can reconstruct three weeks later, and "what is this about" is what becomes the section card, the lower-third, the title-card pill, and the recap wall. A reel without them is a pile of clips with a nice font.
 
@@ -61,11 +61,11 @@ The title-card pills are the exception: each holds 30 characters and does not sh
 
 ## Draft, review, final
 
-The agent renders a quick **draft** with one still per key moment, reviews the stills, fixes what it can in the manifest, and only then renders the **delivery** version. The steps are in [SKILL.md — Step 5](SKILL.md#step-5--render-a-draft-and-review-it) and [Step 6](SKILL.md#step-6--render-the-final-reel). Delivery extracts video frames as PNG so small UI text stays sharp, and bakes a finished title frame in as frame 0 so Slack and Drive thumbnails aren't blank.
+The agent renders a quick **draft** with one still per key moment, reviews the stills, fixes what it can in the manifest, and only then renders the **delivery** version. The steps are in [SKILL.md — Step 5](../SKILL.md#step-5--render-a-draft-and-review-it) and [Step 6](../SKILL.md#step-6--render-the-final-reel). Delivery extracts video frames as PNG so small UI text stays sharp, and bakes a finished title frame in as frame 0 so Slack and Drive thumbnails aren't blank.
 
 ## Manifest
 
-`manifest.json` sits next to the clips (or wherever the agent is told to put it) and is the input to every rebuild. The assembler never copies, rewrites, or deletes it. An example is in [SKILL.md — Step 3](SKILL.md#step-3--write-the-manifest); every field, its default, and its limits are in [`references/highlights_edit.md` §7](references/highlights_edit.md#7-manifest-field-reference).
+`manifest.json` sits next to the clips (or wherever the agent is told to put it) and is the input to every rebuild. The assembler never copies, rewrites, or deletes it. An example is in [SKILL.md — Step 3](../SKILL.md#step-3--write-the-manifest); every field, its default, and its limits are in `references/highlights_edit.md` §7 (`highlights_edit.md#7-manifest-field-reference`).
 
 Validation reports **every** problem together, so you re-interview once instead of discovering defects one render at a time.
 
@@ -78,7 +78,7 @@ Validation reports **every** problem together, so you re-interview once instead 
 - **End slate.** A recap wall of a real frame from each clip with its creator, then the title, the date, and the wordmark.
 - **Music (optional).** A bed synthesized from scratch for this reel, locked to the cards, with UI sounds on the wipes, counters, and logo. It ducks about 18 dB under every clip.
 
-Timing, geometry, and brand tokens: [`references/highlights_edit.md`](references/highlights_edit.md).
+Timing, geometry, and brand tokens: `highlights_edit.md`.
 
 ## Project folder
 
@@ -93,7 +93,7 @@ Timing, geometry, and brand tokens: [`references/highlights_edit.md`](references
 
 ## Quality standards
 
-The agent's rules are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Each of these is pass/fail on the rendered file:
+The agent's rules are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Each of these is pass/fail on the rendered file:
 
 - `highlights.mp4` is 1920×1080, 30 fps, H.264, with an AAC stereo track
 - Duration equals the sum of the segment lengths (title + sections + clips + end) within ±0.25 s
@@ -105,7 +105,7 @@ The agent's rules are in [SKILL.md — Quality rules](SKILL.md#quality-rules). E
 
 ## Common failure modes
 
-Exit codes and what the agent does for each are in [SKILL.md — Exit codes](SKILL.md#exit-codes). Every `--install` fix below runs only after you approve the plan printed by `--install --dry-run`.
+Exit codes and what the agent does for each are in [SKILL.md — Exit codes](../SKILL.md#exit-codes). Every `--install` fix below runs only after you approve the plan printed by `--install --dry-run`.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 ## Related skills
 
-- [`tpm-release-announcements`](../tpm-release-announcements/SKILL.md) — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
+- `tpm-release-announcements` — the internal Slack "Coming Soon" or "Release Announcement" message for a change a reel demos.
 
 ## Changelog
 

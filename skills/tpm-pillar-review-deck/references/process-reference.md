@@ -1,6 +1,6 @@
 # tpm-pillar-review-deck — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
+> For the agent skill, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.6.1
 
@@ -53,12 +53,12 @@ The board deck is a hand-picked cross-section, so a lot of a pillar's work, some
 
 The key topic slides are the most pressing items for the pillar to raise with senior leadership, and choosing them is the TPM's call. With prep meetings in the window, the agent proposes up to five candidates, each with the transcript timestamps or deck slide it came from; the TPM picks up to three and approves each draft. Each slide has Where we are, Options, and Ask of leadership cards plus a time horizon, owner, and the solution or launch it supports. The agent writes a field only from what the meetings said; anything else, and any slide without a topic, keeps its bracketed prompt (such as `[Owner]`) for the TPM to write in the deck. With no prep meetings, all three slides are prompts.
 
-The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`, Data Foundation `data_foundation`; the table is in [references/data_sources.md](references/data_sources.md#pillar--jira-label)). It then adds an L1 owned by another pillar when an L2 carries this pillar's label and rolls up to that L1. The slide lists every such L2, including one that also sits under a pillar L1, and the tagline names the owning pillar. An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
+The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (Intelligence `pxf`, Platform `platform`, GRC `grc`, Sustainability `sm`, Data Foundation `data_foundation`; the table is in `data_sources.md#pillar--jira-label`). It then adds an L1 owned by another pillar when an L2 carries this pillar's label and rolls up to that L1. The slide lists every such L2, including one that also sits under a pillar L1, and the tagline names the owning pillar. An L2's Customer Zero date comes from the `Customer Zero Date` heading in its Jira description; EAP and GA come from their date fields.
 
 ## How the deck is built
 
 1. The agent collects inputs and shows a summary for approval.
-2. It writes one `review.json` ([references/review_json.md](references/review_json.md)).
+2. It writes one `review.json` (`review_json.md`).
 3. `scripts/build_requests.js` validates the file and writes ordered batch files of Slides API requests.
 4. The agent copies the template with Drive `copy_file`, sends the batches, fills the speaker notes with a notes-only update, and views every slide's thumbnail.
 
@@ -68,7 +68,7 @@ TPMs edit the deck between the build and the meeting: rewording a board row, fix
 
 The agent reads the deck with `read_presentation` and passes it to the script with `--deck`. The script compares the deck's text with `review.json` and writes only what differs: table cells, the short titles, the agenda, the appendix L2 lists, the speaker notes below their `Reference` line, and key topic fields that still show their prompt. It deletes the gray notes an older deck still has. It never rewrites key topic text, the title slide, or today's actions. Every overwrite is listed with the deck's current text and the new text. The TPM picks the ones that are their own edits, the agent rebuilds with `--keep`, and nothing is written until the TPM approves the final list. The first write is tied to the deck's revision, so an edit made between the read and the write stops the update instead of being overwritten.
 
-The script exists because the tables and appendix lists need exact character ranges for styling, which is error-prone by hand. It duplicates the prototype appendix slide once per L1, adds table rows, replaces tokens page by page, and styles each cell from the template's theme colors. The template's ids and tokens are listed in [references/template_contract.md](references/template_contract.md).
+The script exists because the tables and appendix lists need exact character ranges for styling, which is error-prone by hand. It duplicates the prototype appendix slide once per L1, adds table rows, replaces tokens page by page, and styles each cell from the template's theme colors. The template's ids and tokens are listed in `template_contract.md`.
 
 ## Setup
 
@@ -82,11 +82,11 @@ The script exists because the tables and appendix lists need exact character ran
 
 ## Changing the template
 
-Edit the template only through a copy you control, and keep every object id and token in [references/template_contract.md](references/template_contract.md). If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.js`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
+Edit the template only through a copy you control, and keep every object id and token in `template_contract.md`. If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.js`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
 
 ## Quality standards
 
-Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.md#quality-rules). State each rule once, there.
+Pass/fail rules for a finished output are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). State each rule once, there.
 
 ## Common failure modes
 

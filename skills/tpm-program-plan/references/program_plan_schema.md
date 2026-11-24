@@ -1,6 +1,6 @@
 # Program plan schema
 
-Supporting reference for [`../SKILL.md`](../SKILL.md). This is the canonical program plan schema, including the one definition of the §6a Monday.com CSV. Load it before drafting, reviewing, or exporting a plan. Human context and prompt templates: `../process-reference.md`.
+Supporting reference for [`../SKILL.md`](../SKILL.md). This is the canonical program plan schema, including the one definition of the §6a Monday.com CSV. Load it before drafting, reviewing, or exporting a plan. Human context and prompt templates: `process-reference.md`.
 
 The program plan must include **all** sections below. Optional subsections are marked.
 

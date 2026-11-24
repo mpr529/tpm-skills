@@ -21,7 +21,7 @@ metadata:
 
 # Heads Up: draft risks
 
-Turns notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox. A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards. This skill never writes to the Heads Up ledger itself. Full context, failure modes, test prompts, and the changelog: [process-reference.md](process-reference.md).
+Turns notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox. A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards. This skill never writes to the Heads Up ledger itself. Full context, failure modes, test prompts, and the changelog: [process-reference.md](references/process-reference.md).
 
 ## Task detection
 
@@ -124,3 +124,9 @@ Do not list the rows' full text unless asked.
 - Columns T to W, row 1, other tabs and the ledger are never written.
 - No email address appears in the report.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md); inbox rows use plain stored values only.
+
+## Related skills
+
+- [`tpm-heads-up-read`](../tpm-heads-up-read/SKILL.md): reads and summarizes the risks in Heads Up.
+- [`tpm-heads-up-onboarding`](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.

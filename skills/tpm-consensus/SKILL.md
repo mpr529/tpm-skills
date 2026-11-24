@@ -52,7 +52,7 @@ Framing presets, per-agent **required output schema**, normalization and aggrega
 
 Load it before spawning runs; the framing lines and output schema in it are required inputs to every run.
 
-Human-oriented process reference, prompt templates, and failure modes: [`process-reference.md`](process-reference.md)
+Human-oriented process reference, prompt templates, and failure modes: [`process-reference.md`](references/process-reference.md)
 
 ---
 

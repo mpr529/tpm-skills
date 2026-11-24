@@ -8,25 +8,28 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 
 ```
 skills/<skill-name>/
-├── SKILL.md              # Agent-executable instructions (imperative; length as needed)
-├── process-reference.md  # Human-readable companion doc
-└── references/           # Optional: supplementary material loaded on demand
+├── SKILL.md                         # Agent-executable instructions (imperative; at most 15,000 characters)
+├── references/
+│   ├── process-reference.md         # Human-readable companion doc (context, failure modes, changelog)
+│   └── ...                          # Optional: supplementary material loaded on demand
+├── scripts/                         # Optional: the skill's code
+└── tests/                           # Required: the skill's tests
 ```
 
-Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`.
+Do not merge a skill that is missing either `SKILL.md` or `references/process-reference.md`. The companion doc lives in `references/` because SkillEvaluator rejects any file other than `SKILL.md` in the skill root.
 
-**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
+**Exception — CI-only / single-format:** A skill may ship **without** a `references/process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
 
-Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
+Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` links `references/process-reference.md` for the canonical human doc and names every other file under `references/` for on-demand detail.
 
 ## Naming conventions
 
-| Item              | Convention                    | Example                |
-| ----------------- | ----------------------------- | ---------------------- |
-| Skill folder      | `lowercase-kebab-case/`       | `tpm-raid-log/`        |
-| Skill file        | Always `SKILL.md`             | `SKILL.md`             |
-| Process reference | Always `process-reference.md` | `process-reference.md` |
-| Reference files   | `lowercase_snake_case.md`     | `raid_references.md`   |
+| Item              | Convention                                                                   | Example                           |
+| ----------------- | ---------------------------------------------------------------------------- | --------------------------------- |
+| Skill folder      | `lowercase-kebab-case/`                                                      | `tpm-raid-log/`                   |
+| Skill file        | Always `SKILL.md`                                                            | `SKILL.md`                        |
+| Process reference | Always `references/process-reference.md` (the one hyphenated reference name) | `references/process-reference.md` |
+| Reference files   | `lowercase_snake_case.md`                                                    | `raid_references.md`              |
 
 ## What makes a good SKILL.md candidate
 
@@ -44,10 +47,10 @@ Before authoring, validate that the skill meets the following criteria:
 This is the one checklist for a new skill. Check the idea against [What makes a good SKILL.md candidate](#what-makes-a-good-skillmd-candidate) first; if you are not building it yourself, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) instead.
 
 1. **Scaffold.** From the repo root, run `pnpm run new:skill -- <name>` with a `lowercase-kebab-case` name of up to 64 characters (product skills use the `tpm-` prefix); it refuses a name that already exists. It copies [`templates/skill/`](templates/skill/) to `skills/<name>/` with the name and today's date filled in (`version: 1.0.0`, a `Triggers:` and `Not for:` stub, and an `Initial release.` changelog row), adds `skills/<name>` to [`marketplace.yaml`](marketplace.yaml), and adds a README Skills-table row with `TODO` text. Every `TODO` it leaves must be replaced before the PR.
-2. **Process reference first.** Write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
+2. **Process reference first.** Write `references/process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
 3. **Agent skill second.** Write `SKILL.md`: imperative instructions for the agent and complete frontmatter, including a `description` whose `Triggers:` list no other skill uses. See [SKILL.md requirements](#skillmd-requirements) and [Skill discovery at scale](#skill-discovery-at-scale).
 4. **Reference files third (when needed).** Move heavy content out of `SKILL.md` into `references/*.md`: full schemas, detailed criteria tables, tooling field mappings, extended examples. Multi-agent persona prompts also go here; they are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
-5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and names every file under `references/`. `SKILL.md` is the only hub: a reference file links only to `../SKILL.md`, and names a sibling reference or `process-reference.md` in a code span (`pnpm validate:skills` fails on any other `.md` link in `references/`).
+5. **Cross-link.** `references/process-reference.md` links `../SKILL.md`. `SKILL.md` links `references/process-reference.md` and names every other file under `references/`. `SKILL.md` is the only hub: a reference file links only to `../SKILL.md`, and names a sibling reference or `process-reference.md` in a code span (`pnpm validate:skills` fails on any other `.md` link in `references/`).
 6. **Tests, and code or vendored bundles (when needed).** Every skill ships tests in `skills/<name>/tests/`; `pnpm validate:skills` fails without them. `pnpm run new:skill` copies [`templates/skill/tests/`](templates/skill/tests/) (`skill_smoke.py`, the shared structural harness, and a starter `test_skill.py`); keep `skill_smoke.py` byte-identical to the template. Extend the starter with contract tests for what this skill defines: parse its tables, derive its formulas, check its templates against its examples, and assert the rules that must agree across `SKILL.md`, `process-reference.md`, and `references/`. A test that passes with the doc reverted is not a test. Executable logic goes in `skills/<name>/scripts/`, and each script needs a test that names it (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). Do not add a vendored third-party bundle or a hardcoded hostname, and do not call the network from a script; see [Skill hygiene](#skill-hygiene). Use an MCP (the Google Slides MCP, for decks) in place of a bundled library.
 7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
 8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
@@ -114,12 +117,12 @@ With many skills installed, overlapping `description` triggers cause the wrong s
 - Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
 - Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog.
 - Keep a `**Version:**` line that matches `SKILL.md` frontmatter.
-- Link to the co-located `SKILL.md`.
+- Link to `../SKILL.md`. It is a reference file like any other, so it links no other `.md` file: name sibling references and sibling skills in code spans.
 - Treat it as the human-oriented source of truth; avoid duplicating detailed tables across both files.
 
 ### Changelog format
 
-Each skill has exactly one changelog: a `## Changelog` section in `process-reference.md` holding a pipe table. Do not keep a second changelog in `references/`.
+Each skill has exactly one changelog: a `## Changelog` section in `references/process-reference.md` holding a pipe table. Do not keep a second changelog in `references/`.
 
 ```markdown
 | Version | Date       | Author                | Changes                                         |
@@ -140,7 +143,7 @@ Each skill has exactly one changelog: a `## Changelog` section in `process-refer
 - Use `lowercase_snake_case.md` for Markdown filenames.
 - Keep persona prompt sets here; they are supporting content, not native IDE subagent definitions.
 - Name every reference file in `SKILL.md`, ideally as a link; do not leave orphan files. `SKILL.md` is the only hub.
-- A reference file links only to `../SKILL.md`. Name a sibling reference or `process-reference.md` in a code span (`` `other_file.md#section` ``) and say when to load it from `SKILL.md`. The evaluator flags a chain of reference links as deeply nested references.
+- A reference file links only to `../SKILL.md`. Name a sibling reference or `process-reference.md` (a reference file too) in a code span (`` `other_file.md#section` ``) and say when to load it from `SKILL.md`. The evaluator flags a chain of reference links as deeply nested references.
 
 ## Quality standards
 
@@ -208,7 +211,7 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - required keys, semver `version`, and `YYYY-MM-DD` `updated`;
 - a `description` of at most 1024 characters with no `<` or `>`, that starts with a quoted `Triggers:` list (every installable skill), then a sentence on what the skill does, then an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
-- process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
+- process-reference pairing (`references/process-reference.md` exists and `SKILL.md` links it; a copy left at the skill root fails), portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
 - a `description` in the third person, trigger phrases included: none of I, I'm, I'll, me, my, we, our, us, you, your (write "review this before sending it", not "before I send it");
 - a `SKILL.md` of at most `skill_md_max_chars` characters (15,000), an `## Examples` section, and, when the skill ships `scripts/`, an `## Available Scripts` table (`| Script | Purpose |`) that lists every file under it;
 - `SKILL.md` names every file under `references/`, and no reference file links to another `.md` file except `../SKILL.md`;

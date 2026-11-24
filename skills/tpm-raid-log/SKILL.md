@@ -50,7 +50,7 @@ Detailed definitions, full entry schemas, the priority matrix, escalation criter
 
 It is the canonical source for the entry schemas, the Probability × Impact priority matrix, and the escalation criteria. Load it before Tasks 1, 2, and 3; those tasks depend on it.
 
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
 ---
 

@@ -1,6 +1,6 @@
 # tpm-critique — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.1.7
 
@@ -21,7 +21,7 @@ This skill gives a TPM on-demand, multi-perspective review of any artifact they 
 - When you suspect a document is unclear but can't pinpoint why
 - When you want to anticipate the hard questions before they come from real stakeholders
 
-Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use the host's code review. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
+Use `tpm-consensus` instead for a one-shot poll on a judgment question, and `tpm-debate` for a contested decision that needs rebuttal rounds. For code pull requests, use the host's code review. The routing table is in [SKILL.md — Which skill?](../SKILL.md#which-skill).
 
 ---
 
@@ -69,7 +69,7 @@ A numbered list, highest priority first. Each item states the specific action, w
 
 Persona prompt templates, the rating scale, artifact calibrations, synthesis format, and action list format are maintained in one source:
 
-> **[`references/tpm_critique_references.md`](references/tpm_critique_references.md)**
+> **`tpm_critique_references.md`**
 
 When using prompts manually, copy them from the canonical reference to ensure you are using the latest version. Do not maintain separate copies.
 
@@ -77,7 +77,7 @@ When using prompts manually, copy them from the canonical reference to ensure yo
 
 ## Quality standards
 
-The pass/fail rules every panel review must meet are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Apply the same rules when you run the persona prompts by hand.
+The pass/fail rules every panel review must meet are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Apply the same rules when you run the persona prompts by hand.
 
 ---
 
@@ -147,10 +147,10 @@ The pass/fail rules every panel review must meet are in [SKILL.md — Quality ru
 
 ## Related skills
 
-- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted; see `../tpm-release-announcements/process-reference.md`
+- `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted
 - `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report
-- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see `../tpm-consensus/process-reference.md`
-- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see `../tpm-debate/process-reference.md`
+- `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact
+- `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds
 
 ---
 

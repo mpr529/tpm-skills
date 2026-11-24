@@ -1,6 +1,6 @@
 # tpm-initiative-review-deck — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
+> For the agent skill, see [SKILL.md](../SKILL.md). Slide order, naming and brand rules: `deck_contract.md`. Builder input: `review_data_format.md`. Writing guidance for each judgment field: `authoring_guide.md`.
 
 **Version:** 1.3.2
 
@@ -36,11 +36,11 @@ The first deck for an initiative has no last-review slide. After the leads edit 
 
 ## How the deck is built
 
-The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail ([references/slides_flow.md](references/slides_flow.md)). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `tests/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
+The agent reads Jira and writes two JSON files: `extract.json` (the Jira facts, from `scripts/extract_jira.py`) and `review.json` (the judgment). The committed builder, `scripts/slides_requests.js`, turns them into Google Slides `batchUpdate` requests, one batch file per slide, using `scripts/slides_api.js` for the geometry. The agent creates an empty deck in the Drive folder the user named through the Google Drive MCP, sends each batch through the Google Slides MCP unchanged, and checks every slide's thumbnail (`slides_flow.md`). Layout, slide order, health pills, and the lead placeholders live in the script, so they do not change from run to run, and `tests/slides_requests.test.js` checks them in CI. Nothing is vendored or installed, and no script calls the network.
 
-With the optional cross-team asks slide, the agent also reads the `Asks` tab of the P&T Pillar to Pillar Asks List through the Google Sheets MCP and the dependency tickets through Jira, and `scripts/extract_asks.py` writes `asks.json`: which asks touch the initiative, in which direction, and which are slipping or no longer committed. The rules are in [references/cross_team_asks.md](references/cross_team_asks.md).
+With the optional cross-team asks slide, the agent also reads the `Asks` tab of the P&T Pillar to Pillar Asks List through the Google Sheets MCP and the dependency tickets through Jira, and `scripts/extract_asks.py` writes `asks.json`: which asks touch the initiative, in which direction, and which are slipping or no longer committed. The rules are in `cross_team_asks.md`.
 
-To change how a slide looks, edit [references/deck_contract.md](references/deck_contract.md), `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
+To change how a slide looks, edit `deck_contract.md`, `scripts/slides_requests.js`, and the tests in the same change. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ## Why each part is shaped this way
 
@@ -52,7 +52,7 @@ To change how a slide looks, edit [references/deck_contract.md](references/deck_
 
 ## Quality standards
 
-Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md#quality-rules). State each rule once, there.
+Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). State each rule once, there.
 
 ## Common failure modes
 

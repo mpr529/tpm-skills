@@ -1,6 +1,6 @@
 # tpm-initiative-report — process reference
 
-> For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
+> For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
 **Version:** 2.4.6
 
@@ -12,7 +12,7 @@ The TPMO runs 20+ active initiatives across GRC, Sustainability, Platform & Infr
 
 This skill automates the full pipeline: fetch live status updates and epic data from Jira into a JSON file, build a Workiva-branded Google Slides deck from that file plus the curated initiative list, and hand back the Slides link. A run never edits the builder.
 
-The slides the deck contains and the design decisions behind them are in [SKILL.md — What it produces](SKILL.md#what-it-produces) and [SKILL.md — Design decisions](SKILL.md#design-decisions-change-only-after-the-user-confirms).
+The slides the deck contains and the design decisions behind them are in [SKILL.md — What it produces](../SKILL.md#what-it-produces) and [SKILL.md — Design decisions](../SKILL.md#design-decisions-change-only-after-the-user-confirms).
 
 ---
 
@@ -23,7 +23,7 @@ The slides the deck contains and the design decisions behind them are in [SKILL.
 - When **onboarding a new stakeholder** who needs a structured view of the initiative portfolio
 - When you need a **shareable snapshot** of the program portfolio at a point in time (a Google Slides deck, which can be exported to PDF from Slides)
 
-Trigger phrases are in the `description` in [SKILL.md](SKILL.md); requests that belong to another skill are in [SKILL.md — Task detection](SKILL.md#task-detection).
+Trigger phrases are in the `description` in [SKILL.md](../SKILL.md); requests that belong to another skill are in [SKILL.md — Task detection](../SKILL.md#task-detection).
 
 ---
 
@@ -35,7 +35,7 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); requests that 
 | **Epic** | A Jira Epic that is a child of the Initiative: a `Contents` link where the Epic is the `inwardIssue` ("is made up of") |
 | **Status Update** | The Jira custom field named `Status Update` (resolved by name each run; `customfield_24320` is the fallback) |
 | **Group** | A thematic cluster of initiatives: GRC, Sustainability, Platform & Infrastructure, Product Experience, AI & Intelligence |
-| **Details and epics keys** | The Jira keys an initiative reads its status and its epics from. Usually its own key; the exceptions are in [`references/live_data_format.md`](references/live_data_format.md). |
+| **Details and epics keys** | The Jira keys an initiative reads its status and its epics from. Usually its own key; the exceptions are in `live_data_format.md`. |
 
 ---
 
@@ -51,7 +51,7 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); requests that 
 | `tableSummary` |  | ✅ |
 | Groupings, colors, layout |  | ✅ |
 
-Live values reach the builder as a JSON file (`node scripts/slides_requests.js --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in [`references/live_data_format.md`](references/live_data_format.md). Hand-curated fields live in [`references/initiatives.json`](references/initiatives.json); how to change them is in [SKILL.md — Data refresh vs. full rebuild](SKILL.md#data-refresh-vs-full-rebuild).
+Live values reach the builder as a JSON file (`node scripts/slides_requests.js --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in `live_data_format.md`. Hand-curated fields live in [`references/initiatives.json`](initiatives.json); how to change them is in [SKILL.md — Data refresh vs. full rebuild](../SKILL.md#data-refresh-vs-full-rebuild).
 
 To change layout or design, edit `scripts/slides_requests.js` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
 
@@ -60,17 +60,17 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 ## Dependencies
 
 - **Atlassian MCP server (Jira tools)** — Workiva org access to fetch live initiative and epic data.
-- **Google Drive MCP and Google Slides MCP** — create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in [references/slides_flow.md](references/slides_flow.md).
+- **Google Drive MCP and Google Slides MCP** — create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in `slides_flow.md`.
 - **Brand image URLs** (optional) — a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
 - **Node.js** — runs `scripts/slides_requests.js`. Nothing is installed or vendored.
 
-What the agent does when one of these is missing is in [SKILL.md — Instructions](SKILL.md#instructions).
+What the agent does when one of these is missing is in [SKILL.md — Instructions](../SKILL.md#instructions).
 
 ---
 
 ## Quality standards
 
-The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
+The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](../SKILL.md#quality-rules).
 
 ---
 
@@ -89,7 +89,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 ## Related skills
 
-- [`tpm-status-report`](../tpm-status-report/SKILL.md) — a written program status report. Use that when the output is a document rather than the portfolio deck.
+- `tpm-status-report` — a written program status report. Use that when the output is a document rather than the portfolio deck.
 
 ## Changelog
 

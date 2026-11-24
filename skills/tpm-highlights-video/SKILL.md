@@ -23,7 +23,7 @@ You assemble local screen recordings into a single Workiva-branded motion reel. 
 
 **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
 
-Full human context, prerequisites, and failure modes: [process-reference.md](process-reference.md).
+Full human context, prerequisites, and failure modes: [process reference](references/process-reference.md).
 
 ## Available Scripts
 

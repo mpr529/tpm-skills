@@ -50,7 +50,7 @@ Full RAG criteria tables, the Epic status assignment rules, the complete status 
 
 It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
 ---
 

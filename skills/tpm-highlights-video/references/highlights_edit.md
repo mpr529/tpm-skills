@@ -1,6 +1,6 @@
 # Highlights reel edit grammar and reference
 
-Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in `../process-reference.md#common-failure-modes`. Every `assemble.py` flag is in `assemble_cli.md`.
+Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in `process-reference.md#common-failure-modes`. Every `assemble.py` flag is in `assemble_cli.md`.
 
 ## Contents
 

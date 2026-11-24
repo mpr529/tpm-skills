@@ -1,6 +1,6 @@
 # tpm-debate — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.2.3
 
@@ -25,7 +25,7 @@ Why it matters for TPM work: a single LLM pass optimizes for one narrative. Stru
 - After tpm-consensus returns a split — use debate to deliberate on exactly the contested dimension
 - When preparing an exec narrative and you want a Contrarian and Edge-case finder to attack specific contested claims in it
 
-To score a finished artifact before sending, use `tpm-critique`; for a one-shot poll on a judgment question, use `tpm-consensus`. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
+To score a finished artifact before sending, use `tpm-critique`; for a one-shot poll on a judgment question, use `tpm-consensus`. The routing table is in [SKILL.md — Which skill?](../SKILL.md#which-skill).
 
 ---
 
@@ -52,13 +52,13 @@ To score a finished artifact before sending, use `tpm-critique`; for a one-shot 
 5. **Synthesize** — a neutral synthesizer turns the full transcript into the six required sections.
 6. **Offer to save** — the synthesis can be saved as a dated file.
 
-The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in [`references/debate_references.md`](references/debate_references.md).
+The agent's steps, N and R limits, cost confirmation, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-debate) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Persona text, transcript rules, the sequential fallback, and the synthesizer's six sections are in `debate_references.md`.
 
 ---
 
 ## Quality standards
 
-The pass/fail rules every debate output must meet are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Apply the same rules when you run the prompt templates below by hand.
+The pass/fail rules every debate output must meet are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Apply the same rules when you run the prompt templates below by hand.
 
 **Advice for interesting moments:** the best ones are the places a reader would otherwise miss, such as a persona conceding a point it argued for two rounds, or two personas reaching the same conclusion from opposite directions. A moment that only says the personas disagreed adds nothing.
 
@@ -204,11 +204,11 @@ Output as four markdown tables matching the tpm-raid-log schema.
 
 ## Related skills
 
-- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — one-shot parallel polling without multi-round rebuttal; use before debate to understand whether consensus is even plausible; see `../tpm-consensus/process-reference.md` / `../tpm-consensus/SKILL.md`
-- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see `../tpm-critique/process-reference.md` / `../tpm-critique/SKILL.md`
-- `SKILL: RAID Log Management` — promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `../tpm-raid-log/process-reference.md` / `../tpm-raid-log/SKILL.md`
-- `SKILL: Status Reporting & Program Health` — stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `../tpm-status-report/process-reference.md` / `../tpm-status-report/SKILL.md`
-- `SKILL: Build a Program Plan` — use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `../tpm-program-plan/process-reference.md` / `../tpm-program-plan/SKILL.md`
+- `SKILL: Stochastic Multi-Agent Consensus (TPM)` — one-shot parallel polling without multi-round rebuttal; use before debate to understand whether consensus is even plausible; see `tpm-consensus`
+- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas; prefer it over a debate for pre-send review; see `tpm-critique`
+- `SKILL: RAID Log Management` — promote debate open questions to Issues/Assumptions, disagreements to pending Decisions, surfaced risks to the RAID risk register; see `tpm-raid-log`
+- `SKILL: Status Reporting & Program Health` — stress-test exec summary or RAG rationale with a pre-distribution debate before distribution; see `tpm-status-report`
+- `SKILL: Build a Program Plan` — use debate to pressure-test milestone ordering, dependency sequencing, or scope trade-offs before baselining; see `tpm-program-plan`
 
 ---
 

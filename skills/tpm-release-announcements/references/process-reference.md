@@ -1,6 +1,6 @@
 # tpm-release-announcements — process reference
 
-> For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
+> For the agent skill (steps, quality rules, and the draft-only rule), see [SKILL.md](../SKILL.md). It runs in Claude Code and Cursor.
 
 **Version:** 1.1.3
 
@@ -20,7 +20,7 @@ It drafts only. A person reviews and posts.
 - A feature has shipped or is rolling out (Release Announcement).
 - A PM hands over release notes and you need the standard internal message.
 
-Requests this skill turns away (customer-facing release notes, help articles, marketing copy, and `-highlights` demo updates) are in [SKILL.md — Task detection](SKILL.md#task-detection).
+Requests this skill turns away (customer-facing release notes, help articles, marketing copy, and `-highlights` demo updates) are in [SKILL.md — Task detection](../SKILL.md#task-detection).
 
 ---
 
@@ -37,13 +37,13 @@ Requests this skill turns away (customer-facing release notes, help articles, ma
 
 ## Inputs and output
 
-The skill asks for the message type, the source (PM release notes, a project name or link, or both), and the environments and dates; see [SKILL.md — Step 1](SKILL.md#step-1-gather-inputs). It returns one Slack-ready message in the template from [`references/templates.md`](references/templates.md), followed by a "Things to check" list. Nothing is posted.
+The skill asks for the message type, the source (PM release notes, a project name or link, or both), and the environments and dates; see [SKILL.md — Step 1](../SKILL.md#step-1-gather-inputs). It returns one Slack-ready message in the template from `templates.md`, followed by a "Things to check" list. Nothing is posted.
 
 ---
 
 ## Quality standards
 
-The pass/fail checks are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
+The pass/fail checks are in [SKILL.md — Quality rules](../SKILL.md#quality-rules).
 
 ---
 
@@ -61,7 +61,7 @@ Paste the notes and say the type. The skill drafts from them and lists what it c
 
 ### 3. Coming Soon too close to release
 
-A Coming Soon is meant to land about a month ahead. When the target is closer than that, the skill suggests a Release Announcement instead (the cut-off is in [SKILL.md — Step 3](SKILL.md#step-3-decide-the-type)). You can still ask for the Coming Soon, and it softens the timing line.
+A Coming Soon is meant to land about a month ahead. When the target is closer than that, the skill suggests a Release Announcement instead (the cut-off is in [SKILL.md — Step 3](../SKILL.md#step-3-decide-the-type)). You can still ask for the Coming Soon, and it softens the timing line.
 
 ---
 
@@ -82,9 +82,9 @@ A Coming Soon is meant to land about a month ahead. When the target is closer th
 
 ## Related skills
 
-- [`tpm-critique`](../tpm-critique/SKILL.md): stakeholder review before posting.
-- [`tpm-status-report`](../tpm-status-report/SKILL.md): releases feed status reporting.
-- [`tpm-highlights-video`](../tpm-highlights-video/SKILL.md): a branded video reel of demo recordings to link from the announcement.
+- `tpm-critique`: stakeholder review before posting.
+- `tpm-status-report`: releases feed status reporting.
+- `tpm-highlights-video`: a branded video reel of demo recordings to link from the announcement.
 
 ---
 

@@ -10,7 +10,7 @@ owns each rule; it does not copy them.
 
 1. [AGENTS.md](AGENTS.md): the change map (what has to move together, and the command that proves
    it), executable skills and their tests, and the release rules.
-2. [CONTRIBUTING.md](CONTRIBUTING.md): skill structure, `SKILL.md` and `process-reference.md`
+2. [CONTRIBUTING.md](CONTRIBUTING.md): skill structure, `SKILL.md` and `references/process-reference.md`
    requirements, versioning, and the quality standards.
 3. [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md): the blocking rules for sensitive data in logs and skill
    instructions, committed secrets, and workflow secret handling, plus the secret inventory. Apply
@@ -32,7 +32,7 @@ In order:
    a token, or put one in a URL (BUGBOT rule 6). Skills may name the env var and header shape, never
    ask for the value.
 3. **Content split.** `SKILL.md` is short, imperative steps. Full schemas, templates, and failure
-   modes go in `process-reference.md` or `references/`, and every `references/` path resolves.
+   modes go in `references/process-reference.md` or another `references/` file, and every `references/` path resolves.
    `SKILL.md` stays at or under 15,000 characters, has an `## Examples` section, names every file under
    `references/`, and lists every script in an `## Available Scripts` table. A reference file links
    only to `../SKILL.md` and names siblings in code spans. The `description` is third person, trigger
@@ -69,7 +69,7 @@ In order:
 - Edge cases a TPM will hit: no results from Jira or Monday, a missing MCP server, a partial run.
   The skill says what to do instead of inventing data.
 - `references/` files the change links exist and say what `SKILL.md` claims they say.
-- `SKILL.md` and `process-reference.md` do not disagree about posting, writes, approval, or quality
+- `SKILL.md` and `references/process-reference.md` do not disagree about posting, writes, approval, or quality
   rules. `SKILL.md` owns them
   ([CONTRIBUTING.md — Content split](CONTRIBUTING.md#content-split-between-skillmd-and-references)).
   A contradiction about what the skill writes or what approval it waits for is a 🔴; other drift

@@ -1,6 +1,6 @@
 # tpm-sprint-review-slide — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
+> For the agent skill, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.2.5
 
@@ -40,15 +40,15 @@ The link type is Jira's `Contents` (outward _partly makes up_, inward _is made u
 - **Footer:** sprint name, board id, and the Jira pull date, with the Workiva logo.
 - **Speaker notes:** the ticket keys behind each result.
 
-The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty `66CC66`, orange `FBAD17`, Roboto) live in `scripts/slides_requests.js`. The input schema is [references/slide_json.md](references/slide_json.md) and the team presets are [references/team_projects.md](references/team_projects.md).
+The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty `66CC66`, orange `FBAD17`, Roboto) live in `scripts/slides_requests.js`. The input schema is `slide_json.md` and the team presets are `team_projects.md`.
 
 ## Setup
 
-Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`. Nothing else is installed. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.js` writes; the agent creates an empty deck through Drive, sends the requests, and checks each slide's thumbnail. See [references/slides_flow.md](references/slides_flow.md) for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
+Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`. Nothing else is installed. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.js` writes; the agent creates an empty deck through Drive, sends the requests, and checks each slide's thumbnail. See `slides_flow.md` for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
 
 ## Agent behavior
 
-The steps, the approval before upload, and the pass/fail checks are defined once in SKILL.md: see [Instructions](SKILL.md#instructions), [Write gate](SKILL.md#write-gate), and [Quality rules](SKILL.md#quality-rules).
+The steps, the approval before upload, and the pass/fail checks are defined once in SKILL.md: see [Instructions](../SKILL.md#instructions), [Write gate](../SKILL.md#write-gate), and [Quality rules](../SKILL.md#quality-rules).
 
 ## Quality standards
 
@@ -77,7 +77,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 ## Related skills
 
-- **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See [`../tpm-async-standup-threads/SKILL.md`](../tpm-async-standup-threads/SKILL.md).
+- **`tpm-async-standup-threads`** — groups the same active sprint by epic for daily async standups. See `tpm-async-standup-threads`.
 
 ## Changelog
 

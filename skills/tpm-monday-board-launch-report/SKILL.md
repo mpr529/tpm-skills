@@ -18,7 +18,7 @@ metadata:
 
 ## Reference material
 
-- Human context, prompt templates, and failure modes: [`process-reference.md`](process-reference.md)
+- Human context, prompt templates, and failure modes: [`process-reference.md`](references/process-reference.md)
 - Definitions and the report output schema: [`references/monday_board_launch_report.md`](references/monday_board_launch_report.md)
 
 ## Task detection

@@ -18,7 +18,7 @@ metadata:
   tags: [tpm, jira, slack, mcp, standup, sprint]
 ---
 
-> **TPM process reference (full context, prompts, quality bar):** [`process-reference.md`](process-reference.md)
+> **TPM process reference (full context, prompts, quality bar):** [`process-reference.md`](references/process-reference.md)
 
 # Async standup threads (Jira swim lanes → Slack)
 

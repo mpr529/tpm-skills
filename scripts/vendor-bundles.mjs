@@ -33,6 +33,6 @@ export function targetPaths({ skill, extraPaths = [] }) {
     ...extraPaths.map((path) => `${root}/${path}`),
     `${root}/references/third_party_notices.md`,
     `${root}/SKILL.md`,
-    `${root}/process-reference.md`,
+    `${root}/references/process-reference.md`,
   ];
 }

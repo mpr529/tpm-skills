@@ -19,7 +19,7 @@ metadata:
 
 # Sprint review slide
 
-Full human context, slide anatomy, setup, and failure modes: [process-reference.md](process-reference.md).
+Full human context, slide anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md).
 
 One slide. Left panel: the L2 (or L1) this sprint drives toward. Right: one row per sprint goal, the goal card beside a result card with a Met / Partially met / Not met pill and a done-of-total progress bar. It lands in Google Drive as native Google Slides.
 

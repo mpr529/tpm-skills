@@ -1,6 +1,6 @@
 # tpm-program-plan — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
 **Version:** 1.5.2
 
@@ -35,7 +35,7 @@ When a **[Workiva Product Brief](https://github.com/Workiva/wk-product-skills/bl
 
 ### What the Brief provides and where it maps
 
-The section-by-section mapping from the Brief to the program plan, what stays in the Brief, and the launch stage layering rule (internal gates behind each customer-facing stage) are in [`references/program_plan_references.md`](references/program_plan_references.md) § Product Brief → Program Plan mapping. The agent's Brief mode steps are in [SKILL.md](SKILL.md) Task 1.
+The section-by-section mapping from the Brief to the program plan, what stays in the Brief, and the launch stage layering rule (internal gates behind each customer-facing stage) are in `program_plan_references.md` § Product Brief → Program Plan mapping. The agent's Brief mode steps are in [SKILL.md](../SKILL.md) Task 1.
 
 ---
 
@@ -56,7 +56,7 @@ The section-by-section mapping from the Brief to the program plan, what stays in
 
 ## Program plan schema
 
-The full schema lives in one place: [`references/program_plan_schema.md`](references/program_plan_schema.md). It defines every section's fields and rules, and it is the only definition of the §6a Monday.com column mapping and CSV. The agent skill loads it; copy from it when you use the prompt templates below by hand.
+The full schema lives in one place: `program_plan_schema.md`. It defines every section's fields and rules, and it is the only definition of the §6a Monday.com column mapping and CSV. The agent skill loads it; copy from it when you use the prompt templates below by hand.
 
 A program plan has these sections, in order:
 
@@ -77,7 +77,7 @@ A program plan has these sections, in order:
 
 ## Quality standards
 
-The pass/fail rules a plan is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Prompt template 5 below pastes them for a completeness review.
+The pass/fail rules a plan is checked against are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Prompt template 5 below pastes them for a completeness review.
 
 **RAID handoff timing (advice, not a rule).** Copy or link the plan's assumptions and planning risks into the RAID log the same day the baseline is approved, or the next business day at the latest. See "Assumptions never hit RAID" under Common failure modes.
 
@@ -126,7 +126,7 @@ Known constraints (compliance, fixed date, tech stack): [list]
 Existing JIRA Initiative key (if any): [key or none]
 ```
 
-**After the plan is drafted**, document the Workiva PMO three-level JIRA structure in the plan: L1 Initiative in `TPMO` → L2 Capability Epics (one per workstream) → L3 Feature Epics, joined by `Contents` links. For a new Initiative it is the structure to create; for an existing one, map each workstream onto its Capabilities and Features. The agent's steps are [SKILL.md](SKILL.md) Task 1 step 8; the link model is in [`references/program_plan_references.md`](references/program_plan_references.md) § JIRA mapping. What the skill may create or link in Jira, and the approval it waits for, is in [SKILL.md — Write gate](SKILL.md#write-gate).
+**After the plan is drafted**, document the Workiva PMO three-level JIRA structure in the plan: L1 Initiative in `TPMO` → L2 Capability Epics (one per workstream) → L3 Feature Epics, joined by `Contents` links. For a new Initiative it is the structure to create; for an existing one, map each workstream onto its Capabilities and Features. The agent's steps are [SKILL.md](../SKILL.md) Task 1 step 8; the link model is in `program_plan_references.md` § JIRA mapping. What the skill may create or link in Jira, and the approval it waits for, is in [SKILL.md — Write gate](../SKILL.md#write-gate).
 
 ### 2. Generate milestone set and dependency graph narrative
 
@@ -314,10 +314,10 @@ Existing JIRA Initiative key (if any): [key or none]
 
 ## Related skills
 
-- [`tpm-status-report`](../tpm-status-report/process-reference.md) — consumes milestones, Epic progress, and tooling links from this plan
-- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — receives assumptions, risks, and decisions seeded from planning
-- [`tpm-consensus`](../tpm-consensus/process-reference.md) — stress-test sequencing, dependency, or scope judgments before baselining
-- [`tpm-debate`](../tpm-debate/process-reference.md) — argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
+- `tpm-status-report` — consumes milestones, Epic progress, and tooling links from this plan
+- `tpm-raid-log` — receives assumptions, risks, and decisions seeded from planning
+- `tpm-consensus` — stress-test sequencing, dependency, or scope judgments before baselining
+- `tpm-debate` — argue out contested scope, milestone ordering, or dependency calls over rebuttal rounds before baselining
 - **`product-brief-workiva`** ([Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md)) — Product Brief skill; use as upstream input when available; see **Upstream artifact** above for the handoff point and how to find the skill if the URL changes
 
 ---

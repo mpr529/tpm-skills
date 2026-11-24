@@ -203,7 +203,7 @@ class PackageSmoke(unittest.TestCase):
 
     def test_required_files_exist(self) -> None:
         self.assertTrue(self.skill.path("SKILL.md").is_file())
-        self.assertTrue(self.skill.path("process-reference.md").is_file())
+        self.assertTrue(self.skill.path("references/process-reference.md").is_file())
 
     def test_frontmatter_identity(self) -> None:
         fm = self.skill.frontmatter()
@@ -232,15 +232,15 @@ class PackageSmoke(unittest.TestCase):
 
     def test_version_agrees_with_process_reference(self) -> None:
         version = self.skill.frontmatter()["version"]
-        process = self.skill.read("process-reference.md")
+        process = self.skill.read("references/process-reference.md")
         self.assertRegex(process, rf"(?m)^\*\*Version:\*\*\s*{re.escape(version)}(?:\s|$)")
         changelog = tables(section(process, "Changelog"))[0]
         self.assertEqual(clean(changelog[0]["Version"]), version)
         self.assertEqual(changelog[0]["Date"], self.skill.frontmatter()["updated"])
 
     def test_skill_and_process_reference_link_each_other(self) -> None:
-        self.assertIn("process-reference.md", self.skill.read())
-        self.assertIn("SKILL.md", self.skill.read("process-reference.md"))
+        self.assertIn("references/process-reference.md", self.skill.read())
+        self.assertIn("SKILL.md", self.skill.read("references/process-reference.md"))
 
     def test_relative_links_and_anchors_resolve(self) -> None:
         for md in self.skill.markdown_files():

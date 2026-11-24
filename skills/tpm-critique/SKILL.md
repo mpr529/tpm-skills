@@ -54,7 +54,7 @@ Persona prompt templates, rating scale, artifact type calibrations, and synthesi
 
 Human-oriented process reference with manual-use guidance and failure modes:
 
-> [`process-reference.md`](process-reference.md)
+> [`process-reference.md`](references/process-reference.md)
 
 Load `references/tpm_critique_references.md` when spawning persona subagents or generating synthesis output.
 

@@ -1286,7 +1286,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         skill = self.root / "skills" / self.NAME
         self.assertTrue((skill / "SKILL.md").is_file())
-        self.assertTrue((skill / "process-reference.md").is_file())
+        self.assertTrue((skill / "references" / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
         harness = Path("tests") / "skill_smoke.py"
         self.assertEqual(

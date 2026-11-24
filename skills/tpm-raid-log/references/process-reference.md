@@ -1,6 +1,6 @@
 # tpm-raid-log — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md).
 
 **Version:** 1.4.3
 
@@ -25,13 +25,13 @@ A well-maintained RAID log surfaces program health proactively, reduces stakehol
 
 ## Definitions and schema
 
-The RAID category definitions, the full entry schema for each category, the Probability × Impact priority matrix, the escalation criteria, and the operating practices (where the log lives, review cadence, closure, stale items) are in one place: [`references/raid_references.md`](references/raid_references.md). The agent skill loads that file; paste from it when you use the prompt templates below by hand.
+The RAID category definitions, the full entry schema for each category, the Probability × Impact priority matrix, the escalation criteria, and the operating practices (where the log lives, review cadence, closure, stale items) are in one place: `raid_references.md`. The agent skill loads that file; paste from it when you use the prompt templates below by hand.
 
 ---
 
 ## Quality standards
 
-The pass/fail rules for every RAID entry and output are in [SKILL.md — Quality rules](SKILL.md#quality-rules). Owners, target dates, derived priority, decision rationale, invalidated assumptions, P1 escalation, specific mitigations, and escalation flags are all checked there.
+The pass/fail rules for every RAID entry and output are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). Owners, target dates, derived priority, decision rationale, invalidated assumptions, P1 escalation, specific mitigations, and escalation flags are all checked there.
 
 **What "specific" looks like.** "Resource risk" is not an entry. "Q3 API integration blocked by Platform team's current sprint freeze, no capacity committed until week of Oct 14" is an entry.
 
@@ -151,12 +151,12 @@ Program summary: [paste]
 
 ## Related skills
 
-- [`tpm-heads-up-read`](../tpm-heads-up-read/process-reference.md) and [`tpm-heads-up-write`](../tpm-heads-up-write/process-reference.md) — risks that live in Heads Up (the Initiative Risk Ledger) are read and drafted there, not in a standalone log; if a request does not say which, ask once
-- [`tpm-status-report`](../tpm-status-report/process-reference.md) — RAID items feed the status report
-- [`tpm-consensus`](../tpm-consensus/process-reference.md) — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
-- [`tpm-program-plan`](../tpm-program-plan/process-reference.md) — planning assumptions, dependencies, and decisions seed the RAID log
-- [`tpm-monday-board-launch-report`](../tpm-monday-board-launch-report/process-reference.md) — past-due or stuck launch-board items may become RAID risks or actions
-- [`tpm-debate`](../tpm-debate/process-reference.md) — debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
+- `tpm-heads-up-read` and `tpm-heads-up-write` — risks that live in Heads Up (the Initiative Risk Ledger) are read and drafted there, not in a standalone log; if a request does not say which, ask once
+- `tpm-status-report` — RAID items feed the status report
+- `tpm-consensus` — poll multiple analyses before hard-committing RAID entries on judgment-heavy topics
+- `tpm-program-plan` — planning assumptions, dependencies, and decisions seed the RAID log
+- `tpm-monday-board-launch-report` — past-due or stuck launch-board items may become RAID risks or actions
+- `tpm-debate` — debate open questions become Issues or Assumptions; unresolved disagreements become pending Decisions
 
 ---
 

@@ -55,7 +55,7 @@ Persona table, transcript rules (including the sequential fallback), and synthes
 
 Human-oriented copy-paste prompts, wiki context, and failure modes:
 
-[`process-reference.md`](process-reference.md)
+[`process-reference.md`](references/process-reference.md)
 
 ---
 

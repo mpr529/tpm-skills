@@ -39,8 +39,9 @@ On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
   commit-message trailer).
 
 Pairing rules (no Python edits for new skills):
-- Each skill folder should contain a `process-reference.md` co-located with
-  `SKILL.md` inside `skills/<skill-folder>/`.
+- Each skill folder should contain `references/process-reference.md`, named in
+  `SKILL.md`, inside `skills/<skill-folder>/`. A `process-reference.md` left at the
+  skill root fails (the evaluator rejects it there).
 - CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
 
 Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
@@ -82,6 +83,7 @@ CHANGELOG_HEADING_RE = re.compile(r"^##[ \t]+Changelog\s*$", re.IGNORECASE | re.
 CHANGELOG_HEADER = ["Version", "Date", "Author", "Changes"]
 TABLE_SEPARATOR_CELL_RE = re.compile(r"^:?-{3,}:?$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
+PROCESS_REFERENCE = "references/process-reference.md"
 TRIGGERS_LABEL = "Triggers:"
 NOT_FOR_LABEL = "Not for:"
 _UPDATED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -233,23 +235,15 @@ def parse_triggers(description: str) -> tuple[list[str], str | None, str | None]
 
 
 def skill_body_links_process(body: str) -> bool:
-    """Check that SKILL.md links to the co-located process-reference.md."""
-    needles = (
-        "process-reference.md",
-        "./process-reference.md",
-    )
-    return any(n in body for n in needles)
+    """Check that SKILL.md links to `references/process-reference.md`."""
+    return PROCESS_REFERENCE in body
 
 
-_SELF_SKILL_LINK = re.compile(
-    r"(?<![a-z0-9_/-])"
-    r"(?:\./)?"
-    r"SKILL\.md",
-)
+_SELF_SKILL_LINK = re.compile(r"(?<![A-Za-z0-9_/.-])\.\./SKILL\.md")
 
 
 def process_links_skill(process_text: str) -> bool:
-    """Check that process-reference.md links to its own SKILL.md (not a cross-skill reference)."""
+    """Check that process-reference.md links to its own `../SKILL.md` (not a cross-skill reference)."""
     return bool(_SELF_SKILL_LINK.search(process_text))
 
 
@@ -515,6 +509,15 @@ def reference_hub_errors(skill_path: Path, body: str) -> list[str]:
     return errors
 
 
+def legacy_process_reference_errors() -> list[str]:
+    """`process-reference.md` moved into `references/`: the evaluator rejects it at a skill root."""
+    return [
+        f"skills/{old.parent.name}/process-reference.md is the old location; "
+        f"move it to {PROCESS_REFERENCE}"
+        for old in sorted(SKILLS.glob("*/process-reference.md"))
+    ]
+
+
 def legacy_test_dir_errors() -> list[str]:
     """`test/` was renamed `tests/`: the evaluator rejects `test/` at a skill root."""
     errors = []
@@ -528,8 +531,8 @@ def legacy_test_dir_errors() -> list[str]:
 
 
 def skill_reference_texts(skill_path: Path) -> dict[str, str]:
-    """`process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path."""
-    paths = [skill_path / "process-reference.md"]
+    """Every Markdown file under `references/` (process-reference.md included), keyed by skill-relative path."""
+    paths: list[Path] = []
     refs = skill_path / "references"
     if refs.is_dir():
         paths.extend(sorted(refs.rglob("*.md")))
@@ -562,7 +565,7 @@ def structure_errors(skill_body: str, proc_text: str) -> list[str]:
         if not heading_re.search(body)
     ]
     errors += [
-        f"process-reference.md has no `{label}` section (see templates/skill/process-reference.md)"
+        f"process-reference.md has no `{label}` section (see templates/skill/{PROCESS_REFERENCE})"
         for label, heading_re in REQUIRED_PROCESS_HEADINGS
         if not heading_re.search(proc)
     ]
@@ -641,17 +644,17 @@ def write_gate_findings(
 def discover_skills_with_process(
     errors: list[str],
 ) -> set[str]:
-    """Return the set of skill dirs that have a co-located process-reference.md."""
+    """Return the set of skill dirs that have a `references/process-reference.md`."""
     has_process: set[str] = set()
     for skill_dir in sorted(
         p.name for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
     ):
-        proc_path = SKILLS / skill_dir / "process-reference.md"
+        proc_path = SKILLS / skill_dir / PROCESS_REFERENCE
         if proc_path.is_file():
             has_process.add(skill_dir)
         elif not dual_format_exempt(skill_dir):
             errors.append(
-                f"[{skill_dir}] Missing `skills/{skill_dir}/process-reference.md`. "
+                f"[{skill_dir}] Missing `skills/{skill_dir}/{PROCESS_REFERENCE}`. "
                 "Add a process reference doc (see CONTRIBUTING.md), or add "
                 f"`skills/{skill_dir}/.no-process-reference` if this skill is intentionally "
                 "single-format (CI-only)."
@@ -750,6 +753,7 @@ def collect_errors_and_warnings(
     desc_max = int(cfg["cursor_description_max"])
     skill_md_max = int(cfg["skill_md_max_chars"])
     errors.extend(legacy_test_dir_errors())
+    errors.extend(legacy_process_reference_errors())
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -872,7 +876,9 @@ def collect_errors_and_warnings(
         for reference_doc in reference_docs:
             if under_evals(reference_doc.relative_to(refs_dir).parts):
                 continue
-            if not REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name):
+            if reference_doc.name != "process-reference.md" and not (
+                REFERENCE_MD_NAME_PATTERN.fullmatch(reference_doc.name)
+            ):
                 errors.append(
                     f"{prefix} Reference Markdown filename must use lowercase_snake_case: "
                     f"{reference_doc.relative_to(REPO_ROOT)}"
@@ -909,7 +915,7 @@ def collect_errors_and_warnings(
         if skill_dir not in skills_with_process:
             continue
 
-        proc_path = SKILLS / skill_dir / "process-reference.md"
+        proc_path = SKILLS / skill_dir / PROCESS_REFERENCE
         proc_text = proc_path.read_text(encoding="utf-8")
         process_version_match = PROCESS_VERSION_RE.search(proc_text)
         if not process_version_match:
@@ -923,13 +929,11 @@ def collect_errors_and_warnings(
                 )
 
         if not process_links_skill(proc_text):
-            errors.append(
-                f"{prefix} process-reference.md must link to SKILL.md (or ./SKILL.md variant)."
-            )
+            errors.append(f"{prefix} process-reference.md must link to ../SKILL.md.")
 
         if not skill_body_links_process(body):
             errors.append(
-                f"{prefix} SKILL.md must point to process-reference.md "
+                f"{prefix} SKILL.md must point to {PROCESS_REFERENCE} "
                 "(canonical human doc; see CONTRIBUTING.md portable / cross-link rules)."
             )
 

@@ -12,7 +12,7 @@ from skill_smoke import section, table_with
 SKILL = skill_smoke.Skill(__file__)
 BODY = SKILL.read()
 REFERENCE = SKILL.read("references/consensus_references.md")
-PROCESS = SKILL.read("process-reference.md")
+PROCESS = SKILL.read("references/process-reference.md")
 SCHEMA_SECTIONS = ["## Structured findings", "## Confidence", "## If wrong"]
 
 

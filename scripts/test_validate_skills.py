@@ -134,7 +134,7 @@ def write_skill(
     if reference_link_in_body:
         body_parts.append(f"See {reference_link_in_body} for details.")
     if with_process_reference and body_links_process:
-        body_parts.append("See process-reference.md for the full process.")
+        body_parts.append("See references/process-reference.md for the full process.")
     if body_extra:
         body_parts.append(body_extra)
 
@@ -162,7 +162,7 @@ def write_skill(
             proc_lines.append(f"**Version:** {resolved_process_version}")
         proc_lines.append("")
         if process_links_back:
-            proc_lines.append("See [SKILL.md](./SKILL.md) for the skill definition.")
+            proc_lines.append("See [SKILL.md](../SKILL.md) for the skill definition.")
         else:
             proc_lines.append("No link back here.")
         proc_lines.extend(["", "## Common failure modes", "", "## Related skills"])
@@ -180,7 +180,10 @@ def write_skill(
             )
         if process_extra:
             proc_lines.extend(["", process_extra])
-        (skill_dir / "process-reference.md").write_text("\n".join(proc_lines), encoding="utf-8")
+        (skill_dir / "references").mkdir(exist_ok=True)
+        (skill_dir / "references" / "process-reference.md").write_text(
+            "\n".join(proc_lines), encoding="utf-8"
+        )
 
     return skill_dir
 
@@ -269,17 +272,20 @@ class FrontmatterParsingTests(unittest.TestCase):
 
 class LinkHelperTests(unittest.TestCase):
     def test_skill_body_links_process_both_needles(self) -> None:
-        self.assertTrue(skill_body_links_process("See process-reference.md"))
-        self.assertTrue(skill_body_links_process("See ./process-reference.md"))
+        self.assertTrue(skill_body_links_process("See references/process-reference.md"))
+        self.assertTrue(skill_body_links_process("[x](references/process-reference.md#top)"))
+        self.assertFalse(skill_body_links_process("See process-reference.md"))
 
     def test_skill_body_links_process_absent(self) -> None:
         self.assertFalse(skill_body_links_process("No mention here."))
 
     def test_process_links_skill_self_link(self) -> None:
-        self.assertTrue(process_links_skill("See [here](SKILL.md)."))
+        self.assertTrue(process_links_skill("See [here](../SKILL.md)."))
+        self.assertTrue(process_links_skill("See [here](../SKILL.md#quality-rules)."))
 
-    def test_process_links_skill_dot_self_link(self) -> None:
-        self.assertTrue(process_links_skill("See [here](./SKILL.md)."))
+    def test_process_links_skill_requires_the_parent_path(self) -> None:
+        self.assertFalse(process_links_skill("See [here](SKILL.md)."))
+        self.assertFalse(process_links_skill("See [here](./SKILL.md)."))
 
     def test_process_links_skill_cross_skill_link_not_counted(self) -> None:
         self.assertFalse(process_links_skill("See [other](../other-skill/SKILL.md)."))
@@ -399,7 +405,7 @@ class DiscoverSkillsWithProcessTests(unittest.TestCase):
                 result = discover_skills_with_process(errors)
         self.assertEqual(result, set())
         self.assertEqual(len(errors), 1)
-        self.assertIn("skills/sample-skill/process-reference.md", errors[0])
+        self.assertIn("skills/sample-skill/references/process-reference.md", errors[0])
         self.assertIn(".no-process-reference", errors[0])
 
     def test_skill_with_no_process_reference_marker_is_exempt(self) -> None:
@@ -652,6 +658,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             references={"good_name.md": "content"},
             mention_references=False,
+            body_links_process=False,
         )
         errors, _warnings = collect_errors_and_warnings()
         self.assertTrue(any("must point to its references/ material" in e for e in errors))
@@ -723,7 +730,9 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
     def test_skill_body_not_linking_to_process_reference_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", body_links_process=False)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("SKILL.md must point to process-reference.md" in e for e in errors))
+        self.assertTrue(
+            any("SKILL.md must point to references/process-reference.md" in e for e in errors)
+        )
 
 
 class EvalsExclusionTests(unittest.TestCase):
@@ -1158,7 +1167,10 @@ class WriteGateTests(unittest.TestCase):
         errors, warnings = self.run_validator()
         self.assertEqual(errors, [])
         self.assertTrue(
-            any("may write to slack (steps in process-reference.md)" in w for w in warnings),
+            any(
+                "may write to slack (steps in references/process-reference.md)" in w
+                for w in warnings
+            ),
             warnings,
         )
 
@@ -1181,7 +1193,7 @@ class WriteGateTests(unittest.TestCase):
             "tpm-sample",
             body_extra="Reads Jira epic status. The report creates an auditable record over time.\n",
         )
-        proc = skill / "process-reference.md"
+        proc = skill / "references" / "process-reference.md"
         proc.write_text(
             proc.read_text(encoding="utf-8").replace("Test fixture", "Posts the summary to Slack"),
             encoding="utf-8",
@@ -1369,7 +1381,7 @@ class VersionBumpGateTests(unittest.TestCase):
             handle.write(extra)
 
     def test_changed_skill_without_bump_fails(self) -> None:
-        self.edit("skills/tpm-sample/process-reference.md")
+        self.edit("skills/tpm-sample/references/process-reference.md")
         head = self.commit("edit")
         errors = version_bump_errors(self.base, head)
         self.assertTrue(any("version did not increase (1.0.0 → 1.0.0)" in e for e in errors))
@@ -1492,7 +1504,7 @@ class VersionBumpGateTests(unittest.TestCase):
     def test_non_ascii_skill_path_still_requires_a_bump(self) -> None:
         write_skill(self.skills_root, "tpm-é", version="1.0.0", updated="2026-01-01")
         base = self.commit("add non-ascii skill")
-        self.edit("skills/tpm-é/process-reference.md")
+        self.edit("skills/tpm-é/references/process-reference.md")
         head = self.commit("edit without bump")
         self.git("config", "core.quotePath", "true")
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG_")}
@@ -1737,7 +1749,7 @@ class PackageRuleTests(unittest.TestCase):
             self.skills_root,
             "tpm-sample",
             references={
-                "a_notes.md": "See [b](b_notes.md#top) and [process](../process-reference.md).\n",
+                "a_notes.md": "See [b](b_notes.md#top) and [process](process-reference.md).\n",
                 "b_notes.md": "# Top\n\nBack to [the skill](../SKILL.md#quality-rules).\n",
             },
         )
@@ -1767,6 +1779,30 @@ class PackageRuleTests(unittest.TestCase):
         errors = self.run_validator()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("SKILL.md does not name references/b_notes.md", errors[0])
+
+    def test_a_process_reference_at_the_skill_root_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "process-reference.md").write_text("# Old location\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("skills/tpm-sample/process-reference.md is the old location", errors[0])
+
+    def test_process_reference_keeps_its_hyphenated_name(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", references={"Bad-Name.md": "# x\n"})
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("lowercase_snake_case", errors[0])
+        self.assertIn("Bad-Name.md", errors[0])
+
+    def test_process_reference_is_held_to_the_reference_hub_rule(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample", references={"other_notes.md": "# x\n"})
+        proc = skill / "references" / "process-reference.md"
+        proc.write_text(
+            proc.read_text(encoding="utf-8") + "\nSee [notes](other_notes.md).\n", encoding="utf-8"
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("references/process-reference.md links to other_notes.md", errors[0])
 
     def test_a_leftover_test_directory_fails(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")

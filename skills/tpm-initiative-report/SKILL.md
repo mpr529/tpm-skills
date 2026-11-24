@@ -18,7 +18,7 @@ metadata:
 
 # TPMO Initiative Report Generator
 
-Full human context, dependencies, and failure modes: [process-reference.md](process-reference.md).
+Full human context, dependencies, and failure modes: [process-reference.md](references/process-reference.md).
 
 Generates a live, Workiva-branded initiative report deck from Jira data. When triggered, fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
 

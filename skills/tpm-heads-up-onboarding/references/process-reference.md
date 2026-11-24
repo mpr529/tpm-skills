@@ -1,6 +1,6 @@
 # tpm-heads-up-onboarding — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
+> For the agent skill, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.0.2
 
@@ -23,9 +23,9 @@ Not for reading risks (see `tpm-heads-up-read`), drafting them (see `tpm-heads-u
 
 ## Setup
 
-The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md); `tpm-heads-up-read` and `tpm-heads-up-write` keep their own copies. When Heads Up is re-created or moved, update all three in the same change.
+The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in `heads_up_config.md`; `tpm-heads-up-read` and `tpm-heads-up-write` keep their own copies. When Heads Up is re-created or moved, update all three in the same change.
 
-**Keep in step with the app.** The steps in [references/onboarding_paths.md](references/onboarding_paths.md) (button names, the Jira Sync menu, who can enroll) mirror the app. When the app changes one of them, change this file and bump the skill in the same pull request. **Bulk accept** is mentioned in [references/moving_a_raid_log.md](references/moving_a_raid_log.md) as available "where Heads Up offers it", because it may reach the app after this skill ships; remove the hedge once it is live for everyone.
+**Keep in step with the app.** The steps in `onboarding_paths.md` (button names, the Jira Sync menu, who can enroll) mirror the app. When the app changes one of them, change this file and bump the skill in the same pull request. **Bulk accept** is mentioned in `moving_a_raid_log.md` as available "where Heads Up offers it", because it may reach the app after this skill ships; remove the hedge once it is live for everyone.
 
 ## Quality standards
 
@@ -48,9 +48,9 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 ## Related skills
 
-- [tpm-heads-up-read](../tpm-heads-up-read/SKILL.md): reads and summarizes the risks in Heads Up.
-- [tpm-heads-up-write](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept.
-- [tpm-raid-log](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.
+- `tpm-heads-up-read`: reads and summarizes the risks in Heads Up.
+- `tpm-heads-up-write`: drafts new risks and changes for a person to accept.
+- `tpm-raid-log`: creates and triages a standalone RAID log that is not in Heads Up.
 
 ## Changelog
 

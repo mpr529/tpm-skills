@@ -18,7 +18,7 @@ metadata:
 
 # Release announcements and Coming Soon
 
-Full human context, examples, and failure modes: [process-reference.md](process-reference.md).
+Full human context, examples, and failure modes: [process-reference.md](references/process-reference.md).
 
 You draft one of two standard Tech PMO Slack messages: **Coming Soon** (about 1 month before release) or **Release Announcement** (on release). You do not post them.
 

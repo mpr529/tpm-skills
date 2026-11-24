@@ -1,6 +1,6 @@
 # tpm-heads-up-write — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
+> For the agent skill, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.0.2
 
@@ -10,7 +10,7 @@
 
 Heads Up is the Initiative Risk Ledger. Its spreadsheet is view-only for everyone but the app's owner, so an agent cannot add or change a risk directly, and by design should not. Instead, an agent writes a **draft** to a second spreadsheet, the agent inbox. Heads Up shows each draft to the person it is from and to the ledger's owner, who accepts or rejects it. Accepting saves it at once, as that person, through the app's own save path (to adjust it they edit the risk afterwards). The same rules that apply when a person types a risk apply when a draft is accepted.
 
-This skill is the agent's half of that flow: it turns notes, threads, documents and decisions into well-formed drafts, avoids duplicating risks that are already on the ledger, and reports what happened to each draft afterwards. The deliverable is a set of rows in the inbox (plain stored values only) plus a short report in chat ([references/chat_display.md](references/chat_display.md) for emojis in plans and reports, not in cells).
+This skill is the agent's half of that flow: it turns notes, threads, documents and decisions into well-formed drafts, avoids duplicating risks that are already on the ledger, and reports what happened to each draft afterwards. The deliverable is a set of rows in the inbox (plain stored values only) plus a short report in chat (`chat_display.md` for emojis in plans and reports, not in cells).
 
 ## When to use this skill
 
@@ -23,7 +23,7 @@ Not for reading or summarizing risks (see `tpm-heads-up-read`) or a RAID log out
 
 ## Setup
 
-The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and `tpm-heads-up-read` and `tpm-heads-up-onboarding` keep their own copies of the ledger ID and app URL. When Heads Up is re-created or moved, update all three files in the same change. The inbox is shared company-wide so anyone's agent can add a row. Heads Up protects its own columns, so an agent can only write to columns A to S.
+The skill needs the Google Sheets MCP, edit access to the inbox's `Drafts` tab, and view access to the Heads Up ledger and the headcount directory. The IDs live in `heads_up_config.md`, and `tpm-heads-up-read` and `tpm-heads-up-onboarding` keep their own copies of the ledger ID and app URL. When Heads Up is re-created or moved, update all three files in the same change. The inbox is shared company-wide so anyone's agent can add a row. Heads Up protects its own columns, so an agent can only write to columns A to S.
 
 ## Quality standards
 
@@ -58,9 +58,9 @@ Try these, then check Heads Up as yourself and as the ledger's owner:
 
 ## Related skills
 
-- [tpm-heads-up-read](../tpm-heads-up-read/SKILL.md): reads and summarizes the risks in Heads Up.
-- [tpm-heads-up-onboarding](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
-- [tpm-raid-log](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.
+- `tpm-heads-up-read`: reads and summarizes the risks in Heads Up.
+- `tpm-heads-up-onboarding`: gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- `tpm-raid-log`: creates and triages a standalone RAID log that is not in Heads Up.
 
 ## Changelog
 

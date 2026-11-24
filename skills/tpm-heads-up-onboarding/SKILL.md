@@ -20,7 +20,7 @@ metadata:
 
 # Heads Up: onboarding
 
-Helps someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in. It reads Heads Up to see the current state and explains the steps a person takes. It never enrolls anything and never writes. Full context, failure modes, and the changelog: [process-reference.md](process-reference.md).
+Helps someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in. It reads Heads Up to see the current state and explains the steps a person takes. It never enrolls anything and never writes. Full context, failure modes, and the changelog: [process-reference.md](references/process-reference.md).
 
 ## Task detection
 
@@ -83,3 +83,9 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 - The skill never claims to have enrolled, refreshed, accepted or changed anything.
 - A RAID log is never drafted in this skill; it is handed to `tpm-heads-up-write` after the ledger is confirmed.
 - No email address appears in the answer.
+
+## Related skills
+
+- [`tpm-heads-up-read`](../tpm-heads-up-read/SKILL.md): reads and summarizes the risks in Heads Up.
+- [`tpm-heads-up-write`](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept.
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.

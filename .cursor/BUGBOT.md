@@ -1,7 +1,7 @@
 # Bugbot rules — tpm-skills
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
-`process-reference.md`, optional `references/`, `scripts/`, and `tests/`), repo tooling under
+`references/process-reference.md`, optional other `references/` files, `scripts/`, and `tests/`), repo tooling under
 `scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
 the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.

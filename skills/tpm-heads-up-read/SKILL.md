@@ -20,7 +20,7 @@ metadata:
 
 # Heads Up: read risks
 
-Answers questions about the risks in Heads Up (the Initiative Risk Ledger), reading its Google spreadsheet through the Google Sheets MCP. Full context, failure modes, and the changelog: [process-reference.md](process-reference.md).
+Answers questions about the risks in Heads Up (the Initiative Risk Ledger), reading its Google spreadsheet through the Google Sheets MCP. Full context, failure modes, and the changelog: [process-reference.md](references/process-reference.md).
 
 **Read-only.** This skill never changes Heads Up. See [Rules](#rules).
 
@@ -102,3 +102,9 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - No email addresses appear in the answer.
 - No call is made that changes the spreadsheet.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md), never in sheet values.
+
+## Related skills
+
+- [`tpm-heads-up-write`](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept in Heads Up.
+- [`tpm-heads-up-onboarding`](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- [`tpm-raid-log`](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.

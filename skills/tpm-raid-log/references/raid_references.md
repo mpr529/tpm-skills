@@ -1,6 +1,6 @@
 # RAID Log Reference
 
-> Supporting reference for `tpm-raid-log` agent skill. Loaded on demand when detailed definitions, schema, or escalation criteria are needed. Failure modes and prompt templates live in `../process-reference.md`.
+> Supporting reference for `tpm-raid-log` agent skill. Loaded on demand when detailed definitions, schema, or escalation criteria are needed. Failure modes and prompt templates live in `process-reference.md`.
 
 ## Contents
 

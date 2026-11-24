@@ -64,15 +64,15 @@ class SkillPackageCatalogTests(unittest.TestCase):
             p for p in SKILLS.iterdir() if p.is_dir() and (p / "SKILL.md").is_file()
         ):
             with self.subTest(skill=skill_dir.name):
-                has_process = (skill_dir / "process-reference.md").is_file()
+                has_process = (skill_dir / "references" / "process-reference.md").is_file()
                 exempt = (skill_dir / ".no-process-reference").is_file()
                 self.assertTrue(
                     has_process or exempt,
-                    f"{skill_dir.name} needs process-reference.md or .no-process-reference",
+                    f"{skill_dir.name} needs references/process-reference.md or .no-process-reference",
                 )
                 self.assertFalse(
                     has_process and exempt,
-                    f"{skill_dir.name} must not ship both process-reference.md and the exemption marker",
+                    f"{skill_dir.name} must not ship both references/process-reference.md and the exemption marker",
                 )
 
 
@@ -131,16 +131,15 @@ SIBLING_LINK = re.compile(r"\.\./(tpm-[a-z0-9-]+)/SKILL\.md")
 
 
 class RelatedSkillsTests(unittest.TestCase):
+    """`SKILL.md` is the only hub, so its Related skills section is where sibling links live."""
+
     def test_related_skill_links_go_both_ways(self) -> None:
         related: dict[str, set[str]] = {}
         for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
             skill = skill_md.parent.name
             links: set[str] = set()
-            for name in ("SKILL.md", "process-reference.md"):
-                path = skill_md.parent / name
-                if path.is_file():
-                    for section in RELATED_SECTION.findall(path.read_text(encoding="utf-8")):
-                        links |= set(SIBLING_LINK.findall(section))
+            for section in RELATED_SECTION.findall(skill_md.read_text(encoding="utf-8")):
+                links |= set(SIBLING_LINK.findall(section))
             related[skill] = links
         for skill, links in related.items():
             for other in sorted(links & related.keys()):

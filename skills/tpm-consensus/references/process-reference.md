@@ -1,6 +1,6 @@
 # tpm-consensus — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](SKILL.md).
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill used in Claude Code and Cursor, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.4.2
 
@@ -24,7 +24,7 @@ Why it matters for TPM work: a single LLM pass can overfit to one narrative. Par
 - Situations where you explicitly want **high-variance ideas** before converging
 - After initial analysis, when you want a **second line of defense** before committing in status or RAID
 
-Use `tpm-critique` instead to score a finished artifact before you send it, and `tpm-debate` when the decision is contested enough to need rebuttal rounds. The routing table is in [SKILL.md — Which skill?](SKILL.md#which-skill).
+Use `tpm-critique` instead to score a finished artifact before you send it, and `tpm-debate` when the decision is contested enough to need rebuttal rounds. The routing table is in [SKILL.md — Which skill?](../SKILL.md#which-skill).
 
 ---
 
@@ -49,19 +49,19 @@ Use `tpm-critique` instead to score a finished artifact before you send it, and 
 4. **Normalize and aggregate** — map each run's outputs to a common schema, then identify consensus, splits, and outliers and count raw ideas and deduplicated themes.
 5. **Report** — produce the consensus report and offer to save it.
 
-The agent's steps, N limits, and save rules are in [SKILL.md — Task 1](SKILL.md#task-1-full-consensus-run) and [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch). Framing presets, the per-run output schema, aggregation rules, and the report checklist are in [`references/consensus_references.md`](references/consensus_references.md).
+The agent's steps, N limits, and save rules are in [SKILL.md — Task 1](../SKILL.md#task-1-full-consensus-run) and [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch). Framing presets, the per-run output schema, aggregation rules, and the report checklist are in `consensus_references.md`.
 
 ---
 
 ## Consensus report
 
-The report's section order is in [SKILL.md — Task 1](SKILL.md#task-1-full-consensus-run) step 7, and the item-by-item checklist is in [`references/consensus_references.md` — Final report checklist](references/consensus_references.md#final-report-checklist). A good report reads as one decision aid: what most runs agreed on, what is contested and what would settle it, and which single-run ideas deserve a follow-up.
+The report's section order is in [SKILL.md — Task 1](../SKILL.md#task-1-full-consensus-run) step 7, and the item-by-item checklist is in `references/consensus_references.md` — Final report checklist (`consensus_references.md#final-report-checklist`). A good report reads as one decision aid: what most runs agreed on, what is contested and what would settle it, and which single-run ideas deserve a follow-up.
 
 ---
 
 ## Quality standards
 
-The pass/fail rules the agent applies are in [SKILL.md — Quality rules](SKILL.md#quality-rules). When you review a report by hand, also check that each consensus item rests on the supplied shared context rather than agreement on vague wording (see **Hollow mode** below).
+The pass/fail rules the agent applies are in [SKILL.md — Quality rules](../SKILL.md#quality-rules). When you review a report by hand, also check that each consensus item rests on the supplied shared context rather than agreement on vague wording (see **Hollow mode** below).
 
 ---
 
@@ -166,24 +166,24 @@ Aggregate: modal top-2, any rank inversions (splits), and outlier options that o
 | --- | --- | --- |
 | **Context drift** | Each “agent” was given different facts | Freeze one context block; diff before running |
 | **Fake consensus** | “All agree” but outputs are vague paraphrases | Require structured fields; demand disagreement if evidence is thin |
-| **N > 5 without reason** | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](SKILL.md#quality-rules); offer a second wave with new context if needed |
+| **N > 5 without reason** | Diminishing returns, cost noise; user asked for more than 5 agents | Cap at 5 unless the user explicitly overrides it, per [SKILL.md — Quality rules](../SKILL.md#quality-rules); offer a second wave with new context if needed |
 | **Outliers ignored** | Single-agent risks dropped silently | Log outliers in RAID or follow-up list with owner |
 | **Splits buried** | Report reads like a single opinion | Pull splits to their own section with resolution path |
 | **Sequential contamination** | Pass 2 copies phrasing from Pass 1 | Use hard separators: “New analyst; do not reuse prior wording” |
 | **Hollow mode** | High agreement on vague phrases ("communicate more") | Demand one concrete artifact per consensus bullet |
 | **Framing drives facts** | Skeptical run invents failures not in context | Re-ground all runs; forbid new factual claims not in shared context |
 | **Outlier spam** | Single agent lists dozens of micro-points | Cap the outlier list to the top 5 by impact; put the rest in an appendix |
-| **Tool mismatch** | No parallel subagent tool in the host | Use the sequential fallback in [SKILL.md — Subagent dispatch](SKILL.md#subagent-dispatch) |
+| **Tool mismatch** | No parallel subagent tool in the host | Use the sequential fallback in [SKILL.md — Subagent dispatch](../SKILL.md#subagent-dispatch) |
 
 ---
 
 ## Related skills
 
-- `SKILL: Status Reporting & Program Health` — consensus output can tighten exec summaries and RAG rationale; see `../tpm-status-report/process-reference.md`
-- `SKILL: RAID Log Management` — splits and outliers seed Risks, Issues, or Decisions; see `../tpm-raid-log/process-reference.md`
-- `SKILL: Build a Program Plan` — use consensus for milestone sequencing or dependency calls; see `../tpm-program-plan/process-reference.md`
-- `SKILL: TPM Multi-Agent Debate` — when consensus returns a split, deliberate on that dimension with rebuttal rounds; see `../tpm-debate/process-reference.md`
-- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas instead of polling a question; see `../tpm-critique/process-reference.md`
+- `SKILL: Status Reporting & Program Health` — consensus output can tighten exec summaries and RAG rationale; see `tpm-status-report`
+- `SKILL: RAID Log Management` — splits and outliers seed Risks, Issues, or Decisions; see `tpm-raid-log`
+- `SKILL: Build a Program Plan` — use consensus for milestone sequencing or dependency calls; see `tpm-program-plan`
+- `SKILL: TPM Multi-Agent Debate` — when consensus returns a split, deliberate on that dimension with rebuttal rounds; see `tpm-debate`
+- `SKILL: TPM Review Panel` — score a finished artifact through five reviewer personas instead of polling a question; see `tpm-critique`
 
 ---
 

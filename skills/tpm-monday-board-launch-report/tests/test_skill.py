@@ -11,7 +11,7 @@ from skill_smoke import headings, section, table_with
 
 SKILL = skill_smoke.Skill(__file__)
 REFERENCE = SKILL.read("references/monday_board_launch_report.md")
-PROCESS = SKILL.read("process-reference.md")
+PROCESS = SKILL.read("references/process-reference.md")
 BODY = SKILL.read()
 SECTIONS = ["In progress", "Past due", "Upcoming"]
 INTRO = (

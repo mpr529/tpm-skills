@@ -1,6 +1,6 @@
 # Program plan — reference material
 
-Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in `program_plan_schema.md`. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); failure modes and prompt templates live in `../process-reference.md`.
+Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in `program_plan_schema.md`. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); failure modes and prompt templates live in `process-reference.md`.
 
 ## Contents
 
@@ -188,8 +188,8 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 
 ## Related files
 
-- Process reference: `../process-reference.md`
+- Process reference: `process-reference.md`
 - Program plan schema (including §6a Monday CSV): `program_plan_schema.md`
-- Status reporting: `../../tpm-status-report/process-reference.md`
-- RAID: `../../tpm-raid-log/process-reference.md`
-- Product Brief skill (upstream): `product-brief-workiva/SKILL.md` in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — if the path changes, see **Upstream artifact** in `../process-reference.md`
+- Status reporting: `tpm-status-report`
+- RAID: `tpm-raid-log`
+- Product Brief skill (upstream): `product-brief-workiva/SKILL.md` in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — if the path changes, see **Upstream artifact** in `process-reference.md`

@@ -36,7 +36,7 @@ If unclear, ask: **"Are you drafting a plan, refining milestones, exporting Mond
 
 - [`references/program_plan_schema.md`](references/program_plan_schema.md): the program plan schema, with the one definition of the **§6a** Monday column mapping, CSV header, and CSV rules. Load it before Tasks 1, 2, 4, 5, and 7.
 - [`references/program_plan_references.md`](references/program_plan_references.md): the Product Brief mapping, launch stage layering, milestone granularity rules, the JIRA `Contents` link model and link-verification steps, Monday.com import workflow, RACI template, critical path steps, and dependency types. Load it for Epic quality bar detail, critical path rules, the import workflow, or tooling mapping depth.
-- Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+- Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
 ## Jira access
 

@@ -19,7 +19,7 @@ metadata:
 
 # tpm-initiative-review-deck
 
-Full human context and failure modes: [process-reference.md](process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md). Cross-team asks slide (optional): [references/cross_team_asks.md](references/cross_team_asks.md).
+Full human context and failure modes: [process-reference.md](references/process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md). Cross-team asks slide (optional): [references/cross_team_asks.md](references/cross_team_asks.md).
 
 ## Task detection
 

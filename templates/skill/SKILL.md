@@ -13,7 +13,7 @@ metadata:
 
 # {{name}}
 
-Full human context, templates, and failure modes: [process-reference.md](process-reference.md).
+Full human context, templates, and failure modes: [process-reference.md](references/process-reference.md).
 
 ## Task detection
 

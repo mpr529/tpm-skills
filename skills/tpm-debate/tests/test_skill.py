@@ -12,7 +12,7 @@ from skill_smoke import headings, numbered_items, section, table_with
 SKILL = skill_smoke.Skill(__file__)
 BODY = SKILL.read()
 REFERENCE = SKILL.read("references/debate_references.md")
-PROCESS = SKILL.read("process-reference.md")
+PROCESS = SKILL.read("references/process-reference.md")
 DEFAULT_N = DEFAULT_R = 3
 MAX_N = 5
 

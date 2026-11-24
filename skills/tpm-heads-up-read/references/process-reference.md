@@ -1,6 +1,6 @@
 # tpm-heads-up-read — process reference
 
-> For the agent skill, see [SKILL.md](SKILL.md).
+> For the agent skill, see [SKILL.md](../SKILL.md).
 
 **Version:** 1.0.2
 
@@ -10,7 +10,7 @@
 
 Heads Up is the Initiative Risk Ledger: a web app where initiative and capability owners log risks, with a Google spreadsheet behind it. This skill lets a TPM ask an agent questions about those risks ("what is raised to L1 on this initiative?", "which risks are stale?") and get an answer computed the same way the app computes it.
 
-The deliverable is a short answer in chat: a count, then one linked line per risk, with priority/impact/flag emojis in chat only ([references/chat_display.md](references/chat_display.md)). Nothing is written anywhere. The spreadsheet is view-only for everyone but its owner, which is why the skill reads it directly instead of going through the app.
+The deliverable is a short answer in chat: a count, then one linked line per risk, with priority/impact/flag emojis in chat only (`chat_display.md`). Nothing is written anywhere. The spreadsheet is view-only for everyone but its owner, which is why the skill reads it directly instead of going through the app.
 
 ## When to use this skill
 
@@ -22,7 +22,7 @@ Not for adding or changing risks (see `tpm-heads-up-write`), getting an initiati
 
 ## Setup
 
-The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in [references/heads_up_config.md](references/heads_up_config.md), and the sibling skills `tpm-heads-up-write` and `tpm-heads-up-onboarding` keep their own copies of the same IDs. When Heads Up is re-created or moved, update all three files in the same change.
+The skill needs the Google Sheets MCP and view access to the Heads Up spreadsheet. The IDs live in `heads_up_config.md`, and the sibling skills `tpm-heads-up-write` and `tpm-heads-up-onboarding` keep their own copies of the same IDs. When Heads Up is re-created or moved, update all three files in the same change.
 
 ## Quality standards
 
@@ -46,9 +46,9 @@ The skill needs the Google Sheets MCP and view access to the Heads Up spreadshee
 
 ## Related skills
 
-- [tpm-heads-up-write](../tpm-heads-up-write/SKILL.md): drafts new risks and changes for a person to accept in Heads Up.
-- [tpm-heads-up-onboarding](../tpm-heads-up-onboarding/SKILL.md): gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
-- [tpm-raid-log](../tpm-raid-log/SKILL.md): creates and triages a standalone RAID log that is not in Heads Up.
+- `tpm-heads-up-write`: drafts new risks and changes for a person to accept in Heads Up.
+- `tpm-heads-up-onboarding`: gets an initiative or capability onto Heads Up, and plans moving an existing RAID log in.
+- `tpm-raid-log`: creates and triages a standalone RAID log that is not in Heads Up.
 
 ## Changelog
 

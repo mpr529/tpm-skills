@@ -1,6 +1,6 @@
 # tpm-monday-board-launch-report — process reference
 
-> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
+> **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
 **Version:** 1.1.2 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
@@ -27,8 +27,8 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 
 ## Definitions, report schema, and classification rules
 
-- **Definitions** (parent, subitem, container and leaf parents, terminal status, In progress, Past due, Upcoming, today) and the **report output schema** (global header, per-assignee block, item bullet) are in [`references/monday_board_launch_report.md`](references/monday_board_launch_report.md).
-- The **classification rules** the agent applies (hierarchy, In progress, Past due with the dedup rule, Upcoming week window, assignee expansion) and the verbatim **per-assignee intro** are in [SKILL.md](SKILL.md) under Hierarchy rules, Section definitions, and Output format.
+- **Definitions** (parent, subitem, container and leaf parents, terminal status, In progress, Past due, Upcoming, today) and the **report output schema** (global header, per-assignee block, item bullet) are in `monday_board_launch_report.md`.
+- The **classification rules** the agent applies (hierarchy, In progress, Past due with the dedup rule, Upcoming week window, assignee expansion) and the verbatim **per-assignee intro** are in [SKILL.md](../SKILL.md) under Hierarchy rules, Section definitions, and Output format.
 
 ---
 
@@ -47,7 +47,7 @@ This skill defines that report: how to resolve a board by fuzzy name, how to int
 
 ## Quality standards
 
-The pass/fail rules a report is checked against are in [SKILL.md — Quality rules](SKILL.md#quality-rules).
+The pass/fail rules a report is checked against are in [SKILL.md — Quality rules](../SKILL.md#quality-rules).
 
 ---
 
@@ -171,8 +171,8 @@ footer so recipients understand the delta.
 
 ## Related skills
 
-- [`tpm-status-report`](../tpm-status-report/process-reference.md) — consumes similar Monday state for program-level narrative; use this launch report as input to status sections or RAID follow-ups
-- [`tpm-raid-log`](../tpm-raid-log/process-reference.md) — past-due or stuck items may become risks or actions
+- `tpm-status-report` — consumes similar Monday state for program-level narrative; use this launch report as input to status sections or RAID follow-ups
+- `tpm-raid-log` — past-due or stuck items may become risks or actions
 
 ---
 
