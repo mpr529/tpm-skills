@@ -244,17 +244,27 @@ class PackageSmoke(unittest.TestCase):
                     found = {slug(h) for h in headings(dest.read_text(encoding="utf-8"))}
                     self.assertIn(anchor.lower(), found, f"broken anchor {where}")
 
-    def test_every_reference_file_is_used(self) -> None:
+    def test_skill_md_names_every_reference_file(self) -> None:
+        body = self.skill.read()
         for ref in self.skill.reference_files():
             rel = ref.relative_to(self.skill.root).as_posix()
-            others = "\n".join(
-                p.read_text(encoding="utf-8") for p in self.skill.markdown_files() if p != ref
-            )
-            self.assertIn(
-                ref.name,
-                others,
-                f"{rel} is not mentioned by SKILL.md, the process reference, or another reference",
-            )
+            self.assertIn(ref.name, body, f"SKILL.md does not name {rel}")
+
+    def test_reference_files_link_only_to_skill_md(self) -> None:
+        skill_md = self.skill.path("SKILL.md").resolve()
+        for ref in self.skill.reference_files():
+            text = re.sub(r"`[^`\n]*`", "", without_fences(ref.read_text(encoding="utf-8")))
+            for target in re.findall(r"\[[^\]]*\]\(([^)\s]+)\)", text):
+                file_part = target.partition("#")[0]
+                if re.match(r"^[a-z][a-z0-9+.-]*:", target) or not file_part.endswith(".md"):
+                    continue
+                dest = (ref.parent / file_part).resolve()
+                self.assertEqual(
+                    dest,
+                    skill_md,
+                    f"{ref.relative_to(self.skill.root)} links to {target}; "
+                    "name other files in code spans and link only to ../SKILL.md",
+                )
 
     def test_task_detection_names_tasks_that_exist(self) -> None:
         body = self.skill.read()

@@ -1,6 +1,6 @@
 # Status Reporting Reference
 
-> Supporting reference for `tpm-status-report` agent skill. Loaded on demand when detailed RAG criteria, schema, tooling guidance, or escalation criteria are needed. Failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md); quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules).
+> Supporting reference for `tpm-status-report` agent skill. Loaded on demand when detailed RAG criteria, schema, tooling guidance, or escalation criteria are needed. Failure modes and prompt templates live in `../process-reference.md`; quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules).
 
 ## Contents
 

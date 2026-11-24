@@ -37,7 +37,7 @@ A derived name is good enough. Checked against the 923 people in the headcount d
 
 ## Narrowing
 
-- An initiative, by default: the **L1 view**, the same as the app. The L1's own risks (`tracker_key` equals the L1 key) plus its **raised** L2 risks (see [computed_rules.md](computed_rules.md#raised-to-l1-on-an-initiative)). If the user asks for all the risks in an initiative or every capability, use every risk whose `l1_key` equals its key (for example `TPMO-9001`), and say so; that can be many times more than the app's L1 view shows.
+- An initiative, by default: the **L1 view**, the same as the app. The L1's own risks (`tracker_key` equals the L1 key) plus its **raised** L2 risks (see `computed_rules.md#raised-to-l1-on-an-initiative`). If the user asks for all the risks in an initiative or every capability, use every risk whose `l1_key` equals its key (for example `TPMO-9001`), and say so; that can be many times more than the app's L1 view shows.
 - A capability, or the L1's own list: `tracker_key` equals the capability's key (for example `TPMO-9002`), or the L1 key for L1-level risks.
 - A risk: `risk_id` equals `R-0042`.
 - A name instead of a key ("Customer Trust & Assurance"): match it against Ledgers `name`.
@@ -48,7 +48,7 @@ Cells are plain text. Checkboxes are `TRUE` or blank. Dates are `2026-10-03`; `c
 
 | Column | Values and notes |
 | --- | --- |
-| `impact` | stored `Timeline`, `Customer`, `Cost`. In **chat**, use [chat_display.md](chat_display.md) (⏱️ / 💚 / 💸 plus the full names). When explaining terms, use **Timeline & Delivery**, **Customer Value** (short: **Value**), **Cost & Liability** (short: **Cost**) without requiring emojis. |
+| `impact` | stored `Timeline`, `Customer`, `Cost`. In **chat**, use `chat_display.md` (⏱️ / 💚 / 💸 plus the full names). When explaining terms, use **Timeline & Delivery**, **Customer Value** (short: **Value**), **Cost & Liability** (short: **Cost**) without requiring emojis. |
 | `source` | Technical · People & Capacity · Dependency · Security & Compliance · Decisions & Alignment · Customer & Market |
 | `severity` | Minor · Moderate · Major · Critical (blank = not set) |
 | `likelihood` | Unlikely · Possible · Likely · Almost certain (blank = not set) |
@@ -73,7 +73,7 @@ Any status can move to any other. **Materialized** is a flag, not a status: the 
 
 ## Links
 
-Build a link from `APP_URL` in [heads_up_config.md](heads_up_config.md):
+Build a link from `APP_URL` in `heads_up_config.md`:
 
 - a risk: `APP_URL?risk=R-0042`
 - a capability: `APP_URL?l2=TPMO-9002`

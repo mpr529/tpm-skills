@@ -6,7 +6,7 @@ This skill only prepares and explains. Drafting is done by `tpm-heads-up-write`,
 
 ## Before you start
 
-1. **The ledger exists.** The target initiative is enrolled and each capability that will get risks has a ledger (paths B and C in [onboarding_paths.md](onboarding_paths.md)). If not, stop and give those steps first.
+1. **The ledger exists.** The target initiative is enrolled and each capability that will get risks has a ledger (paths B and C in `onboarding_paths.md`). If not, stop and give those steps first.
 2. **The user can see the result.** Drafts show to the person they are drafted for and to the ledger's Jira assignee or its initiative's assignee. If the user is neither assignee, name who will see and accept them.
 3. **The source is readable.** A Google Doc, a sheet, a pasted table or a file. If the agent cannot read it, ask the user to paste it.
 4. **Check what is already there.** `tpm-heads-up-write` reads each ledger and matches risks that are already on it, so a repeat import does not duplicate them.

@@ -1,8 +1,8 @@
 # TPM Review — Reference Material
 
-Companion to [`SKILL.md`](../SKILL.md) and [`process-reference.md`](../process-reference.md).
+Companion to [`SKILL.md`](../SKILL.md) and `../process-reference.md`.
 
-Load this file when you need persona prompt templates, the rating scale, or output format definitions. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
+Load this file when you need persona prompt templates, the rating scale, or output format definitions. Failure modes are in `../process-reference.md#common-failure-modes`.
 
 ## Contents
 

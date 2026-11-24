@@ -1,7 +1,7 @@
 # TPM Debate reference
 
 > Supporting reference for `tpm-debate` agent skill.  
-> Load when you need persona text, transcript rules, or synthesizer sections. Failure modes are in [`process-reference.md`](../process-reference.md#common-failure-modes).
+> Load when you need persona text, transcript rules, or synthesizer sections. Failure modes are in `../process-reference.md#common-failure-modes`.
 
 ---
 

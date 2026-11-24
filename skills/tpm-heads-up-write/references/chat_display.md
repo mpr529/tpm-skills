@@ -2,7 +2,7 @@
 
 Use these emojis and labels **only in messages to the user** (write plans, reports, status on drafts). They mirror how Heads Up looks in the browser.
 
-**Never** put them in inbox draft rows (columns A–S), titles, descriptions, or next steps. Write stored values only (`Timeline`, not `⏱️`). See [draft_columns.md](draft_columns.md).
+**Never** put them in inbox draft rows (columns A–S), titles, descriptions, or next steps. Write stored values only (`Timeline`, not `⏱️`). See `draft_columns.md`.
 
 The read skill, `tpm-heads-up-read`, uses the same labels.
 
@@ -47,7 +47,7 @@ When proposing or summarizing flags in chat:
 - **🔥 Materialized** when `materialized` is `TRUE` in the plan
 - **✋ Raised** when proposing `raised_to_l1` `TRUE`
 
-In the sheet, write the stored values from [draft_columns.md](draft_columns.md#allowed-values): `TRUE` to turn a flag on, `FALSE` to turn it off, blank for no change.
+In the sheet, write the stored values from `draft_columns.md#allowed-values`: `TRUE` to turn a flag on, `FALSE` to turn it off, blank for no change.
 
 ## Plan and report lines
 
