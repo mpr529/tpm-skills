@@ -439,7 +439,7 @@ class ExtractJiraTest(unittest.TestCase):
 
         cap = build("2026-08-03", {"value": "2026-12-01"})
         self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-12-01"))
-        cap = build("2026-08-03T10:00:00.000+0000", "")
+        cap = build("2026-08-03T10:00:00.000+00:00", "")
         self.assertEqual((cap["eap"], cap["ga"]), ("2026-08-03", "2026-10-01"))
         cap = build(["2026-08-03"], {"id": "10001"})
         self.assertEqual((cap["eap"], cap["ga"]), ("2026-09-01", "2026-10-01"))
