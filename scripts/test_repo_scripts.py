@@ -1663,10 +1663,17 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-mkdir -p "$prefix/node_modules/.bin"
+version="${{spec#pnpm@}}"
+# Mirrors the real package: a shebang-less sh placeholder that install.js, which
+# --ignore-scripts skips, replaces with the native binary.
+mkdir -p "$prefix/node_modules/.bin" "$prefix/node_modules/pnpm"
+printf 'echo %s\n' "$version" > "$prefix/node_modules/pnpm/pnpm"
+chmod +x "$prefix/node_modules/pnpm/pnpm"
+cat > "$prefix/node_modules/pnpm/install.js" <<JS
+require("fs").writeFileSync(__dirname + "/pnpm", "#!/bin/sh\\necho $version\\n");
+JS
 [ -e {state}/npm-no-bin ] && exit 0
-printf '#!/bin/sh\necho %s\n' "${{spec#pnpm@}}" > "$prefix/node_modules/.bin/pnpm"
-chmod +x "$prefix/node_modules/.bin/pnpm"
+ln -s ../pnpm/pnpm "$prefix/node_modules/.bin/pnpm"
 [ -e {state}/npm-fails ] && exit 1
 exit 0
 """
@@ -1783,6 +1790,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         registry: str = ARTIFACTORY_NPM,
         existing_pnpm: bool = False,
         existing_foreign_pnpm: bool = False,
+        existing_placeholder_pnpm: bool = False,
         npm_install: str = "ok",
         uv_sha_matches: bool = True,
         uv_index_status: str = "200",
@@ -1847,10 +1855,11 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             path = bin_dir / name
             path.write_text(body_text.format(state=quoted), encoding="utf-8")
             path.chmod(0o755)
-        if existing_pnpm:
+        if existing_pnpm or existing_placeholder_pnpm:
             managed = home / ".local" / "lib" / f"pnpm-{self.VERSION}" / "node_modules" / ".bin"
             managed.mkdir(parents=True)
-            (managed / "pnpm").write_text(f"#!/bin/sh\necho {self.VERSION}\n", encoding="utf-8")
+            shebang = "" if existing_placeholder_pnpm else "#!/bin/sh\n"
+            (managed / "pnpm").write_text(f"{shebang}echo {self.VERSION}\n", encoding="utf-8")
             (managed / "pnpm").chmod(0o755)
             (bin_dir / "pnpm").symlink_to(managed / "pnpm")
         elif existing_foreign_pnpm:
@@ -1911,6 +1920,21 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         proc, root = self._run("ensure_pnpm @BIN@", existing_pnpm=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(self._lines(root, "npm-args"), [])
+
+    def test_pnpm_can_be_exec_d_directly_by_a_python_subprocess(self) -> None:
+        # A shebang-less placeholder runs from a shell but fails with ENOEXEC from
+        # subprocess.run, which broke scripts/test_pack_tarball.py on cloud VMs.
+        probe = "python3 -c \"import subprocess; subprocess.run(['pnpm', '-v'], check=True)\""
+        proc, _ = self._run(f"ensure_pnpm @BIN@\n{probe}")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
+
+    def test_a_shebang_less_placeholder_pnpm_is_replaced_at_the_pinned_version(self) -> None:
+        proc, root = self._run("ensure_pnpm @BIN@", existing_placeholder_pnpm=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            len([line for line in self._lines(root, "npm-args") if "install" in line]), 1
+        )
 
     def test_pnpm_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)

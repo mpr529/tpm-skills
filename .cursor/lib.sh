@@ -49,13 +49,23 @@ ensure_pnpm() {
   version="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
   case "$(readlink -f "$node_bin/pnpm" 2>/dev/null || true)" in
     "$HOME/.local/lib/pnpm-${version}/"*)
-      if pnpm --version 2>/dev/null | grep -qxF "$version"; then
+      if pnpm --version 2>/dev/null | grep -qxF "$version" && pnpm_is_directly_executable "$node_bin/pnpm"; then
         return 0
       fi
       ;;
   esac
   install_pnpm_from_artifactory "$version" "$node_bin"
   pnpm --version | grep -qxF "$version"
+}
+
+# True when the file $1 resolves to can be exec'd directly: an ELF binary or a
+# script with a shebang. `npm install --ignore-scripts` leaves a shebang-less sh
+# placeholder instead, which a shell or glibc execvp runs but a bare execve
+# (Python subprocess.run) rejects with ENOEXEC.
+pnpm_is_directly_executable() {
+  local magic
+  LC_ALL=C IFS= read -r -n 4 magic <"$(readlink -f "$1")" 2>/dev/null || true
+  [ "${magic:0:2}" = '#!' ] || [ "$magic" = $'\177ELF' ]
 }
 
 # Installs into $install_dir.staging and swaps it in only once npm has finished
@@ -66,14 +76,20 @@ install_pnpm_from_artifactory() {
   require_artifactory_npm
   rm -rf "$staging"
   mkdir -p "$staging" || return 1
-  # --ignore-scripts skips pnpm's postinstall; its bin finds the native
-  # @pnpm/exe.<platform> optional dependency without it.
+  # --ignore-scripts keeps dependency lifecycle scripts off. It also skips pnpm's
+  # own install.js, so run that one script below: it links the native
+  # @pnpm/exe.<platform> binary over the shebang-less placeholder bins.
   (cd "$staging" && npm install --prefix "$staging" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}") || {
     rm -rf "$staging"
     echo "npm install of pnpm ${version} from Artifactory failed" >&2
     return 1
   }
-  if [ ! -x "$staging/node_modules/.bin/pnpm" ]; then
+  node "$staging/node_modules/pnpm/install.js" || {
+    rm -rf "$staging"
+    echo "pnpm ${version} native binary link failed" >&2
+    return 1
+  }
+  if [ ! -x "$staging/node_modules/.bin/pnpm" ] || ! pnpm_is_directly_executable "$staging/node_modules/.bin/pnpm"; then
     rm -rf "$staging"
     echo "pnpm ${version} from Artifactory has no bin/pnpm" >&2
     return 1
