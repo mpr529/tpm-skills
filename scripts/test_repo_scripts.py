@@ -1288,6 +1288,14 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertTrue((skill / "SKILL.md").is_file())
         self.assertTrue((skill / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
+        harness = Path("test") / "skill_smoke.py"
+        self.assertEqual(
+            (skill / harness).read_bytes(),
+            (REPO_ROOT / "templates" / "skill" / harness).read_bytes(),
+        )
+        starter = (skill / "test" / "test_skill.py").read_text(encoding="utf-8")
+        self.assertIn(f"Tests for the {self.NAME} skill", starter)
+        self.assertNotIn("{{", starter)
 
         with (
             mock.patch.object(validate_skills, "REPO_ROOT", self.root),

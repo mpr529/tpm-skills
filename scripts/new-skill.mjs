@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NAME_RE = /^[a-z0-9-]{1,64}$/;
@@ -63,13 +63,15 @@ const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
   .join('-');
 const templateDir = join(repoRoot, 'templates', 'skill');
 mkdirSync(skillDir, { recursive: true });
-for (const file of readdirSync(templateDir)) {
-  const text = readFileSync(join(templateDir, file), 'utf8');
-  writeFileSync(
-    join(skillDir, file),
-    text.replaceAll('{{name}}', name).replaceAll('{{date}}', date),
-    'utf8'
-  );
+for (const entry of readdirSync(templateDir, { recursive: true, withFileTypes: true })) {
+  const source = join(entry.parentPath, entry.name);
+  const target = join(skillDir, relative(templateDir, source));
+  if (entry.isDirectory()) {
+    mkdirSync(target, { recursive: true });
+    continue;
+  }
+  const text = readFileSync(source, 'utf8');
+  writeFileSync(target, text.replaceAll('{{name}}', name).replaceAll('{{date}}', date), 'utf8');
 }
 writeFileSync(marketplacePath, updatedMarketplace.join('\n'), 'utf8');
 writeFileSync(readmePath, updatedReadme.join('\n'), 'utf8');

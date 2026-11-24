@@ -12,6 +12,9 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
+`scripts/skill_test_coverage.py` fails a skill that ships no tests under `test/`, a test file that
+defines none, a script no test names, or a `test/skill_smoke.py` that differs from the template.
+
 `scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
 *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
 minified or bundled JavaScript), or has a script that makes a network call. An existing bundle is
@@ -53,6 +56,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import skill_hygiene
+import skill_test_coverage
 import yaml_bridge
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -674,6 +678,7 @@ def collect_errors_and_warnings(
         validate_relative_markdown_links(skill_dir, errors)
         errors.extend(evals_case_errors(skill_dir))
         errors.extend(skill_hygiene.hygiene_errors(skill_dir, SKILLS / skill_dir, allowed_bundles))
+        errors.extend(skill_test_coverage.coverage_errors(skill_dir, SKILLS / skill_dir))
 
         if skill_dir not in parsed:
             errors.append(f"{prefix} SKILL.md must start with YAML frontmatter (---).")
