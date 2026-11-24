@@ -17,7 +17,7 @@
 | Key | Holds |
 | --- | --- |
 | `source`, `sheet_url`, `read_on`, `initiative_key`, `pillar`, `teams`, `label`, `soon_days` | What was read and how asks were matched |
-| `outbound`, `inbound` | We-need and asked-of-us asks: `id` (`A<row>`, or the ticket key for a labelled ticket not on the list), `row`, `direction`, `status`, `asking_pillar`, `l1`, `l2`, `l2_name`, `need`, `why`, `need_by` (ISO or null), `need_by_text` (for example ASAP), `priority`, `team`, `dependent_pillar`, `product_lead`, `ticket`, `ticket_status`, `flags`, `needs_point` |
+| `outbound`, `inbound` | We-need and asked-of-us asks: `id` (`A<row>`, or the ticket key for a labelled ticket not on the list), `row`, `direction`, `status`, `asking_pillar`, `l1`, `l2`, `l2_name`, `need`, `need_missing` (true when the list's Dependency is blank and no Jira summary stands in; `need` is then the bracketed placeholder and the slide shows it in yellow), `why`, `need_by` (ISO or null), `need_by_text` (for example ASAP), `priority`, `team`, `dependent_pillar`, `product_lead`, `ticket`, `ticket_status`, `flags`, `needs_point` |
 | `counts` | `outbound`, `inbound`, `needs_point`, `completed`, `other_inbound` |
 | `other_inbound_teams`, `label_not_on_list`, `flag_meanings`, `warnings` | For the footnote and the delivery note. `warnings` names need-by cells that were not a date |
 

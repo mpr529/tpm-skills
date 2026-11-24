@@ -2038,20 +2038,34 @@ function buildDeck(data) {
       };
       const body = shown.map((x) => {
         const askRuns = [];
-        if (x.ticket) {
+        const ticketRun = x.ticket
+          ? {
+              text: x.ticket,
+              options: {
+                bold: true,
+                color: C.blue,
+                ...(base ? { hyperlink: { url: `${base}/browse/${x.ticket}` } } : {}),
+              },
+            }
+          : null;
+        const label = short[x.id] || trimText(x.need, ASK_TEXT_MAX);
+        // A blank Dependency on the list is a yellow bracketed box. It goes first, ahead of any
+        // ticket key, because finalize keeps a yellow cell only when its text starts with "[".
+        const missing = !short[x.id] && x.need_missing === true;
+        if (missing) {
           askRuns.push({
-            text: x.ticket,
-            options: {
-              bold: true,
-              color: C.blue,
-              ...(base ? { hyperlink: { url: `${base}/browse/${x.ticket}` } } : {}),
-            },
+            text: x.ticket ? `${label}  ` : label,
+            options: { breakLine: !x.ticket },
+          });
+          if (ticketRun)
+            askRuns.push({ ...ticketRun, options: { ...ticketRun.options, breakLine: true } });
+        } else {
+          if (ticketRun) askRuns.push(ticketRun);
+          askRuns.push({
+            text: `${x.ticket ? '  ' : ''}${label}`,
+            options: { breakLine: true },
           });
         }
-        askRuns.push({
-          text: `${x.ticket ? '  ' : ''}${short[x.id] || trimText(x.need, ASK_TEXT_MAX)}`,
-          options: { breakLine: true },
-        });
         askRuns.push({ text: x.row ? `List row ${x.row}` : 'Jira only', options: { fontSize: 8 } });
         const capName = (x.direction === 'out' && names[x.l2]) || x.l2_name;
         const statusRuns = [
@@ -2068,7 +2082,14 @@ function buildDeck(data) {
             align: 'center',
             fontSize: 9.5,
           }),
-          { text: askRuns, options: { fontSize: 9.5, color: C.steel } },
+          {
+            text: askRuns,
+            options: {
+              fontSize: 9.5,
+              color: C.steel,
+              ...(missing ? { fill: { color: C.todo } } : {}),
+            },
+          },
           {
             text: [
               { text: x.l2 || '–', options: { bold: true, breakLine: Boolean(capName) } },

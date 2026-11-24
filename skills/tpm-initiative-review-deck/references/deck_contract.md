@@ -55,7 +55,7 @@ Request these plus `summary`, `status`, `assignee`, `description`, `issuelinks`,
 
 Everything a lead has to resolve is marked the same way, so nothing is left behind by accident:
 
-- **Yellow fill** (`FFF1BF`, a tint of the brand orange) on bracketed boxes, on the "confirm or delete" draft boxes of the leads' words slide, on the "Likely focus" cells of the next-2-weeks table, on the "Talking point" cells of the cross-team asks table and on `[Confirm]` outcomes. Each is one shape or table cell, so finalize can clear each fill.
+- **Yellow fill** (`FFF1BF`, a tint of the brand orange) on bracketed boxes, on the "confirm or delete" draft boxes of the leads' words slide, on the "Likely focus" cells of the next-2-weeks table, on the "Talking point" cells of the cross-team asks table, on an ask cell whose Dependency is blank on the list, and on `[Confirm]` outcomes. Each is one shape or table cell, so finalize can clear each fill.
 - **A purple `TO DO` tag** at the start of each bracketed box and each draft box.
 - **A "Before you send" box** on the intro slide, itself a yellow `TO DO` box.
 - **Speaker notes** on the intro slide (`speaker-notes.json`, written next to the batches) that say how to clear the material with the skill's finalize mode.
