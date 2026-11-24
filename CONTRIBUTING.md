@@ -47,7 +47,7 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 2. **Process reference first.** Write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
 3. **Agent skill second.** Write `SKILL.md`: imperative instructions for the agent and complete frontmatter, including a `description` whose `Triggers:` list no other skill uses. See [SKILL.md requirements](#skillmd-requirements) and [Skill discovery at scale](#skill-discovery-at-scale).
 4. **Reference files third (when needed).** Move heavy content out of `SKILL.md` into `references/*.md`: full schemas, detailed criteria tables, tooling field mappings, extended examples. Multi-agent persona prompts also go here; they are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
-5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and every file it depends on under `references/`.
+5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and names every file under `references/`. `SKILL.md` is the only hub: a reference file links only to `../SKILL.md`, and names a sibling reference or `process-reference.md` in a code span (`pnpm validate:skills` fails on any other `.md` link in `references/`).
 6. **Tests, and code or vendored bundles (when needed).** Every skill ships tests in `skills/<name>/tests/`; `pnpm validate:skills` fails without them. `pnpm run new:skill` copies [`templates/skill/tests/`](templates/skill/tests/) (`skill_smoke.py`, the shared structural harness, and a starter `test_skill.py`); keep `skill_smoke.py` byte-identical to the template. Extend the starter with contract tests for what this skill defines: parse its tables, derive its formulas, check its templates against its examples, and assert the rules that must agree across `SKILL.md`, `process-reference.md`, and `references/`. A test that passes with the doc reverted is not a test. Executable logic goes in `skills/<name>/scripts/`, and each script needs a test that names it (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). Do not add a vendored third-party bundle or a hardcoded hostname, and do not call the network from a script; see [Skill hygiene](#skill-hygiene). Use an MCP (the Google Slides MCP, for decks) in place of a bundled library.
 7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
 8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
@@ -90,7 +90,8 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
   ```
 
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
-- As long as needed for reliable agent execution; move schemas, criteria tables, and long examples to `references/` so the agent layer stays scannable
+- At most 15,000 characters (`skill_md_max_chars` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); the skill evaluator flags a skill over about 5,000 tokens and OpenClaw reads about 16,000 characters). Move schemas, criteria tables, long-form steps, and long examples to `references/` so the agent layer stays scannable
+- An `## Examples` section with two or three short examples (a typical request and its result, and a hand-off or edge case), built from synthetic data
 - Every prompt template in the process reference has been tested with realistic input
 - Quality standards are testable pass/fail, not aspirational
 - A skill that writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive is listed in `write_gates` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json) and has a `## Write gate` section that names each of those systems and the dry run, confirmation, or pre-authorized mode it waits for. `pnpm validate:skills` fails when a listed skill lacks the section, and warns when an unlisted skill has a step that looks like a post or create in `SKILL.md`, `process-reference.md`, or a `references/` Markdown file
@@ -137,13 +138,14 @@ Each skill has exactly one changelog: a `## Changelog` section in `process-refer
 - Create `references/` only when the skill needs detailed material that would make `SKILL.md` hard to scan.
 - Use `lowercase_snake_case.md` for Markdown filenames.
 - Keep persona prompt sets here; they are supporting content, not native IDE subagent definitions.
-- Link every reference the skill depends on from `SKILL.md`; do not leave orphan files.
+- Name every reference file in `SKILL.md`, ideally as a link; do not leave orphan files. `SKILL.md` is the only hub.
+- A reference file links only to `../SKILL.md`. Name a sibling reference or `process-reference.md` in a code span (`` `other_file.md#section` ``) and say when to load it from `SKILL.md`. The evaluator flags a chain of reference links as deeply nested references.
 
 ## Quality standards
 
 A skill package meets the bar when:
 
-- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
+- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and names every supporting reference. `process-reference.md` references `SKILL.md`. Reference files link only to `../SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
 - **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `metadata.author`, `metadata.tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
@@ -206,6 +208,10 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
+- a `description` in the third person, trigger phrases included: none of I, I'm, I'll, me, my, we, our, us, you, your (write "review this before sending it", not "before I send it");
+- a `SKILL.md` of at most `skill_md_max_chars` characters (15,000), an `## Examples` section, and, when the skill ships `scripts/`, an `## Available Scripts` table (`| Script | Purpose |`) that lists every file under it;
+- `SKILL.md` names every file under `references/`, and no reference file links to another `.md` file except `../SKILL.md`;
+- no `skills/*/test/` or `automations/*/test/` directory (the folder is `tests/`);
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
 - tests: every skill ships a file under `tests/` that defines tests, every script has a test that names it, and each `tests/skill_smoke.py` matches `templates/skill/tests/skill_smoke.py` (`scripts/skill_test_coverage.py`);
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
@@ -246,7 +252,7 @@ The `security` pass scans a staged copy of each skill without `scripts/`, `tests
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 
 - **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` top-level. Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
-- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists them in an `## Available Scripts` table (`| Script | Purpose |`).
+- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has an `## Examples` section (the validator checks both).
 - **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
 
 | Do not write                                                                   | Write instead                                                                                             |

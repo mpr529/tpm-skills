@@ -32,6 +32,10 @@ In order:
    ask for the value.
 3. **Content split.** `SKILL.md` is short, imperative steps. Full schemas, templates, and failure
    modes go in `process-reference.md` or `references/`, and every `references/` path resolves.
+   `SKILL.md` stays at or under 15,000 characters, has an `## Examples` section, names every file under
+   `references/`, and lists every script in an `## Available Scripts` table. A reference file links
+   only to `../SKILL.md` and names siblings in code spans. The `description` is third person, trigger
+   phrases included (the validator checks all of these).
    Quality rules are pass or fail, and failure modes are specific to the skill
    ([CONTRIBUTING.md — Quality standards](CONTRIBUTING.md#quality-standards)).
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in

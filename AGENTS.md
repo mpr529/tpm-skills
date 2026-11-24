@@ -10,9 +10,10 @@ A shared library of AI skill files for Workiva TPMs — structured markdown that
 
 Every user-facing skill ships as a self-contained folder under `skills/<skill-name>/` containing:
 
-- `SKILL.md` — agent-executable instructions (imperative; length as needed)
+- `SKILL.md` — agent-executable instructions (imperative; at most 15,000 characters, with `## Examples` and, when the skill ships `scripts/`, an `## Available Scripts` table)
 - `process-reference.md` — human-readable companion doc (full context, templates, failure modes, changelog)
-- `references/` — optional heavy content loaded on demand (schemas, criteria tables, persona prompts, etc.)
+- `references/` — optional heavy content loaded on demand (schemas, criteria tables, persona prompts, etc.). `SKILL.md` is the only hub: it names every reference file, and a reference links only to `../SKILL.md`
+- `tests/` — the skill's tests (the folder is `tests/`, not `test/`)
 
 Persona prompt sets live under the owning skill's `references/` directory. They are skill reference material, not native Claude Code or Cursor subagent definitions.
 
@@ -63,6 +64,7 @@ Cursor cloud agent VMs build from `.cursor/environment.json`. Its `install` step
 CI's `checks / skill-evaluator` runs SkillEvaluator Tier 1 (no LLM) on every skill and fails the PR on a quality score under 80, any HIGH or CRITICAL finding, or an INCOMPLETE scan; `pnpm run ci` does not run it. `scripts/skill_evaluator_policy.yaml` promotes four SkillSpector rules to HIGH: `RP1` (`npx` with no pinned version), `PE2` (sudo or root), `EA1` (unrestricted tool access) and `RA2` (session persistence). Before you push a change under `skills/`, run `bash scripts/install-skill-evaluator.sh` once (it needs `uv` and network access to pypi.org and github.com, no credentials), then `python3 scripts/skill_evaluator_gate.py` (about a minute; setup in [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check)). Writing for it:
 
 - Put `author` and `tags` under `metadata:` in `SKILL.md` frontmatter; keep `version` and `updated` top-level. No "my", "your", "general" or "various" in the `description`.
+- Write the `description` in the third person, trigger phrases included (no I, me, my, we, our, us, you, your; the validator fails on them). Keep `SKILL.md` at or under 15,000 characters (`skill_md_max_chars`) and move detail to `references/`, which link only to `../SKILL.md`.
 - Use an `## Instructions` heading for the procedure, and an `## Available Scripts` table (`| Script | Purpose |`) when the skill ships `scripts/`.
 - Phrase guardrails as "Ask the user to confirm before ...", "Open it only after the user says yes" or "Never call a tool that ...", not "do not ... without asking", "without confirmation" or "do not call any tool". Write "administrator rights", not "sudo". Never write `npx <package>` without a real `@1.2.3` pin (name the pin in words instead). The scan reads changelog rows and `references/` too.
 - Tables in every `skills/**/*.md` print compact (`| a | b |`, `| --- | --- |`, no column-alignment padding), because SkillSpector reads padded cells as whitespace padding (`P9`, `MP2`). Oxfmt does this: `.oxfmtrc.jsonc` sets `proseWrap: never` and `printWidth: 1` for `skills/**/*.md`, so `pnpm run format` writes compact tables and `pnpm run ci` (through `checks / format` and `SkillTablePaddingTests` in `pnpm run test:python`) fails on a padded one. Run `pnpm run format` after editing a table. The same setting leaves prose unwrapped, so write a paragraph on one line.

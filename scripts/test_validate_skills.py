@@ -113,14 +113,24 @@ def write_skill(
         fm_lines.append(extra_frontmatter)
     fm_lines.append("---")
 
-    body_parts = ["", "## Task detection", "", "## Quality rules", "", "Skill body text."]
+    body_parts = [
+        "",
+        "## Task detection",
+        "",
+        "## Examples",
+        "",
+        "## Quality rules",
+        "",
+        "Skill body text.",
+    ]
     if references is not None:
         refs_dir = skill_dir / "references"
         refs_dir.mkdir(parents=True, exist_ok=True)
         for filename, content in references.items():
             (refs_dir / filename).write_text(content, encoding="utf-8")
         if mention_references:
-            body_parts.append("See references/ for supporting material.")
+            names = ", ".join(f"references/{name}" for name in references)
+            body_parts.append(f"See {names} for supporting material.")
     if reference_link_in_body:
         body_parts.append(f"See {reference_link_in_body} for details.")
     if with_process_reference and body_links_process:
@@ -183,7 +193,12 @@ class ConfigTests(unittest.TestCase):
                 cfg = load_validate_config()
         self.assertEqual(
             cfg,
-            {"cursor_description_max": 1024, "write_gates": {}, "third_party_bundles_allowed": {}},
+            {
+                "cursor_description_max": 1024,
+                "skill_md_max_chars": 15000,
+                "write_gates": {},
+                "third_party_bundles_allowed": {},
+            },
         )
 
     def test_merges_partial_overrides(self) -> None:
@@ -772,6 +787,8 @@ class EvalsExclusionTests(unittest.TestCase):
         (self.skill / "evals").mkdir()
         (self.skill / "references" / "evals").mkdir()
         (self.skill / "references" / "evals.md").write_text("Eval notes.\n", encoding="utf-8")
+        with (self.skill / "SKILL.md").open("a", encoding="utf-8") as fh:
+            fh.write("\nSee references/evals.md.\n")
         errors, _warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
 
@@ -1208,7 +1225,7 @@ class TestCoverageGateTests(unittest.TestCase):
         skill = write_skill(self.skills_root, "tpm-sample")
         (skill / "scripts").mkdir()
         (skill / "scripts" / "build.py").write_text("X = 1\n", encoding="utf-8")
-        errors = self.run_validator()
+        errors = [e for e in self.run_validator() if "has no test" in e]
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("scripts/build.py has no test", errors[0])
 
@@ -1555,27 +1572,32 @@ class StructureTests(unittest.TestCase):
     PROCESS = "## Common failure modes\n\nx\n\n## Related skills\n\ny\n"
 
     def test_complete_skill_has_no_structure_errors(self) -> None:
-        body = "## Task detection\n\nx\n\n## Quality rules\n\ny\n"
+        body = "## Task detection\n\nx\n\n## Examples\n\nx\n\n## Quality rules\n\ny\n"
         self.assertEqual(structure_errors(body, self.PROCESS), [])
 
     def test_missing_sections_are_errors(self) -> None:
         errors = structure_errors("## Steps\n", "## Changelog\n")
-        self.assertEqual(len(errors), 4)
+        self.assertEqual(len(errors), 5)
         self.assertIn("`## Task detection`", errors[0])
-        self.assertIn("`## Related skills`", errors[3])
+        self.assertIn("`## Examples`", errors[1])
+        self.assertIn("`## Related skills`", errors[4])
 
     def test_title_case_heading_does_not_count(self) -> None:
-        errors = structure_errors("## Task Detection\n\n## Quality rules\n", self.PROCESS)
+        errors = structure_errors(
+            "## Task Detection\n\n## Examples\n\n## Quality rules\n", self.PROCESS
+        )
         self.assertEqual(len(errors), 1)
         self.assertIn("`## Task detection`", errors[0])
 
     def test_heading_inside_code_fence_does_not_count(self) -> None:
-        errors = structure_errors("## Task detection\n\n```\n## Quality rules\n```\n", self.PROCESS)
+        errors = structure_errors(
+            "## Task detection\n\n## Examples\n\n```\n## Quality rules\n```\n", self.PROCESS
+        )
         self.assertEqual(len(errors), 1)
         self.assertIn("`## Quality rules`", errors[0])
 
     def test_process_heading_inside_code_fence_does_not_count(self) -> None:
-        body = "## Task detection\n\nx\n\n## Quality rules\n\ny\n"
+        body = "## Task detection\n\nx\n\n## Examples\n\nx\n\n## Quality rules\n\ny\n"
         proc = "## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n"
         errors = structure_errors(body, proc)
         self.assertEqual(len(errors), 1)
@@ -1594,6 +1616,159 @@ class StructureTests(unittest.TestCase):
     def test_linking_a_sibling_skill_md_is_fine(self) -> None:
         body = "See [tpm-b](../tpm-b/SKILL.md) and our own ../tpm-a/references/x.md."
         self.assertEqual(cross_skill_file_errors("tpm-a", body, {}), [])
+
+
+class PackageRuleTests(unittest.TestCase):
+    """Rules that keep a skill within the skill evaluator's expectations."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def run_validator(self) -> list[str]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
+
+    def test_a_skill_without_examples_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        text = (skill / "SKILL.md").read_text(encoding="utf-8").replace("## Examples", "## Samples")
+        (skill / "SKILL.md").write_text(text, encoding="utf-8")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("no `## Examples` section", errors[0])
+
+    def test_first_and_second_person_words_in_a_description_fail(self) -> None:
+        for phrase in ("review my draft", "what is our status", "I need a plan", "send it to you"):
+            with self.subTest(phrase=phrase):
+                write_skill(
+                    self.skills_root,
+                    "tpm-sample",
+                    description=f'Builds a plan. Triggers: "{phrase}", "/tpm-sample".',
+                )
+                errors = self.run_validator()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("first- or second-person words", errors[0])
+
+    def test_third_person_description_passes(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            description='Builds a plan. Triggers: "draft the plan", "/tpm-sample". '
+            "Not for: a status report (use tpm-status-report).",
+        )
+        self.assertEqual(self.run_validator(), [])
+
+    def test_a_skill_md_over_the_limit_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample", body_extra="x" * 15000)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("SKILL.md is ", errors[0])
+        self.assertIn("skill_md_max_chars", errors[0])
+        self.assertGreater(len((skill / "SKILL.md").read_text(encoding="utf-8")), 15000)
+
+    def test_the_size_limit_comes_from_the_config(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", body_extra="x" * 600)
+        config = validate_skills.CONFIG_PATH
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text('{"skill_md_max_chars": 500}', encoding="utf-8")
+        errors = self.run_validator()
+        self.assertTrue(any("over the 500 limit" in e for e in errors), errors)
+
+    def add_script(self, skill: Path, *names: str) -> None:
+        (skill / "scripts").mkdir(exist_ok=True)
+        for name in names or ("build.py",):
+            (skill / "scripts" / name).write_text("X = 1\n", encoding="utf-8")
+        covered = "".join(f"# covers scripts/{p.name}\n" for p in sorted((skill / "scripts").iterdir()))
+        (skill / "tests" / "test_script.py").write_text(
+            covered + "import unittest\n\n\nclass T(unittest.TestCase):\n"
+            "    def test_ok(self):\n        pass\n",
+            encoding="utf-8",
+        )
+
+    def test_a_script_missing_from_the_table_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        self.add_script(skill)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("no `## Available Scripts` section", errors[0])
+
+    def test_a_script_table_must_name_every_script(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n"
+            "| `scripts/build.py` | Builds |\n",
+        )
+        self.add_script(skill)
+        self.assertEqual(self.run_validator(), [])
+        self.add_script(skill, "other.py")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("does not list scripts/other.py", errors[0])
+
+    def test_a_scripts_section_needs_a_script_purpose_table(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="## Available Scripts\n\n- scripts/build.py\n",
+        )
+        self.add_script(skill)
+        errors = self.run_validator()
+        self.assertTrue(any("`| Script | Purpose |` table" in e for e in errors), errors)
+
+    def test_a_reference_linking_a_sibling_or_process_reference_fails(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={
+                "a_notes.md": "See [b](b_notes.md#top) and [process](../process-reference.md).\n",
+                "b_notes.md": "# Top\n\nBack to [the skill](../SKILL.md#quality-rules).\n",
+            },
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("a_notes.md links to" in e for e in errors), errors)
+
+    def test_a_reference_may_name_siblings_in_code_spans_and_fences(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={
+                "a_notes.md": "Use `b_notes.md#top`, `[b](b_notes.md)` and:\n\n```\n[b](b_notes.md)\n```\n",
+                "b_notes.md": "# Top\n\nBack to [the skill](../SKILL.md#quality-rules).\n",
+            },
+        )
+        self.assertEqual(self.run_validator(), [])
+
+    def test_skill_md_must_name_every_reference_file(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"a_notes.md": "# A\n", "b_notes.md": "# B\n"},
+            mention_references=False,
+            body_extra="Load references/a_notes.md first.",
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("SKILL.md does not name references/b_notes.md", errors[0])
+
+    def test_a_leftover_test_directory_fails(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "test").mkdir()
+        (skill / "test" / "old.py").write_text("X = 1\n", encoding="utf-8")
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("skills/tpm-sample/test/ is the old name", errors[0])
+
+    def test_a_leftover_automation_test_directory_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        old = validate_skills.REPO_ROOT / "automations" / "verify-maintain" / "test"
+        old.mkdir(parents=True)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("automations/verify-maintain/test/", errors[0])
 
 
 class MainCliTests(unittest.TestCase):

@@ -12,6 +12,13 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
+Every SKILL.md also has an `## Examples` section, stays within `skill_md_max_chars` characters
+(config, 15,000), and lists every file under `scripts/` in an `## Available Scripts` table. A
+description names no first- or second-person words (I, me, my, we, our, us, you, your). A reference
+file links only to `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file
+under `references/`. `test/` is the old name for `tests/`, so a leftover `skills/*/test/` or
+`automations/*/test/` fails.
+
 `scripts/skill_test_coverage.py` fails a skill that ships no tests under `tests/`, a test file that
 defines none, a script no test names, or a `tests/skill_smoke.py` that differs from the template.
 
@@ -111,6 +118,7 @@ RELATED_SKILLS_RE = re.compile(
 def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
+        "skill_md_max_chars": 15000,
         "write_gates": {},
         "third_party_bundles_allowed": {},
     }
@@ -425,6 +433,96 @@ def suspected_write_targets(text: str) -> set[str]:
     }
 
 
+SECOND_PERSON_RE = re.compile(r"\b(?:I|I'm|I'll|me|my|we|our|us|you|your)\b", re.IGNORECASE)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+SCRIPTS_TABLE_HEADING_RE = re.compile(r"^##[ \t]+Available Scripts[ \t]*$", re.MULTILINE)
+SCRIPTS_TABLE_HEADER_RE = re.compile(r"^\|[ \t]*Script[ \t]*\|[ \t]*Purpose[ \t]*\|", re.MULTILINE)
+LEGACY_TEST_PARENTS = ("skills", "automations")
+
+
+def description_person_errors(description: str) -> list[str]:
+    """First- and second-person words in a description, trigger phrases included."""
+    found = sorted({m.group(0).lower() for m in SECOND_PERSON_RE.finditer(description)})
+    if not found:
+        return []
+    return [
+        "description uses first- or second-person words ("
+        + ", ".join(repr(word) for word in found)
+        + "); write it in the third person, trigger phrases included"
+    ]
+
+
+def skill_md_size_errors(text: str, max_chars: int) -> list[str]:
+    if len(text) <= max_chars:
+        return []
+    return [
+        f"SKILL.md is {len(text)} characters, over the {max_chars} limit "
+        "(scripts/validate_skills.config.json: skill_md_max_chars); "
+        "move long-form detail into a file under references/"
+    ]
+
+
+def scripts_table_errors(skill_path: Path, body: str) -> list[str]:
+    """A skill that ships `scripts/` lists every script file in `## Available Scripts`."""
+    scripts_dir = skill_path / "scripts"
+    if not scripts_dir.is_dir():
+        return []
+    shipped = sorted(
+        p.relative_to(skill_path).as_posix()
+        for p in scripts_dir.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+    )
+    if not shipped:
+        return []
+    section = _h2_section(_without_fenced_code(body), SCRIPTS_TABLE_HEADING_RE)
+    if section is None:
+        return ["SKILL.md has no `## Available Scripts` section listing the files under scripts/"]
+    if not SCRIPTS_TABLE_HEADER_RE.search(section):
+        return ["`## Available Scripts` needs a `| Script | Purpose |` table"]
+    return [
+        f"`## Available Scripts` does not list {rel}" for rel in shipped if rel not in section
+    ]
+
+
+def reference_hub_errors(skill_path: Path, body: str) -> list[str]:
+    """SKILL.md is the only hub: it names every reference file, and reference files link only to it."""
+    refs_dir = skill_path / "references"
+    if not refs_dir.is_dir():
+        return []
+    skill_md = (skill_path / "SKILL.md").resolve()
+    errors: list[str] = []
+    for ref in sorted(refs_dir.rglob("*.md")):
+        rel = ref.relative_to(skill_path)
+        if under_evals(ref.relative_to(refs_dir).parts):
+            continue
+        if ref.name not in body:
+            errors.append(f"SKILL.md does not name {rel.as_posix()}")
+        text = INLINE_CODE_RE.sub("", _without_fenced_code(ref.read_text(encoding="utf-8")))
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            raw = match.group(1)
+            file_part = raw.split("#", 1)[0]
+            if re.match(r"^[a-z][a-z0-9+.-]*:", raw) or not file_part.endswith(".md"):
+                continue
+            if (ref.parent / file_part).resolve() != skill_md:
+                errors.append(
+                    f"{rel.as_posix()} links to {raw}; a reference file links only to "
+                    "../SKILL.md, so name other files in code spans instead"
+                )
+    return errors
+
+
+def legacy_test_dir_errors() -> list[str]:
+    """`test/` was renamed `tests/`: the evaluator rejects `test/` at a skill root."""
+    errors = []
+    for parent in LEGACY_TEST_PARENTS:
+        for old in sorted((REPO_ROOT / parent).glob("*/test")):
+            if old.is_dir():
+                errors.append(
+                    f"{old.relative_to(REPO_ROOT).as_posix()}/ is the old name; rename it to tests/"
+                )
+    return errors
+
+
 def skill_reference_texts(skill_path: Path) -> dict[str, str]:
     """`process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path."""
     paths = [skill_path / "process-reference.md"]
@@ -440,6 +538,7 @@ def skill_reference_texts(skill_path: Path) -> dict[str, str]:
 
 REQUIRED_SKILL_HEADINGS = (
     ("## Task detection", re.compile(r"^##[ \t]+Task detection[ \t]*$", re.MULTILINE)),
+    ("## Examples", re.compile(r"^##[ \t]+Examples[ \t]*$", re.MULTILINE)),
     ("## Quality rules", re.compile(r"^##[ \t]+Quality rules[ \t]*$", re.MULTILINE)),
 )
 REQUIRED_PROCESS_HEADINGS = (
@@ -574,6 +673,7 @@ def _validate_description(
         )
     if "<" in desc or ">" in desc:
         errors.append(f"{prefix} description must not contain `<` or `>`")
+    errors.extend(f"{prefix} {err}" for err in description_person_errors(desc))
     if not require_triggers:
         return []
     phrases, _not_for, trigger_error = parse_triggers(desc)
@@ -644,6 +744,8 @@ def collect_errors_and_warnings(
     warnings: list[str] = []
     cfg = load_validate_config()
     desc_max = int(cfg["cursor_description_max"])
+    skill_md_max = int(cfg["skill_md_max_chars"])
+    errors.extend(legacy_test_dir_errors())
 
     if not SKILLS.is_dir():
         errors.append(f"Missing skills directory: {SKILLS}")
@@ -782,6 +884,11 @@ def collect_errors_and_warnings(
             target = refs_dir / tail
             if not target.is_file():
                 errors.append(f"{prefix} Broken reference link: {rel} (expected file {target})")
+
+        skill_path = SKILLS / skill_dir
+        errors.extend(f"{prefix} {err}" for err in skill_md_size_errors(text, skill_md_max))
+        errors.extend(f"{prefix} {err}" for err in scripts_table_errors(skill_path, body))
+        errors.extend(f"{prefix} {err}" for err in reference_hub_errors(skill_path, body))
 
         if exempt:
             continue
