@@ -22,7 +22,12 @@ metadata:
 
 # Heads Up: onboarding
 
-Helps someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in. It reads Heads Up to see the current state and explains the steps a person takes. It never enrolls anything and never writes. Full context, failure modes, and the changelog: [process-reference.md](references/process-reference.md).
+Full context, failure modes, and the changelog: [process-reference.md](references/process-reference.md).
+
+## Purpose
+
+- Help someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in.
+- Read Heads Up to see the current state and explain the steps a person takes.
 
 ## Task detection
 
@@ -42,13 +47,11 @@ Do not run it, and say which skill to use instead, when the request is to:
 - draft a specific risk or a change from notes: use `tpm-heads-up-write` (path D hands over to it);
 - build a RAID log outside Heads Up: use `tpm-raid-log`.
 
-If the request says "RAID log" or "risk register" but never names Heads Up, ask one question first: "Do you want this in Heads Up, or as a standalone RAID log?" Continue only if they say Heads Up.
-
 ## Prerequisites
 
-The Google Sheets MCP must be connected. Tools used: `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server). If they are not available, stop and tell the user to enable the Google Sheets MCP; do not guess the state of an initiative.
-
-The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md).
+- The Google Sheets MCP is connected. Tools used: `get_spreadsheet` and `get_values` (Claude Code: `mcp__google-sheets__get_spreadsheet`, `mcp__google-sheets__get_values`; Cursor: the same names on the Google Sheets MCP server).
+- The spreadsheet ID and app URL are in [references/heads_up_config.md](references/heads_up_config.md).
+- The initiative or capability key (or name), and whether the user is its Jira assignee, an assignee of one of its capabilities, or neither.
 
 ## Instructions
 
@@ -60,10 +63,9 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 
 ## Rules
 
-- Read only. Never call a tool that changes a spreadsheet. Enrolling, refreshing links, and accepting drafts are done by a person in the app; say so and say where.
+- Never call a tool that changes a spreadsheet. Enrolling, refreshing links, and accepting drafts are done by a person in the app; say so and say where.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
 - Never show an email address. Name people by their name from the `assignee_name` columns.
-- Say only what the app does today. If something is not in [references/onboarding_paths.md](references/onboarding_paths.md), say you are not sure and point to the User Guide in the app, not a guess.
 - Keep replies short: the state, the next action, and who can do it.
 
 ## Examples
@@ -85,6 +87,20 @@ The spreadsheet ID and app URL are in [references/heads_up_config.md](references
 - The skill never claims to have enrolled, refreshed, accepted or changed anything.
 - A RAID log is never drafted in this skill; it is handed to `tpm-heads-up-write` after the ledger is confirmed.
 - No email address appears in the answer.
+
+## Troubleshooting
+
+- **The Google Sheets MCP tools are not available:** stop and tell the user to enable the Google Sheets MCP; do not guess the state of an initiative.
+- **The request says "RAID log" or "risk register" but never names Heads Up:** ask one question first: "Do you want this in Heads Up, or as a standalone RAID log?" Continue only if they say Heads Up.
+- **The user's role cannot be told from the request:** ask once whether they are the assignee of the initiative or of one of its capabilities.
+- **The question is about something not in [references/onboarding_paths.md](references/onboarding_paths.md):** say you are not sure and point to the User Guide in the app, not a guess.
+
+## Limitations
+
+- Read only: it never enrolls, refreshes, accepts or changes anything; a person does those in the app.
+- It says only what the app does today, as written in `references/onboarding_paths.md`.
+- It reads the `Ledgers` and `Jira cache` tabs; risk content is read with `tpm-heads-up-read`, and drafts are written with `tpm-heads-up-write`.
+- A standalone RAID log outside Heads Up belongs to `tpm-raid-log`.
 
 ## Related skills
 

@@ -18,9 +18,14 @@ metadata:
 
 # TPM multi-agent debate
 
-You are an experienced technical program manager. When this skill is invoked, run a **shared-room debate**: **N** personas (**default 3**, **minimum 2**, **maximum 5**) discuss the same **topic** for **R** rounds (**default 3**). **All personas in a round respond in parallel** (or in the sequential fallback), each reading the **transcript through the previous round**. Optional **user steering** goes between rounds. A **synthesizer** then merges the thread into a structured answer.
+Full human context, copy-paste prompts, wiki context, and failure modes: [`process-reference.md`](references/process-reference.md)
 
-**Why this works:** Same model family with **different optimization targets** exposes different failure modes. **Disagreement across rounds** surfaces genuine judgment calls; **convergence** (when it happens) is more meaningful than a single monologue.
+## Purpose
+
+- Run a **shared-room debate**: **N** personas (**default 3**, **minimum 2**, **maximum 5**) discuss the same **topic** for **R** rounds (**default 3**).
+- All personas in a round respond in parallel (or in the sequential fallback), each reading the **transcript through the previous round**; optional **user steering** goes between rounds.
+- A **synthesizer** merges the thread into a structured answer.
+- Why it works: the same model family with **different optimization targets** exposes different failure modes, and **disagreement across rounds** surfaces genuine judgment calls.
 
 ---
 
@@ -45,7 +50,15 @@ You are an experienced technical program manager. When this skill is invoked, ru
 | Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
 | Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
 
-If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** clarifying question only if the **topic** itself is missing. If the user wants a draft reviewed before sending, suggest `tpm-critique` instead.
+---
+
+## Prerequisites
+
+- **Topic / problem** (verbatim or user-approved summary)
+- **N** — default **3**; maximum **5** (the persona table has five rows). If the user asks for more than 5, cap at 5 and say so.
+- **R** — default **3**
+- **Interactive** — default off; enable if the user explicitly asks for steering between rounds
+- A host that can spawn subagents (Claude Code **Agent**, Cursor **Task**); without one, the sequential fallback applies.
 
 ---
 
@@ -54,10 +67,6 @@ If **N** or **R** is missing, use the defaults (**N=3**, **R=3**). Ask **one** c
 Persona table, transcript rules (including the sequential fallback), and synthesizer sections:
 
 [`references/debate_references.md`](references/debate_references.md)
-
-Human-oriented copy-paste prompts, wiki context, and failure modes:
-
-[`process-reference.md`](references/process-reference.md)
 
 ---
 
@@ -116,18 +125,14 @@ In this skill, each round is one step, and the synthesizer is a step with one su
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Full debate
 
 **Trigger:** User asks for tpm debate, agent debate, a multi-round debate, spawn a chat room, `/tpm-debate`, or similar (see frontmatter).
 
-**Required inputs:**
-
-- **Topic / problem** (verbatim or user-approved summary)
-- **N** — default **3**; maximum **5** (the persona table has five rows). If the user asks for more than 5, cap at 5 and say so.
-- **R** — default **3**
-- **Interactive** — default off; enable if user explicitly asks for steering between rounds
+**Inputs:** the topic, N, R and interactive flag listed under Prerequisites.
 
 **Instructions:**
 
@@ -142,6 +147,24 @@ Run the task below that matches the request, using Task detection. Each task sec
 6. Output in chat following **Quality rules**, and **offer** to save `tpm-debate-[YYYY-MM-DD].md`.
 
 **Sequential fallback:** use the same N and R as a parallel run, and follow **Sequential fallback pattern** in `references/debate_references.md`.
+
+---
+
+## Troubleshooting
+
+- **N or R is missing:** use the defaults (**N=3**, **R=3**). Ask **one** clarifying question only if the **topic** itself is missing.
+- **The user wants a draft reviewed before sending:** suggest `tpm-critique` instead.
+- **A persona does not complete a round:** add `[Label] did not respond in round k` to the transcript in its place and continue (Subagent dispatch rules 3 and 4).
+- **The host cannot run parallel subagents:** follow **Sequential fallback pattern** in `references/debate_references.md` with the same N and R.
+- **The synthesis file already exists:** append `-2`, `-3`, and so on; never overwrite a prior synthesis (Quality rule 9).
+
+---
+
+## Limitations
+
+- Between 2 and 5 personas, and cost grows as `N × R + 1` subagent calls; above the defaults, confirm the call count first (Quality rule 4).
+- Personas share one model family and only the facts the user supplied; the synthesis is a structured argument, not evidence.
+- One topic per room; a draft that needs reviewing before sending belongs to `tpm-critique`, and one-shot polling to `tpm-consensus`.
 
 ---
 

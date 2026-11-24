@@ -17,9 +17,18 @@ metadata:
 
 Full human context, templates, and failure modes: [process-reference.md](references/process-reference.md).
 
+## Purpose
+
+- TODO: what {{name}} produces, in one bullet.
+- TODO: who it is for and when to run it.
+
 ## Task detection
 
 TODO: the requests that should run this skill, and the ones that should not.
+
+## Prerequisites
+
+- TODO: each input, access, or tool the skill needs before it starts, and what to ask the user for when one is missing.
 
 ## Instructions
 
@@ -41,3 +50,11 @@ TODO: the requests that should run this skill, and the ones that should not.
 ## Quality rules
 
 - TODO: a pass/fail rule a reviewer can check.
+
+## Troubleshooting
+
+- TODO: a failure the skill can hit (a missing tool, empty data, an ambiguous request) and the exact recovery step.
+
+## Limitations
+
+- TODO: what the skill never does, such as a write it leaves to a person or a source it does not read.

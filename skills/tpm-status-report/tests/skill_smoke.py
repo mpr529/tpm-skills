@@ -104,6 +104,18 @@ def headings(text: str, level: int | None = None) -> list[str]:
     return found
 
 
+REQUIRED_SECTIONS = (
+    "Purpose",
+    "Task detection",
+    "Prerequisites",
+    "Instructions",
+    "Examples",
+    "Quality rules",
+    "Troubleshooting",
+    "Limitations",
+)
+
+
 def section(text: str, title: str, level: int = 2) -> str:
     """Body of the first heading at `level` whose text starts with `title`, up to the next
     heading of the same or a higher level. Empty string when there is none."""
@@ -296,6 +308,21 @@ class PackageSmoke(unittest.TestCase):
         self.assertTrue(named, "Task detection does not route to any task")
         self.assertLessEqual(named, defined, "Task detection names a task with no heading")
         self.assertEqual(sorted(defined), list(range(1, max(defined) + 1)), "task numbers skip")
+
+    def test_required_sections_exist_and_have_content(self) -> None:
+        body = self.skill.read()
+        present = [h.strip() for h in headings(body, level=2)]
+        for name in REQUIRED_SECTIONS:
+            self.assertIn(name, present, f"SKILL.md needs a `## {name}` section")
+            self.assertTrue(section(body, name).strip(), f"`## {name}` is empty")
+
+    def test_instructions_are_a_list(self) -> None:
+        text = section(self.skill.read(), "Instructions")
+        self.assertRegex(
+            text,
+            r"(?m)^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S",
+            "Instructions needs a numbered or bulleted list before the next `##` heading",
+        )
 
     def test_quality_rules_are_a_checklist(self) -> None:
         rules = section(self.skill.read(), "Quality rules")

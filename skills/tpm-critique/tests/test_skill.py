@@ -143,27 +143,21 @@ class PersonaTests(unittest.TestCase):
 
 
 class CalibrationTests(unittest.TestCase):
-    def detected_types(self) -> list[str]:
-        step = (
-            section(BODY, "Task 1")
-            .split("3. Classify the artifact type")[1]
-            .split("Output the detected type")[0]
-        )
-        return re.findall(r"- \*\*(.+?)\*\*", step)
+    def calibrations(self) -> list[str]:
+        return headings(section(REFERENCE, "Artifact Type Calibrations"), level=3)
 
-    def test_every_type_the_skill_can_detect_has_a_calibration_block(self) -> None:
-        calibrations = headings(section(REFERENCE, "Artifact Type Calibrations"), level=3)
-        detected = self.detected_types()
-        self.assertEqual(len(detected), 14)
-        for artifact_type in detected:
-            self.assertTrue(
-                any(c.startswith(artifact_type) for c in calibrations),
-                f"no calibration for {artifact_type!r}",
-            )
+    def test_skill_points_to_the_reference_for_the_fourteen_types(self) -> None:
+        step = section(BODY, "Task 1").split("3. Classify the artifact type")[1].split("\n\n")[0]
+        self.assertIn("references/tpm_critique_references.md", step)
+        self.assertIn("14 types", step)
+        self.assertEqual(len(self.calibrations()), 14)
 
-    def test_there_is_no_calibration_the_skill_cannot_reach(self) -> None:
-        calibrations = headings(section(REFERENCE, "Artifact Type Calibrations"), level=3)
-        self.assertEqual(len(calibrations), len(self.detected_types()))
+    def test_every_calibration_but_general_lists_the_signals_that_select_it(self) -> None:
+        block = section(REFERENCE, "Artifact Type Calibrations")
+        for name in self.calibrations():
+            if name.startswith("General"):
+                continue
+            self.assertIn(f"### {name}\n\nSignals:", block, name)
 
     def test_general_is_the_default_and_calibrates_nothing(self) -> None:
         general = section(section(REFERENCE, "Artifact Type Calibrations"), "General", level=3)

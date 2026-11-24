@@ -42,9 +42,9 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertNotRegex(SKILL.package_text(), writes)
 
     def test_a_missing_server_stops_the_run_instead_of_guessing(self) -> None:
-        prerequisites = section(BODY, "Prerequisites")
-        self.assertIn("If the Monday MCP server is not connected, stop", prerequisites)
-        self.assertIn("Do not build a report from pasted guesses or memory", prerequisites)
+        troubleshooting = section(BODY, "Troubleshooting")
+        self.assertIn("The Monday MCP server is not connected:** stop", troubleshooting)
+        self.assertIn("Do not build a report from pasted guesses or memory", troubleshooting)
 
     def test_tool_schemas_are_read_before_calling(self) -> None:
         self.assertIn("read each tool's schema", section(BODY, "Prerequisites"))

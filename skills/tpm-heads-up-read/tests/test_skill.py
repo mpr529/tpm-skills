@@ -255,13 +255,16 @@ class ReadOnlyTests(unittest.TestCase):
         self.assertEqual(tools, {"get_spreadsheet", "get_values"})
 
     def test_rules_forbid_changes_credentials_and_emails(self) -> None:
-        rules = section(SKILL.read(), "Rules")
-        self.assertIn("Never call a tool that changes the spreadsheet", rules)
+        body = SKILL.read()
+        self.assertIn(
+            "Never call a tool that changes the spreadsheet", section(body, "Limitations")
+        )
+        rules = section(body, "Rules")
         self.assertIn("Do not read tokens or credentials", rules)
         self.assertIn("never an email address", rules)
 
     def test_change_requests_are_handed_to_the_write_skill(self) -> None:
-        self.assertIn("`tpm-heads-up-write`", section(SKILL.read(), "Rules"))
+        self.assertIn("`tpm-heads-up-write`", section(SKILL.read(), "Limitations"))
 
     def test_skill_declares_itself_read_only_in_its_frontmatter_tags(self) -> None:
         self.assertIn("read-only", SKILL.frontmatter()["metadata.tags"])

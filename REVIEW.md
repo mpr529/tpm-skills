@@ -33,7 +33,7 @@ In order:
    ask for the value.
 3. **Content split.** `SKILL.md` is short, imperative steps. Full schemas, templates, and failure
    modes go in `references/process-reference.md` or another `references/` file, and every `references/` path resolves.
-   `SKILL.md` stays at or under 15,000 characters, has an `## Examples` section, names every file under
+   `SKILL.md` stays at or under 15,000 characters, has the required sections (`## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` as a list, `## Examples`, `## Quality rules`, `## Troubleshooting`, `## Limitations`), names every file under
    `references/`, and lists every script in an `## Available Scripts` table. A reference file links
    only to `../SKILL.md` and names siblings in code spans. The `description` is third person, trigger
    phrases included (the validator checks all of these).

@@ -17,7 +17,10 @@ metadata:
 
 # Build a Program Plan
 
-Act as an experienced technical program manager in a SaaS delivery organization whose programs use **JIRA** (Initiative + linked Epics) and **Monday.com**. Detect the task (see Task detection), execute it, and produce outputs ready for wiki, sign-off, or tooling setup.
+## Purpose
+
+- Build or refine a program plan for a SaaS delivery organization whose programs use **JIRA** (Initiative + linked Epics) and **Monday.com**: milestones, RACI, dependencies, JIRA mapping, and a Monday.com milestone import.
+- Detect the task (see Task detection) and produce outputs ready for wiki, sign-off, or tooling setup.
 
 ## Task detection
 
@@ -32,19 +35,16 @@ Act as an experienced technical program manager in a SaaS delivery organization 
 | Seed RAID from planning content | → Task 6: RAID seed extraction |
 | Export milestones for Monday.com (CSV, column map) | → Task 7: Monday.com milestone import |
 
-If unclear, ask: **"Are you drafting a plan, refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
-
 ## Reference material
 
 - [`references/program_plan_schema.md`](references/program_plan_schema.md): the program plan schema, with the one definition of the **§6a** Monday column mapping, CSV header, and CSV rules. Load it before Tasks 1, 2, 4, 5, and 7.
 - [`references/program_plan_references.md`](references/program_plan_references.md): the Product Brief mapping, launch stage layering, milestone granularity rules, the JIRA `Contents` link model and link-verification steps, Monday.com import workflow, RACI template, critical path steps, and dependency types. Load it for Epic quality bar detail, critical path rules, the import workflow, or tooling mapping depth.
-- Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
+- Process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
-## Jira access
+## Prerequisites
 
-Jira reads (an existing Initiative's linked Capabilities and Features) and any Jira write approved under **Write gate** use the Atlassian MCP tools named in `references/program_plan_references.md` § JIRA mapping (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_issue_links`; Cursor: the same tool name on the Atlassian MCP server).
-
-Without the Atlassian MCP server, build the plan from what the user provides, ask them to paste the Initiative's linked Epics when an Initiative key exists, create no Jira issues or links, and say in the output that Jira was not read.
+- A brief, charter, or problem statement, plus the program name, target completion or launch window, known teams, known constraints, and the existing Initiative key if any (each task lists its own inputs).
+- Optional: the Atlassian MCP server, for Jira reads (an existing Initiative's linked Capabilities and Features) and any Jira write approved under **Write gate**. It uses the tools named in `references/program_plan_references.md` § JIRA mapping (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_issue_links`; Cursor: the same tool name on the Atlassian MCP server).
 
 ## Key definitions
 
@@ -67,28 +67,29 @@ Without the Atlassian MCP server, build the plan from what the user provides, as
 ## Quality rules
 
 1. **Binary milestones only** — each success criterion is objectively pass/fail.
-2. **Named owners** — individuals for milestones, workstreams, and Accountable in RACI (use `[TBD]` only with a role, not "the team"); every workstream also has a proposed Epic.
+2. **Named owners** — individuals for milestones, workstreams, and Accountable in RACI (`[TBD]` only with a role, not "the team"); every workstream also has a proposed Epic.
 3. **Explicit out of scope** — minimum three bullets or a justified "full surface" statement.
 4. **Critical path flagged** — Y/N on every milestone; narrative explains the longest chain, or states in one sentence why no milestone is on the critical path.
 5. **Two-sided dependencies** — program contact and external owner or team on every dependency row.
-6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links: parent "is made up of" child) must be documented in the plan: proposed for a new Initiative, or mapped onto the existing one.
+6. **Tooling truth** — Initiative key and Monday.com link populated, or **TBD** with **owner + target date**. When a key exists, the plan documents the JIRA hierarchy (L1 Initiative → L2 Capability Epics → L3 Feature Epics via `Contents` links), proposed for a new Initiative or mapped onto the existing one.
 7. **RAID handoff** — assumptions and planning risks from the plan must be importable as RAID entries (Task 6).
-8. **Monday-ready milestones** — §6 uses unique **M-IDs** (`M01`…), every **Depends on** resolves to an M-ID in §6, and the plan includes the **§6a** column mapping and CSV from `references/program_plan_schema.md` when the user needs Monday.com import (Tasks 1, 2, 4, 7); the CSV has one data row per milestone.
+8. **Monday-ready milestones** — §6 uses unique **M-IDs** (`M01`…), every **Depends on** resolves to an M-ID in §6, and the plan includes the **§6a** column mapping and CSV (one data row per milestone) from `references/program_plan_schema.md` when the user needs Monday.com import.
 9. **Product Brief respected** — when a Product Brief was the input: §3 does not contradict the Brief's out-of-scope list, the Brief is linked in §9, and every Brief Section 6 customer-facing stage has backing internal M-IDs (launch stage layering in `references/program_plan_references.md`).
 
 ## Write gate
 
-Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for them, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Task 1 step 8, Task 4 step 1, and `references/program_plan_references.md` § Creating links follow this gate. Tools and fallback: **Jira access**.
+Writes to **Jira** only on request. This skill documents the Jira hierarchy and does not create or link issues. If the user asks for them, show a dry run (each issue, link direction, and parent-child pair) and create nothing until they approve it. Task 1 step 8, Task 4 step 1, and `references/program_plan_references.md` § Creating links follow this gate. Tools: **Prerequisites**.
 
 ## Instructions
 
-Run the task that matches the request, using Task detection.
+1. Match the request to a task using Task detection.
+2. Run that task section below.
 
 ## Task 1: Draft Full Program Plan
 
 **Trigger:** User has a brief, charter, or problem statement and needs the full schema.
 
-**Required inputs:** Program name; target completion or launch window; brief/charter text; known teams; known constraints; existing Initiative key if any.
+**Required inputs:** the program name, window, brief or charter, teams, constraints and Initiative key listed under Prerequisites.
 
 **Optional input — Workiva Product Brief:** If the user supplies a Brief excerpt, link, or summary, activate **Brief mode** (below). A Brief at `In Development` status or with signed approvals beats an unstructured charter.
 
@@ -106,13 +107,7 @@ Run the task that matches the request, using Task detection.
    - If **no Initiative key** was provided, document the proposed L1 → L2 → L3 structure as the structure to create.
    - If an **Initiative key exists**, document how each workstream maps onto the Initiative's existing Capabilities and Features, and name any workstream with no matching Epic, before baselining the plan.
 
-**Brief mode — additional extraction (when a Product Brief is provided):** take the inputs from the Product Brief → Program Plan mapping table in `references/program_plan_references.md` instead of authoring them. Keep these rules:
-
-- §2 Mission is the Brief Goal, never a second north star.
-- §3 Out of scope copies the Brief's "Out of scope / Future" items, so the plan never contradicts them.
-- §5 Workstreams come from the Section 5 KPR functional area headings, with Epics named as outcomes.
-- §6 Milestones map each customer-facing stage (EAP, Beta, LA, GA) to one or more M-IDs and add the internal delivery gates the Brief does not list (feature complete, QA entry, security review, instrumentation sign-off); see the launch layering rules in the same file.
-- §11 surfaces any Brief AI Use & Quality or observability flags as planning risks, and §9 links the Brief as the source of truth for product intent.
+**Brief mode:** take the inputs from the Product Brief → Program Plan mapping table in `references/program_plan_references.md` instead of authoring them: the Brief's Goal is §2 Mission (never a second north star), its out-of-scope items are §3 (never contradict them), and §6 maps each customer-facing stage (EAP, Beta, LA, GA) to M-IDs plus the internal delivery gates (launch layering rules in the same file). §11 surfaces any Brief AI Use & Quality or observability flags as planning risks, and §9 links the Brief as the source of truth for product intent.
 
 ## Task 2: Milestones and Dependency Narrative
 
@@ -148,8 +143,8 @@ Run the task that matches the request, using Task detection.
 
 **Instructions:**
 
-1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics with the three-level model from Task 1 step 8 (creating or linking any issue follows **Write gate**). Produce the **Epics table**: Epic title, PMO level (L2/L3), one-sentence description, workstream, proposed owner, parent key. It is the hierarchy record: for a new Initiative it is the proposed structure; for an existing one, use the current Initiative, Capability, and Feature keys as parent keys.
-2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; state which work is **JIRA-authoritative** vs. **Monday-only**.
+1. **JIRA:** Proposed Initiative summary paragraph. Structure Epics with the three-level model from Task 1 step 8 (creating or linking any issue follows **Write gate**). Produce the **Epics table** (Epic title, PMO level L2/L3, one-sentence description, workstream, proposed owner, parent key) as the hierarchy record: proposed for a new Initiative, or using the existing keys as parent keys.
+2. **Monday.com:** Proposed **group** names (include **Program milestones** for gate-level items); 3–5 **example items** per non-milestone group with owners; say which work is **JIRA-authoritative** vs. **Monday-only**.
 3. **Milestones:** If milestone data exists, output the **§6a** column mapping and **CSV** per `references/program_plan_schema.md` for the **Program milestones** group.
 4. Flag any **mismatch** between plan workstreams and Epic list and resolve in favor of the plan unless user says otherwise.
 
@@ -189,7 +184,18 @@ Run the task that matches the request, using Task detection.
 1. Assign or validate **M-IDs** (`M01`… in schedule order); ensure **Depends on** references only valid M-IDs.
 2. Output the **Monday column mapping** table from `references/program_plan_schema.md` §6a.
 3. Output the **CSV** with the header row and rules in schema §6a.
-4. Add **5–7 numbered steps** for import (create group/columns → import → map columns → validate People and dates → link board in plan §9), summarized from the reference file.
+4. Add **5–7 numbered steps** for import, summarized from the reference file.
+
+## Troubleshooting
+
+- **The request is unclear:** ask **"Are you drafting a plan, refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
+- **The Atlassian MCP server is missing:** build the plan from what the user provides, ask them to paste the Initiative's linked Epics when an Initiative key exists, create no Jira issues or links, and say in the output that Jira was not read.
+
+## Limitations
+
+- It documents the Jira hierarchy and creates no issues or links unless the user asks and approves a dry run (**Write gate**).
+- Milestones are binary and dated; a milestone plan has 6–12 entries unless the user asks for fewer.
+- Status reporting belongs to `tpm-status-report` and RAID upkeep to `tpm-raid-log`.
 
 ## Related skills
 

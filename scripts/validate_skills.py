@@ -3,8 +3,9 @@
 Validate TPM agent skills: YAML frontmatter (name, description, semver version,
 YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
-across descriptions. Every paired skill has `## Task detection` and `## Quality rules`
-in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
+across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
+`## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
+`## Troubleshooting` and `## Limitations` in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
 and never reads another skill's `references/` or `scripts/` at run time.
 
 Skills listed under `write_gates` in the config must have a `## Write gate`
@@ -545,11 +546,21 @@ def skill_reference_texts(skill_path: Path) -> dict[str, str]:
     }
 
 
-REQUIRED_SKILL_HEADINGS = (
-    ("## Task detection", re.compile(r"^##[ \t]+Task detection[ \t]*$", re.MULTILINE)),
-    ("## Examples", re.compile(r"^##[ \t]+Examples[ \t]*$", re.MULTILINE)),
-    ("## Quality rules", re.compile(r"^##[ \t]+Quality rules[ \t]*$", re.MULTILINE)),
+REQUIRED_SKILL_SECTIONS = (
+    "Purpose",
+    "Task detection",
+    "Prerequisites",
+    "Instructions",
+    "Examples",
+    "Quality rules",
+    "Troubleshooting",
+    "Limitations",
 )
+REQUIRED_SKILL_HEADINGS = tuple(
+    (f"## {name}", re.compile(rf"^##[ \t]+{name}[ \t]*$", re.MULTILINE))
+    for name in REQUIRED_SKILL_SECTIONS
+)
+LIST_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S", re.MULTILINE)
 REQUIRED_PROCESS_HEADINGS = (
     ("## Common failure modes", re.compile(r"^##[ \t]+Common failure modes[ \t]*$", re.MULTILINE)),
     ("## Related skills", re.compile(r"^##[ \t]+Related skills[ \t]*$", re.MULTILINE)),
@@ -561,11 +572,19 @@ def structure_errors(skill_body: str, proc_text: str) -> list[str]:
     """Sections every paired skill keeps (templates/skill/), in sentence case."""
     body = _without_fenced_code(skill_body)
     proc = _without_fenced_code(proc_text)
-    errors = [
-        f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)"
-        for label, heading_re in REQUIRED_SKILL_HEADINGS
-        if not heading_re.search(body)
-    ]
+    errors = []
+    for label, heading_re in REQUIRED_SKILL_HEADINGS:
+        if not heading_re.search(body):
+            errors.append(f"SKILL.md has no `{label}` section (see templates/skill/SKILL.md)")
+            continue
+        text = _h2_section(body, heading_re) or ""
+        if not text.strip():
+            errors.append(f"SKILL.md `{label}` section is empty")
+        elif label == "## Instructions" and not LIST_ITEM_RE.search(text):
+            errors.append(
+                "SKILL.md `## Instructions` needs a numbered or bulleted list before the next "
+                "`##` heading (evaluators read only that part)"
+            )
     errors += [
         f"process-reference.md has no `{label}` section (see templates/skill/{PROCESS_REFERENCE})"
         for label, heading_re in REQUIRED_PROCESS_HEADINGS

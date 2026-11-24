@@ -10,7 +10,7 @@ A shared library of AI skill files for Workiva TPMs — structured markdown that
 
 Every user-facing skill ships as a self-contained folder under `skills/<skill-name>/` containing:
 
-- `SKILL.md` — agent-executable instructions (imperative; at most 15,000 characters, with `## Examples` and, when the skill ships `scripts/`, an `## Available Scripts` table)
+- `SKILL.md` — agent-executable instructions (imperative; at most 15,000 characters, with the sections `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations`, and, when the skill ships `scripts/`, an `## Available Scripts` table)
 - `references/process-reference.md` — human-readable companion doc (full context, templates, failure modes, changelog); SkillEvaluator rejects other files in the skill root
 - `references/` — also optional heavy content loaded on demand (schemas, criteria tables, persona prompts, etc.). `SKILL.md` is the only hub: it names every reference file, and a reference links only to `../SKILL.md`
 - `tests/` — the skill's tests (the folder is `tests/`, not `test/`)

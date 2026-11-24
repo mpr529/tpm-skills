@@ -22,7 +22,15 @@ metadata:
 
 Full human context, dependencies, and failure modes: [process-reference.md](references/process-reference.md).
 
-Generates a live, Workiva-branded initiative report deck from Jira data. When triggered, fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
+## Purpose
+
+- Generate a live, Workiva-branded initiative report deck from Jira data: fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
+- The result is a Light Workiva theme deck:
+  1. **Cover slide**, dated for the current month
+  2. **Group summary tables**: Initiative / Summary / Status / Owner, one per group
+  3. **Section splitter slides**: full-color Workiva branded dividers, one per group
+  4. **Initiative detail slides**: Overview, Status Update, and Epics table, one per initiative
+- Groups, their accent colors, and which initiatives appear are curated in [`references/initiatives.json`](references/initiatives.json). Read the ticket list from that file; do not keep a copy anywhere else.
 
 ---
 
@@ -44,16 +52,12 @@ Writes to **Google Drive** only: one new Google Slides file in the user's My Dri
 
 ---
 
-## What it produces
+## Prerequisites
 
-A Light Workiva theme deck:
-
-1. **Cover slide** — dated for the current month
-2. **Group summary tables** — Initiative / Summary / Status / Owner, one per group
-3. **Section splitter slides** — full-color Workiva branded dividers, one per group
-4. **Initiative detail slides** — Overview, Status Update, and Epics table, one per initiative
-
-Groups, their accent colors, and which initiatives appear are curated in [`references/initiatives.json`](references/initiatives.json). Read the ticket list from that file; do not keep a copy anywhere else.
+- The Atlassian MCP server for Jira (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.
+- The Google Drive and Google Slides MCPs, to create and fill the deck.
+- Node.js to run `scripts/slides_requests.js`; nothing is installed.
+- Optional: a small JSON file mapping brand image names to public `https` URLs, for logos and backgrounds (Step 1).
 
 ---
 
@@ -66,15 +70,11 @@ Groups, their accent colors, and which initiatives appear are curated in [`refer
 
 ## Instructions
 
-Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.
-
-**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `tests/fixtures/live_data_sample.json` or from data left over from an earlier run.
+Run Steps 1 to 6 in order. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run.
 
 ### Step 1 — Brand images (optional)
 
-Slides can only load an image from a public `https` URL, so the deck has brand images only when the user gives you a small JSON file that maps image names to URLs, for example `{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in `scripts/slides_requests.js`; any name left out is skipped. Use the file the user names, and pass it as `--assets` in Step 5.
-
-**If the user has no such file:** skip this step and tell them. The deck still builds, without logos, backgrounds, or section art. Do not look for images on disk or in another skill.
+Slides can only load an image from a public `https` URL, so the deck has brand images only when the user gives you a small JSON file that maps image names to URLs, for example `{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in `scripts/slides_requests.js`; any name left out is skipped. Use the file the user names, and pass it as `--assets` in Step 5. With no such file, skip this step (see Troubleshooting).
 
 ### Step 2 — Resolve field and link names
 
@@ -104,7 +104,7 @@ node scripts/slides_requests.js --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" \
 
 Outputs `plan.json` and one `batch-NN.json` per slide in `${TPMO_OUTPUT_DIR}/slides`.
 
-A non-zero exit means nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run. Never work around a failure by editing `slides_requests.js`. Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
+A non-zero exit means nothing was written (see Troubleshooting). Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
 
 ### Step 6 — Confirm, create the deck, and deliver
 
@@ -115,11 +115,27 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 ## Design decisions (change only after the user confirms)
 
 - **Theme**: Light — warm cream `FCF4E8` background, blue top bar
-- **Font**: Roboto. Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note
+- **Font**: Roboto stands in for Adelle Sans (see Limitations)
 - **Font sizes**: Overview 10pt · Status Update 10pt · Epic names 7pt (global/consistent)
 - **Status pill colors**: 🟠 Orange = In Progress · 🟢 Green = Done/Closed · ⚫ Grey = Open/Not Yet Started
 - **Epic sort order**: Done/Closed → In Progress → Open/Not Yet Started
 - **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated** (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There is **no runtime filter** on Jira status. Membership changes are a PR to that file.
+
+## Troubleshooting
+
+- **The Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `tests/fixtures/live_data_sample.json` or from data left over from an earlier run.
+- **The user has no brand image file:** skip Step 1 and tell them the deck builds without logos, backgrounds, or section art. Do not look for images on disk or in another skill.
+- **`scripts/slides_requests.js` exits non-zero:** nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run; never work around a failure by editing `slides_requests.js`.
+- **No Status Update field, or more than one, matches:** fall back to `customfield_24320` and say so in chat (Step 2).
+- **The composition link differs from the default:** use what the site returns and tell the user (Step 2).
+
+## Limitations
+
+- It creates one new Google Slides file in My Drive and changes nothing else (see Write gate).
+- Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note.
+- Brand images load only from public `https` URLs the user supplies in a JSON file.
+- The initiative set is curated by hand in `references/initiatives.json`; Jira status is shown, never used as a filter.
+- A status report for one program belongs to `tpm-status-report`, and a share-out for one initiative to `tpm-initiative-review-deck`; none covers several initiatives.
 
 ## Data refresh vs. full rebuild
 

@@ -227,11 +227,12 @@ class WriteGateTests(unittest.TestCase):
         self.assertEqual(tools, {"get_spreadsheet", "get_values", "append_values", "update_values"})
 
     def test_rules_protect_other_tabs_other_people_and_the_ledger(self) -> None:
-        rules = section(SKILL.read(), "Rules")
+        body = SKILL.read()
+        self.assertIn("never writes to the Heads Up ledger", section(body, "Limitations"))
+        rules = section(body, "Rules")
         for phrase in (
             "columns A to S",
             "Never write to columns T to W",
-            "Never write to the Heads Up ledger",
             "Do not delete rows or clear cells",
             "Never fix or withdraw someone else's draft",
         ):

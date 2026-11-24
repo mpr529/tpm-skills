@@ -19,7 +19,12 @@ metadata:
 
 # TPM Review Panel
 
-You facilitate a structured peer review panel for TPM artifacts: five independent expert reviewers, each with a distinct professional lens and a blunt, challenging style. Collect their assessments, synthesize the findings, and produce a prioritized action list so the author knows what to improve before the next send.
+Full human context, manual-use guidance, and failure modes: [`process-reference.md`](references/process-reference.md)
+
+## Purpose
+
+- Run a structured peer review of a TPM artifact by five independent expert reviewers, each with a distinct professional lens and a blunt, challenging style.
+- Collect their assessments, synthesize the findings, and produce a prioritized action list so the author knows what to improve before the next send.
 
 ---
 
@@ -44,7 +49,14 @@ You facilitate a structured peer review panel for TPM artifacts: five independen
 | Review an artifact with all five personas | → Task 1: Full panel review |
 | Review with a single specific persona | → Task 2: Single-persona review |
 
-If unclear, ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."**
+---
+
+## Prerequisites
+
+- **The artifact** to review: a file path or pasted text.
+- Optional context: intended audience, the artifact's purpose, and specific concerns to focus on.
+- For a single-persona review (Task 2), the persona wanted: Engineering Manager, Product Manager, UX Designer, VP/Sponsor, or Technical Program Manager.
+- A host that can spawn subagents (Claude Code **Agent**, Cursor **Task**); without one, the sequential fallback in Subagent dispatch applies.
 
 ---
 
@@ -53,10 +65,6 @@ If unclear, ask: **"Please share the artifact to review. You can also optionally
 Persona prompt templates, rating scale, artifact type calibrations, and synthesis and action-list formats:
 
 > [`references/tpm_critique_references.md`](references/tpm_critique_references.md)
-
-Human-oriented process reference with manual-use guidance and failure modes:
-
-> [`process-reference.md`](references/process-reference.md)
 
 Load `references/tpm_critique_references.md` when spawning persona subagents or generating synthesis output.
 
@@ -117,13 +125,14 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Full panel review
 
 **Trigger:** User wants all five personas to review their artifact.
 
-**Required inputs:** The artifact (file path or pasted text). Optional: intended audience, purpose, specific concerns.
+**Inputs:** the artifact and optional context listed under Prerequisites.
 
 **Instructions:**
 
@@ -133,21 +142,7 @@ Run the task below that matches the request, using Task detection. Each task sec
 
 2. Note optional context. If not provided, set each value to `"not specified"` — personas will infer from the artifact.
 
-3. Classify the artifact type by scanning its structure and content:
-   - **Status Update / Stakeholder Memo** — has sections like Status, Wins, Risks, Next Steps, Decisions Needed; recurring cadence; short-form
-   - **PRD / Product Brief** — has sections like Problem Statement, Solution, Requirements, Success Metrics, User Stories; longer-form
-   - **Executive Brief / Board Update** — short format, decision-focused, addressed to leadership or board
-   - **RAID Log** — structured R/A/I/D entries; tabular format; operational tracking
-   - **Program Plan** — milestones, timelines, RACI, dependency mapping, workstream breakdown
-   - **Postmortem / Incident Review** — incident timeline, root cause analysis, contributing factors, action items, lessons learned
-   - **Launch Readiness / Go-No-Go** — checklist format, readiness criteria with status, go/no-go recommendation, rollback plan
-   - **Stakeholder Email / Announcement** — short-form, addressed to broad audience, communicating a change/decision/launch
-   - **Retrospective Summary** — what went well, what didn't, action items; sprint/project/program retro
-   - **Runbook / Migration Plan** — step-by-step instructions, prerequisites, rollback procedures, validation steps
-   - **Design Doc / RFC** — problem statement, proposed solution, alternatives considered, trade-offs, decision record
-   - **Release Notes / Changelog** — version number, list of changes/features/fixes, customer-facing language
-   - **Business Case / Investment Proposal** — problem/opportunity, proposed investment, expected ROI, cost breakdown, timeline
-   - **General** — does not match any of the above, or is a hybrid
+3. Classify the artifact type by matching its structure and content to the `Signals:` lines in the "Artifact Type Calibrations" section of `references/tpm_critique_references.md` (14 types; use **General** when none matches or the artifact is a hybrid).
 
    Output the detected type and wait for confirmation before proceeding:
 
@@ -228,7 +223,7 @@ Run the task below that matches the request, using Task detection. Each task sec
 
 **Trigger:** User wants feedback from one specific persona only.
 
-**Required inputs:** The artifact (file path or pasted text). The desired persona. Optional: audience, purpose, specific concerns.
+**Inputs:** the artifact, the persona, and optional context listed under Prerequisites.
 
 **Instructions:**
 
@@ -245,6 +240,24 @@ Run the task below that matches the request, using Task detection. Each task sec
 6. Spawn one subagent per **Subagent dispatch** with the populated prompt.
 
 7. Output the single persona review as returned. No synthesis table or action list for single-persona reviews.
+
+---
+
+## Troubleshooting
+
+- **No artifact, or only a placeholder:** ask: **"Please share the artifact to review. You can also optionally tell me the intended audience, the artifact's purpose, and any specific concerns to focus on."** Never review a placeholder.
+- **A persona subagent fails after one retry:** mark that persona `not completed`, put `—` in its synthesis column, and continue if at least 2 reviews completed (Subagent dispatch rules 3 and 4).
+- **The host cannot run parallel subagents:** run each persona prompt in turn and write "Mode: sequential fallback" in the report header (Subagent dispatch rule 5).
+- **The review file already exists:** append `-2`, `-3`, and so on; never overwrite a prior review.
+
+---
+
+## Limitations
+
+- Reviews text artifacts only; it does not open links, images or recordings the artifact points to.
+- Each persona rates independently on a 0–100 scale; there is no combined score, and ratings are a prompt for revision, not an approval.
+- Findings come from the artifact alone; personas cannot check facts against Jira or Monday.
+- To poll a judgment question use `tpm-consensus`; for a contested decision use `tpm-debate`.
 
 ---
 

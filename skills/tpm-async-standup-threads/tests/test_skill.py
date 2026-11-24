@@ -32,15 +32,12 @@ class PackageSmoke(skill_smoke.PackageSmoke):
 
 
 class AlgorithmTests(unittest.TestCase):
-    def test_checklist_and_step_headings_list_the_same_steps_in_order(self) -> None:
-        checklist = fenced_blocks(ALGORITHM)[0]
-        listed = re.findall(r"- \[ \] Step (\w+):", checklist)
+    def test_step_headings_run_zero_to_five_in_order(self) -> None:
         headings = re.findall(r"(?m)^### Step (\w+) —", ALGORITHM)
-        self.assertEqual(listed, STEP_IDS)
         self.assertEqual(headings, STEP_IDS)
 
     def test_step_zero_aborts_when_a_tool_is_missing(self) -> None:
-        self.assertIn("Abort if a Slack or Jira tool is missing", ALGORITHM)
+        self.assertIn("If any is missing, **stop** without fetching Jira or posting", ALGORITHM)
         self.assertIn("Abort without the Slack post and read tools or the Jira tools", rule(1))
 
     def test_thread_starter_is_the_bare_lane_name_and_emoji(self) -> None:

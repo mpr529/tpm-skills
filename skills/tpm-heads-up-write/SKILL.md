@@ -23,7 +23,12 @@ metadata:
 
 # Heads Up: draft risks
 
-Turns notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox. A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards. This skill never writes to the Heads Up ledger itself. Full context, failure modes, test prompts, and the changelog: [process-reference.md](references/process-reference.md).
+Full context, failure modes, test prompts, and the changelog: [process-reference.md](references/process-reference.md).
+
+## Purpose
+
+- Turn notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox.
+- A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards.
 
 ## Task detection
 
@@ -36,13 +41,11 @@ Do not run it, and say which skill to use instead, when the request is to:
 - build or triage a RAID log that is not in Heads Up: use `tpm-raid-log`;
 - delete or move a risk: an agent cannot; tell the user to do it in Heads Up.
 
-If the request says "risk" or "RAID log" but never names Heads Up, an initiative key or a ledger, ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue only if they say Heads Up.
-
 ## Prerequisites
 
-The Google Sheets MCP must be connected. Tools used: `get_spreadsheet`, `get_values`, `append_values`, `update_values` (Claude Code: `mcp__google-sheets__get_values` and so on; Cursor: the same names on the Google Sheets MCP server). If they are not available, stop and tell the user to enable the Google Sheets MCP.
-
-The spreadsheet IDs and the app URL are in [references/heads_up_config.md](references/heads_up_config.md). If `INBOX_SPREADSHEET_ID` is a placeholder (`PASTE_…`), stop and tell the user the inbox is not set up yet: whoever runs Heads Up has to create it and share the ID.
+- The Google Sheets MCP is connected. Tools used: `get_spreadsheet`, `get_values`, `append_values`, `update_values` (Claude Code: `mcp__google-sheets__get_values` and so on; Cursor: the same names on the Google Sheets MCP server).
+- The spreadsheet IDs and the app URL are in [references/heads_up_config.md](references/heads_up_config.md), and `INBOX_SPREADSHEET_ID` is a real ID, not a placeholder (`PASTE_…`).
+- The work email of the person the drafts are from, and the source (notes, thread, doc or decision) to draft from.
 
 ## Write gate
 
@@ -73,10 +76,8 @@ This skill writes to one place: the `Drafts` tab of the Heads Up agent inbox, a 
 ## Rules
 
 - Write only to the inbox's `Drafts` tab, columns A to S. Never write to columns T to W, row 1 or any other tab; Heads Up owns and protects them.
-- Never write to the Heads Up ledger. Read it, never write it.
 - Do not delete rows or clear cells in the inbox. Withdraw a draft instead.
 - Change only rows whose `proposed_by` is the user's email. Never fix or withdraw someone else's draft; Heads Up cannot tell who changed a cell.
-- You cannot delete, move, close or change a risk directly. Everything is a draft for a person to accept.
 - Do not read tokens or credentials, and do not call Google's REST API directly.
 - Propose `raised_to_l1` or `materialized` only when the source says so, and say in `reason` who said it.
 - Keep replies short and factual.
@@ -126,6 +127,22 @@ Do not list the rows' full text unless asked.
 - Columns T to W, row 1, other tabs and the ledger are never written.
 - No email address appears in the report.
 - Emojis appear only in chat per [references/chat_display.md](references/chat_display.md); inbox rows use plain stored values only.
+
+## Troubleshooting
+
+- **The Google Sheets MCP tools are not available:** stop and tell the user to enable the Google Sheets MCP.
+- **`INBOX_SPREADSHEET_ID` is a placeholder:** stop and tell the user the inbox is not set up yet: whoever runs Heads Up has to create it and share the ID.
+- **The request says "risk" or "RAID log" but never names Heads Up, an initiative key or a ledger:** ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue only if they say Heads Up.
+- **`Drafts!A1:S1` does not match [references/draft_columns.md](references/draft_columns.md):** stop and say the inbox looks changed; ask the user to tell the owner of Heads Up.
+- **No ledger exists for the key, or it is archived:** do not guess another ledger; hand over to `tpm-heads-up-onboarding` (Instructions step 3).
+- **A draft shows a problem in its `feedback`:** see [references/after_writing.md](references/after_writing.md) for the feedback check, fixing and withdrawing.
+
+## Limitations
+
+- Writes only to the `Drafts` tab of the agent inbox, columns A to S; it never writes to the Heads Up ledger, which is view-only.
+- It cannot delete, move, close or change a risk directly; everything is a draft for a person to accept, and a draft expires after 14 days.
+- Heads Up does not check for duplicates, so the match against existing risks and pending drafts is the only check.
+- Reading and summarizing risks belongs to `tpm-heads-up-read`, enrollment and moving a whole RAID log to `tpm-heads-up-onboarding`, and a standalone RAID log to `tpm-raid-log`.
 
 ## Related skills
 

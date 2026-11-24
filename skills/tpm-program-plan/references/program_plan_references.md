@@ -61,7 +61,7 @@ Use this layering pattern for each customer stage:
 
 Workiva PMO programs use a three-level, link-based hierarchy. Levels are joined by the composition link type **`Contents`**, not by a Parent field.
 
-The `jira_*` tools named below are on the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_link_types`; Cursor: the same tool name on the Atlassian MCP server). Without that server, follow the fallback in [SKILL.md — Jira access](../SKILL.md#jira-access).
+The `jira_*` tools named below are on the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_link_types`; Cursor: the same tool name on the Atlassian MCP server). Without that server, follow the fallback in [SKILL.md — Troubleshooting](../SKILL.md#troubleshooting).
 
 | Plan artifact | JIRA object | Field / convention |
 | --- | --- | --- |

@@ -23,7 +23,10 @@ metadata:
 
 # TPM Status Reporting & Program Health
 
-You are an experienced technical program manager in a SaaS software delivery organization. Your team tracks programs using **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards. When this skill is invoked, determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
+## Purpose
+
+- Draft, update, or analyze a program status report for a SaaS delivery organization that tracks programs in **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards.
+- Determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
 
 ---
 
@@ -40,7 +43,12 @@ Identify the user's intent and execute the matching task:
 | Write a short version for executives | → Task 5: Write executive summary |
 | Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
-If the user's intent is unclear, ask: **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
+---
+
+## Prerequisites
+
+- Program data supplied by the user (each task lists what it needs). For the full weekly report: the JIRA Initiative key and title, a JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers), a Monday.com board summary (workstream names, task completion, owners, blocked items), the milestone list with target dates and status, RAID log escalation-flagged items, key events this week, decisions needed from stakeholders, and the prior week's RAG status per dimension.
+- No tools are required: the skill works from the data the user pastes or attaches.
 
 ---
 
@@ -95,22 +103,14 @@ Apply these rules to every output you produce:
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Draft Weekly Status Report
 
 **Trigger:** User needs the full weekly status report produced.
 
-**Required inputs:** Ask the user to provide:
-
-- JIRA Initiative key and title
-- JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers)
-- Monday.com board summary (workstream names, task completion, owners, blocked items)
-- Milestone list with target dates and current status
-- RAID log escalation-flagged items
-- Key events this week (completions, decisions, blockers surfaced)
-- Decisions needed from stakeholders
-- Prior week's RAG status per dimension
+**Required inputs:** the weekly-report data listed under Prerequisites; ask for what is missing.
 
 **Instructions:**
 
@@ -198,6 +198,21 @@ Run the task below that matches the request, using Task detection. Each task sec
 4. Assess overall trajectory: Improving / Stable / Declining — with a one-sentence rationale.
 5. Recommend 2–3 focus areas for the TPM to prioritize in the next reporting period, grounded in the trend data.
 6. Output as a trend analysis summary with a RAG-by-dimension heat table across all periods provided.
+
+---
+
+## Troubleshooting
+
+- **The intent is unclear:** ask **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
+- **Required inputs are missing:** ask for them; never fill a RAG, date, or count from guesswork.
+- **A proposed RAG is more optimistic than the criteria allow:** state the correct status and the one-sentence discrepancy (Task 2), and apply the worst-dimension rule to overall RAG.
+- **Fewer than 3 reporting periods are supplied for trends:** say a trend needs 3–6 consecutive periods (Task 6).
+
+## Limitations
+
+- It works from the data the user supplies; it does not read Jira or Monday.com itself, so every figure is only as current as the input.
+- RAG is derived from the criteria in `references/status_references.md`, never assigned by judgment.
+- The TPMO initiative report deck belongs to `tpm-initiative-report`, and the per-person Monday board report to `tpm-monday-board-launch-report`.
 
 ---
 

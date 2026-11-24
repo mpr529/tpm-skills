@@ -176,3 +176,33 @@ HyperFrames runs through `npx` at the pinned version — no global install. The 
 | `audio.fade_seconds` | float | `0.2` | speech fade in and out |
 
 Omitted keys take these defaults in memory. A schema 1 manifest keeps the v1 card lengths (title 4.0, section 2.2, lower-third 0.3–3.5, wipe 0.4, end slate 2.0) unless it sets `timing` itself. At most 12 clips. A clip must be long enough for the lower third when that callout is on.
+
+### Example manifest
+
+```json
+{
+  "schema_version": 2,
+  "title": "Q3 Platform Highlights",
+  "date": "2026-09-10",
+  "theme": "light",
+  "music": false,
+  "section_cards": true,
+  "lower_thirds": true,
+  "clips": [
+    {
+      "file": "/path/to/clips/onboarding.mov",
+      "created_by": "Dana Reyes",
+      "about": "New tenant onboarding flow, first-run experience",
+      "pill": "Tenant onboarding flow"
+    },
+    {
+      "file": "/path/to/clips/export.mp4",
+      "created_by": "Priya Rao",
+      "about": "Faster export queue with live progress",
+      "pill": "Faster export queue",
+      "in": 4,
+      "out": 52.5
+    }
+  ]
+}
+```

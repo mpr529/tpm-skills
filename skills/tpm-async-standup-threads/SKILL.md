@@ -24,16 +24,10 @@ metadata:
 
 # Async standup threads (Jira swim lanes → Slack)
 
-You post one Slack thread-starter message per **swim lane** in a Jira project's active sprint — a bare message like `Global Companion GA 🧵` that people reply to in-thread with their update for that lane — plus a standing **Async Stand Up** lane posted first.
+## Purpose
 
-**Requires a Slack MCP** to post and read back. If the Slack post or read tool is missing in this host, stop and say so (Step 0). Cursor has no Slack MCP unless the user has connected one.
-
-**Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket currently in the project's pinned active sprint, derived from the Epic Link field (and the parent epic for sub-tasks), not from the board's own swimlane config, which the API does not expose.
-
-**Primary integrations:** the Atlassian MCP server and a Slack MCP server. Never guess tool names or parameters: read each tool's descriptor before calling it. This file uses bare tool names.
-
-- **Jira** (Atlassian MCP server): `jira_get_fields`, `jira_search_issues`, and the server's sprint-listing tool. Claude Code: `mcp__atlassian__jira_get_fields`, `mcp__atlassian__jira_search_issues`; Cursor: the same tool names on the Atlassian MCP server. If the Atlassian MCP server is not connected, stop at Step 0 and tell the user the lanes cannot be derived without it.
-- **Slack** (Slack MCP server): `post_message` to post and `get_channel_history` to read back. Claude Code: `mcp__slack__post_message`, `mcp__slack__get_channel_history`; Cursor: the same tool names on the Slack MCP server. If the Slack MCP server is not connected, stop at Step 0.
+- Post one Slack thread-starter message per **swim lane** in a Jira project's active sprint: a bare message like `Global Companion GA 🧵` that people reply to in-thread with their update for that lane, plus a standing **Async Stand Up** lane posted first.
+- **Swim lanes are epics, not a Jira field.** A lane is any epic with at least one ticket currently in the project's pinned active sprint, derived from the Epic Link field (and the parent epic for sub-tasks), not from the board's own swimlane config, which the API does not expose.
 
 ---
 
@@ -50,9 +44,14 @@ Not this skill: posting ticket lists or ticket-level detail into Slack, or the w
 
 ---
 
-## Required inputs
+## Prerequisites
 
-Ask for whichever of these the user didn't already give:
+**Integrations:** the Atlassian MCP server and a Slack MCP server (Cursor has no Slack MCP unless the user has connected one). Never guess tool names or parameters: read each tool's descriptor before calling it. This file uses bare tool names.
+
+- **Jira** (Atlassian MCP server): `jira_get_fields`, `jira_search_issues`, and the server's sprint-listing tool. Claude Code: `mcp__atlassian__jira_get_fields`, `mcp__atlassian__jira_search_issues`; Cursor: the same tool names on the Atlassian MCP server.
+- **Slack** (Slack MCP server): `post_message` to post and `get_channel_history` to read back. Claude Code: `mcp__slack__post_message`, `mcp__slack__get_channel_history`; Cursor: the same tool names on the Slack MCP server.
+
+**Inputs:** ask for whichever of these the user didn't already give:
 
 1. **Jira project key** (e.g. `AIEI`) — the project whose active sprint has the swim lanes.
 2. **Slack channel** — a channel ID or name to post into. **Always confirm this explicitly before the first real (non-test) send** — posting to the wrong channel is hard to walk back cleanly.
@@ -73,22 +72,11 @@ Writes to **Slack**: one thread-starter per lane. Before the first real post, co
 
 ## Instructions
 
-Track progress with this checklist:
-
-```
-Async standup threads progress:
-- [ ] Step 0: Abort if a Slack or Jira tool is missing
-- [ ] Step 1: Resolve Epic Link / Epic Name field IDs
-- [ ] Step 2: Pin sprint, paginate issues, group by epic
-- [ ] Step 3: Resolve epic names and order the lanes
-- [ ] Step 3b: Preview lanes + duplicate warning; wait for go
-- [ ] Step 4: Post the threads
-- [ ] Step 5: Verify
-```
+Work through Steps 0 to 5 in order.
 
 ### Step 0 — Confirm the Slack and Jira tools exist
 
-**Before any Jira call:** confirm these tools exist and read their parameters from the descriptors (tool names per host are under Primary integrations):
+**Before any Jira call:** confirm these tools exist and read their parameters from the descriptors (tool names per host are under Prerequisites):
 
 - Slack: `post_message` (Step 4) and `get_channel_history` (Step 5).
 - Jira: `jira_get_fields` and `jira_search_issues` (Steps 1–3).
@@ -112,7 +100,7 @@ Run `jira_search_issues` with JQL `project = {KEY} AND sprint = {id}`.
 
 **Paginate to exhaustion.** Read the tool descriptor for `max_results` / `start_at` (or the site's equivalent). Request `max_results` at the API max (typically 100), append each page, and increment `start_at` while a page is full: a full page is a truncation signal, not completion. Stop only when a page returns fewer than `max_results` (including empty). If the tool will not return a further page, **warn that the result is truncated** and do not present the lane list as complete.
 
-**Payload size gotcha:** full Jira issues are large, and a 40-issue sprint can exceed a tool's inline limit and be saved to a file. A `fields` parameter is unreliable across MCP implementations, so do not depend on it. Read `fields.<epic-link-field-id>` per issue when the result is inline. When it is saved to a file, use a shell + Python one-liner to `json.load` it and pull `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue; the raw file is too large to open.
+Read `fields.<epic-link-field-id>` per issue. If the result is saved to a file, see Troubleshooting.
 
 **Group by epic, including sub-tasks:**
 
@@ -126,7 +114,7 @@ For each distinct epic key found, look up its Epic Name via a follow-up `jira_se
 
 Build the final lane order: `[lead lane] + epic lanes sorted by descending ticket count`.
 
-**Known limitation:** ticket-count ordering is a proxy, not the swimlane order on the Jira board: the board's manual swimlane rank isn't exposed via the Jira REST/JQL API (neither default order nor `ORDER BY Rank ASC` reproduces it). If a run must match the board's visual order, ask the user to read it off the board and pass an explicit lane order.
+Ticket-count ordering is a proxy for the board's swimlane order (see Limitations).
 
 ### Step 3b — Preview lanes and wait for explicit go
 
@@ -184,6 +172,21 @@ Read back the channel's message history with `get_channel_history` and confirm e
 13. **Scheduled mode only when the prompt declares it.** An interactive session never skips a gate, even if the user says "just post".
 14. **Sub-tasks are not dropped.** A sprint issue with no Epic Link is grouped through its parent (Step 2); only an issue with no epic on itself or its parent is skipped.
 15. **Read back after posting.** Every run ends with Step 5's channel-history check.
+
+---
+
+## Troubleshooting
+
+- **The Slack post or read tool, or a Jira tool, is missing:** stop at Step 0 without fetching Jira or posting, and tell the user which MCP server (Slack or Atlassian) the host lacks; the lanes cannot be derived without Jira.
+- **The sprint result is too large to read inline:** a 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields` parameter is unreliable across MCP implementations. Use a shell + Python one-liner to `json.load` the file and pull `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue; never open the raw file.
+- **The search will not return a further page:** warn that the result is truncated and do not present the lane list as complete.
+
+## Limitations
+
+- Lanes follow ticket count, not the Jira board's manual swimlane rank, which the Jira REST/JQL API does not expose (neither default order nor `ORDER BY Rank ASC` reproduces it). If a run must match the board's visual order, ask the user to read it off the board and pass an explicit lane order.
+- Each run posts a new top-level set of threads; it never reuses or deletes earlier ones.
+- Messages are bare thread starters; ticket lists and the weekly rolled-up status report belong to `tpm-status-report`.
+- An issue with no epic on itself or its parent is skipped; it is not its own lane.
 
 ---
 

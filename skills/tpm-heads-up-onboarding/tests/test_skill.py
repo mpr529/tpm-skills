@@ -111,7 +111,9 @@ class PathTests(unittest.TestCase):
 
     def test_enrolling_is_a_person_in_the_app_not_the_agent(self) -> None:
         body = SKILL.read()
-        self.assertIn("It never enrolls anything and never writes", body)
+        self.assertIn(
+            "it never enrolls, refreshes, accepts or changes anything", section(body, "Limitations")
+        )
         self.assertIn(
             "Enrolling, refreshing links, and accepting drafts are done by a person", body
         )

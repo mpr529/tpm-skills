@@ -8,6 +8,7 @@ import datetime
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -123,13 +124,37 @@ def write_skill(
 
     body_parts = [
         "",
+        "## Purpose",
+        "",
+        "- Skill purpose.",
+        "",
         "## Task detection",
+        "",
+        "Skill body text.",
+        "",
+        "## Prerequisites",
+        "",
+        "- Nothing.",
+        "",
+        "## Instructions",
+        "",
+        "1. Do the task.",
         "",
         "## Examples",
         "",
+        "Example text.",
+        "",
         "## Quality rules",
         "",
-        "Skill body text.",
+        "- A rule.",
+        "",
+        "## Troubleshooting",
+        "",
+        "- A fix.",
+        "",
+        "## Limitations",
+        "",
+        "- A limit.",
     ]
     if references is not None:
         refs_dir = skill_dir / "references"
@@ -1600,38 +1625,77 @@ class ReadmeNewSkillCheckTests(NewSkillRepoCase):
         self.assertIn("bad-sha-1", errors[0])
 
 
+COMPLETE_BODY = (
+    "## Purpose\n\n- p\n\n## Task detection\n\nx\n\n## Prerequisites\n\n- p\n\n"
+    "## Instructions\n\n1. Do it.\n\n## Examples\n\nx\n\n## Quality rules\n\n- r\n\n"
+    "## Troubleshooting\n\n- t\n\n## Limitations\n\n- l\n"
+)
+
+
 class StructureTests(unittest.TestCase):
     PROCESS = "## Common failure modes\n\nx\n\n## Related skills\n\ny\n"
 
     def test_complete_skill_has_no_structure_errors(self) -> None:
-        body = "## Task detection\n\nx\n\n## Examples\n\nx\n\n## Quality rules\n\ny\n"
-        self.assertEqual(structure_errors(body, self.PROCESS), [])
+        self.assertEqual(structure_errors(COMPLETE_BODY, self.PROCESS), [])
 
     def test_missing_sections_are_errors(self) -> None:
         errors = structure_errors("## Steps\n", "## Changelog\n")
-        self.assertEqual(len(errors), 5)
-        self.assertIn("`## Task detection`", errors[0])
-        self.assertIn("`## Examples`", errors[1])
-        self.assertIn("`## Related skills`", errors[4])
+        self.assertEqual(len(errors), 10)
+        for label, error in zip(
+            (
+                "Purpose",
+                "Task detection",
+                "Prerequisites",
+                "Instructions",
+                "Examples",
+                "Quality rules",
+                "Troubleshooting",
+                "Limitations",
+            ),
+            errors,
+        ):
+            self.assertIn(f"`## {label}`", error)
+        self.assertIn("`## Related skills`", errors[9])
 
     def test_title_case_heading_does_not_count(self) -> None:
-        errors = structure_errors(
-            "## Task Detection\n\n## Examples\n\n## Quality rules\n", self.PROCESS
-        )
+        body = COMPLETE_BODY.replace("## Task detection", "## Task Detection")
+        errors = structure_errors(body, self.PROCESS)
         self.assertEqual(len(errors), 1)
         self.assertIn("`## Task detection`", errors[0])
 
     def test_heading_inside_code_fence_does_not_count(self) -> None:
-        errors = structure_errors(
-            "## Task detection\n\n## Examples\n\n```\n## Quality rules\n```\n", self.PROCESS
-        )
+        body = COMPLETE_BODY.replace("## Limitations\n\n- l\n", "```\n## Limitations\n```\n")
+        errors = structure_errors(body, self.PROCESS)
         self.assertEqual(len(errors), 1)
-        self.assertIn("`## Quality rules`", errors[0])
+        self.assertIn("`## Limitations`", errors[0])
+
+    def test_each_new_section_must_have_content(self) -> None:
+        for name in ("Purpose", "Prerequisites", "Troubleshooting", "Limitations"):
+            body = re.sub(rf"(## {name}\n\n)- \w\n", r"\1", COMPLETE_BODY)
+            errors = structure_errors(body, self.PROCESS)
+            self.assertEqual(len(errors), 1, name)
+            self.assertIn(f"`## {name}` section is empty", errors[0])
+
+    def test_instructions_need_a_list_before_the_next_heading(self) -> None:
+        body = COMPLETE_BODY.replace("1. Do it.", "Run the task.")
+        errors = structure_errors(body, self.PROCESS)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`## Instructions` needs a numbered or bulleted list", errors[0])
+
+    def test_a_list_after_a_later_heading_does_not_satisfy_instructions(self) -> None:
+        body = COMPLETE_BODY.replace(
+            "## Instructions\n\n1. Do it.\n\n",
+            "## Instructions\n\nRun a task.\n\n## Task 1\n\n1. Do it.\n\n",
+        )
+        self.assertEqual(len(structure_errors(body, self.PROCESS)), 1)
+
+    def test_a_bulleted_instructions_list_counts(self) -> None:
+        body = COMPLETE_BODY.replace("1. Do it.", "- Do it.")
+        self.assertEqual(structure_errors(body, self.PROCESS), [])
 
     def test_process_heading_inside_code_fence_does_not_count(self) -> None:
-        body = "## Task detection\n\nx\n\n## Examples\n\nx\n\n## Quality rules\n\ny\n"
         proc = "## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n"
-        errors = structure_errors(body, proc)
+        errors = structure_errors(COMPLETE_BODY, proc)
         self.assertEqual(len(errors), 1)
         self.assertIn("`## Related skills`", errors[0])
 

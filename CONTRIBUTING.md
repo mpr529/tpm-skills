@@ -61,17 +61,18 @@ This is the one checklist for a new skill. Check the idea against [What makes a 
 
 ### Content split between SKILL.md and references/
 
-| Belongs in `SKILL.md`                      | Belongs in `references/`                                |
-| ------------------------------------------ | ------------------------------------------------------- |
-| YAML frontmatter                           | Full field-level schema with acceptable values          |
-| Task detection logic                       | Detailed criteria tables (RAG, priority matrices, etc.) |
-| Key definitions (concise)                  | Tooling field mappings (JIRA, Monday.com, etc.)         |
-| Summary-level criteria                     | Distribution matrices and operationalizing guidance     |
-| Task instructions (imperative)             | Extended examples and sample outputs                    |
-| Quality rules                              | Checklists                                              |
-| Reference pointer (`> references/FILE.md`) |                                                         |
+| Belongs in `SKILL.md`                                     | Belongs in `references/`                                |
+| --------------------------------------------------------- | ------------------------------------------------------- |
+| YAML frontmatter                                          | Full field-level schema with acceptable values          |
+| Task detection logic                                      | Detailed criteria tables (RAG, priority matrices, etc.) |
+| Key definitions (concise)                                 | Tooling field mappings (JIRA, Monday.com, etc.)         |
+| Summary-level criteria                                    | Distribution matrices and operationalizing guidance     |
+| Task instructions (imperative)                            | Extended examples and sample outputs                    |
+| Quality rules                                             | Checklists                                              |
+| Prerequisites, Troubleshooting, Limitations (short lists) | Full failure-mode tables and recovery detail            |
+| Reference pointer (`> references/FILE.md`)                |                                                         |
 
-Failure modes belong in neither file; they go in `process-reference.md`.
+`SKILL.md` carries only the short recovery step for each failure under `## Troubleshooting`; the full failure-mode analysis goes in `process-reference.md`.
 
 State each behavior rule once, in `SKILL.md`: what the skill writes or posts and when, its approval steps, and its quality rules. `process-reference.md` links to those sections instead of restating them, so the two files cannot disagree about what the agent may do. Apply this to existing skills when you next edit them.
 
@@ -95,6 +96,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
 - At most 15,000 characters (`skill_md_max_chars` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); the skill evaluator flags a skill over about 5,000 tokens and OpenClaw reads about 16,000 characters). Move schemas, criteria tables, long-form steps, and long examples to `references/` so the agent layer stays scannable
+- The sections `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a numbered or bulleted list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations`, in the order of `templates/skill/SKILL.md`. Put each fact under the one heading that owns it: inputs and access under Prerequisites, failure recovery under Troubleshooting, what the skill never does under Limitations
 - An `## Examples` section with two or three short examples (a typical request and its result, and a hand-off or edge case), built from synthetic data
 - Every prompt template in the process reference has been tested with realistic input
 - Quality standards are testable pass/fail, not aspirational
@@ -213,13 +215,13 @@ CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` fro
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing (`references/process-reference.md` exists and `SKILL.md` links it; a copy left at the skill root fails), portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
 - a `description` in the third person, trigger phrases included: none of I, I'm, I'll, me, my, we, our, us, you, your (write "review this before sending it", not "before I send it");
-- a `SKILL.md` of at most `skill_md_max_chars` characters (15,000), an `## Examples` section, and, when the skill ships `scripts/`, an `## Available Scripts` table (`| Script | Purpose |`) that lists every file under it;
+- a `SKILL.md` of at most `skill_md_max_chars` characters (15,000), non-empty `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (with a numbered or bulleted list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations` sections (the `## Instructions` section has a list item before its next `##` heading), and, when the skill ships `scripts/`, an `## Available Scripts` table (`| Script | Purpose |`) that lists every file under it;
 - `SKILL.md` names every file under `references/`, and no reference file links to another `.md` file except `../SKILL.md`;
 - no `skills/*/test/` or `automations/*/test/` directory (the folder is `tests/`);
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
 - tests: every skill ships a file under `tests/` that defines tests, every script has a test that names it, and each `tests/skill_smoke.py` matches `templates/skill/tests/skill_smoke.py` (`scripts/skill_test_coverage.py`);
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
-- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.
+- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill.
 
 `pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `tests/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's tests/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
@@ -256,7 +258,7 @@ The `security` pass scans a staged copy of each skill without `scripts/`, `tests
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 
 - **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` at the top level and mirrored under `metadata:` (the validator checks they match). Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
-- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has an `## Examples` section (the validator checks both).
+- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has the `## Purpose`, `## Prerequisites`, `## Troubleshooting`, `## Limitations` and `## Examples` sections the evaluator expects (the validator checks all of them). Keep the `## Instructions` procedure a list: the scorer reads only the text up to the next `##` heading, so a bare sentence there scores as prose.
 - **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
 
 | Do not write                                                                   | Write instead                                                                                             |
