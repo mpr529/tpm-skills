@@ -3,7 +3,7 @@ name: tpm-critique
 description: >-
   Reviews any TPM artifact through 5 expert personas (EM, PM, UX, VP/Sponsor, TPM).
   Cross-persona synthesis and prioritized action list. Triggers: "/tpm-critique",
-  "review this before I send it", "gut check this update", "critique my status report",
+  "review this before sending it", "gut check this update", "critique this status report",
   "get feedback on this draft", "stress test this document", "what would stakeholders
   think of this", "persona panel review", "is this ready to send",
   "multi-perspective feedback". Not for: code pull requests (use the host's code review),

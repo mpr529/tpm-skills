@@ -6,7 +6,7 @@ description: >-
   included for non-parallel environments.
   Triggers: "tpm debate", "agent debate", "multi-round debate", "spawn a chat room",
   "debate this decision with rebuttals", "/tpm-debate". Not for: scoring a finished
-  artifact before you send it (use tpm-critique) or a one-shot poll on a judgment
+  artifact before sending it (use tpm-critique) or a one-shot poll on a judgment
   question (use tpm-consensus).
 version: 1.2.2
 updated: 2026-11-17

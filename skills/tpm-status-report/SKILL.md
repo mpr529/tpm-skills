@@ -5,7 +5,7 @@ description: >-
   Use when preparing a weekly status report, assigning RAG health scores,
   summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the
   executive summary variant, or analyzing health trends across reporting periods.
-  Triggers: "write status report", "update program health", "what's our RAG status",
+  Triggers: "write status report", "update program health", "what's the RAG status",
   "draft the weekly update", "summarize program status",
   "write the executive status summary", "/tpm-status-report". Not for: the TPMO
   initiative report deck (use tpm-initiative-report), reviewing a draft before

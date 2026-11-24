@@ -7,8 +7,8 @@ description: >-
   optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
   light or dark theme. Use for any request to combine several local screen
   recordings into one Workiva-branded video with titles and credits. Triggers:
-  "highlights reel", "workiva highlights reel", "make a demo reel", "stitch my
-  screen recordings", "turn these screen recordings into a reel", "assemble a
+  "highlights reel", "workiva highlights reel", "make a demo reel", "stitch
+  these screen recordings", "turn these screen recordings into a reel", "assemble a
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a generic video skill).
