@@ -1670,6 +1670,8 @@ for spec in "$@"; do
       cat > "$work/wrapper/package/install.js" <<'JS'
 fs=require("fs");d=__dirname+"/node_modules/@pnpm/";s=d+fs.readdirSync(d)[0]+"/pnpm";fs.linkSync(s,__dirname+"/pnpm.tmp");fs.renameSync(__dirname+"/pnpm.tmp",__dirname+"/pnpm");
 JS
+      [ -e {state}/npm-bad-install-js ] &&
+        echo 'throw new Error("install.js failed")' > "$work/wrapper/package/install.js"
       [ -e {state}/npm-no-bin ] || mkdir -p "$work/wrapper/package/dist"
       tar -czf "pnpm-$version.tgz" -C "$work/wrapper" package ;;
     @pnpm/exe.*)
@@ -1850,6 +1852,8 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             (state / "npm-fails").touch()
         elif npm_install == "no-bin":
             (state / "npm-no-bin").touch()
+        elif npm_install == "bad-install-js":
+            (state / "npm-bad-install-js").touch()
         if uv_index_transport_error:
             (state / "uv-index-transport-error").touch()
         if uv_wheel_missing:
@@ -1943,9 +1947,83 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
 
     def test_a_shebang_less_placeholder_pnpm_is_replaced_at_the_pinned_version(self) -> None:
-        proc, root = self._run("ensure_pnpm @BIN@", existing_placeholder_pnpm=True)
+        probe = "python3 -c \"import subprocess; subprocess.run(['pnpm', '-v'], check=True)\""
+        proc, root = self._run(f"ensure_pnpm @BIN@\n{probe}", existing_placeholder_pnpm=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(len(self._packs(root)), 1)
+        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
+        self.assertEqual(os.path.realpath(root / "bin" / "pnpm"), os.path.realpath(live / "pnpm"))
+        self.assertTrue((live / "pnpm").read_bytes().startswith(b"#!"))
+        self.assertTrue((live / "dist").is_dir())
+
+    def test_pnpm_is_directly_executable_accepts_only_elf_or_a_shebang(self) -> None:
+        body = "\n".join(
+            [
+                'd="$(mktemp -d)"',
+                "printf '\\177ELF\\002\\001' > \"$d/elf\"",
+                "printf '#!/bin/sh\\n' > \"$d/script\"",
+                "printf 'echo 1\\n' > \"$d/placeholder\"",
+                'ln -s "$d/elf" "$d/link-to-elf"',
+                'ln -s "$d/gone" "$d/dangling"',
+                "for f in elf script placeholder link-to-elf dangling missing; do",
+                '  if pnpm_is_directly_executable "$d/$f"; then echo "$f yes"; else echo "$f no"; fi',
+                "done",
+            ]
+        )
+        proc, _ = self._run(body)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(
+            proc.stdout.splitlines(),
+            [
+                "elf yes",
+                "script yes",
+                "placeholder no",
+                "link-to-elf yes",
+                "dangling no",
+                "missing no",
+            ],
+        )
+        self.assertEqual(proc.stderr, "")
+
+    def test_a_failed_install_js_stops_with_an_error_and_cleans_up_under_set_e(self) -> None:
+        # install.sh runs with set -e and calls ensure_pnpm as a plain command, so
+        # a failing step must return through the cleanup, not exit mid-function.
+        body = "\n".join(
+            [
+                f"install_pnpm_from_artifactory {self.VERSION} @BIN@",
+                "echo after",
+            ]
+        )
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        proc, root = self._run(
+            body,
+            existing_pnpm=True,
+            npm_install="bad-install-js",
+            env_extra={"TMPDIR": tmpdir.name},
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertNotIn("after", proc.stdout)
+        self.assertIn("could not unpack pnpm", proc.stderr)
+        self.assertEqual(os.listdir(tmpdir.name), [])
+        live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
+        self.assertEqual(os.path.realpath(root / "bin" / "pnpm"), os.path.realpath(live / "pnpm"))
+        self.assertFalse((live / "dist").exists())
+
+    def test_a_failed_link_swap_puts_the_previous_pnpm_back(self) -> None:
+        # A directory where swap_in_link builds its new link makes the rename fail.
+        body = "\n".join(
+            [
+                "mkdir @BIN@/pnpm.new",
+                f"install_pnpm_from_artifactory {self.VERSION} @BIN@ || echo install-failed",
+                "pnpm --version",
+            ]
+        )
+        proc, root = self._run(body, existing_pnpm=True)
+        self._assert_previous_pnpm_survives(proc, root)
+        self.assertFalse(
+            (root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}" / "dist").exists()
+        )
 
     def test_pnpm_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
