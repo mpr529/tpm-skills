@@ -12,8 +12,8 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
-`scripts/skill_test_coverage.py` fails a skill that ships no tests under `test/`, a test file that
-defines none, a script no test names, or a `test/skill_smoke.py` that differs from the template.
+`scripts/skill_test_coverage.py` fails a skill that ships no tests under `tests/`, a test file that
+defines none, a script no test names, or a `tests/skill_smoke.py` that differs from the template.
 
 `scripts/skill_hygiene.py` also fails a skill that hardcodes an internal hostname (*.workiva.net,
 *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/ directory,
@@ -601,7 +601,7 @@ def _validate_changelog(
     heading_files: list[str] = []
     for path in sorted(package.rglob("*.md")):
         rel = path.relative_to(package)
-        if "test" not in rel.parts and not under_evals(rel.parts):
+        if "tests" not in rel.parts and not under_evals(rel.parts):
             heading_files += [rel.as_posix()] * count_changelog_headings(
                 path.read_text(encoding="utf-8")
             )
@@ -919,7 +919,7 @@ def commit_dates_utc(rev_range: str) -> set[str]:
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
-    """Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode)."""
+    """Skill folders with changed files that ship in the tarball (not tests/, evals/, or bytecode)."""
     skills: set[str] = set()
     for path in paths:
         parts = path.strip().split("/")
@@ -927,7 +927,7 @@ def shipped_skill_changes(paths: list[str]) -> set[str]:
             continue
         inner = parts[2:]
         if (
-            inner[0] == "test"
+            inner[0] == "tests"
             or "evals" in inner
             or "__pycache__" in inner
             or path.endswith(".pyc")

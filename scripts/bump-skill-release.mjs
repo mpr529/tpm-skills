@@ -32,7 +32,7 @@ export function shippedSkillChanges(paths) {
     if (parts.length < 3 || parts[0] !== 'skills') continue;
     const inner = parts.slice(2);
     if (
-      inner[0] === 'test' ||
+      inner[0] === 'tests' ||
       inner.includes('evals') ||
       inner.includes('__pycache__') ||
       path.endsWith('.pyc')

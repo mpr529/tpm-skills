@@ -83,7 +83,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 - **Slides requests written by hand.** A hand-composed request fails on a malformed field mask or leaves a slide half built. Send only the `batch-NN.json` files the script wrote.
 - **Parents counted as epics.** Counting every `Contents` link, or `outwardIssue` entries, puts the initiative's parent program into its epics table. Only child links whose `inwardIssue` is an Epic belong there.
 - **Composition link renamed.** If the PMO link type is no longer `Contents` and the run keeps the default, every epics table comes out empty.
-- **Deck built from the sample fixture.** `test/fixtures/live_data_sample.json` is a May 2026 snapshot for tests. A deck built from it looks real but is months out of date.
+- **Deck built from the sample fixture.** `tests/fixtures/live_data_sample.json` is a May 2026 snapshot for tests. A deck built from it looks real but is months out of date.
 
 ---
 

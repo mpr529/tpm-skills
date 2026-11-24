@@ -37,7 +37,7 @@ In order:
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
+   `tests/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
    ([AGENTS.md — Change map](AGENTS.md#change-map)).
 
 ## Before you review
@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/tests/`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -82,13 +82,13 @@ In order:
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
   `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
-  `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
+  `tests/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
   that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
-  `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+  `tests/skill_smoke.py` is an identical copy of `templates/skill/tests/skill_smoke.py`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/test/*.test.mjs`).
+  (`automations/*/tests/*.test.mjs`).
 
 ### Security, secrets & logging
 
@@ -158,7 +158,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
+  as shipped; `security` on a staged copy without `scripts/`, `tests/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
   an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
@@ -209,7 +209,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
   `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
-- The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
+- The three Slides skills each ship an identical `scripts/slides_api.js` and `tests/slides_api.test.js`
   (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
   all three together.
 
@@ -246,7 +246,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - Style and formatting. Oxfmt formats on commit and CI fails on any diff.
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
   bumps, changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
-  in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
+  in shipped Markdown that point at files the package leaves out (`tests/`, `evals/`). If the gate is
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),

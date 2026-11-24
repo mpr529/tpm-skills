@@ -1,7 +1,7 @@
 # Bugbot rules — tpm-skills
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
-`process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
+`process-reference.md`, optional `references/`, `scripts/`, and `tests/`), repo tooling under
 `scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
 the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
@@ -79,7 +79,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 ## Non-blocking
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` with no test in the matching
-  suite (`scripts/test_*.py`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `skills/*/tests/`, `.github/scripts/test_*.py`).
 - A vague `description` or `Triggers:` list that another skill could claim, even when the validator
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the

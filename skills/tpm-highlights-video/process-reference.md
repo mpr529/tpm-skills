@@ -135,8 +135,8 @@ To inspect the generated composition, run with `--keep-intermediates`, then prev
 ## Testing
 
 ```bash
-python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py' -v
-node --test skills/tpm-highlights-video/test/*.test.js
+python3 -m unittest discover -s skills/tpm-highlights-video/tests -p 'test_*.py' -v
+node --test skills/tpm-highlights-video/tests/*.test.js
 ```
 
 Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).

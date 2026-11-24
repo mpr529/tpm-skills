@@ -60,7 +60,7 @@ class StageSkillTests(unittest.TestCase):
             write(skill / "references" / "vendor" / "lib.js")
             write(skill / "references" / "brand" / "font.woff2", b"\xff\xfe\x00\x01")
             write(skill / "scripts" / "run.py")
-            write(skill / "test" / "test_run.py")
+            write(skill / "tests" / "test_run.py")
             write(skill / "tests" / "other.py")
             staged = gate.stage_skill(skill, Path(tmp) / "stage")
             kept = sorted(

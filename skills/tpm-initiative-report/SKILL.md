@@ -59,7 +59,7 @@ Groups, their accent colors, and which initiatives appear are curated in [`refer
 
 Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.
 
-**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `test/fixtures/live_data_sample.json` or from data left over from an earlier run.
+**If the Atlassian MCP server is missing or a Jira call fails:** stop and tell the user. Do not build a deck from `tests/fixtures/live_data_sample.json` or from data left over from an earlier run.
 
 ### Step 1 — Brand images (optional)
 
@@ -115,7 +115,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 ## Data refresh vs. full rebuild
 
 - **Quick refresh** (status, status updates, epics): Steps 2–6. No file in this skill changes. ~2 minutes.
-- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `test/initiative-data.test.js` checks it.
+- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `tests/initiative-data.test.js` checks it.
 
 ## Bundled files
 
@@ -125,13 +125,13 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - `references/slides_flow.md` — create, send, and check the deck through the Google MCPs
 - `references/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
 - `references/live_data_format.md` — live data file shape and validation rules
-- `test/fixtures/live_data_sample.json` — sample live data (May 2026 snapshot) for tests only
+- `tests/fixtures/live_data_sample.json` — sample live data (May 2026 snapshot) for tests only
 
 ## Quality rules
 
 Check each before you deliver the deck:
 
-1. The data file came from Jira calls made in this run, not from `test/fixtures/live_data_sample.json`.
+1. The data file came from Jira calls made in this run, not from `tests/fixtures/live_data_sample.json`.
 2. `node scripts/slides_requests.js --data …` exited 0, and every `slides_requests: warning` line (an initiative with an empty Status Update, a table past the margin) was named to the user.
 3. If no `--assets` file was passed, the user was told the deck has no logos, backgrounds, or section art.
 4. Every request sent to Slides came from a `batch-NN.json` the script wrote. None was written by hand.
@@ -139,7 +139,7 @@ Check each before you deliver the deck:
 6. The cover slide shows the current month and year, and the delivery lists one line per slide: thumbnail viewed or not viewed. Slides that were not viewed are not reported as checked.
 7. `scripts/slides_requests.js` and `references/initiatives.json` are unchanged after the run.
 
-After a change to `scripts/slides_requests.js` or `references/initiatives.json`, `node --test test/*.test.js` from this skill folder exits 0.
+After a change to `scripts/slides_requests.js` or `references/initiatives.json`, `node --test tests/*.test.js` from this skill folder exits 0.
 
 ## Related skills
 

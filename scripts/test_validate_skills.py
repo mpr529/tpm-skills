@@ -135,8 +135,8 @@ def write_skill(
         (skill_dir / ".no-process-reference").touch()
 
     if with_tests:
-        (skill_dir / "test").mkdir(exist_ok=True)
-        (skill_dir / "test" / "test_skill.py").write_text(
+        (skill_dir / "tests").mkdir(exist_ok=True)
+        (skill_dir / "tests" / "test_skill.py").write_text(
             "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n"
             "        self.assertTrue(True)\n",
             encoding="utf-8",
@@ -1400,7 +1400,7 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(version_bump_errors(self.base, head))
 
     def test_test_only_and_bytecode_changes_ignored(self) -> None:
-        self.edit("skills/tpm-sample/test/test_x.py", "x = 1\n")
+        self.edit("skills/tpm-sample/tests/test_x.py", "x = 1\n")
         self.edit("skills/tpm-sample/references/__pycache__/x.cpython-314.pyc", "junk")
         head = self.commit("tests")
         self.assertEqual(version_bump_errors(self.base, head), [])
@@ -1425,7 +1425,7 @@ class VersionBumpGateTests(unittest.TestCase):
             shipped_skill_changes(
                 [
                     "skills/a/SKILL.md",
-                    "skills/b/test/test_b.py",
+                    "skills/b/tests/test_b.py",
                     "skills/c/references/__pycache__/c.pyc",
                     "skills/d/references/x.pyc",
                     "README.md",

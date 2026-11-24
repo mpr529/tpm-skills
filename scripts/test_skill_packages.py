@@ -111,7 +111,7 @@ class ShippedCopyTests(unittest.TestCase):
     """The Google Slides skills each ship their own `scripts/slides_api.js` (a skill never reads
     another skill's scripts), so the copies and the test that pins them must stay identical."""
 
-    SHARED_FILES = ("scripts/slides_api.js", "test/slides_api.test.js")
+    SHARED_FILES = ("scripts/slides_api.js", "tests/slides_api.test.js")
 
     def test_slides_api_copies_are_identical(self) -> None:
         for rel in self.SHARED_FILES:
@@ -196,7 +196,7 @@ class LeftoverReferenceTests(unittest.TestCase):
         for skill in validate_marketplace.installable_skills(SKILLS):
             for path in sorted((SKILLS / skill).rglob("*")):
                 rel = path.relative_to(SKILLS / skill)
-                if not path.is_file() or rel.parts[0] == "test" or "__pycache__" in rel.parts:
+                if not path.is_file() or rel.parts[0] == "tests" or "__pycache__" in rel.parts:
                     continue
                 files.append(path)
         return files

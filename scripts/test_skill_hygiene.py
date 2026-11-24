@@ -141,7 +141,7 @@ class BundleTests(HygieneCase):
             "scripts/build.js", "'use strict';\nconst fs = require('fs');\nfs.readFileSync(0);\n"
         )
         self.write("scripts/tool.py", "import json\nprint(json.dumps({}))\n")
-        self.write("test/build.test.js", "// PptxGenJS is not used; JSZip neither.\n")
+        self.write("tests/build.test.js", "// PptxGenJS is not used; JSZip neither.\n")
         self.write("references/guide.md", "Do not vendor PptxGenJS or JSZip.\n")
         self.assertEqual(self.errors(), [])
 
@@ -225,7 +225,7 @@ class NetworkTests(HygieneCase):
         self.assertTrue(all("must not phone home" in e and "MCP" in e for e in errors))
 
     def test_only_scripts_are_scanned_and_the_marker_skips_a_line(self) -> None:
-        self.write("test/a.test.js", "assert.doesNotMatch(src, /fetch\\(/);\nfetch('x');\n")
+        self.write("tests/a.test.js", "assert.doesNotMatch(src, /fetch\\(/);\nfetch('x');\n")
         self.write("references/guide.md", "curl https://example.com\n")
         self.write("scripts/ok.js", "fetch('x'); // hygiene-ignore: user-approved status ping\n")
         self.assertEqual(self.errors(), [])
