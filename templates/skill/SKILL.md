@@ -17,6 +17,8 @@ metadata:
 
 Full human context, templates, and failure modes: [process-reference.md](references/process-reference.md).
 
+TODO: if the skill adds other files under `references/`, name each one here, ideally as a link. SKILL.md is the only hub: reference files link back only to SKILL.md.
+
 ## Purpose
 
 - TODO: what {{name}} produces, in one bullet.

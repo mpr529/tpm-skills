@@ -58,9 +58,8 @@ Not this skill: posting ticket lists or ticket-level detail into Slack, or the w
 
 Optional:
 
-- **Sprint id or board id** — pin the query to one sprint. If omitted, discover open sprints for the project and pin to a single `sprint = {id}`, never `sprint in openSprints()` (it mixes every open sprint on every board). If more than one is open, ask which. Scheduled mode takes a board id, never a sprint id (see **Scheduled mode**).
-- **Lead lane:** `Async Stand Up` posted first with 🥁, before the epic lanes. Skip it only if the user says not to include it.
-- **Epic lane emoji:** 🧵 for every epic-derived lane.
+- **Sprint id or board id** — pin the query to one sprint. If omitted, list the project's open sprints and pin a single `sprint = {id}`, never `sprint in openSprints()` (it mixes every open sprint on every board); if more than one is open, ask which. Scheduled mode takes a board id, never a sprint id (see **Scheduled mode**).
+- **Lead lane:** `Async Stand Up` posted first with 🥁 unless the user says to skip it. **Epic lane emoji:** 🧵 for every epic-derived lane.
 
 ---
 
@@ -94,9 +93,7 @@ Do this once per session and project; never hardcode IDs.
 
 ### Step 2 — Pin the sprint, paginate issues, group by epic
 
-**Pin one sprint.** Prefer a user-supplied sprint id (`sprint = {id}`). Else list open sprints for the project (or the given board). If exactly one, use that id. If more than one, ask — never `sprint in openSprints()`.
-
-Run `jira_search_issues` with JQL `project = {KEY} AND sprint = {id}`.
+**Pin one sprint** as under Prerequisites (a user-supplied id, else the single open sprint; ask if several), then run `jira_search_issues` with JQL `project = {KEY} AND sprint = {id}`.
 
 **Paginate to exhaustion.** Read the tool descriptor for `max_results` / `start_at` (or the site's equivalent). Request `max_results` at the API max (typically 100), append each page, and increment `start_at` while a page is full: a full page is a truncation signal, not completion. Stop only when a page returns fewer than `max_results` (including empty). If the tool will not return a further page, **warn that the result is truncated** and do not present the lane list as complete.
 
@@ -194,14 +191,7 @@ Read back the channel's message history with `get_channel_history` and confirm e
 
 For a recurring cadence (e.g. every Friday), wrap this skill in the host's recurring-task feature. A scheduled run has no one to answer a question, so it runs in **scheduled mode**. Use it only when the run's prompt says `mode: scheduled`; never enter it from an interactive session.
 
-**Set up interactively first.** Do a normal run (ideally to a test channel), then confirm the real channel with the user. Write a prompt that carries everything the run needs, since it has no memory of this conversation:
-
-- `mode: scheduled`
-- Jira project key
-- **Board id**, not a sprint id (a sprint id goes stale when the sprint closes).
-- Slack **channel ID** (not a name), plus a line that pre-authorizes it, e.g. `Pre-authorized: the user has approved posting the lane threads to channel C0123ABCD.`
-- Lead lane and emoji choices
-- The duplicate-thread note: each run posts a new top-level set; old threads stay.
+**Set up interactively first.** Do a normal run (ideally to a test channel), confirm the real channel with the user, then write a self-contained prompt as listed in `references/scheduled_setup.md` (`mode: scheduled`, Jira project key, board id, pre-authorized Slack channel ID, lead lane and emoji, duplicate-thread note). Load that file only when setting up a recurring run.
 
 **Each scheduled run:**
 

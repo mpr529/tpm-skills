@@ -7,6 +7,7 @@ Load this file when you need persona prompt templates, the rating scale, or outp
 ## Contents
 
 - Persona Prompt Templates
+- Progress and score lines
 - Rating Scale
 - Artifact Type Calibrations
 - Cross-Persona Synthesis Format
@@ -345,6 +346,34 @@ Provide your review in exactly this structure:
 ```
 
 ---
+
+## Progress and score lines
+
+Print one progress line per persona as each review completes:
+
+```
+✓ Engineering Manager review complete
+✓ Product Manager review complete
+✓ UX Designer review complete
+✓ VP / Project Sponsor review complete
+✓ Technical Program Manager review complete
+```
+
+If a review is still unusable after one retry, print this line in its place and continue with the rest:
+
+```
+✗ [Persona] review could not be completed after retry
+```
+
+After every subagent has returned or failed, print the score line from each completed review, and `not completed` for any persona that failed:
+
+```
+**Engineering Manager:** [score]/100 — [letter grade]
+**Product Manager:** [score]/100 — [letter grade]
+**UX Designer:** [score]/100 — [letter grade]
+**VP / Project Sponsor:** [score]/100 — [letter grade]
+**Technical Program Manager:** [score]/100 — [letter grade]
+```
 
 ## Rating Scale
 

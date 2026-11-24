@@ -2,6 +2,8 @@
 
 > For the agent skill, see [SKILL.md](../SKILL.md).
 
+This file links only to `SKILL.md`, the one hub that names every file under `references/`. Name a sibling reference in a code span, not a link.
+
 **Version:** 1.0.0
 
 ---

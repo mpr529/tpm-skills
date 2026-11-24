@@ -124,7 +124,8 @@ class WriteGateTests(unittest.TestCase):
             self.assertIn(phrase, text, phrase)
 
     def test_scheduled_prompt_carries_everything_the_run_needs(self) -> None:
-        setup = SCHEDULED.split("**Each scheduled run:**")[0]
+        setup = SKILL.read("references/scheduled_setup.md")
+        self.assertIn("references/scheduled_setup.md", SCHEDULED)
         for needle in ("`mode: scheduled`", "**Board id**", "channel ID", "Pre-authorized:"):
             self.assertIn(needle, setup)
 

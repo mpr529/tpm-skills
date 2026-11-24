@@ -169,51 +169,17 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
    - Subagent 4 — description: `"VP / Project Sponsor review"`, prompt: populated VP template
    - Subagent 5 — description: `"Technical Program Manager review"`, prompt: populated Technical Program Manager template
 
-7. As each subagent completes, check that its review is usable (see **Subagent dispatch**). Output one progress line per persona:
+7. As each subagent completes, check that its review is usable (see **Subagent dispatch**) and print one progress line per persona in the format under "Progress and score lines" in `references/tpm_critique_references.md`. A review that is still unusable after one retry prints the `✗` line instead; continue or stop per **Subagent dispatch** rule 4.
 
-   ```
-   ✓ Engineering Manager review complete
-   ✓ Product Manager review complete
-   ✓ UX Designer review complete
-   ✓ VP / Project Sponsor review complete
-   ✓ Technical Program Manager review complete
-   ```
-
-   If a review is still unusable after one retry, output this line in its place and continue with the rest:
-
-   ```
-   ✗ [Persona] review could not be completed after retry
-   ```
-
-   Continue or stop per **Subagent dispatch** rule 4.
-
-8. Once every subagent has returned or failed, output the score line from each completed review, and `not completed` for any persona that failed:
-
-   ```
-   **Engineering Manager:** [score]/100 — [letter grade]
-   **Product Manager:** [score]/100 — [letter grade]
-   **UX Designer:** [score]/100 — [letter grade]
-   **VP / Project Sponsor:** [score]/100 — [letter grade]
-   **Technical Program Manager:** [score]/100 — [letter grade]
-   ```
+8. Once every subagent has returned or failed, print each completed review's score line in the same section's format, and `not completed` for any persona that failed.
 
 9. Ask: **"Would you like to see the full individual persona reviews (What's Working, What Needs Improvement, Suggested Edits for each persona), or skip to the synthesis and action list?"**
    - If the user wants full reviews: output each completed persona's review in order (EM → PM → UX → VP → TPM) before proceeding to step 10.
    - If the user chooses summary only or indicates they want to skip: proceed directly to step 10.
 
-10. Generate the cross-persona synthesis table using the format in `references/tpm_critique_references.md`:
+10. Generate `## Cross-Persona Synthesis` in the format in `references/tpm_critique_references.md`: 4–8 recurring themes drawn from the full content of every completed review, 🔴 material issue / 🟡 minor concern / ✅ not flagged per persona, `—` for a persona that did not complete (name the missing personas in one line under the table), and priority per the reference's rules.
 
-- Use the full content of every completed review to identify 4–8 recurring themes
-- Assign emoji signals per persona (🔴 material issue / 🟡 minor concern / ✅ not flagged); put `—` in the column of any persona that did not complete, and name the missing personas in one line under the table
-- Derive priority per theme using the rules in the reference file
-- Output as a markdown table under the heading `## Cross-Persona Synthesis`
-
-11. Generate the prioritized action list under the heading `## Prioritized Action List`:
-    - Order items High priority first, then Med, then Low
-    - Within the same tier, order by number of personas that flagged the issue
-    - Each item: bold numbered action, then Why it matters / Flagged by (bold persona names) / Suggested rewrite on consecutive lines
-    - Separate every item with a `---` horizontal rule
-    - Follow the exact format defined in `references/tpm_critique_references.md`
+11. Generate `## Prioritized Action List` in the reference's exact format: High, then Med, then Low, ties ordered by how many personas flagged the item; each item is a bold numbered action followed by Why it matters, Flagged by (bold persona names) and Suggested rewrite on consecutive lines, with a `---` rule between items.
 
 12. After the prioritized action list, ask: **"Would you like to save this review to a file? If yes, provide a path or I'll save it as `tpm-critique-[YYYY-MM-DD].md` in the current directory."** Write the file only if the user confirms. If that file exists, append `-2`, `-3`, and so on; never overwrite a prior review.
 
