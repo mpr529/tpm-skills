@@ -14,6 +14,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, release, communications, slack, announcement, pdlc]
+  version: "1.1.3"
+  updated: "2026-11-24"
 ---
 
 # Release announcements and Coming Soon

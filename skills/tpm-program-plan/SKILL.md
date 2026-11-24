@@ -11,6 +11,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
+  version: "1.5.2"
+  updated: "2026-11-24"
 ---
 
 # Build a Program Plan

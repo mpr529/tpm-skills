@@ -16,6 +16,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, jira, slack, mcp, standup, sprint]
+  version: "1.2.4"
+  updated: "2026-11-24"
 ---
 
 > **TPM process reference (full context, prompts, quality bar):** [`process-reference.md`](references/process-reference.md)

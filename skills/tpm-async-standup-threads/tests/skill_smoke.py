@@ -214,6 +214,15 @@ class PackageSmoke(unittest.TestCase):
         self.assertTrue(fm.get("metadata.tags"))
         self.assertLessEqual(len(fm.get("description", "")), 1024)
 
+    def test_metadata_mirrors_version_and_updated(self) -> None:
+        fm = self.skill.frontmatter()
+        for key in ("version", "updated"):
+            self.assertEqual(
+                fm.get(f"metadata.{key}", "").strip("\"'"),
+                fm.get(key),
+                f"metadata.{key} must equal {key}; `pnpm run bump:skill` writes both",
+            )
+
     def test_description_lists_triggers(self) -> None:
         phrases = self.skill.trigger_phrases()
         self.assertGreaterEqual(len(phrases), 2, "description needs a quoted Triggers: list")

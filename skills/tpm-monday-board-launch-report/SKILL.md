@@ -12,6 +12,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, monday, launch, reporting]
+  version: "1.1.2"
+  updated: "2026-11-24"
 ---
 
 # Monday board launch report (MCP)

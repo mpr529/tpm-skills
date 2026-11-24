@@ -77,14 +77,20 @@ function bumpVersion(version, level) {
   throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
+// `version` and `updated` sit at the top level and are mirrored under `metadata:`, the one
+// place the agentskills.io spec allows extra fields; the validator fails when they differ.
 const FRONTMATTER_READ = {
   version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
   updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  'metadata.version': /^[ \t]+version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  'metadata.updated': /^[ \t]+updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
 };
 
 const FRONTMATTER_WRITE = {
   version: /^(version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
   updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  'metadata.version': /^([ \t]+version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  'metadata.updated': /^([ \t]+updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
 };
 
 function frontmatterPatterns(key) {
@@ -173,6 +179,8 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
 
   let nextSkill = replaceFrontmatterField(skillText, 'version', nextVersion);
   nextSkill = replaceFrontmatterField(nextSkill, 'updated', today);
+  nextSkill = replaceFrontmatterField(nextSkill, 'metadata.version', nextVersion);
+  nextSkill = replaceFrontmatterField(nextSkill, 'metadata.updated', today);
   writeFileSync(skillPath, nextSkill);
   writeFileSync(processPath, nextProcess);
   console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);

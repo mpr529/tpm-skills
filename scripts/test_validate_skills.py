@@ -67,6 +67,8 @@ def write_skill(
     name_override: str | None = None,
     version: str | None = "1.0.0",
     updated: str | None = "2026-01-01",
+    metadata_version: str | None = "__same__",
+    metadata_updated: str | None = "__same__",
     process_version: object = "__same__",
     extra_frontmatter: str = "",
     include_author: bool = True,
@@ -107,6 +109,12 @@ def write_skill(
     if include_tags:
         metadata_lines.append("  tags: [tpm, test]")
     if metadata_lines:
+        mirror_version = version if metadata_version == "__same__" else metadata_version
+        mirror_updated = updated if metadata_updated == "__same__" else metadata_updated
+        if mirror_version is not None:
+            metadata_lines.append(f'  version: "{mirror_version}"')
+        if mirror_updated is not None:
+            metadata_lines.append(f'  updated: "{mirror_updated}"')
         fm_lines.append("metadata:")
         fm_lines.extend(metadata_lines)
     if extra_frontmatter:
@@ -1654,6 +1662,29 @@ class PackageRuleTests(unittest.TestCase):
 
     def run_validator(self) -> list[str]:
         return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
+
+    def test_metadata_must_mirror_version_and_updated(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", metadata_version=None, metadata_updated=None)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("missing required key: metadata.version", errors[0])
+        self.assertIn("missing required key: metadata.updated", errors[1])
+
+    def test_metadata_copies_that_drift_fail_and_say_how_to_fix_it(self) -> None:
+        write_skill(
+            self.skills_root, "tpm-sample", metadata_version="1.0.1", metadata_updated="2026-01-02"
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("metadata.version='1.0.1' does not match version='1.0.0'", errors[0])
+        self.assertIn(
+            "metadata.updated='2026-01-02' does not match updated='2026-01-01'", errors[1]
+        )
+        self.assertIn("pnpm run bump:skill", errors[0])
+
+    def test_matching_metadata_copies_pass(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", version="2.3.4", updated="2026-05-06")
+        self.assertEqual(self.run_validator(), [])
 
     def test_a_skill_without_examples_fails(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")

@@ -15,6 +15,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
+  version: "2.3.5"
+  updated: "2026-11-24"
 ---
 
 # TPM Highlights Video
@@ -71,7 +73,7 @@ If it exits `2`, do not install anything yet. Print the plan first; it runs noth
 python3 <path-to-this-skill>/scripts/assemble.py --install --dry-run
 ```
 
-Show the user what `--check` reported missing and every command the plan lists (Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, which accept those agreements on their behalf. Ask:
+Show the user what `--check` reported missing and every command the plan lists (Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, accepting those agreements for them. Ask:
 
 > "These are the installs I'd run. Go ahead?"
 
@@ -175,7 +177,7 @@ Write `manifest.json` next to the clips (or in a folder the user names). `timing
 }
 ```
 
-Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed. The assembler HTML-escapes it, so colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when the `about` line already fits in 30 characters.
+Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed; the assembler HTML-escapes it, so special characters are safe. Leave `pill` out when the `about` line already fits in 30 characters.
 
 ### Step 4 — Validate
 
@@ -183,7 +185,7 @@ Use absolute paths to clips inside the folder that holds `manifest.json`; the as
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
 ```
 
-Exit `3` lists every problem at once; fix them all in one pass. If the list includes `created_by is required` or `about is required`, go back and ask — do not invent a name and do not write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
+Exit `3` lists every problem at once; fix them together. If the list includes `created_by is required` or `about is required`, ask; never invent a name or write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
 
 On success, the run prints the text each title-card pill will show. Show that list to the user before rendering.
 
@@ -229,7 +231,7 @@ Offer to open the file, and open it only after the user says yes.
 No interview. The manifest already carries every answer.
 
 1. Locate `manifest.json` next to the clips (or wherever the user points).
-2. If the user described a change — a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim — edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
+2. If the user described a change (a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim), edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
 3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
 4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
 5. Report the new path, the rundown, and what changed.

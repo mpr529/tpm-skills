@@ -12,6 +12,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, risk, saas, cross-cutting]
+  version: "1.4.3"
+  updated: "2026-11-24"
 ---
 
 # TPM RAID Log Management

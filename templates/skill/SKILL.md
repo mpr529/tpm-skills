@@ -9,6 +9,8 @@ updated: {{date}}
 metadata:
   author: TPM Skills Repository
   tags: [tpm, todo]
+  version: "1.0.0"
+  updated: "{{date}}"
 ---
 
 # {{name}}

@@ -15,6 +15,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
+  version: "1.3.2"
+  updated: "2026-11-24"
 ---
 
 # tpm-initiative-review-deck

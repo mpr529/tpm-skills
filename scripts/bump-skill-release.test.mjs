@@ -35,6 +35,11 @@ function skillFixture() {
 name: example
 version: 1.2.3
 updated: 2026-01-01
+metadata:
+  author: TPM Skills Repository
+  tags: [tpm]
+  version: "1.2.3"
+  updated: "2026-01-01"
 ---
 
 # Example
@@ -87,6 +92,8 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   const process = readFileSync(join(root, 'references', 'process-reference.md'), 'utf8');
   assert.match(skill, /^version: 1\.2\.4$/m);
   assert.match(skill, /^updated: 2026-10-06$/m);
+  assert.match(skill, /^ {2}version: "1\.2\.4"$/m);
+  assert.match(skill, /^ {2}updated: "2026-10-06"$/m);
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
   assert.match(
     process,
@@ -144,6 +151,8 @@ test('bump:skill CLI bumps the named skill', () => {
   const skill = readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8');
   assert.match(skill, /^version: 1\.3\.0$/m);
   assert.match(skill, /^updated: 2026-10-22$/m);
+  assert.match(skill, /^ {2}version: "1\.3\.0"$/m);
+  assert.match(skill, /^ {2}updated: "2026-10-22"$/m);
   assert.match(
     readFileSync(join(repo, 'skills', 'tpm-example', 'references', 'process-reference.md'), 'utf8'),
     /\| 1\.3\.0 \| 2026-10-22 \| TPM Skills Repository \| Adds a dry run\. \|/
@@ -216,5 +225,21 @@ test('maybeBumpSkillRelease skips an unchanged vendor fingerprint', () => {
     today: '2026-10-06',
   });
   assert.equal(release?.version, '1.2.4');
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('bumpSkillRelease refuses a SKILL.md whose metadata has no version mirror', () => {
+  const root = skillFixture();
+  const skillPath = join(root, 'SKILL.md');
+  writeFileSync(
+    skillPath,
+    readFileSync(skillPath, 'utf8')
+      .replace(/^ {2}version: .*\n/m, '')
+      .replace(/^ {2}updated: .*\n/m, '')
+  );
+  assert.throws(
+    () => bumpSkillRelease(root, 'Adds a dry run.', { today: '2026-10-22' }),
+    /no metadata\.version/
+  );
   rmSync(root, { recursive: true, force: true });
 });

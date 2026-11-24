@@ -12,7 +12,9 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
-Every SKILL.md also has an `## Examples` section, stays within `skill_md_max_chars` characters
+Every SKILL.md also mirrors `version` and `updated` under `metadata:` (the one place the
+agentskills.io spec allows extra fields) and fails when the copies differ from the top-level
+values. It has an `## Examples` section, stays within `skill_md_max_chars` characters
 (config, 15,000), and lists every file under `scripts/` in an `## Available Scripts` table. A
 description names no first- or second-person words (I, me, my, we, our, us, you, your). A reference
 file links only to `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file
@@ -870,6 +872,19 @@ def collect_errors_and_warnings(
                 errors.append(f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})")
             else:
                 updated = fm["updated"]
+            for key, top_level in (("version", skill_version), ("updated", updated)):
+                if top_level is None:
+                    continue
+                if key not in metadata:
+                    errors.append(
+                        f"{prefix} Frontmatter missing required key: metadata.{key} "
+                        f"(a copy of the top-level {key}, kept in step by bump:skill)"
+                    )
+                elif metadata[key] != top_level:
+                    errors.append(
+                        f"{prefix} Frontmatter metadata.{key}={metadata[key]!r} does not match "
+                        f"{key}={top_level!r}; keep both in step (pnpm run bump:skill writes both)"
+                    )
 
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []

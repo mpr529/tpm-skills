@@ -78,7 +78,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 ## SKILL.md requirements
 
 - YAML frontmatter with:
-  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository` for product skills) and `tags` (YAML list of discovery keywords). Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
+  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository` for product skills), `tags` (YAML list of discovery keywords), and quoted copies of `version` and `updated` (`metadata.version`, `metadata.updated`; the spec allows extra fields only under `metadata`). The validator fails when a copy differs from its top-level value; `pnpm run bump:skill` writes all four fields, so edit them by hand only together. Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
 - A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list. Then one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then an optional `Not for:` sentence:
@@ -173,7 +173,7 @@ A skill package meets the bar when:
 Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/tests/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
-- Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes all four edits and formats the files.
+- Set frontmatter `version` and `updated` and their `metadata.version` and `metadata.updated` copies, update the `**Version:**` line in `references/process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes every one of those edits and formats the files.
 
 On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `version` did not go up, whose `updated` moved backwards, or whose `updated` did not change and is not the UTC date of any commit in the PR (so a second bump on the same day passes). Dates are UTC on both sides: `bump:skill` writes `updated` as the UTC day. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
 
@@ -255,7 +255,7 @@ The `security` pass scans a staged copy of each skill without `scripts/`, `tests
 
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 
-- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` top-level. Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
+- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` at the top level and mirrored under `metadata:` (the validator checks they match). Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
 - **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has an `## Examples` section (the validator checks both).
 - **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
 

@@ -12,6 +12,8 @@ updated: 2026-11-24
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
+  version: "1.2.3"
+  updated: "2026-11-24"
 ---
 
 # TPM multi-agent debate

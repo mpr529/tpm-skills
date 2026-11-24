@@ -127,7 +127,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 ### Docs, changelog & versioning
 
-- A changed skill bumps `version`, `updated`, and the `**Version:**` line, and adds a top changelog
+- A changed skill bumps `version`, `updated` (and their `metadata.` copies), and the `**Version:**` line, and adds a top changelog
   row. The validator enforces this, so only check that the bump size fits: patch for wording, minor
   for behavior ([CONTRIBUTING.md — Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change)).
 - A root `package.json` `version` change in a feature PR is a 🔴: Rosie bumps it after merge.
