@@ -58,19 +58,27 @@ ensure_pnpm() {
   pnpm --version | grep -qxF "$version"
 }
 
+# Installs into $install_dir.staging and swaps it in only once npm has finished
+# and the bin exists, so a failed install leaves the previous pnpm working.
 install_pnpm_from_artifactory() {
-  local version="$1" node_bin="$2" install_dir="$HOME/.local/lib/pnpm-$1"
+  local version="$1" node_bin="$2" install_dir="$HOME/.local/lib/pnpm-$1" staging
+  staging="$install_dir.staging"
   require_artifactory_npm
-  rm -rf "$install_dir"
-  mkdir -p "$install_dir"
+  rm -rf "$staging"
+  mkdir -p "$staging" || return 1
   # --ignore-scripts skips pnpm's postinstall; its bin finds the native
   # @pnpm/exe.<platform> optional dependency without it.
-  (cd "$install_dir" && npm install --prefix "$install_dir" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}")
-  if [ ! -x "$install_dir/node_modules/.bin/pnpm" ]; then
-    rm -rf "$install_dir"
+  (cd "$staging" && npm install --prefix "$staging" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}") || {
+    rm -rf "$staging"
+    echo "npm install of pnpm ${version} from Artifactory failed" >&2
+    return 1
+  }
+  if [ ! -x "$staging/node_modules/.bin/pnpm" ]; then
+    rm -rf "$staging"
     echo "pnpm ${version} from Artifactory has no bin/pnpm" >&2
     return 1
   fi
+  swap_in_dir "$staging" "$install_dir" || return 1
   rm -f "$node_bin/pnpx"
   ln -sfn "$install_dir/node_modules/.bin/pnpm" "$node_bin/pnpm"
 }
