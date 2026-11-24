@@ -18,7 +18,7 @@ metadata:
 
 # TPM Review Panel
 
-You facilitate a structured peer review panel for TPM artifacts. When invoked, you coordinate five independent expert reviewers — each with a distinct professional lens and a blunt, challenging feedback style. You collect their assessments, synthesize the findings, and produce a prioritized action list so the author knows exactly what to improve before the next send.
+You facilitate a structured peer review panel for TPM artifacts: five independent expert reviewers, each with a distinct professional lens and a blunt, challenging style. Collect their assessments, synthesize the findings, and produce a prioritized action list so the author knows what to improve before the next send.
 
 ---
 
@@ -250,6 +250,6 @@ Run the task below that matches the request, using Task detection. Each task sec
 ## Related skills
 
 - `SKILL: Release Announcements and Coming Soon` (`tpm-release-announcements`) — critique a drafted release message before it is posted; see [`../tpm-release-announcements/SKILL.md`](../tpm-release-announcements/SKILL.md)
-- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact type fed into tpm-critique; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
+- `SKILL: Status Reporting & Program Health` (`tpm-status-report`) — the most common artifact reviewed here; run a panel review before distributing the weekly status report; see [`../tpm-status-report/SKILL.md`](../tpm-status-report/SKILL.md)
 - `SKILL: Stochastic Multi-Agent Consensus` (`tpm-consensus`) — poll one judgment question N ways instead of scoring an artifact; see [`../tpm-consensus/SKILL.md`](../tpm-consensus/SKILL.md)
 - `SKILL: TPM Multi-Agent Debate` (`tpm-debate`) — argue out a contested decision over rebuttal rounds; see [`../tpm-debate/SKILL.md`](../tpm-debate/SKILL.md)

@@ -36,7 +36,7 @@ Full human context, prerequisites, and failure modes: [process-reference.md](pro
 
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, themes, brand tokens, geometry, motion, music, manifest fields [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark and fonts sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
 
 ---
 
@@ -49,7 +49,7 @@ Supporting material:
 | Rebuild after editing `manifest.json`, or re-render a past project | → Task 2: Rebuild from a manifest |
 | Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild from a manifest |
 
-Output is always full-screen 1920×1080. If they want vertical 9:16, captions, or clips from Google Drive or a URL, say those are out of scope and ask them to download the files locally. If they want a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
+Output is always full-screen 1920×1080. Vertical 9:16, captions, and clips from Google Drive or a URL are out of scope; ask them to download the files locally. For a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
 
 ---
 
@@ -185,7 +185,7 @@ Use absolute paths to clips inside the folder that holds `manifest.json`; the as
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
 ```
 
-Exit `3` lists every problem at once. Fix them all in one pass. If the list includes `created_by is required` or `about is required`, go back and ask — do not invent a name and do not write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
+Exit `3` lists every problem at once; fix them all in one pass. If the list includes `created_by is required` or `about is required`, go back and ask — do not invent a name and do not write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
 
 On success, the run prints the text each title-card pill will show. Show that list to the user before rendering.
 
