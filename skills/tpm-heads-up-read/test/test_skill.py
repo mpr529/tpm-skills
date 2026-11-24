@@ -14,6 +14,8 @@ RULES = SKILL.read("references/computed_rules.md")
 MODEL = SKILL.read("references/data_model.md")
 DEFINITIONS = SKILL.read("references/definitions.md")
 CONFIG = SKILL.read("references/heads_up_config.md")
+CHAT = SKILL.read("references/chat_display.md")
+IMPACTS = ["Timeline & Delivery", "Customer Value", "Cost & Liability"]
 SEVERITY = ["Minor", "Moderate", "Major", "Critical"]
 LIKELIHOOD = ["Unlikely", "Possible", "Likely", "Almost certain"]
 RANK = {"High": 3, "Medium": 2, "Low": 1}
@@ -56,6 +58,16 @@ def display_name(email: str) -> str:
 
 def _capitalize(word: str) -> str:
     return "-".join(part.capitalize() for part in re.sub(r"\d+$", "", word).split("-"))
+
+
+def chat_name(cell: str) -> str:
+    """A chat label with its leading emoji and any '(no emoji)' note removed."""
+    return re.sub(r"\s*\(no emoji\)$", "", re.sub(r"^[^\w(]+", "", clean(cell))).strip()
+
+
+def stored_value(column: str) -> str:
+    rows = {clean(r["Column"]): r for r in table_with(section(MODEL, "Stored values"), "Column")}
+    return rows[column]["Values and notes"]
 
 
 class PackageSmoke(skill_smoke.PackageSmoke):
@@ -104,8 +116,11 @@ class PriorityTests(unittest.TestCase):
         self.assertEqual((a, b, c, d, e, f), (20, 20, 50, 50, 80, 80))
 
     def test_severity_table_has_every_severity_for_every_impact(self) -> None:
-        rows = table_with(section(DEFINITIONS, "Severity"), "Severity", "Timeline & Delivery")
+        rows = table_with(section(DEFINITIONS, "Severity"), "Severity", *IMPACTS)
         self.assertEqual([r["Severity"] for r in rows], SEVERITY)
+        for row in rows:
+            for impact in IMPACTS:
+                self.assertTrue(clean(row[impact]), f"{row['Severity']} has no {impact} cell")
 
 
 class StaleTests(unittest.TestCase):
@@ -126,6 +141,12 @@ class StaleTests(unittest.TestCase):
 
     def test_closed_risks_never_count_as_open_stale_or_missing_a_next_step(self) -> None:
         self.assertIn("never include Closed or deleted risks", RULES)
+
+    def test_each_open_stale_and_next_step_rule_excludes_closed(self) -> None:
+        bullets = re.findall(r"(?m)^- .*$", section(RULES, "Open, stale, no next step"))
+        self.assertEqual(len(bullets), 3, "one bullet each for open, update due, no next step")
+        for bullet in bullets:
+            self.assertIn("not Closed", bullet)
 
     def test_urgency_order_is_documented_most_urgent_first(self) -> None:
         order = section(RULES, "Order")
@@ -159,16 +180,45 @@ class VocabularyTests(unittest.TestCase):
             self.assertIn(impact, rows["impact"]["Values and notes"])
 
     def test_statuses_are_the_four_the_write_side_accepts(self) -> None:
-        statuses = [
-            s.strip()
-            for s in clean(
-                {
-                    clean(r["Column"]): r
-                    for r in table_with(section(MODEL, "Stored values"), "Column")
-                }["status"]["Values and notes"]
-            ).split("·")
-        ]
+        statuses = [s.strip() for s in clean(stored_value("status")).split("·")]
         self.assertEqual(statuses, ["Open", "Responding", "Monitoring", "Closed"])
+
+    def test_statuses_table_matches_the_stored_status_values(self) -> None:
+        rows = table_with(section(MODEL, "Statuses"), "Status", "Meaning")
+        self.assertEqual(
+            [clean(r["Status"]) for r in rows],
+            [s.strip() for s in clean(stored_value("status")).split("·")],
+        )
+
+    def test_impact_labels_match_stored_values_and_definitions(self) -> None:
+        rows = table_with(section(CHAT, "Labels"), "Impact (stored)", "In chat (default)")
+        stored = [clean(r["Impact (stored)"]) for r in rows]
+        self.assertEqual(stored, re.findall(r"`(\w+)`", stored_value("impact")))
+        short_by_full = {}
+        for row in table_with(section(DEFINITIONS, "Impact"), "Impact", "Ask"):
+            match = re.match(r"^(.*?) \((\w+)\)$", clean(row["Impact"]))
+            short_by_full[match.group(1)] = match.group(2)
+        self.assertEqual(sorted(short_by_full), sorted(IMPACTS))
+        for row in rows:
+            full = chat_name(row["In chat (default)"])
+            self.assertEqual(short_by_full[full], chat_name(row["Short on dense lists"]), full)
+
+    def test_source_labels_match_stored_values(self) -> None:
+        rows = table_with(section(CHAT, "Labels"), "Source (stored)", "In chat")
+        source = [s.strip() for s in clean(stored_value("source")).split("·")]
+        self.assertEqual([clean(r["Source (stored)"]) for r in rows], source)
+        for row in rows:
+            self.assertEqual(chat_name(row["In chat"]), clean(row["Source (stored)"]))
+
+    def test_priority_labels_match_the_matrix_and_the_urgency_order(self) -> None:
+        rows = table_with(section(CHAT, "Labels"), "Priority", "In chat")
+        priorities = [clean(r["Priority"]) for r in rows]
+        self.assertEqual(priorities, ["High", "Medium", "Low", "Unrated"])
+        for row in rows:
+            self.assertEqual(chat_name(row["In chat"]), clean(row["Priority"]))
+        self.assertEqual(set(priorities) - {"Unrated"}, set(priority_matrix().values()))
+        order = re.search(r"Priority \(([^)]*)\)", section(RULES, "Order")).group(1)
+        self.assertEqual(order.split(", "), priorities)
 
 
 class NamesFromEmailTests(unittest.TestCase):
