@@ -1654,27 +1654,35 @@ if [ "$1" = config ]; then
   cat {state}/registry
   exit 0
 fi
-prefix=""
-spec=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --prefix) prefix="$2"; shift ;;
-    pnpm@*) spec="$1" ;;
-  esac
-  shift
-done
-version="${{spec#pnpm@}}"
-# Mirrors the real package: a shebang-less sh placeholder that install.js, which
-# --ignore-scripts skips, replaces with the native binary.
-mkdir -p "$prefix/node_modules/.bin" "$prefix/node_modules/pnpm"
-printf 'echo %s\n' "$version" > "$prefix/node_modules/pnpm/pnpm"
-chmod +x "$prefix/node_modules/pnpm/pnpm"
-cat > "$prefix/node_modules/pnpm/install.js" <<JS
-require("fs").writeFileSync(__dirname + "/pnpm", "#!/bin/sh\\necho $version\\n");
-JS
-[ -e {state}/npm-no-bin ] && exit 0
-ln -s ../pnpm/pnpm "$prefix/node_modules/.bin/pnpm"
+[ "$1" = pack ] || exit 0
 [ -e {state}/npm-fails ] && exit 1
+shift
+work="$(mktemp -d)"
+# Mirrors the real packages: the pnpm wrapper ships a shebang-less sh placeholder
+# plus an install.js that links in the native binary from @pnpm/exe.<target>.
+for spec in "$@"; do
+  case "$spec" in
+    pnpm@*)
+      version="${{spec#pnpm@}}"
+      mkdir -p "$work/wrapper/package"
+      printf 'echo %s\\n' "$version" > "$work/wrapper/package/pnpm"
+      chmod +x "$work/wrapper/package/pnpm"
+      cat > "$work/wrapper/package/install.js" <<'JS'
+fs=require("fs");d=__dirname+"/node_modules/@pnpm/";s=d+fs.readdirSync(d)[0]+"/pnpm";fs.linkSync(s,__dirname+"/pnpm.tmp");fs.renameSync(__dirname+"/pnpm.tmp",__dirname+"/pnpm");
+JS
+      [ -e {state}/npm-no-bin ] || mkdir -p "$work/wrapper/package/dist"
+      tar -czf "pnpm-$version.tgz" -C "$work/wrapper" package ;;
+    @pnpm/exe.*)
+      name="${{spec#@pnpm/exe.}}"
+      target="${{name%@*}}"
+      version="${{name##*@}}"
+      mkdir -p "$work/native/package"
+      printf '#!/bin/sh\\necho %s\\n' "$version" > "$work/native/package/pnpm"
+      chmod +x "$work/native/package/pnpm"
+      tar -czf "pnpm-exe.$target-$version.tgz" -C "$work/native" package ;;
+  esac
+done
+rm -rf "$work"
 exit 0
 """
 
@@ -1856,7 +1864,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
             path.write_text(body_text.format(state=quoted), encoding="utf-8")
             path.chmod(0o755)
         if existing_pnpm or existing_placeholder_pnpm:
-            managed = home / ".local" / "lib" / f"pnpm-{self.VERSION}" / "node_modules" / ".bin"
+            managed = home / ".local" / "lib" / f"pnpm-{self.VERSION}"
             managed.mkdir(parents=True)
             shebang = "" if existing_placeholder_pnpm else "#!/bin/sh\n"
             (managed / "pnpm").write_text(f"{shebang}echo {self.VERSION}\n", encoding="utf-8")
@@ -1896,14 +1904,19 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         path = root / "state" / name
         return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
+    @classmethod
+    def _packs(cls, root: Path) -> list[str]:
+        return [line for line in cls._lines(root, "npm-args") if line.startswith("pack ")]
+
     def test_pnpm_comes_from_the_artifactory_npm_package_not_corepack_or_github(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@\npnpm --version")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(proc.stdout.strip().endswith(self.VERSION))
-        install = [line for line in self._lines(root, "npm-args") if "install" in line]
-        self.assertEqual(len(install), 1)
-        self.assertIn(f"pnpm@{self.VERSION}", install[0])
-        self.assertIn("--ignore-scripts", install[0])
+        packs = self._packs(root)
+        self.assertEqual(len(packs), 1)
+        self.assertIn(f"pnpm@{self.VERSION}", packs[0])
+        self.assertRegex(packs[0], rf"@pnpm/exe\.linux-(x64|arm64)@{re.escape(self.VERSION)}")
+        self.assertEqual([line for line in self._lines(root, "npm-args") if "install" in line], [])
         self.assertTrue((root / "bin" / "pnpm").is_symlink())
         self.assertIn(
             str(root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"),
@@ -1932,16 +1945,12 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
     def test_a_shebang_less_placeholder_pnpm_is_replaced_at_the_pinned_version(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", existing_placeholder_pnpm=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            len([line for line in self._lines(root, "npm-args") if "install" in line]), 1
-        )
+        self.assertEqual(len(self._packs(root)), 1)
 
     def test_pnpm_from_another_source_is_replaced_even_at_the_pinned_version(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(
-            len([line for line in self._lines(root, "npm-args") if "install" in line]), 1
-        )
+        self.assertEqual(len(self._packs(root)), 1)
         self.assertTrue((root / "bin" / "pnpm").is_symlink())
 
     def _assert_previous_pnpm_survives(self, proc: subprocess.CompletedProcess[str], root: Path):
@@ -1951,7 +1960,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in lib.iterdir()), [f"pnpm-{self.VERSION}"])
         self.assertEqual(
             os.path.realpath(root / "bin" / "pnpm"),
-            os.path.realpath(lib / f"pnpm-{self.VERSION}" / "node_modules" / ".bin" / "pnpm"),
+            os.path.realpath(lib / f"pnpm-{self.VERSION}" / "pnpm"),
         )
 
     def test_a_failed_pnpm_install_leaves_the_previous_pnpm_working(self) -> None:
@@ -1973,7 +1982,7 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
         )
         proc, root = self._run(body, existing_pnpm=True, npm_install="no-bin")
         self._assert_previous_pnpm_survives(proc, root)
-        self.assertIn("has no bin/pnpm", proc.stderr)
+        self.assertIn("missing a native pnpm or dist/", proc.stderr)
 
     def test_a_failed_pnpm_install_into_an_empty_home_leaves_nothing_behind(self) -> None:
         body = f"install_pnpm_from_artifactory {self.VERSION} @BIN@ || echo install-failed"
@@ -1987,21 +1996,18 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
     def test_pnpm_is_installed_into_staging_and_swapped_in(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", existing_foreign_pnpm=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        prefixes = [
-            line.split("--prefix ")[1].split()[0]
-            for line in self._lines(root, "npm-args")
-            if "install" in line
-        ]
         live = root / "home" / ".local" / "lib" / f"pnpm-{self.VERSION}"
-        self.assertEqual(prefixes, [f"{live}.staging"])
+        self.assertEqual(len(self._packs(root)), 1)
         self.assertFalse(Path(f"{live}.staging").exists())
-        self.assertTrue((live / "node_modules" / ".bin" / "pnpm").exists())
+        self.assertTrue((live / "pnpm").exists())
+        self.assertTrue((live / "dist").is_dir())
+        self.assertFalse((live / "node_modules").exists())
 
     def test_pnpm_refuses_a_registry_that_is_not_artifactory(self) -> None:
         proc, root = self._run("ensure_pnpm @BIN@", registry="https://registry.npmjs.org/")
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("not Artifactory", proc.stderr)
-        self.assertEqual([line for line in self._lines(root, "npm-args") if "install" in line], [])
+        self.assertEqual(self._packs(root), [])
 
     def test_uv_comes_from_the_artifactory_pypi_wheel_with_its_published_sha256(self) -> None:
         proc, root = self._run(

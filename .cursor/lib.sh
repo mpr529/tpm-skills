@@ -68,35 +68,85 @@ pnpm_is_directly_executable() {
   [ "${magic:0:2}" = '#!' ] || [ "$magic" = $'\177ELF' ]
 }
 
-# Installs into $install_dir.staging and swaps it in only once npm has finished
-# and the bin exists, so a failed install leaves the previous pnpm working.
-install_pnpm_from_artifactory() {
-  local version="$1" node_bin="$2" install_dir="$HOME/.local/lib/pnpm-$1" staging
-  staging="$install_dir.staging"
-  require_artifactory_npm
+# Copies the tree at $1 beside $2, then swaps it in. A failed copy leaves $2 as it
+# was. The chmod matters: $1 is a mktemp dir (0700), and cp -a hands its mode to
+# the copy.
+install_tree() {
+  local src="$1" dest="$2" staging="$2.staging"
   rm -rf "$staging"
-  mkdir -p "$staging" || return 1
-  # --ignore-scripts keeps dependency lifecycle scripts off. It also skips pnpm's
-  # own install.js, so run that one script below: it links the native
-  # @pnpm/exe.<platform> binary over the shebang-less placeholder bins.
-  (cd "$staging" && npm install --prefix "$staging" --ignore-scripts --no-audit --no-fund --no-save "pnpm@${version}") || {
+  if ! { mkdir -p "$(dirname "$dest")" "$staging" &&
+    cp -a "$src/." "$staging/" &&
+    chmod 755 "$staging"; }; then
     rm -rf "$staging"
-    echo "npm install of pnpm ${version} from Artifactory failed" >&2
-    return 1
-  }
-  node "$staging/node_modules/pnpm/install.js" || {
-    rm -rf "$staging"
-    echo "pnpm ${version} native binary link failed" >&2
-    return 1
-  }
-  if [ ! -x "$staging/node_modules/.bin/pnpm" ] || ! pnpm_is_directly_executable "$staging/node_modules/.bin/pnpm"; then
-    rm -rf "$staging"
-    echo "pnpm ${version} from Artifactory has no bin/pnpm" >&2
     return 1
   fi
-  swap_in_dir "$staging" "$install_dir" || return 1
+  swap_in_dir "$staging" "$dest"
+}
+
+# Points the symlink $2 at $1. The link is built beside $2 and renamed over it, so
+# $2 keeps resolving to the old target until the new one is in place.
+swap_in_link() {
+  local target="$1" link="$2" tmp="$2.new"
+  rm -f "$tmp"
+  if ! { ln -s "$target" "$tmp" && mv -fT "$tmp" "$link"; }; then
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+# pnpm 12 is a thin `pnpm` wrapper package plus one `@pnpm/exe.<target>` package
+# that carries the native binary. Both come from Artifactory (npm-prod) with the
+# credentials `wk login` leaves in npm's config, so JFrog Curation's cooldown and
+# malware policies apply to them like any other dependency, and `npm pack` checks
+# each tarball against the registry's sha512. The binary is placed the way the
+# wrapper's own postinstall does it (install.js), which is what `npm install
+# --ignore-scripts` skipped: that left a shebang-less sh placeholder that a shell
+# runs but a bare execve (Python subprocess.run) rejects with ENOEXEC. No GitHub
+# release and no Corepack are involved. Installs $1 into ~/.local/lib/pnpm-$1 and
+# links it into $2, the Node bin directory.
+install_pnpm_from_artifactory() {
+  local version="$1" node_bin="$2" target tmp wrapper native root install_dir
+  case "$(uname -m)" in
+    x86_64) target=linux-x64 ;;
+    aarch64 | arm64) target=linux-arm64 ;;
+    *)
+      echo "no pnpm build for $(uname -m)" >&2
+      return 1
+      ;;
+  esac
+  require_artifactory_npm || return 1
+  wrapper="pnpm-${version}.tgz"
+  native="pnpm-exe.${target}-${version}.tgz"
+  tmp="$(mktemp -d)"
+  if ! (cd "$tmp" && npm pack --loglevel=error "pnpm@${version}" "@pnpm/exe.${target}@${version}" >/dev/null) ||
+    [ ! -s "$tmp/$wrapper" ] || [ ! -s "$tmp/$native" ]; then
+    rm -rf "$tmp"
+    echo "could not fetch pnpm ${version} (pnpm and @pnpm/exe.${target}) from Artifactory." >&2
+    echo "A 403 means the version is inside JFrog Curation's cooldown or no one has cached it yet; a 401 means wk login failed." >&2
+    return 1
+  fi
+  root="$tmp/pnpm"
+  mkdir -p "$root/node_modules/@pnpm/exe.${target}"
+  tar -xzf "$tmp/$wrapper" -C "$root" --strip-components=1
+  tar -xzf "$tmp/$native" -C "$root/node_modules/@pnpm/exe.${target}" --strip-components=1
+  (cd "$root" && node install.js)
+  rm -rf "$root/node_modules"
+  if [ ! -x "$root/pnpm" ] || [ ! -d "$root/dist" ] || ! pnpm_is_directly_executable "$root/pnpm"; then
+    rm -rf "$tmp"
+    echo "pnpm ${version} from Artifactory is missing a native pnpm or dist/" >&2
+    return 1
+  fi
+  install_dir="$HOME/.local/lib/pnpm-${version}"
+  install_tree "$root" "$install_dir" || {
+    rm -rf "$tmp"
+    return 1
+  }
   rm -f "$node_bin/pnpx"
-  ln -sfn "$install_dir/node_modules/.bin/pnpm" "$node_bin/pnpm"
+  swap_in_link "$install_dir/pnpm" "$node_bin/pnpm" || {
+    rm -rf "$tmp"
+    return 1
+  }
+  rm -rf "$tmp"
 }
 
 # The pypi-prod index url from .github/pyproject.toml.
