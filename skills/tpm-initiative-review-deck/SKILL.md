@@ -35,6 +35,18 @@ Do not run it for a share-out covering several named initiatives (no skill in th
 
 Writes to **Google Drive** only: one new Google Slides file in the folder the user gave in Step 1 (`FOLDER_ID`), created with the Drive MCP `create_file` tool and filled through the Slides MCP, after the user confirms in Step 9 with an explicit yes. Nothing is created before that confirmation. The skill never overwrites, trashes, or shares a file. A deck with the same title is left alone and, if the user wants another, a new file is made. The skill reads Jira, the Drive folder, the previous deck and, for the asks slide, the asks list, but never writes to Jira or to the asks list. Finalize mode is the one exception to "never overwrites": when the user asks for it on a named deck, it edits that deck in place, and only with the fill, tag, note and wording changes that `finalize_deck.py` writes. It never edits any other file.
 
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/extract_jira.py`](scripts/extract_jira.py) | Normalizes saved Jira batch-get results into the capability data the deck builder reads |
+| [`scripts/extract_asks.py`](scripts/extract_asks.py) | Picks the cross-team asks that touch the initiative and flags the ones that are slipping |
+| [`scripts/heads_up.py`](scripts/heads_up.py) | Selects and ranks the Heads Up risks that belong in the deck |
+| [`scripts/prior_review.py`](scripts/prior_review.py) | Reads the "next 2 weeks" focus rows out of the previous review deck |
+| [`scripts/slides_requests.js`](scripts/slides_requests.js) | Builds the Google Slides requests for the review deck |
+| [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
+| [`scripts/finalize_deck.py`](scripts/finalize_deck.py) | Builds the cleanup requests for a finished deck and reports what was uncertain |
+
 ## Instructions
 
 1. **Get the initiative key and the output folder.** Both are required input. If either is missing, ask in one message "Which initiative ticket (TPMO-XXXX) should I build the review for, and which Google Drive folder (link) should the deck go in?" and stop until they answer. Take one key and check it matches `^TPMO-\d+$` before it goes into any Drive query; otherwise ask again. Do not pick it from a dashboard, a pillar, or a label. Take the folder id from the link (`https://drive.google.com/drive/folders/<FOLDER_ID>`, optionally ending in `?usp=...`); a link that is not a Drive folder link (a file, a Doc, a shortcut) is not accepted, so ask again. Confirm the folder with the Drive `get_file_metadata` tool: `mimeType` must be `application/vnd.google-apps.folder`, `trashed` false, and `capabilities.canAddChildren` true (a folder you can add to often has `canEdit` false, so do not test `canEdit`). If not, say so and stop. Never fall back to a default folder or My Drive root.

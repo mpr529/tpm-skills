@@ -41,6 +41,14 @@ Run this skill when someone wants a slide for a team's sprint review or sprint d
 
 Writes to **Google Drive** only: one new Google Slides file in `My Drive/Sprint Reviews/`, created with the Drive MCP `create_file` tool and filled through the Slides MCP, plus the `Sprint Reviews` folder itself (also `create_file`) when it does not exist yet. Both are created in Step 8, after the user approves the goal and result table in Step 6. Nothing, not even the folder, is created before that approval. The skill never overwrites, trashes, or shares a file: when the title already exists, Step 6 asks first and an approved rebuild goes into a new file. The only Drive reads are the Drive search calls in Step 6.
 
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/sprint_tools.py`](scripts/sprint_tools.py) | Parses saved Jira search results into the distinct sprints and the sprint tickets grouped by epic |
+| [`scripts/slides_requests.js`](scripts/slides_requests.js) | Builds the Google Slides requests for the one-slide sprint review |
+| [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
+
 ## Instructions
 
 ### Step 1 — Ask which team

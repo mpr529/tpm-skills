@@ -42,6 +42,13 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_file` copy of the template placed in the pillar's folder under the review's year ([data_sources.md](references/data_sources.md#pillar-folder); else the previous review deck's folder, or My Drive), filled through the Slides MCP; nothing is copied or written until the user approves the Step 10 summary with an explicit yes. When the year folder does not exist, the summary asks whether to create it, and it is created only on a yes. An update edits only the deck the TPM names, one this skill built, and only after the TPM approves its change list ([Update an existing deck](#update-an-existing-deck), step 4). The template, the previous deck, the board update deck, and every prep meeting file are read only. The skill never trashes, replaces, or shares a file, and an update never deletes a slide. If the title already exists, Step 10 offers to update that deck instead, or to create `<title> (2)`. After a fill that stopped partway, the copy is not a deck an update can repair: ask the TPM to trash or rename it, fix `review.json`, rerun Step 10, and only then copy into `<title> (2)` or the next free suffix. It never writes to Jira or the Product Review Sign-Up Sheet.
 
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/build_requests.js`](scripts/build_requests.js) | Builds the Google Slides requests for the Pillar Review deck, or the edits for an existing deck |
+| [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
+
 ## Instructions
 
 1. **Ask for the pillar and the review date** unless the request names both. The review date defaults to the next meeting the user names; do not guess one. If the TPM already has this review's deck and wants it changed, follow [Update an existing deck](#update-an-existing-deck) instead: never build a copy to change a deck.

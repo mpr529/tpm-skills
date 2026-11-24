@@ -55,6 +55,13 @@ Groups, their accent colors, and which initiatives appear are curated in [`refer
 
 ---
 
+## Available Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`scripts/slides_requests.js`](scripts/slides_requests.js) | Builds the Google Slides requests for the deck from the curated data and the live data file |
+| [`scripts/slides_api.js`](scripts/slides_api.js) | Drawing helper the builder uses (identical copy in each Slides skill) |
+
 ## Instructions
 
 Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_batch_get_issues`; Cursor: the same tool name on the Atlassian MCP server). Take parameter names from the tool schemas in the host's tool list.

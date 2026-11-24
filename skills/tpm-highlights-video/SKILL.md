@@ -271,7 +271,7 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
 - Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.
-- Never escalate privileges. Hand any command that needs administrator rights to the user.
+- Hand any command that needs administrator rights to the user to run.
 - Never build an FFmpeg or HyperFrames command by hand, even to "just check something".
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.
 - Never pass `--force` over a reel the user made unless they asked to replace it.
