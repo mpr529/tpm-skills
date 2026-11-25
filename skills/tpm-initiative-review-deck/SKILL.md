@@ -10,8 +10,6 @@ description: >-
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers
   that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review
   (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.3.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]

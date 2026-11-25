@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Validate TPM agent skills: YAML frontmatter (name, description, semver version,
-YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
+Validate TPM agent skills: YAML frontmatter (name, description, and under metadata the
+author, tags, semver version and YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
 table, portable references, package pairing, and duplicate trigger phrases
 across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
 `## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
@@ -13,9 +13,8 @@ section naming each system they write to and the approval they wait for; an
 unlisted skill with a step that looks like a post or create (in SKILL.md,
 process-reference.md, or a references/ Markdown file) gets a warning.
 
-Every SKILL.md also mirrors `version` and `updated` under `metadata:` (the one place the
-agentskills.io spec allows extra fields) and fails when the copies differ from the top-level
-values. It has an `## Examples` section, stays within `skill_md_max_chars` characters
+Every SKILL.md keeps `version` and `updated` under `metadata:` only (the one place the
+agentskills.io spec allows extra fields) and fails on a top-level `version` or `updated`. It has an `## Examples` section, stays within `skill_md_max_chars` characters
 (config, 15,000), and lists every file under `scripts/` in an `## Available Scripts` table. A
 description names no first- or second-person words (I, me, my, we, our, us, you, your). A reference
 file links only to `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file
@@ -850,15 +849,36 @@ def collect_errors_and_warnings(
             ):
                 trigger_to_skills[phrase.lower()].append(skill_dir)
 
+        metadata_fm = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
+        for key in ("version", "updated"):
+            if key in fm:
+                errors.append(
+                    f"{prefix} Frontmatter {key} must sit under the metadata: mapping, "
+                    "not at the top level"
+                )
+
         skill_version: str | None = None
-        if fm.get("version") is None or not str(fm["version"]).strip():
-            errors.append(f"{prefix} Frontmatter missing required key: version")
+        raw_version = metadata_fm.get("version")
+        if raw_version is None or not str(raw_version).strip():
+            errors.append(f"{prefix} Frontmatter missing required key: metadata.version")
         else:
-            skill_version = str(fm["version"]).strip()
-            if not isinstance(fm["version"], str) or not VERSION_PATTERN.match(skill_version):
-                errors.append(f"{prefix} version {skill_version!r} does not match semver X.Y.Z")
+            skill_version = str(raw_version).strip()
+            if not isinstance(raw_version, str) or not VERSION_PATTERN.match(skill_version):
+                errors.append(
+                    f"{prefix} metadata.version {skill_version!r} does not match semver X.Y.Z"
+                )
 
         updated: str | None = None
+        raw_updated = metadata_fm.get("updated")
+        if exempt and raw_updated is None:
+            pass
+        elif raw_updated is None:
+            errors.append(f"{prefix} Frontmatter missing required key: metadata.updated")
+        elif not isinstance(raw_updated, str) or not _is_iso_date(raw_updated):
+            errors.append(f"{prefix} metadata.updated should use YYYY-MM-DD (got {raw_updated!r})")
+        else:
+            updated = raw_updated
+
         if not exempt:
             for key in ("author", "tags"):
                 if key in fm:
@@ -904,25 +924,6 @@ def collect_errors_and_warnings(
                 isinstance(tag, str) and tag.strip() for tag in tags
             ):
                 errors.append(f"{prefix} Frontmatter metadata.tags must be non-empty strings")
-            if "updated" not in fm:
-                errors.append(f"{prefix} Frontmatter missing required key: updated")
-            elif not isinstance(fm["updated"], str) or not _is_iso_date(fm["updated"]):
-                errors.append(f"{prefix} updated should use YYYY-MM-DD (got {fm['updated']!r})")
-            else:
-                updated = fm["updated"]
-            for key, top_level in (("version", skill_version), ("updated", updated)):
-                if top_level is None:
-                    continue
-                if key not in metadata:
-                    errors.append(
-                        f"{prefix} Frontmatter missing required key: metadata.{key} "
-                        f"(a copy of the top-level {key}, kept in step by bump:skill)"
-                    )
-                elif metadata[key] != top_level:
-                    errors.append(
-                        f"{prefix} Frontmatter metadata.{key}={metadata[key]!r} does not match "
-                        f"{key}={top_level!r}; keep both in step (pnpm run bump:skill writes both)"
-                    )
 
         refs_dir = SKILLS / skill_dir / "references"
         reference_docs = sorted(refs_dir.rglob("*.md")) if refs_dir.is_dir() else []
@@ -1110,6 +1111,18 @@ def version_skip_trailers(messages: str) -> set[str]:
     return {m.group(1).lower() for m in VERSION_SKIP_TRAILER_RE.finditer(messages)}
 
 
+def _release_field(fm: dict, key: str) -> object:
+    """`version` or `updated` from frontmatter: `metadata.<key>`, else the legacy top-level key.
+
+    The top-level fallback reads a base commit from before the fields moved under `metadata:`;
+    the head side never has one, because the validator rejects it.
+    """
+    metadata = fm.get("metadata")
+    if isinstance(metadata, dict) and key in metadata:
+        return metadata[key]
+    return fm.get(key)
+
+
 def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
     """
     Require a version bump for every skill whose shipped files changed in the PR.
@@ -1157,10 +1170,10 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
         new_value, _ = parsed[2 * index + 1]
         old_fm = old_value if isinstance(old_value, dict) else {}
         new_fm = new_value if isinstance(new_value, dict) else {}
-        old_version = str(old_fm.get("version", ""))
-        new_version = str(new_fm.get("version", ""))
+        old_version = str(_release_field(old_fm, "version") or "")
+        new_version = str(_release_field(new_fm, "version") or "")
         hint = (
-            "Bump `version`, set `updated`, and add a changelog row — or, for a "
+            "Bump `metadata.version`, set `metadata.updated`, and add a changelog row — or, for a "
             f"typo-only edit, add a `Skill-Version-Skip: {skill}` trailer to a commit "
             "message in this PR."
         )
@@ -1170,8 +1183,8 @@ def version_bump_errors(base_sha: str, head_sha: str) -> list[str]:
                     f"[{skill}] Shipped files changed but version did not increase "
                     f"({old_version} → {new_version}). {hint}"
                 )
-        old_updated = old_fm.get("updated")
-        new_updated = new_fm.get("updated")
+        old_updated = _release_field(old_fm, "updated")
+        new_updated = _release_field(new_fm, "updated")
         if isinstance(old_updated, str) and isinstance(new_updated, str):
             if new_updated < old_updated:
                 errors.append(

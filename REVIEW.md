@@ -127,7 +127,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 ### Docs, changelog & versioning
 
-- A changed skill bumps `version`, `updated` (and their `metadata.` copies), and the `**Version:**` line, and adds a top changelog
+- A changed skill bumps `metadata.version` and `metadata.updated` (a top-level `version` or `updated` is a 🔴), and the `**Version:**` line, and adds a top changelog
   row. The validator enforces this, so only check that the bump size fits: patch for wording, minor
   for behavior ([CONTRIBUTING.md — Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change)).
 - A root `package.json` `version` change in a feature PR is a 🔴: Rosie bumps it after merge.
@@ -165,7 +165,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `tests/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
-  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
   to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in

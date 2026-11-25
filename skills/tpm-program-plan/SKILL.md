@@ -6,8 +6,6 @@ description: >-
   "/tpm-program-plan". Builds or refines a program plan: milestones, RACI, dependencies, JIRA
   Initiative/Epic mapping, Monday.com CSV import. Not for: a standalone walk or audit of an
   existing Jira Initiative hierarchy, or a portfolio scan for orphan epics, without plan work.
-version: 1.5.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]

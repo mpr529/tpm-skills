@@ -79,7 +79,7 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 ## SKILL.md requirements
 
 - YAML frontmatter with:
-  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository <tech-pmo@workiva.com>` for product skills; the `Name <email>` form is the one the skill evaluator accepts as a contact address, and the validator requires that address), `tags` (YAML list of discovery keywords), and quoted copies of `version` and `updated` (`metadata.version`, `metadata.updated`; the spec allows extra fields only under `metadata`). The validator fails when a copy differs from its top-level value; `pnpm run bump:skill` writes all four fields, so edit them by hand only together. Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
+  - **Required:** `name` (matching folder), `description` (see below), and a `metadata:` mapping holding `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository <tech-pmo@workiva.com>` for product skills; the `Name <email>` form is the one the skill evaluator accepts as a contact address, and the validator requires that address), and `tags` (YAML list of discovery keywords). Quote `version` and `updated` (`version: "1.2.3"`) so YAML keeps them strings. The spec allows extra fields only under `metadata`, so the validator rejects a top-level `author`, `tags`, `version` or `updated` (SkillEvaluator scores `author` and `tags` there, and flags the others as outside the spec). `pnpm run bump:skill` writes `metadata.version` and `metadata.updated`.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
 - A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list; the validator fails a description that does not start with `Triggers:` or whose first quoted phrase ends after character 60. Then one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then an optional `Not for:` sentence:
@@ -135,7 +135,7 @@ Each skill has exactly one changelog: a `## Changelog` section in `references/pr
 
 - The header is exactly `| Version | Date | Author | Changes |`. Bullet lists are not accepted.
 - Rows are sorted newest version first (descending semver); add each new version at the top.
-- `Date` is `YYYY-MM-DD`. The row for the current `version` has the same date as frontmatter `updated`.
+- `Date` is `YYYY-MM-DD`. The row for the current version has the same date as `metadata.updated`.
 - `Author` is never blank. New rows use `TPM Skills Repository`.
 - `Changes` says what changed for someone using the skill, not "catalog changelog for version X".
 
@@ -154,7 +154,7 @@ A skill package meets the bar when:
 - **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and names every supporting reference. `process-reference.md` references `SKILL.md`. Reference files link only to `../SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
-- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `metadata.author`, `metadata.tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
+- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `metadata.author`, `metadata.tags`, `metadata.version`, `metadata.updated`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
 - **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
@@ -175,9 +175,9 @@ A skill package meets the bar when:
 Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/tests/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
-- Set frontmatter `version` and `updated` and their `metadata.version` and `metadata.updated` copies, update the `**Version:**` line in `references/process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes every one of those edits and formats the files.
+- Set `metadata.version` and `metadata.updated` in the frontmatter, update the `**Version:**` line in `references/process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes every one of those edits and formats the files.
 
-On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `version` did not go up, whose `updated` moved backwards, or whose `updated` did not change and is not the UTC date of any commit in the PR (so a second bump on the same day passes). Dates are UTC on both sides: `bump:skill` writes `updated` as the UTC day. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
+On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `metadata.version` did not go up, whose `metadata.updated` moved backwards, or whose `metadata.updated` did not change and is not the UTC date of any commit in the PR (so a second bump on the same day passes). Dates are UTC on both sides: `bump:skill` writes `updated` as the UTC day. A base commit from before the fields moved under `metadata:` is read from its top-level `version` and `updated`. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
 
 ### Releases
 
@@ -210,7 +210,7 @@ pnpm validate:skills
 
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
 
-- required keys, semver `version`, and `YYYY-MM-DD` `updated`;
+- required keys, semver `metadata.version`, and `YYYY-MM-DD` `metadata.updated`, and no top-level `version` or `updated`;
 - a `description` of at most 1024 characters with no `<` or `>`, that starts with a quoted `Triggers:` list (every installable skill), then a sentence on what the skill does, then an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing (`references/process-reference.md` exists and `SKILL.md` links it; a copy left at the skill root fails), portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
@@ -257,7 +257,7 @@ The `security` pass scans a staged copy of each skill without `scripts/`, `tests
 
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 
-- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` at the top level and mirrored under `metadata:` (the validator checks they match). Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
+- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` under `metadata:` too, never at the top level (the validator rejects a top-level copy, and the spec flags it). Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
 - **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has the `## Purpose`, `## Prerequisites`, `## Troubleshooting`, `## Limitations` and `## Examples` sections the evaluator expects (the validator checks all of them). Keep the `## Instructions` procedure a list: the scorer reads only the text up to the next `##` heading, so a bare sentence there scores as prose.
 - **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
 
@@ -340,7 +340,7 @@ Vendored bundles are closed to new skills (see [Skill hygiene](#skill-hygiene)).
 1. Write the vendor script so it copies the bundle into every target skill, writes each skill's `vendor-manifest.json` and `references/third_party_notices.md`, and calls `maybeBumpSkillRelease`.
 2. Add the new package names and target paths to the two vendor `packageRules` in `renovate.json` (lock file maintenance, and package bumps). Both run `pnpm install --frozen-lockfile` and `pnpm run vendor`, which [`.github/workflows/renovate.yaml`](.github/workflows/renovate.yaml) already allows.
 
-The vendor script patch-bumps a target skill (`version`, `updated`, and a changelog row) only when its rebuilt files changed, so `pnpm validate:skills` passes on the Renovate PR. `pnpm run check:vendor` still fails if a no-op rebuild dirties those paths. The HyperFrames pin in `tpm-highlights-video` (`HYPERFRAMES_VERSION` in `scripts/assemble.py`) is not a vendored bundle: Renovate runs `pnpm run bump:hyperframes-skill` after that pin changes.
+The vendor script patch-bumps a target skill (`metadata.version`, `metadata.updated`, and a changelog row) only when its rebuilt files changed, so `pnpm validate:skills` passes on the Renovate PR. `pnpm run check:vendor` still fails if a no-op rebuild dirties those paths. The HyperFrames pin in `tpm-highlights-video` (`HYPERFRAMES_VERSION` in `scripts/assemble.py`) is not a vendored bundle: Renovate runs `pnpm run bump:hyperframes-skill` after that pin changes.
 
 `scripts/renovate-config.test.mjs` fails if the registry and `renovate.json` drift. Each vendored file is pinned by sha256 in the skill's `vendor-manifest.json`; `pnpm run check:vendor` rebuilds the bundles and fails if the result does not match (see [SECURITY.md — Supply chain](SECURITY.md#supply-chain)).
 

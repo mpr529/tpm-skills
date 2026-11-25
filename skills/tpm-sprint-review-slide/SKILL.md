@@ -10,8 +10,6 @@ description: >-
   Drive and Google Slides MCPs after the user approves the goals and results. Not for: a program
   status report or RAG summary (use tpm-status-report), or the TPMO initiative report deck (use
   tpm-initiative-report).
-version: 1.2.5
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]

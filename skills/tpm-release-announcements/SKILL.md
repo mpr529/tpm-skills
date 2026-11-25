@@ -9,8 +9,6 @@ description: >-
   from the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain,
   non-technical language. Draft only; a person posts. Not for: customer-facing release notes or
   help articles (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
-version: 1.1.3
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, release, communications, slack, announcement, pdlc]

@@ -12,8 +12,6 @@ description: >-
   for: one initiative share-out (use tpm-initiative-review-deck), several initiatives (no skill
   covers that), the curated portfolio (use tpm-initiative-report), a status report (use
   tpm-status-report), or a sprint slide (use tpm-sprint-review-slide).
-version: 1.6.1
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]

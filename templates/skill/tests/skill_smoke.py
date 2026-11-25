@@ -220,8 +220,8 @@ class PackageSmoke(unittest.TestCase):
     def test_frontmatter_identity(self) -> None:
         fm = self.skill.frontmatter()
         self.assertEqual(fm.get("name"), self.skill.name)
-        self.assertRegex(fm.get("version", ""), SEMVER)
-        self.assertRegex(fm.get("updated", ""), r"^\d{4}-\d{2}-\d{2}$")
+        self.assertRegex(fm.get("metadata.version", "").strip("\"'"), SEMVER)
+        self.assertRegex(fm.get("metadata.updated", "").strip("\"'"), r"^\d{4}-\d{2}-\d{2}$")
         self.assertRegex(
             fm.get("metadata.author", ""),
             r"^[^<>@]*\w[^<>@]*<[^<>@\s]+@[^<>@\s]+\.[A-Za-z]{2,}>$",
@@ -230,13 +230,13 @@ class PackageSmoke(unittest.TestCase):
         self.assertTrue(fm.get("metadata.tags"))
         self.assertLessEqual(len(fm.get("description", "")), 1024)
 
-    def test_metadata_mirrors_version_and_updated(self) -> None:
+    def test_version_and_updated_live_only_under_metadata(self) -> None:
         fm = self.skill.frontmatter()
         for key in ("version", "updated"):
-            self.assertEqual(
-                fm.get(f"metadata.{key}", "").strip("\"'"),
-                fm.get(key),
-                f"metadata.{key} must equal {key}; `pnpm run bump:skill` writes both",
+            self.assertNotIn(
+                key,
+                fm,
+                f"move {key} under metadata: (the agentskills.io spec allows extra fields only there)",
             )
 
     def test_description_lists_triggers(self) -> None:
@@ -266,12 +266,14 @@ class PackageSmoke(unittest.TestCase):
         )
 
     def test_version_agrees_with_process_reference(self) -> None:
-        version = self.skill.frontmatter()["version"]
+        version = self.skill.frontmatter()["metadata.version"].strip("\"'")
         process = self.skill.read("references/process-reference.md")
         self.assertRegex(process, rf"(?m)^\*\*Version:\*\*\s*{re.escape(version)}(?:\s|$)")
         changelog = tables(section(process, "Changelog"))[0]
         self.assertEqual(clean(changelog[0]["Version"]), version)
-        self.assertEqual(changelog[0]["Date"], self.skill.frontmatter()["updated"])
+        self.assertEqual(
+            changelog[0]["Date"], self.skill.frontmatter()["metadata.updated"].strip("\"'")
+        )
 
     def test_skill_and_process_reference_link_each_other(self) -> None:
         self.assertIn("references/process-reference.md", self.skill.read())

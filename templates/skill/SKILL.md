@@ -4,8 +4,6 @@ description: >-
   Triggers: "/{{name}}", "TODO replace with a {{name}} trigger phrase".
   TODO: one or two third-person sentences on what {{name}} produces ("Builds...", not "Build...").
   Not for: TODO the nearest sibling case (use tpm-other-skill).
-version: 1.0.0
-updated: {{date}}
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, todo]

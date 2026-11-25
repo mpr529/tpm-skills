@@ -37,7 +37,9 @@ function skillVersions(ref) {
     if (!match) {
       continue;
     }
-    versions.set(name, String(parseOrNull(match[1])?.version ?? 'unknown'));
+    // A tag from before the field moved under `metadata:` still carries a top-level `version`.
+    const frontmatter = parseOrNull(match[1]);
+    versions.set(name, String(frontmatter?.metadata?.version ?? frontmatter?.version ?? 'unknown'));
   }
   return versions;
 }

@@ -11,8 +11,6 @@ description: >-
   only when the request names Heads Up or the Initiative Risk Ledger. Not for: asking what the
   risks in Heads Up are (use tpm-heads-up-read), drafting or changing Heads Up risks (use
   tpm-heads-up-write), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, onboarding, read-only, program-management]

@@ -11,8 +11,6 @@ description: >-
   standalone RAID log instead, ask which. Not for: adding or changing a Heads Up risk (use
   tpm-heads-up-write), getting an initiative or capability onto Heads Up (use
   tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
-version: 1.0.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, read-only, program-management]

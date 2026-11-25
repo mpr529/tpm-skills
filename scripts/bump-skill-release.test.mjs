@@ -33,8 +33,6 @@ function skillFixture() {
     join(root, 'SKILL.md'),
     `---
 name: example
-version: 1.2.3
-updated: 2026-01-01
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm]
@@ -90,8 +88,7 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   assert.equal(release?.version, '1.2.4');
   const skill = readFileSync(join(root, 'SKILL.md'), 'utf8');
   const process = readFileSync(join(root, 'references', 'process-reference.md'), 'utf8');
-  assert.match(skill, /^version: 1\.2\.4$/m);
-  assert.match(skill, /^updated: 2026-10-06$/m);
+  assert.doesNotMatch(skill, /^(version|updated):/m);
   assert.match(skill, /^ {2}version: "1\.2\.4"$/m);
   assert.match(skill, /^ {2}updated: "2026-10-06"$/m);
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
@@ -149,8 +146,7 @@ test('bump:skill CLI bumps the named skill', () => {
   );
   assert.equal(result.status, 0, result.stderr);
   const skill = readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8');
-  assert.match(skill, /^version: 1\.3\.0$/m);
-  assert.match(skill, /^updated: 2026-10-22$/m);
+  assert.doesNotMatch(skill, /^version:/m);
   assert.match(skill, /^ {2}version: "1\.3\.0"$/m);
   assert.match(skill, /^ {2}updated: "2026-10-22"$/m);
   assert.match(
@@ -175,7 +171,7 @@ test('bump:skill CLI rejects bad input without writing', () => {
   }
   assert.match(
     readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8'),
-    /^version: 1\.2\.3$/m
+    /^ {2}version: "1\.2\.3"$/m
   );
   rmSync(repo, { recursive: true, force: true });
 });
@@ -214,7 +210,7 @@ test('maybeBumpSkillRelease skips an unchanged vendor fingerprint', () => {
     }),
     null
   );
-  assert.match(readFileSync(join(root, 'SKILL.md'), 'utf8'), /^version: 1\.2\.3$/m);
+  assert.match(readFileSync(join(root, 'SKILL.md'), 'utf8'), /^ {2}version: "1\.2\.3"$/m);
 
   writeFileSync(bundle, 'changed\n');
   const release = maybeBumpSkillRelease({
@@ -228,7 +224,7 @@ test('maybeBumpSkillRelease skips an unchanged vendor fingerprint', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test('bumpSkillRelease refuses a SKILL.md whose metadata has no version mirror', () => {
+test('bumpSkillRelease refuses a SKILL.md whose metadata has no version', () => {
   const root = skillFixture();
   const skillPath = join(root, 'SKILL.md');
   writeFileSync(

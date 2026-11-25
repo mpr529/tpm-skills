@@ -7,8 +7,6 @@ description: >-
   running a weekly program sync, preparing a status report, or closing out a program, or for any
   request to manage program risks, assumptions, issues, or decisions. Not for: drafting the full
   weekly status report (use tpm-status-report).
-version: 1.4.3
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]

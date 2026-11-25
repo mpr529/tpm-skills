@@ -9,8 +9,6 @@ description: >-
   program (use tpm-status-report), a share-out for one named initiative (use
   tpm-initiative-review-deck), or a share-out of several named initiatives (no skill in this
   library covers that).
-version: 2.4.6
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]

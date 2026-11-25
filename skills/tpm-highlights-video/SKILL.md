@@ -10,8 +10,6 @@ description: >-
   light or dark theme. Use for any request to combine several local screen recordings into one
   Workiva-branded video with titles and credits. Not for: a video from a website, a pull
   request, a topic, or a single clip (use a generic video skill).
-version: 2.3.5
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]

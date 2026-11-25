@@ -7,8 +7,6 @@ description: >-
   Monday MCP: fuzzy board lookup; In progress, Past due (deduped), and Upcoming sections by
   assignee with links. Handles parent/subitem hierarchy (containers, Done parents). Not for: a
   program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.1.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]

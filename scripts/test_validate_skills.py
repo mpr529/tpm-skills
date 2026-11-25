@@ -68,8 +68,7 @@ def write_skill(
     name_override: str | None = None,
     version: str | None = "1.0.0",
     updated: str | None = "2026-01-01",
-    metadata_version: str | None = "__same__",
-    metadata_updated: str | None = "__same__",
+    top_level_version_fields: bool = False,
     process_version: object = "__same__",
     extra_frontmatter: str = "",
     include_author: bool = True,
@@ -100,22 +99,19 @@ def write_skill(
         )
     if description is not None:
         fm_lines.append(f"description: {json.dumps(description)}")
-    if version is not None:
+    if top_level_version_fields:
         fm_lines.append(f"version: {version}")
-    if updated is not None:
         fm_lines.append(f"updated: {updated}")
     metadata_lines = []
     if include_author:
         metadata_lines.append("  author: TPM Skills Repository <tech-pmo@workiva.com>")
     if include_tags:
         metadata_lines.append("  tags: [tpm, test]")
+    if version is not None:
+        metadata_lines.append(f'  version: "{version}"')
+    if updated is not None:
+        metadata_lines.append(f'  updated: "{updated}"')
     if metadata_lines:
-        mirror_version = version if metadata_version == "__same__" else metadata_version
-        mirror_updated = updated if metadata_updated == "__same__" else metadata_updated
-        if mirror_version is not None:
-            metadata_lines.append(f'  version: "{mirror_version}"')
-        if mirror_updated is not None:
-            metadata_lines.append(f'  updated: "{mirror_updated}"')
         fm_lines.append("metadata:")
         fm_lines.extend(metadata_lines)
     if extra_frontmatter:
@@ -548,6 +544,8 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             include_author=False,
             include_tags=False,
+            version=None,
+            updated=None,
             extra_frontmatter="metadata:\n  author:\n  tags: [tpm]",
         )
         errors, _warnings = collect_errors_and_warnings()
@@ -561,6 +559,8 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
                     "sample-skill",
                     include_author=False,
                     include_tags=False,
+                    version=None,
+                    updated=None,
                     extra_frontmatter=f"metadata:\n  author: {author}\n  tags: [tpm]",
                 )
                 errors, _warnings = collect_errors_and_warnings()
@@ -579,6 +579,8 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             "sample-skill",
             include_author=False,
             include_tags=False,
+            version=None,
+            updated=None,
             extra_frontmatter="metadata:\n  author: TPM Skills Repository <tech-pmo@workiva.com>\n  tags: []",
         )
         errors, _warnings = collect_errors_and_warnings()
@@ -650,12 +652,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
     def test_missing_version_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", version=None)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("missing required key: version" in e for e in errors))
+        self.assertTrue(any("missing required key: metadata.version" in e for e in errors))
 
     def test_missing_updated_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", updated=None)
         errors, _warnings = collect_errors_and_warnings()
-        self.assertTrue(any("missing required key: updated" in e for e in errors))
+        self.assertTrue(any("missing required key: metadata.updated" in e for e in errors))
 
     def test_invalid_updated_format_errors(self) -> None:
         write_skill(self.skills_root, "sample-skill", updated="09/22/2026")
@@ -672,7 +674,7 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
             with_process_reference=False,
         )
         errors, _warnings = collect_errors_and_warnings()
-        self.assertFalse(any("missing required key: updated" in e for e in errors))
+        self.assertFalse(any("missing required key: metadata.updated" in e for e in errors))
         self.assertFalse(any("Changelog" in e for e in errors))
 
     def test_missing_changelog_section_errors(self) -> None:
@@ -1453,6 +1455,34 @@ class VersionBumpGateTests(unittest.TestCase):
         self.assertTrue(any("`updated` is still 2026-01-01" in e for e in errors))
         self.assertTrue(all("Skill-Version-Skip: tpm-sample" in e for e in errors))
 
+    def test_a_base_from_before_the_fields_moved_under_metadata_is_still_compared(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            version="1.0.0",
+            updated="2026-01-01",
+            top_level_version_fields=True,
+        )
+        legacy = self.commit("legacy layout, top-level version and updated")
+        write_skill(self.skills_root, "tpm-sample", version="1.0.0", updated="2026-01-01")
+        unchanged = self.commit("fields moved under metadata, no bump")
+        self.assertTrue(
+            any(
+                "version did not increase (1.0.0 → 1.0.0)" in e
+                for e in version_bump_errors(legacy, unchanged)
+            )
+        )
+        write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated="2026-01-02")
+        bumped = self.commit("bump")
+        self.assertEqual(version_bump_errors(legacy, bumped), [])
+
+    def test_release_field_reads_metadata_then_the_legacy_top_level_key(self) -> None:
+        self.assertEqual(
+            validate_skills._release_field({"metadata": {"version": "2.0.0"}}, "version"), "2.0.0"
+        )
+        self.assertEqual(validate_skills._release_field({"version": "1.0.0"}, "version"), "1.0.0")
+        self.assertIsNone(validate_skills._release_field({"metadata": {}}, "updated"))
+
     def test_same_day_second_bump_passes(self) -> None:
         today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
         write_skill(self.skills_root, "tpm-sample", version="1.0.1", updated=today)
@@ -1759,28 +1789,16 @@ class PackageRuleTests(unittest.TestCase):
     def run_validator(self) -> list[str]:
         return collect_errors_and_warnings(strict_duplicate_triggers=True)[0]
 
-    def test_metadata_must_mirror_version_and_updated(self) -> None:
-        write_skill(self.skills_root, "tpm-sample", metadata_version=None, metadata_updated=None)
-        errors = self.run_validator()
-        self.assertEqual(len(errors), 2, errors)
-        self.assertIn("missing required key: metadata.version", errors[0])
-        self.assertIn("missing required key: metadata.updated", errors[1])
-
-    def test_metadata_copies_that_drift_fail_and_say_how_to_fix_it(self) -> None:
-        write_skill(
-            self.skills_root, "tpm-sample", metadata_version="1.0.1", metadata_updated="2026-01-02"
-        )
-        errors = self.run_validator()
-        self.assertEqual(len(errors), 2, errors)
-        self.assertIn("metadata.version='1.0.1' does not match version='1.0.0'", errors[0])
-        self.assertIn(
-            "metadata.updated='2026-01-02' does not match updated='2026-01-01'", errors[1]
-        )
-        self.assertIn("pnpm run bump:skill", errors[0])
-
-    def test_matching_metadata_copies_pass(self) -> None:
+    def test_version_and_updated_under_metadata_pass(self) -> None:
         write_skill(self.skills_root, "tpm-sample", version="2.3.4", updated="2026-05-06")
         self.assertEqual(self.run_validator(), [])
+
+    def test_a_top_level_version_or_updated_fails(self) -> None:
+        write_skill(self.skills_root, "tpm-sample", top_level_version_fields=True)
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("Frontmatter version must sit under the metadata: mapping", errors[0])
+        self.assertIn("Frontmatter updated must sit under the metadata: mapping", errors[1])
 
     def test_a_skill_without_examples_fails(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")

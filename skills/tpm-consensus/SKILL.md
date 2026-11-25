@@ -6,8 +6,6 @@ description: >-
   TPM analyses (default 3, max 5) of one judgment question with varied framing, aggregated into
   majority consensus, splits, and outliers. Not for: scoring a finished artifact (use
   tpm-critique) or a contested decision that needs rebuttal rounds (use tpm-debate).
-version: 1.4.2
-updated: 2026-11-24
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
