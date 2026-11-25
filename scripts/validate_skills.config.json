@@ -1,7 +1,9 @@
 {
   "cursor_description_max": 1024,
-  "_description_warn_chars": "A description longer than this prints a non-blocking warning. The skill evaluator flags a description over 200 characters as very long (recommend 50-150); the repo aims for 150. It never fails the build.",
-  "description_warn_chars": 150,
+  "_description_min_chars": "Shortest allowed description, in characters. The skill evaluator recommends 50-150 characters and flags anything longer than 200 as very long.",
+  "description_min_chars": 50,
+  "_description_max_chars": "Longest allowed description, in characters. A longer one fails the build. Keep the Triggers list, one sentence and a short Not for sentence; move extra triggers and detail into ## Purpose and ## Task detection. Do not raise this number to make a description fit.",
+  "description_max_chars": 150,
   "_skill_md_max_chars": "Longest allowed SKILL.md, in characters. The skill evaluator flags a skill over about 5,000 tokens (20,000 characters at 4 characters per token) and OpenClaw reads about 16,000 characters of a SKILL.md, so 15,000 leaves room under both. Move long-form detail into references/.",
   "skill_md_max_chars": 15000,
   "_write_gates": "Skills that write to a system outside the chat, and which ones. Each needs a `## Write gate` section in SKILL.md that names those systems and the approval it waits for. Targets: jira, slack, github, monday, confluence, google-drive.",

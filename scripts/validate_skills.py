@@ -128,7 +128,8 @@ def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
         "skill_md_max_chars": 15000,
-        "description_warn_chars": 150,
+        "description_min_chars": 50,
+        "description_max_chars": 150,
         "write_gates": {},
         "third_party_bundles_allowed": {},
     }
@@ -745,6 +746,8 @@ def _validate_description(
     desc_max: int,
     require_triggers: bool,
     errors: list[str],
+    desc_min: int = 0,
+    desc_target_max: int | None = None,
 ) -> list[str]:
     """Check description rules; return its trigger phrases."""
     if not isinstance(desc, str) or not desc.strip():
@@ -754,6 +757,19 @@ def _validate_description(
         errors.append(
             f"{prefix} description length {len(desc)} exceeds "
             f"{desc_max} (see scripts/validate_skills.config.json: cursor_description_max)"
+        )
+    elif desc_target_max is not None and len(desc) > desc_target_max:
+        errors.append(
+            f"{prefix} description is {len(desc)} characters; the SkillEvaluator recommends "
+            f"{desc_min}-{desc_target_max}, so it must be {desc_target_max} or fewer "
+            "(scripts/validate_skills.config.json: description_max_chars). Keep the Triggers list, "
+            "one sentence and a short `Not for:` sentence; move extra triggers and detail into "
+            "## Purpose and ## Task detection"
+        )
+    if len(desc.strip()) < desc_min:
+        errors.append(
+            f"{prefix} description is {len(desc.strip())} characters; it must be at least "
+            f"{desc_min} (scripts/validate_skills.config.json: description_min_chars)"
         )
     if "<" in desc or ">" in desc:
         errors.append(f"{prefix} description must not contain `<` or `>`")
@@ -834,7 +850,8 @@ def collect_errors_and_warnings(
     cfg = load_validate_config()
     desc_max = int(cfg["cursor_description_max"])
     skill_md_max = int(cfg["skill_md_max_chars"])
-    desc_warn = int(cfg["description_warn_chars"])
+    desc_min = int(cfg["description_min_chars"])
+    desc_target_max = int(cfg["description_max_chars"])
     errors.extend(legacy_test_dir_errors())
     errors.extend(legacy_process_reference_errors())
 
@@ -895,16 +912,15 @@ def collect_errors_and_warnings(
             errors.append(f"{prefix} Frontmatter missing required key: description")
         else:
             for phrase in _validate_description(
-                prefix, fm["description"], desc_max, not exempt, errors
+                prefix,
+                fm["description"],
+                desc_max,
+                not exempt,
+                errors,
+                desc_min,
+                desc_target_max,
             ):
                 trigger_to_skills[phrase.lower()].append(skill_dir)
-            description = fm["description"]
-            if isinstance(description, str) and len(description) > desc_warn:
-                warnings.append(
-                    f"{prefix} description is {len(description)} characters; aim for {desc_warn} "
-                    "or fewer (SkillEvaluator flags over 200). Move extra triggers and detail into "
-                    "## Purpose and ## Task detection. This is a warning, not a failure."
-                )
 
         metadata_fm = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
         for key in ("version", "updated"):

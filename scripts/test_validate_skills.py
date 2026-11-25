@@ -233,7 +233,8 @@ class ConfigTests(unittest.TestCase):
             {
                 "cursor_description_max": 1024,
                 "skill_md_max_chars": 15000,
-                "description_warn_chars": 150,
+                "description_min_chars": 50,
+                "description_max_chars": 150,
                 "write_gates": {},
                 "third_party_bundles_allowed": {},
             },
@@ -1075,7 +1076,7 @@ class NewCatalogRuleTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "sample-skill",
-            description=lead + " " + "x" * (1024 - len(lead) - len(tail) - 1) + tail,
+            description=lead + " " + "x" * (150 - len(lead) - len(tail) - 1) + tail,
         )
         self.assertEqual(self.errors(), [])
 
@@ -1093,7 +1094,7 @@ class NewCatalogRuleTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "ci-only",
-            description="CI-only reviewer.",
+            description="CI-only reviewer that checks pull requests for the repository.",
             with_process_reference=False,
             no_process_reference_marker=True,
         )
@@ -2013,17 +2014,41 @@ class EvaluatorRegressionTests(unittest.TestCase):
                 self.assertEqual(len(errors), 1, errors)
                 self.assertIn("must end with a short `Not for:", errors[0])
 
-    def test_a_description_over_the_target_warns_but_never_fails(self) -> None:
+    def test_a_description_over_150_characters_fails(self) -> None:
         lead = 'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for: other work.'
-        write_skill(self.skills_root, "tpm-sample", description=lead + " " + "x" * 200)
-        errors, warnings = self.validate()
-        self.assertEqual(errors, [])
-        self.assertEqual(len(warnings), 1, warnings)
-        self.assertIn("aim for 150 or fewer", warnings[0])
+        for length in (151, 200):
+            with self.subTest(length=length):
+                write_skill(
+                    self.skills_root,
+                    "tpm-sample",
+                    description=lead + " " + "x" * (length - len(lead) - 1),
+                )
+                errors, warnings = self.validate()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(f"description is {length} characters", errors[0])
+                self.assertIn("must be 150 or fewer", errors[0])
+                self.assertEqual(warnings, [])
 
-    def test_a_description_within_the_target_does_not_warn(self) -> None:
-        write_skill(self.skills_root, "tpm-sample")
-        self.assertEqual(self.validate()[1], [])
+    def test_a_description_of_exactly_150_characters_passes(self) -> None:
+        lead = 'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for: other work.'
+        description = lead + " " + "x" * (150 - len(lead) - 1)
+        self.assertEqual(len(description), 150)
+        write_skill(self.skills_root, "tpm-sample", description=description)
+        self.assertEqual(self.validate(), ([], []))
+
+    def test_a_description_under_50_characters_fails(self) -> None:
+        description = 'Triggers: "plan it". Plans. Not for: other.'
+        self.assertLess(len(description), 50)
+        write_skill(self.skills_root, "tpm-sample", description=description)
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("must be at least 50", errors[0])
+
+    def test_a_description_of_exactly_50_characters_passes(self) -> None:
+        description = 'Triggers: "plan it". Builds. Not for: other work.'
+        description = description.ljust(50, ".")[:50]
+        write_skill(self.skills_root, "tpm-sample", description=description)
+        self.assertNotIn("at least 50", " ".join(self.errors()))
 
     def test_troubleshooting_must_mention_errors_or_validation(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")

@@ -20,6 +20,7 @@ TODO: if the skill adds other files under `references/`, name each one here, ide
 
 - TODO: what {{name}} produces, in one bullet.
 - TODO: who it is for and when to run it.
+- TODO: the extra trigger phrases and scope detail that do not fit in the description, which must stay between 50 and 150 characters (Triggers list, one sentence, `Not for:`).
 
 ## Task detection
 

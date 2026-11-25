@@ -23,6 +23,8 @@ HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 TRIGGERS = re.compile(r"Triggers:\s*(.*?)\.(?:\s|$)", re.DOTALL)
+DESCRIPTION_MIN = 50
+DESCRIPTION_MAX = 150
 ERROR_WORDS = re.compile(
     r"(?<!\w)(?:errors?|exceptions?|invalid|fail|fails|failed|failures?|failing"
     r"|validates?|validated|validating|validations?)(?!\w)",
@@ -274,6 +276,17 @@ class PackageSmoke(unittest.TestCase):
         self.assertTrue(
             TRIGGERS.sub("", description, count=1).strip(),
             "follow the Triggers: list with a sentence on what the skill does",
+        )
+
+    def test_description_is_50_to_150_characters(self) -> None:
+        description = self.skill.frontmatter().get("description", "").strip()
+        self.assertGreaterEqual(len(description), DESCRIPTION_MIN, "description is too short")
+        self.assertLessEqual(
+            len(description),
+            DESCRIPTION_MAX,
+            f"description is {len(description)} characters; keep the Triggers list, one sentence "
+            "and a short `Not for:` sentence, and move the rest into ## Purpose (SkillEvaluator "
+            "recommends 50-150)",
         )
 
     def test_description_ends_with_a_not_for_sentence(self) -> None:
