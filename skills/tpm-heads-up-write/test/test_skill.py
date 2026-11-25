@@ -8,7 +8,7 @@ import re
 import unittest
 
 import skill_smoke
-from skill_smoke import section, table_with
+from skill_smoke import fenced_blocks, section, table_with
 
 SKILL = skill_smoke.Skill(__file__)
 COLUMNS = SKILL.read("references/draft_columns.md")
@@ -57,7 +57,12 @@ CHANGEABLE = [
     "links",
 ]
 NEW_RISK_REQUIRED = ["title", "description", "impact", "source"]
-EMOJI = re.compile(r"[\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\U0001F000-\U0001FAFF\uFE0F]")
+# Emoji and the symbols that render as emoji in chat: arrows, (c), (r), TM, info, Misc Technical,
+# Misc Symbols, Dingbats, the arrow and star block, CJK marks, every emoji plane, and VS16.
+EMOJI = re.compile(
+    "[\u00a9\u00ae\u203c\u2049\u2122\u2139\u2190-\u21ff\u2300-\u23ff\u24c2"
+    "\u25a0-\u27bf\u2b00-\u2bff\u3030\u303d\u3297\u3299\U0001f000-\U0001faff\ufe0f]"
+)
 
 
 def row_problems(row: dict[str, str]) -> list[str]:
@@ -70,7 +75,8 @@ def row_problems(row: dict[str, str]) -> list[str]:
     if not DRAFT_ID.match(row["draft_id"]):
         problems.append("draft_id format")
     for name, offered in CHOICES.items():
-        if row[name] and row[name] not in offered:
+        # The doc: capitals and extra spaces do not matter for choice values.
+        if row[name] and row[name].strip().casefold() not in {o.casefold() for o in offered}:
             problems.append(f"{name} not allowed")
     for name in ("proposed_by", "proposed_at"):
         if not row[name]:
@@ -86,7 +92,11 @@ def row_problems(row: dict[str, str]) -> list[str]:
         if not line.strip():
             continue
         display, _, url = line.partition("|")
-        if not url.strip().startswith("https://") or len(display.strip()) > 40:
+        if (
+            not display.strip()
+            or not url.strip().startswith("https://")
+            or len(display.strip()) > 40
+        ):
             problems.append("a link is display text of at most 40 characters | https URL")
     if row["materialized"] == "TRUE" and row["likelihood"] not in ("", "Almost certain"):
         problems.append("a materialized risk locks likelihood at Almost certain")
@@ -214,7 +224,8 @@ class AllowedValueTests(unittest.TestCase):
 
     def test_a_new_risk_needs_its_four_fields_and_the_doc_says_so(self) -> None:
         rows = table_with(section(COLUMNS, "The 19 columns"), "Column", "New risk")
-        four = next(r for r in rows if "`title`" in r["Column"])
+        four = next((r for r in rows if "`title`" in r["Column"]), None)
+        self.assertIsNotNone(four, "The 19 columns has no `title` row")
         self.assertIn("all four required", four["New risk"])
         for name in NEW_RISK_REQUIRED:
             self.assertIn(f"`{name}`", four["Column"])
@@ -262,7 +273,19 @@ class AllowedValueTests(unittest.TestCase):
         )
         self.assertTrue(row_problems(new_risk(links="Roadmap | docs.example.com")))
         self.assertTrue(row_problems(new_risk(links="Roadmap")))
+        self.assertTrue(row_problems(new_risk(links=" | https://docs.example.com")))
         self.assertTrue(row_problems(new_risk(links="x" * 41 + " | https://docs.example.com")))
+
+    def test_choice_values_ignore_capitals_and_extra_spaces(self) -> None:
+        self.assertIn("Capitals and extra spaces do not matter", COLUMNS)
+        self.assertEqual(row_problems(new_risk(severity="major", impact=" timeline ")), [])
+        self.assertTrue(row_problems(new_risk(severity="Huge")))
+
+    def test_emoji_pattern_catches_symbols_that_render_as_emoji(self) -> None:
+        for char in ("\u23f3", "\U0001f534", "\u21a9", "\u00a9", "\u2705", "\ufe0f"):
+            with self.subTest(char=ascii(char)):
+                self.assertRegex(char, EMOJI)
+        self.assertNotRegex("Roadmap | https://docs.example.com/roadmap \u00b7 \u2026", EMOJI)
 
     def test_a_conforming_new_risk_has_no_problems(self) -> None:
         self.assertEqual(row_problems(new_risk()), [])
@@ -358,7 +381,10 @@ class WriteGateTests(unittest.TestCase):
         self.assertRegex(match.group(1), r"^[A-Za-z0-9_-]{30,}$")
 
     def test_chat_emojis_never_reach_the_sheet(self) -> None:
-        self.assertNotRegex(COLUMNS, EMOJI)
+        # What reaches the sheet: the example rows in code blocks and the allowed values.
+        values = [r["Write exactly"] for r in table_with(COLUMNS, "Column", "Write exactly")]
+        for text in [*fenced_blocks(COLUMNS), *values]:
+            self.assertNotRegex(text, EMOJI)
         self.assertIn(
             "inbox rows use plain stored values only", section(SKILL.read(), "Quality rules")
         )
@@ -376,7 +402,9 @@ class CrossFileTests(unittest.TestCase):
         self.assertEqual(bullets("Source"), CHOICES["source"])
 
     def test_writing_guide_likelihood_words_match_the_columns(self) -> None:
-        line = re.search(r"\*\*Likelihood:\*\* (.+)", WRITING).group(1)
+        match = re.search(r"\*\*Likelihood:\*\* (.+)", WRITING)
+        self.assertIsNotNone(match, "writing_risks.md has no **Likelihood:** line")
+        line = match.group(1)
         words = [re.sub(r" \(.*", "", part).strip() for part in line.rstrip(".").split(" · ")]
         self.assertEqual(words, CHOICES["likelihood"])
 
