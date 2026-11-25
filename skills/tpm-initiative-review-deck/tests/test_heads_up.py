@@ -1,3 +1,5 @@
+import datetime
+import importlib.util
 import json
 import os
 import subprocess
@@ -10,6 +12,13 @@ SCRIPT = os.path.join(HERE, "..", "scripts", "heads_up.py")
 LEDGERS = os.path.join(HERE, "fixtures", "heads_up_ledgers.json")
 RISKS = os.path.join(HERE, "fixtures", "heads_up_risks.json")
 APP = "https://app.example.com/exec"
+
+
+def load_heads_up():
+    spec = importlib.util.spec_from_file_location("heads_up", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def run(key="TPMO-9001", ledgers=LEDGERS, risks=RISKS, extra=(), today="2026-11-18"):
@@ -199,3 +208,31 @@ class HeadsUpTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChicagoDateTest(unittest.TestCase):
+    def setUp(self):
+        self.hu = load_heads_up()
+
+    def test_summer_timestamps_use_central_daylight_time(self):
+        # 05:30 UTC is 00:30 CDT on July 10, but 23:30 CST on January 9.
+        self.assertEqual(str(self.hu.chicago_date("2026-07-10T05:30:00Z")), "2026-07-10")
+        self.assertEqual(str(self.hu.chicago_date("2026-01-10T05:30:00Z")), "2026-01-09")
+
+    def test_daylight_time_starts_and_ends_at_two_in_the_morning_local(self):
+        cases = {
+            "2026-03-08T07:59:00Z": -6,  # 01:59 CST, second Sunday in March
+            "2026-03-08T08:00:00Z": -5,  # 03:00 CDT
+            "2026-11-01T06:59:00Z": -5,  # 01:59 CDT, first Sunday in November
+            "2026-11-01T07:00:00Z": -6,  # 01:00 CST
+        }
+        for stamp, hours in cases.items():
+            utc = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+            self.assertEqual(self.hu.chicago_offset(utc), datetime.timedelta(hours=hours), stamp)
+
+    def test_other_offsets_and_naive_timestamps_are_handled(self):
+        self.assertEqual(str(self.hu.chicago_date("2026-07-10T00:30:00-05:00")), "2026-07-10")
+        self.assertEqual(str(self.hu.chicago_date("2026-07-10T05:30:00")), "2026-07-10")
+
+    def test_unrated_has_its_own_stale_threshold(self):
+        self.assertEqual(self.hu.STALE_DAYS["Unrated"], self.hu.STALE_DAYS_UNRATED)

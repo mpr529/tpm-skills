@@ -51,6 +51,7 @@ EMAIL_RE = re.compile(
     r"\.*(?![a-z0-9.-])|odata\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 )
 AUTHOR_LINE_RE = re.compile(r"^\s*author:\s")
+URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 EVALUATOR_BUILTIN_COMMANDS = frozenset(
     "help search find run test build deploy install create delete update list show get set open "
     "close start stop restart status log debug commit push pull merge branch checkout rebase diff "
@@ -128,7 +129,7 @@ def run_script_errors(skill_dir: str, skill_path: Path, skill_text: str) -> list
     scripts = skill_path / "scripts"
     if not scripts.is_dir() or "run_script" in skill_text:
         return []
-    if not any(p.is_file() and p.suffix in SCRIPT_SUFFIXES for p in scripts.iterdir()):
+    if not any(p.is_file() and p.suffix in SCRIPT_SUFFIXES for p in scripts.rglob("*")):
         return []
     return [
         f"[{skill_dir}] SKILL.md ships Python or shell scripts but never says `run_script`; "
@@ -161,8 +162,7 @@ def email_errors(skill_dir: str, skill_path: Path) -> list[str]:
         for number, line in enumerate(_lines(path), start=1):
             if is_skill_md and AUTHOR_LINE_RE.match(line):
                 continue
-            match = EMAIL_RE.search(line)
-            if match and "://" not in line:
+            for match in EMAIL_RE.finditer(URL_RE.sub(" ", line)):
                 errors.append(
                     f"[{skill_dir}] {path.relative_to(skill_path).as_posix()}:{number} has the "
                     f"email address `{match.group(0)}`; only the SKILL.md `author:` line may "

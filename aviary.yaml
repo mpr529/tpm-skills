@@ -3,8 +3,8 @@
 #
 # tpm-skills stores skills as flat folders under skills/<kebab-case-name>/
 # (e.g. skills/tpm-status-report/, skills/tpm-initiative-report/). Each contains
-# SKILL.md and process-reference.md, plus optional references/ (with
-# references/vendor/ for pinned bundles), scripts/, and test/. Repo tooling
+# SKILL.md and references/process-reference.md, plus other optional references/
+# files (with references/vendor/ for pinned bundles), assets/, scripts/, and tests/. Repo tooling
 # lives under scripts/ and GitHub helpers under .github/scripts/.
 #
 # There are no evals/ directories or other paths that need to be omitted from

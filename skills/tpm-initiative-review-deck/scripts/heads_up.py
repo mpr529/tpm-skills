@@ -63,13 +63,22 @@ PRIORITY_RANK = {"High": 0, "Medium": 1, "Low": 2, "Unrated": RANK_UNRATED}
 STALE_DAYS_HIGH = 7
 STALE_DAYS_MEDIUM = 14
 STALE_DAYS_LOW = 30
+STALE_DAYS_UNRATED = 7
 STALE_DAYS = {
     "High": STALE_DAYS_HIGH,
     "Medium": STALE_DAYS_MEDIUM,
     "Low": STALE_DAYS_LOW,
-    "Unrated": STALE_DAYS_HIGH,
+    "Unrated": STALE_DAYS_UNRATED,
 }
-CHICAGO_OFFSET = datetime.timedelta(hours=6)
+# America/Chicago without a tz database: CST is UTC-6, CDT is UTC-5, and since 2007 daylight time
+# runs from 2:00 local on the second Sunday in March to 2:00 local on the first Sunday in November.
+CST_OFFSET = datetime.timedelta(hours=-6)
+CDT_OFFSET = datetime.timedelta(hours=-5)
+DST_START_MONTH = 3
+DST_END_MONTH = 11
+DST_CHANGE_HOUR = 2
+DAYS_PER_WEEK = 7
+SUNDAY = 6
 EXIT_BAD_INPUT = 2
 
 
@@ -122,14 +131,36 @@ def priority_of(risk):
     return PRIORITY.get(risk.get("severity", ""), {}).get(risk.get("likelihood", ""), "Unrated")
 
 
+def _nth_sunday(year, month, nth):
+    first = datetime.date(year, month, 1)
+    return first + datetime.timedelta(
+        days=(SUNDAY - first.weekday()) % DAYS_PER_WEEK + DAYS_PER_WEEK * (nth - 1)
+    )
+
+
+def chicago_offset(utc):
+    """America/Chicago's UTC offset at the aware UTC datetime `utc` (CDT in summer, else CST)."""
+    change = datetime.time(DST_CHANGE_HOUR, tzinfo=datetime.timezone.utc)
+    starts = datetime.datetime.combine(_nth_sunday(utc.year, DST_START_MONTH, 2), change)
+    ends = datetime.datetime.combine(_nth_sunday(utc.year, DST_END_MONTH, 1), change)
+    # 2:00 local is 08:00 UTC in March (still CST) and 07:00 UTC in November (still CDT).
+    return CDT_OFFSET if starts - CST_OFFSET <= utc < ends - CDT_OFFSET else CST_OFFSET
+
+
+def chicago_date_of(utc):
+    utc = utc.astimezone(datetime.timezone.utc)
+    return (utc + chicago_offset(utc)).date()
+
+
 def chicago_date(timestamp):
-    """The calendar date of a UTC timestamp in America/Chicago (a fixed -6h/-5h offset is close
-    enough for a stale-by-days check, so use -6h and avoid a tz database dependency)."""
+    """The calendar date of a timestamp in America/Chicago; a timestamp with no offset is UTC."""
     try:
         stamp = datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (stamp - CHICAGO_OFFSET).date()
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+    return chicago_date_of(stamp)
 
 
 def trim(text, limit):
@@ -247,7 +278,7 @@ def main():
         today = (
             datetime.date.fromisoformat(args.today)
             if args.today
-            else (datetime.datetime.now(datetime.timezone.utc) - CHICAGO_OFFSET).date()
+            else chicago_date_of(datetime.datetime.now(datetime.timezone.utc))
         )
     except ValueError:
         fail(EXIT_BAD_INPUT, "--today must be YYYY-MM-DD")

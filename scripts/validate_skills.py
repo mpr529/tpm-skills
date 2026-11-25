@@ -452,7 +452,11 @@ def suspected_write_targets(text: str) -> set[str]:
     }
 
 
-SECOND_PERSON_RE = re.compile(r"\b(?:I|I'm|I'll|me|my|we|our|us|you|your)\b", re.IGNORECASE)
+# Capital `I` only, and not `I.` (so "I.e." passes); lowercase `us` only (so "US" passes); the
+# other words in any case.
+SECOND_PERSON_RE = re.compile(
+    r"(?<![\w'])(?:I'm|I'll|I(?![.\w'])|(?i:me|my|we|our|you|your)|us)(?![\w'])"
+)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 SCRIPTS_TABLE_HEADING_RE = re.compile(r"^##[ \t]+Available Scripts[ \t]*$", re.MULTILINE)
 SCRIPTS_TABLE_HEADER_RE = re.compile(r"^\|[ \t]*Script[ \t]*\|[ \t]*Purpose[ \t]*\|", re.MULTILINE)
@@ -553,7 +557,7 @@ def reference_hub_errors(skill_path: Path, body: str) -> list[str]:
         rel = ref.relative_to(skill_path)
         if under_evals(ref.relative_to(refs_dir).parts):
             continue
-        if ref.name not in body:
+        if not re.search(rf"(?<![\w.-]){re.escape(ref.name)}(?![\w-])", body):
             errors.append(f"SKILL.md does not name {rel.as_posix()}")
         text = INLINE_CODE_RE.sub("", _without_fenced_code(ref.read_text(encoding="utf-8")))
         for match in MARKDOWN_LINK_RE.finditer(text):

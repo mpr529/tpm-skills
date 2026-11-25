@@ -445,7 +445,7 @@ class PackageSmoke(unittest.TestCase):
 
     def test_python_and_shell_scripts_are_run_through_run_script(self) -> None:
         scripts = self.skill.path("scripts")
-        shipped = scripts.is_dir() and any(p.suffix in {".py", ".sh"} for p in scripts.iterdir())
+        shipped = scripts.is_dir() and any(p.suffix in {".py", ".sh"} for p in scripts.rglob("*"))
         if shipped:
             self.assertIn(
                 "run_script", self.skill.read(), "define run_script and use it in the Instructions"

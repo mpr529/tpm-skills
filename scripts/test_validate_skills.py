@@ -1820,7 +1820,15 @@ class PackageRuleTests(unittest.TestCase):
         self.assertIn("no `## Examples` section", errors[0])
 
     def test_first_and_second_person_words_in_a_description_fail(self) -> None:
-        for phrase in ("review my draft", "what is our status", "I need a plan", "send it to you"):
+        for phrase in (
+            "review my draft",
+            "what is our status",
+            "I need a plan",
+            "I'm stuck",
+            "send it to you",
+            "help us plan",
+            "Your weekly plan",
+        ):
             with self.subTest(phrase=phrase):
                 write_skill(
                     self.skills_root,
@@ -1830,6 +1838,16 @@ class PackageRuleTests(unittest.TestCase):
                 errors = self.run_validator()
                 self.assertEqual(len(errors), 1, errors)
                 self.assertIn("first- or second-person words", errors[0])
+
+    def test_abbreviations_that_look_like_pronouns_pass(self) -> None:
+        for summary in ("Summarizes US-region risks.", "Lists open risks, i.e. not closed ones."):
+            with self.subTest(summary=summary):
+                write_skill(
+                    self.skills_root,
+                    "tpm-sample",
+                    description=f'Triggers: "draft the plan", "/tpm-sample". {summary} Not for: x.',
+                )
+                self.assertEqual(self.run_validator(), [])
 
     def test_third_person_description_passes(self) -> None:
         write_skill(
@@ -1935,6 +1953,18 @@ class PackageRuleTests(unittest.TestCase):
         errors = self.run_validator()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("SKILL.md does not name references/b_notes.md", errors[0])
+
+    def test_a_reference_named_only_inside_a_longer_name_is_not_named(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"plan.md": "# Plan\n", "program_plan.md": "# Program plan\n"},
+            mention_references=False,
+            body_extra="Load references/program_plan.md first.",
+        )
+        errors = self.run_validator()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("SKILL.md does not name references/plan.md", errors[0])
 
     def test_a_process_reference_at_the_skill_root_fails(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")
@@ -2310,6 +2340,19 @@ class EvaluatorRegressionTests(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("ops@contoso.io", errors[0])
 
+    def test_an_email_on_a_line_with_a_link_still_fails(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={
+                "notes_a.md": "Ask ops@contoso.io or lead@contoso.io, see https://docs.example.com/a.\n"
+            },
+        )
+        errors = self.errors()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("ops@contoso.io", errors[0])
+        self.assertIn("lead@contoso.io", errors[1])
+
     def test_the_author_line_is_the_only_email_allowed(self) -> None:
         write_skill(self.skills_root, "tpm-sample")
         self.assertEqual(self.errors(), [])
@@ -2340,6 +2383,23 @@ class EvaluatorRegressionTests(unittest.TestCase):
         )
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("no function definitions", errors[0])
+
+    def test_script_lint_reports_a_script_that_does_not_parse(self) -> None:
+        errors = self.script_errors("#!/usr/bin/env python3\n\n\ndef run(:\n    raise ValueError\n")
+        self.assertTrue(any("does not parse" in e for e in errors), errors)
+
+    def test_script_lint_reads_scripts_in_subfolders(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        self.add_script(skill, CLEAN_SCRIPT)
+        (skill / "scripts" / "lib").mkdir()
+        (skill / "scripts" / "lib" / "flat.py").write_text(
+            "#!/usr/bin/env python3\nimport sys\nsys.argv.index('x')\nraise SystemExit(1)\n",
+            encoding="utf-8",
+        )
+        errors = self.errors()
+        self.assertTrue(
+            any("scripts/lib/flat.py has no function definitions" in e for e in errors), errors
+        )
 
     def test_script_lint_rejects_deep_nesting(self) -> None:
         body = "".join("    " * (i + 1) + "if x:\n" for i in range(7)) + "    " * 8 + "pass\n"

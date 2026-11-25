@@ -2,7 +2,8 @@
 """
 Script lint for `skills/<name>/scripts/*.py`, mirroring the SkillEvaluator script-lint checks so a
 new skill cannot bring back a finding this repo has already cleared. `validate_skills.py` calls
-`script_lint_errors()` for every skill, so `pnpm validate:skills` fails on a Python script that:
+`script_lint_errors()` for every skill, so `pnpm validate:skills` fails on a Python script under
+`scripts/` (subfolders included) that does not parse, or that:
 
 1. Has no function definitions (a flat script).
 2. Nests control flow deeper than `MAX_NESTING` levels (if, for, while, try, with).
@@ -83,12 +84,15 @@ def script_lint_errors(skill_dir: str, skill_path: Path) -> list[str]:
     scripts = skill_path / "scripts"
     if not scripts.is_dir():
         return errors
-    for script in sorted(scripts.glob("*.py")):
-        rel = f"[{skill_dir}] scripts/{script.name}"
+    for script in sorted(scripts.rglob("*.py")):
+        if "__pycache__" in script.parts:
+            continue
+        rel = f"[{skill_dir}] {script.relative_to(skill_path).as_posix()}"
         text = script.read_text(encoding="utf-8")
         try:
             tree = ast.parse(text, filename=script.name)
-        except SyntaxError:
+        except SyntaxError as exc:
+            errors.append(f"{rel} does not parse ({exc.msg}, line {exc.lineno}); fix the syntax")
             continue
         if not any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in ast.walk(tree)):
             errors.append(f"{rel} has no function definitions; wrap its logic in functions")
