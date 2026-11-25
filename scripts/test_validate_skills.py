@@ -1825,6 +1825,19 @@ class PackageRuleTests(unittest.TestCase):
             "what is our status",
             "I need a plan",
             "I'm stuck",
+            "I've got a plan",
+            "I'd like a plan",
+            "I'll plan it",
+            "you're done",
+            "you've planned",
+            "you'd plan",
+            "you'll plan",
+            "we're late",
+            "we've shipped",
+            "we'd ship",
+            "we'll ship",
+            "us'll plan",
+            "I\u2019ve got a plan",
             "send it to you",
             "help us plan",
             "Your weekly plan",
@@ -1838,6 +1851,20 @@ class PackageRuleTests(unittest.TestCase):
                 errors = self.run_validator()
                 self.assertEqual(len(errors), 1, errors)
                 self.assertIn("first- or second-person words", errors[0])
+
+    def test_contraction_suffixes_are_matched_as_one_word(self) -> None:
+        for phrase, word in (
+            ("you're done", "you're"),
+            ("We've shipped", "we've"),
+            ("I'd like a plan", "i'd"),
+            ("I'M here", "i'm"),
+            ("you'LL plan", "you'll"),
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(
+                    [m.group(0).lower() for m in validate_skills.SECOND_PERSON_RE.finditer(phrase)],
+                    [word],
+                )
 
     def test_abbreviations_that_look_like_pronouns_pass(self) -> None:
         for summary in ("Summarizes US-region risks.", "Lists open risks, i.e. not closed ones."):
@@ -2315,6 +2342,22 @@ class EvaluatorRegressionTests(unittest.TestCase):
         errors = self.errors()
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("never says `run_script`", errors[0])
+
+    def test_a_script_nested_under_scripts_still_needs_run_script(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "scripts" / "lib").mkdir(parents=True)
+        nested = skill / "scripts" / "lib" / "helper.py"
+        nested.write_text(CLEAN_SCRIPT, encoding="utf-8")
+        errors = skill_package_rules.run_script_errors("tpm-sample", skill, "Use the helper.\n")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("never says `run_script`", errors[0])
+        self.assertEqual(
+            skill_package_rules.run_script_errors("tpm-sample", skill, "Use run_script.\n"), []
+        )
+        nested.unlink()
+        self.assertEqual(
+            skill_package_rules.run_script_errors("tpm-sample", skill, "Use the helper.\n"), []
+        )
 
     def test_a_utc_offset_that_reads_as_a_phone_number_fails(self) -> None:
         skill = write_skill(

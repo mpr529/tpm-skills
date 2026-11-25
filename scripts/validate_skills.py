@@ -453,9 +453,13 @@ def suspected_write_targets(text: str) -> set[str]:
 
 
 # Capital `I` only, and not `I.` (so "I.e." passes); lowercase `us` only (so "US" passes); the
-# other words in any case.
+# other words in any case. Each word may carry a contraction suffix: I'm, you're, we've, they'd, we'll.
 SECOND_PERSON_RE = re.compile(
-    r"(?<![\w'])(?:I'm|I'll|I(?![.\w'])|(?i:me|my|we|our|you|your)|us)(?![\w'])"
+    r"(?<![\w'\u2019])(?:"
+    r"I(?:['\u2019](?i:m|ll|ve|d)|(?![.\w'\u2019]))"
+    r"|(?i:me|my|we|our|you|your)(?:['\u2019](?i:re|ve|d|ll|m))?"
+    r"|us(?:['\u2019](?i:ll|d))?"
+    r")(?![\w'\u2019])"
 )
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 SCRIPTS_TABLE_HEADING_RE = re.compile(r"^##[ \t]+Available Scripts[ \t]*$", re.MULTILINE)

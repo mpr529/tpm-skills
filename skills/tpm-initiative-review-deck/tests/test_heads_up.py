@@ -206,10 +206,6 @@ class HeadsUpTest(unittest.TestCase):
             self.assertEqual(d["counts"]["open"], 11)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ChicagoDateTest(unittest.TestCase):
     def setUp(self):
         self.hu = load_heads_up()
@@ -236,3 +232,7 @@ class ChicagoDateTest(unittest.TestCase):
 
     def test_unrated_has_its_own_stale_threshold(self):
         self.assertEqual(self.hu.STALE_DAYS["Unrated"], self.hu.STALE_DAYS_UNRATED)
+
+
+if __name__ == "__main__":
+    unittest.main()
