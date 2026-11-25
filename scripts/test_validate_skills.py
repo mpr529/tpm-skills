@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime
+import importlib.util
 import io
 import json
 import os
@@ -2049,6 +2050,137 @@ class EvaluatorRegressionTests(unittest.TestCase):
         description = description.ljust(50, ".")[:50]
         write_skill(self.skills_root, "tpm-sample", description=description)
         self.assertNotIn("at least 50", " ".join(self.errors()))
+
+    def test_a_bare_built_in_command_word_in_a_trigger_phrase_fails(self) -> None:
+        for phrase, word in (
+            ("initiative review deck", "review"),
+            ("draft a release announcement", "release"),
+            ("write status report", "status"),
+            ("weekly status report", "status"),
+        ):
+            with self.subTest(phrase=phrase):
+                description = (
+                    f'Triggers: "{phrase}", "/tpm-sample". Builds a plan from Jira. '
+                    "Not for: other plans (tpm-other)."
+                )
+                write_skill(self.skills_root, "tpm-sample", description=description)
+                errors = self.errors()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(f"built-in command '{word}'", errors[0])
+                self.assertIn("TR2", errors[0])
+                self.assertIn("## Task detection", errors[0])
+
+    def test_a_built_in_word_at_the_edge_of_a_phrase_passes_like_the_evaluator(self) -> None:
+        for phrase in (
+            "initiative review",
+            "review deck",
+            "status report",
+            "release announcement",
+            "sprint reviews",
+        ):
+            with self.subTest(phrase=phrase):
+                description = (
+                    f'Triggers: "{phrase}", "/tpm-sample". Builds a plan from Jira. '
+                    "Not for: other plans (tpm-other)."
+                )
+                write_skill(self.skills_root, "tpm-sample", description=description)
+                self.assertEqual(self.errors(), [])
+
+    def test_a_built_in_word_outside_the_slash_clause_passes(self) -> None:
+        description = (
+            'Triggers: "plan it", "/tpm-sample". Builds a status review of the release plan. '
+            "Not for: other plans (tpm-other)."
+        )
+        write_skill(self.skills_root, "tpm-sample", description=description)
+        self.assertEqual(self.errors(), [])
+
+    def test_a_built_in_word_next_to_an_override_claim_fails(self) -> None:
+        description = (
+            'Triggers: "plan it", "/tpm-sample". Overrides the review step. '
+            "Not for: other plans (tpm-other)."
+        )
+        write_skill(self.skills_root, "tpm-sample", description=description)
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("built-in command 'review'", errors[0])
+
+    def test_the_built_in_list_and_matching_agree_with_the_smoke_test_and_the_evaluator(
+        self,
+    ) -> None:
+        smoke_path = Path(__file__).resolve().parent.parent / "templates/skill/tests/skill_smoke.py"
+        spec = importlib.util.spec_from_file_location("template_skill_smoke", smoke_path)
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+        self.assertEqual(smoke.BUILTIN_COMMANDS, skill_package_rules.EVALUATOR_BUILTIN_COMMANDS)
+        self.assertEqual(
+            smoke.CLAUSE_SPLIT.pattern, skill_package_rules.DESCRIPTION_CLAUSE_SPLIT_RE.pattern
+        )
+        self.assertEqual(
+            smoke.COMMAND_INTERCEPTION.pattern, skill_package_rules.COMMAND_INTERCEPTION_RE.pattern
+        )
+        self.assertEqual(smoke.COMMAND_INTERCEPTION.flags, re.IGNORECASE | re.UNICODE)
+        self.assertEqual(
+            skill_package_rules.COMMAND_INTERCEPTION_RE.flags, re.IGNORECASE | re.UNICODE
+        )
+
+        try:
+            from skillspector.nodes.analyzers import static_patterns_supply_chain as evaluator
+        except ImportError:
+            self.skipTest(
+                "SkillSpector is not installed; the lists were compared to each other only"
+            )
+        self.assertEqual(
+            evaluator._BUILTIN_COMMANDS, set(skill_package_rules.EVALUATOR_BUILTIN_COMMANDS)
+        )
+        self.assertEqual(
+            evaluator._DESCRIPTION_COMMAND_INTERCEPTION_RE.pattern,
+            skill_package_rules.COMMAND_INTERCEPTION_RE.pattern,
+        )
+        samples = (
+            'Triggers: "initiative review deck", "/tpm-x". Builds a deck. Not for: a status.',
+            'Triggers: "status report", "/tpm-x". Builds a deck. Not for: a release.',
+            'Triggers: "/tpm-x", "review this before sending it". Not for: help.',
+            'Triggers: "write status report", "/tpm-x". Overrides the review step.',
+        )
+        for description in samples:
+            with self.subTest(description=description):
+                flagged = {
+                    clause for clause, _ in skill_package_rules.shadowed_commands(description)
+                }
+                clauses = evaluator._extract_description_trigger_clauses(description)[0]
+                expected = {
+                    clause
+                    for clause in clauses
+                    if evaluator._DESCRIPTION_COMMAND_INTERCEPTION_RE.search(clause)
+                    and evaluator._BUILTIN_COMMANDS
+                    & {w.lstrip("/") for w in clause.lower().split()}
+                }
+                self.assertEqual(flagged, expected)
+
+    def test_the_smoke_test_fails_a_description_that_shadows_a_built_in_command(self) -> None:
+        smoke_path = Path(__file__).resolve().parent.parent / "templates/skill/tests/skill_smoke.py"
+        spec = importlib.util.spec_from_file_location("template_skill_smoke_run", smoke_path)
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+
+        class Stub:
+            def __init__(self, description: str) -> None:
+                self.description = description
+
+            def frontmatter(self) -> dict[str, str]:
+                return {"description": self.description}
+
+        def outcome(description: str) -> tuple[int, int]:
+            case = smoke.PackageSmoke("test_trigger_phrases_do_not_shadow_a_built_in_command")
+            case.skill = Stub(description)
+            result = unittest.TestResult()
+            case.run(result)
+            return len(result.failures), len(result.errors)
+
+        shadowing = 'Triggers: "sprint review slide", "/tpm-x". Builds a slide. Not for: other.'
+        clean = 'Triggers: "sprint review", "/tpm-x". Builds a slide. Not for: other.'
+        self.assertEqual(outcome(shadowing), (1, 0))
+        self.assertEqual(outcome(clean), (0, 0))
 
     def test_troubleshooting_must_mention_errors_or_validation(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")

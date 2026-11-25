@@ -1,13 +1,13 @@
 ---
 name: tpm-sprint-review-slide
 description: >-
-  Triggers: "sprint review slide", "/tpm-sprint-review-slide". Builds a one-slide sprint review
+  Triggers: "sprint review", "/tpm-sprint-review-slide". Builds a one-slide sprint review
   from Jira. Not for: status reports (tpm-status-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
-  version: "1.2.5"
-  updated: "2026-11-24"
+  version: "1.2.6"
+  updated: "2026-11-25"
 ---
 
 # Sprint review slide
@@ -27,7 +27,7 @@ Full human context, slide anatomy, setup, and failure modes: [process-reference.
 
 Run this skill when someone wants a slide for a team's sprint review or sprint demo: goals versus results for one sprint, tied to the roadmap. Do not run it for multi-sprint or program-level reporting (`tpm-status-report`), the TPMO initiative deck (`tpm-initiative-report`), or async standup threads (`tpm-async-standup-threads`).
 
-It also answers requests such as "sprint goals slide", "end of sprint review slide".
+It also answers requests such as "sprint review slide", "sprint goals slide", "end of sprint review slide".
 
 ## Prerequisites
 

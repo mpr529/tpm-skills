@@ -1,13 +1,13 @@
 ---
 name: tpm-status-report
 description: >-
-  Triggers: "write status report", "/tpm-status-report". Drafts program status reports with RAG
+  Triggers: "status report", "/tpm-status-report". Drafts program status reports with RAG
   health. Not for: decks (tpm-initiative-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
-  version: "1.4.4"
-  updated: "2026-11-24"
+  version: "1.4.5"
+  updated: "2026-11-25"
 ---
 
 # TPM Status Reporting & Program Health
@@ -32,7 +32,7 @@ Identify the user's intent and execute the matching task:
 | Write a short version for executives | → Task 5: Write executive summary |
 | Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
-It also answers requests such as "update program health", "what's the RAG status", "draft the weekly update", "summarize program status".
+It also answers requests such as "write status report", "update program health", "what's the RAG status", "draft the weekly update", "summarize program status".
 
 Do not run it, and say which skill to use instead, when the request is for:
 

@@ -776,6 +776,7 @@ def _validate_description(
     errors.extend(f"{prefix} {err}" for err in description_person_errors(desc))
     if not require_triggers:
         return []
+    errors.extend(f"{prefix} {err}" for err in skill_package_rules.shadow_command_errors(desc))
     phrases, not_for, trigger_error = parse_triggers(desc)
     if trigger_error:
         errors.append(f"{prefix} {trigger_error}")

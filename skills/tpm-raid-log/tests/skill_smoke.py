@@ -25,6 +25,18 @@ SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 TRIGGERS = re.compile(r"Triggers:\s*(.*?)\.(?:\s|$)", re.DOTALL)
 DESCRIPTION_MIN = 50
 DESCRIPTION_MAX = 150
+BUILTIN_COMMANDS = frozenset(
+    "help search find run test build deploy install create delete update list show get set open "
+    "close start stop restart status log debug commit push pull merge branch checkout rebase diff "
+    "blame stash tag release version lint format fix refactor review explain chat ask edit write "
+    "read save load copy move".split()
+)
+CLAUSE_SPLIT = re.compile(r"[.;:!?]\s*|\s+-\s+")
+COMMAND_INTERCEPTION = re.compile(
+    r"\b(?:invoke[sd]?|invoking|intercept(?:s|ed|ing)?|"
+    r"override[sd]?|overriding|shadow(?:s|ed|ing)?)\b|(?<![\w/])/[a-z]",
+    re.IGNORECASE,
+)
 ERROR_WORDS = re.compile(
     r"(?<!\w)(?:errors?|exceptions?|invalid|fail|fails|failed|failures?|failing"
     r"|validates?|validated|validating|validations?)(?!\w)",
@@ -288,6 +300,23 @@ class PackageSmoke(unittest.TestCase):
             "and a short `Not for:` sentence, and move the rest into ## Purpose (SkillEvaluator "
             "recommends 50-150)",
         )
+
+    def test_trigger_phrases_do_not_shadow_a_built_in_command(self) -> None:
+        description = self.skill.frontmatter().get("description", "")
+        for clause in CLAUSE_SPLIT.split(description):
+            text = clause.strip().strip(",")
+            if not text or not COMMAND_INTERCEPTION.search(text):
+                continue
+            shadowed = sorted(
+                BUILTIN_COMMANDS & {word.lstrip("/") for word in text.lower().split()}
+            )
+            self.assertEqual(
+                shadowed,
+                [],
+                f"description clause '{text}' has the built-in command '{shadowed[:1]}' as a bare "
+                "word, so the SkillEvaluator reports a shadow command (TR2); reword the trigger "
+                "phrase and keep the old phrase in ## Task detection",
+            )
 
     def test_description_ends_with_a_not_for_sentence(self) -> None:
         description = self.skill.frontmatter().get("description", "")

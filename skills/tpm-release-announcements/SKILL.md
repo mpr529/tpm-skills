@@ -1,13 +1,13 @@
 ---
 name: tpm-release-announcements
 description: >-
-  Triggers: "draft a release announcement", "/tpm-release-announcements". Drafts internal Slack
+  Triggers: "release announcement", "/tpm-release-announcements". Drafts internal Slack
   release messages. Not for: customer release notes.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, release, communications, slack, announcement, pdlc]
-  version: "1.1.3"
-  updated: "2026-11-24"
+  version: "1.1.4"
+  updated: "2026-11-25"
 ---
 
 # Release announcements and Coming Soon
@@ -36,7 +36,7 @@ Full human context, examples, and failure modes: [process-reference.md](referenc
 | A `-highlights` style demo update for Tech teams | Stop. Say this skill does not write those; for a video reel of demos, suggest `tpm-highlights-video`. |
 | Posting the message to Slack | Do not post. Draft it and say a person posts it (see Step 5). |
 
-It also answers requests such as "write a coming soon message", "internal launch announcement", "announce this feature internally".
+It also answers requests such as "draft a release announcement", "write a coming soon message", "internal launch announcement", "announce this feature internally".
 
 ## Prerequisites
 

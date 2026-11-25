@@ -26,6 +26,7 @@ In order:
 1. **Routing.** A skill's `description`, `Triggers:`, and `Not for:` decide when an agent loads it.
    The `description` starts with the `Triggers:` list and its first quoted phrase ends within the first 60 characters (the validator checks both). `metadata.author` is `TPM Skills Repository <tech-pmo@workiva.com>` (the validator checks it).
    Keep the description between 50 and 150 characters (the validator fails anything outside that range; do not raise the cap) and end it with a short `Not for:` sentence; the full trigger list and hand-offs belong in `## Purpose` and `## Task detection`, not the description.
+   No built-in command word from the evaluator's list may stand alone inside the `Triggers:` list (the validator and the smoke test fail it as TR2, shadow command); put the longer phrase in `## Task detection`.
    Triggers must be specific and must not overlap in meaning with a sibling skill (see the routing
    clusters below). `pnpm validate:skills` only catches exact duplicate phrases.
 2. **Agent safety.** A skill that writes to Jira, Slack, GitHub, Monday, or a shared file shows a dry
@@ -213,7 +214,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
-- The evaluator-regression rules (`scripts/skill_package_rules.py`, `scripts/skill_script_lint.py` and the checks in `scripts/validate_skills.py`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, fonts outside `references/vendor/`, `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
+- The evaluator-regression rules (`scripts/skill_package_rules.py`, `scripts/skill_script_lint.py` and the checks in `scripts/validate_skills.py`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, fonts outside `references/vendor/`, built-in command words in the `Triggers:` list (TR2), `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
   `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
 - The three Slides skills each ship an identical `scripts/slides_api.js` and `tests/slides_api.test.js`

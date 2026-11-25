@@ -8,7 +8,7 @@ validate:skills` fails when a skill:
    emoji variation selector VS16 (U+FE0F). The unicode scan flags it. Use the plain emoji.
 2. Keeps a code or data file (.py, .sh, .json, .csv, .yaml, .yml, .toml) directly in
    `references/`. Code belongs in `scripts/`, data in `assets/`; `references/` holds Markdown.
-3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text under `references/vendor/`.
+3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text outside `references/vendor/`.
 4. Ships a Python or shell script without `run_script` in SKILL.md. The evaluator looks for that
    word in a skill whose scripts are not all Node scripts; define it as running the script through
    the host shell.
@@ -17,6 +17,10 @@ validate:skills` fails when a skill:
 6. Contains an email address other than the contact address on the `author:` line of SKILL.md
    (placeholders on example.com, example.net and example.org are fine). The PII scan exempts only
    that attribution line.
+7. Has a description clause that holds one of the evaluator's built-in command words as a bare word
+   next to a slash token (`/<skill-name>`). SkillSpector reports that as a shadow command (rule
+   TR2, medium). `shadow_command_errors()` runs from `validate_skills.py` on every description,
+   with the evaluator's own clause split, word list and word matching.
 
 A skill's `tests/` folder is not shipped, so the unicode and phone rules skip it. Both rules also
 skip `references/vendor/` (third-party bundles).
@@ -47,6 +51,18 @@ EMAIL_RE = re.compile(
     r"\.*(?![a-z0-9.-])|odata\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 )
 AUTHOR_LINE_RE = re.compile(r"^\s*author:\s")
+EVALUATOR_BUILTIN_COMMANDS = frozenset(
+    "help search find run test build deploy install create delete update list show get set open "
+    "close start stop restart status log debug commit push pull merge branch checkout rebase diff "
+    "blame stash tag release version lint format fix refactor review explain chat ask edit write "
+    "read save load copy move".split()
+)
+DESCRIPTION_CLAUSE_SPLIT_RE = re.compile(r"[.;:!?]\s*|\s+-\s+")
+COMMAND_INTERCEPTION_RE = re.compile(
+    r"\b(?:invoke[sd]?|invoking|intercept(?:s|ed|ing)?|"
+    r"override[sd]?|overriding|shadow(?:s|ed|ing)?)\b|(?<![\w/])/[a-z]",
+    re.IGNORECASE,
+)
 
 
 def _shipped_text_files(skill_path: Path) -> list[Path]:
@@ -153,6 +169,37 @@ def email_errors(skill_dir: str, skill_path: Path) -> list[str]:
                     "carry one, so use a handle or user@example.com elsewhere"
                 )
     return errors
+
+
+def shadowed_commands(description: str) -> list[tuple[str, list[str]]]:
+    """Clauses the evaluator's TR2 rule flags, each with the built-in words it found.
+
+    Mirrors SkillSpector `static_patterns_supply_chain.py`: split the description into clauses at
+    `.;:!?` and ` - `, keep a clause that has a slash-command token or an invoke, intercept,
+    override or shadow word, lowercase it, split it on whitespace, strip one leading `/` from each
+    word, and look the whole word up in the built-in list. A word with punctuation attached, such
+    as `"review` at the start of a quoted phrase or `review",` at its end, is not a match.
+    """
+    found = []
+    for clause in DESCRIPTION_CLAUSE_SPLIT_RE.split(description):
+        text = clause.strip().strip(",")
+        if not text or not COMMAND_INTERCEPTION_RE.search(text):
+            continue
+        words = {word.lstrip("/") for word in text.lower().split()}
+        shadowed = sorted(EVALUATOR_BUILTIN_COMMANDS & words)
+        if shadowed:
+            found.append((text, shadowed))
+    return found
+
+
+def shadow_command_errors(description: str) -> list[str]:
+    return [
+        f"description clause '{clause}' has the built-in command '{words[0]}' as a bare word, so "
+        "the SkillEvaluator reports a shadow command (rule TR2). Reword the trigger phrase so no "
+        "built-in command word stands alone inside the Triggers list, and keep the old phrase in "
+        "## Task detection"
+        for clause, words in shadowed_commands(description)
+    ]
 
 
 def package_rule_errors(skill_dir: str, skill_path: Path, skill_text: str) -> list[str]:

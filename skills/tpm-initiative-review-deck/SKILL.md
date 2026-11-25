@@ -1,13 +1,13 @@
 ---
 name: tpm-initiative-review-deck
 description: >-
-  Triggers: "initiative review deck", "/tpm-initiative-review-deck". Builds one initiative review
+  Triggers: "initiative review", "/tpm-initiative-review-deck". Builds one initiative review
   deck. Not for: the portfolio (tpm-initiative-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
-  version: "1.3.2"
-  updated: "2026-11-24"
+  version: "1.3.3"
+  updated: "2026-11-25"
 ---
 
 # tpm-initiative-review-deck
@@ -25,7 +25,7 @@ Run this when a TPM or initiative lead wants the initiative review deck for one 
 
 Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
 
-It also answers requests such as "generate initiative review".
+It also answers requests such as "initiative review deck", "generate initiative review".
 
 Do not run it, and say which skill to use instead, when the request is for:
 

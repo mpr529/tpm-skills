@@ -1,13 +1,13 @@
 ---
 name: tpm-pillar-review-deck
 description: >-
-  Triggers: "pillar review deck", "/tpm-pillar-review-deck". Builds a pillar review deck in
+  Triggers: "pillar review", "/tpm-pillar-review-deck". Builds a pillar review deck in
   Slides. Not for: one initiative review.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
-  version: "1.6.1"
-  updated: "2026-11-24"
+  version: "1.6.2"
+  updated: "2026-11-25"
 ---
 
 # tpm-pillar-review-deck
@@ -32,7 +32,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 - a one-slide sprint review: use `tpm-sprint-review-slide`;
 - several named initiatives: no skill in this library covers that.
 
-It also answers requests such as "prep the pillar review", "pillar review key topics".
+It also answers requests such as "pillar review deck", "prep the pillar review", "pillar review key topics".
 
 ## Prerequisites
 
