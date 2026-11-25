@@ -158,7 +158,7 @@ class HeaderTests(unittest.TestCase):
     def test_there_are_nineteen_headers_matching_columns_a_to_s(self) -> None:
         self.assertEqual(len(headers()), 19)
         self.assertEqual(len(set(headers())), 19)
-        self.assertIn("`Drafts!A1:S1`", COLUMNS)
+        self.assertIn("`Drafts!A1:W1`", COLUMNS)
         self.assertEqual(ord("S") - ord("A") + 1, len(headers()))
 
     def test_headers_start_with_the_id_and_end_with_withdrawn(self) -> None:
@@ -179,7 +179,7 @@ class HeaderTests(unittest.TestCase):
     def test_skill_and_reference_agree_on_the_row_width(self) -> None:
         body = SKILL.read()
         self.assertIn("exactly 19", body)
-        self.assertIn("Drafts!A1:S1", body)
+        self.assertIn("Drafts!A1:W1", body)
 
 
 class DraftIdTests(unittest.TestCase):
@@ -371,8 +371,11 @@ class WriteGateTests(unittest.TestCase):
         ):
             self.assertIn(phrase, rules)
 
-    def test_batches_over_ten_are_called_out(self) -> None:
-        self.assertIn("more than 10 drafts", section(SKILL.read(), "Write gate"))
+    def test_batches_are_offered_by_ledger(self) -> None:
+        self.assertIn(
+            "offer batches by ledger only when the drafts go to several ledgers",
+            section(SKILL.read(), "Write gate"),
+        )
 
     def test_an_unset_inbox_is_a_documented_stop(self) -> None:
         self.assertIn("`PASTE_…`", SKILL.read())
