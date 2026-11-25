@@ -51,12 +51,20 @@ In the sheet, write the stored values from `draft_columns.md#allowed-values`: `T
 
 ## Plan and report lines
 
-**Write gate plan** (before append): a short table with new or change, target, title, and what changes. No draft ID (it means nothing to the reader) and never the draft columns or full rows. The emojis go inside those cells:
+**Write gate plan** (before append), in this order:
 
-| Kind | Target | Title | What |
-| --- | --- | --- | --- |
-| New | TPMO-9002 | Custom roles may not survive the migration | ⏳ Timeline & Delivery · 🟠 Medium |
-| Change | R-0101 | Platform API may slip the March release | Next step updated · ✋ Raised |
+1. One line with a recommendation and how to proceed, in plain words: "I'd write these 6 new risks to TPMO-9002. Say go and I'll write them, or tell me what to change." No internal jargon ("batch one proposed", "draft rows").
+2. A short table with new or change, target, title, what changes, and where it came from. No draft ID (it means nothing to the reader) and never the draft columns or full rows. The emojis go inside those cells.
+3. When ratings were translated from another scale, the mapping table from `writing_risks.md` (Translating other scales).
+4. Under **Check before drafting**, any risk about a named person, with "keep this?", and any item missing a cause, asking for it. Say that a "go" covers the table only, and these need their own answer. Items missing only an owner or date stay in the table; say in one line which fields will be blank ("4 have no owner; left blank for the ledger's team to fill").
+5. That drafts expire after 14 days and that nothing reaches the ledger until a person accepts them. <!-- accept-gate -->
+
+| Kind | Target | Title | What | From |
+| --- | --- | --- | --- | --- |
+| New | TPMO-9002 | Custom roles may not survive the migration | ⏳ Timeline & Delivery · 🟠 Medium | Wed sync notes |
+| Change | R-0101 | Platform API may slip the March release | Next step updated · ✋ Raised | Platform thread, Nov 12 |
+
+Show the full list with every rating only if the user asks.
 
 ## Drafts in the report
 
@@ -76,5 +84,7 @@ A **change** links the existing risk ID and lists only what changes (a rating ch
 [R-0036](https://example.com/exec?risk=R-0036) · SAASOPs Dependency for Okta Group Creation · Change
 
 - Changes: Next step updated to "Chris to confirm TSO capacity"; ✋ Raise to L1 off → on.
+
+End the report with the five next-action items from the Report section of [SKILL.md](../SKILL.md#report) and the one line "Open the link and give it a minute; you should see N drafts. If any are missing, tell me and I'll check them for errors." Do not mention `feedback` after a successful write.
 
 Do not list full row text unless asked.
