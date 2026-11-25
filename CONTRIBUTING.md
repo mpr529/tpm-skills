@@ -333,6 +333,18 @@ The Workiva/ai-marketplace sync scan flags a short list of things in a skill fol
 
 A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` (for example in an HTML comment) and is skipped; a bare marker with no reason does not skip it. The network rule is a pattern scan for the common ways to call out (`fetch`, HTTP, socket, DNS, and `child_process` imports, Python network modules, `curl` and `wget` run from code), not a sandbox. `scripts/test_skill_hygiene.py` covers each rule and runs the scan over the checked-in skills.
 
+### Evaluator rules the validator keeps
+
+Every SkillEvaluator finding this repo has cleared has a rule in `pnpm validate:skills`, so a new skill cannot bring it back and a current skill cannot lose the fix. Each rule has a test in `scripts/test_validate_skills.py` (`EvaluatorRegressionTests`, `PackageRuleTests`, `StructureTests`), and the file-level ones live in [`scripts/skill_package_rules.py`](scripts/skill_package_rules.py) and [`scripts/skill_script_lint.py`](scripts/skill_script_lint.py). `templates/skill/tests/skill_smoke.py` (an identical copy in every skill) repeats the SKILL.md-level checks inside the skill, and the scaffold test proves `templates/skill/` passes them all.
+
+- `metadata.author` is `Name <tech-pmo@workiva.com>`; no other email address appears in a skill except placeholders on example.com, example.net or example.org.
+- `metadata.version` and `metadata.updated` live only under `metadata:`.
+- The description starts with `Triggers:` (first quoted phrase ends by character 60), is third person, and ends with a `Not for: <case>.` sentence. A description over 150 characters prints a warning and never fails the build.
+- SKILL.md has non-empty `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a list with an action verb: use, call, run, execute, pass, set, add, mark, update or keep), `## Examples`, `## Quality rules`, `## Troubleshooting` (naming an error or validation: error, fail, invalid, validate and similar) and `## Limitations`, and stays at or under 15,000 characters.
+- `process-reference.md` sits in `references/`; SKILL.md is the only hub; `references/` holds Markdown only (code goes in `scripts/`, data in `assets/`); fonts and their `OFL` licence sit under `assets/`; no `test/` directory remains.
+- No variation selector (U+FE0F) in shipped text, and nothing the PII scan reads as a phone number (write a UTC offset as `+00:00`).
+- A skill with Python or shell scripts lists each in `## Available Scripts` and says `run_script` (running a script through the host shell). Each Python script has a function, a shebang, input validation, at most 6 levels of nesting, and no numeric literal outside an `UPPER_CASE` module constant (0, 1, 2 and -1 are exempt). The evaluator's own magic-number lint also flags the right-hand side of a named constant, so those lows stay; the rule enforces the repo's decision to name every number, not the evaluator's exact result.
+
 ### Vendored npm inside a skill
 
 Vendored bundles are closed to new skills (see [Skill hygiene](#skill-hygiene)). The one grandfathered bundle, GSAP in `tpm-highlights-video` under `skills/<name>/references/vendor/`, is registered in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs). An entry names the bundle, its vendor script under `scripts/`, `matchPackageNames` (the root `package.json` deps whose bumps regenerate it), and the target skills it ships into. A second skill that needs the same library gets its own copy by adding a target, never a path into the first skill's folder. Then, in the same PR:

@@ -1,8 +1,7 @@
 ---
 name: {{name}}
 description: >-
-  Triggers: "/{{name}}", "TODO replace with a {{name}} trigger phrase".
-  TODO: one short third-person sentence on what {{name}} produces ("Builds...", not "Build...").
+  Triggers: "/{{name}}", "TODO". TODO: a third-person sentence ("Builds...").
   Not for: TODO the nearest sibling case (tpm-other-skill).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
@@ -32,7 +31,7 @@ TODO: the requests that should run this skill, and the ones that should not.
 
 ## Instructions
 
-1. TODO: first imperative step.
+1. TODO: first imperative step (for example, run a script, call a tool, or set an input). If the skill ships Python or shell scripts, say `run_script` here and define it as running a script through the host shell.
 2. TODO: next step.
 
 ## Examples
@@ -53,7 +52,7 @@ TODO: the requests that should run this skill, and the ones that should not.
 
 ## Troubleshooting
 
-- TODO: a failure the skill can hit (a missing tool, empty data, an ambiguous request) and the exact recovery step.
+- TODO: a failure the skill can hit (a tool call that returns an error, invalid or empty data, an ambiguous request) and the exact recovery step, including what to validate before going on.
 
 ## Limitations
 

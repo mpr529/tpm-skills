@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import skill_package_rules
 import validate_skills
 from validate_skills import (
     _split_frontmatter_raw,
@@ -38,6 +39,10 @@ from validate_skills import (
 )
 
 DEFAULT_DESCRIPTION = "__default__"
+CLEAN_SCRIPT = (
+    "#!/usr/bin/env python3\nimport sys\n\n\ndef main():\n"
+    "    if len(sys.argv) > 2:\n        raise SystemExit(1)\n\n\nmain()\n"
+)
 
 
 @contextlib.contextmanager
@@ -95,7 +100,7 @@ def write_skill(
     if description == DEFAULT_DESCRIPTION:
         description = (
             f'Triggers: "run the {name} fixture". '
-            f"A sufficiently descriptive skill summary for tests."
+            f"A sufficiently descriptive skill summary for tests. Not for: other fixtures."
         )
     if description is not None:
         fm_lines.append(f"description: {json.dumps(description)}")
@@ -134,7 +139,7 @@ def write_skill(
         "",
         "## Instructions",
         "",
-        "1. Do the task.",
+        "1. Use run_script to do the task.",
         "",
         "## Examples",
         "",
@@ -146,7 +151,7 @@ def write_skill(
         "",
         "## Troubleshooting",
         "",
-        "- A fix.",
+        "- A tool call returns an error: report it and validate the input.",
         "",
         "## Limitations",
         "",
@@ -228,6 +233,7 @@ class ConfigTests(unittest.TestCase):
             {
                 "cursor_description_max": 1024,
                 "skill_md_max_chars": 15000,
+                "description_warn_chars": 150,
                 "write_gates": {},
                 "third_party_bundles_allowed": {},
             },
@@ -590,12 +596,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.',
         )
         errors, warnings = collect_errors_and_warnings(
             strict_duplicate_triggers=True,
@@ -617,12 +623,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.',
         )
         errors, warnings = collect_errors_and_warnings()
         self.assertEqual(errors, [])
@@ -632,12 +638,12 @@ class CollectErrorsAndWarningsTests(unittest.TestCase):
         write_skill(
             self.skills_root,
             "skill-a",
-            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
+            description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.',
         )
         write_skill(
             self.skills_root,
             "skill-b",
-            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
+            description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.',
         )
         errors, warnings = collect_errors_and_warnings(strict_duplicate_triggers=True)
         self.assertEqual(warnings, [])
@@ -1065,8 +1071,11 @@ class NewCatalogRuleTests(unittest.TestCase):
 
     def test_description_at_limit_passes(self) -> None:
         lead = 'Triggers: "sample limit phrase".'
+        tail = " Not for: other work."
         write_skill(
-            self.skills_root, "sample-skill", description=lead + " " + "x" * (1024 - len(lead) - 1)
+            self.skills_root,
+            "sample-skill",
+            description=lead + " " + "x" * (1024 - len(lead) - len(tail) - 1) + tail,
         )
         self.assertEqual(self.errors(), [])
 
@@ -1814,7 +1823,7 @@ class PackageRuleTests(unittest.TestCase):
                 write_skill(
                     self.skills_root,
                     "tpm-sample",
-                    description=f'Triggers: "{phrase}", "/tpm-sample". Builds a plan.',
+                    description=f'Triggers: "{phrase}", "/tpm-sample". Builds a plan. Not for: x.',
                 )
                 errors = self.run_validator()
                 self.assertEqual(len(errors), 1, errors)
@@ -1848,7 +1857,7 @@ class PackageRuleTests(unittest.TestCase):
     def add_script(self, skill: Path, *names: str) -> None:
         (skill / "scripts").mkdir(exist_ok=True)
         for name in names or ("build.py",):
-            (skill / "scripts" / name).write_text("X = 1\n", encoding="utf-8")
+            (skill / "scripts" / name).write_text(CLEAN_SCRIPT, encoding="utf-8")
         covered = "".join(
             f"# covers scripts/{p.name}\n" for p in sorted((skill / "scripts").iterdir())
         )
@@ -1966,6 +1975,244 @@ class PackageRuleTests(unittest.TestCase):
         self.assertIn("automations/verify-maintain/test/", errors[0])
 
 
+class EvaluatorRegressionTests(unittest.TestCase):
+    """Each rule guards a SkillEvaluator finding the repo has cleared: a new skill that brings it
+    back, or a current skill that loses the fix, fails `pnpm validate:skills`."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        cm = _patched_repo(Path(self.tmp.name))
+        self.skills_root = cm.__enter__()
+        self.addCleanup(cm.__exit__, None, None, None)
+
+    def validate(self) -> tuple[list[str], list[str]]:
+        return collect_errors_and_warnings(strict_duplicate_triggers=True)
+
+    def errors(self) -> list[str]:
+        return self.validate()[0]
+
+    def edit_skill(self, skill: Path, old: str, new: str) -> None:
+        path = skill / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_a_clean_skill_passes_every_rule(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        self.assertEqual(self.validate(), ([], []))
+
+    def test_a_description_without_a_not_for_sentence_fails(self) -> None:
+        for description in (
+            'Triggers: "draft the plan", "/tpm-sample". Builds a plan.',
+            'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for:',
+        ):
+            with self.subTest(description=description):
+                write_skill(self.skills_root, "tpm-sample", description=description)
+                errors = self.errors()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("must end with a short `Not for:", errors[0])
+
+    def test_a_description_over_the_target_warns_but_never_fails(self) -> None:
+        lead = 'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for: other work.'
+        write_skill(self.skills_root, "tpm-sample", description=lead + " " + "x" * 200)
+        errors, warnings = self.validate()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("aim for 150 or fewer", warnings[0])
+
+    def test_a_description_within_the_target_does_not_warn(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        self.assertEqual(self.validate()[1], [])
+
+    def test_troubleshooting_must_mention_errors_or_validation(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        self.edit_skill(
+            skill,
+            "- A tool call returns an error: report it and validate the input.",
+            "- A missing tool: ask the user.",
+        )
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("`## Troubleshooting` never mentions an error or validation", errors[0])
+
+    def test_each_evaluator_error_word_satisfies_troubleshooting(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        for word in ("error", "exception", "invalid", "fails", "failure", "validate", "validation"):
+            with self.subTest(word=word):
+                body = (skill / "SKILL.md").read_text(encoding="utf-8")
+                start = body.index("## Troubleshooting")
+                end = body.index("## Limitations")
+                fixed = body[:start] + f"## Troubleshooting\n\n- On {word}: stop.\n\n" + body[end:]
+                (skill / "SKILL.md").write_text(fixed, encoding="utf-8")
+                self.assertEqual(self.errors(), [])
+
+    def test_instructions_need_an_action_verb(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        self.edit_skill(skill, "1. Use run_script to do the task.", "1. Do the task.")
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("`## Instructions` has no action verb", errors[0])
+
+    def test_a_variation_selector_in_shipped_text_fails(self) -> None:
+        skill = write_skill(
+            self.skills_root, "tpm-sample", references={"notes_a.md": "Done \u2139\ufe0f\n"}
+        )
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("references/notes_a.md:1", errors[0])
+        self.assertIn("U+FE0F", errors[0])
+        self.edit_skill(skill, "Skill purpose.", "Skill purpose \U0001f6e1\ufe0f.")
+        self.assertEqual(len(self.errors()), 2)
+
+    def test_a_variation_selector_in_tests_or_vendor_is_ignored(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "tests" / "test_emoji.py").write_text("# \u2139\ufe0f\n", encoding="utf-8")
+        (skill / "references" / "vendor").mkdir(parents=True)
+        (skill / "references" / "vendor" / "lib.js").write_text("// \ufe0f\n", encoding="utf-8")
+        self.assertEqual(skill_package_rules.variation_selector_errors("tpm-sample", skill), [])
+
+    def test_a_data_or_code_file_directly_in_references_fails(self) -> None:
+        for name in ("initiatives.json", "build.py", "rows.csv", "config.yaml", "rules.toml"):
+            with self.subTest(name=name):
+                skill = write_skill(self.skills_root, "tpm-sample")
+                (skill / "references" / name).write_text("x\n", encoding="utf-8")
+                errors = self.errors()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(f"references/{name}", errors[0])
+                self.assertIn("move code to scripts/ and data to assets/", errors[0])
+                (skill / "references" / name).unlink()
+
+    def test_data_under_assets_or_nested_in_references_is_fine(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "assets").mkdir()
+        (skill / "assets" / "initiatives.json").write_text("{}\n", encoding="utf-8")
+        (skill / "references" / "brand").mkdir()
+        (skill / "references" / "brand" / "tokens.json").write_text("{}\n", encoding="utf-8")
+        self.assertEqual(self.errors(), [])
+
+    def test_fonts_and_their_licence_must_live_under_assets(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "references" / "brand").mkdir()
+        (skill / "references" / "brand" / "sans.woff2").write_bytes(b"\x00")
+        (skill / "references" / "brand" / "OFL.txt").write_text("licence\n", encoding="utf-8")
+        errors = self.errors()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("outside assets/" in e for e in errors), errors)
+
+    def test_fonts_under_assets_pass(self) -> None:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        (skill / "assets" / "fonts").mkdir(parents=True)
+        (skill / "assets" / "fonts" / "sans.woff2").write_bytes(b"\x00")
+        (skill / "assets" / "fonts" / "OFL.txt").write_text("licence\n", encoding="utf-8")
+        self.assertEqual(self.errors(), [])
+
+    def test_python_or_shell_scripts_need_run_script_in_skill_md(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            body_extra="## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n"
+            "| `scripts/build.py` | Builds |\n",
+        )
+        (skill / "scripts").mkdir()
+        (skill / "scripts" / "build.py").write_text(CLEAN_SCRIPT, encoding="utf-8")
+        (skill / "tests" / "test_build.py").write_text(
+            "# covers scripts/build.py\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+            "    def test_ok(self):\n        pass\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(self.errors(), [])
+        self.edit_skill(skill, "Use run_script to do the task.", "Use the script to do the task.")
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("never says `run_script`", errors[0])
+
+    def test_a_utc_offset_that_reads_as_a_phone_number_fails(self) -> None:
+        skill = write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"notes_a.md": "At 2026-01-01T00:00:00+0000.\n"},
+        )
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("reads as a phone number", errors[0])
+        (skill / "references" / "notes_a.md").write_text(
+            "At 2026-01-01T00:00:00+00:00.\n", encoding="utf-8"
+        )
+        self.assertEqual(self.errors(), [])
+
+    def test_an_email_other_than_the_author_line_fails(self) -> None:
+        write_skill(
+            self.skills_root,
+            "tpm-sample",
+            references={"notes_a.md": "Ask ops@contoso.io or user@example.com.\n"},
+        )
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("ops@contoso.io", errors[0])
+
+    def test_the_author_line_is_the_only_email_allowed(self) -> None:
+        write_skill(self.skills_root, "tpm-sample")
+        self.assertEqual(self.errors(), [])
+
+    def add_script(self, skill: Path, source: str) -> None:
+        (skill / "scripts").mkdir(exist_ok=True)
+        (skill / "scripts" / "build.py").write_text(source, encoding="utf-8")
+        (skill / "tests" / "test_build.py").write_text(
+            "# covers scripts/build.py\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+            "    def test_ok(self):\n        pass\n",
+            encoding="utf-8",
+        )
+        self.edit_skill(
+            skill,
+            "Skill body text.",
+            "Skill body text.\n\n## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n"
+            "| `scripts/build.py` | Builds |",
+        )
+
+    def script_errors(self, source: str) -> list[str]:
+        skill = write_skill(self.skills_root, "tpm-sample")
+        self.add_script(skill, source)
+        return self.errors()
+
+    def test_script_lint_rejects_a_flat_script(self) -> None:
+        errors = self.script_errors(
+            "#!/usr/bin/env python3\nimport sys\nsys.argv.index('x')\nraise SystemExit(1)\n"
+        )
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("no function definitions", errors[0])
+
+    def test_script_lint_rejects_deep_nesting(self) -> None:
+        body = "".join("    " * (i + 1) + "if x:\n" for i in range(7)) + "    " * 8 + "pass\n"
+        errors = self.script_errors(
+            "#!/usr/bin/env python3\n\n\ndef run(x):\n    if x is None:\n        raise ValueError(x)\n"
+            + body
+        )
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("levels deep", errors[0])
+
+    def test_script_lint_requires_named_constants_for_numbers(self) -> None:
+        errors = self.script_errors(
+            "#!/usr/bin/env python3\n\n\ndef run(x):\n    if x is None:\n        raise ValueError(x)\n    return x * 60\n"
+        )
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("numeric literals outside a named constant (60)", errors[0])
+
+    def test_script_lint_accepts_named_constants_and_the_exempt_numbers(self) -> None:
+        errors = self.script_errors(
+            "#!/usr/bin/env python3\nSECONDS_PER_MINUTE = 60\nCOL_A, COL_B = 0, 3\nEXIT_BAD = 4\n\n\n"
+            "def run(x):\n    if x is None:\n        raise ValueError(x)\n"
+            "    return x * SECONDS_PER_MINUTE + 2 - 1 + 0\n"
+        )
+        self.assertEqual(errors, [])
+
+    def test_script_lint_requires_a_shebang_and_input_validation(self) -> None:
+        errors = self.script_errors("def run(x):\n    return x\n")
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(any("no shebang line" in e for e in errors), errors)
+        self.assertTrue(any("no input validation" in e for e in errors), errors)
+
+
 class MainCliTests(unittest.TestCase):
     def _run_main(self, argv: list[str]) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -1998,12 +2245,12 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
+                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
+                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.',
                 )
                 rc_default, _out, _err = self._run_main(["validate_skills.py"])
                 rc_strict, _out2, err_strict = self._run_main(
@@ -2019,12 +2266,12 @@ class MainCliTests(unittest.TestCase):
                 write_skill(
                     skills_root,
                     "skill-a",
-                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase.',
+                    description='Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.',
                 )
                 write_skill(
                     skills_root,
                     "skill-b",
-                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it.',
+                    description='Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.',
                 )
                 rc_strict, _out, err_strict = self._run_main(
                     ["validate_skills.py", "--strict-duplicate-triggers"]

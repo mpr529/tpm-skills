@@ -23,6 +23,17 @@ HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 TRIGGERS = re.compile(r"Triggers:\s*(.*?)\.(?:\s|$)", re.DOTALL)
+ERROR_WORDS = re.compile(
+    r"(?<!\w)(?:errors?|exceptions?|invalid|fail|fails|failed|failures?|failing"
+    r"|validates?|validated|validating|validations?)(?!\w)",
+    re.IGNORECASE,
+)
+ACTION_VERBS = re.compile(
+    r"(?<!\w)(?:use|call|run|execute|pass|set|add|mark|update|keep)(?!\w)", re.IGNORECASE
+)
+VARIATION_SELECTORS = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]")
+NON_DOC_SUFFIXES = {".py", ".sh", ".json", ".csv", ".yaml", ".yml", ".toml"}
+FONT_SUFFIXES = {".woff", ".woff2", ".ttf", ".otf", ".eot"}
 
 
 def slug(heading: str) -> str:
@@ -347,6 +358,53 @@ class PackageSmoke(unittest.TestCase):
             r"(?m)^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S",
             "Instructions needs a numbered or bulleted list before the next `##` heading",
         )
+
+    def test_instructions_use_action_verbs(self) -> None:
+        text = section(self.skill.read(), "Instructions")
+        self.assertRegex(text, ACTION_VERBS, "write the Instructions as imperative steps")
+
+    def test_troubleshooting_covers_errors_and_validation(self) -> None:
+        text = section(self.skill.read(), "Troubleshooting")
+        self.assertRegex(
+            text,
+            ERROR_WORDS,
+            "Troubleshooting says what to do when a tool call errors or the data fails validation",
+        )
+
+    def test_shipped_text_has_no_variation_selectors(self) -> None:
+        for path in self.skill.root.rglob("*"):
+            rel = path.relative_to(self.skill.root).parts
+            if not path.is_file() or rel[0] == "tests" or rel[:2] == ("references", "vendor"):
+                continue
+            if path.suffix in {".md", ".py", ".js", ".mjs", ".json", ".html", ".css", ".txt"}:
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                self.assertIsNone(
+                    VARIATION_SELECTORS.search(text),
+                    f"{'/'.join(rel)} has an emoji variation selector (U+FE0F); use the plain emoji",
+                )
+
+    def test_references_hold_only_markdown(self) -> None:
+        refs = self.skill.path("references")
+        stray = [p.name for p in refs.iterdir() if p.is_file() and p.suffix in NON_DOC_SUFFIXES]
+        self.assertEqual(stray, [], "move code to scripts/ and data to assets/")
+
+    def test_fonts_live_under_assets(self) -> None:
+        stray = [
+            "/".join(p.relative_to(self.skill.root).parts)
+            for p in self.skill.root.rglob("*")
+            if p.is_file()
+            and p.relative_to(self.skill.root).parts[0] not in {"assets", "tests"}
+            and (p.suffix in FONT_SUFFIXES or p.name.upper().startswith("OFL"))
+        ]
+        self.assertEqual(stray, [], "move font files and their licence under assets/fonts/")
+
+    def test_python_and_shell_scripts_are_run_through_run_script(self) -> None:
+        scripts = self.skill.path("scripts")
+        shipped = scripts.is_dir() and any(p.suffix in {".py", ".sh"} for p in scripts.iterdir())
+        if shipped:
+            self.assertIn(
+                "run_script", self.skill.read(), "define run_script and use it in the Instructions"
+            )
 
     def test_quality_rules_are_a_checklist(self) -> None:
         rules = section(self.skill.read(), "Quality rules")

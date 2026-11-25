@@ -66,6 +66,8 @@ from collections import defaultdict
 from pathlib import Path
 
 import skill_hygiene
+import skill_package_rules
+import skill_script_lint
 import skill_test_coverage
 import yaml_bridge
 
@@ -126,6 +128,7 @@ def load_validate_config() -> dict:
     defaults = {
         "cursor_description_max": 1024,
         "skill_md_max_chars": 15000,
+        "description_warn_chars": 150,
         "write_gates": {},
         "third_party_bundles_allowed": {},
     }
@@ -453,6 +456,25 @@ INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 SCRIPTS_TABLE_HEADING_RE = re.compile(r"^##[ \t]+Available Scripts[ \t]*$", re.MULTILINE)
 SCRIPTS_TABLE_HEADER_RE = re.compile(r"^\|[ \t]*Script[ \t]*\|[ \t]*Purpose[ \t]*\|", re.MULTILINE)
 LEGACY_TEST_PARENTS = ("skills", "automations")
+ERROR_HANDLING_TERMS = (
+    "error", "errors", "exception", "exceptions", "invalid", "fail", "fails", "failed", "failure",
+    "failures", "failing", "validate", "validates", "validated", "validating", "validation",
+    "validations",
+)  # fmt: skip
+ERROR_HANDLING_RE = re.compile(r"(?<!\w)(?:" + "|".join(ERROR_HANDLING_TERMS) + r")(?!\w)", re.I)
+INSTRUCTION_VERBS = (
+    "use",
+    "call",
+    "run",
+    "execute",
+    "pass",
+    "set",
+    "add",
+    "mark",
+    "update",
+    "keep",
+)
+INSTRUCTION_VERB_RE = re.compile(r"(?<!\w)(?:" + "|".join(INSTRUCTION_VERBS) + r")(?!\w)", re.I)
 
 
 def description_person_errors(description: str) -> list[str]:
@@ -465,6 +487,28 @@ def description_person_errors(description: str) -> list[str]:
         + ", ".join(repr(word) for word in found)
         + "); write it in the third person, trigger phrases included"
     ]
+
+
+def body_guidance_errors(body: str) -> list[str]:
+    """Troubleshooting says what to do on an error; Instructions use imperative action verbs."""
+    text = _without_fenced_code(body)
+    errors = []
+    troubleshooting = _h2_section(
+        text, re.compile(r"^##[ \t]+Troubleshooting[ \t]*$", re.MULTILINE)
+    )
+    if troubleshooting is not None and not ERROR_HANDLING_RE.search(troubleshooting):
+        errors.append(
+            "SKILL.md `## Troubleshooting` never mentions an error or validation (use a word "
+            "such as error, fail, invalid or validate): say what to do when a tool call fails "
+            "or the data fails validation"
+        )
+    instructions = _h2_section(text, re.compile(r"^##[ \t]+Instructions[ \t]*$", re.MULTILINE))
+    if instructions is not None and not INSTRUCTION_VERB_RE.search(instructions):
+        errors.append(
+            "SKILL.md `## Instructions` has no action verb (use, call, run, execute, pass, set, "
+            "add, mark, update or keep); write the steps as imperatives"
+        )
+    return errors
 
 
 def skill_md_size_errors(text: str, max_chars: int) -> list[str]:
@@ -716,10 +760,15 @@ def _validate_description(
     errors.extend(f"{prefix} {err}" for err in description_person_errors(desc))
     if not require_triggers:
         return []
-    phrases, _not_for, trigger_error = parse_triggers(desc)
+    phrases, not_for, trigger_error = parse_triggers(desc)
     if trigger_error:
         errors.append(f"{prefix} {trigger_error}")
         return []
+    if not not_for or not not_for[len(NOT_FOR_LABEL) :].strip():
+        errors.append(
+            f"{prefix} description must end with a short `{NOT_FOR_LABEL} <nearest sibling case>.` "
+            "sentence (SkillEvaluator flags a broad description with no negative trigger)"
+        )
     seen: set[str] = set()
     for phrase in phrases:
         key = phrase.lower()
@@ -785,6 +834,7 @@ def collect_errors_and_warnings(
     cfg = load_validate_config()
     desc_max = int(cfg["cursor_description_max"])
     skill_md_max = int(cfg["skill_md_max_chars"])
+    desc_warn = int(cfg["description_warn_chars"])
     errors.extend(legacy_test_dir_errors())
     errors.extend(legacy_process_reference_errors())
 
@@ -848,6 +898,13 @@ def collect_errors_and_warnings(
                 prefix, fm["description"], desc_max, not exempt, errors
             ):
                 trigger_to_skills[phrase.lower()].append(skill_dir)
+            description = fm["description"]
+            if isinstance(description, str) and len(description) > desc_warn:
+                warnings.append(
+                    f"{prefix} description is {len(description)} characters; aim for {desc_warn} "
+                    "or fewer (SkillEvaluator flags over 200). Move extra triggers and detail into "
+                    "## Purpose and ## Task detection. This is a warning, not a failure."
+                )
 
         metadata_fm = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
         for key in ("version", "updated"):
@@ -953,6 +1010,8 @@ def collect_errors_and_warnings(
         errors.extend(f"{prefix} {err}" for err in skill_md_size_errors(text, skill_md_max))
         errors.extend(f"{prefix} {err}" for err in scripts_table_errors(skill_path, body))
         errors.extend(f"{prefix} {err}" for err in reference_hub_errors(skill_path, body))
+        errors.extend(skill_package_rules.package_rule_errors(skill_dir, skill_path, text))
+        errors.extend(skill_script_lint.script_lint_errors(skill_dir, skill_path))
 
         if exempt:
             continue
@@ -992,6 +1051,7 @@ def collect_errors_and_warnings(
             )
 
         errors.extend(f"{prefix} {err}" for err in structure_errors(body, proc_text))
+        errors.extend(f"{prefix} {err}" for err in body_guidance_errors(body))
         errors.extend(
             f"{prefix} {err}"
             for err in cross_skill_file_errors(
