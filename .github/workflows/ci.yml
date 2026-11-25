@@ -323,7 +323,7 @@ jobs:
             # the Artifactory wheel too, unless this step sets UV_ALLOW_GITHUB_RELEASE=1:
             # then the SHA-256-pinned astral-sh/uv release ensure_uv falls back to is
             # accepted, with a warning.
-            [ "$(readlink -f "$(command -v pnpm)")" = "$(readlink -f "$HOME/.local/lib/pnpm-${WANT_PNPM}/node_modules/.bin/pnpm")" ] ||
+            [ "$(readlink -f "$(command -v pnpm)")" = "$(readlink -f "$HOME/.local/lib/pnpm-${WANT_PNPM}/pnpm")" ] ||
               { echo "::error::pnpm is not the Artifactory npm install" >&2; exit 1; }
             case "$(readlink -f "$(command -v uv)")" in
               "$HOME/.local/lib/uv-${WANT_UV}/"*) ;;
