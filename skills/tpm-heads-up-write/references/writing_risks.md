@@ -65,8 +65,10 @@ Do not assume any structure for a source. It may use High/Medium/Low, P1 to P3, 
 | High | Major | Possible (user default) | 🟠 Medium |
 | Low | Minor | Possible (user default) | 🟡 Low |
 
-5. **Allow user defaults** ("treat everything as Possible"). Apply the default only to items the source does not rate, and record it in `reason` (for example "Likelihood Possible by user default").
-6. **If the source gives nothing,** say that unrated risks show an update flag after 7 days. Offer a provisional rating the user can adjust, or leaving them blank, and do what the user picks.
+5. **Allow user defaults** ("treat everything as Possible"). Apply the default only to items the source does not rate. `reason` is not copied to the risk, so also end the description with one sentence saying so ("Likelihood set to Possible by default on import; not rated in the source."), which a person can delete once they rate it.
+6. **If the source gives nothing,** say that unrated risks show an update flag after 7 days. Offer a provisional rating the user can adjust, or leaving them blank, and do what the user picks. A provisional rating gets the same closing sentence as a default.
+
+Keep `reason` within its 300 characters: the source and who raised it first, shortened if needed (for example "Wed sync notes, platform lead"); the description carries the rest.
 
 ## Next step
 

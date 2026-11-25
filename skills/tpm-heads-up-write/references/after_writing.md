@@ -21,7 +21,7 @@ An error from `append_values` or `update_values` does not mean nothing was writt
 
 ## Check the result
 
-1. You cannot wait in the background. Check when the user asks or says a draft is missing; then read `Drafts!A:W` and find your rows by `draft_id`.
+1. You cannot wait in the background, and a user who sees 14 of 15 drafts may not notice the missing one. So check once, quietly, on the user's next message in the conversation, and again whenever they ask or say a draft is missing: read `Drafts!A:W` and find your rows by `draft_id`. On the quiet check, say nothing unless a row has a problem in `feedback`.
 2. Work out each row's state in this order, the same order Heads Up uses; the first that applies wins:
    - **`resolved_on` set and `result` set:** accepted. `result` is the Risk ID it became or changed. Link it.
    - **`resolved_on` set, no `result`:** rejected. `feedback` is the reviewer's reason (it may be blank). Report it; **do not redraft** unless the user asks.
