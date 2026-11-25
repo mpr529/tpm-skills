@@ -255,5 +255,35 @@ class LeftoverReferenceTests(unittest.TestCase):
         self.assertIn("kept", stripped)
 
 
+class SkillWordingTests(unittest.TestCase):
+    """The evaluator's EA2 check flags text that says an action needs no confirmation."""
+
+    SKIPS_CONFIRMATION = re.compile(r"(?i)\b(?:no|without) confirmation\b")
+    CHANGELOG = re.compile(r"(?ms)^## Changelog\b.*?(?=^## |\Z)")
+
+    def test_no_skill_text_says_an_action_needs_no_confirmation(self) -> None:
+        hits = []
+        for path in sorted(SKILLS.glob("*/**/*.md")):
+            if "vendor" in path.parts:
+                continue
+            text = self.CHANGELOG.sub("", path.read_text(encoding="utf-8"))
+            for line in text.splitlines():
+                if self.SKIPS_CONFIRMATION.search(line):
+                    hits.append(f"{path.relative_to(REPO_ROOT)}: {line.strip()[:100]}")
+        self.assertEqual(
+            hits,
+            [],
+            "rewrite as a positive rule, for example 'ask the user to confirm the name only "
+            "when ...':\n" + "\n".join(hits),
+        )
+
+    def test_the_pattern_catches_the_wording_that_tripped_ea2(self) -> None:
+        self.assertTrue(
+            self.SKIPS_CONFIRMATION.search("is the normal case and needs no confirmation.")
+        )
+        self.assertTrue(self.SKIPS_CONFIRMATION.search("Run it without confirmation"))
+        self.assertFalse(self.SKIPS_CONFIRMATION.search("Ask the user to confirm the name."))
+
+
 if __name__ == "__main__":
     unittest.main()
