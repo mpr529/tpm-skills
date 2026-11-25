@@ -4,8 +4,8 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link. Can add a cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.3.1
-updated: 2026-11-20
+version: 1.4.0
+updated: 2026-11-25
 metadata:
   author: TPM Skills Repository
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
@@ -62,7 +62,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
 
    Fetch the printed `keys` with `jira_batch_get_issues` (Claude Code: `mcp__atlassian__jira_batch_get_issues`; Cursor: the same name on the Atlassian MCP server; fields `summary`, `status`, `labels`, `issuelinks`) and, with a label, run the printed `jql` with `jira_search_issues` (Claude Code: `mcp__atlassian__jira_search_issues`; Cursor: the same name; same fields). Save each result unchanged, then run the same command without `--list-tickets`, adding `--jira <result files> --sheet-url <asks list link> --out "$WORK/asks.json"`. Exit 2 means the tab or an input is not usable: say why and build the deck without `--asks`. Keep each `extract_asks: warning:` line for the delivery note. What each flag means is in [references/cross_team_asks.md](references/cross_team_asks.md).
 
-7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none. With `asks.json`, also write `ask_points` for every red or orange ask on the slide, as [references/authoring_guide.md](references/authoring_guide.md#ask_points-and-ask_short) says.
+7. **Write the authored file.** Write `$WORK/review.json` in the shape of [references/review_data_format.md](references/review_data_format.md), following [references/authoring_guide.md](references/authoring_guide.md). Every sentence must trace to Jira content or `signals`. Leave the leads' own answers as placeholders. When `extract.json` has `groups`, the L1 sets the grouping: leave `groups` out, write only the Slipped status bullet, write `group_status` (Landing and Watch per group), and report each group warning from Step 6 so the TPM can fix the label or the L1 line. If a prior review exists, fill `prior.rows` from the prior focus rows and set each `outcome` from Jira evidence only; use `[Confirm]` when Jira shows none. With `asks.json`, also write `ask_points` for every red or orange ask on the slide, as [references/authoring_guide.md](references/authoring_guide.md#ask_points-and-ask_short) says.
 8. **Build the Slides requests.**
 
    ```bash
@@ -92,7 +92,7 @@ For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). The
 - The file name and the Drive title are `<KEY> Initiative Review <YYYY-MM-DD>` (the generation date), and every slide footer shows the key and that date.
 - Health text is the stored Program Status RAG. An unset value shows "–". The initiative pill is the initiative's own RAG; with none, it is the worst in-progress capability and says "(computed)".
 - Every Critical or At Risk capability has a `why` with tags from the fixed list and text drawn from its status update, blockers or risks. On Track and other capabilities get no `why`.
-- Every Jira key on a slide links to its issue when the extract has a `jira_base_url`; `scripts/slides_requests.js` adds the links. Each drafted sentence restates one Jira source and never joins facts from two issues.
+- Every Jira key on a slide links to its issue when the extract has a `jira_base_url`, including the numbers in a short list after a key and the theme reference lines; `scripts/slides_requests.js` adds the links. Each drafted sentence restates one Jira source and never joins facts from two issues.
 - Slide 1 is the fixed "How to use this deck" slide and is never edited per initiative. The "Moved since" window on the status slide starts at the previous deck's date, or 14 days before the generation date when there is no previous deck.
 - The last-review slide appears only when a previous deck was found. A prior outcome other than `[Confirm]` cites Jira evidence in `happened`. A `Dropped` outcome is never inferred.
 - A row that is Not done carries into the next-2-weeks rows with its `carried` count increased by one.

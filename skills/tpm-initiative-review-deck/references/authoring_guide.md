@@ -16,7 +16,7 @@ Put a colon between a role and the name, `Role: First Last`, in every authored f
 
 ## status_bullets
 
-Three bullets in the order Slipped, Landing, Watch. `text` is one sentence, or a list of up to three short lines when there are several items; the slide shows each line on its own. Put one fact on each line. When the L1 status update names the reason for its health (for example CAPACITY) and the leads' plan for it, Slipped states the reason and the plan in the leads' words.
+When `extract.json` has `groups`, write only the Slipped bullet here and put Landing and Watch in `group_status` (below). Otherwise, three bullets in the order Slipped, Landing, Watch. `text` is one sentence, or a list of up to three short lines when there are several items; the slide shows each line on its own. Put one fact on each line. When the L1 status update names the reason for its health (for example CAPACITY) and the leads' plan for it, Slipped states the reason and the plan in the leads' words.
 
 - **Slipped:** group `signals.moves` where `to` is later than `from` (for example "four GA dates moved from 12/31 to 1/31/27"). Name the capabilities. If nothing slipped, say so.
 - **Landing:** what shipped or advanced: a Milestone Delivered row in a status update, a date pulled in, a blocker cleared.
@@ -43,7 +43,7 @@ Write one `why` per Critical or At Risk capability and none for the rest. `text`
 
 ### Names before numbers
 
-Readers recognize a name faster than a ticket number, and they still need the key to look it up in Jira. Never write a bare key in `evidence` or `question`. Write `{TPMO-123}` and the builder prints `Name (TPMO-123)` on the first mention in that text and `Name` after that. The builder also turns every key on a slide into a link to its issue, so the keys stay plain text and never become URLs. The same token works in `title`, `status_bullets`, `lead_drafts` and `why` text. `refs` is a list of keys, `["TPMO-1327", "TPMO-1328"]`; the slide shows each as `Name · 1327`, up to three lines. The name is `short_names[KEY]`, else the capability's Jira name when it is 46 characters or fewer. For a ticket that is not an L2, such as an L3, add its summary to `short_names`. A token with no name, or a bare key in theme `evidence` or `question`, fails validation. Keep each text under about 200 characters, since the names add length.
+Readers recognize a name faster than a ticket number, and they still need the key to look it up in Jira. Never write a bare key in `evidence` or `question`. Write `{TPMO-123}` and the builder prints `Name (TPMO-123)` on the first mention in that text and `Name` after that. The builder also turns every key on a slide into a link to its issue, so the keys stay plain text and never become URLs. The same token works in `title`, `status_bullets`, `lead_drafts` and `why` text. `refs` is a list of keys, `["TPMO-1327", "TPMO-1328"]`; the slide shows each as `Name · 1327`, up to three lines, each linked to its issue. A short list after a key, such as `TPMO-1322, 1323 and 1419` or `TPMO-1807/1808`, links every number in it. The name is `short_names[KEY]`, else the capability's Jira name when it is 46 characters or fewer. For a ticket that is not an L2, such as an L3, add its summary to `short_names`. A token with no name, or a bare key in theme `evidence` or `question`, fails validation. Keep each text under about 200 characters, since the names add length.
 
 A theme is something the line items do not show on their own. Draw each from `signals` or the L1 description. Write `evidence` as what Jira shows, with counts from the data. When the L1 or a capability status update states a plan for the risk, put that plan in `mitigation`. Otherwise write `question`: one specific question with the person or group who would answer it. A theme may carry both. Raise a theme only when the evidence shows a problem, not when a count is merely high.
 
@@ -76,9 +76,13 @@ The generator sets every drafted field in italics and says so in the footer, so 
 
 One sentence of at most 130 characters for every On Track capability that is not Done, drawn from its latest status update: what is landing, what is next. Keep the facts; no new claims. Add notes for other open rows when a status update exists.
 
+## group_status
+
+Only when `extract.json` has `groups`. For each group, a Landing and a Watch drawn from the status updates of the capabilities in that group (`groups[].keys`), with the same rules as the Landing and Watch bullets above. Up to two lines of 45 characters or fewer each, one item per line, so each fits its table cell; write "–" when there is nothing. Keys written as `TPMO-1807` or `TPMO-1807, 1808` become links.
+
 ## groups
 
-Group the everything-else rows when the initiative mixes kinds of work, for example capabilities the initiative's own teams own and capabilities other pillars own that only contribute. Give each group a short label that says whose work it is, such as "Unify v2: FEF owns" or "TS migration: contributing, health owned by their pillars". Base groups on Jira facts: the project of the L2's delivery epics, a label, or the TPM and EM in `roles`. Capabilities left out of every group show under "Other". Leave `groups` out when the work is all one kind.
+When `extract.json` has `groups`, the L1 has chosen its own grouping: leave `groups` out of `review.json` and do not regroup. Groups that look wrong (an empty group, an L2 under "Other") are fixed in Jira, by the label on the L2 or the `Review Deck Groups` lines on the L1; name them in the delivery note. Otherwise group the everything-else rows when the initiative mixes kinds of work, for example capabilities the initiative's own teams own and capabilities other pillars own that only contribute. Give each group a short label that says whose work it is, such as "Unify v2: FEF owns" or "TS migration: contributing, health owned by their pillars". Base groups on Jira facts: the project of the L2's delivery epics, a label, or the TPM and EM in `roles`. Capabilities left out of every group show under "Other". Leave `groups` out when the work is all one kind.
 
 ## One source per sentence
 

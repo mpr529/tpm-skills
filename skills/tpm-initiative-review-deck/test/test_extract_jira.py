@@ -508,6 +508,81 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertEqual(mod.humanize_mentions("Sam Ortiz"), "Sam Ortiz")
         self.assertIsNone(mod.humanize_mentions(None))
 
+    def grouped_inputs(self, groups_section, labels):
+        with open(INITIATIVE, encoding="utf-8") as fh:
+            initiative = json.load(fh)
+        fields = initiative["results"][0]["data"]["fields"]
+        fields["description"] += groups_section
+        with open(EPICS, encoding="utf-8") as fh:
+            epics = json.load(fh)
+        for r in epics["results"]:
+            r["data"]["fields"]["labels"] = labels.get(r["data"]["key"], [])
+        paths = []
+        for name, payload in (("initiative.json", initiative), ("epics.json", epics)):
+            path = os.path.join(self.tmp.name, name)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh)
+            paths.append(path)
+        return paths
+
+    def test_no_review_deck_groups_section_means_no_groups(self):
+        data = self.extract()
+        self.assertIsNone(data["groups"])
+        self.assertIn("labels", data["capabilities"][0])
+
+    def test_review_deck_groups_come_from_the_l1_and_l2_labels(self):
+        section = (
+            "h2. Review Deck Groups\n\n"
+            "* track-a | Platform work | Our teams own it.\n"
+            "* track-b | Contributing\n"
+            "* not a label | Broken line\n"
+            "* track-a | Repeated | Ignored\n"
+            "* track-c | Nobody | Empty group\n"
+            "h2. Priorities\n"
+        )
+        labels = {
+            "TPMO-9101": ["track-a"],
+            "TPMO-9102": ["Track-B", "track-a"],
+            "TPMO-9103": ["track-b"],
+            "TPMO-9104": ["other-label"],
+        }
+        result = run(
+            [
+                "--initiative-key",
+                "TPMO-9001",
+                "--generated",
+                "2026-11-03",
+                "--out",
+                self.out,
+                *self.grouped_inputs(section, labels),
+            ]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(self.out, encoding="utf-8") as fh:
+            groups = json.load(fh)["groups"]
+        self.assertEqual(
+            [(g["jira_label"], g["label"], g["description"], g["keys"]) for g in groups],
+            [
+                ("track-a", "Platform work", "Our teams own it.", ["TPMO-9101", "TPMO-9102"]),
+                ("track-b", "Contributing", "", ["TPMO-9103"]),
+                ("track-c", "Nobody", "Empty group", []),
+            ],
+        )
+        self.assertIn("line not read", result.stderr)
+        self.assertIn("lists the label track-a twice", result.stderr)
+        self.assertIn("TPMO-9102 carries labels for more than one group", result.stderr)
+        self.assertIn("no L2 carries the label track-c", result.stderr)
+
+    def test_review_deck_groups_are_capped_and_an_unreadable_section_is_ignored(self):
+        mod = load_module()
+        lines = "".join(f"* l{n} | Group {n}\n" for n in range(8))
+        groups, warnings = mod.review_groups("h2. Review Deck Groups\n" + lines, [])
+        self.assertEqual(len(groups), mod.MAX_GROUPS)
+        self.assertTrue(any("more than 6 groups" in w for w in warnings))
+        groups, warnings = mod.review_groups("h2. Review Deck Groups\n\nTBD\n", [])
+        self.assertIsNone(groups)
+        self.assertTrue(any("no readable lines" in w for w in warnings))
+
 
 if __name__ == "__main__":
     unittest.main()
