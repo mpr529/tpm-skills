@@ -1,11 +1,8 @@
 ---
 name: tpm-program-plan
 description: >-
-  Triggers: "draft a program plan", "build a program plan", "program kickoff plan", "program
-  plan from product brief", "critical path for this program", "Monday milestones CSV",
-  "/tpm-program-plan". Builds or refines a program plan: milestones, RACI, dependencies, JIRA
-  Initiative/Epic mapping, Monday.com CSV import. Not for: a standalone walk or audit of an
-  existing Jira Initiative hierarchy, or a portfolio scan for orphan epics, without plan work.
+  Triggers: "draft a program plan", "/tpm-program-plan". Builds a program plan with milestones and
+  RACI. Not for: auditing a Jira hierarchy.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, planning, jira, monday, saas, discovery]
@@ -32,6 +29,8 @@ metadata:
 | Validate a draft before sign-off | → Task 5: Plan completeness review |
 | Seed RAID from planning content | → Task 6: RAID seed extraction |
 | Export milestones for Monday.com (CSV, column map) | → Task 7: Monday.com milestone import |
+
+It also answers requests such as "program kickoff plan", "program plan from product brief", "critical path for this program", "Monday milestones CSV".
 
 ## Reference material
 
@@ -185,6 +184,7 @@ Writes to **Jira** only on request. This skill documents the Jira hierarchy and 
 
 - **The request is unclear:** ask **"Are you drafting a plan, refining milestones, exporting Monday CSV, aligning JIRA/Monday.com, reviewing for sign-off, or extracting RAID items?"**
 - **The Atlassian MCP server is missing:** build the plan from what the user provides, ask them to paste the Initiative's linked Epics when an Initiative key exists, create no Jira issues or links, and say in the output that Jira was not read.
+- **A Jira lookup fails or the plan fails validation:** report the failing call, validate the plan against `references/program_plan_schema.md` before export, and list unresolved items as open questions instead of guessing.
 
 ## Limitations
 

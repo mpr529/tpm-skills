@@ -82,16 +82,16 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
   - **Required:** `name` (matching folder), `description` (see below), and a `metadata:` mapping holding `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository <tech-pmo@workiva.com>` for product skills; the `Name <email>` form is the one the skill evaluator accepts as a contact address, and the validator requires that address), and `tags` (YAML list of discovery keywords). Quote `version` and `updated` (`version: "1.2.3"`) so YAML keeps them strings. The spec allows extra fields only under `metadata`, so the validator rejects a top-level `author`, `tags`, `version` or `updated` (SkillEvaluator scores `author` and `tags` there, and flags the others as outside the spec). `pnpm run bump:skill` writes `metadata.version` and `metadata.updated`.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
-- A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list; the validator fails a description that does not start with `Triggers:` or whose first quoted phrase ends after character 60. Then one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then an optional `Not for:` sentence:
+- A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list; the validator fails a description that does not start with `Triggers:` or whose first quoted phrase ends after character 60. Then one short third-person sentence on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then a `Not for:` sentence. Aim for about 150 characters in all (SkillEvaluator flags a description over 200 characters as very long, and a broad one with no `not for` or `do not use` phrase as missing negative triggers); the validator enforces only the 1024-character limit. Put the longer trigger list, scope detail and hand-offs in `## Purpose` and `## Task detection`:
   - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill, and the first thing in the description: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
   - A sentence on what the skill does — required after the list.
-  - `Not for: <case> (use tpm-other-skill).` — optional single sentence at the end, plain text. Use it where a sibling skill covers a nearby request.
+  - `Not for: <case> (tpm-other-skill).` — a short sentence at the end, plain text, naming the nearest sibling case. The validator treats it as optional, but SkillEvaluator's negative-trigger check looks for `not for`, `do not use`, `instead use`, `except when` or `not when`, so write it for every skill.
 
   ```yaml
   description: >-
-    Triggers: "launch readiness checklist", "are we ready to launch", "/tpm-launch-checklist".
-    Builds a launch-readiness checklist for a program going to GA.
-    Not for: milestone and RACI planning (use tpm-program-plan).
+    Triggers: "launch readiness checklist", "/tpm-launch-checklist".
+    Builds a launch-readiness checklist.
+    Not for: milestone and RACI planning (tpm-program-plan).
   ```
 
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
@@ -111,7 +111,7 @@ With many skills installed, overlapping `description` triggers cause the wrong s
 - Every installable skill starts its `description` with `Triggers: "phrase one", "phrase two".` — double-quoted, comma-separated, ending with a period.
 - A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
 - Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
-- Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
+- Where a sibling skill handles a nearby request, add one short `Not for: <case> (tpm-other-skill).` sentence after the triggers, and list the full set of nearby cases under `## Task detection`.
 - List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
 
 ## process-reference.md requirements

@@ -1,12 +1,8 @@
 ---
 name: tpm-raid-log
 description: >-
-  Triggers: "create a RAID log", "update RAID log", "triage risks", "review the RAID log", "what
-  risks to log", "summarize RAID for status report", "/tpm-raid-log". Creates, populates,
-  triages, or summarizes a RAID log for a technical program. Use when starting a new program,
-  running a weekly program sync, preparing a status report, or closing out a program, or for any
-  request to manage program risks, assumptions, issues, or decisions. Not for: drafting the full
-  weekly status report (use tpm-status-report).
+  Triggers: "create a RAID log", "/tpm-raid-log". Creates, triages and summarizes a RAID log. Not
+  for: status reports (tpm-status-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, risk, saas, cross-cutting]
@@ -40,6 +36,8 @@ Identify the user's intent from their request and execute the matching task:
 | Create a mitigation plan for a specific risk | → Task 3: Draft risk mitigation plan |
 | Summarize the RAID log for a status report | → Task 4: Status report summary |
 | Close out a program's RAID log | → Task 5: Program close-out summary |
+
+It also answers requests such as "update RAID log", "triage risks", "review the RAID log", "what risks to log", "summarize RAID for status report".
 
 ---
 
@@ -202,6 +200,7 @@ Flag P1 items with no mitigation plan for escalation automatically.
 - **It is unclear whether the log belongs in Heads Up:** ask once, as in Task detection, and hand over if they say Heads Up.
 - **The Google Drive MCP server is not connected:** do not offer to create the Google Doc; output the content in a fenced block to paste (**Write gate**).
 - **The Confluence space key or parent page title is unknown:** ask for them before outputting the page content (Task 1 step 7).
+- **Source data is missing or an entry fails validation:** list the entries that lack an owner, date or rating, validate each entry before adding it, and ask the user rather than inventing values.
 
 ## Limitations
 

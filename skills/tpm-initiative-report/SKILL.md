@@ -1,14 +1,8 @@
 ---
 name: tpm-initiative-report
 description: >-
-  Triggers: "generate TPMO initiative report", "refresh initiative deck", "run initiative
-  report", "update program status deck", "pull latest initiative data",
-  "/tpm-initiative-report". Generates or refreshes the TPMO initiative report deck, as a Google
-  Slides file in the user's Drive, from live Jira: status updates, epics, and grouped summaries
-  for the curated TPMO initiatives. Not for: a written status report or RAG summary for one
-  program (use tpm-status-report), a share-out for one named initiative (use
-  tpm-initiative-review-deck), or a share-out of several named initiatives (no skill in this
-  library covers that).
+  Triggers: "generate TPMO initiative report", "/tpm-initiative-report". Builds the TPMO
+  initiative deck from Jira. Not for: status reports.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
@@ -41,6 +35,8 @@ Full human context, dependencies, and failure modes: [process-reference.md](refe
 | Write a status report or RAG summary for one program | Stop and point the user to `tpm-status-report`. |
 | Build a share-out for one named initiative | Stop and point the user to `tpm-initiative-review-deck`. |
 | Build a share-out for several named initiatives | Stop. No skill in this library covers a share-out of several initiatives. |
+
+It also answers requests such as "refresh initiative deck", "run initiative report", "update program status deck", "pull latest initiative data".
 
 ---
 
@@ -126,6 +122,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 - **`scripts/slides_requests.js` exits non-zero:** nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run; never work around a failure by editing `slides_requests.js`.
 - **No Status Update field, or more than one, matches:** fall back to `customfield_24320` and say so in chat (Step 2).
 - **The composition link differs from the default:** use what the site returns and tell the user (Step 2).
+- **A Jira call fails or returns an error:** report the failing call, validate that every initiative returned the expected fields, and mark any missing initiative in the deck instead of omitting it silently.
 
 ## Limitations
 

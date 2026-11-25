@@ -1,17 +1,8 @@
 ---
 name: tpm-heads-up-write
 description: >-
-  Triggers: "draft Heads Up risks from these notes", "add this risk to Heads Up", "log a risk in
-  Heads Up", "capture the risks in this doc for Heads Up", "update a Heads Up risk", "close a
-  Heads Up risk", "what happened to the Heads Up drafts", "/tpm-heads-up-write". Drafts new
-  risks, and changes to existing risks, for Heads Up (the Initiative Risk Ledger) by writing
-  proposals to its agent inbox spreadsheet. A person reviews and accepts each draft in Heads Up;
-  nothing reaches the ledger until they do. Use only when the request names Heads Up, an
-  enrolled initiative or capability ledger, or a risk ID like R-0042; if it could mean a
-  standalone RAID log instead, ask which. Can also check what happened to drafts it wrote and
-  withdraw them. Not for: reading or summarizing Heads Up risks (use tpm-heads-up-read),
-  enrolling an initiative or starting a ledger (use tpm-heads-up-onboarding), or a standalone
-  RAID log outside Heads Up (use tpm-raid-log).
+  Triggers: "add this risk to Heads Up", "/tpm-heads-up-write". Drafts Heads Up risks for review.
+  Not for: reading risks (tpm-heads-up-read).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, drafts, program-management]
@@ -27,6 +18,7 @@ Full context, failure modes, test prompts, and the changelog: [process-reference
 
 - Turn notes, threads, documents and decisions into **drafts** in Heads Up's agent inbox.
 - A draft is a proposal: a person sees it in Heads Up and accepts or rejects it. Accepting saves it at once; anything to adjust is edited on the risk afterwards.
+- Drafts new risks, and changes to existing risks, for Heads Up (the Initiative Risk Ledger) by writing proposals to its agent inbox spreadsheet. A person reviews and accepts each draft in Heads Up; nothing reaches the ledger until they do. Can also check what happened to drafts it wrote and withdraw them.
 
 ## Task detection
 
@@ -38,6 +30,8 @@ Do not run it, and say which skill to use instead, when the request is to:
 - enroll an initiative, start a capability ledger, or plan moving a whole RAID log in: use `tpm-heads-up-onboarding`;
 - build or triage a RAID log that is not in Heads Up: use `tpm-raid-log`;
 - delete or move a risk: an agent cannot; tell the user to do it in Heads Up.
+
+It also answers requests such as "draft Heads Up risks from these notes", "log a risk in Heads Up", "capture the risks in this doc for Heads Up", "update a Heads Up risk", "close a Heads Up risk", "what happened to the Heads Up drafts".
 
 ## Prerequisites
 
@@ -134,6 +128,7 @@ Do not list the rows' full text unless asked.
 - **`Drafts!A1:S1` does not match [references/draft_columns.md](references/draft_columns.md):** stop and say the inbox looks changed; ask the user to tell the owner of Heads Up.
 - **No ledger exists for the key, or it is archived:** do not guess another ledger; hand over to `tpm-heads-up-onboarding` (Instructions step 3).
 - **A draft shows a problem in its `feedback`:** see [references/after_writing.md](references/after_writing.md) for the feedback check, fixing and withdrawing.
+- **A draft fails validation or the write returns an error:** show the failing field and the error, fix the draft and re-validate it, and write nothing to the inbox until the whole draft validates.
 
 ## Limitations
 

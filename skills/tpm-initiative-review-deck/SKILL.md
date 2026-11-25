@@ -1,15 +1,8 @@
 ---
 name: tpm-initiative-review-deck
 description: >-
-  Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative
-  review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck". Builds the
-  bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's
-  focus against Jira when a previous deck exists, and builds the result as Google Slides in the
-  Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive
-  folder link. Can add a cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List.
-  Not for: a stakeholder share-out of several named initiatives (no skill in this library covers
-  that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review
-  (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
+  Triggers: "initiative review deck", "/tpm-initiative-review-deck". Builds one initiative review
+  deck. Not for: the portfolio (tpm-initiative-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
@@ -22,6 +15,7 @@ metadata:
 ## Purpose
 
 - Build the bi-weekly initiative review deck for one TPMO initiative from live Jira, check last review's focus against Jira when a previous deck exists, and build the result as Google Slides in the Drive folder the user gives.
+- Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link; can add a cross-team asks pre-read slide.
 
 Full human context and failure modes: [process-reference.md](references/process-reference.md). Slide order, layout, and naming: [references/deck_contract.md](references/deck_contract.md). Input shape for the builder: [references/review_data_format.md](references/review_data_format.md). How to write each judgment field: [references/authoring_guide.md](references/authoring_guide.md). Google Slides flow (create, send, check): [references/slides_flow.md](references/slides_flow.md). Cross-team asks slide (optional): [references/cross_team_asks.md](references/cross_team_asks.md).
 
@@ -30,6 +24,15 @@ Full human context and failure modes: [process-reference.md](references/process-
 Run this when a TPM or initiative lead wants the initiative review deck for one TPMO initiative and can name its Jira key and the Google Drive folder the deck should go in, or is willing to be asked for them.
 
 Also run it in **finalize** mode when someone says a deck is ready to send ("finalize the TPMO-1436 deck", "clean up the template material") and gives its link: see Finalize below.
+
+It also answers requests such as "generate initiative review".
+
+Do not run it, and say which skill to use instead, when the request is for:
+
+- the curated TPMO portfolio deck: use `tpm-initiative-report`;
+- a pillar leadership review: use `tpm-pillar-review-deck`;
+- a written program status report: use `tpm-status-report`;
+- a stakeholder share-out of several named initiatives: no skill in this library covers that.
 
 ## Prerequisites
 
@@ -84,6 +87,7 @@ For a deck whose leads say it is ready ("finalize the deck", "run cleanup"). Ask
 - **`failed` in the Jira result lists an issue** (for example "Jira authentication failed"): fetch just those keys again in smaller batches and pass every result file to the extractor in Step 6.
 - **A script exits non-zero** (`extract_jira.py` 2 or 3, `extract_asks.py` 2, `heads_up.py` 2, `slides_requests.js` 1): the fix for each is in [references/step_details.md](references/step_details.md#step-6-extract-the-jira-facts) (Step 6) and [references/step_details.md](references/step_details.md#step-8-build-the-slides-requests) (Step 8). For a failed asks or Heads Up part, continue without it and say so.
 - **`finalize_deck.py` exits 4:** the file is not an initiative review deck; stop.
+- **A tool call returns an error:** report it and validate the extracted data (key, dates, owners) before building; never build on invalid data.
 
 ## Limitations
 

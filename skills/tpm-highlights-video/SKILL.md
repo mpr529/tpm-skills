@@ -1,15 +1,8 @@
 ---
 name: tpm-highlights-video
 description: >-
-  Triggers: "highlights reel", "workiva highlights reel", "make a demo reel", "stitch these
-  screen recordings", "turn these screen recordings into a reel", "assemble a reel from clips",
-  "sprint demo video", "rebuild the reel", "/tpm-highlights-video". Assembles local screen
-  recordings into one Workiva-branded motion highlights reel: animated title card with the
-  Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a
-  recap wall, and an optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
-  light or dark theme. Use for any request to combine several local screen recordings into one
-  Workiva-branded video with titles and credits. Not for: a video from a website, a pull
-  request, a topic, or a single clip (use a generic video skill).
+  Triggers: "highlights reel", "/tpm-highlights-video". Assembles screen recordings into a branded
+  reel. Not for: videos from sites, PRs or one clip.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
@@ -26,6 +19,7 @@ Full human context, prerequisites, and failure modes: [process reference](refere
 - Assemble local screen recordings into a single Workiva-branded motion reel.
 - Interview the TPM for the reel title, the date, the look, and, per clip, who created it and what it shows; write `manifest.json`; then run the assembler.
 - **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
+- Assembles local screen recordings into one Workiva-branded motion highlights reel: animated title card with the Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a recap wall, and an optional synthesized music bed. Drawn in code with HyperFrames and GSAP, light or dark theme.
 
 ## Available Scripts
 
@@ -52,6 +46,8 @@ Supporting material:
 | Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild from a manifest |
 
 For a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
+
+It also answers requests such as "workiva highlights reel", "make a demo reel", "stitch these screen recordings", "turn these screen recordings into a reel", "assemble a reel from clips", "sprint demo video".
 
 ---
 
@@ -206,6 +202,7 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 - **An npm login error (`E401`, `ENEEDAUTH`) from `--check`:** see Step 1.
 - **`too long for its title-card pill`:** ask the user for a shorter `pill` label (Step 4).
 - **An older manifest that fails validation:** see Task 2 step 3.
+- **A clip is invalid or the assembly step fails:** report the failing clip or script error, validate the clip list before assembling, and stop rather than render a reel with a missing section.
 
 ---
 

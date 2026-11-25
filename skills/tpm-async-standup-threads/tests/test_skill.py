@@ -131,10 +131,9 @@ class WriteGateTests(unittest.TestCase):
 
 
 class DescriptionTests(unittest.TestCase):
-    def test_description_states_the_slack_mcp_requirement(self) -> None:
-        description = SKILL.frontmatter()["description"]
-        self.assertIn("Requires a Slack MCP", description)
-        self.assertIn("one Slack thread-starter message per swim lane", description)
+    def test_body_states_the_slack_mcp_requirement(self) -> None:
+        self.assertIn("a Slack MCP server", section(BODY, "Prerequisites"))
+        self.assertIn("thread-starter message per **swim lane**", section(BODY, "Purpose"))
 
     def test_not_this_skill_points_ticket_lists_elsewhere(self) -> None:
         self.assertIn("use tpm-status-report", section(BODY, "Task detection"))

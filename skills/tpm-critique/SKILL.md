@@ -1,13 +1,8 @@
 ---
 name: tpm-critique
 description: >-
-  Triggers: "/tpm-critique", "review this before sending it", "gut check this update", "critique
-  this status report", "get feedback on this draft", "stress test this document", "what would
-  stakeholders think of this", "persona panel review", "is this ready to send",
-  "multi-perspective feedback". Reviews any TPM artifact through 5 expert personas (EM, PM, UX,
-  VP/Sponsor, TPM). Cross-persona synthesis and prioritized action list. Not for: code pull
-  requests (use the host's code review), a one-shot poll on a judgment question (use
-  tpm-consensus), or a contested decision that needs rebuttal rounds (use tpm-debate).
+  Triggers: "/tpm-critique", "review this before sending it". Reviews a TPM artifact through 5
+  personas. Not for: code review, polls (tpm-consensus).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, review, feedback, quality, stakeholder-communication, multi-agent]
@@ -46,6 +41,8 @@ Full human context, manual-use guidance, and failure modes: [`process-reference.
 | --- | --- |
 | Review an artifact with all five personas | → Task 1: Full panel review |
 | Review with a single specific persona | → Task 2: Single-persona review |
+
+It also answers requests such as "gut check this update", "critique this status report", "get feedback on this draft", "stress test this document", "what would stakeholders think of this", "persona panel review", "is this ready to send", "multi-perspective feedback".
 
 ---
 
@@ -213,6 +210,7 @@ In this skill, the step is the five persona reviews (Task 1) or the one review (
 - **A persona subagent fails after one retry:** mark that persona `not completed`, put `—` in its synthesis column, and continue if at least 2 reviews completed (Subagent dispatch rules 3 and 4).
 - **The host cannot run parallel subagents:** run each persona prompt in turn and write "Mode: sequential fallback" in the report header (Subagent dispatch rule 5).
 - **The review file already exists:** append `-2`, `-3`, and so on; never overwrite a prior review.
+- **A persona review fails or returns malformed output:** say which persona failed, validate that each result has findings and a verdict before synthesizing, and never invent a missing persona's feedback.
 
 ---
 

@@ -1,11 +1,8 @@
 ---
 name: tpm-consensus
 description: >-
-  Triggers: "run tpm consensus", "poll agents on this", "stochastic consensus", "multi-agent
-  vote", "get multiple opinions on this call", "poll on topic", "/tpm-consensus". Runs parallel
-  TPM analyses (default 3, max 5) of one judgment question with varied framing, aggregated into
-  majority consensus, splits, and outliers. Not for: scoring a finished artifact (use
-  tpm-critique) or a contested decision that needs rebuttal rounds (use tpm-debate).
+  Triggers: "run tpm consensus", "/tpm-consensus". Polls one judgment question several ways. Not
+  for: artifact review (tpm-critique).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, cross-cutting]
@@ -45,6 +42,8 @@ Full human context, prompt templates, and failure modes: [`process-reference.md`
 | --- | --- |
 | Poll multiple agents, run consensus, or reduce hallucination on a judgment call | → **Task 1: Full consensus run** |
 | Rank options, pick a path, or strategic analysis with variance across runs | → **Task 1** (set output format to ranking or recommendation as inferred) |
+
+It also answers requests such as "poll agents on this", "multi-agent vote", "get multiple opinions on this call", "poll on topic".
 
 ---
 
@@ -159,6 +158,7 @@ In this skill, the step is the set of N analysis runs.
 - **Fewer than 2 runs complete:** report which runs failed and stop (Subagent dispatch rule 4).
 - **The host cannot run parallel subagents:** run each framing in turn in this conversation and mark the header "Mode: sequential fallback" (Subagent dispatch rule 5).
 - **The report file already exists:** append `-2`, `-3`, and so on; never overwrite a prior report (Quality rule 8).
+- **A subagent fails, times out or returns an invalid answer:** report which analysis failed, validate each answer against the requested format, and aggregate only the valid ones; say how many of the planned analyses completed.
 
 ---
 

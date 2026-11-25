@@ -265,6 +265,14 @@ class PackageSmoke(unittest.TestCase):
             "follow the Triggers: list with a sentence on what the skill does",
         )
 
+    def test_description_ends_with_a_not_for_sentence(self) -> None:
+        description = self.skill.frontmatter().get("description", "")
+        self.assertRegex(
+            description,
+            r"Not for: \S",
+            "end the description with a short `Not for:` sentence (SkillEvaluator wants a negative trigger)",
+        )
+
     def test_version_agrees_with_process_reference(self) -> None:
         version = self.skill.frontmatter()["metadata.version"].strip("\"'")
         process = self.skill.read("references/process-reference.md")

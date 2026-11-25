@@ -1,12 +1,8 @@
 ---
 name: tpm-monday-board-launch-report
 description: >-
-  Triggers: "launch board report", "board health report", "Monday board status", "backlog by
-  owner", "overdue vs upcoming", "scan Monday board", "what's past due on Monday",
-  "/tpm-monday-board-launch-report". Produces a grouped Monday.com board status report via the
-  Monday MCP: fuzzy board lookup; In progress, Past due (deduped), and Upcoming sections by
-  assignee with links. Handles parent/subitem hierarchy (containers, Done parents). Not for: a
-  program-level status report, RAG score, or executive summary (use tpm-status-report).
+  Triggers: "launch board report", "/tpm-monday-board-launch-report". Reports Monday board status
+  by assignee. Not for: status reports.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, monday, launch, reporting]
@@ -21,6 +17,7 @@ metadata:
 - Produce a grouped status report for a Monday.com board through the Monday MCP: who owes what, in **In progress**, **Past due** (deduped), and **Upcoming** sections by assignee, with links.
 - Handle the parent and subitem hierarchy (container parents, Done parents).
 - Read only: it reads the board and never changes it.
+- Produces a grouped Monday.com board status report via the Monday MCP: fuzzy board lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links. Handles parent/subitem hierarchy (containers, Done parents).
 
 ## Reference material
 
@@ -35,6 +32,8 @@ metadata:
 | Only what is past due, or only what starts this week | Run the full workflow; output only the **Past due** or only the **Upcoming** subsection per assignee |
 | The board's columns and status labels before a review | Steps 1–2 only; output column id, title, and type, the parent and subitem status labels, and the subitems board id |
 | Different statuses to count as In progress (for example Blocked) | Use the user's status lists for this run; keep every other rule; add a footer that names the change |
+
+It also answers requests such as "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming", "scan Monday board", "what's past due on Monday".
 
 ## Prerequisites
 
@@ -179,6 +178,7 @@ Prefer **`url`** returned by the API for pulse links.
 - **The API rejects a request (`REQUEST_MAX_COMPLEXITY_EXCEEDED`):** lower the `limit` per page and request fewer columns, then paginate again.
 - **Several boards match the title:** list the candidates briefly and ask which one to use (Step 1).
 - **A column ID or status label is not in `get_board_info`:** never invent one; read it from the schema first (Step 2).
+- **The Monday MCP returns an error or an invalid board:** report the error, validate the board name against the lookup result, and ask the user to choose when several boards match; never report on a guessed board.
 
 ## Limitations
 

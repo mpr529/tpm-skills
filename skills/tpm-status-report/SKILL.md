@@ -1,17 +1,8 @@
 ---
 name: tpm-status-report
 description: >-
-  Triggers: "write status report", "update program health", "what's the RAG status", "draft the
-  weekly update", "summarize program status", "write the executive status summary",
-  "/tpm-status-report". Drafts, updates, or analyzes a program status report for a SaaS
-  technical program. Use when preparing a weekly status report, assigning RAG health scores,
-  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the executive
-  summary variant, or analyzing health trends across reporting periods. Not for: the TPMO
-  initiative report deck (use tpm-initiative-report), reviewing a draft before sending (use
-  tpm-critique), a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
-  creating and triaging the RAID log (use tpm-raid-log), a share-out for one named initiative
-  (use tpm-initiative-review-deck), or a share-out of several named initiatives (no skill in
-  this library covers that).
+  Triggers: "write status report", "/tpm-status-report". Drafts program status reports with RAG
+  health. Not for: decks (tpm-initiative-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
@@ -40,6 +31,17 @@ Identify the user's intent and execute the matching task:
 | Synthesize Monday.com board into workstream health | → Task 4: Synthesize Monday.com workstream health |
 | Write a short version for executives | → Task 5: Write executive summary |
 | Spot patterns across multiple weeks | → Task 6: Identify health trends |
+
+It also answers requests such as "update program health", "what's the RAG status", "draft the weekly update", "summarize program status".
+
+Do not run it, and say which skill to use instead, when the request is for:
+
+- the TPMO initiative report deck: use `tpm-initiative-report`;
+- a share-out for one named initiative: use `tpm-initiative-review-deck`;
+- reviewing a draft before sending: use `tpm-critique`;
+- a Monday launch-board past-due report: use `tpm-monday-board-launch-report`;
+- creating and triaging the RAID log: use `tpm-raid-log`;
+- a share-out of several named initiatives: no skill in this library covers that.
 
 ---
 
@@ -205,6 +207,7 @@ Apply these rules to every output you produce:
 - **Required inputs are missing:** ask for them; never fill a RAG, date, or count from guesswork.
 - **A proposed RAG is more optimistic than the criteria allow:** state the correct status and the one-sentence discrepancy (Task 2), and apply the worst-dimension rule to overall RAG.
 - **Fewer than 3 reporting periods are supplied for trends:** say a trend needs 3–6 consecutive periods (Task 6).
+- **A data source fails or its data is invalid:** report the failing call, validate each RAG input before scoring, and mark the section as unavailable instead of estimating a rating.
 
 ## Limitations
 

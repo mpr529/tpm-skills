@@ -1,16 +1,8 @@
 ---
 name: tpm-heads-up-onboarding
 description: >-
-  Triggers: "get started with Heads Up", "is this initiative enrolled in Heads Up", "how to
-  enroll an initiative in Heads Up", "start a new capability ledger in Heads Up", "move a RAID
-  log into Heads Up", "who can accept Heads Up drafts", "/tpm-heads-up-onboarding". Guides a TPM
-  through getting started with Heads Up, the Initiative Risk Ledger: whether an initiative or
-  capability is enrolled, who can enroll it and how, getting a ledger for a new capability,
-  moving an existing RAID log in as drafts, and who can accept, edit or delete. Read-only; it
-  explains the steps a person takes in the app and hands drafting to tpm-heads-up-write. Use
-  only when the request names Heads Up or the Initiative Risk Ledger. Not for: asking what the
-  risks in Heads Up are (use tpm-heads-up-read), drafting or changing Heads Up risks (use
-  tpm-heads-up-write), or a standalone RAID log outside Heads Up (use tpm-raid-log).
+  Triggers: "get started with Heads Up", "/tpm-heads-up-onboarding". Guides Heads Up enrollment.
+  Not for: reading risks (tpm-heads-up-read).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, onboarding, read-only, program-management]
@@ -26,6 +18,7 @@ Full context, failure modes, and the changelog: [process-reference.md](reference
 
 - Help someone start using Heads Up (the Initiative Risk Ledger): find out where their initiative or capability stands, what to do next in the app, and how to bring an existing RAID log in.
 - Read Heads Up to see the current state and explain the steps a person takes.
+- Guides a TPM through getting started with Heads Up, the Initiative Risk Ledger: whether an initiative or capability is enrolled, who can enroll it and how, getting a ledger for a new capability, moving an existing RAID log in as drafts, and who can accept, edit or delete. Read-only; it explains the steps a person takes in the app and hands drafting to tpm-heads-up-write.
 
 ## Task detection
 
@@ -44,6 +37,8 @@ Do not run it, and say which skill to use instead, when the request is to:
 - read or summarize risks already in Heads Up: use `tpm-heads-up-read`;
 - draft a specific risk or a change from notes: use `tpm-heads-up-write` (path D hands over to it);
 - build a RAID log outside Heads Up: use `tpm-raid-log`.
+
+It also answers requests such as "is this initiative enrolled in Heads Up", "how to enroll an initiative in Heads Up", "start a new capability ledger in Heads Up", "move a RAID log into Heads Up", "who can accept Heads Up drafts".
 
 ## Prerequisites
 
@@ -92,6 +87,7 @@ Do not run it, and say which skill to use instead, when the request is to:
 - **The request says "RAID log" or "risk register" but never names Heads Up:** ask one question first: "Do you want this in Heads Up, or as a standalone RAID log?" Continue only if they say Heads Up.
 - **The user's role cannot be told from the request:** ask once whether they are the assignee of the initiative or of one of its capabilities.
 - **The question is about something not in [references/onboarding_paths.md](references/onboarding_paths.md):** say you are not sure and point to the User Guide in the app, not a guess.
+- **A lookup fails or returns an error:** report the failing step and error, validate the initiative or capability name against what the sheet returns, and never guess enrollment status.
 
 ## Limitations
 

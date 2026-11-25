@@ -1,16 +1,8 @@
 ---
 name: tpm-async-standup-threads
 description: >-
-  Triggers: "post async standup threads", "generate swim lane threads", "start today's standup
-  threads in Slack", "post the sprint swim lanes to Slack", "standup thread starters",
-  "/tpm-async-standup-threads". Posts one Slack thread-starter message per swim lane in a Jira
-  project's active sprint, to anchor an async standup where people reply in-thread with their
-  update for that lane. Swim lanes are epics with at least one ticket in the active sprint (not
-  a literal Jira field), plus a standing "Async Stand Up" lane posted first that isn't tied to
-  Jira. Each message is bare (e.g. "Global Companion GA 🧵") — no pulled-in ticket lists. Needs a
-  Jira project key and a target Slack channel; asks for both if not given. Requires a Slack MCP
-  in the host and stops if none is connected (Cursor usually has none today). Supports a
-  scheduled mode for recurring runs.
+  Triggers: "post async standup threads", "/tpm-async-standup-threads". Posts swim-lane standup
+  threads. Not for: status reports (tpm-status-report).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, jira, slack, mcp, standup, sprint]
@@ -39,6 +31,8 @@ metadata:
 | Run that a recurring task started with `mode: scheduled` | Follow **Scheduled mode** |
 
 Not this skill: posting ticket lists or ticket-level detail into Slack, or the weekly rolled-up status report (use tpm-status-report).
+
+It also answers requests such as "generate swim lane threads", "post the sprint swim lanes to Slack", "standup thread starters".
 
 ---
 
@@ -175,6 +169,7 @@ Read back the channel's message history with `get_channel_history` and confirm e
 - **The Slack post or read tool, or a Jira tool, is missing:** stop at Step 0 without fetching Jira or posting, and tell the user which MCP server (Slack or Atlassian) the host lacks; the lanes cannot be derived without Jira.
 - **The sprint result is too large to read inline:** a 40-issue sprint can exceed a tool's inline limit and be saved to a file, and a `fields` parameter is unreliable across MCP implementations. Use a shell + Python one-liner to `json.load` the file and pull `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue; never open the raw file.
 - **The search will not return a further page:** warn that the result is truncated and do not present the lane list as complete.
+- **A tool call returns an error or the lane list fails validation:** stop before posting, name the failing call and its error, and validate that every lane is an epic with a ticket in the active sprint; never post a guessed or partial lane list.
 
 ## Limitations
 

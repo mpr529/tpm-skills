@@ -1,14 +1,8 @@
 ---
 name: tpm-release-announcements
 description: >-
-  Triggers: "draft a release announcement", "write a coming soon message", "internal launch
-  announcement", "turn these release notes into an announcement", "announce this feature
-  internally", "/tpm-release-announcements". Drafts internal Slack "Coming Soon" and "Release
-  Announcement" messages for customer-impacting Tech changes, following the Tech PMO Release
-  Communications process. Takes PM release notes and/or a project name, pulls project context
-  from the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain,
-  non-technical language. Draft only; a person posts. Not for: customer-facing release notes or
-  help articles (Content Design and PMM own those) or `-highlights` demo updates for Tech teams.
+  Triggers: "draft a release announcement", "/tpm-release-announcements". Drafts internal Slack
+  release messages. Not for: customer release notes.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, release, communications, slack, announcement, pdlc]
@@ -29,6 +23,7 @@ Full human context, examples, and failure modes: [process-reference.md](referenc
 - Templates: [`references/templates.md`](references/templates.md)
 - Examples: [`references/examples.md`](references/examples.md)
 - PDLC repo commands and pitfalls: [`references/pdlc_sources.md`](references/pdlc_sources.md)
+- Drafts internal Slack "Coming Soon" and "Release Announcement" messages for customer-impacting Tech changes, following the Tech PMO Release Communications process. Takes PM release notes and/or a project name, pulls project context from the AI Product Lifecycle (PDLC) repo, and fills the standard template in plain, non-technical language. Draft only; a person posts.
 
 ## Task detection
 
@@ -40,6 +35,8 @@ Full human context, examples, and failure modes: [process-reference.md](referenc
 | Customer-facing release notes, a help article, or marketing copy | Stop. Say Content Design and PMM own those. |
 | A `-highlights` style demo update for Tech teams | Stop. Say this skill does not write those; for a video reel of demos, suggest `tpm-highlights-video`. |
 | Posting the message to Slack | Do not post. Draft it and say a person posts it (see Step 5). |
+
+It also answers requests such as "write a coming soon message", "internal launch announcement", "announce this feature internally".
 
 ## Prerequisites
 
@@ -102,6 +99,7 @@ This skill is draft-only. Never post to Slack, even if asked; a person always do
 - **Nothing is found:** say so and work from the notes alone.
 - **A date or link is missing:** keep `TBA` or `[Link]` and list it under "Things to check"; never fabricate (Step 4).
 - **A Coming Soon target is fewer than 21 days away or already past:** say so first and suggest a Release Announcement (Step 3).
+- **A source read fails or the release notes are invalid:** report the failing source, validate that the notes name the feature, date and audience, and ask the PM for the missing facts instead of drafting around them.
 
 ## Limitations
 

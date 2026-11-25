@@ -1,16 +1,8 @@
 ---
 name: tpm-heads-up-read
 description: >-
-  Triggers: "what's raised to L1 in Heads Up", "show the Heads Up risks for an initiative",
-  "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the
-  Heads Up risk ledger", "/tpm-heads-up-read". Reads and summarizes risks in Heads Up, the
-  Initiative Risk Ledger, from its view-only Google spreadsheet: what is open, raised to L1,
-  materialized, high priority, stale or missing a next step for an initiative or capability.
-  Read-only; it cannot add or change risks. Use only when the request names Heads Up, the
-  Initiative Risk Ledger, a Heads Up link, or a risk ID like R-0042; if it could mean a
-  standalone RAID log instead, ask which. Not for: adding or changing a Heads Up risk (use
-  tpm-heads-up-write), getting an initiative or capability onto Heads Up (use
-  tpm-heads-up-onboarding), or a standalone RAID log outside Heads Up (use tpm-raid-log).
+  Triggers: "show the Heads Up risks", "/tpm-heads-up-read". Summarizes Heads Up risks, read-only.
+  Not for: changing risks (tpm-heads-up-write).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, risk, heads-up, read-only, program-management]
@@ -36,6 +28,8 @@ Do not run it, and say which skill to use instead, when the request is to:
 - add, change, close or delete a risk: use `tpm-heads-up-write`, which drafts changes for a person to accept;
 - get an initiative or capability onto Heads Up, or find out who can enroll it: use `tpm-heads-up-onboarding`;
 - build or triage a RAID log that is not in Heads Up: use `tpm-raid-log`.
+
+It also answers requests such as "show the Heads Up risks for an initiative", "which Heads Up risks are stale", "which Heads Up risks have no next step", "summarize the Heads Up risk ledger".
 
 ## Prerequisites
 
@@ -109,6 +103,7 @@ Chat only: priority, impact, and flags use the labels in [references/chat_displa
 - **The request says "risks" or "RAID" but never names Heads Up, an initiative key or a ledger:** ask one question before reading anything: "Do you mean the risks in Heads Up, or a standalone RAID log?" Continue only if they say Heads Up.
 - **A key has no ledger:** report its state as in [When a key has no ledger](#when-a-key-has-no-ledger), never as a ledger with no risks.
 - **The Risks tab could not be read in full:** say so in the answer.
+- **A spreadsheet call fails or a row fails validation:** report the failing call and error, validate that the headers match the ledger columns before summarizing, and name any skipped rows; never fill in a missing value.
 
 ## Limitations
 

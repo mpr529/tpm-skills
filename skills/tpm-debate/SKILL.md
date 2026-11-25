@@ -1,12 +1,8 @@
 ---
 name: tpm-debate
 description: >-
-  Triggers: "tpm debate", "agent debate", "multi-round debate", "spawn a chat room", "debate
-  this decision with rebuttals", "/tpm-debate". Runs a multi-round TPM persona debate (default 3
-  personas for 3 rounds, up to 5 personas), parallel per round, then a neutral synthesis.
-  Sequential fallback included for non-parallel environments. Not for: scoring a finished
-  artifact before sending it (use tpm-critique) or a one-shot poll on a judgment question (use
-  tpm-consensus).
+  Triggers: "tpm debate", "/tpm-debate". Runs a multi-round persona debate on a decision. Not for:
+  reviewing an artifact (tpm-critique).
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, decision-making, multi-agent, deliberation, cross-cutting]
@@ -24,6 +20,7 @@ Full human context, copy-paste prompts, wiki context, and failure modes: [`proce
 - All personas in a round respond in parallel (or in the sequential fallback), each reading the **transcript through the previous round**; optional **user steering** goes between rounds.
 - A **synthesizer** merges the thread into a structured answer.
 - Why it works: the same model family with **different optimization targets** exposes different failure modes, and **disagreement across rounds** surfaces genuine judgment calls.
+- Runs a multi-round TPM persona debate (default 3 personas for 3 rounds, up to 5 personas), parallel per round, then a neutral synthesis. Sequential fallback included for non-parallel environments.
 
 ---
 
@@ -47,6 +44,8 @@ Full human context, copy-paste prompts, wiki context, and failure modes: [`proce
 | --- | --- |
 | Multi-round agent debate, "spawn a room," adversarial deliberation before a decision | → **Task 1: Full debate** |
 | Combine tpm-consensus-style framing with **rebuttal rounds** | → **Task 1** (set rounds > 1) |
+
+It also answers requests such as "debate this decision with rebuttals".
 
 ---
 
@@ -155,6 +154,7 @@ In this skill, each round is one step, and the synthesizer is a step with one su
 - **A persona does not complete a round:** add `[Label] did not respond in round k` to the transcript in its place and continue (Subagent dispatch rules 3 and 4).
 - **The host cannot run parallel subagents:** follow **Sequential fallback pattern** in `references/debate_references.md` with the same N and R.
 - **The synthesis file already exists:** append `-2`, `-3`, and so on; never overwrite a prior synthesis (Quality rule 9).
+- **A participant fails or returns an invalid turn:** say which persona and round failed, validate each turn against the round format, and continue the synthesis only with valid turns, naming the gap.
 
 ---
 

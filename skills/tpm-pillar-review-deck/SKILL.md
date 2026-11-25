@@ -1,17 +1,8 @@
 ---
 name: tpm-pillar-review-deck
 description: >-
-  Triggers: "pillar review deck", "build the pillar review", "prep the pillar review", "update
-  the pillar review deck", "pillar review key topics", "/tpm-pillar-review-deck". Builds a
-  pillar's Pillar Review deck in Google Slides: launches since the last review, a board roadmap
-  check, key efforts, the asks other pillars made of this one with a cone-of-probability verdict
-  against each need-by day, last review's actions, key topics, product reviews, demo candidates,
-  and an L1/L2 appendix. Reads the last deck, Jira, the Asks sheet, the sign-up sheet, and prep
-  meetings; the TPM approves every row. Files the deck in the pillar's Drive folder by year and
-  gives the pre-read send-by day. Updates a deck it built in place, keeping the TPM's edits. Not
-  for: one initiative share-out (use tpm-initiative-review-deck), several initiatives (no skill
-  covers that), the curated portfolio (use tpm-initiative-report), a status report (use
-  tpm-status-report), or a sprint slide (use tpm-sprint-review-slide).
+  Triggers: "pillar review deck", "/tpm-pillar-review-deck". Builds a pillar review deck in
+  Slides. Not for: one initiative review.
 metadata:
   author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
@@ -25,6 +16,7 @@ metadata:
 
 - Build a pillar's Pillar Review deck in Google Slides from the last deck, Jira, the Asks sheet, the sign-up sheet and prep meetings; the TPM approves every row.
 - Update a deck it built in place, keeping the TPM's edits.
+- Builds a pillar's Pillar Review deck in Google Slides: launches since the last review, a board roadmap check, key efforts, the asks other pillars made of this one with a cone-of-probability verdict against each need-by day, last review's actions, key topics, product reviews, demo candidates, and an L1/L2 appendix. Files the deck in the pillar's Drive folder by year and gives the pre-read send-by day. Updates a deck it built in place, keeping the TPM's edits.
 
 Full human context, deck anatomy, setup, and failure modes: [process-reference.md](references/process-reference.md). Template ids, tokens, and styles: [references/template_contract.md](references/template_contract.md). Data file the builder reads: [references/review_json.md](references/review_json.md) (sample: [assets/example_review.json](assets/example_review.json)). Where each field comes from: [references/data_sources.md](references/data_sources.md). Google Slides flow (copy, send, check): [references/slides_flow.md](references/slides_flow.md).
 
@@ -32,7 +24,15 @@ Full human context, deck anatomy, setup, and failure modes: [process-reference.m
 
 ## Task detection
 
-Run this skill when a TPM wants the deck for a Pillar Review: the recurring session where a pillar's leads meet senior P&T leadership. For anything else, use the skill the description names in `Not for:`.
+Run this skill when a TPM wants the deck for a Pillar Review: the recurring session where a pillar's leads meet senior P&T leadership. Do not run it, and say which skill to use instead, when the request is for:
+
+- one initiative's share-out: use `tpm-initiative-review-deck`;
+- the curated TPMO portfolio deck: use `tpm-initiative-report`;
+- a written program status report: use `tpm-status-report`;
+- a one-slide sprint review: use `tpm-sprint-review-slide`;
+- several named initiatives: no skill in this library covers that.
+
+It also answers requests such as "prep the pillar review", "pillar review key topics".
 
 ## Prerequisites
 
@@ -122,6 +122,7 @@ Use this when the TPM wants a deck this skill built brought up to date. Edit the
 - **`build_requests.js` exits non-zero:** fix each `build_requests:` line in `review.json` and rerun; do not edit the script.
 - **A fill stopped part way, or the title already exists:** see [references/step_details.md](references/step_details.md#partial-fills).
 - **The `initiative` tool or `cone` command is unavailable:** the asks slide still builds with every verdict Unknown ([data_sources.md](references/data_sources.md#cone-forecast)).
+- **A source read fails or the data fails validation:** name the failing source (Jira, a sheet or the last deck), validate the rows before the TPM approves them, and mark the section as unavailable instead of inventing content.
 
 ## Limitations
 

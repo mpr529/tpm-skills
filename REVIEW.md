@@ -25,6 +25,7 @@ In order:
 
 1. **Routing.** A skill's `description`, `Triggers:`, and `Not for:` decide when an agent loads it.
    The `description` starts with the `Triggers:` list and its first quoted phrase ends within the first 60 characters (the validator checks both). `metadata.author` is `TPM Skills Repository <tech-pmo@workiva.com>` (the validator checks it).
+   Keep the description to about 150 characters (SkillEvaluator flags over 200) and end it with a short `Not for:` sentence; the full trigger list and hand-offs belong in `## Purpose` and `## Task detection`, not the description.
    Triggers must be specific and must not overlap in meaning with a sibling skill (see the routing
    clusters below). `pnpm validate:skills` only catches exact duplicate phrases.
 2. **Agent safety.** A skill that writes to Jira, Slack, GitHub, Monday, or a shared file shows a dry
