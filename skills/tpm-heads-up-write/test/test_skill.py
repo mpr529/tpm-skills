@@ -8,12 +8,14 @@ import re
 import unittest
 
 import skill_smoke
-from skill_smoke import fenced_blocks, section, table_with
+from skill_smoke import section, table_with
 
 SKILL = skill_smoke.Skill(__file__)
 COLUMNS = SKILL.read("references/draft_columns.md")
 AFTER = SKILL.read("references/after_writing.md")
 CONFIG = SKILL.read("references/heads_up_config.md")
+WRITING = SKILL.read("references/writing_risks.md")
+CHAT = SKILL.read("references/chat_display.md")
 DRAFT_ID = re.compile(r"^D-(\d{8})-[a-z0-9]{4}$")
 PROTECTED = ["feedback", "resolved_on", "resolved_by", "result"]
 
@@ -28,7 +30,7 @@ def allowed_values() -> dict[str, list[str]]:
     values: dict[str, list[str]] = {}
     for row in rows:
         names = re.findall(r"`(\w+)`", row["Column"])
-        listed = [v.strip(" `") for v in row["Write exactly"].split(" · ")]
+        listed = re.findall(r"`([^`]+)`", row["Write exactly"])
         for name in names:
             values[name] = listed
     return values
@@ -37,8 +39,25 @@ def allowed_values() -> dict[str, list[str]]:
 CHOICES = {
     name: values
     for name, values in allowed_values().items()
-    if name in {"severity", "likelihood", "status", "close_reason", "source"}
+    if name in {"impact", "severity", "likelihood", "status", "close_reason", "source"}
 }
+CHANGEABLE = [
+    "title",
+    "description",
+    "impact",
+    "source",
+    "severity",
+    "likelihood",
+    "owners",
+    "next_step_or_outcome",
+    "status",
+    "close_reason",
+    "materialized",
+    "raised_to_l1",
+    "links",
+]
+NEW_RISK_REQUIRED = ["title", "description", "impact", "source"]
+EMOJI = re.compile(r"[\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\U0001F000-\U0001FAFF\uFE0F]")
 
 
 def row_problems(row: dict[str, str]) -> list[str]:
@@ -53,8 +72,26 @@ def row_problems(row: dict[str, str]) -> list[str]:
     for name, offered in CHOICES.items():
         if row[name] and row[name] not in offered:
             problems.append(f"{name} not allowed")
-    if row["impact"] and row["impact"] not in {"Timeline", "Customer", "Cost"}:
-        problems.append("impact must be the stored value")
+    for name in ("proposed_by", "proposed_at"):
+        if not row[name]:
+            problems.append(f"{name} is required")
+    if row["target"].startswith("R-"):
+        if not any(row[name] for name in CHANGEABLE):
+            problems.append("a change fills no field")
+    else:
+        for name in NEW_RISK_REQUIRED:
+            if not row[name]:
+                problems.append(f"a new risk needs {name}")
+    for line in row["links"].splitlines():
+        if not line.strip():
+            continue
+        display, _, url = line.partition("|")
+        if not url.strip().startswith("https://") or len(display.strip()) > 40:
+            problems.append("a link is display text of at most 40 characters | https URL")
+    if row["materialized"] == "TRUE" and row["likelihood"] not in ("", "Almost certain"):
+        problems.append("a materialized risk locks likelihood at Almost certain")
+    if row["status"] == "Closed" and "TRUE" in (row["raised_to_l1"], row["materialized"]):
+        problems.append("a closed risk has to be reopened before it is raised or materialized")
     for name in ("materialized", "raised_to_l1"):
         if row[name] not in {"", "TRUE", "FALSE"}:
             problems.append(f"{name} must be TRUE or FALSE")
@@ -150,8 +187,82 @@ class AllowedValueTests(unittest.TestCase):
             CHOICES["likelihood"], ["Unlikely", "Possible", "Likely", "Almost certain"]
         )
         self.assertEqual(CHOICES["status"], ["Open", "Responding", "Monitoring", "Closed"])
-        self.assertEqual(len(CHOICES["close_reason"]), 7)
-        self.assertEqual(len(CHOICES["source"]), 6)
+        self.assertEqual(CHOICES["impact"], ["Timeline", "Customer", "Cost"])
+        self.assertEqual(
+            CHOICES["source"],
+            [
+                "Technical",
+                "People & Capacity",
+                "Dependency",
+                "Security & Compliance",
+                "Decisions & Alignment",
+                "Customer & Market",
+            ],
+        )
+        self.assertEqual(
+            CHOICES["close_reason"],
+            [
+                "Mitigated",
+                "Avoided",
+                "Expired",
+                "Resolved",
+                "Transferred or escalated",
+                "Impact accepted (re-baselined)",
+                "No longer relevant or duplicate",
+            ],
+        )
+
+    def test_a_new_risk_needs_its_four_fields_and_the_doc_says_so(self) -> None:
+        rows = table_with(section(COLUMNS, "The 19 columns"), "Column", "New risk")
+        four = next(r for r in rows if "`title`" in r["Column"])
+        self.assertIn("all four required", four["New risk"])
+        for name in NEW_RISK_REQUIRED:
+            self.assertIn(f"`{name}`", four["Column"])
+            with self.subTest(name=name):
+                self.assertTrue(row_problems(new_risk(**{name: ""})))
+
+    def test_a_change_must_fill_at_least_one_field(self) -> None:
+        self.assertIn("Every change needs at least one field filled", COLUMNS)
+        blank = new_risk(target="R-0042", title="", description="", impact="", source="")
+        self.assertTrue(row_problems(blank))
+        note = new_risk(
+            target="R-0042",
+            title="",
+            description="",
+            impact="",
+            source="",
+            next_step_or_outcome="Chris to confirm TSO capacity by Nov 15",
+        )
+        self.assertEqual(row_problems(note), [])
+
+    def test_a_materialized_risk_is_almost_certain(self) -> None:
+        self.assertIn("locks Likelihood at Almost certain", COLUMNS)
+        self.assertTrue(row_problems(new_risk(materialized="TRUE", likelihood="Possible")))
+        self.assertEqual(
+            row_problems(new_risk(materialized="TRUE", likelihood="Almost certain")), []
+        )
+        self.assertEqual(row_problems(new_risk(materialized="TRUE")), [])
+
+    def test_a_closed_risk_must_be_reopened_before_it_is_raised_or_materialized(self) -> None:
+        self.assertIn("Closing turns off Materialized and Raise to L1", COLUMNS)
+        self.assertIn("has to be reopened", COLUMNS)
+        closed = dict(
+            status="Closed",
+            close_reason="Resolved",
+            next_step_or_outcome="Chris confirmed the fix on Nov 12",
+        )
+        self.assertTrue(row_problems(new_risk(raised_to_l1="TRUE", **closed)))
+        self.assertTrue(row_problems(new_risk(materialized="TRUE", **closed)))
+        self.assertEqual(row_problems(new_risk(raised_to_l1="FALSE", **closed)), [])
+
+    def test_links_are_display_text_and_an_https_url(self) -> None:
+        self.assertIn("https://…", COLUMNS)
+        self.assertEqual(
+            row_problems(new_risk(links="Roadmap | https://docs.example.com/roadmap")), []
+        )
+        self.assertTrue(row_problems(new_risk(links="Roadmap | docs.example.com")))
+        self.assertTrue(row_problems(new_risk(links="Roadmap")))
+        self.assertTrue(row_problems(new_risk(links="x" * 41 + " | https://docs.example.com")))
 
     def test_a_conforming_new_risk_has_no_problems(self) -> None:
         self.assertEqual(row_problems(new_risk()), [])
@@ -247,11 +358,42 @@ class WriteGateTests(unittest.TestCase):
         self.assertRegex(match.group(1), r"^[A-Za-z0-9_-]{30,}$")
 
     def test_chat_emojis_never_reach_the_sheet(self) -> None:
-        for block in fenced_blocks(COLUMNS):
-            self.assertNotRegex(block, r"[\u2600-\u27BF\U0001F300-\U0001FAFF]")
+        self.assertNotRegex(COLUMNS, EMOJI)
         self.assertIn(
             "inbox rows use plain stored values only", section(SKILL.read(), "Quality rules")
         )
+
+    def test_drafts_expire_after_fourteen_days_in_the_write_gate(self) -> None:
+        self.assertIn("14 days", section(SKILL.read(), "Write gate"))
+
+
+class CrossFileTests(unittest.TestCase):
+    def test_writing_guide_lists_the_same_impacts_and_sources_as_the_columns(self) -> None:
+        def bullets(title: str) -> list[str]:
+            return re.findall(r"(?m)^- `([^`]+)`:", section(WRITING, title))
+
+        self.assertEqual(bullets("Impact"), CHOICES["impact"])
+        self.assertEqual(bullets("Source"), CHOICES["source"])
+
+    def test_writing_guide_likelihood_words_match_the_columns(self) -> None:
+        line = re.search(r"\*\*Likelihood:\*\* (.+)", WRITING).group(1)
+        words = [re.sub(r" \(.*", "", part).strip() for part in line.rstrip(".").split(" · ")]
+        self.assertEqual(words, CHOICES["likelihood"])
+
+    def test_writing_guide_severity_table_matches_the_columns(self) -> None:
+        rows = table_with(section(WRITING, "Severity and likelihood"), "Severity", "Timeline")
+        self.assertEqual([row["Severity"] for row in rows], CHOICES["severity"])
+
+    def test_chat_labels_cover_exactly_the_stored_values(self) -> None:
+        sources = table_with(CHAT, "Source (stored)", "In chat")
+        self.assertEqual([row["Source (stored)"] for row in sources], CHOICES["source"])
+        impacts = table_with(CHAT, "Impact (stored)", "In chat (default)")
+        self.assertEqual([row["Impact (stored)"] for row in impacts], CHOICES["impact"])
+
+    def test_config_builds_the_three_link_forms_from_the_app_url(self) -> None:
+        links = section(CONFIG, "Links")
+        for query in ("?l2=", "?l1=", "?risk="):
+            self.assertIn(f"APP_URL{query}", links)
 
 
 if __name__ == "__main__":
