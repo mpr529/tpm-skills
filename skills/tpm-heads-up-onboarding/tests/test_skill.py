@@ -105,6 +105,11 @@ class PathTests(unittest.TestCase):
         self.assertEqual(sorted(set(letters)), list("ABCDEFG"))
         self.assertEqual(letters, sorted(letters))
 
+    def test_references_never_skip_confirmation_outright(self) -> None:
+        for name, text in (("onboarding_paths.md", PATHS), ("moving_a_raid_log.md", MOVING)):
+            self.assertNotRegex(text, r"(?i)\bno confirmation\b|\bwithout confirmation\b", msg=name)
+        self.assertIn("only when only a partial name was given", section(PATHS, "Path F", level=2))
+
     def test_every_path_has_a_section_or_a_dedicated_reference(self) -> None:
         for letter in "ABCE":
             self.assertRegex(PATHS, rf"(?m)^## Path {letter}:")
