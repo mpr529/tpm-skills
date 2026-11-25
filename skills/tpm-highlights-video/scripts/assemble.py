@@ -46,8 +46,8 @@ HERE = Path(__file__).resolve().parent
 REFERENCES = HERE.parent / "references"
 COMPOSITION_SRC = REFERENCES / "composition"
 BRAND_DIR = REFERENCES / "brand"
-FONTS_DIR = HERE.parent / "assets" / "fonts"
 VENDOR_DIR = REFERENCES / "vendor"
+FONTS_DIR = VENDOR_DIR / "fonts"
 SYNTH_SCRIPT = HERE / "synth.mjs"
 
 CANVAS_W = 1920

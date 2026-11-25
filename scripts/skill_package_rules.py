@@ -8,7 +8,7 @@ validate:skills` fails when a skill:
    emoji variation selector VS16 (U+FE0F). The unicode scan flags it. Use the plain emoji.
 2. Keeps a code or data file (.py, .sh, .json, .csv, .yaml, .yml, .toml) directly in
    `references/`. Code belongs in `scripts/`, data in `assets/`; `references/` holds Markdown.
-3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text outside `assets/`.
+3. Keeps a font file (.woff, .woff2, .ttf, .otf, .eot) or its `OFL` licence text under `references/vendor/`.
 4. Ships a Python or shell script without `run_script` in SKILL.md. The evaluator looks for that
    word in a skill whose scripts are not all Node scripts; define it as running the script through
    the host shell.
@@ -96,12 +96,14 @@ def font_location_errors(skill_dir: str, skill_path: Path) -> list[str]:
     errors = []
     for path in sorted(skill_path.rglob("*")):
         rel = path.relative_to(skill_path)
-        if not path.is_file() or "__pycache__" in rel.parts or rel.parts[0] in {"assets", "tests"}:
+        if not path.is_file() or "__pycache__" in rel.parts or rel.parts[0] == "tests":
+            continue
+        if rel.parts[:2] == ("references", "vendor"):
             continue
         if path.suffix.lower() in FONT_SUFFIXES or path.name.upper().startswith("OFL"):
             errors.append(
                 f"[{skill_dir}] {rel.as_posix()} is a font or font licence file outside "
-                "assets/; move it under assets/fonts/"
+                "references/vendor/; move it under references/vendor/fonts/"
             )
     return errors
 

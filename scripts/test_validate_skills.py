@@ -2116,21 +2116,23 @@ class EvaluatorRegressionTests(unittest.TestCase):
         (skill / "references" / "brand" / "tokens.json").write_text("{}\n", encoding="utf-8")
         self.assertEqual(self.errors(), [])
 
-    def test_fonts_and_their_licence_must_live_under_assets(self) -> None:
+    def test_fonts_and_their_licence_must_live_under_references_vendor(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")
-        (skill / "references" / "brand").mkdir()
-        (skill / "references" / "brand" / "sans.woff2").write_bytes(b"\x00")
-        (skill / "references" / "brand" / "OFL.txt").write_text("licence\n", encoding="utf-8")
+        for folder in (skill / "references" / "brand", skill / "assets" / "fonts"):
+            folder.mkdir(parents=True)
+            (folder / "sans.woff2").write_bytes(b"\x00")
+            (folder / "OFL.txt").write_text("licence\n", encoding="utf-8")
         errors = self.errors()
-        self.assertEqual(len(errors), 2, errors)
-        self.assertTrue(all("outside assets/" in e for e in errors), errors)
+        self.assertEqual(len(errors), 4, errors)
+        self.assertTrue(all("outside references/vendor/" in e for e in errors), errors)
 
-    def test_fonts_under_assets_pass(self) -> None:
+    def test_fonts_under_references_vendor_pass(self) -> None:
         skill = write_skill(self.skills_root, "tpm-sample")
-        (skill / "assets" / "fonts").mkdir(parents=True)
-        (skill / "assets" / "fonts" / "sans.woff2").write_bytes(b"\x00")
-        (skill / "assets" / "fonts" / "OFL.txt").write_text("licence\n", encoding="utf-8")
-        self.assertEqual(self.errors(), [])
+        folder = skill / "references" / "vendor" / "fonts"
+        folder.mkdir(parents=True)
+        (folder / "sans.woff2").write_bytes(b"\x00")
+        (folder / "OFL.txt").write_text("licence\n", encoding="utf-8")
+        self.assertEqual(skill_package_rules.font_location_errors("tpm-sample", skill), [])
 
     def test_python_or_shell_scripts_need_run_script_in_skill_md(self) -> None:
         skill = write_skill(

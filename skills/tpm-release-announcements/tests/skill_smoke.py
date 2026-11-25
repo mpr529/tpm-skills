@@ -401,15 +401,18 @@ class PackageSmoke(unittest.TestCase):
         stray = [p.name for p in refs.iterdir() if p.is_file() and p.suffix in NON_DOC_SUFFIXES]
         self.assertEqual(stray, [], "move code to scripts/ and data to assets/")
 
-    def test_fonts_live_under_assets(self) -> None:
+    def test_fonts_live_under_references_vendor(self) -> None:
         stray = [
             "/".join(p.relative_to(self.skill.root).parts)
             for p in self.skill.root.rglob("*")
             if p.is_file()
-            and p.relative_to(self.skill.root).parts[0] not in {"assets", "tests"}
+            and p.relative_to(self.skill.root).parts[0] != "tests"
+            and p.relative_to(self.skill.root).parts[:2] != ("references", "vendor")
             and (p.suffix in FONT_SUFFIXES or p.name.upper().startswith("OFL"))
         ]
-        self.assertEqual(stray, [], "move font files and their licence under assets/fonts/")
+        self.assertEqual(
+            stray, [], "move font files and their licence under references/vendor/fonts/"
+        )
 
     def test_python_and_shell_scripts_are_run_through_run_script(self) -> None:
         scripts = self.skill.path("scripts")
