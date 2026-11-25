@@ -2,6 +2,7 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
   "entry": [
+    "automations/*/pick.mjs",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.mjs",
@@ -9,6 +10,7 @@
     "scripts/yaml-to-json.mjs",
   ],
   "project": [
+    "automations/*/pick.mjs",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/*.mjs",

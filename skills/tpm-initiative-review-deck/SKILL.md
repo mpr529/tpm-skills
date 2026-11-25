@@ -4,8 +4,8 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link. Can add a cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.3.0
-updated: 2026-11-18
+version: 1.3.1
+updated: 2026-11-20
 metadata:
   author: TPM Skills Repository
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]
@@ -69,7 +69,7 @@ Writes to **Google Drive** only: one new Google Slides file in the folder the us
    node <skill-dir>/scripts/slides_requests.js --extract "$WORK/extract.json" --authored "$WORK/review.json" [--asks "$WORK/asks.json"] --out-dir "$WORK/slides" [--heads-up "$WORK/heads_up.json"]
    ```
 
-   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. For a `heads_up.` line, the data is wrong, not `review.json`: rerun `heads_up.py` for this initiative (a `heads_up.json` left from another one has the wrong `l1_key`), or build without `--heads-up`. Do not edit the script to get past a validation error.
+   - If it exits 1, fix each `slides_requests:` line in `review.json` and run it again. A line that starts with `asks` (not `ask_points` or `ask_short`) means `asks.json` is wrong, not `review.json`: rerun `extract_asks.py` for this initiative, or build without `--asks`. For a `heads_up.` line, the data is wrong, not `review.json`: rerun `heads_up.py` for this initiative (a `heads_up.json` left from another one has the wrong `l1_key`), or build without `--heads-up`. Do not edit the script to get past a validation error.
    - Do not write Slides requests by hand and do not build the deck from another library.
    - Keep the slide list and the `warning` lines it prints for the delivery note.
 
