@@ -915,7 +915,8 @@ test('capability tables stripe every other row gray and keep health fills', () =
 test('a key followed by bare numbers links each number', () => {
   const runs = generate.linkRuns(
     [{ text: 'See TPMO-1322, 1323 and 1419, then TPMO-1807/1808 by 2027.', options: {} }],
-    'https://jira.example.com'
+    'https://jira.example.com',
+    new Set(['TPMO-1322', 'TPMO-1323', 'TPMO-1419', 'TPMO-1807', 'TPMO-1808'])
   );
   const links = runs
     .filter((r) => r.options.hyperlink)
@@ -933,10 +934,18 @@ test('a key followed by bare numbers links each number', () => {
   );
 });
 
-test('a year or a count after a key is not linked as another key', () => {
+test('a bare number after a key links only when it is a ticket the deck knows', () => {
+  const known = new Set([
+    'TPMO-1500',
+    'TPMO-848',
+    'TPMO-853',
+    'TPMO-2123',
+    'TPMO-2124',
+    'TPMO-1323',
+  ]);
   const linked = (text) =>
     generate
-      .linkRuns([{ text, options: {} }], 'https://jira.example.com')
+      .linkRuns([{ text, options: {} }], 'https://jira.example.com', known)
       .filter((r) => r.options.hyperlink)
       .map((r) => r.text);
   assert.deepEqual(linked('TPMO-1500, 2026 planning starts'), ['TPMO-1500']);
@@ -944,6 +953,18 @@ test('a year or a count after a key is not linked as another key', () => {
   assert.deepEqual(linked('TPMO-12/2026 target'), ['TPMO-12']);
   assert.deepEqual(linked('TPMO-848, 853 updates'), ['TPMO-848', '853']);
   assert.deepEqual(linked('TPMO-2123, 2124 created'), ['TPMO-2123', '2124']);
+  assert.deepEqual(linked('TPMO-848, 1323 and 2026'), ['TPMO-848', '1323']);
+  assert.deepEqual(linked('Full keys always link: TPMO-2026'), ['TPMO-2026']);
+});
+
+test('the deck links list numbers only for its own tickets', () => {
+  const data = merged((d) => {
+    d.jira_base_url = BASE;
+    d.next[0].text = 'TPMO-9101, 9103 and 2027 planning.';
+  });
+  const urls = JSON.stringify(build(data).deck.slides.map((sl) => sl.requests));
+  assert.ok(urls.includes('browse/TPMO-9103'));
+  assert.ok(!urls.includes('browse/TPMO-2027'));
 });
 
 test('in-progress L2s with no health get their own column in the group table', () => {

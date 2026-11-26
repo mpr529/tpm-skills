@@ -79,10 +79,8 @@ const ASK_POINT_MAX = 70;
 const ASK_RED = ['NOT COMMITTED', 'DEFERRED', 'PAST NEED-BY'];
 const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM'];
 /** A key followed by bare numbers in a list: "TPMO-1322, 1323 and 1419" or "TPMO-1807/1808". */
-const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d{3,5}\b(?![-/]\d))*/g;
+const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d+\b(?![-/]\d))*/g;
 const LIST_NUMBER = /(TPMO-)?(\d+)/g;
-/** A bare number continues a key list only when it looks like a sibling key: same digit count, within this distance. */
-const LIST_SPREAD = 500;
 const SLIPPED_MAX = 130;
 const GROUP_LABEL_MAX = 40;
 const GROUP_DESCRIPTION_MAX = 120;
@@ -826,7 +824,12 @@ function mergeInputs(extract, authored, headsUp) {
 const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
 const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
 
-function linkRuns(runs, jiraBase) {
+/**
+ * Link every Jira key in the runs. A bare number after a key ("TPMO-1322, 1323 and 1419") links
+ * only when TPMO-<number> is a ticket this deck knows (`known`: the L2s and `short_names`), so a
+ * year or a count after a key stays plain text.
+ */
+function linkRuns(runs, jiraBase, known = new Set()) {
   if (!jiraBase) return runs;
   const out = [];
   runs.forEach((run) => {
@@ -839,11 +842,7 @@ function linkRuns(runs, jiraBase) {
       let first = null;
       for (const n of m[0].matchAll(LIST_NUMBER)) {
         if (first === null) first = n[2];
-        else if (
-          n[2].length !== first.length ||
-          Math.abs(Number(n[2]) - Number(first)) > LIST_SPREAD
-        )
-          break;
+        else if (!known.has(`TPMO-${n[2]}`)) break;
         if (n.index > pos) pieces.push({ text: m[0].slice(pos, n.index) });
         pieces.push({ text: n[0], url: `${jiraBase}/browse/TPMO-${n[2]}` });
         pos = n.index + n[0].length;
@@ -867,7 +866,7 @@ function linkRuns(runs, jiraBase) {
   return out;
 }
 
-function slideAdapter(deck, jiraBase) {
+function slideAdapter(deck, jiraBase, known = new Set()) {
   const asRuns = (content) =>
     typeof content === 'string'
       ? [{ text: content, options: {} }]
@@ -921,7 +920,7 @@ function slideAdapter(deck, jiraBase) {
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          const runs = linkRuns(withBullets(content), jiraBase);
+          const runs = linkRuns(withBullets(content), jiraBase, known);
           if (rest.fontSize === undefined) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
@@ -1105,7 +1104,7 @@ function slideAdapter(deck, jiraBase) {
                 bold: Boolean(opt.bold),
                 italic: Boolean(opt.italic),
               };
-              const runs = linkRuns(asRuns(cell.text), jiraBase);
+              const runs = linkRuns(asRuns(cell.text), jiraBase, known);
               let text = '';
               const spans = [];
               runs.forEach((run, i) => {
@@ -1198,7 +1197,7 @@ function slideAdapter(deck, jiraBase) {
 function buildDeck(data) {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
-  const slides = slideAdapter(deck, data.jira_base_url);
+  const slides = slideAdapter(deck, data.jira_base_url, new Set(Object.keys(data.key_names || {})));
   const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
