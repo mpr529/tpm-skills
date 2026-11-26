@@ -69,7 +69,7 @@ class SetupTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.dest = Path(self.tmp.name) / "deps"
+        self.dest = Path(self.tmp.name).resolve() / "deps"
 
     def test_pins_are_exact_versions(self):
         self.assertTrue(SETUP.DEPS)
@@ -113,6 +113,18 @@ class SetupTests(unittest.TestCase):
         self.assertIn("--@fontsource:registry=https://mirror.example", argv)
         self.assertEqual(argv.count("--registry"), 1)
         self.assertFalse(any(a.startswith("--@") for a in SETUP.deps_argv("npm", self.dest)))
+
+    def test_npm_gets_the_real_path_when_the_folder_is_behind_a_symlink(self):
+        real = Path(self.tmp.name).resolve() / "real"
+        real.mkdir()
+        link = Path(self.tmp.name) / "link"
+        link.symlink_to(real, target_is_directory=True)
+        npm = FakeNpm()
+        modules = SETUP.install_deps(link / "deps", npm="npm", runner=npm)
+        argv, kwargs = npm.calls[0]
+        self.assertEqual(argv[argv.index("--prefix") + 1], str(real / "deps"))
+        self.assertEqual(kwargs["cwd"], str(real / "deps"))
+        self.assertEqual(modules, real / "deps" / "node_modules")
 
     def test_registry_reaches_npm(self):
         npm = FakeNpm()

@@ -191,7 +191,10 @@ def install_deps(
     file is reused without calling npm; a partial tree is reinstalled.
     """
     runner = subprocess.run if runner is None else runner
-    dest = Path(dest).absolute()
+    # npm ci treats a --prefix reached through a symlink (every macOS temp dir, and
+    # some home folders) as a link to a package and fails with "Missing: deps@ from
+    # lock file", so npm only ever sees the real path.
+    dest = Path(dest).resolve()
     dest.mkdir(parents=True, exist_ok=True)
     check_package_json(dest)
     # npm reads the nearest package.json, so this one also keeps a parent repo's

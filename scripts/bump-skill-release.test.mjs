@@ -24,6 +24,7 @@ import {
   hyperframesPin,
   hyperframesSummary,
   npmIntegrity,
+  npmView,
   setupDepsIntegrity,
   setupDepsPins,
   setupDepsSummary,
@@ -267,6 +268,23 @@ test('npmIntegrity returns a sha512 from npm view and rejects anything else', ()
   assert.deepEqual(calls, ['gsap@3.15.1']);
   assert.throws(() => npmIntegrity('gsap', '3.15.1', () => 'not-a-hash'), /sha512/);
   assert.throws(() => npmIntegrity('gsap', '3.15.1', () => ''), /sha512/);
+});
+
+test('npmView runs npm outside the repo so its devEngines cannot block it', () => {
+  const calls = [];
+  const exec = (command, args, options) => {
+    calls.push({ command, args, cwd: options.cwd });
+    return GSAP_SHA;
+  };
+  assert.equal(npmView('gsap', '3.15.1', 'dist.integrity', exec), GSAP_SHA);
+  assert.deepEqual(calls, [
+    { command: 'npm', args: ['view', 'gsap@3.15.1', 'dist.integrity'], cwd: tmpdir() },
+  ]);
+  let dir = calls[0].cwd;
+  while (dirname(dir) !== dir) {
+    assert.ok(!existsSync(join(dir, 'package.json')), `${dir}/package.json would steer npm`);
+    dir = dirname(dir);
+  }
 });
 
 test('every shipped setup.py has a sha512 INTEGRITY for each DEPS pin', () => {

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 const AUTHOR = 'TPM Skills Repository';
@@ -96,8 +97,19 @@ function npmViewIntegrity(name, version) {
   return npmView(name, version, 'dist.integrity');
 }
 
-function npmView(name, version, field) {
-  return execFileSync('npm', ['view', `${name}@${version}`, field], {
+/**
+ * Runs `npm view` from the temp dir. npm reads the nearest package.json, and this repo's
+ * devEngines requires pnpm, so `npm view` from the repo root (where Renovate runs the
+ * post-upgrade task) exits EBADDEVENGINES.
+ *
+ * @param {string} name
+ * @param {string} version
+ * @param {string} field
+ * @param {typeof execFileSync} [exec]
+ */
+export function npmView(name, version, field, exec = execFileSync) {
+  return exec('npm', ['view', `${name}@${version}`, field], {
+    cwd: tmpdir(),
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
