@@ -99,9 +99,11 @@ class StateTableTests(unittest.TestCase):
 
 
 class PathTests(unittest.TestCase):
-    def test_task_detection_lists_paths_a_to_e(self) -> None:
+    def test_task_detection_lists_paths_a_to_g(self) -> None:
         rows = table_with(section(SKILL.read(), "Task detection"), "Path")
-        self.assertEqual([r["Path"].split(":")[0] for r in rows], list("ABCDE"))
+        letters = [m.group(1) for r in rows if (m := re.match(r"([A-Z])\b", r["Path"]))]
+        self.assertEqual(sorted(set(letters)), list("ABCDEFG"))
+        self.assertEqual(letters, sorted(letters))
 
     def test_every_path_has_a_section_or_a_dedicated_reference(self) -> None:
         for letter in "ABCE":
@@ -113,7 +115,8 @@ class PathTests(unittest.TestCase):
         body = SKILL.read()
         self.assertIn("It never enrolls anything and never writes", body)
         self.assertIn(
-            "Enrolling, refreshing links, and accepting drafts are done by a person", body
+            "Enrolling, refreshing links, accepting drafts and sending risks to Jira are done by a person",
+            body,
         )
 
     def test_nobody_without_an_assignee_can_enroll(self) -> None:
@@ -137,13 +140,13 @@ class HandoffTests(unittest.TestCase):
         )
 
     def test_batch_limits_match_the_write_skill(self) -> None:
-        self.assertIn("more than 10 drafts", MOVING)
+        self.assertIn("Offer batches by ledger only when there are several target ledgers", MOVING)
         self.assertIn("**14 days**", MOVING)
         self.assertIn("3 or more drafts", MOVING)
 
     def test_raid_items_map_onto_the_one_heads_up_item_type(self) -> None:
-        rows = table_with(section(MOVING, "How RAID items map"), "In the RAID log")
-        mapped = {r["In the RAID log"]: r["In Heads Up"] for r in rows}
+        rows = table_with(section(MOVING, "How RAID items map"), "In the source")
+        mapped = {r["In the source"]: r["In Heads Up"] for r in rows}
         self.assertIn("Materialized", mapped["Issue (already happening)"])
         self.assertIn("**Dependency**", mapped["Dependency"])
         self.assertIn("**Decisions & Alignment**", mapped["Decision needed"])
