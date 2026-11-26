@@ -3,9 +3,8 @@
 #
 # tpm-skills stores skills as flat folders under skills/<kebab-case-name>/
 # (e.g. skills/tpm-status-report/, skills/tpm-initiative-report/). Each contains
-# SKILL.md and process-reference.md, plus optional references/ (with
-# references/vendor/ for pinned bundles), scripts/, and test/. Repo tooling
-# lives under scripts/ and GitHub helpers under .github/scripts/.
+# SKILL.md and process-reference.md, plus optional references/, scripts/, and
+# test/. Repo tooling lives under scripts/ and GitHub helpers under .github/scripts/.
 #
 # There are no evals/ directories or other paths that need to be omitted from
 # Semgrep scanning in this repo today. Add exclude entries here only when a

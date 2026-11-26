@@ -212,9 +212,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   installed with `npm install --ignore-scripts`; Renovate bumps it through the `setup.py` regex
   manager and patch-bumps the skill (`pnpm run bump:setup-deps-skills`). Push back on a range, a
   dropped `--ignore-scripts`, or a package fetched any other way.
-- The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
-  (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
-  all three together.
+- Every Slides skill (`tpm-initiative-report`, `tpm-initiative-review-deck`,
+  `tpm-pillar-review-deck`, `tpm-sprint-review-slide`) ships an identical `scripts/slides_api.js`
+  and `test/slides_api.test.js` (a skill never reads another skill's scripts); `ShippedCopyTests`
+  fails when they drift, so edit every copy together.
 
 ## Repo-specific gotchas
 

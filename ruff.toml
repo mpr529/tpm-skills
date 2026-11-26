@@ -4,7 +4,7 @@ line-length = 100
 # Parenthesized `with (...)` blocks are fine: CPython 3.9's PEG parser accepts them, and Ruff's
 # formatter writes them for py39.
 target-version = "py39"
-extend-exclude = ["node_modules", "skills/*/references/vendor", ".venv", ".github/.venv"]
+extend-exclude = ["node_modules", ".venv", ".github/.venv"]
 
 [lint]
 select = ["E4", "E7", "E9", "F", "B", "UP", "I"]
