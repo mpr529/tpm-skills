@@ -23,8 +23,21 @@ def write_package(modules: Path, name: str, version: str) -> None:
     (folder / "package.json").write_text(json.dumps({"name": name, "version": version}))
 
 
+def write_required_files(modules: Path) -> None:
+    for name, rel in SETUP.REQUIRED_FILES:
+        target = modules / name / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("x")
+
+
+def write_complete_tree(modules: Path, versions=None) -> None:
+    for name, pin in (versions or SETUP.DEPS).items():
+        write_package(modules, name, pin)
+    write_required_files(modules)
+
+
 class FakeNpm:
-    """Stands in for `subprocess.run`; on success it writes the pinned packages."""
+    """Stands in for `subprocess.run`; on success it writes the pinned packages and their files."""
 
     def __init__(self, *, returncode=0, stderr="", versions=None):
         self.returncode = returncode
@@ -36,8 +49,7 @@ class FakeNpm:
         self.calls.append((list(argv), kwargs))
         if self.returncode == 0:
             modules = Path(kwargs["cwd"]) / "node_modules"
-            for name, pin in (self.versions or SETUP.DEPS).items():
-                write_package(modules, name, pin)
+            write_complete_tree(modules, self.versions)
         return subprocess.CompletedProcess(argv, self.returncode, stdout="", stderr=self.stderr)
 
 
@@ -72,11 +84,49 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(argv[-2:], ["--registry", "https://mirror.example"])
 
     def test_a_folder_with_every_pin_is_reused_without_npm(self):
-        for name, pin in SETUP.DEPS.items():
-            write_package(self.dest / "node_modules", name, pin)
+        write_complete_tree(self.dest / "node_modules")
         npm = FakeNpm()
         SETUP.install_deps(self.dest, npm="npm", runner=npm)
         self.assertEqual(npm.calls, [])
+
+    def test_required_files_belong_to_pinned_packages(self):
+        for name, _ in SETUP.REQUIRED_FILES:
+            self.assertIn(name, SETUP.DEPS)
+
+    def test_a_partial_tree_with_matching_versions_is_reinstalled(self):
+        modules = self.dest / "node_modules"
+        for name, pin in SETUP.DEPS.items():
+            write_package(modules, name, pin)
+        self.assertEqual(
+            SETUP.missing_files(modules), [f"{n}/{r}" for n, r in SETUP.REQUIRED_FILES]
+        )
+        npm = FakeNpm()
+        SETUP.install_deps(self.dest, npm="npm", runner=npm)
+        self.assertEqual(len(npm.calls), 1)
+        self.assertEqual(SETUP.missing_files(modules), [])
+
+    def test_each_missing_required_file_forces_a_reinstall(self):
+        for name, rel in SETUP.REQUIRED_FILES:
+            with self.subTest(file=f"{name}/{rel}"):
+                modules = self.dest / "node_modules"
+                write_complete_tree(modules)
+                (modules / name / rel).unlink()
+                npm = FakeNpm()
+                SETUP.install_deps(self.dest, npm="npm", runner=npm)
+                self.assertEqual(len(npm.calls), 1)
+                self.assertTrue((modules / name / rel).is_file())
+
+    def test_install_that_leaves_a_required_file_missing_raises(self):
+        class NoFiles(FakeNpm):
+            def __call__(self, argv, **kwargs):
+                proc = super().__call__(argv, **kwargs)
+                gsap = Path(kwargs["cwd"]) / "node_modules" / "gsap" / "dist" / "gsap.min.js"
+                gsap.unlink()
+                return proc
+
+        with self.assertRaises(SETUP.SetupError) as ctx:
+            SETUP.install_deps(self.dest, npm="npm", runner=NoFiles())
+        self.assertIn("gsap/dist/gsap.min.js", str(ctx.exception))
 
     def test_a_stale_version_is_reinstalled(self):
         name = next(iter(SETUP.DEPS))

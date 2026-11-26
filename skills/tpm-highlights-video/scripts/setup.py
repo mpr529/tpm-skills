@@ -29,6 +29,13 @@ DEPS = {
     "@fontsource/source-sans-3": "5.3.1",
 }
 
+REQUIRED_FILES = (
+    ("gsap", "dist/gsap.min.js"),
+    ("@fontsource/source-sans-3", "files/source-sans-3-latin-400-normal.woff2"),
+    ("@fontsource/source-sans-3", "files/source-sans-3-latin-600-normal.woff2"),
+    ("@fontsource/source-sans-3", "files/source-sans-3-latin-900-normal.woff2"),
+)
+
 
 class SetupError(Exception):
     """npm is missing, or the install failed or left the wrong versions behind."""
@@ -80,6 +87,16 @@ def mismatched(modules: Path) -> list[str]:
     ]
 
 
+def missing_files(modules: Path) -> list[str]:
+    """`package/path` for each file the assembler copies that is not on disk."""
+    return [f"{name}/{rel}" for name, rel in REQUIRED_FILES if not (modules / name / rel).is_file()]
+
+
+def incomplete(modules: Path) -> list[str]:
+    """Everything wrong with `modules`: wrong or missing pins, then missing files."""
+    return mismatched(modules) + missing_files(modules)
+
+
 def install_deps(
     dest: Path,
     *,
@@ -90,7 +107,8 @@ def install_deps(
 ) -> Path:
     """Install every pin into `dest/node_modules` and return that folder.
 
-    A folder that already holds every pin is reused without calling npm.
+    A folder that already holds every pin and every required file is reused without
+    calling npm; a partial tree is reinstalled.
     """
     runner = subprocess.run if runner is None else runner
     dest = Path(dest)
@@ -99,7 +117,7 @@ def install_deps(
     # devEngines or workspace settings out of the install.
     (dest / "package.json").write_text(package_json(), encoding="utf-8")
     modules = dest / "node_modules"
-    if not mismatched(modules):
+    if not incomplete(modules):
         return modules
 
     argv = deps_argv(npm, dest, registry)
@@ -121,7 +139,7 @@ def install_deps(
         raise SetupError(
             f"npm install exited {proc.returncode}.\n  Command: {shlex.join(argv)}\n\n{tail}"
         )
-    wrong = mismatched(modules)
+    wrong = incomplete(modules)
     if wrong:
         raise SetupError(
             f"npm install finished but these are missing or at another version: {', '.join(wrong)}"

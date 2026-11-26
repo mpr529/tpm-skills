@@ -1813,6 +1813,35 @@ class BuildDepsTests(unittest.TestCase):
         self.assertIn("--npm-registry https://registry.npmjs.org", str(ctx.exception))
         self.assertTrue((self.root / "build-log.txt").is_file())
 
+    def test_required_files_cover_everything_prepare_composition_copies(self):
+        required = {(name, rel) for name, rel in ASM.SETUP.REQUIRED_FILES}
+        self.assertIn(ASM.GSAP_FILE, required)
+        for face, _ in ASM.FALLBACK_FACES:
+            self.assertIn((ASM.FONT_PACKAGE, f"files/{face}"), required)
+
+    def test_a_partial_tree_that_npm_cannot_repair_exits_2(self):
+        deps = self.root / "deps"
+        for name, pin in ASM.SETUP.DEPS.items():
+            folder = deps / "node_modules" / name
+            folder.mkdir(parents=True)
+            (folder / "package.json").write_text(json.dumps({"name": name, "version": pin}))
+
+        def runner(argv, **kwargs):
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        real = ASM.SETUP.install_deps
+        with mock.patch.object(
+            ASM.SETUP,
+            "install_deps",
+            side_effect=lambda dest, **kw: real(
+                dest, npm=kw["npm"], registry=kw["registry"], runner=runner
+            ),
+        ):
+            with self.assertRaises(ASM.ToolchainError) as ctx:
+                ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+        self.assertEqual(ctx.exception.exit_code, ASM.EXIT_TOOLCHAIN)
+        self.assertIn("gsap/dist/gsap.min.js", str(ctx.exception))
+
 
 class CheckReportTests(ClipFixture):
     """`_render_body` reading the `hyperframes check --json` report."""
