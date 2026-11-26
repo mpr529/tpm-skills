@@ -220,10 +220,12 @@ class CiWorkflowTests(unittest.TestCase):
         text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
         self.assertRegex(text, r'SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"')
         self.assertRegex(text, r'SKILLSPECTOR_SHA256="[0-9a-f]{64}"')
-        self.assertRegex(text, r'GITLEAKS_SHA256="[0-9a-f]{64}"')
+        for platform in ("LINUX_X64", "LINUX_ARM64", "DARWIN_X64", "DARWIN_ARM64"):
+            with self.subTest(platform=platform):
+                self.assertRegex(text, rf'GITLEAKS_SHA256_{platform}="[0-9a-f]{{64}}"')
         self.assertRegex(text, r'SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"')
         self.assertRegex(text, r'GITLEAKS_VERSION="\d+\.\d+\.\d+"')
-        self.assertEqual(text.count("sha256sum --check"), 1)
+        self.assertEqual(text.count('sha256sum "$2"'), 1)
         self.assertEqual(text.count('verify "$'), 2)
         self.assertNotIn("ARTIFACTORY", text)
         self.assertNotIn("npmrc", text)
@@ -1812,7 +1814,9 @@ class CloudAgentArtifactoryInstallTests(unittest.TestCase):
     ) -> tuple[subprocess.CompletedProcess[str], Path]:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        root = Path(tmp.name)
+        # macOS temp dirs sit behind the /var -> /private/var symlink; lib.sh compares
+        # `readlink -f` paths against $HOME, so HOME must already be resolved.
+        root = Path(tmp.name).resolve()
         bin_dir = root / "bin"
         state = root / "state"
         home = root / "home"
