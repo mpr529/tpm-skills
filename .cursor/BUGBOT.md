@@ -2,7 +2,7 @@
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
 `process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
-`scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
+`scripts/` (validators, packaging, release), and GitHub helpers under `.github/scripts/` (Python:
 the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
 
@@ -88,21 +88,20 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 
 ## Do not flag
 
-| Pattern                                                                  | Why                                           |
-| ------------------------------------------------------------------------ | --------------------------------------------- |
-| Format-only Oxfmt churn                                                  | CI format gate                                |
-| Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                        |
-| `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                        |
-| Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                        |
-| Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                        |
-| Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                          |
-| Knip “unused” husky/oxfmt without reading `knip.jsonc`                   | Intentional ignores                           |
-| Vendored GSAP under `skills/tpm-highlights-video/references/vendor/`     | The one allowlisted bundle; oxlint ignores it |
-| `hygiene-ignore: <reason>` on a line that documents a hygiene rule       | `pnpm validate:skills` skips it by design     |
-| Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`   |
-| `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak    |
-| Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule        |
-| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`        |
+| Pattern                                                                  | Why                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------- |
+| Format-only Oxfmt churn                                                  | CI format gate                              |
+| Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                      |
+| `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                      |
+| Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                      |
+| Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                      |
+| Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                        |
+| Knip “unused” husky/oxfmt without reading `knip.jsonc`                   | Intentional ignores                         |
+| `hygiene-ignore: <reason>` on a line that documents a hygiene rule       | `pnpm validate:skills` skips it by design   |
+| Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md` |
+| `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak  |
+| Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule      |
+| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`      |
 
 ## Secret inventory
 

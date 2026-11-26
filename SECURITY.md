@@ -15,8 +15,9 @@ Do not open a public GitHub issue for security-sensitive reports.
 
 ## Supply chain
 
-Skills do not vendor third-party bundles; `pnpm validate:skills` fails on a vendored bundle, a hardcoded Workiva, Jira, or Atlassian hostname, and a script that calls the network ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)). The one grandfathered exception, `gsap.min.js` in `tpm-highlights-video`, is listed by exact file path with its reason under `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json), ships under `skills/<name>/references/vendor/` so it works offline and without a CDN, and is never edited by hand:
+Skills do not vendor third-party bundles; `pnpm validate:skills` fails on a vendored bundle, a hardcoded Workiva, Jira, or Atlassian hostname, and a script that calls the network ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)). `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json) is empty.
 
-- Each vendored bundle and the skills it ships into are registered in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs); each of those skills and has a generated `skills/<name>/vendor-manifest.json` that pins every vendored file by package version and sha256.
-- `pnpm run check:vendor` rebuilds every bundle from the locked npm packages, verifies each file against its manifest pin, and fails if the rebuild leaves any diff. CI runs it on every pull request.
-- Version bumps arrive through Renovate, which reruns the vendor script and commits the regenerated bundle, manifest, and `third_party_notices.md` together. When reviewing one, check that the manifest's package versions match the bump and that no `<script src>` pointing at a CDN was added.
+A skill that needs an npm package at run time installs it at build instead. `tpm-highlights-video` installs GSAP and Source Sans 3 into its build folder with `scripts/setup.py`:
+
+- Each package is an exact version in `DEPS` in the skill's `scripts/setup.py`, installed with `npm install --ignore-scripts --no-package-lock` into a work folder with its own private `package.json`. npm checks each package's integrity against the registry, and no install script runs. The user's npm config is never changed; `--npm-registry` picks the registry for one run.
+- Version bumps arrive through Renovate (the `setup.py` regex manager, held for the same 7 days as every other package), which patch-bumps the skill. When reviewing one, check that only the `DEPS` pins and the skill version changed and that no `<script src>` pointing at a CDN was added.

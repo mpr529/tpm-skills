@@ -18,7 +18,7 @@ python3 <path-to-this-skill>/scripts/assemble.py --manifest PATH [options]
   --dry-run              print the plan and every command, render nothing
   --force                overwrite an existing output file
   --keep-intermediates   keep build/ (the generated composition) for inspection
-  --npm-registry URL     registry for the HyperFrames download only
+  --npm-registry URL     registry for the HyperFrames and build-package downloads only
   --ffmpeg PATH          override the ffmpeg binary
   --ffprobe PATH         override the ffprobe binary
   -v, --verbose          stream FFmpeg and HyperFrames output

@@ -70,7 +70,7 @@ Zesty Neue on Warm Light fails contrast for text, so light-theme accent text use
 
 The same colour marks that clip's pill on the title card, its lower-third bar, and its wipe.
 
-**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the skill ships **Source Sans 3** (SIL OFL, [`brand/fonts/OFL.txt`](brand/fonts/OFL.txt)) at 400, 600, and 900. Put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in `brand/fonts/` and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
+**Type.** The 2026 face is Adelle Sans (Heavy for titles, Regular for body). It is licensed and has no free download, so the reel uses **Source Sans 3** (SIL OFL 1.1) at 400, 600, and 900, installed at render time from the pinned `@fontsource/source-sans-3` npm package. Create `brand/fonts/`, put `AdelleSans-Regular.woff2` and `AdelleSans-Heavy.woff2` in it, and the next render uses them with no code change. Titles are set as typed; the toolkit writes titles in sentence case, so suggest that in the interview.
 
 **Logo.** [`brand/workiva-wordmark.svg`](brand/workiva-wordmark.svg) and [`brand/workiva-w.svg`](brand/workiva-w.svg) are the same paths the tpm-utility-apps dashboard ships. The wordmark is traced with a stroke (`pathLength="1"` plus a dash offset), then filled. It is never stretched.
 
@@ -104,7 +104,7 @@ One paused GSAP timeline, registered at `window.__timelines["reel"]` once fonts 
 | End slate | recap cards rise with a stagger, title words rise, wordmark traced, final fade to the stage colour |
 | Every cut | two panels sweep left to right: outgoing colour, then incoming colour |
 
-The rules HyperFrames enforces are built into the template: reveals are `fromTo` with opacity in the destination, no CSS transform sits on a tweened node, videos are never inside a timed wrapper, nothing uses `Math.random`, `Date`, or `repeat: -1`, and GSAP and fonts load from local files only.
+The rules HyperFrames enforces are built into the template: reveals are `fromTo` with opacity in the destination, no CSS transform sits on a tweened node, videos are never inside a timed wrapper, nothing uses `Math.random`, `Date`, or `repeat: -1`, and GSAP and fonts load from files copied into the composition, never from a CDN.
 
 ---
 
@@ -132,7 +132,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 ## 6. Render pipeline
 
 1. **Validate and probe.** Every clip is probed with `ffprobe`; trims are checked against the real length.
-2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP, fonts, the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
+2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP and the fonts (copied from `build/deps/node_modules/`, which `scripts/setup.py` fills), the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
 3. **Write `index.html`** from [`composition/index.template.html`](composition/index.template.html). The root `data-duration` is written in, because HyperFrames reads it before any script runs.
 4. **`hyperframes check`** runs lint, runtime, layout, motion, and contrast. Any error stops the render with the findings listed (exit 4). Warnings go to the log.
 5. **`--snapshots`** captures the review frames.

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { basename, join } from 'node:path';
@@ -6,23 +5,29 @@ import { basename, join } from 'node:path';
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-export function fingerprintFiles(paths) {
-  const hash = createHash('sha256');
-  for (const path of paths) {
-    hash.update(path);
-    hash.update('\0');
-    hash.update(existsSync(path) ? readFileSync(path) : 'missing');
-    hash.update('\0');
-  }
-  return hash.digest('hex');
-}
-
 export function hyperframesPin(text) {
   const match = text.match(/^HYPERFRAMES_VERSION = "([^"]+)"/m);
   if (!match) {
     throw new Error('HYPERFRAMES_VERSION assignment not found');
   }
   return match[1];
+}
+
+/**
+ * The `DEPS` pins in a skill's `scripts/setup.py`, as `{ name: version }`.
+ *
+ * @param {string} text
+ */
+export function setupDepsPins(text) {
+  const block = text.match(/^DEPS = \{\n((?: {4}.*\n)*?)\}/m);
+  if (!block) {
+    throw new Error('DEPS = { ... } block not found');
+  }
+  const pins = {};
+  for (const [, name, version] of block[1].matchAll(/^ {4}"([^"]+)": "([^"]+)",$/gm)) {
+    pins[name] = version;
+  }
+  return pins;
 }
 
 export function shippedSkillChanges(paths) {
@@ -177,9 +182,4 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   writeFileSync(processPath, nextProcess);
   console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
   return { version: nextVersion, files: [skillPath, processPath] };
-}
-
-export function maybeBumpSkillRelease({ skillRoot, watchPaths, before, summary, today }) {
-  if (fingerprintFiles(watchPaths) === before) return null;
-  return bumpSkillRelease(skillRoot, summary, { today });
 }

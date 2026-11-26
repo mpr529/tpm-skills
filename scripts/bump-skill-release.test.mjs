@@ -3,9 +3,11 @@ import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -17,10 +19,9 @@ import { fileURLToPath } from 'node:url';
 
 import {
   bumpSkillRelease,
-  fingerprintFiles,
   formatRepoFiles,
   hyperframesPin,
-  maybeBumpSkillRelease,
+  setupDepsPins,
   shippedSkillChanges,
 } from './bump-skill-release.mjs';
 
@@ -190,31 +191,23 @@ test('formatRepoFiles names the missing install instead of shelling out', () => 
   rmSync(root, { recursive: true, force: true });
 });
 
-test('maybeBumpSkillRelease skips an unchanged vendor fingerprint', () => {
-  const root = skillFixture();
-  const bundle = join(root, 'bundle.js');
-  writeFileSync(bundle, 'same\n');
-  const before = fingerprintFiles([bundle]);
-  assert.equal(
-    maybeBumpSkillRelease({
-      skillRoot: root,
-      watchPaths: [bundle],
-      before,
-      summary: 'Vendor mermaid 12.1.0.',
-      today: '2026-10-06',
-    }),
-    null
-  );
-  assert.match(readFileSync(join(root, 'SKILL.md'), 'utf8'), /^version: 1\.2\.3$/m);
-
-  writeFileSync(bundle, 'changed\n');
-  const release = maybeBumpSkillRelease({
-    skillRoot: root,
-    watchPaths: [bundle],
-    before,
-    summary: 'Vendor mermaid 12.1.0.',
-    today: '2026-10-06',
+test('setupDepsPins reads the setup.py DEPS block', () => {
+  const text =
+    'X = 1\n\nDEPS = {\n    "gsap": "3.15.1",\n    "@fontsource/source-sans-3": "5.3.1",\n}\n';
+  assert.deepEqual(setupDepsPins(text), {
+    gsap: '3.15.1',
+    '@fontsource/source-sans-3': '5.3.1',
   });
-  assert.equal(release?.version, '1.2.4');
-  rmSync(root, { recursive: true, force: true });
+  assert.throws(() => setupDepsPins('no pins\n'), /DEPS/);
+});
+
+test('setupDepsPins reads every shipped setup.py', () => {
+  const skills = join(SCRIPTS, '..', 'skills');
+  for (const skill of readdirSync(skills)) {
+    const setup = join(skills, skill, 'scripts', 'setup.py');
+    if (!existsSync(setup)) continue;
+    const pins = setupDepsPins(readFileSync(setup, 'utf8'));
+    assert.ok(Object.keys(pins).length > 0, `${skill}: no pins in scripts/setup.py`);
+    for (const version of Object.values(pins)) assert.match(version, /^\d+\.\d+\.\d+$/);
+  }
 });

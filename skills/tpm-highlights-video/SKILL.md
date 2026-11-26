@@ -12,8 +12,8 @@ description: >-
   reel from clips", "sprint demo video", "rebuild the reel",
   "/tpm-highlights-video". Not for: a video from a website, a pull request, a
   topic, or a single clip (use a generic video skill).
-version: 2.3.4
-updated: 2026-11-17
+version: 2.4.0
+updated: 2026-11-26
 metadata:
   author: TPM Skills Repository
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
@@ -32,11 +32,12 @@ Full human context, prerequisites, and failure modes: [process-reference.md](pro
 | Script | Purpose |
 | --- | --- |
 | [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
+| [`scripts/setup.py`](scripts/setup.py) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder; the assembler runs it on every render |
 | [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
 
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark sits beside it
 
 ---
 
@@ -85,7 +86,7 @@ python3 <path-to-this-skill>/scripts/assemble.py --install
 
 If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
 
-If `--check` fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
+If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
 
 ### Step 2 — Interview
 

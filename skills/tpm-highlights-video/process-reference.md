@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.3.4
+**Version:** 2.4.0
 
 ## Overview
 
@@ -30,19 +30,22 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); in Cursor or C
 
 ## Prerequisites
 
-The reel needs three things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
+The reel needs four things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
 
 | Tool | Why | Installed by `--install` |
 | --- | --- | --- |
 | Node.js 22+ | runs HyperFrames and the music synth | `brew install node` (macOS), `winget` (Windows); Linux needs administrator rights, see below |
 | FFmpeg + ffprobe | probes clips, prepares audio, bakes the poster | `brew install ffmpeg` (macOS), `winget` (Windows); Linux needs administrator rights |
 | HyperFrames and its Chrome | renders the composition | fetched on first use through `npx` at the pinned HyperFrames version; `hyperframes browser ensure` for Chrome |
+| GSAP and Source Sans 3 | animate the composition; set its type | not by `--install`: every render runs `scripts/setup.py`, which installs the pinned `gsap` and `@fontsource/source-sans-3` npm packages into `build/deps/` |
 
 Any FFmpeg build works now. The FFmpeg-era skill needed `ffmpeg-full` for `drawtext`; v2 draws text in the browser, so plain `brew install ffmpeg` is fine.
 
 The installer never uses `sudo`. On Linux, where FFmpeg and Node come from `apt` or `dnf`, it stops and prints the command for you to run. Whisper, Kokoro, MusicGen, and Remotion are never installed; the reel doesn't use them.
 
-**npm registry.** HyperFrames is fetched through `npx`, which uses your configured npm registry. `--npm-registry https://registry.npmjs.org` points the assembler's `npx` calls at the public registry for one run and never edits your npm config.
+**npm registry.** HyperFrames is fetched through `npx`, and GSAP and Source Sans 3 through `npm install`, so both use your configured npm registry (or its cache). `--npm-registry https://registry.npmjs.org` points the assembler's `npm` and `npx` calls at the public registry for one run and never edits your npm config.
+
+**Build packages.** The skill ships no third-party files. At render time `scripts/setup.py --deps build/deps` writes a private `package.json` there with exact pins (`DEPS` in the script) and runs `npm install --ignore-scripts --no-package-lock`, so npm checks each package's integrity and no package runs an install script. The assembler copies `gsap.min.js` and the three Source Sans 3 weights from `build/deps/node_modules/` into the composition. A kept `build/` (`--keep-intermediates`) that already holds the pins is reused without calling npm. Renovate bumps the pins. GSAP is under the GSAP Standard License; Source Sans 3 (by Adobe) is under the SIL Open Font License 1.1, and its licence file is installed with the package.
 
 ## The interview
 
@@ -112,6 +115,8 @@ Exit codes and what the agent does for each are in [SKILL.md — Exit codes](SKI
 | Exit 2, "Node.js is missing" / "too old" | no Node 22+ | `--install` |
 | Exit 2, "FFmpeg is missing" | no `ffmpeg` / `ffprobe` | `--install` (any FFmpeg build works; `drawtext` is no longer needed) |
 | Exit 2, "HyperFrames could not be started", E401 | a corporate npm registry rejected an expired login | refresh the login, or add `--npm-registry https://registry.npmjs.org` |
+| Exit 2, "could not install gsap@…" | `npm install` of the build packages failed (often the same expired registry login) | refresh the login, or add `--npm-registry https://registry.npmjs.org` |
+| Exit 2, "`npm` is missing" | Node.js was installed without npm | reinstall Node.js; npm ships with it |
 | Exit 2, doctor `Chrome: FAIL` | HyperFrames' headless Chrome not downloaded yet | `--install` (runs `hyperframes browser ensure`) |
 | `--install` stops with "needs sudo" | Linux package install | run the printed command yourself, then `--check` |
 | Exit 3, `created_by is required (who made this clip?)` | the interview skipped attribution; the cards and the callout have nothing to say without it | re-interview; never invent a name |
@@ -139,7 +144,7 @@ python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py' 
 node --test skills/tpm-highlights-video/test/*.test.js
 ```
 
-Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
+Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx` and the build packages through `npm`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
 ## Related skills
 
@@ -149,6 +154,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.0 | 2026-11-26 | TPM Skills Repository | Install GSAP and Source Sans 3 from npm at render time instead of shipping them: new scripts/setup.py --deps installs the pinned packages into build/deps/ with npm install --ignore-scripts, through the same registry and --npm-registry override as HyperFrames; --check now also needs npm; the vendored gsap.min.js, Source Sans 3 fonts, vendor-manifest.json and third-party notices are gone. |
 | 2.3.4 | 2026-11-17 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 2.3.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; the assembler no longer type-checks the ignored `title_card` field. |
 | 2.3.2 | 2026-11-10 | TPM Skills Repository | Vendor gsap 3.15.1 and @fontsource/source-sans-3 5.3.1. |

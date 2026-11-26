@@ -65,7 +65,7 @@ jobs:
       id-token: write
     with:
       additional-checks: |
-        test ! -f package-lock.json && pnpm run check:vendor
+        test ! -f package-lock.json
         pnpm run test:node
         pnpm run test:python
         pnpm run test:skills

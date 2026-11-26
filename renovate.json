@@ -47,6 +47,13 @@
     },
     {
       "customType": "regex",
+      "description": "Bump the npm packages a skill's scripts/setup.py installs into the build folder (DEPS pins)",
+      "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.py$/"],
+      "matchStrings": ["^    \"(?<depName>[^\"]+)\": \"(?<currentValue>[^\"]+)\",$"],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "description": "Bump the zizmor version CI runs through uvx, and the local command in .github/zizmor.yml",
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/", "/^\\.github/zizmor\\.yml$/"],
       "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
@@ -71,25 +78,6 @@
     }
   ],
   "packageRules": [
-    {
-      "description": "Rebuild every committed vendor bundle after lock file maintenance: transitive bumps under pinned vendor libs (gsap) change the bundles.",
-      "matchUpdateTypes": ["lockFileMaintenance"],
-      "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
-        "fileFilters": [
-          "skills/tpm-highlights-video/vendor-manifest.json",
-          "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
-          "skills/tpm-highlights-video/references/third_party_notices.md",
-          "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/process-reference.md"
-        ],
-        "executionMode": "update"
-      }
-    },
     {
       "description": "One PR for Corepack packageManager + devEngines pnpm",
       "matchPackageNames": ["pnpm"],
@@ -136,22 +124,11 @@
       }
     },
     {
-      "description": "Rebuild every committed vendor bundle after a vendored package bump (scripts/vendor-bundles.mjs)",
-      "matchPackageNames": ["gsap", "@fontsource/source-sans-3"],
-      "matchFileNames": ["package.json"],
+      "description": "Patch-bump each skill whose scripts/setup.py DEPS pins changed",
+      "matchFileNames": ["skills/*/scripts/setup.py"],
       "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
-        "fileFilters": [
-          "skills/tpm-highlights-video/vendor-manifest.json",
-          "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-400-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-600-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/source-sans-3-latin-900-normal.woff2",
-          "skills/tpm-highlights-video/references/brand/fonts/OFL.txt",
-          "skills/tpm-highlights-video/references/third_party_notices.md",
-          "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/process-reference.md"
-        ],
+        "commands": ["pnpm run bump:setup-deps-skills"],
+        "fileFilters": ["skills/*/SKILL.md", "skills/*/process-reference.md"],
         "executionMode": "update"
       }
     },

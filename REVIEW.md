@@ -116,8 +116,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 - Text meets contrast, headings are real headings, charts and diagrams have a text alternative,
   and color is never the only signal.
-- Libraries are never loaded from a CDN `<script src>`, and a skill adds no new vendored bundle
-  (only the allowlisted GSAP in `tpm-highlights-video`). Decks come from the Google Slides MCP.
+- Libraries are never loaded from a CDN `<script src>`, and a skill ships no vendored bundle.
+  `tpm-highlights-video` installs GSAP and Source Sans 3 at pinned versions into its build folder
+  (`scripts/setup.py`). Decks come from the Google Slides MCP.
 - Workiva branding comes from the skill's brand tokens or theme CSS.
 
 ### Docs, changelog & versioning
@@ -207,8 +208,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
-- A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
-  `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
+- An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.py`,
+  installed with `npm install --ignore-scripts`; Renovate bumps it through the `setup.py` regex
+  manager and patch-bumps the skill (`pnpm run bump:setup-deps-skills`). Push back on a range, a
+  dropped `--ignore-scripts`, or a package fetched any other way.
 - The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
   (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
   all three together.
@@ -250,7 +253,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
-  zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
+  zizmor, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 
 ## Reporting findings

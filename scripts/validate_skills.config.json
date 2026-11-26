@@ -12,7 +12,5 @@
     "tpm-sprint-review-slide": ["google-drive"]
   },
   "_third_party_bundles_allowed": "Vendored third-party files allowed to stay, one per entry as `<skill>/<path inside the skill>`, each with the reason. Everything else fails `skill_hygiene.py`; a second file in the same skill is not covered. Do not add an entry without TPMO review: the ai-marketplace scan flags vendored bundles.",
-  "third_party_bundles_allowed": {
-    "tpm-highlights-video/references/vendor/gsap.min.js": "GSAP for the offline highlights reel, registered in scripts/vendor-bundles.mjs and pinned by vendor-manifest.json"
-  }
+  "third_party_bundles_allowed": {}
 }
