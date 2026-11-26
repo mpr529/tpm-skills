@@ -159,7 +159,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
+  as shipped; `security` on a staged copy without `scripts/`, `test/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
   an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
@@ -208,10 +208,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
-- An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.py`,
-  installed with `npm install --ignore-scripts`; Renovate bumps it through the `setup.py` regex
-  manager and patch-bumps the skill (`pnpm run bump:setup-deps-skills`). Push back on a range, a
-  dropped `--ignore-scripts`, or a package fetched any other way.
+- An npm package a skill installs at build is an exact pin in `DEPS` in its `scripts/setup.py`
+  with its sha512 in `INTEGRITY`, installed with `npm ci --ignore-scripts` from a lockfile
+  `setup.py` writes; Renovate bumps the version through the `setup.py` regex manager and
+  `pnpm run bump:setup-deps-skills` refreshes the hash and patch-bumps the skill. Push back on a
+  range, a pin with no `INTEGRITY`, a hash edited by hand, a dropped `--ignore-scripts`, or a
+  package fetched any other way.
 - Every Slides skill (`tpm-initiative-report`, `tpm-initiative-review-deck`,
   `tpm-pillar-review-deck`, `tpm-sprint-review-slide`) ships an identical `scripts/slides_api.js`
   and `test/slides_api.test.js` (a skill never reads another skill's scripts); `ShippedCopyTests`

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
@@ -225,10 +226,54 @@ class CiWorkflowTests(unittest.TestCase):
                 self.assertRegex(text, rf'GITLEAKS_SHA256_{platform}="[0-9a-f]{{64}}"')
         self.assertRegex(text, r'SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"')
         self.assertRegex(text, r'GITLEAKS_VERSION="\d+\.\d+\.\d+"')
-        self.assertEqual(text.count('sha256sum "$2"'), 1)
-        self.assertEqual(text.count('verify "$'), 2)
+        self.assertEqual(len(re.findall(r"^verify\(\) \{$", text, re.M)), 1)
+        self.assertEqual(len(re.findall(r'^verify "\$', text, re.M)), 2)
+        self.assertEqual(len(re.findall(r"^curl .*-o ", text.replace("\\\n", ""), re.M)), 2)
         self.assertNotIn("ARTIFACTORY", text)
         self.assertNotIn("npmrc", text)
+
+    def test_skill_evaluator_installer_verify_compares_hashes_with_either_tool(self) -> None:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        start = text.index("if command -v sha256sum")
+        end = text.index("\n}\n", text.index("verify() {")) + 3
+        snippet = text[start:end]
+        bash, awk = shutil.which("bash"), shutil.which("awk")
+        self.assertTrue(bash and awk)
+        digest = "ab" * 32
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "file.bin"
+            target.write_bytes(b"payload")
+            real = hashlib.sha256(b"payload").hexdigest()
+            tools = tmp_path / "tools"
+            tools.mkdir()
+            (tools / "awk").symlink_to(awk)
+            (tools / "shasum").write_text(f"#!/bin/sh\nprintf '%s  %s\\n' {digest} \"$3\"\n")
+            (tools / "shasum").chmod(0o755)
+
+            def verify(path_dirs: str, expected: str):
+                return subprocess.run(
+                    [bash, "-c", f'{snippet}\nverify "$1" "$2"', "bash", expected, str(target)],
+                    env={"PATH": path_dirs},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+            with self.subTest(tool="shasum fallback"):
+                self.assertEqual(verify(str(tools), digest).returncode, 0)
+                bad = verify(str(tools), real)
+                self.assertEqual(bad.returncode, 1)
+                self.assertIn(f"expected {real}, got {digest}", bad.stderr)
+            if shutil.which("sha256sum"):
+                with self.subTest(tool="sha256sum"):
+                    (tools / "sha256sum").symlink_to(shutil.which("sha256sum"))
+                    self.assertEqual(verify(str(tools), real).returncode, 0)
+                    self.assertEqual(verify(str(tools), digest).returncode, 1)
+            with self.subTest(tool="neither"):
+                none = tmp_path / "none"
+                none.mkdir()
+                self.assertEqual(verify(str(none), real).returncode, 1)
 
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)

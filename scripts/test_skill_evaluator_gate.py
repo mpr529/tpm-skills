@@ -51,13 +51,12 @@ def write(path: Path, content: bytes = b"x") -> None:
 
 
 class StageSkillTests(unittest.TestCase):
-    def test_stage_drops_code_vendor_and_binary_files(self) -> None:
+    def test_stage_drops_code_and_binary_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp) / "skills" / "tpm-demo"
             write(skill / "SKILL.md", b"# demo")
             write(skill / "process-reference.md")
             write(skill / "references" / "guide.md")
-            write(skill / "references" / "vendor" / "lib.js")
             write(skill / "references" / "brand" / "font.woff2", b"\xff\xfe\x00\x01")
             write(skill / "scripts" / "run.py")
             write(skill / "test" / "test_run.py")

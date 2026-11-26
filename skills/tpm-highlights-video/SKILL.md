@@ -32,7 +32,7 @@ Full human context, prerequisites, and failure modes: [process-reference.md](pro
 | Script | Purpose |
 | --- | --- |
 | [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
-| [`scripts/setup.py`](scripts/setup.py) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder; the assembler runs it on every render |
+| [`scripts/setup.py`](scripts/setup.py) | Installs the pinned GSAP and Source Sans 3 npm packages into the build folder, checking each tarball's sha512; the assembler calls its `install_deps` on every render (it does not run the script) |
 | [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
 
 Supporting material:
@@ -86,7 +86,7 @@ python3 <path-to-this-skill>/scripts/assemble.py --install
 
 If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
 
-If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
+If `--check` or a render fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames and the build packages from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config. An integrity mismatch (`EINTEGRITY`) is not a login problem: show the message to the user and stop instead of retrying against another registry.
 
 ### Step 2 — Interview
 

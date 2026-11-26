@@ -107,17 +107,20 @@ class FakeRunner:
         return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
 
 
-def fake_modules(dest: Path) -> Path:
-    """A `node_modules` folder holding the files `prepare_composition` copies."""
-    modules = dest / "node_modules"
+def fake_modules_at(modules: Path) -> Path:
     gsap = modules.joinpath(*ASM.GSAP_FILE)
-    gsap.parent.mkdir(parents=True)
+    gsap.parent.mkdir(parents=True, exist_ok=True)
     gsap.write_text("gsap")
     fonts = modules / ASM.FONT_PACKAGE / "files"
-    fonts.mkdir(parents=True)
+    fonts.mkdir(parents=True, exist_ok=True)
     for name, _ in ASM.FALLBACK_FACES:
         (fonts / name).write_text(name)
     return modules
+
+
+def fake_modules(dest: Path) -> Path:
+    """A `node_modules` folder holding the files `prepare_composition` copies."""
+    return fake_modules_at(dest / "node_modules")
 
 
 def media_tools() -> ASM.MediaTools:
@@ -1805,13 +1808,63 @@ class BuildDepsTests(unittest.TestCase):
         self.assertTrue(any(line.startswith("[build deps]") for line in self.log.lines))
 
     def test_an_npm_login_failure_exits_2_with_the_registry_hint(self):
-        error = ASM.SETUP.SetupError("npm install exited 1.\n\nnpm error code E401")
+        error = ASM.SETUP.SetupError("npm exited 1.\n\nnpm error code E401")
         with mock.patch.object(ASM.SETUP, "install_deps", side_effect=error):
             with self.assertRaises(ASM.ToolchainError) as ctx:
                 ASM.install_build_deps(render_tools(), self.root / "deps", self.log, verbose=False)
         self.assertEqual(ctx.exception.exit_code, ASM.EXIT_TOOLCHAIN)
         self.assertIn("--npm-registry https://registry.npmjs.org", str(ctx.exception))
         self.assertTrue((self.root / "build-log.txt").is_file())
+
+    def fake_npm(self, calls):
+        """A `subprocess.run` whose `npm ci` writes a complete, integrity-recorded tree."""
+
+        def run(argv, **kwargs):
+            calls.append(list(argv))
+            dest = Path(kwargs["cwd"])
+            modules = fake_modules_at(dest / "node_modules")
+            packages = {
+                f"node_modules/{name}": {"version": pin, "integrity": ASM.SETUP.INTEGRITY[name]}
+                for name, pin in ASM.SETUP.DEPS.items()
+            }
+            for name, pin in ASM.SETUP.DEPS.items():
+                (modules / name).mkdir(parents=True, exist_ok=True)
+                (modules / name / "package.json").write_text(
+                    json.dumps({"name": name, "version": pin})
+                )
+            (modules / ".package-lock.json").write_text(json.dumps({"packages": packages}))
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        return run
+
+    def test_a_kept_build_dir_reuses_its_deps_and_a_damaged_one_reinstalls(self):
+        build = self.root / "build"
+        build.mkdir()
+        deps = build / "deps"
+        calls: list[list[str]] = []
+        with mock.patch.object(ASM.SETUP.subprocess, "run", self.fake_npm(calls)):
+            first = ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            ASM.reclaim_build_dir(build, created=True, keep=True, log=self.log)
+            again = ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            self.assertEqual(first, again)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][1], "ci")
+
+            first.joinpath(*ASM.GSAP_FILE).unlink()
+            ASM.install_build_deps(render_tools(), deps, self.log, verbose=False)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(first.joinpath(*ASM.GSAP_FILE).is_file())
+
+    def test_a_build_dir_that_was_not_kept_is_reinstalled(self):
+        build = self.root / "build"
+        build.mkdir()
+        calls: list[list[str]] = []
+        with mock.patch.object(ASM.SETUP.subprocess, "run", self.fake_npm(calls)):
+            ASM.install_build_deps(render_tools(), build / "deps", self.log, verbose=False)
+            ASM.reclaim_build_dir(build, created=True, keep=False, log=self.log)
+            self.assertFalse(build.exists())
+            ASM.install_build_deps(render_tools(), build / "deps", self.log, verbose=False)
+        self.assertEqual(len(calls), 2)
 
     def test_required_files_cover_everything_prepare_composition_copies(self):
         required = {(name, rel) for name, rel in ASM.SETUP.REQUIRED_FILES}

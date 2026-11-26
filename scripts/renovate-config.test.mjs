@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { setupDepsIntegrity, setupDepsPins } from './bump-skill-release.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const DEV_ENGINES_PACKAGE_MANAGER_JSONATA =
@@ -101,6 +103,25 @@ test('renovate bumps every scripts/setup.py DEPS pin and patch-bumps the skill',
     );
     assert.equal(matched.length, lines.length, `${path}: every DEPS line must match the manager`);
     for (const entry of matched) assert.match(entry, /@\d+\.\d+\.\d+$/);
+
+    const pins = setupDepsPins(text);
+    assert.deepEqual(
+      matched.sort(),
+      Object.entries(pins)
+        .map(([name, version]) => `${name}@${version}`)
+        .sort(),
+      `${path}: the manager and setupDepsPins must read the same DEPS`
+    );
+    const integrity = setupDepsIntegrity(text);
+    assert.deepEqual(Object.keys(integrity).sort(), Object.keys(pins).sort());
+    for (const digest of Object.values(integrity)) {
+      assert.match(digest, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      assert.equal(
+        [...`    "x": "${digest}",`.matchAll(pin)].length,
+        0,
+        'manager must skip INTEGRITY'
+      );
+    }
   }
 
   const rule = renovate.packageRules.find((candidate) =>
@@ -111,6 +132,7 @@ test('renovate bumps every scripts/setup.py DEPS pin and patch-bumps the skill',
   assert.deepEqual(rule.postUpgradeTasks.fileFilters, [
     'skills/*/SKILL.md',
     'skills/*/process-reference.md',
+    'skills/*/scripts/setup.py',
   ]);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['bump:setup-deps-skills'], 'node scripts/bump-setup-deps-skills.mjs');

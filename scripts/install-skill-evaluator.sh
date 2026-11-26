@@ -32,21 +32,30 @@ case "$(uname -s)-$(uname -m)" in
     exit 1
     ;;
 esac
-for tool in uv curl sha256sum tar git; do
+for tool in uv curl tar git; do
   command -v "$tool" >/dev/null 2>&1 || {
     echo "$tool is required." >&2
     exit 1
   }
 done
+# Linux ships sha256sum; macOS ships shasum (sha256sum there needs Homebrew coreutils).
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256_of() { sha256sum "$1" | awk '{ print $1 }'; }
+elif command -v shasum >/dev/null 2>&1; then
+  sha256_of() { shasum -a 256 "$1" | awk '{ print $1 }'; }
+else
+  echo "sha256sum or shasum is required." >&2
+  exit 1
+fi
 
 tools="${TOOLS_DIR:-${RUNNER_TEMP:-/tmp}/skill-evaluator-tools}"
 mkdir -p "$tools/bin"
 
-# GNU and BSD (macOS) sha256sum print the same "<hash>  <file>" line but take
-# different --check flags, so compare the hash directly.
+# The two tools take different flags for checking a file against a hash, so print
+# the hash and compare it here.
 verify() {
   local actual
-  actual="$(sha256sum "$2" | awk '{ print $1 }')"
+  actual="$(sha256_of "$2")"
   [[ "$actual" == "$1" ]] || {
     echo "::error::sha256 mismatch for $2 (expected $1, got $actual)" >&2
     exit 1

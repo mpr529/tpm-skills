@@ -18,11 +18,17 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  assertNoDependencies,
   bumpSkillRelease,
   formatRepoFiles,
   hyperframesPin,
+  hyperframesSummary,
+  npmIntegrity,
+  setupDepsIntegrity,
   setupDepsPins,
+  setupDepsSummary,
   shippedSkillChanges,
+  withSetupIntegrity,
 } from './bump-skill-release.mjs';
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
@@ -82,7 +88,7 @@ test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
 
 test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', () => {
   const root = skillFixture();
-  const release = bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-06' });
+  const release = bumpSkillRelease(root, 'Bump mermaid to 12.1.0.', { today: '2026-10-06' });
   assert.equal(release?.version, '1.2.4');
   const skill = readFileSync(join(root, 'SKILL.md'), 'utf8');
   const process = readFileSync(join(root, 'process-reference.md'), 'utf8');
@@ -91,9 +97,9 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
   assert.match(
     process,
-    /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Vendor mermaid 12\.1\.0\. \|/
+    /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Bump mermaid to 12\.1\.0\. \|/
   );
-  assert.equal(bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-07' }), null);
+  assert.equal(bumpSkillRelease(root, 'Bump mermaid to 12.1.0.', { today: '2026-10-07' }), null);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -210,4 +216,89 @@ test('setupDepsPins reads every shipped setup.py', () => {
     assert.ok(Object.keys(pins).length > 0, `${skill}: no pins in scripts/setup.py`);
     for (const version of Object.values(pins)) assert.match(version, /^\d+\.\d+\.\d+$/);
   }
+});
+
+const GSAP_SHA = `sha512-${'A'.repeat(86)}==`;
+const FONT_SHA = `sha512-${'B'.repeat(86)}==`;
+const SETUP_TEXT = `X = 1
+
+DEPS = {
+    "gsap": "3.15.1",
+    "@fontsource/source-sans-3": "5.3.1",
+}
+
+INTEGRITY = {
+    "gsap": "${GSAP_SHA}",
+    "@fontsource/source-sans-3": "${FONT_SHA}",
+}
+
+TIMEOUT = 300
+`;
+
+test('setupDepsPins ignores the INTEGRITY block and setupDepsIntegrity reads it', () => {
+  assert.deepEqual(setupDepsPins(SETUP_TEXT), {
+    gsap: '3.15.1',
+    '@fontsource/source-sans-3': '5.3.1',
+  });
+  assert.deepEqual(setupDepsIntegrity(SETUP_TEXT), {
+    gsap: GSAP_SHA,
+    '@fontsource/source-sans-3': FONT_SHA,
+  });
+  assert.throws(() => setupDepsIntegrity('DEPS = {\n}\n'), /INTEGRITY/);
+});
+
+test('withSetupIntegrity rewrites only the INTEGRITY block', () => {
+  const fresh = `sha512-${'C'.repeat(86)}==`;
+  const text = withSetupIntegrity(SETUP_TEXT, { ...setupDepsIntegrity(SETUP_TEXT), gsap: fresh });
+  assert.equal(setupDepsIntegrity(text).gsap, fresh);
+  assert.equal(setupDepsIntegrity(text)['@fontsource/source-sans-3'], FONT_SHA);
+  assert.deepEqual(setupDepsPins(text), setupDepsPins(SETUP_TEXT));
+  assert.ok(text.endsWith('}\n\nTIMEOUT = 300\n'));
+  assert.throws(() => withSetupIntegrity(SETUP_TEXT, { gsap: fresh }), /source-sans-3/);
+});
+
+test('npmIntegrity returns a sha512 from npm view and rejects anything else', () => {
+  const calls = [];
+  const view = (name, version) => {
+    calls.push(`${name}@${version}`);
+    return `${GSAP_SHA}\n`;
+  };
+  assert.equal(npmIntegrity('gsap', '3.15.1', view), GSAP_SHA);
+  assert.deepEqual(calls, ['gsap@3.15.1']);
+  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => 'sha1-abc'), /sha512/);
+  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => ''), /sha512/);
+});
+
+test('every shipped setup.py has a sha512 INTEGRITY for each DEPS pin', () => {
+  const skills = join(SCRIPTS, '..', 'skills');
+  for (const skill of readdirSync(skills)) {
+    const setup = join(skills, skill, 'scripts', 'setup.py');
+    if (!existsSync(setup)) continue;
+    const text = readFileSync(setup, 'utf8');
+    const integrity = setupDepsIntegrity(text);
+    assert.deepEqual(Object.keys(integrity).sort(), Object.keys(setupDepsPins(text)).sort());
+    for (const digest of Object.values(integrity)) {
+      assert.match(digest, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    }
+  }
+});
+
+test('changelog summaries say what changed, not "vendor"', () => {
+  assert.equal(hyperframesSummary('0.9.1'), 'Bump hyperframes to 0.9.1.');
+  assert.equal(
+    setupDepsSummary({ gsap: '3.15.2', '@fontsource/source-sans-3': '5.3.2' }),
+    'Install gsap 3.15.2 and @fontsource/source-sans-3 5.3.2 at build.'
+  );
+  for (const script of ['bump-hyperframes-skill.mjs', 'bump-setup-deps-skills.mjs']) {
+    assert.doesNotMatch(readFileSync(join(SCRIPTS, script), 'utf8'), /Vendor/);
+  }
+});
+
+test('assertNoDependencies accepts a package with none and rejects one with some', () => {
+  assertNoDependencies('gsap', '3.15.1', () => '\n');
+  assertNoDependencies('gsap', '3.15.1', () => '{}');
+  assert.throws(
+    () => assertNoDependencies('left-pad', '1.0.0', () => "{ 'a': '^1.0.0' }"),
+    /has dependencies/
+  );
 });

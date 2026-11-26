@@ -132,7 +132,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 ## 6. Render pipeline
 
 1. **Validate and probe.** Every clip is probed with `ffprobe`; trims are checked against the real length.
-2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP and the fonts (copied from `build/deps/node_modules/`, which `scripts/setup.py` fills), the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
+2. **Prepare assets** in `build/composition/assets/`: the recordings hard-linked (copied across filesystems), per-clip speech WAVs, recap stills, GSAP and the fonts (copied from `build/deps/node_modules/`, which `install_deps` in `scripts/setup.py` fills), the template CSS and JS, and `score.wav` when music is on. A recording with a frame that claims to last more than 2 s past the next frame has its played span re-encoded at 30 fps instead of being linked, so its picture can't freeze while the audio plays on.
 3. **Write `index.html`** from [`composition/index.template.html`](composition/index.template.html). The root `data-duration` is written in, because HyperFrames reads it before any script runs.
 4. **`hyperframes check`** runs lint, runtime, layout, motion, and contrast. Any error stops the render with the findings listed (exit 4). Warnings go to the log.
 5. **`--snapshots`** captures the review frames.

@@ -47,9 +47,9 @@
     },
     {
       "customType": "regex",
-      "description": "Bump the npm packages a skill's scripts/setup.py installs into the build folder (DEPS pins)",
+      "description": "Bump the npm packages a skill's scripts/setup.py installs into the build folder (DEPS pins); a post-upgrade task refreshes their INTEGRITY hashes",
       "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.py$/"],
-      "matchStrings": ["^    \"(?<depName>[^\"]+)\": \"(?<currentValue>[^\"]+)\",$"],
+      "matchStrings": ["^    \"(?<depName>[^\"]+)\": \"(?<currentValue>\\d[^\"]*)\",$"],
       "datasourceTemplate": "npm"
     },
     {
@@ -128,7 +128,11 @@
       "matchFileNames": ["skills/*/scripts/setup.py"],
       "postUpgradeTasks": {
         "commands": ["pnpm run bump:setup-deps-skills"],
-        "fileFilters": ["skills/*/SKILL.md", "skills/*/process-reference.md"],
+        "fileFilters": [
+          "skills/*/SKILL.md",
+          "skills/*/process-reference.md",
+          "skills/*/scripts/setup.py"
+        ],
         "executionMode": "update"
       }
     },

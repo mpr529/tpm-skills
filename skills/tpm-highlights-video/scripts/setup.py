@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """Install the pinned npm packages a HyperFrames composition loads into a work folder.
 
-Standard library only. The packages are installed with `npm install --ignore-scripts`
-at exact versions, so npm checks each package's integrity and no package runs an
-install script. Nothing is written outside the work folder, and the user's npm config
-is never changed. Renovate bumps the pins in `DEPS`.
+Standard library only. Each package is an exact version in `DEPS` with a sha512
+tarball integrity in `INTEGRITY`. The script writes both into a lockfile in the work
+folder and runs `npm ci --ignore-scripts`, so npm refuses a tarball whose hash differs
+from the pin and no package runs an install script. A work folder is reused only when
+npm's own record of the installed packages (`node_modules/.package-lock.json`) shows
+the pinned integrity and the files the assembler copies exist. Nothing is written
+outside the work folder, and the user's npm config is never changed. Renovate bumps
+the versions in `DEPS`; `pnpm run bump:setup-deps-skills` refreshes `INTEGRITY`.
 
     python3 setup.py --deps DIR [--npm-registry URL] [--npm PATH] [--dry-run]
 
-Exit codes: 0 success, 2 npm missing or the install failed.
+Exit codes: 0 success, 2 npm missing, the install failed or timed out, the integrity
+check failed, or the work folder holds a package.json this script did not write.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import shutil
 import subprocess
@@ -29,6 +35,14 @@ DEPS = {
     "@fontsource/source-sans-3": "5.3.1",
 }
 
+INTEGRITY = {
+    "gsap": "sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==",
+    "@fontsource/source-sans-3": "sha512-O3YxvbotUOgYI2Zx0bBcEMNjnwitRf9P2+9pd54sMoux1NHrdXnMwZusw2P78lFhEzOPN4glOEQmX0ASaS68uA==",
+}
+
+NPM_TIMEOUT_SECONDS = 300
+EXACT_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+
 REQUIRED_FILES = (
     ("gsap", "dist/gsap.min.js"),
     ("@fontsource/source-sans-3", "files/source-sans-3-latin-400-normal.woff2"),
@@ -38,16 +52,22 @@ REQUIRED_FILES = (
 
 
 class SetupError(Exception):
-    """npm is missing, or the install failed or left the wrong versions behind."""
+    """npm is missing, timed out or failed, or left the wrong packages behind."""
 
 
 def find_npm(node: str | None = None, *, which=None) -> str | None:
-    """The npm that ships beside `node`, else the first npm on PATH."""
+    """The npm that ships beside `node`, else the first npm on PATH.
+
+    Beside `node.exe` on Windows the extensionless `npm` is a shell script that
+    CreateProcess cannot run, so `npm.cmd` is tried first there.
+    """
     which = shutil.which if which is None else which
     if node:
-        beside = Path(node).with_name("npm")
-        if beside.is_file():
-            return str(beside)
+        names = ("npm.cmd", "npm") if Path(node).suffix.lower() == ".exe" else ("npm", "npm.cmd")
+        for name in names:
+            beside = Path(node).with_name(name)
+            if beside.is_file():
+                return str(beside)
     return which("npm")
 
 
@@ -56,19 +76,35 @@ def package_json() -> str:
     return json.dumps({"private": True, "dependencies": DEPS}, indent=2) + "\n"
 
 
+def lockfile_json() -> str:
+    """The work folder's package-lock.json: every pin with its sha512 integrity.
+
+    There is no `resolved` URL, so npm fetches from whichever registry is configured
+    (or `--npm-registry`) and still rejects any tarball whose hash differs.
+    """
+    packages = {"": {"dependencies": DEPS}}
+    for name, version in DEPS.items():
+        packages[f"node_modules/{name}"] = {"version": version, "integrity": INTEGRITY[name]}
+    return (
+        json.dumps({"lockfileVersion": 3, "requires": True, "packages": packages}, indent=2) + "\n"
+    )
+
+
 def deps_argv(npm: str, dest: Path, registry: str | None = None) -> list[str]:
     argv = [
         npm,
-        "install",
+        "ci",
         "--prefix",
         str(dest),
         "--ignore-scripts",
         "--no-audit",
         "--no-fund",
-        "--no-package-lock",
+        "--prefer-offline",
     ]
     if registry:
         argv += ["--registry", registry]
+        for scope in sorted({name.split("/")[0] for name in DEPS if name.startswith("@")}):
+            argv.append(f"--{scope}:registry={registry}")
     return argv
 
 
@@ -80,10 +116,29 @@ def installed_version(modules: Path, name: str) -> str | None:
     return data.get("version") if isinstance(data, dict) else None
 
 
+def installed_integrity(modules: Path, name: str) -> str | None:
+    """The integrity npm recorded for `name` in `node_modules/.package-lock.json`."""
+    try:
+        data = json.loads((modules / ".package-lock.json").read_text(encoding="utf-8"))
+        entry = data["packages"][f"node_modules/{name}"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return entry.get("integrity") if isinstance(entry, dict) else None
+
+
 def mismatched(modules: Path) -> list[str]:
     """`name@pin` for each package that is missing or installed at another version."""
     return [
         f"{name}@{pin}" for name, pin in DEPS.items() if installed_version(modules, name) != pin
+    ]
+
+
+def unverified(modules: Path) -> list[str]:
+    """`name integrity` for each package whose recorded integrity is not the pinned one."""
+    return [
+        f"{name} integrity"
+        for name, digest in INTEGRITY.items()
+        if installed_integrity(modules, name) != digest
     ]
 
 
@@ -93,8 +148,32 @@ def missing_files(modules: Path) -> list[str]:
 
 
 def incomplete(modules: Path) -> list[str]:
-    """Everything wrong with `modules`: wrong or missing pins, then missing files."""
-    return mismatched(modules) + missing_files(modules)
+    """Everything wrong with `modules`: wrong pins, unverified integrity, missing files."""
+    return mismatched(modules) + unverified(modules) + missing_files(modules)
+
+
+def check_package_json(dest: Path) -> None:
+    """Refuse a work folder whose package.json is not one this script writes."""
+    path = dest / "package.json"
+    if not path.exists():
+        return
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    deps = data.get("dependencies") if isinstance(data, dict) else None
+    ours = (
+        isinstance(data, dict)
+        and set(data) == {"private", "dependencies"}
+        and data["private"] is True
+        and isinstance(deps, dict)
+        and all(isinstance(v, str) and EXACT_VERSION.match(v) for v in deps.values())
+    )
+    if not ours:
+        raise SetupError(
+            f"{path} already exists and was not written by setup.py; "
+            "refusing to overwrite it. Pick an empty folder or remove that file."
+        )
 
 
 def install_deps(
@@ -104,18 +183,21 @@ def install_deps(
     registry: str | None = None,
     runner=None,
     verbose: bool = False,
+    timeout: float = NPM_TIMEOUT_SECONDS,
 ) -> Path:
     """Install every pin into `dest/node_modules` and return that folder.
 
-    A folder that already holds every pin and every required file is reused without
-    calling npm; a partial tree is reinstalled.
+    A folder that already holds every pin at its pinned integrity and every required
+    file is reused without calling npm; a partial tree is reinstalled.
     """
     runner = subprocess.run if runner is None else runner
-    dest = Path(dest)
+    dest = Path(dest).absolute()
     dest.mkdir(parents=True, exist_ok=True)
+    check_package_json(dest)
     # npm reads the nearest package.json, so this one also keeps a parent repo's
     # devEngines or workspace settings out of the install.
     (dest / "package.json").write_text(package_json(), encoding="utf-8")
+    (dest / "package-lock.json").write_text(lockfile_json(), encoding="utf-8")
     modules = dest / "node_modules"
     if not incomplete(modules):
         return modules
@@ -129,20 +211,25 @@ def install_deps(
             stderr=subprocess.PIPE,
             text=True,
             check=False,
+            timeout=timeout,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise SetupError(
+            f"npm timed out after {timeout:g}s.\n  Command: {shlex.join(argv)}\n"
+            "  Check the network and the npm registry login, then run it again."
+        ) from exc
     except OSError as exc:
         raise SetupError(f"could not start npm: {exc}\n  Command: {shlex.join(argv)}") from exc
     if proc.returncode != 0:
         tail = "\n".join(
             ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip().splitlines()[-12:]
         )
-        raise SetupError(
-            f"npm install exited {proc.returncode}.\n  Command: {shlex.join(argv)}\n\n{tail}"
-        )
+        raise SetupError(f"npm exited {proc.returncode}.\n  Command: {shlex.join(argv)}\n\n{tail}")
     wrong = incomplete(modules)
     if wrong:
         raise SetupError(
-            f"npm install finished but these are missing or at another version: {', '.join(wrong)}"
+            "npm finished but these are missing, at another version, or do not match the "
+            f"pinned integrity: {', '.join(wrong)}"
         )
     return modules
 
