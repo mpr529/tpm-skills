@@ -302,3 +302,20 @@ test('assertNoDependencies accepts a package with none and rejects one with some
     /has dependencies/
   );
 });
+
+test('the setup.py block readers use fixed patterns, never a RegExp built from input', () => {
+  assert.doesNotMatch(
+    readFileSync(join(SCRIPTS, 'bump-skill-release.mjs'), 'utf8'),
+    /new RegExp\(/
+  );
+  assert.deepEqual(
+    setupDepsPins('DEPS = {\n    "a": "1.0.0",\n}\nINTEGRITY = {\n    "a": "x",\n}\n'),
+    {
+      a: '1.0.0',
+    }
+  );
+  assert.deepEqual(
+    setupDepsIntegrity('DEPS = {\n    "a": "1.0.0",\n}\nINTEGRITY = {\n    "a": "x",\n}\n'),
+    { a: 'x' }
+  );
+});

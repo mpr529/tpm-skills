@@ -31,12 +31,21 @@ export function setupDepsIntegrity(text) {
   return setupBlock(text, 'INTEGRITY');
 }
 
+const SETUP_BLOCKS = {
+  DEPS: /^DEPS = \{\n((?: {4}.*\n)*?)\}/m,
+  INTEGRITY: /^INTEGRITY = \{\n((?: {4}.*\n)*?)\}/m,
+};
+
 /**
  * @param {string} text
  * @param {'DEPS' | 'INTEGRITY'} name
  */
 function setupBlock(text, name) {
-  const block = text.match(new RegExp(`^${name} = \\{\n((?: {4}.*\n)*?)\\}`, 'm'));
+  const pattern = SETUP_BLOCKS[name];
+  if (!pattern) {
+    throw new Error(`unknown setup.py block: ${name}`);
+  }
+  const block = text.match(pattern);
   if (!block) {
     throw new Error(`${name} = { ... } block not found`);
   }
