@@ -839,6 +839,12 @@ class ManifestValidationTests(ClipFixture):
         self.assertLessEqual(len(manifest.slug), 64)
         self.assertRegex(manifest.slug, r"^[a-z0-9-]+$")
 
+    def test_a_slug_cut_at_a_hyphen_does_not_end_with_one(self):
+        # 63 letters then a space: the 64th character of the slug is a hyphen before the cut.
+        slug = ASM.slugify("a" * 63 + " bc")
+        self.assertEqual(slug, "a" * 63)
+        self.assertFalse(slug.endswith("-"))
+
     def test_a_manifest_supplied_slug_cannot_escape_the_output_root(self):
         manifest = self.manifest(slug="../../etc/passwd")
         self.assertNotIn("/", manifest.slug)
@@ -1209,9 +1215,11 @@ class BrandTests(unittest.TestCase):
                 ratio = contrast_ratio(values[key], values["bg"])
                 self.assertGreaterEqual(ratio, 4.5, f"{theme} {key} on bg is {ratio:.2f}:1")
 
-    def test_zesty_accent_is_kept_off_light_text_on_purpose(self):
-        light = ASM.load_tokens()["themes"]["light"]
-        self.assertLess(contrast_ratio(light["accent"], light["bg"]), 4.5)
+    def test_text_uses_accent_text_never_the_fill_accent(self):
+        # The accent is a fill colour and may be too light for text; text uses accent_text.
+        css = (ASM.COMPOSITION_SRC / "theme.css").read_text(encoding="utf-8")
+        self.assertIn("var(--accent-text)", css)
+        self.assertIsNone(re.search(r"(?<![\w-])color\s*:\s*var\(--accent\)", css))
 
     def test_font_faces_fall_back_to_source_sans(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1238,10 +1246,11 @@ class BrandTests(unittest.TestCase):
             self.assertIn(f"font-weight: {weight}", css)
         self.assertEqual(css.count("font-family: 'Brand Sans'"), len(ASM.FALLBACK_FACES))
 
-    def test_bundled_source_sans_ships_the_documented_weights(self):
-        css = ASM.font_face_css(list(ASM.FALLBACK_FACES))
-        self.assertEqual([int(w) for w in re.findall(r"font-weight: (\d+);", css)], [400, 600, 900])
+    def test_bundled_source_sans_ships_a_file_for_every_documented_weight(self):
         self.assertEqual([weight for _, weight in ASM.FALLBACK_FACES], [400, 600, 900])
+        for name, weight in ASM.FALLBACK_FACES:
+            with self.subTest(weight=weight):
+                self.assertTrue((ASM.BRAND_DIR / "fonts" / name).is_file(), name)
 
 
 class _Scan(HTMLParser):
