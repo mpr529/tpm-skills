@@ -210,7 +210,17 @@ test('theme.css and the template leave every transform to GSAP', () => {
   }
 });
 
-test('reel.js stays deterministic: no randomness, clocks, or infinite repeats', () => {
-  const found = stripJsComments(composition('reel.js')).match(NONDETERMINISTIC);
-  assert.equal(found, null, `reel.js uses ${found && found[0]}`);
+test('reel.js and the template stay deterministic: no randomness, clocks, or infinite repeats', () => {
+  for (const file of ['reel.js', 'index.template.html']) {
+    const found = stripJsComments(composition(file)).match(NONDETERMINISTIC);
+    assert.equal(found, null, `${file} uses ${found && found[0]}`);
+  }
+});
+
+test('composition sources hard-code no colours and load nothing remote', () => {
+  for (const file of ['theme.css', 'index.template.html', 'reel.js']) {
+    const source = composition(file);
+    assert.equal(source.match(/#[0-9A-Fa-f]{3,8}\b/), null, `${file} hard-codes a colour`);
+    assert.equal(source.match(/https?:\/\//), null, `${file} loads a remote URL`);
+  }
 });
