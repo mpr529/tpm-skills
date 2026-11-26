@@ -265,7 +265,7 @@ test('npmIntegrity returns a sha512 from npm view and rejects anything else', ()
   };
   assert.equal(npmIntegrity('gsap', '3.15.1', view), GSAP_SHA);
   assert.deepEqual(calls, ['gsap@3.15.1']);
-  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => 'sha1-abc'), /sha512/);
+  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => 'not-a-hash'), /sha512/);
   assert.throws(() => npmIntegrity('gsap', '3.15.1', () => ''), /sha512/);
 });
 

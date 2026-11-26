@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import io
 import json
 import os
@@ -240,11 +239,11 @@ class CiWorkflowTests(unittest.TestCase):
         bash, awk = shutil.which("bash"), shutil.which("awk")
         self.assertTrue(bash and awk)
         digest = "ab" * 32
+        real = "239f59ed55e737c77147cf55ad0c1b030b6d7ee748a7426952f9b852d5a935e5"
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             target = tmp_path / "file.bin"
             target.write_bytes(b"payload")
-            real = hashlib.sha256(b"payload").hexdigest()
             tools = tmp_path / "tools"
             tools.mkdir()
             (tools / "awk").symlink_to(awk)
