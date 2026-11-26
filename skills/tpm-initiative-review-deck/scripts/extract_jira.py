@@ -411,6 +411,122 @@ def date_field(fields, fid):
         return None
 
 
+GROUPS_HEADING = "Review Deck Groups"
+MAX_GROUPS = 6
+MAX_GROUP_HEADING = 40
+MAX_GROUP_DESCRIPTION = 120
+RESERVED_GROUP = "Other"
+LABEL_RE = re.compile(r"^[^\s|]+$")
+GROUPS_SECTION_RE = re.compile(
+    r"h[1-6]\.\s*" + re.escape(GROUPS_HEADING) + r"[^\n]*(.*?)(?=\nh[1-6]\.|\Z)", re.S | re.I
+)
+GROUPS_PANEL_RE = re.compile(
+    r"\{panel:title=" + re.escape(GROUPS_HEADING) + r"[^}]*\}(.*?)\{panel\}", re.S | re.I
+)
+
+
+def groups_section(description):
+    """The text under a Review Deck Groups heading (any level, h1. to h6.) or panel, or None."""
+    desc = description or ""
+    m = GROUPS_SECTION_RE.search(desc) or GROUPS_PANEL_RE.search(desc)
+    return m.group(1) if m else None
+
+
+def capped(text, limit, what, warnings):
+    if len(text) <= limit:
+        return text
+    warnings.append(
+        f"`{GROUPS_HEADING}` {what} is {len(text)} characters; shortened to {limit}: {text}"
+    )
+    return text[: limit - 1].rstrip() + "…"
+
+
+def review_groups(description, caps):
+    """Groups the L1 opts into under a Review Deck Groups heading or panel, or None without one.
+
+    Each bullet is `<jira label> | <heading> | <one-line description>`; the description is optional.
+    An L2 joins the first listed group whose label it carries. Returns (groups, warnings).
+    """
+    section = groups_section(description)
+    if section is None:
+        if re.search(re.escape(GROUPS_HEADING), description or "", re.I):
+            return None, [
+                f"the L1 mentions {GROUPS_HEADING} but not as a heading (`h2. {GROUPS_HEADING}`) "
+                "or panel, so the deck is not grouped"
+            ]
+        return None, []
+    warnings, groups, seen, seen_headings = [], [], set(), set()
+    for raw in section.splitlines():
+        line = re.sub(r"^\s*[*\-•#]+\s*", "", raw).strip()
+        if not line:
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        label = parts[0]
+        heading = parts[1] if len(parts) > 1 else ""
+        if not LABEL_RE.match(label) or not heading or len(parts) > 3:
+            warnings.append(
+                f"`{GROUPS_HEADING}` line not read (write `* <label> | <heading> | <description>`): {line}"
+            )
+            continue
+        if label.lower() in seen:
+            warnings.append(f"`{GROUPS_HEADING}` lists the label {label} twice; the first is used")
+            continue
+        heading = capped(heading, MAX_GROUP_HEADING, f"heading for {label}", warnings)
+        if heading.lower() == RESERVED_GROUP.lower():
+            warnings.append(
+                f"`{GROUPS_HEADING}` heading {heading!r} for {label} is reserved for L2s with no "
+                "group label; the line is not read"
+            )
+            continue
+        if heading.lower() in seen_headings:
+            warnings.append(
+                f"`{GROUPS_HEADING}` uses the heading {heading!r} twice; the line for {label} is not read"
+            )
+            continue
+        if len(groups) == MAX_GROUPS:
+            warnings.append(
+                f"`{GROUPS_HEADING}` has more than {MAX_GROUPS} groups; {label} and later lines are not read"
+            )
+            break
+        seen.add(label.lower())
+        seen_headings.add(heading.lower())
+        description_text = parts[2] if len(parts) > 2 else ""
+        groups.append(
+            {
+                "jira_label": label,
+                "label": heading,
+                "description": capped(
+                    description_text, MAX_GROUP_DESCRIPTION, f"description for {label}", warnings
+                ),
+                "keys": [],
+            }
+        )
+    if not groups:
+        warnings.append(f"`{GROUPS_HEADING}` has no readable lines; the deck is not grouped")
+        return None, warnings
+    if caps and all(cap.get("labels") is None for cap in caps):
+        warnings.append(
+            "no L2 in the input has a `labels` field, so no L2 can join a group; "
+            "fetch the issues again with `labels` in the fields"
+        )
+        return groups, warnings
+    for cap in caps:
+        own = {lab.lower() for lab in cap.get("labels") or []}
+        hits = [g for g in groups if g["jira_label"].lower() in own]
+        if not hits:
+            continue
+        hits[0]["keys"].append(cap["key"])
+        if len(hits) > 1:
+            warnings.append(
+                f"{cap['key']} carries labels for more than one group "
+                f"({', '.join(g['jira_label'] for g in hits)}); it shows under {hits[0]['label']}"
+            )
+    for g in groups:
+        if not g["keys"]:
+            warnings.append(f"no L2 carries the label {g['jira_label']}, so {g['label']} is empty")
+    return groups, warnings
+
+
 def build_capability(issue, ids, baseline, names=None, seen=None):
     f = issue["fields"]
     update_text = (field_value(f, ids["status_update"]) or "").strip()
@@ -420,6 +536,11 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
         "name": f["summary"].strip(),
         "status": f["status"]["name"],
         "rag": field_value(f, ids["rag"]),
+        "labels": (
+            [lab for lab in f["labels"] if isinstance(lab, str)]
+            if isinstance(f.get("labels"), list)
+            else None
+        ),
         "em": display(f.get(ids["em"])),
         "pm": display(f.get(ids["pm"])),
         "roles": build_roles(f, ids, desc),
@@ -584,6 +705,8 @@ def main():
             "L2",
             {r["role"] for r in cap["roles"]},
         )
+    groups, group_warnings = review_groups(desc, caps)
+    retired += group_warnings
     for line in dict.fromkeys(retired):
         print(f"extract_jira: warning: {line}", file=sys.stderr)
     if seen["suspect"] and not seen["matched"]:
@@ -608,6 +731,7 @@ def main():
         "generated": generated.isoformat(),
         "baseline_date": baseline.isoformat(),
         "capabilities": caps,
+        "groups": groups,
         "signals": compute_signals(caps, generated),
     }
     with open(args.out, "w", encoding="utf-8") as fh:

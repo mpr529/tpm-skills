@@ -12,6 +12,7 @@ const EXTRACT = path.join(__dirname, '../scripts/extract_jira.py');
 const PRIOR = path.join(__dirname, '../scripts/prior_review.py');
 const PALETTE = new Set([
   'FCF4E8',
+  'EEEEEE',
   'FFF1BF',
   'FFFFFF',
   '333333',
@@ -814,6 +815,257 @@ test('groups refuse unknown and repeated keys', () => {
   const errors = generate.validate(data);
   assert.ok(errors.some((e) => /TPMO-0000, which is not a capability/.test(e)));
   assert.ok(errors.some((e) => /TPMO-9103, which is already in another group/.test(e)));
+});
+
+function groupedData(patch) {
+  return merged((d) => {
+    d.review_groups = [
+      {
+        label: 'Platform work',
+        description: 'Our teams own it.',
+        keys: ['TPMO-9104', 'TPMO-9103'],
+      },
+      { label: 'Contributing', description: '', keys: ['TPMO-9105'] },
+    ];
+    d.status_bullets = [{ label: 'Slipped', text: 'Nothing slipped since the last review.' }];
+    d.group_status = {
+      'Platform work': {
+        landing: ['Tokens in core 12/4', 'Toolbar to EAP'],
+        watch: 'TPMO-9103, 9104 sizing',
+      },
+      Contributing: { landing: '–', watch: 'Owner not named' },
+    };
+    if (patch) patch(d);
+  });
+}
+
+test('L1 review groups give each group its own slides and a group table on the status slide', () => {
+  const data = groupedData();
+  assert.deepEqual(generate.validate(data), []);
+  const pages = generate.groupPages(data.capabilities, data.review_groups, 5);
+  assert.equal(pages[0].label, 'Platform work');
+  assert.equal(pages[0].description, 'Our teams own it.');
+  pages.forEach((p) => p.rows.forEach((c) => assert.ok(!c.label)));
+  const health = generate.groupHealth(data.capabilities, data.review_groups);
+  assert.equal(health[0].label, 'Platform work');
+  assert.equal(
+    health.reduce((n, g) => n + g.total, 0),
+    data.capabilities.length
+  );
+  const out = build(data);
+  const status = out.slides.find((s) => /Slipped: /.test(s.text) && /Landing/.test(s.text));
+  assert.ok(status, 'status slide shows the group table');
+  assert.match(status.text, /Platform work/);
+  assert.match(status.text, /Tokens in core 12\/4/);
+  assert.match(status.text, /Not started/);
+  assert.doesNotMatch(status.text, /In 60 seconds/);
+  const texts = out.slides.map((s) => s.text);
+  assert.ok(texts.some((t) => /Platform work/.test(t) && /Our teams own it\./.test(t)));
+  assert.ok(!texts.some((t) => /On track, not started, on hold and done/.test(t)));
+});
+
+test('the Moved table clears the group table by the heights Slides draws', () => {
+  const data = groupedData();
+  const { deck } = generate.buildDeck(data);
+  const status = deck.slides.find((sl) =>
+    sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
+  );
+  const inch = (emu) => emu / (914400 * deck.ptScale);
+  const tables = status.elements.filter((el) => el.kind === 'table');
+  assert.equal(tables.length, 2);
+  const [group, moved] = tables;
+  const rows = 1 + generate.groupHealth(data.capabilities, data.review_groups).length;
+  assert.ok(inch(group.h) >= 0.4 + (rows - 1) * 0.44 - 0.01, 'rows sized for two lines');
+  assert.ok(inch(moved.y) - inch(group.y + group.h) >= 0.45, 'heading fits between the tables');
+  assert.ok(inch(moved.y + moved.h) <= 6.9, 'Moved table stays above the footer');
+});
+
+test('a heading that wraps gets a taller row, and the Moved table still clears it', () => {
+  const data = groupedData((d) => {
+    d.review_groups[0].label = 'A heading long enough to wrap in cells';
+    d.group_status[d.review_groups[0].label] = d.group_status['Platform work'];
+    delete d.group_status['Platform work'];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const { deck } = generate.buildDeck(data);
+  const status = deck.slides.find((sl) =>
+    sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
+  );
+  const inch = (emu) => emu / (914400 * deck.ptScale);
+  const [group, moved] = status.elements.filter((el) => el.kind === 'table');
+  const rows = generate.groupHealth(data.capabilities, data.review_groups).length;
+  assert.ok(
+    inch(group.h) >= 0.4 + 0.58 + (rows - 1) * 0.44 - 0.01,
+    'the long heading row is three lines'
+  );
+  assert.ok(inch(moved.y) - inch(group.y + group.h) >= 0.45);
+  assert.ok(inch(moved.y + moved.h) <= 6.9);
+});
+
+test('group_status is checked against the review groups', () => {
+  const missing = groupedData((d) => {
+    delete d.group_status.Contributing;
+    d.group_status.Nope = { landing: 'x', watch: 'y' };
+    d.group_status['Platform work'].watch = ['a', 'b', 'c'];
+  });
+  const errors = generate.validate(missing);
+  assert.ok(errors.some((e) => /group_status needs an entry for Contributing/.test(e)));
+  assert.ok(errors.some((e) => /group_status has Nope, which is not a review group/.test(e)));
+  assert.ok(errors.some((e) => /watch has 3 lines; the limit is 2/.test(e)));
+  const long = groupedData((d) => {
+    d.group_status.Contributing.landing = 'x'.repeat(46);
+    d.status_bullets.push({ label: 'Watch', text: 'w' });
+  });
+  const errs = generate.validate(long);
+  assert.ok(errs.some((e) => /is 46 characters; the limit is 45/.test(e)));
+  assert.ok(errs.some((e) => /exactly one Slipped entry/.test(e)));
+  const ungrouped = merged((d) => {
+    d.group_status = { A: { landing: 'x', watch: 'y' } };
+  });
+  assert.ok(
+    generate.validate(ungrouped).some((e) => /only used when the L1 defines review groups/.test(e))
+  );
+});
+
+test('capability tables stripe every other row gray and keep health fills', () => {
+  const slides = build(merged()).slides.filter((s) => /CAPABILITY HEALTH/.test(s.text));
+  assert.ok(slides.some((s) => s.colors.has('EEEEEE')));
+  const status = build(groupedData()).slides.find((s) => /Landing/.test(s.text));
+  assert.ok(status.colors.has('EEEEEE'));
+});
+
+test('a key followed by bare numbers links each number', () => {
+  const runs = generate.linkRuns(
+    [{ text: 'See TPMO-1322, 1323 and 1419, then TPMO-1807/1808 by 2027.', options: {} }],
+    'https://jira.example.com',
+    new Set(['TPMO-1322', 'TPMO-1323', 'TPMO-1419', 'TPMO-1807', 'TPMO-1808'])
+  );
+  const links = runs
+    .filter((r) => r.options.hyperlink)
+    .map((r) => [r.text, r.options.hyperlink.url]);
+  assert.deepEqual(links, [
+    ['TPMO-1322', 'https://jira.example.com/browse/TPMO-1322'],
+    ['1323', 'https://jira.example.com/browse/TPMO-1323'],
+    ['1419', 'https://jira.example.com/browse/TPMO-1419'],
+    ['TPMO-1807', 'https://jira.example.com/browse/TPMO-1807'],
+    ['1808', 'https://jira.example.com/browse/TPMO-1808'],
+  ]);
+  assert.equal(
+    runs.map((r) => r.text).join(''),
+    'See TPMO-1322, 1323 and 1419, then TPMO-1807/1808 by 2027.'
+  );
+});
+
+test('a bare number after a key links only when it is a ticket the deck knows', () => {
+  const known = new Set([
+    'TPMO-1500',
+    'TPMO-848',
+    'TPMO-853',
+    'TPMO-2123',
+    'TPMO-2124',
+    'TPMO-1323',
+  ]);
+  const linked = (text) =>
+    generate
+      .linkRuns([{ text, options: {} }], 'https://jira.example.com', known)
+      .filter((r) => r.options.hyperlink)
+      .map((r) => r.text);
+  assert.deepEqual(linked('TPMO-1500, 2026 planning starts'), ['TPMO-1500']);
+  assert.deepEqual(linked('TPMO-1500 and 120 days late'), ['TPMO-1500']);
+  assert.deepEqual(linked('TPMO-12/2026 target'), ['TPMO-12']);
+  assert.deepEqual(linked('TPMO-848, 853 updates'), ['TPMO-848', '853']);
+  assert.deepEqual(linked('TPMO-2123, 2124 created'), ['TPMO-2123', '2124']);
+  assert.deepEqual(linked('TPMO-848, 1323 and 2026'), ['TPMO-848', '1323']);
+  assert.deepEqual(linked('Full keys always link: TPMO-2026'), ['TPMO-2026']);
+});
+
+test('the deck links list numbers only for its own tickets', () => {
+  const data = merged((d) => {
+    d.jira_base_url = BASE;
+    d.next[0].text = 'TPMO-9101, 9103 and 2027 planning.';
+  });
+  const urls = JSON.stringify(build(data).deck.slides.map((sl) => sl.requests));
+  assert.ok(urls.includes('browse/TPMO-9103'));
+  assert.ok(!urls.includes('browse/TPMO-2027'));
+});
+
+test('in-progress L2s with no health get their own column in the group table', () => {
+  const data = groupedData((d) => {
+    const c = d.capabilities.find((x) => x.key === 'TPMO-9104');
+    c.status = 'In Progress';
+    c.rag = null;
+  });
+  const status = build(data).slides.find(
+    (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
+  );
+  assert.match(status.text, /No health/);
+  const plain = build(groupedData()).slides.find(
+    (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
+  );
+  assert.doesNotMatch(plain.text, /No health/);
+});
+
+test('the grouped Slipped line is checked like the other status bullets', () => {
+  const tooMany = groupedData((d) => {
+    d.status_bullets[0].text = ['a', 'b', 'c', 'd'];
+  });
+  assert.ok(generate.validate(tooMany).some((e) => /has 4 lines; the limit is 3/.test(e)));
+  const tooLong = groupedData((d) => {
+    d.status_bullets[0].text = ['x'.repeat(70), 'y'.repeat(70)];
+  });
+  assert.ok(generate.validate(tooLong).some((e) => /the Slipped line holds 130/.test(e)));
+  const blank = groupedData((d) => {
+    d.status_bullets[0].text = [''];
+  });
+  assert.ok(generate.validate(blank).some((e) => /status_bullets\[0\] needs text/.test(e)));
+});
+
+test('a review group heading or description over the limit is refused', () => {
+  const data = groupedData((d) => {
+    d.review_groups[0].label = 'H'.repeat(41);
+    d.review_groups[1].description = 'D'.repeat(121);
+  });
+  const errors = generate.validate(data);
+  assert.ok(errors.some((e) => /review group 1 heading must be 1 to 40/.test(e)));
+  assert.ok(errors.some((e) => /review group 2 description is over 120/.test(e)));
+});
+
+test('theme reference lines link to their tickets', () => {
+  const data = merged((d) => {
+    d.jira_base_url = BASE;
+  });
+  const risks = build(data).deck.slides.find((s) =>
+    JSON.stringify(s.requests).includes('What Jira shows')
+  );
+  const urls = JSON.stringify(risks.requests).match(/browse\/TPMO-\d+/g) || [];
+  data.themes[0].refs.slice(0, 2).forEach((k) => assert.ok(urls.includes(`browse/${k}`), k));
+});
+
+test('a long L1 review group continues on another slide', () => {
+  const caps = merged().capabilities;
+  const groups = [{ label: 'Everything', description: '', keys: caps.map((c) => c.key) }];
+  const pages = generate.groupPages(caps, groups, 2);
+  assert.ok(pages.length > 1);
+  assert.equal(pages[0].continued, false);
+  assert.equal(pages[1].continued, true);
+  assert.ok(pages.every((p) => p.label === 'Everything'));
+});
+
+test('authored groups are refused when the L1 defines review groups', () => {
+  const data = groupedData((d) => {
+    d.groups = [{ label: 'B', keys: ['TPMO-9104'] }];
+  });
+  assert.ok(generate.validate(data).some((e) => /Review Deck Groups section on the L1/.test(e)));
+});
+
+test('without L1 review groups the deck is built as before', () => {
+  const data = merged();
+  assert.equal(data.review_groups, null);
+  const text = build(data)
+    .slides.map((s) => s.text)
+    .join('\n');
+  assert.match(text, /L2 health · /);
+  assert.match(text, /In 60 seconds/);
 });
 
 test('a theme can carry a mitigation, a question, or both, and needs at least one', () => {
