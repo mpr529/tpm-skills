@@ -35,6 +35,10 @@ python3 <skill-dir>/scripts/extract_asks.py --extract "$WORK/extract.json" --ask
 
 Fetch the printed `keys` with `jira_batch_get_issues` (Claude Code: `mcp__atlassian__jira_batch_get_issues`; Cursor: the same name on the Atlassian MCP server; fields `summary`, `status`, `labels`, `issuelinks`) and, with a label, run the printed `jql` with `jira_search_issues` (Claude Code: `mcp__atlassian__jira_search_issues`; Cursor: the same name; same fields). Save each result unchanged, then run the same command without `--list-tickets`, adding `--jira <result files> --sheet-url <asks list link> --out "$WORK/asks.json"`. Exit 2 means the tab or an input is not usable: say why and build the deck without `--asks`. Keep each `extract_asks: warning:` line for the delivery note. What each flag means is in `cross_team_asks.md`.
 
+## Step 7: Write the authored file
+
+When `extract.json` has `groups`, the L1 sets the grouping. Leave `groups` out of `review.json`, write only the Slipped status bullet, write `group_status` (a Landing and a Watch for each group), and report each group warning from Step 6 so the TPM can fix the label or the L1 line in Jira.
+
 ## Step 8: Build the Slides requests
 
 ```bash

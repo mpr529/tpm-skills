@@ -19,6 +19,7 @@ const C = {
   red: 'C0392B',
   done: '1F7A3D',
   todo: 'FFF1BF',
+  zebra: 'EEEEEE',
 };
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
 const TODO_TAG = 'TO DO';
@@ -70,12 +71,21 @@ const MAX_COMING_ITEMS = 6;
 const NAME_MAX = 46;
 const DRAFT_LINE_MAX = 70;
 const MAX_STATUS_ITEMS = 3;
+const GROUP_LINE_MAX = 45;
+const MAX_GROUP_LINES = 2;
 const MAX_ASK_ROWS = 6;
 const ASK_TEXT_MAX = 70;
 const ASK_POINT_MAX = 70;
 const ASK_RED = ['NOT COMMITTED', 'DEFERRED', 'PAST NEED-BY'];
 const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM'];
-const KEY_IN_TEXT = /\bTPMO-\d+\b/g;
+/** A key followed by bare numbers in a list: "TPMO-1322, 1323 and 1419" or "TPMO-1807/1808". */
+const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d+\b(?![-/]\d))*/g;
+const LIST_NUMBER = /(TPMO-)?(\d+)/g;
+const SLIPPED_MAX = 130;
+const GROUP_LABEL_MAX = 40;
+/** Characters of a group heading that fit on one line of the status table's Group cell. */
+const GROUP_LABEL_LINE = 34;
+const GROUP_DESCRIPTION_MAX = 120;
 
 const SW = 13.33;
 const SH = 7.5;
@@ -201,6 +211,51 @@ function restRows(caps, groups, size) {
   return pages.map((page) =>
     page[0].cap && page[0].group ? [{ label: `${page[0].group} (continued)` }, ...page] : page
   );
+}
+
+const OTHER_GROUP = 'Other';
+const OTHER_GROUP_NOTE = 'Capabilities that carry none of the group labels.';
+
+/** Capabilities in each L1 review group, plus "Other" for the rest, in the L1's order. */
+function groupMembers(caps, reviewGroups) {
+  const placed = new Set();
+  const out = reviewGroups.map((g) => {
+    g.keys.forEach((k) => placed.add(k));
+    return {
+      label: g.label,
+      description: g.description || '',
+      caps: caps.filter((c) => g.keys.includes(c.key)),
+    };
+  });
+  const other = caps.filter((c) => !placed.has(c.key));
+  if (other.length) out.push({ label: OTHER_GROUP, description: OTHER_GROUP_NOTE, caps: other });
+  return out.filter((g) => g.caps.length);
+}
+
+/** One or more slides per L1 review group: the group's rows outside Needs attention, `size` per page. */
+function groupPages(caps, reviewGroups, size) {
+  const rest = new Set(restCapabilities(caps).map((c) => c.key));
+  const order = restCapabilities(caps).map((c) => c.key);
+  const pages = [];
+  groupMembers(caps, reviewGroups).forEach((g) => {
+    const members = g.caps
+      .filter((c) => rest.has(c.key))
+      .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+    if (!members.length) return;
+    chunk(members, size).forEach((rows, i) =>
+      pages.push({ label: g.label, description: g.description, continued: i > 0, rows })
+    );
+  });
+  return pages;
+}
+
+/** Health counts per L1 review group, for the status slide. */
+function groupHealth(caps, reviewGroups) {
+  return groupMembers(caps, reviewGroups).map((g) => ({
+    label: g.label,
+    total: g.caps.length,
+    counts: healthCounts(g.caps),
+  }));
 }
 
 function capabilityName(cap, shortNames) {
@@ -378,7 +433,73 @@ function validate(data) {
     }
   }
 
-  if (list(data.status_bullets, 'status_bullets', 3, 3)) {
+  const l1Grouped = Array.isArray(data.review_groups);
+  if (l1Grouped && !Array.isArray(data.status_bullets)) err('status_bullets is required');
+  else if (l1Grouped) {
+    const b = data.status_bullets[0];
+    const items = b && (Array.isArray(b.text) ? b.text : [b.text]);
+    if (data.status_bullets.length !== 1 || b.label !== 'Slipped')
+      err(
+        'status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status'
+      );
+    else if (items.length === 0 || !items.every(isText))
+      err('status_bullets[0] needs text (one line, or a list of lines)');
+    else if (items.length > MAX_STATUS_ITEMS)
+      err(`status_bullets[0].text has ${items.length} lines; the limit is ${MAX_STATUS_ITEMS}`);
+    else if (items.join('  ·  ').length > SLIPPED_MAX)
+      err(
+        `status_bullets[0].text is ${items.join('  ·  ').length} characters joined; the Slipped line holds ${SLIPPED_MAX}`
+      );
+  }
+  if (l1Grouped)
+    data.review_groups.forEach((g, i) => {
+      if (!isText(g.label) || g.label.length > GROUP_LABEL_MAX)
+        err(
+          `review group ${i + 1} heading must be 1 to ${GROUP_LABEL_MAX} characters; rerun extract_jira.py, which shortens it`
+        );
+      if ((g.description || '').length > GROUP_DESCRIPTION_MAX)
+        err(
+          `review group ${i + 1} description is over ${GROUP_DESCRIPTION_MAX} characters; rerun extract_jira.py, which shortens it`
+        );
+    });
+  if (l1Grouped) {
+    const labels = new Set(data.review_groups.map((g) => g.label).concat(OTHER_GROUP));
+    const shown = groupMembers(Array.isArray(caps) ? caps : [], data.review_groups)
+      .map((g) => g.label)
+      .filter((l) => l !== OTHER_GROUP);
+    const gs = data.group_status;
+    if (!gs || typeof gs !== 'object' || Array.isArray(gs))
+      err('group_status is required when the L1 defines review groups');
+    else {
+      shown.forEach((l) => {
+        if (!gs[l]) err(`group_status needs an entry for ${l}`);
+      });
+      Object.entries(gs).forEach(([l, v]) => {
+        if (!labels.has(l)) err(`group_status has ${l}, which is not a review group`);
+        else if (!v || typeof v !== 'object') err(`group_status.${l} needs landing and watch`);
+        else
+          ['landing', 'watch'].forEach((f) => {
+            const items = Array.isArray(v[f]) ? v[f] : [v[f]];
+            if (!items.length || !items.every(isText))
+              err(`group_status.${l}.${f} needs text (one line, or a list of lines; "–" for none)`);
+            else if (items.length > MAX_GROUP_LINES)
+              err(
+                `group_status.${l}.${f} has ${items.length} lines; the limit is ${MAX_GROUP_LINES}`
+              );
+            else
+              items.forEach((t, j) => {
+                if (t.length > GROUP_LINE_MAX)
+                  err(
+                    `group_status.${l}.${f}[${j}] is ${t.length} characters; the limit is ${GROUP_LINE_MAX}`
+                  );
+              });
+          });
+      });
+    }
+  } else if (data.group_status != null) {
+    err('group_status is only used when the L1 defines review groups');
+  }
+  if (!l1Grouped && list(data.status_bullets, 'status_bullets', 3, 3)) {
     data.status_bullets.forEach((b, i) => {
       const items = Array.isArray(b.text) ? b.text : [b.text];
       if (!isText(b.label) || items.length === 0 || !items.every(isText))
@@ -389,7 +510,11 @@ function validate(data) {
         );
     });
   }
-  if (data.groups != null) {
+  if (data.groups != null && Array.isArray(data.review_groups)) {
+    err(
+      'groups come from the Review Deck Groups section on the L1 for this initiative; leave groups out of the authored file'
+    );
+  } else if (data.groups != null) {
     if (!Array.isArray(data.groups)) err('groups must be an array');
     else {
       const capKeys = new Set((Array.isArray(caps) ? caps : []).map((c) => c.key));
@@ -460,6 +585,14 @@ function validate(data) {
         `status_bullets[${i}].text[${j}]`,
         line,
       ])
+    ),
+    ...Object.entries(data.group_status || {}).flatMap(([l, v]) =>
+      ['landing', 'watch'].flatMap((f) =>
+        (Array.isArray(v && v[f]) ? v[f] : [v && v[f]]).map((line, j) => [
+          `group_status.${l}.${f}[${j}]`,
+          line,
+        ])
+      )
     ),
     ...Object.entries(data.lead_drafts || {}).flatMap(([k, v]) =>
       Array.isArray(v) ? v.map((line, i) => [`lead_drafts.${k}[${i}]`, line]) : []
@@ -644,6 +777,17 @@ function mergeInputs(extract, authored, headsUp) {
           mitigation: ex1(t.mitigation),
         }))
       : au.themes,
+    group_status:
+      au.group_status && typeof au.group_status === 'object' && !Array.isArray(au.group_status)
+        ? Object.fromEntries(
+            Object.entries(au.group_status).map(([l, v]) => [
+              l,
+              v && typeof v === 'object'
+                ? { ...v, landing: ex1(v.landing), watch: ex1(v.watch) }
+                : v,
+            ])
+          )
+        : au.group_status,
     status_bullets: Array.isArray(au.status_bullets)
       ? au.status_bullets.map((b) => ({ ...b, text: ex1(b.text) }))
       : au.status_bullets,
@@ -668,6 +812,13 @@ function mergeInputs(extract, authored, headsUp) {
     next: Array.isArray(au.next) ? au.next.map((r) => ({ ...r, text: ex1(r.text) })) : au.next,
     moves: au.moves || [],
     signals: ex.signals || null,
+    review_groups: Array.isArray(ex.groups)
+      ? ex.groups.map((g) => ({
+          label: g.label,
+          description: g.description || '',
+          keys: Array.isArray(g.keys) ? g.keys.filter((k) => capsOut.some((c) => c.key === k)) : [],
+        }))
+      : null,
     heads_up: headsUp && typeof headsUp === 'object' ? headsUp : null,
   };
 }
@@ -675,16 +826,30 @@ function mergeInputs(extract, authored, headsUp) {
 const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
 const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
 
-function linkRuns(runs, jiraBase) {
+/**
+ * Link every Jira key in the runs. A bare number after a key ("TPMO-1322, 1323 and 1419") links
+ * only when TPMO-<number> is a ticket this deck knows (`known`: the L2s and `short_names`), so a
+ * year or a count after a key stays plain text.
+ */
+function linkRuns(runs, jiraBase, known = new Set()) {
   if (!jiraBase) return runs;
   const out = [];
   runs.forEach((run) => {
     const text = run.text || '';
     const pieces = [];
     let last = 0;
-    for (const m of text.matchAll(KEY_IN_TEXT)) {
+    for (const m of text.matchAll(KEY_LIST)) {
       if (m.index > last) pieces.push({ text: text.slice(last, m.index) });
-      pieces.push({ text: m[0], url: `${jiraBase}/browse/${m[0]}` });
+      let pos = 0;
+      let first = null;
+      for (const n of m[0].matchAll(LIST_NUMBER)) {
+        if (first === null) first = n[2];
+        else if (!known.has(`TPMO-${n[2]}`)) break;
+        if (n.index > pos) pieces.push({ text: m[0].slice(pos, n.index) });
+        pieces.push({ text: n[0], url: `${jiraBase}/browse/TPMO-${n[2]}` });
+        pos = n.index + n[0].length;
+      }
+      if (pos < m[0].length) pieces.push({ text: m[0].slice(pos) });
       last = m.index + m[0].length;
     }
     if (!pieces.length) {
@@ -703,7 +868,7 @@ function linkRuns(runs, jiraBase) {
   return out;
 }
 
-function slideAdapter(deck, jiraBase) {
+function slideAdapter(deck, jiraBase, known = new Set()) {
   const asRuns = (content) =>
     typeof content === 'string'
       ? [{ text: content, options: {} }]
@@ -757,7 +922,7 @@ function slideAdapter(deck, jiraBase) {
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          const runs = linkRuns(withBullets(content), jiraBase);
+          const runs = linkRuns(withBullets(content), jiraBase, known);
           if (rest.fontSize === undefined) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
@@ -941,7 +1106,7 @@ function slideAdapter(deck, jiraBase) {
                 bold: Boolean(opt.bold),
                 italic: Boolean(opt.italic),
               };
-              const runs = linkRuns(asRuns(cell.text), jiraBase);
+              const runs = linkRuns(asRuns(cell.text), jiraBase, known);
               let text = '';
               const spans = [];
               runs.forEach((run, i) => {
@@ -1034,7 +1199,7 @@ function slideAdapter(deck, jiraBase) {
 function buildDeck(data) {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
-  const slides = slideAdapter(deck, data.jira_base_url);
+  const slides = slideAdapter(deck, data.jira_base_url, new Set(Object.keys(data.key_names || {})));
   const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles = [];
   const warnings = [];
@@ -1057,6 +1222,17 @@ function buildDeck(data) {
     text: t,
     options: { color: C.steel, fontFace: FONT, fontSize: 10.5, ...o },
   });
+  /** Gray every other body row; cells that already have a fill (health, yellow drafts) keep it. */
+  const zebra = (body) =>
+    body.map((row, i) =>
+      i % 2 === 1
+        ? row.map((cell) =>
+            cell.options && cell.options.fill
+              ? cell
+              : { ...cell, options: { ...(cell.options || {}), fill: { color: C.zebra } } }
+          )
+        : row
+    );
   const toneFill = {
     green: [C.green, C.steel],
     yellow: [C.orange, C.steel],
@@ -1357,114 +1533,214 @@ function buildDeck(data) {
       valign: 'top',
       margin: 0,
     });
-    card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
-    const runs = [];
-    data.status_bullets.forEach((b) => {
-      const items = Array.isArray(b.text) ? b.text : [b.text];
-      if (items.length === 1) {
+    const n = healthCounts(caps);
+    let movesShift = 0;
+    if (data.review_groups) {
+      const slipped = data.status_bullets.find((b) => b.label === 'Slipped') || { text: '–' };
+      const slippedItems = Array.isArray(slipped.text) ? slipped.text : [slipped.text];
+      s.addText(
+        [
+          { text: 'Slipped: ', options: { bold: true } },
+          { text: slippedItems.join('  ·  '), options: { italic: true } },
+        ],
+        {
+          x: MX,
+          y: 1.62,
+          w: 12.1,
+          h: 0.32,
+          fontFace: FONT,
+          fontSize: 12,
+          color: C.steel,
+          valign: 'middle',
+          margin: 0,
+        }
+      );
+      const rowsG = groupHealth(caps, data.review_groups);
+      const gs = data.group_status || {};
+      const lines = (v) => (Array.isArray(v) ? v : isText(v) ? [v] : ['–']);
+      const textCell = (v) =>
+        tc(
+          lines(v).map((t, i, all) => ({
+            text: t,
+            options: { fontSize: 9, italic: true, breakLine: i < all.length - 1 },
+          }))
+        );
+      const countCell = (count, fill, ink) =>
+        tc(String(count), {
+          bold: true,
+          align: 'center',
+          fontSize: 11,
+          fill: { color: count ? fill : C.paper },
+          color: count ? ink : C.steel,
+        });
+      // In-progress L2s with no health get their own column, only when a group has one.
+      const noHealthCol = rowsG.some((g) => g.counts.noHealth > 0);
+      const counts = [
+        ['On track', (c) => c.green, C.green, C.steel],
+        ['At risk', (c) => c.yellow, C.orange, C.steel],
+        ['Critical', (c) => c.red, C.red, C.paper],
+        ...(noHealthCol ? [['No health', (c) => c.noHealth, C.paper, C.steel]] : []),
+        ['Not started', (c) => c.notStarted, C.paper, C.steel],
+        ['Done', (c) => c.done, C.done, C.paper],
+      ];
+      const head = [
+        hc('Group', { fontSize: 9.5 }),
+        ...counts.map(([h]) => hc(h, { fontSize: 8.5, align: 'center' })),
+        hc('Landing', { fontSize: 9.5 }),
+        hc('Watch', { fontSize: 9.5 }),
+      ];
+      const body = rowsG.map((g) => {
+        const st = gs[g.label] || {};
+        return [
+          tc([
+            { text: g.label, options: { fontSize: 9.5, bold: true, breakLine: true } },
+            { text: `${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
+          ]),
+          ...counts.map(([, pick, fill, ink]) => countCell(pick(g.counts), fill, ink)),
+          textCell(st.landing),
+          textCell(st.watch),
+        ];
+      });
+      // Count columns share one width: the narrowest that keeps the longest header word
+      // ("Critical", "started") whole in Slides. Two-word headers break onto two lines.
+      const countW = counts.map(() => 0.78);
+      const textW = (12.13 - 2.45 - countW.reduce((a, b) => a + b, 0)) / 2;
+      // Slides pads cells, so the header and two-line rows render taller than their text;
+      // these heights are what Slides draws. Leave room for the Moved table and its heading.
+      const headH = 0.4;
+      const movesBlock = 0.33 + 0.32 * (Math.max(1, data.moves.length) + 1);
+      const room = 6.85 - movesBlock - 0.12 - 2.02 - headH;
+      // A row is two lines (heading, then L2 count), or three when the heading wraps.
+      const planned = rowsG.map((g) => (g.label.length > GROUP_LABEL_LINE ? 0.58 : 0.44));
+      const total = planned.reduce((a, b) => a + b, 0);
+      const fit = Math.min(1, room / Math.max(total, 0.01));
+      const rowHs = planned.map((h) => h * fit);
+      if (fit < 1)
+        warnings.push(
+          `status slide: ${body.length} group rows need ${total.toFixed(2)} in but ${room.toFixed(2)} in is free; rows are shrunk and may push the Moved table into the footer`
+        );
+      s.addTable([head].concat(zebra(body)), {
+        x: MX,
+        y: 2.02,
+        w: 12.13,
+        colW: [2.45, ...countW, textW, textW],
+        rowH: [headH].concat(rowHs),
+        h: headH + rowHs.reduce((a, b) => a + b, 0),
+        border,
+        fill: { color: C.paper },
+        valign: 'middle',
+      });
+      movesShift = Math.max(0, 2.02 + headH + rowHs.reduce((a, b) => a + b, 0) + 0.12 - 4.55);
+    } else {
+      card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
+      const runs = [];
+      data.status_bullets.forEach((b) => {
+        const items = Array.isArray(b.text) ? b.text : [b.text];
+        if (items.length === 1) {
+          runs.push({
+            text: `${b.label}: `,
+            options: {
+              bold: true,
+              bullet: { indent: 14 },
+              fontFace: FONT,
+              fontSize: 12.5,
+              color: C.steel,
+            },
+          });
+          runs.push({
+            text: items[0],
+            options: {
+              breakLine: true,
+              fontFace: FONT,
+              fontSize: 12.5,
+              italic: true,
+              color: C.steel,
+              paraSpaceAfter: 6,
+            },
+          });
+          return;
+        }
         runs.push({
-          text: `${b.label}: `,
+          text: `${b.label}:`,
           options: {
             bold: true,
             bullet: { indent: 14 },
-            fontFace: FONT,
-            fontSize: 12.5,
-            color: C.steel,
-          },
-        });
-        runs.push({
-          text: items[0],
-          options: {
             breakLine: true,
             fontFace: FONT,
             fontSize: 12.5,
-            italic: true,
             color: C.steel,
-            paraSpaceAfter: 6,
           },
         });
-        return;
-      }
-      runs.push({
-        text: `${b.label}:`,
-        options: {
-          bold: true,
-          bullet: { indent: 14 },
-          breakLine: true,
+        items.forEach((item, j) =>
+          runs.push({
+            text: `    – ${item}`,
+            options: {
+              breakLine: true,
+              fontFace: FONT,
+              fontSize: 11.5,
+              italic: true,
+              color: C.steel,
+              paraSpaceAfter: j === items.length - 1 ? 6 : 0,
+            },
+          })
+        );
+      });
+      s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
+      card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
+      const countRows = [
+        [C.green, n.green, 'On Track (in progress)'],
+        [C.orange, n.yellow, 'At Risk (in progress)'],
+        [C.red, n.red, 'Critical'],
+        [C.paper, n.notStarted, 'Not started or on hold'],
+        [C.done, n.done, 'Done or closed'],
+      ];
+      if (n.noHealth > 0)
+        countRows.splice(3, 0, [C.paper, n.noHealth, 'In progress, no health set']);
+      const rowStep = countRows.length > 5 ? 0.38 : 0.46;
+      const rowH = countRows.length > 5 ? 0.32 : 0.36;
+      countRows.forEach(([fill, count, label], i) => {
+        const y = 2.15 + i * rowStep;
+        s.addShape('roundRect', {
+          x: 8.4,
+          y,
+          w: 0.42,
+          h: rowH,
+          rectRadius: 0.06,
+          fill: { color: fill },
+          line: { color: fill === C.paper ? C.steel : fill, width: 1 },
+        });
+        s.addText(String(count), {
+          x: 8.4,
+          y,
+          w: 0.42,
+          h: rowH,
           fontFace: FONT,
-          fontSize: 12.5,
+          fontSize: 13,
+          bold: true,
+          color: fill === C.red || fill === C.done ? C.paper : C.steel,
+          align: 'center',
+          valign: 'middle',
+          margin: 0,
+        });
+        s.addText(label, {
+          x: 8.95,
+          y,
+          w: 3.6,
+          h: rowH,
+          fontFace: FONT,
+          fontSize: 12,
           color: C.steel,
-        },
+          valign: 'middle',
+          margin: 0,
+        });
       });
-      items.forEach((item, j) =>
-        runs.push({
-          text: `    – ${item}`,
-          options: {
-            breakLine: true,
-            fontFace: FONT,
-            fontSize: 11.5,
-            italic: true,
-            color: C.steel,
-            paraSpaceAfter: j === items.length - 1 ? 6 : 0,
-          },
-        })
-      );
-    });
-    s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
-    const n = healthCounts(caps);
-    card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
-    const countRows = [
-      [C.green, n.green, 'On Track (in progress)'],
-      [C.orange, n.yellow, 'At Risk (in progress)'],
-      [C.red, n.red, 'Critical'],
-      [C.paper, n.notStarted, 'Not started or on hold'],
-      [C.done, n.done, 'Done or closed'],
-    ];
-    if (n.noHealth > 0) countRows.splice(3, 0, [C.paper, n.noHealth, 'In progress, no health set']);
-    const rowStep = countRows.length > 5 ? 0.38 : 0.46;
-    const rowH = countRows.length > 5 ? 0.32 : 0.36;
-    countRows.forEach(([fill, count, label], i) => {
-      const y = 2.15 + i * rowStep;
-      s.addShape('roundRect', {
-        x: 8.4,
-        y,
-        w: 0.42,
-        h: rowH,
-        rectRadius: 0.06,
-        fill: { color: fill },
-        line: { color: fill === C.paper ? C.steel : fill, width: 1 },
-      });
-      s.addText(String(count), {
-        x: 8.4,
-        y,
-        w: 0.42,
-        h: rowH,
-        fontFace: FONT,
-        fontSize: 13,
-        bold: true,
-        color: fill === C.red || fill === C.done ? C.paper : C.steel,
-        align: 'center',
-        valign: 'middle',
-        margin: 0,
-      });
-      s.addText(label, {
-        x: 8.95,
-        y,
-        w: 3.6,
-        h: rowH,
-        fontFace: FONT,
-        fontSize: 12,
-        color: C.steel,
-        valign: 'middle',
-        margin: 0,
-      });
-    });
+    }
     const since = hasPrior
       ? `Moved since last review (${fmtMonthDay(data.prior.date)})`
       : `Moved in the last 14 days (since ${fmtMonthDay(data.baseline_date)})`;
     s.addText(`${since} · Jira changelog and status updates`, {
       x: MX,
-      y: 4.55,
+      y: 4.55 + movesShift,
       w: 9,
       h: 0.28,
       fontFace: FONT,
@@ -1502,7 +1778,7 @@ function buildDeck(data) {
         ];
     s.addTable([[hc('Epic'), hc('Change'), hc('When'), hc('Direction')]].concat(rows), {
       x: MX,
-      y: 4.88,
+      y: 4.88 + movesShift,
       w: 12.13,
       colW: [2.9, 6.2, 0.9, 2.13],
       rowH: 0.32,
@@ -1585,7 +1861,19 @@ function buildDeck(data) {
     attention,
     headsUp ? MAX_ATTENTION_WITH_HEADS_UP : MAX_ATTENTION_PER_SLIDE
   );
-  const restPages = rest.length ? restRows(caps, data.groups, MAX_REST_PER_SLIDE) : [];
+  const restPages = !rest.length
+    ? []
+    : data.review_groups
+      ? groupPages(caps, data.review_groups, MAX_REST_PER_SLIDE).map((g) => ({
+          title: g.continued ? `${g.label} (continued)` : g.label,
+          description: g.description,
+          rows: g.rows.map((cap) => ({ cap })),
+        }))
+      : restRows(caps, data.groups, MAX_REST_PER_SLIDE).map((rows) => ({
+          title: 'On track, not started, on hold and done',
+          description: '',
+          rows,
+        }));
   const totalPages = attentionPages.length + restPages.length;
   const crit = attention.filter((c) => ragClass(c.rag) === 'red').length;
   const risk = attention.length - crit;
@@ -1672,7 +1960,7 @@ function buildDeck(data) {
         tc(c.update ? fmtMonthDay(c.update) : '–'),
       ];
     });
-    s.addTable([HEAD].concat(body), {
+    s.addTable([HEAD].concat(zebra(body)), {
       ...TBL,
       rowH: [0.34].concat(page.map(() => rh)),
       h: 0.34 + page.length * rh,
@@ -1683,14 +1971,28 @@ function buildDeck(data) {
       6.55
     );
   });
-  restPages.forEach((page, p) => {
+  restPages.forEach((restPage, p) => {
     const s = addSlide(
       kicker(`CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages} · PRE-READ`),
-      'On track, not started, on hold and done',
+      restPage.title,
       null
     );
     preReadTag(s);
-    const rh = Math.min(0.72, (5.0 - 0.34) / page.length);
+    const page = restPage.rows;
+    const tableY = restPage.description ? 1.6 : TBL.y;
+    if (restPage.description)
+      s.addText(restPage.description, {
+        x: MX,
+        y: 1.2,
+        w: 12.1,
+        h: 0.3,
+        fontFace: FONT,
+        fontSize: 11,
+        color: C.steel,
+        valign: 'top',
+        margin: 0,
+      });
+    const rh = Math.min(0.72, (5.0 - (tableY - TBL.y) - 0.34) / page.length);
     const statusCell = (c) => {
       const text = (data.status_notes || {})[c.key];
       if (!text) return tc(c.status, { fontSize: 10 });
@@ -1727,8 +2029,9 @@ function buildDeck(data) {
         tc(c.update ? fmtMonthDay(c.update) : '–', { fontSize: 10 }),
       ];
     }
-    s.addTable([HEAD].concat(body), {
+    s.addTable([HEAD].concat(zebra(body)), {
       ...TBL,
+      y: tableY,
       rowH: [0.34].concat(page.map(() => rh)),
       h: 0.34 + page.length * rh,
     });
@@ -1807,10 +2110,18 @@ function buildDeck(data) {
         fill: { color: ACCENTS[i % 4] },
         line: { color: ACCENTS[i % 4] },
       });
-      const refRuns = refLines(t.refs, data.key_names || {}).map((line) => ({
-        text: line,
-        options: { fontSize: 8.5, color: C.blue, bold: true, breakLine: true },
-      }));
+      const refKeys = Array.isArray(t.refs) ? t.refs : [];
+      const refRuns = refLines(t.refs, data.key_names || {}).map((line, n) => {
+        const k = refKeys.length <= 3 || n < 2 ? refKeys[n] : null;
+        const link =
+          k && data.jira_base_url
+            ? { hyperlink: { url: `${data.jira_base_url}/browse/${k}` } }
+            : {};
+        return {
+          text: line,
+          options: { fontSize: 8.5, color: C.blue, bold: true, breakLine: true, ...link },
+        };
+      });
       s.addText(
         [...refRuns, { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } }],
         { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
@@ -2548,6 +2859,8 @@ module.exports = {
   speakerNotes,
   normalizeBase,
   restRows,
+  groupPages,
+  groupHealth,
   attentionCapabilities,
   restCapabilities,
   healthCounts,
