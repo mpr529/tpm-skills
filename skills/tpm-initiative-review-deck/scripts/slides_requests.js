@@ -83,6 +83,8 @@ const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d+\b(?![-/
 const LIST_NUMBER = /(TPMO-)?(\d+)/g;
 const SLIPPED_MAX = 130;
 const GROUP_LABEL_MAX = 40;
+/** Characters of a group heading that fit on one line of the status table's Group cell. */
+const GROUP_LABEL_LINE = 34;
 const GROUP_DESCRIPTION_MAX = 120;
 
 const SW = 13.33;
@@ -1591,40 +1593,44 @@ function buildDeck(data) {
         const st = gs[g.label] || {};
         return [
           tc([
-            { text: g.label, options: { fontSize: 9.5, bold: true } },
-            { text: `  ${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
+            { text: g.label, options: { fontSize: 9.5, bold: true, breakLine: true } },
+            { text: `${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
           ]),
           ...counts.map(([, pick, fill, ink]) => countCell(pick(g.counts), fill, ink)),
           textCell(st.landing),
           textCell(st.watch),
         ];
       });
-      const countW = noHealthCol
-        ? [0.68, 0.68, 0.68, 0.72, 0.76, 0.6]
-        : [0.72, 0.72, 0.72, 0.8, 0.62];
+      // Count columns share one width: the narrowest that keeps the longest header word
+      // ("Critical", "started") whole in Slides. Two-word headers break onto two lines.
+      const countW = counts.map(() => 0.78);
       const textW = (12.13 - 2.45 - countW.reduce((a, b) => a + b, 0)) / 2;
       // Slides pads cells, so the header and two-line rows render taller than their text;
       // these heights are what Slides draws. Leave room for the Moved table and its heading.
       const headH = 0.4;
       const movesBlock = 0.33 + 0.32 * (Math.max(1, data.moves.length) + 1);
       const room = 6.85 - movesBlock - 0.12 - 2.02 - headH;
-      const rh = Math.min(0.44, room / Math.max(1, body.length));
-      if (rh < 0.44)
+      // A row is two lines (heading, then L2 count), or three when the heading wraps.
+      const planned = rowsG.map((g) => (g.label.length > GROUP_LABEL_LINE ? 0.58 : 0.44));
+      const total = planned.reduce((a, b) => a + b, 0);
+      const fit = Math.min(1, room / Math.max(total, 0.01));
+      const rowHs = planned.map((h) => h * fit);
+      if (fit < 1)
         warnings.push(
-          `status slide: ${body.length} group rows leave ${rh.toFixed(2)} in each; two-line Landing or Watch cells may push the Moved table into the footer`
+          `status slide: ${body.length} group rows need ${total.toFixed(2)} in but ${room.toFixed(2)} in is free; rows are shrunk and may push the Moved table into the footer`
         );
       s.addTable([head].concat(zebra(body)), {
         x: MX,
         y: 2.02,
         w: 12.13,
         colW: [2.45, ...countW, textW, textW],
-        rowH: [headH].concat(body.map(() => rh)),
-        h: headH + body.length * rh,
+        rowH: [headH].concat(rowHs),
+        h: headH + rowHs.reduce((a, b) => a + b, 0),
         border,
         fill: { color: C.paper },
         valign: 'middle',
       });
-      movesShift = Math.max(0, 2.02 + headH + body.length * rh + 0.12 - 4.55);
+      movesShift = Math.max(0, 2.02 + headH + rowHs.reduce((a, b) => a + b, 0) + 0.12 - 4.55);
     } else {
       card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
       const runs = [];

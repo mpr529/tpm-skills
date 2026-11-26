@@ -880,6 +880,28 @@ test('the Moved table clears the group table by the heights Slides draws', () =>
   assert.ok(inch(moved.y + moved.h) <= 6.9, 'Moved table stays above the footer');
 });
 
+test('a heading that wraps gets a taller row, and the Moved table still clears it', () => {
+  const data = groupedData((d) => {
+    d.review_groups[0].label = 'A heading long enough to wrap in cells';
+    d.group_status[d.review_groups[0].label] = d.group_status['Platform work'];
+    delete d.group_status['Platform work'];
+  });
+  assert.deepEqual(generate.validate(data), []);
+  const { deck } = generate.buildDeck(data);
+  const status = deck.slides.find((sl) =>
+    sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
+  );
+  const inch = (emu) => emu / (914400 * deck.ptScale);
+  const [group, moved] = status.elements.filter((el) => el.kind === 'table');
+  const rows = generate.groupHealth(data.capabilities, data.review_groups).length;
+  assert.ok(
+    inch(group.h) >= 0.4 + 0.58 + (rows - 1) * 0.44 - 0.01,
+    'the long heading row is three lines'
+  );
+  assert.ok(inch(moved.y) - inch(group.y + group.h) >= 0.45);
+  assert.ok(inch(moved.y + moved.h) <= 6.9);
+});
+
 test('group_status is checked against the review groups', () => {
   const missing = groupedData((d) => {
     delete d.group_status.Contributing;

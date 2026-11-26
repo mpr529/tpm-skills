@@ -49,7 +49,7 @@ h2. Review Deck Groups
 * oe-track-unify-v1-adoption | Unify v1 adoption: contributing | Other pillars own these L2s and their health.
 ```
 
-Each line is `* <jira label> | <heading> | <one-line description>`. The label is a Jira label (no spaces), matched to each L2's `labels` without regard to case; the description is optional. An L2 joins the first listed group whose label it carries. Up to six groups are read. Headings are cut to 40 characters and descriptions to 120, with a warning, so they fit the slide title, the line under it and the status table. "Other" is reserved for L2s with no group label. The extractor warns, and carries on, for:
+Each line is `* <jira label> | <heading> | <one-line description>`. The label is a Jira label (no spaces), matched to each L2's `labels` without regard to case; the description is optional. An L2 joins the first listed group whose label it carries. Up to six groups are read. Headings are cut to 40 characters. In the status table the L2 count is always on its own line under the heading; a heading over 34 characters wraps, and its row is planned three lines tall so the Moved table still clears it and descriptions to 120, with a warning, so they fit the slide title, the line under it and the status table. "Other" is reserved for L2s with no group label. The extractor warns, and carries on, for:
 
 - a line it cannot read;
 - a repeated label or a repeated heading (the later line is skipped);
