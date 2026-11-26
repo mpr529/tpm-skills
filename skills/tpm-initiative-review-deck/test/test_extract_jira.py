@@ -583,6 +583,45 @@ class ExtractJiraTest(unittest.TestCase):
         self.assertIsNone(groups)
         self.assertTrue(any("no readable lines" in w for w in warnings))
 
+    def test_review_deck_groups_read_any_heading_level_and_the_panel(self):
+        mod = load_module()
+        caps = [{"key": "TPMO-1", "labels": ["a"]}]
+        for desc in (
+            "h3. Review Deck Groups\n* a | Alpha\nh2. Next\n",
+            "{panel:title=Review Deck Groups}\n* a | Alpha\n{panel}",
+        ):
+            groups, warnings = mod.review_groups(desc, caps)
+            self.assertEqual([(g["label"], g["keys"]) for g in groups], [("Alpha", ["TPMO-1"])])
+            self.assertEqual(warnings, [])
+        groups, warnings = mod.review_groups("Review Deck Groups: a | Alpha", caps)
+        self.assertIsNone(groups)
+        self.assertTrue(any("not as a heading" in w for w in warnings))
+
+    def test_review_deck_groups_skip_a_repeated_or_reserved_heading(self):
+        mod = load_module()
+        desc = "h2. Review Deck Groups\n* a | Adoption\n* b | adoption\n* c | Other\n"
+        groups, warnings = mod.review_groups(desc, [{"key": "TPMO-1", "labels": ["a"]}])
+        self.assertEqual([g["jira_label"] for g in groups], ["a"])
+        self.assertTrue(any("heading 'adoption' twice" in w for w in warnings))
+        self.assertTrue(any("'Other' for c is reserved" in w for w in warnings))
+
+    def test_review_deck_group_heading_and_description_are_capped(self):
+        mod = load_module()
+        desc = "h2. Review Deck Groups\n* a | " + "H" * 50 + " | " + "D" * 150 + "\n"
+        groups, warnings = mod.review_groups(desc, [{"key": "TPMO-1", "labels": ["a"]}])
+        self.assertEqual(len(groups[0]["label"]), mod.MAX_GROUP_HEADING)
+        self.assertEqual(len(groups[0]["description"]), mod.MAX_GROUP_DESCRIPTION)
+        self.assertEqual(sum("shortened" in w for w in warnings), 2)
+
+    def test_a_fetch_without_labels_warns_once(self):
+        mod = load_module()
+        desc = "h2. Review Deck Groups\n* a | Alpha\n* b | Beta\n"
+        caps = [{"key": "TPMO-1", "labels": None}, {"key": "TPMO-2", "labels": None}]
+        groups, warnings = mod.review_groups(desc, caps)
+        self.assertEqual([g["keys"] for g in groups], [[], []])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("`labels` field", warnings[0])
+
 
 if __name__ == "__main__":
     unittest.main()

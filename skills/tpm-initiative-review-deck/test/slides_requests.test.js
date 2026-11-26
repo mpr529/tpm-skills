@@ -933,6 +933,60 @@ test('a key followed by bare numbers links each number', () => {
   );
 });
 
+test('a year or a count after a key is not linked as another key', () => {
+  const linked = (text) =>
+    generate
+      .linkRuns([{ text, options: {} }], 'https://jira.example.com')
+      .filter((r) => r.options.hyperlink)
+      .map((r) => r.text);
+  assert.deepEqual(linked('TPMO-1500, 2026 planning starts'), ['TPMO-1500']);
+  assert.deepEqual(linked('TPMO-1500 and 120 days late'), ['TPMO-1500']);
+  assert.deepEqual(linked('TPMO-12/2026 target'), ['TPMO-12']);
+  assert.deepEqual(linked('TPMO-848, 853 updates'), ['TPMO-848', '853']);
+  assert.deepEqual(linked('TPMO-2123, 2124 created'), ['TPMO-2123', '2124']);
+});
+
+test('in-progress L2s with no health get their own column in the group table', () => {
+  const data = groupedData((d) => {
+    const c = d.capabilities.find((x) => x.key === 'TPMO-9104');
+    c.status = 'In Progress';
+    c.rag = null;
+  });
+  const status = build(data).slides.find(
+    (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
+  );
+  assert.match(status.text, /No health/);
+  const plain = build(groupedData()).slides.find(
+    (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
+  );
+  assert.doesNotMatch(plain.text, /No health/);
+});
+
+test('the grouped Slipped line is checked like the other status bullets', () => {
+  const tooMany = groupedData((d) => {
+    d.status_bullets[0].text = ['a', 'b', 'c', 'd'];
+  });
+  assert.ok(generate.validate(tooMany).some((e) => /has 4 lines; the limit is 3/.test(e)));
+  const tooLong = groupedData((d) => {
+    d.status_bullets[0].text = ['x'.repeat(70), 'y'.repeat(70)];
+  });
+  assert.ok(generate.validate(tooLong).some((e) => /the Slipped line holds 130/.test(e)));
+  const blank = groupedData((d) => {
+    d.status_bullets[0].text = [''];
+  });
+  assert.ok(generate.validate(blank).some((e) => /status_bullets\[0\] needs text/.test(e)));
+});
+
+test('a review group heading or description over the limit is refused', () => {
+  const data = groupedData((d) => {
+    d.review_groups[0].label = 'H'.repeat(41);
+    d.review_groups[1].description = 'D'.repeat(121);
+  });
+  const errors = generate.validate(data);
+  assert.ok(errors.some((e) => /review group 1 heading must be 1 to 40/.test(e)));
+  assert.ok(errors.some((e) => /review group 2 description is over 120/.test(e)));
+});
+
 test('theme reference lines link to their tickets', () => {
   const data = merged((d) => {
     d.jira_base_url = BASE;

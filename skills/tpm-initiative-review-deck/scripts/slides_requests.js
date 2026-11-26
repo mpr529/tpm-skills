@@ -81,6 +81,11 @@ const ASK_ORANGE = ['FLAGGED', 'NOT STARTED', 'NOT COMMITTED YET', 'RE-CONFIRM']
 /** A key followed by bare numbers in a list: "TPMO-1322, 1323 and 1419" or "TPMO-1807/1808". */
 const KEY_LIST = /\bTPMO-\d+(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s*\/\s*)\d{3,5}\b(?![-/]\d))*/g;
 const LIST_NUMBER = /(TPMO-)?(\d+)/g;
+/** A bare number continues a key list only when it looks like a sibling key: same digit count, within this distance. */
+const LIST_SPREAD = 500;
+const SLIPPED_MAX = 130;
+const GROUP_LABEL_MAX = 40;
+const GROUP_DESCRIPTION_MAX = 120;
 
 const SW = 13.33;
 const SH = 7.5;
@@ -431,11 +436,32 @@ function validate(data) {
   const l1Grouped = Array.isArray(data.review_groups);
   if (l1Grouped && !Array.isArray(data.status_bullets)) err('status_bullets is required');
   else if (l1Grouped) {
-    if (data.status_bullets.length !== 1 || data.status_bullets[0].label !== 'Slipped')
+    const b = data.status_bullets[0];
+    const items = b && (Array.isArray(b.text) ? b.text : [b.text]);
+    if (data.status_bullets.length !== 1 || b.label !== 'Slipped')
       err(
         'status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status'
       );
+    else if (items.length === 0 || !items.every(isText))
+      err('status_bullets[0] needs text (one line, or a list of lines)');
+    else if (items.length > MAX_STATUS_ITEMS)
+      err(`status_bullets[0].text has ${items.length} lines; the limit is ${MAX_STATUS_ITEMS}`);
+    else if (items.join('  ·  ').length > SLIPPED_MAX)
+      err(
+        `status_bullets[0].text is ${items.join('  ·  ').length} characters joined; the Slipped line holds ${SLIPPED_MAX}`
+      );
   }
+  if (l1Grouped)
+    data.review_groups.forEach((g, i) => {
+      if (!isText(g.label) || g.label.length > GROUP_LABEL_MAX)
+        err(
+          `review group ${i + 1} heading must be 1 to ${GROUP_LABEL_MAX} characters; rerun extract_jira.py, which shortens it`
+        );
+      if ((g.description || '').length > GROUP_DESCRIPTION_MAX)
+        err(
+          `review group ${i + 1} description is over ${GROUP_DESCRIPTION_MAX} characters; rerun extract_jira.py, which shortens it`
+        );
+    });
   if (l1Grouped) {
     const labels = new Set(data.review_groups.map((g) => g.label).concat(OTHER_GROUP));
     const shown = groupMembers(Array.isArray(caps) ? caps : [], data.review_groups)
@@ -810,7 +836,14 @@ function linkRuns(runs, jiraBase) {
     for (const m of text.matchAll(KEY_LIST)) {
       if (m.index > last) pieces.push({ text: text.slice(last, m.index) });
       let pos = 0;
+      let first = null;
       for (const n of m[0].matchAll(LIST_NUMBER)) {
+        if (first === null) first = n[2];
+        else if (
+          n[2].length !== first.length ||
+          Math.abs(Number(n[2]) - Number(first)) > LIST_SPREAD
+        )
+          break;
         if (n.index > pos) pieces.push({ text: m[0].slice(pos, n.index) });
         pieces.push({ text: n[0], url: `${jiraBase}/browse/TPMO-${n[2]}` });
         pos = n.index + n[0].length;
@@ -1539,11 +1572,19 @@ function buildDeck(data) {
           fill: { color: count ? fill : C.paper },
           color: count ? ink : C.steel,
         });
+      // In-progress L2s with no health get their own column, only when a group has one.
+      const noHealthCol = rowsG.some((g) => g.counts.noHealth > 0);
+      const counts = [
+        ['On track', (c) => c.green, C.green, C.steel],
+        ['At risk', (c) => c.yellow, C.orange, C.steel],
+        ['Critical', (c) => c.red, C.red, C.paper],
+        ...(noHealthCol ? [['No health', (c) => c.noHealth, C.paper, C.steel]] : []),
+        ['Not started', (c) => c.notStarted, C.paper, C.steel],
+        ['Done', (c) => c.done, C.done, C.paper],
+      ];
       const head = [
         hc('Group', { fontSize: 9.5 }),
-        ...['On track', 'At risk', 'Critical', 'Not started', 'Done'].map((h) =>
-          hc(h, { fontSize: 8.5, align: 'center' })
-        ),
+        ...counts.map(([h]) => hc(h, { fontSize: 8.5, align: 'center' })),
         hc('Landing', { fontSize: 9.5 }),
         hc('Watch', { fontSize: 9.5 }),
       ];
@@ -1551,18 +1592,18 @@ function buildDeck(data) {
         const st = gs[g.label] || {};
         return [
           tc([
-            { text: g.label, options: { fontSize: 9.5, bold: true, breakLine: true } },
-            { text: `${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
+            { text: g.label, options: { fontSize: 9.5, bold: true } },
+            { text: `  ${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
           ]),
-          countCell(g.counts.green, C.green, C.steel),
-          countCell(g.counts.yellow, C.orange, C.steel),
-          countCell(g.counts.red, C.red, C.paper),
-          countCell(g.counts.notStarted + g.counts.noHealth, C.paper, C.steel),
-          countCell(g.counts.done, C.done, C.paper),
+          ...counts.map(([, pick, fill, ink]) => countCell(pick(g.counts), fill, ink)),
           textCell(st.landing),
           textCell(st.watch),
         ];
       });
+      const countW = noHealthCol
+        ? [0.68, 0.68, 0.68, 0.72, 0.76, 0.6]
+        : [0.72, 0.72, 0.72, 0.8, 0.62];
+      const textW = (12.13 - 2.45 - countW.reduce((a, b) => a + b, 0)) / 2;
       // Slides pads cells, so the header and two-line rows render taller than their text;
       // these heights are what Slides draws. Leave room for the Moved table and its heading.
       const headH = 0.4;
@@ -1577,7 +1618,7 @@ function buildDeck(data) {
         x: MX,
         y: 2.02,
         w: 12.13,
-        colW: [2.45, 0.72, 0.72, 0.72, 0.8, 0.62, 3.05, 3.05],
+        colW: [2.45, ...countW, textW, textW],
         rowH: [headH].concat(body.map(() => rh)),
         h: headH + body.length * rh,
         border,

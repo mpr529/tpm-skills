@@ -413,19 +413,50 @@ def date_field(fields, fid):
 
 GROUPS_HEADING = "Review Deck Groups"
 MAX_GROUPS = 6
+MAX_GROUP_HEADING = 40
+MAX_GROUP_DESCRIPTION = 120
+RESERVED_GROUP = "Other"
 LABEL_RE = re.compile(r"^[^\s|]+$")
+GROUPS_SECTION_RE = re.compile(
+    r"h[1-6]\.\s*" + re.escape(GROUPS_HEADING) + r"[^\n]*(.*?)(?=\nh[1-6]\.|\Z)", re.S | re.I
+)
+GROUPS_PANEL_RE = re.compile(
+    r"\{panel:title=" + re.escape(GROUPS_HEADING) + r"[^}]*\}(.*?)\{panel\}", re.S | re.I
+)
+
+
+def groups_section(description):
+    """The text under a Review Deck Groups heading (any level, h1. to h6.) or panel, or None."""
+    desc = description or ""
+    m = GROUPS_SECTION_RE.search(desc) or GROUPS_PANEL_RE.search(desc)
+    return m.group(1) if m else None
+
+
+def capped(text, limit, what, warnings):
+    if len(text) <= limit:
+        return text
+    warnings.append(
+        f"`{GROUPS_HEADING}` {what} is {len(text)} characters; shortened to {limit}: {text}"
+    )
+    return text[: limit - 1].rstrip() + "…"
 
 
 def review_groups(description, caps):
-    """Groups the L1 opts into under `h2. Review Deck Groups`, or None when it has no such section.
+    """Groups the L1 opts into under a Review Deck Groups heading or panel, or None without one.
 
     Each bullet is `<jira label> | <heading> | <one-line description>`; the description is optional.
     An L2 joins the first listed group whose label it carries. Returns (groups, warnings).
     """
-    if not re.search(r"h2\.\s*" + re.escape(GROUPS_HEADING), description or "", re.I):
+    section = groups_section(description)
+    if section is None:
+        if re.search(re.escape(GROUPS_HEADING), description or "", re.I):
+            return None, [
+                f"the L1 mentions {GROUPS_HEADING} but not as a heading (`h2. {GROUPS_HEADING}`) "
+                "or panel, so the deck is not grouped"
+            ]
         return None, []
-    warnings, groups, seen = [], [], set()
-    for raw in section_text(description, GROUPS_HEADING).splitlines():
+    warnings, groups, seen, seen_headings = [], [], set(), set()
+    for raw in section.splitlines():
         line = re.sub(r"^\s*[*\-•#]+\s*", "", raw).strip()
         if not line:
             continue
@@ -440,23 +471,45 @@ def review_groups(description, caps):
         if label.lower() in seen:
             warnings.append(f"`{GROUPS_HEADING}` lists the label {label} twice; the first is used")
             continue
+        heading = capped(heading, MAX_GROUP_HEADING, f"heading for {label}", warnings)
+        if heading.lower() == RESERVED_GROUP.lower():
+            warnings.append(
+                f"`{GROUPS_HEADING}` heading {heading!r} for {label} is reserved for L2s with no "
+                "group label; the line is not read"
+            )
+            continue
+        if heading.lower() in seen_headings:
+            warnings.append(
+                f"`{GROUPS_HEADING}` uses the heading {heading!r} twice; the line for {label} is not read"
+            )
+            continue
         if len(groups) == MAX_GROUPS:
             warnings.append(
                 f"`{GROUPS_HEADING}` has more than {MAX_GROUPS} groups; {label} and later lines are not read"
             )
             break
         seen.add(label.lower())
+        seen_headings.add(heading.lower())
+        description_text = parts[2] if len(parts) > 2 else ""
         groups.append(
             {
                 "jira_label": label,
                 "label": heading,
-                "description": parts[2] if len(parts) > 2 else "",
+                "description": capped(
+                    description_text, MAX_GROUP_DESCRIPTION, f"description for {label}", warnings
+                ),
                 "keys": [],
             }
         )
     if not groups:
         warnings.append(f"`{GROUPS_HEADING}` has no readable lines; the deck is not grouped")
         return None, warnings
+    if caps and all(cap.get("labels") is None for cap in caps):
+        warnings.append(
+            "no L2 in the input has a `labels` field, so no L2 can join a group; "
+            "fetch the issues again with `labels` in the fields"
+        )
+        return groups, warnings
     for cap in caps:
         own = {lab.lower() for lab in cap.get("labels") or []}
         hits = [g for g in groups if g["jira_label"].lower() in own]
@@ -483,7 +536,11 @@ def build_capability(issue, ids, baseline, names=None, seen=None):
         "name": f["summary"].strip(),
         "status": f["status"]["name"],
         "rag": field_value(f, ids["rag"]),
-        "labels": [lab for lab in f.get("labels") or [] if isinstance(lab, str)],
+        "labels": (
+            [lab for lab in f["labels"] if isinstance(lab, str)]
+            if isinstance(f.get("labels"), list)
+            else None
+        ),
         "em": display(f.get(ids["em"])),
         "pm": display(f.get(ids["pm"])),
         "roles": build_roles(f, ids, desc),

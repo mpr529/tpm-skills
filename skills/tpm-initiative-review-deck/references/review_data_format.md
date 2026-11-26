@@ -9,7 +9,7 @@
 | `initiative` | `key`, `title`, `status`, `rag`, `assignee`, `status_update`, `leads` (`pmo` holds the TPM, `product`, `engineering`, `ux`), `risks` |
 | `generated` | The generation date |
 | `baseline_date` | The previous deck's date, else the generation date minus 14 days |
-| `capabilities` | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `labels`, `em`, `pm`, `roles` (list of `role` and `name`, in the order PM, EM, Eng, UX, TPM), `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves` |
+| `capabilities` | One per L2 in Jira link order: `key`, `name`, `status`, `rag`, `labels` (`null` when the fetch left the field out), `em`, `pm`, `roles` (list of `role` and `name`, in the order PM, EM, Eng, UX, TPM), `eap`, `ga`, `update`, `status_update`, `blockers`, `risks`, `shared`, `moves` |
 | `groups` | `null` unless the L1 has a `Review Deck Groups` section; then `[ { "jira_label", "label", "description", "keys" } ]` in the L1's order, `label` being the heading. Rules: [deck_contract.md](deck_contract.md#review-groups) |
 | `signals` | `em_load`, `role_load` (open capabilities per person for EM, Eng and UX), `quarter_clusters` (per quarter: open capabilities with an EAP or GA in it, how many are not started, and their keys), `green_with_written_risk`, `stale_updates`, `passed_dates`, `provisional_language`, `moves` (read these when writing themes) |
 
