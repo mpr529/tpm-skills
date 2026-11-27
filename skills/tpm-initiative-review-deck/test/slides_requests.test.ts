@@ -57,6 +57,12 @@ const PALETTE = new Set([
 type Data = generate.ReviewData;
 type Patch = (d: Data) => Data | void;
 
+function mergeReview(args: Parameters<typeof generate.mergeInputs>[0]): Data {
+  const data = generate.mergeInputs(args);
+  generate.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
+  return data;
+}
+
 /** Test data that breaks the schema on purpose. */
 const invalid = <T>(value: unknown): T => value as T;
 
@@ -125,7 +131,7 @@ function extract(): { dir: string; out: string; data: ExtractFile } {
 
 function merged(patch?: Patch): Data {
   const { data } = extract();
-  const base = generate.mergeInputs({ extract: data, authored: authored() });
+  const base = mergeReview({ extract: data, authored: authored() });
   return patch ? patch(base) || base : base;
 }
 
@@ -838,7 +844,7 @@ test('the extractor passes the Jira base URL through to the builder', () => {
     extract: { jira_base_url: 'https://jira.example.com/' },
     authored: authored(),
   });
-  assert.equal(data.jira_base_url, BASE);
+  assert.equal(data['jira_base_url'], BASE);
 });
 
 test('a status bullet can hold up to three lines, each on its own line under the label', () => {
@@ -861,7 +867,7 @@ test('a status bullet can hold up to three lines, each on its own line under the
 
 test('key tokens expand in next-two-weeks rows', () => {
   const base = authored();
-  const data = generate.mergeInputs({
+  const data = mergeReview({
     extract: extract().data,
     authored: {
       ...base,
@@ -875,7 +881,7 @@ test('key tokens expand in next-two-weeks rows', () => {
 });
 
 test('key tokens expand inside list-style status bullets and theme mitigations', () => {
-  const data = generate.mergeInputs({
+  const data = mergeReview({
     extract: extract().data,
     authored: {
       ...authored(),
@@ -1328,7 +1334,7 @@ test('the initiative key, title and health come from Jira, not the authored file
   const { data } = extract();
   const au = authored();
   au.initiative = { ...au.initiative, key: 'TPMO-1', title: 'Wrong', rag: 'Red' };
-  const out = generate.mergeInputs({ extract: data, authored: au });
+  const out = mergeReview({ extract: data, authored: au });
   assert.equal(out.initiative.key, data.initiative.key);
   assert.equal(out.initiative.title, data.initiative.title);
   assert.equal(out.initiative.rag, data.initiative.rag);
@@ -1381,7 +1387,7 @@ function headsUp(l1Key = 'TPMO-9001'): generate.HeadsUp {
   return readJson(out, isHeadsUp, 'heads_up.json');
 }
 
-function mergedWithHeadsUp({
+function mergeWithHeadsUp({
   hu,
   themeMatches = [['R-0102'], []],
   whyMatches = [[], ['R-0102']],
@@ -1398,6 +1404,12 @@ function mergedWithHeadsUp({
     defined(au.why[k]).heads_up = whyMatches[i] || [];
   });
   return generate.mergeInputs({ extract: extract().data, authored: au, headsUp: hu });
+}
+
+function mergedWithHeadsUp(args: Parameters<typeof mergeWithHeadsUp>[0]): Data {
+  const data = mergeWithHeadsUp(args);
+  generate.assertReviewData(data, (errors) => assert.fail(errors.join('\n')));
+  return data;
 }
 
 const linksIn = (deck: Deck) => {
@@ -1477,7 +1489,7 @@ test('validate accepts authored heads_up arrays when the initiative is not enrol
 });
 
 test('validate refuses Heads Up data for another initiative', () => {
-  const data = mergedWithHeadsUp({ hu: { ...headsUp(), l1_key: 'TPMO-1' } });
+  const data = mergeWithHeadsUp({ hu: { ...headsUp(), l1_key: 'TPMO-1' } });
   assert.ok(generate.validate(data).some((e) => e.includes('heads_up.l1_key TPMO-1')));
 });
 

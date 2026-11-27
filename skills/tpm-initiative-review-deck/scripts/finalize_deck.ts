@@ -11,6 +11,7 @@ import {
   asText,
   errorText,
   argFlag,
+  assertHasGet,
   get,
   hashable,
   isDict,
@@ -120,13 +121,14 @@ function load(path: string): Dict {
     throw new Failure(2, `cannot read ${path}: ${errorText(err)}`);
   }
   const deck = isDict(data) ? get({ obj: data, key: 'content', fallback: data }) : {};
+  assertHasGet(deck);
   if (!Array.isArray(get({ obj: deck, key: 'slides' }))) {
     throw new Failure(
       2,
       'the file has no slides; save the result of read_presentation for the deck'
     );
   }
-  return deck as Dict;
+  return deck;
 }
 
 /** Python `abs(a - b)` for a color channel read from JSON. */

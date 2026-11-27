@@ -36,6 +36,11 @@ function typeName(value: unknown): string {
 }
 
 /** Python `obj.get(key, fallback)`: a non-object is an error, as it was in Python. */
+/** Python `obj.get` needs a dict; throws what Python does for anything else. */
+export function assertHasGet(obj: unknown): asserts obj is Dict {
+  if (!isDict(obj)) throw new TypeError(`'${typeName(obj)}' object has no attribute 'get'`);
+}
+
 export function get({
   obj,
   key,
@@ -45,7 +50,7 @@ export function get({
   key: string;
   fallback?: unknown;
 }): unknown {
-  if (!isDict(obj)) throw new TypeError(`'${typeName(obj)}' object has no attribute 'get'`);
+  assertHasGet(obj);
   return Object.hasOwn(obj, key) ? obj[key] : fallback;
 }
 

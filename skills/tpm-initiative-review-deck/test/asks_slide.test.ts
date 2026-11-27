@@ -112,7 +112,7 @@ const POINTS = {
   A9: 'Auth to recommit, or we drop agent permissions from Q1',
 };
 
-function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): sr.ReviewData {
+function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): Record<string, unknown> {
   const ids = new Set(
     asks ? [...asks.outbound, ...asks.inbound].map((x) => x.id) : Object.keys(POINTS)
   );
@@ -121,8 +121,8 @@ function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): sr.ReviewDat
     extract: extract(),
     authored: { ...authored(), ask_points: points, ...patch },
   });
-  if (asks !== undefined) merged.asks = asks;
-  merged.jira_base_url = merged.jira_base_url || 'https://jira.example.com';
+  if (asks !== undefined) merged['asks'] = asks;
+  merged['jira_base_url'] = merged['jira_base_url'] || 'https://jira.example.com';
   return merged;
 }
 
@@ -133,8 +133,8 @@ function texts(slide: Slide): string {
     .join('\n');
 }
 
-function build(d: sr.ReviewData) {
-  assert.deepEqual(sr.validate(d), []);
+function build(d: Record<string, unknown>) {
+  sr.assertReviewData(d, (errors) => assert.fail(errors.join('\n')));
   const { deck, slideTitles } = sr.buildDeck(d);
   return { deck, slideTitles };
 }

@@ -483,23 +483,17 @@ const OTHER_GROUP = 'Other';
 const OTHER_GROUP_NOTE = 'Capabilities that carry none of the group labels.';
 
 /** Capabilities in each L1 review group, plus "Other" for the rest, in the L1's order. */
-interface GroupMembers {
-  label: string;
-  description: string;
-  caps: Capability[];
-}
-
-function groupMembers(
-  caps: Capability[],
-  reviewGroups: { label: string; description?: string; keys: string[] }[]
-): GroupMembers[] {
-  const placed = new Set<string>();
+function groupMembers<C extends { key?: unknown }>(
+  caps: C[],
+  reviewGroups: { label: string; description?: string; keys: readonly unknown[] }[]
+): { label: string; description: string; caps: C[] }[] {
+  const placed = new Set<unknown>();
   const out = reviewGroups.map((g) => {
     g.keys.forEach((k) => placed.add(k));
     return {
       label: g.label,
       description: g.description || '',
-      caps: caps.filter((c) => g.keys.includes(c.key)),
+      caps: caps.filter((c) => g.keys.some((k) => k === c.key)),
     };
   });
   const other = caps.filter((c) => !placed.has(c.key));
@@ -629,27 +623,71 @@ function fileBaseName(initiative: { key: string }, generated: string): string {
   return `${initiative.key} Initiative Review ${generated}`;
 }
 
-function validate(data: ReviewData): string[] {
+const isString = (v: unknown): v is string => typeof v === 'string';
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const isArr = (v: unknown): v is unknown[] => Array.isArray(v);
+const dictOf = (v: unknown): Dict => (isDict(v) ? v : {});
+const lengthOrUndefined = (v: unknown): number | undefined =>
+  !v ? 0 : isString(v) || isArr(v) ? v.length : undefined;
+const lengthOf = (v: unknown): number => (isString(v) || isArr(v) ? v.length : 0);
+const linesOf = (v: unknown): unknown[] => (isArr(v) ? v : [v]);
+const oneOf = (list: readonly string[], v: unknown): boolean => list.some((x) => x === v);
+
+/** What is wrong with one capability, each as `field message`; `seen` collects the keys already used. */
+function capabilityProblems(c: unknown, seen: Set<string>): string[] {
+  const d = dictOf(c);
+  const out: string[] = [];
+  const key = d['key'];
+  if (!isText(key)) out.push('key is required');
+  else if (seen.has(key)) out.push(`key ${key} is duplicated`);
+  else seen.add(key);
+  if (!isText(d['name'])) out.push('name is required');
+  if (!isText(d['status'])) out.push('status is required');
+  for (const f of ['eap', 'ga', 'update']) {
+    if (d[f] != null && !isIso(d[f])) out.push(`${f} must be YYYY-MM-DD or null`);
+  }
+  if (d['co'] != null && !isString(d['co'])) out.push('co must be text or null');
+  return out;
+}
+
+/** A capability as far as `validate` checks one; the other fields are read through helpers that take any value. */
+const isCapability = (c: unknown): c is Capability =>
+  isDict(c) && capabilityProblems(c, new Set()).length === 0;
+
+const isAsk = (x: unknown): x is Ask =>
+  isDict(x) &&
+  isText(x['id']) &&
+  isText(x['need']) &&
+  isArr(x['flags']) &&
+  typeof x['needs_point'] === 'boolean';
+
+/** Every problem `data` has as review data; empty when it is a `ReviewData`. */
+function validate(data: unknown): string[] {
+  if (!isDict(data)) return ['slides_requests: data file must hold a JSON object'];
   const errors: string[] = [];
   const err = (msg: string) => errors.push(`slides_requests: ${msg}`);
-  const hu = data.heads_up;
+  const iniRaw = data['initiative'];
+  const ini = dictOf(iniRaw);
+  const hu = data['heads_up'];
+  const huView = dictOf(hu);
+  const matching = Boolean(hu && huView['enrolled']);
   if (hu) {
-    const key = (data.initiative || {}).key;
-    if (hu.l1_key !== key) err(`heads_up.l1_key ${hu.l1_key} is not this initiative (${key})`);
-    if (typeof hu.enrolled !== 'boolean') err('heads_up.enrolled must be true or false');
-    else if (hu.enrolled) {
-      if (!Array.isArray(hu.l1_view)) err('heads_up.l1_view must be an array');
-      if (!hu.by_l2 || typeof hu.by_l2 !== 'object') err('heads_up.by_l2 must be an object');
-      if (!/^https:\/\//.test(hu.l1_link || '')) err('heads_up.l1_link must be an https link');
+    const key = ini['key'];
+    if (huView['l1_key'] !== key)
+      err(`heads_up.l1_key ${huView['l1_key']} is not this initiative (${key})`);
+    if (typeof huView['enrolled'] !== 'boolean') err('heads_up.enrolled must be true or false');
+    else if (huView['enrolled']) {
+      if (!isArr(huView['l1_view'])) err('heads_up.l1_view must be an array');
+      const byL2 = huView['by_l2'];
+      if (!byL2 || typeof byL2 !== 'object') err('heads_up.by_l2 must be an object');
+      if (!/^https:\/\//.test(String(huView['l1_link'] || '')))
+        err('heads_up.l1_link must be an https link');
     }
   }
-  const openIds = new Set(
-    data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
-  );
-  const matching = Boolean(data.heads_up && data.heads_up.enrolled);
+  const openIds = new Set(matching ? listOf(huView['open_risks']).map((r) => dictOf(r)['id']) : []);
   const checkMatches = (label: string, value: unknown) => {
     if (matching) {
-      if (!Array.isArray(value))
+      if (!isArr(value))
         err(
           `${label}.heads_up is required with Heads Up data: list the ids of the open Heads Up risks it matches, or [] when none does`
         );
@@ -660,11 +698,11 @@ function validate(data: ReviewData): string[] {
               `${label}.heads_up ${JSON.stringify(id)} is not an open Heads Up risk of this initiative`
             );
         });
-    } else if (value !== undefined && !data.heads_up)
+    } else if (value !== undefined && !hu)
       err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.ts`);
   };
   const list = (v: unknown, label: string, min: number, max: number): v is unknown[] => {
-    if (!Array.isArray(v)) {
+    if (!isArr(v)) {
       err(`${label} must be an array`);
       return false;
     }
@@ -674,41 +712,31 @@ function validate(data: ReviewData): string[] {
     return true;
   };
 
-  if (!isDict(data)) return ['slides_requests: data file must hold a JSON object'];
-  const ini = data.initiative;
-  if (!ini || typeof ini !== 'object') err('initiative is required');
+  if (!iniRaw || typeof iniRaw !== 'object') err('initiative is required');
   else {
-    if (!/^[A-Z][A-Z0-9]+-\d+$/.test(ini.key || ''))
-      err(`initiative.key must be a Jira key, got ${JSON.stringify(ini.key)}`);
-    if (!isText(ini.title)) err('initiative.title is required');
-    if (!isText(ini.subtitle)) err('initiative.subtitle is required');
-    else if (ini.subtitle.length > SUBTITLE_MAX)
+    if (!/^[A-Z][A-Z0-9]+-\d+$/.test(String(ini['key'] || '')))
+      err(`initiative.key must be a Jira key, got ${JSON.stringify(ini['key'])}`);
+    if (!isText(ini['title'])) err('initiative.title is required');
+    const subtitle = ini['subtitle'];
+    if (!isText(subtitle)) err('initiative.subtitle is required');
+    else if (subtitle.length > SUBTITLE_MAX)
       err(
-        `initiative.subtitle is ${ini.subtitle.length} characters; the limit is ${SUBTITLE_MAX} so it fits on two lines`
+        `initiative.subtitle is ${subtitle.length} characters; the limit is ${SUBTITLE_MAX} so it fits on two lines`
       );
   }
-  if (!isIso(data.generated)) err('generated must be YYYY-MM-DD');
-  if (!isIso(data.baseline_date)) err('baseline_date must be YYYY-MM-DD');
+  if (!isIso(data['generated'])) err('generated must be YYYY-MM-DD');
+  if (!isIso(data['baseline_date'])) err('baseline_date must be YYYY-MM-DD');
 
-  const caps = data.capabilities;
+  const caps = data['capabilities'];
   if (list(caps, 'capabilities', 1, 60)) {
     const seen = new Set<string>();
     const before = errors.length;
     caps.forEach((c, i) => {
-      const at = `capabilities[${i}]`;
-      if (!isText(c.key)) err(`${at}.key is required`);
-      else if (seen.has(c.key)) err(`${at}.key ${c.key} is duplicated`);
-      else seen.add(c.key);
-      if (!isText(c.name)) err(`${at}.name is required`);
-      if (!isText(c.status)) err(`${at}.status is required`);
-      (['eap', 'ga', 'update'] as const).forEach((f) => {
-        if (c[f] != null && !isIso(c[f])) err(`${at}.${f} must be YYYY-MM-DD or null`);
-      });
-      if (c.co != null && typeof c.co !== 'string') err(`${at}.co must be text or null`);
+      capabilityProblems(c, seen).forEach((problem) => err(`capabilities[${i}].${problem}`));
     });
-    if (errors.length === before) {
-      const notes = data.status_notes || {};
-      Object.entries(notes).forEach(([k, v]) => {
+    if (errors.length === before && caps.every(isCapability)) {
+      const notes = dictOf(data['status_notes']);
+      Object.entries(data['status_notes'] || {}).forEach(([k, v]) => {
         if (!seen.has(k)) err(`status_notes.${k} is not a capability in this review`);
         else if (!isText(v) || v.length > MAX_NOTE_CHARS)
           err(`status_notes.${k} must be text of at most ${MAX_NOTE_CHARS} characters`);
@@ -722,67 +750,80 @@ function validate(data: ReviewData): string[] {
         )
           err(`status_notes.${c.key} is required because ${c.key} is On Track`);
       });
+      const whys = dictOf(data['why']);
       attentionCapabilities(caps).forEach((c) => {
-        const w = (data.why || {})[c.key];
-        if (!w || !Array.isArray(w.tags) || w.tags.length === 0 || !isText(w.text)) {
+        const w = whys[c.key];
+        const view = dictOf(w);
+        const tags = view['tags'];
+        if (!w || !isArr(tags) || tags.length === 0 || !isText(view['text'])) {
           err(`why.${c.key} needs tags and text because ${c.key} is ${c.rag}`);
-        } else if (w.tags.some((t) => !TAGS.includes(t))) {
+        } else if (tags.some((t) => !oneOf(TAGS, t))) {
           err(`why.${c.key}.tags must come from ${TAGS.join(', ')}`);
         }
-        if (w) checkMatches(`why.${c.key}`, w.heads_up);
+        if (w) checkMatches(`why.${c.key}`, view['heads_up']);
       });
     }
   }
+  const capDicts = isArr(caps) ? caps.filter(isDict) : [];
 
-  const reviewGroups = data.review_groups;
-  const l1Grouped = Array.isArray(reviewGroups);
-  if (l1Grouped && !Array.isArray(data.status_bullets)) err('status_bullets is required');
-  else if (l1Grouped) {
-    const b = data.status_bullets[0];
-    const items = b ? (Array.isArray(b.text) ? b.text : [b.text]) : [];
-    if (data.status_bullets.length !== 1 || b?.label !== 'Slipped')
-      err(
-        'status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status'
-      );
-    else if (items.length === 0 || !items.every(isText))
-      err('status_bullets[0] needs text (one line, or a list of lines)');
-    else if (items.length > MAX_STATUS_ITEMS)
-      err(`status_bullets[0].text has ${items.length} lines; the limit is ${MAX_STATUS_ITEMS}`);
-    else if (items.join('  ·  ').length > SLIPPED_MAX)
-      err(
-        `status_bullets[0].text is ${items.join('  ·  ').length} characters joined; the Slipped line holds ${SLIPPED_MAX}`
-      );
-  }
-  if (l1Grouped)
+  const reviewGroups = data['review_groups'];
+  const bullets = data['status_bullets'];
+  if (isArr(reviewGroups)) {
+    if (!isArr(bullets)) err('status_bullets is required');
+    else {
+      const b = bullets[0];
+      const items = b ? linesOf(dictOf(b)['text']) : [];
+      if (bullets.length !== 1 || dictOf(b)['label'] !== 'Slipped')
+        err(
+          'status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status'
+        );
+      else if (items.length === 0 || !items.every(isText))
+        err('status_bullets[0] needs text (one line, or a list of lines)');
+      else if (items.length > MAX_STATUS_ITEMS)
+        err(`status_bullets[0].text has ${items.length} lines; the limit is ${MAX_STATUS_ITEMS}`);
+      else if (items.join('  ·  ').length > SLIPPED_MAX)
+        err(
+          `status_bullets[0].text is ${items.join('  ·  ').length} characters joined; the Slipped line holds ${SLIPPED_MAX}`
+        );
+    }
     reviewGroups.forEach((g, i) => {
-      if (!isText(g.label) || g.label.length > GROUP_LABEL_MAX)
+      const view = dictOf(g);
+      const label = view['label'];
+      if (!isText(label) || label.length > GROUP_LABEL_MAX)
         err(
           `review group ${i + 1} heading must be 1 to ${GROUP_LABEL_MAX} characters; rerun extract_jira.ts, which shortens it`
         );
-      if ((g.description || '').length > GROUP_DESCRIPTION_MAX)
+      if (lengthOf(view['description']) > GROUP_DESCRIPTION_MAX)
         err(
           `review group ${i + 1} description is over ${GROUP_DESCRIPTION_MAX} characters; rerun extract_jira.ts, which shortens it`
         );
+      if (!isArr(view['keys']))
+        err(`review group ${i + 1} keys must be a list of capability keys; rerun extract_jira.ts`);
     });
-  if (l1Grouped) {
-    const labels = new Set(reviewGroups.map((g) => g.label).concat(OTHER_GROUP));
-    const shown = groupMembers(Array.isArray(caps) ? caps : [], reviewGroups)
+    const labels = new Set<unknown>(
+      reviewGroups.map((g) => dictOf(g)['label']).concat(OTHER_GROUP)
+    );
+    const shown = groupMembers(
+      capDicts,
+      reviewGroups.map((g) => {
+        const view = dictOf(g);
+        return { label: String(view['label']), keys: listOf(view['keys']) };
+      })
+    )
       .map((g) => g.label)
       .filter((l) => l !== OTHER_GROUP);
-    const gs = data.group_status;
-    if (!gs || typeof gs !== 'object' || Array.isArray(gs))
-      err('group_status is required when the L1 defines review groups');
+    const gs = data['group_status'];
+    if (!isDict(gs) || isArr(gs)) err('group_status is required when the L1 defines review groups');
     else {
       shown.forEach((l) => {
         if (!gs[l]) err(`group_status needs an entry for ${l}`);
       });
       Object.entries(gs).forEach(([l, v]) => {
         if (!labels.has(l)) err(`group_status has ${l}, which is not a review group`);
-        else if (!v || typeof v !== 'object') err(`group_status.${l} needs landing and watch`);
+        else if (!isDict(v)) err(`group_status.${l} needs landing and watch`);
         else
-          (['landing', 'watch'] as const).forEach((f) => {
-            const value = v[f];
-            const items = Array.isArray(value) ? value : [value];
+          ['landing', 'watch'].forEach((f) => {
+            const items = linesOf(v[f]);
             if (!items.length || !items.every(isText))
               err(`group_status.${l}.${f} needs text (one line, or a list of lines; "–" for none)`);
             else if (items.length > MAX_GROUP_LINES)
@@ -799,13 +840,14 @@ function validate(data: ReviewData): string[] {
           });
       });
     }
-  } else if (data.group_status != null) {
+  } else if (data['group_status'] != null) {
     err('group_status is only used when the L1 defines review groups');
   }
-  if (!l1Grouped && list(data.status_bullets, 'status_bullets', 3, 3)) {
-    data.status_bullets.forEach((b, i) => {
-      const items = Array.isArray(b.text) ? b.text : [b.text];
-      if (!isText(b.label) || items.length === 0 || !items.every(isText))
+  if (!isArr(reviewGroups) && list(bullets, 'status_bullets', 3, 3)) {
+    bullets.forEach((b, i) => {
+      const view = dictOf(b);
+      const items = linesOf(view['text']);
+      if (!isText(view['label']) || items.length === 0 || !items.every(isText))
         err(`status_bullets[${i}] needs a label and text (one line, or a list of lines)`);
       else if (items.length > MAX_STATUS_ITEMS)
         err(
@@ -813,21 +855,24 @@ function validate(data: ReviewData): string[] {
         );
     });
   }
-  if (data.groups != null && Array.isArray(data.review_groups)) {
+  const groups = data['groups'];
+  if (groups != null && isArr(reviewGroups)) {
     err(
       'groups come from the Review Deck Groups section on the L1 for this initiative; leave groups out of the authored file'
     );
-  } else if (data.groups != null) {
-    if (!Array.isArray(data.groups)) err('groups must be an array');
+  } else if (groups != null) {
+    if (!isArr(groups)) err('groups must be an array');
     else {
-      const capKeys = new Set((Array.isArray(caps) ? caps : []).map((c) => c.key));
-      const grouped = new Set();
-      data.groups.forEach((g, i) => {
-        if (!isText(g.label)) err(`groups[${i}].label is required`);
-        if (!Array.isArray(g.keys) || g.keys.length === 0)
+      const capKeys = new Set(capDicts.map((c) => c['key']));
+      const grouped = new Set<unknown>();
+      groups.forEach((g, i) => {
+        const view = dictOf(g);
+        if (!isText(view['label'])) err(`groups[${i}].label is required`);
+        const keys = view['keys'];
+        if (!isArr(keys) || keys.length === 0)
           err(`groups[${i}].keys needs at least one capability key`);
         else
-          g.keys.forEach((k) => {
+          keys.forEach((k) => {
             if (!capKeys.has(k))
               err(`groups[${i}].keys has ${k}, which is not a capability in this review`);
             else if (grouped.has(k))
@@ -837,41 +882,51 @@ function validate(data: ReviewData): string[] {
       });
     }
   }
-  const extracted = ((data.signals && data.signals.moves) || []).filter(
-    (m) => m.field !== 'Status' && (m.field !== 'RAG' || ['yellow', 'red'].includes(ragClass(m.to)))
-  );
-  if ((data.moves || []).length === 0 && extracted.length > 0) {
+  const extracted = listOf(dictOf(data['signals'])['moves'])
+    .map(dictOf)
+    .filter(
+      (m) =>
+        m['field'] !== 'Status' &&
+        (m['field'] !== 'RAG' || ['yellow', 'red'].includes(ragClass(m['to'])))
+    );
+  const moves = data['moves'];
+  if (lengthOrUndefined(moves) === 0 && extracted.length > 0) {
     err(
-      `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0]?.key} ${extracted[0]?.field}); add them to moves, or the slide will wrongly say nothing moved`
+      `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0]?.['key']} ${extracted[0]?.['field']}); add them to moves, or the slide will wrongly say nothing moved`
     );
   }
-  if (list(data.moves, 'moves', 0, MAX_MOVES)) {
-    data.moves.forEach((m, i) => {
-      if (!isText(m.epic) || !isText(m.change) || !isText(m.when))
+  if (list(moves, 'moves', 0, MAX_MOVES)) {
+    moves.forEach((m, i) => {
+      const view = dictOf(m);
+      if (!isText(view['epic']) || !isText(view['change']) || !isText(view['when']))
         err(`moves[${i}] needs epic, change and when`);
-      if (!DIRECTIONS.includes(m.direction))
+      if (!oneOf(DIRECTIONS, view['direction']))
         err(`moves[${i}].direction must be one of ${DIRECTIONS.join(', ')}`);
     });
   }
-  if (list(data.themes, 'themes', 1, MAX_THEMES)) {
-    data.themes.forEach((t, i) => {
-      checkMatches(`themes[${i}]`, t.heads_up);
-      (['title', 'evidence'] as const).forEach((f) => {
-        if (!isText(t[f])) err(`themes[${i}].${f} is required`);
+  const themes = data['themes'];
+  if (list(themes, 'themes', 1, MAX_THEMES)) {
+    const names = dictOf(data['key_names']);
+    themes.forEach((t, i) => {
+      const view = dictOf(t);
+      checkMatches(`themes[${i}]`, view['heads_up']);
+      ['title', 'evidence'].forEach((f) => {
+        if (!isText(view[f])) err(`themes[${i}].${f} is required`);
       });
-      if (!isText(t.question) && !isText(t.mitigation))
+      if (!isText(view['question']) && !isText(view['mitigation']))
         err(`themes[${i}] needs a mitigation, a question, or both`);
-      const names = data.key_names || {};
-      if (Array.isArray(t.refs)) {
-        if (t.refs.length === 0) err(`themes[${i}].refs is required`);
-        t.refs.forEach((k) => {
-          if (!JIRA_KEY.test(k))
+      const refs = view['refs'];
+      if (isArr(refs)) {
+        if (refs.length === 0) err(`themes[${i}].refs is required`);
+        refs.forEach((k) => {
+          if (!JIRA_KEY.test(String(k)))
             err(`themes[${i}].refs entry ${JSON.stringify(k)} is not a Jira key`);
-          else if (!names[k]) err(`themes[${i}].refs has no name for ${k}; add short_names.${k}`);
+          else if (!names[String(k)])
+            err(`themes[${i}].refs has no name for ${k}; add short_names.${k}`);
         });
-      } else if (!isText(t.refs)) err(`themes[${i}].refs is required`);
-      (['evidence', 'question', 'mitigation'] as const).forEach((f) => {
-        const value = t[f];
+      } else if (!isText(refs)) err(`themes[${i}].refs is required`);
+      ['evidence', 'question', 'mitigation'].forEach((f) => {
+        const value = view[f];
         const m = isText(value) && value.match(BARE_KEY);
         if (m)
           err(
@@ -881,144 +936,153 @@ function validate(data: ReviewData): string[] {
     });
   }
   const tokenFields: [string, unknown][] = [
-    ...(data.themes || []).flatMap((t, i) =>
-      (['title', 'evidence', 'question', 'mitigation'] as const).map((f): [string, unknown] => [
+    ...listOf(themes).flatMap((t, i) =>
+      ['title', 'evidence', 'question', 'mitigation'].map((f): [string, unknown] => [
         `themes[${i}].${f}`,
-        t[f],
+        dictOf(t)[f],
       ])
     ),
-    ...(data.status_bullets || []).flatMap((b, i) =>
-      (Array.isArray(b.text) ? b.text : [b.text]).map((line, j): [string, unknown] => [
+    ...listOf(bullets).flatMap((b, i) =>
+      linesOf(dictOf(b)['text']).map((line, j): [string, unknown] => [
         `status_bullets[${i}].text[${j}]`,
         line,
       ])
     ),
-    ...Object.entries(data.group_status || {}).flatMap(([l, v]) =>
-      (['landing', 'watch'] as const).flatMap((f) => {
-        const value = v && v[f];
-        return (Array.isArray(value) ? value : [value]).map((line, j): [string, unknown] => [
+    ...Object.entries(dictOf(data['group_status'])).flatMap(([l, v]) =>
+      ['landing', 'watch'].flatMap((f) =>
+        linesOf(dictOf(v)[f]).map((line, j): [string, unknown] => [
           `group_status.${l}.${f}[${j}]`,
           line,
-        ]);
-      })
+        ])
+      )
     ),
-    ...Object.entries(data.lead_drafts || {}).flatMap(([k, v]) =>
-      Array.isArray(v)
-        ? v.map((line, i): [string, unknown] => [`lead_drafts.${k}[${i}]`, line])
-        : []
+    ...Object.entries(dictOf(data['lead_drafts'])).flatMap(([k, v]) =>
+      isArr(v) ? v.map((line, i): [string, unknown] => [`lead_drafts.${k}[${i}]`, line]) : []
     ),
-    ...Object.entries(data.why || {}).map(([k, w]): [string, unknown] => [
+    ...Object.entries(dictOf(data['why'])).map(([k, w]): [string, unknown] => [
       `why.${k}.text`,
-      w && w.text,
+      dictOf(w)['text'],
     ]),
   ];
   tokenFields.forEach(([where, text]) => {
-    (typeof text === 'string' ? [...text.matchAll(KEY_TOKEN)] : []).forEach((m) =>
+    (isString(text) ? [...text.matchAll(KEY_TOKEN)] : []).forEach((m) =>
       err(
         `${where} has {${m[1]}} but no name for it; add short_names.${m[1]} (names over ${NAME_MAX} characters also need a short name)`
       )
     );
   });
-  const drafts: Record<string, string[] | undefined> = data.lead_drafts || {};
+  const drafts = dictOf(data['lead_drafts']);
   if (drafts['decisions'] != null)
     err('lead_drafts.decisions was removed; put those lines under lead_drafts.help');
   DRAFT_KEYS.forEach((k) => {
     const lines = drafts[k];
-    if (
-      lines != null &&
-      (!Array.isArray(lines) || lines.length > 4 || lines.some((d) => !isText(d)))
-    ) {
+    if (lines != null && (!isArr(lines) || lines.length > 4 || lines.some((d) => !isText(d)))) {
       err(`lead_drafts.${k} must be up to 4 text lines`);
-    } else if (lines != null && lines.some((d) => d.length > DRAFT_LINE_MAX)) {
+    } else if (isArr(lines) && lines.some((d) => lengthOf(d) > DRAFT_LINE_MAX)) {
       err(
         `lead_drafts.${k} has a line over ${DRAFT_LINE_MAX} characters, which wraps past its row`
       );
     }
   });
-  if (list(data.next, 'next', 1, MAX_NEXT)) {
-    data.next.forEach((r, i) => {
-      if (!FOCUS_TYPES.includes(r.type))
+  const next = data['next'];
+  if (list(next, 'next', 1, MAX_NEXT)) {
+    next.forEach((r, i) => {
+      const view = dictOf(r);
+      if (!oneOf(FOCUS_TYPES, view['type']))
         err(`next[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
-      (['when', 'text', 'who'] as const).forEach((f) => {
-        if (!isText(r[f])) err(`next[${i}].${f} is required (use "No date" or "–")`);
+      ['when', 'text', 'who'].forEach((f) => {
+        if (!isText(view[f])) err(`next[${i}].${f} is required (use "No date" or "–")`);
       });
-      if (r.carried != null && !(Number.isInteger(r.carried) && r.carried >= 1))
+      const carried = view['carried'];
+      if (carried != null && !(Number.isInteger(carried) && Number(carried) >= 1))
         err(`next[${i}].carried must be an integer of 1 or more`);
     });
   }
-  if (list(data.coming, 'coming', 1, 3)) {
-    data.coming.forEach((col, i) => {
-      if (!isText(col.month)) err(`coming[${i}].month is required`);
-      if (
-        !Array.isArray(col.items) ||
-        col.items.length < 1 ||
-        col.items.length > MAX_COMING_ITEMS
-      ) {
+  const coming = data['coming'];
+  if (list(coming, 'coming', 1, 3)) {
+    coming.forEach((col, i) => {
+      const view = dictOf(col);
+      if (!isText(view['month'])) err(`coming[${i}].month is required`);
+      const items = view['items'];
+      if (!isArr(items) || items.length < 1 || items.length > MAX_COMING_ITEMS) {
         err(`coming[${i}].items needs 1–${MAX_COMING_ITEMS} entries`);
       } else {
-        col.items.forEach((it, j) => {
-          if (!isText(it.when) || !isText(it.text) || !isText(it.key))
+        items.forEach((it, j) => {
+          const item = dictOf(it);
+          if (!isText(item['when']) || !isText(item['text']) || !isText(item['key']))
             err(`coming[${i}].items[${j}] needs when, text and key`);
-          if ((it.tags || []).some((t) => !COMING_TAGS.includes(t)))
+          if (listOf(item['tags']).some((t) => !oneOf(COMING_TAGS, t)))
             err(`coming[${i}].items[${j}].tags must come from ${COMING_TAGS.join(', ')}`);
         });
       }
     });
   }
-  if (data.prior != null) {
-    if (!isIso(data.prior.date)) err('prior.date must be YYYY-MM-DD');
-    if (list(data.prior.rows, 'prior.rows', 1, MAX_PRIOR)) {
-      data.prior.rows.forEach((r, i) => {
-        if (!FOCUS_TYPES.includes(r.type))
+  const prior = data['prior'];
+  if (prior != null) {
+    const view = dictOf(prior);
+    if (!isIso(view['date'])) err('prior.date must be YYYY-MM-DD');
+    const rows = view['rows'];
+    if (list(rows, 'prior.rows', 1, MAX_PRIOR)) {
+      rows.forEach((r, i) => {
+        const row = dictOf(r);
+        if (!oneOf(FOCUS_TYPES, row['type']))
           err(`prior.rows[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
-        if (!OUTCOMES.includes(r.outcome))
+        if (!oneOf(OUTCOMES, row['outcome']))
           err(`prior.rows[${i}].outcome must be one of ${OUTCOMES.join(', ')}`);
-        if (!isText(r.focus) || !isText(r.happened))
+        if (!isText(row['focus']) || !isText(row['happened']))
           err(`prior.rows[${i}] needs focus and happened`);
       });
     }
   }
 
-  if (data.asks != null) {
-    const a = data.asks;
-    if (!a || typeof a !== 'object' || !Array.isArray(a.outbound) || !Array.isArray(a.inbound)) {
+  const asks = data['asks'];
+  const askPoints = dictOf(data['ask_points']);
+  if (asks != null) {
+    const a = dictOf(asks);
+    const outbound = a['outbound'];
+    const inbound = a['inbound'];
+    if (!asks || typeof asks !== 'object' || !isArr(outbound) || !isArr(inbound)) {
       err('asks must be the output of scripts/extract_asks.ts');
     } else {
-      if (ini && a.initiative_key !== ini.key)
-        err(`asks is for ${a.initiative_key}, not ${ini.key}; run extract_asks.ts for this key`);
-      const all = [...a.outbound, ...a.inbound];
+      if (iniRaw && a['initiative_key'] !== ini['key'])
+        err(
+          `asks is for ${a['initiative_key']}, not ${ini['key']}; run extract_asks.ts for this key`
+        );
+      const all = [...outbound, ...inbound];
       all.forEach((x, i) => {
-        if (
-          !isText(x.id) ||
-          !isText(x.need) ||
-          !Array.isArray(x.flags) ||
-          typeof x.needs_point !== 'boolean'
-        )
-          err(`asks entry ${i} needs id, need, flags and needs_point`);
+        if (!isAsk(x)) err(`asks entry ${i} needs id, need, flags and needs_point`);
       });
-      const ids = new Set(all.map((x) => x.id));
-      const points = data.ask_points || {};
-      Object.keys(points).forEach((id) => {
+      const ids = new Set(all.map((x) => dictOf(x)['id']));
+      Object.keys(askPoints).forEach((id) => {
         if (!ids.has(id)) err(`ask_points.${id} is not an ask in asks.json`);
       });
-      Object.entries(data.ask_short || {}).forEach(([id, t]) => {
+      Object.entries(dictOf(data['ask_short'])).forEach(([id, t]) => {
         if (!ids.has(id)) err(`ask_short.${id} is not an ask in asks.json`);
         else if (!isText(t) || t.length > ASK_TEXT_MAX)
           err(`ask_short.${id} must be 1–${ASK_TEXT_MAX} characters`);
       });
-      shownAsks(a)
+      shownAsks({ outbound: outbound.filter(isAsk), inbound: inbound.filter(isAsk) })
         .shown.filter((x) => x.needs_point)
         .forEach((x) => {
-          const point = points[x.id];
+          const point = askPoints[x.id];
           if (!isText(point)) err(`ask_points.${x.id} is required (${x.flags.join(', ')})`);
           else if (point.length > ASK_POINT_MAX)
             err(`ask_points.${x.id} is ${point.length} characters; keep it to ${ASK_POINT_MAX}`);
         });
     }
-  } else if (data.ask_points && Object.keys(data.ask_points).length) {
+  } else if (data['ask_points'] && Object.keys(data['ask_points']).length) {
     err('ask_points needs the asks file from extract_asks.ts (--asks)');
   }
   return errors;
+}
+
+/** Narrows `data` to `ReviewData` once `validate` finds nothing; `fail` gets the errors otherwise. */
+function assertReviewData(
+  data: unknown,
+  fail: (errors: string[]) => never
+): asserts data is ReviewData {
+  const errors = validate(data);
+  if (errors.length) fail(errors);
 }
 
 function speakerNotes(key: string): string {
@@ -1061,7 +1125,8 @@ function mergeInitiative(fromJira: unknown, authored: unknown): Dict {
 
 /**
  * Merge the extract, the authored file and the Heads Up selection into the data `validate` checks.
- * The inputs are unchecked JSON; anything `validate` would reject is passed through as it came.
+ * The inputs are unchecked JSON; anything `validate` would reject is passed through as it came, so
+ * the result is not a `ReviewData` until `assertReviewData` says so.
  */
 function mergeInputs({
   extract,
@@ -1071,7 +1136,7 @@ function mergeInputs({
   extract: unknown;
   authored: unknown;
   headsUp?: unknown;
-}): ReviewData {
+}): Dict {
   const ex: Dict = isDict(extract) ? extract : {};
   const au: Dict = isDict(authored) ? authored : {};
   const keep = [
@@ -1167,7 +1232,7 @@ function mergeInputs({
       : null,
     heads_up: isDict(headsUp) ? headsUp : null,
   };
-  return merged as unknown as ReviewData;
+  return merged;
 }
 
 /** Run options as the slide code writes them; the adapter maps them onto slides_api's. */
@@ -3416,6 +3481,11 @@ function readJson(file: string): unknown {
   }
 }
 
+function exitWithErrors(errors: string[]): never {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+
 function main(): void {
   let args: Args;
   try {
@@ -3437,13 +3507,9 @@ function main(): void {
     authored: readJson(args.authored),
     headsUp: args.headsUp ? readJson(args.headsUp) : null,
   });
-  if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env['JIRA_BASE_URL']);
-  if (args.asks) data.asks = readJson(args.asks) as Asks;
-  const errors = validate(data);
-  if (errors.length) {
-    console.error(errors.join('\n'));
-    process.exit(1);
-  }
+  if (!data['jira_base_url']) data['jira_base_url'] = normalizeBase(process.env['JIRA_BASE_URL']);
+  if (args.asks) data['asks'] = readJson(args.asks);
+  assertReviewData(data, exitWithErrors);
   const { deck, title, slideTitles, warnings } = buildDeck(data);
   const { errors: layoutErrors, warnings: layoutWarnings } = deck.lint();
   if (layoutErrors.length) {
@@ -3496,6 +3562,7 @@ export {
   fmtCo,
   ragClass,
   validate,
+  assertReviewData,
   buildDeck,
   TAGS,
 };
