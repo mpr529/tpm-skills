@@ -44,6 +44,7 @@ import {
   versionSkipTrailers,
 } from './validate-skills.ts';
 import type { CollectOptions } from './validate-skills.ts';
+import { defined } from './assert-defined.ts';
 
 function makeTmp(prefix: string): string {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -349,14 +350,14 @@ describe('markdown link validation', () => {
     write(join(skillDir, 'SKILL.md'), '[link](missing.md)');
     const errors = linkErrors();
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('Broken Markdown link'));
+    assert.ok(defined(errors[0]).includes('Broken Markdown link'));
   });
 
   test('link escaping repository errors', () => {
     write(join(skillDir, 'SKILL.md'), '[link](../../../escape.md)');
     const errors = linkErrors();
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('escapes the repository'));
+    assert.ok(defined(errors[0]).includes('escapes the repository'));
   });
 
   test('non relative link schemes are skipped', () => {
@@ -402,8 +403,8 @@ describe('discover skills with process', () => {
     const errors: string[] = [];
     assert.deepEqual(discoverSkillsWithProcess(errors, skillsRoot), new Set());
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/sample-skill/process-reference.md'));
-    assert.ok(errors[0]!.includes('.no-process-reference'));
+    assert.ok(defined(errors[0]).includes('skills/sample-skill/process-reference.md'));
+    assert.ok(defined(errors[0]).includes('.no-process-reference'));
   });
 
   test('skill with no process reference marker is exempt', () => {
@@ -455,7 +456,7 @@ describe('collect errors and warnings', () => {
     rmdirSync(skillsRoot);
     const { errors, warnings } = collect();
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('Missing skills directory'));
+    assert.ok(defined(errors[0]).includes('Missing skills directory'));
     assert.deepEqual(warnings, []);
   });
 
@@ -1242,7 +1243,7 @@ describe('test coverage gate', () => {
     writeSkill(skillsRoot, 'tpm-sample', { withTests: false });
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.ok(errors[0]!.includes('[tpm-sample] ships no tests'));
+    assert.ok(defined(errors[0]).includes('[tpm-sample] ships no tests'));
   });
 
   test('a skill with a test passes', () => {
@@ -1264,7 +1265,7 @@ describe('test coverage gate', () => {
     write(join(skill, 'scripts', 'build.ts'), 'export const X = 1;\n');
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.ok(errors[0]!.includes('scripts/build.ts has no test'));
+    assert.ok(defined(errors[0]).includes('scripts/build.ts has no test'));
   });
 });
 
@@ -1296,9 +1297,9 @@ describe('hygiene gate', () => {
     });
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.ok(errors[0]!.includes('[tpm-sample] references/notes.md:1'));
-    assert.ok(errors[0]!.includes('jira.atl.workiva.net'));
-    assert.ok(errors[0]!.includes('JIRA_BASE_URL'));
+    assert.ok(defined(errors[0]).includes('[tpm-sample] references/notes.md:1'));
+    assert.ok(defined(errors[0]).includes('jira.atl.workiva.net'));
+    assert.ok(defined(errors[0]).includes('JIRA_BASE_URL'));
   });
 
   test('vendored bundle fails unless the file is allowed', () => {
@@ -1420,7 +1421,7 @@ describe('version bump gate', () => {
     const head = commit('backdated bump');
     const errors = versionBumpErrors(base, head, repo);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('moved backwards (2026-01-01 → 2025-12-31)'));
+    assert.ok(defined(errors[0]).includes('moved backwards (2026-01-01 → 2025-12-31)'));
   });
 
   test('bumped skill passes', () => {
@@ -1440,7 +1441,7 @@ describe('version bump gate', () => {
     const head = commit('bump only version');
     const errors = versionBumpErrors(base, head, repo);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('`updated` is still'));
+    assert.ok(defined(errors[0]).includes('`updated` is still'));
   });
 
   test('skip trailer waives named skill', () => {
@@ -1582,7 +1583,7 @@ describe('readme new skill check', () => {
   test('readme omits new skill errors with expected needle', () => {
     const errors = readmeErrorsForNewSkills(baseSha, headSha, repo);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/new-skill/SKILL.md'));
+    assert.ok(defined(errors[0]).includes('skills/new-skill/SKILL.md'));
   });
 
   test('readme missing entirely single error no git call', () => {
@@ -1602,8 +1603,8 @@ describe('readme new skill check', () => {
   test('invalid shas reports git diff failure with exit code', () => {
     const errors = readmeErrorsForNewSkills('bad-sha-1', 'bad-sha-2', repo);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('git diff` failed'));
-    assert.ok(errors[0]!.includes('bad-sha-1'));
+    assert.ok(defined(errors[0]).includes('git diff` failed'));
+    assert.ok(defined(errors[0]).includes('bad-sha-1'));
   });
 });
 
@@ -1618,20 +1619,20 @@ describe('structure', () => {
   test('missing sections are errors', () => {
     const errors = structureErrors('## Steps\n', '## Changelog\n');
     assert.equal(errors.length, 4);
-    assert.ok(errors[0]!.includes('`## Task detection`'));
-    assert.ok(errors[3]!.includes('`## Related skills`'));
+    assert.ok(defined(errors[0]).includes('`## Task detection`'));
+    assert.ok(defined(errors[3]).includes('`## Related skills`'));
   });
 
   test('title case heading does not count', () => {
     const errors = structureErrors('## Task Detection\n\n## Quality rules\n', PROCESS);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('`## Task detection`'));
+    assert.ok(defined(errors[0]).includes('`## Task detection`'));
   });
 
   test('heading inside code fence does not count', () => {
     const errors = structureErrors('## Task detection\n\n```\n## Quality rules\n```\n', PROCESS);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('`## Quality rules`'));
+    assert.ok(defined(errors[0]).includes('`## Quality rules`'));
   });
 
   test('process heading inside code fence does not count', () => {
@@ -1639,7 +1640,7 @@ describe('structure', () => {
     const proc = '## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n';
     const errors = structureErrors(body, proc);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('`## Related skills`'));
+    assert.ok(defined(errors[0]).includes('`## Related skills`'));
   });
 
   test('reading another skills files is an error', () => {
@@ -1647,8 +1648,8 @@ describe('structure', () => {
       'references/x.md': 'Run ../tpm-c/scripts/run.py',
     });
     assert.equal(errors.length, 2);
-    assert.ok(errors[0]!.includes('../tpm-b/references/'));
-    assert.ok(errors[1]!.startsWith('references/x.md'));
+    assert.ok(defined(errors[0]).includes('../tpm-b/references/'));
+    assert.ok(defined(errors[1]).startsWith('references/x.md'));
   });
 
   test('linking a sibling skill md is fine', () => {

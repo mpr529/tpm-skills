@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  defined,
   headings,
   numberedItems,
   registerPackageSmoke,
@@ -30,14 +31,14 @@ function inOrder(text: string, words: string[]): boolean {
     assert.ok(at >= 0, `${JSON.stringify(w)} not found`);
     return at;
   });
-  return positions.every((at, i) => i === 0 || positions[i - 1]! <= at);
+  return positions.every((at, i) => i === 0 || defined(positions[i - 1]) <= at);
 }
 
 registerPackageSmoke(SKILL);
 
 describe('read only', () => {
   test('only the three read tools are used', () => {
-    const tools = new Set([...BODY.matchAll(/`(search|get_[a-z_]+)`/g)].map((m) => m[1]!));
+    const tools = new Set([...BODY.matchAll(/`(search|get_[a-z_]+)`/g)].map((m) => defined(m[1])));
     assert.deepEqual(tools, new Set(['search', 'get_board_info', 'get_board_items_page']));
   });
 

@@ -14,6 +14,7 @@ import {
   parseManifest,
   pyRepr,
 } from './validate-marketplace.ts';
+import { defined } from './assert-defined.ts';
 
 const VALID_MANIFEST = `# comment line
 version: 1
@@ -84,8 +85,8 @@ describe('parse manifest', () => {
   test('reports unexpected content', () => {
     const [, errors] = parseManifest('version: 1\nrogue: value\n');
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('unexpected top-level key'));
-    assert.ok(errors[0]!.includes('rogue'));
+    assert.ok(defined(errors[0]).includes('unexpected top-level key'));
+    assert.ok(defined(errors[0]).includes('rogue'));
   });
 
   test('reports duplicate plugin id', () => {
@@ -192,7 +193,7 @@ describe('collect errors', () => {
       unlinkSync(manifest);
       const errors = collectErrors(manifest, root, skillsRoot);
       assert.equal(errors.length, 1);
-      assert.ok(errors[0]!.includes('Missing marketplace manifest'));
+      assert.ok(defined(errors[0]).includes('Missing marketplace manifest'));
     });
   });
 
@@ -337,8 +338,8 @@ describe('published links', () => {
       'skills/tpm-status-report/test/fixtures/sample.json': '{}',
     });
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/tpm-status-report/test/fixtures/sample.json'));
-    assert.ok(errors[0]!.includes('does not ship'));
+    assert.ok(defined(errors[0]).includes('skills/tpm-status-report/test/fixtures/sample.json'));
+    assert.ok(defined(errors[0]).includes('does not ship'));
   });
 
   test('backticked relative path into test folder is reported', () => {
@@ -355,7 +356,7 @@ describe('published links', () => {
   test('link outside the plugin is reported', () => {
     const errors = linkErrors('[readme](../../../../README.md)');
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('points outside the plugin'));
+    assert.ok(defined(errors[0]).includes('points outside the plugin'));
   });
 
   test('link to a skill the plugin does not list is reported', () => {
@@ -380,8 +381,8 @@ describe('published links', () => {
   test('stale allowlist entry is reported', () => {
     const errors = linkErrors('No links.', {}, ['skills/tpm-status-report/test/x.json']);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('matches no dangling link'));
-    assert.ok(errors[0]!.includes('scripts/validate-marketplace.ts'));
+    assert.ok(defined(errors[0]).includes('matches no dangling link'));
+    assert.ok(defined(errors[0]).includes('scripts/validate-marketplace.ts'));
   });
 
   test('linked paths strips anchors and skips urls', () => {
@@ -449,7 +450,7 @@ describe('main', () => {
       const code = main({ manifestPath: manifest, repoRoot: root, skillsRoot, stderr: err.write });
       assert.equal(code, 1);
       assert.ok(err.lines.join('\n').includes('ERROR:'));
-      assert.ok(err.lines.at(-1)!.startsWith('\nvalidate_marketplace: '));
+      assert.ok(defined(err.lines.at(-1)).startsWith('\nvalidate_marketplace: '));
     });
   });
 

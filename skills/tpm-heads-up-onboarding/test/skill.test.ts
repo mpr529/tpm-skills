@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { clean, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
+import { clean, defined, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const PATHS = SKILL.read('references/onboarding_paths.md');
@@ -59,7 +59,10 @@ describe('state table', () => {
       assert.ok(bold !== undefined, `no bold state in ${r['How you see it']}`);
       return bold;
     });
-    assert.deepEqual(listed.map((s) => s.split(':')[0]!.trim()).slice(0, 3), STATES.slice(0, 3));
+    assert.deepEqual(
+      listed.map((s) => defined(s.split(':')[0]).trim()).slice(0, 3),
+      STATES.slice(0, 3)
+    );
     assert.equal(listed.at(-1)?.split('.')[0], 'Not found');
     assert.ok(section(PATHS, 'Reading the state').includes('first that matches is the state'));
   });

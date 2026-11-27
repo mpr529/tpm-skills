@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  defined,
   headings,
   numberedItems,
   registerPackageSmoke,
@@ -132,9 +133,9 @@ describe('transcript', () => {
 describe('synthesizer', () => {
   test('six required sections in order', () => {
     const body = section(REFERENCE, 'Synthesizer output');
-    const titles = [...body.matchAll(/`# ([^`]+)`/g)].map((m) => m[1]!);
+    const titles = [...body.matchAll(/`# ([^`]+)`/g)].map((m) => defined(m[1]));
     assert.deepEqual(
-      titles.map((t) => t.split(' (')[0]!.split(' /')[0]),
+      titles.map((t) => defined(t.split(' (')[0]).split(' /')[0]),
       [
         'Executive summary',
         'Agreements',

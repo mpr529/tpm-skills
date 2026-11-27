@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   numberedItems,
   registerPackageSmoke,
   section,
@@ -67,7 +68,7 @@ describe('priority matrix', () => {
     const rankOf = (probability: string, impact: string): number =>
       rank[priority(matrix, probability, impact)] ?? Number.NaN;
     for (const [i, level] of LEVELS.slice(0, -1).entries()) {
-      const higher = LEVELS[i + 1]!;
+      const higher = defined(LEVELS[i + 1]);
       for (const other of LEVELS) {
         assert.ok(rankOf(higher, other) <= rankOf(level, other));
         assert.ok(rankOf(other, higher) <= rankOf(other, level));

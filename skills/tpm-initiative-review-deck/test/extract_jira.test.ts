@@ -25,6 +25,7 @@ import {
   section,
 } from '../scripts/extract_jira.ts';
 import type { Capability, Group, Move, Role } from '../scripts/extract_jira.ts';
+import { defined } from './assert-defined.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'extract_jira.ts');
@@ -70,7 +71,7 @@ function run(args: string[]) {
 }
 
 const loadPayload = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Payload;
-const firstFields = (payload: Payload) => payload.results[0]!.data.fields;
+const firstFields = (payload: Payload) => defined(payload.results[0]).data.fields;
 const byKey = (data: Extract) => new Map(data.capabilities.map((c) => [c.key, c]));
 const roleMap = (roles: Role[]) => Object.fromEntries(roles.map((r) => [r.role, r.name]));
 const BASE = ['--initiative-key', 'TPMO-9001', '--generated', '2026-11-03'];
@@ -219,7 +220,7 @@ describe('ExtractJiraTest', () => {
   });
 
   test('roles combine fields and description headings', () => {
-    const roles = byKey(extract()).get('TPMO-9101')!.roles;
+    const roles = defined(byKey(extract()).get('TPMO-9101')).roles;
     assert.deepEqual(roleMap(roles), {
       PM: 'Pat Morgan',
       EM: 'Alex Rivera',
@@ -234,7 +235,7 @@ describe('ExtractJiraTest', () => {
   });
 
   test('roles fall back to assignee and skip unknowns', () => {
-    const cap = byKey(extract()).get('TPMO-9102')!;
+    const cap = defined(byKey(extract()).get('TPMO-9102'));
     const roles = roleMap(cap.roles);
     assert.ok(!('UX' in roles));
     assert.ok(!('Eng' in roles));
@@ -244,7 +245,7 @@ describe('ExtractJiraTest', () => {
   test('role load counts open capabilities per person', () => {
     const load = extract().signals.role_load;
     assert.deepEqual(new Set(Object.keys(load)), new Set(['EM', 'Eng', 'UX']));
-    assert.ok('Dana Cho' in load['UX']!);
+    assert.ok('Dana Cho' in defined(load['UX']));
   });
 
   test('person names convert mentions and drop placeholders and empty sections', () => {
@@ -288,11 +289,11 @@ describe('ExtractJiraTest', () => {
     fields.description =
       'h2. Product Manager\n\nOld Pm\nh2. UX Lead\n\nOld Ux\nh2. PMO Lead\n\nOld Tpm\n';
     const epics = loadPayload(EPICS);
-    const epic = epics.results.find((r) => r.data.key === 'TPMO-9102')!.data;
+    const epic = defined(epics.results.find((r) => r.data.key === 'TPMO-9102')).data;
     epic.fields.customfield_39721 = null;
     epic.fields.description = 'h2. Product Lead\n\nOld Pm\nh2. PMO Lead\n\nOld Tpm\n';
     const links = fields.issuelinks;
-    links.push(links.find((link) => link.inwardIssue?.key === 'TPMO-9102')!);
+    links.push(defined(links.find((link) => link.inwardIssue?.key === 'TPMO-9102')));
     const paths = [dumpTo('initiative.json', initiative), dumpTo('epics.json', epics)];
     const result = run([...BASE, '--out', out, ...paths]);
     assert.equal(result.status, 0, result.stderr);
@@ -534,7 +535,7 @@ describe('ExtractJiraTest', () => {
   test('no review deck groups section means no groups', () => {
     const data = extract();
     assert.equal(data.groups, null);
-    assert.ok('labels' in data.capabilities[0]!);
+    assert.ok('labels' in defined(data.capabilities[0]));
   });
 
   test('review deck groups come from the l1 and l2 labels', () => {
@@ -554,7 +555,7 @@ describe('ExtractJiraTest', () => {
     };
     const result = run([...BASE, '--out', out, ...groupedInputs(groupsSection, labels)]);
     assert.equal(result.status, 0, result.stderr);
-    const groups = (JSON.parse(readFileSync(out, 'utf8')) as Extract).groups!;
+    const groups = defined((JSON.parse(readFileSync(out, 'utf8')) as Extract).groups);
     assert.deepEqual(
       groups.map((g) => [g.jira_label, g.label, g.description, g.keys]),
       [

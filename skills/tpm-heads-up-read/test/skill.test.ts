@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { clean, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
+import { clean, defined, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
 const RULES = SKILL.read('references/computed_rules.md');
@@ -181,8 +181,8 @@ describe('stale', () => {
   test('thresholds follow priority urgency', () => {
     const t = thresholds();
     assert.deepEqual(t, { High: 7, Medium: 14, Low: 30, Unrated: 7 });
-    assert.ok(t['High']! < t['Medium']!);
-    assert.ok(t['Medium']! < t['Low']!);
+    assert.ok(defined(t['High']) < defined(t['Medium']));
+    assert.ok(defined(t['Medium']) < defined(t['Low']));
   });
 
   test('exactly the threshold is not due', () => {
@@ -224,7 +224,8 @@ describe('stale', () => {
 
 describe('vocabulary', () => {
   test('stored values in the data model match the matrix axes', () => {
-    const values = (name: string): string[] => storedList(name).map((v) => v.split(' (')[0]!);
+    const values = (name: string): string[] =>
+      storedList(name).map((v) => defined(v.split(' (')[0]));
     assert.deepEqual(values('severity').slice(0, 4), SEVERITY);
     assert.deepEqual(values('likelihood').slice(0, 4), LIKELIHOOD);
   });
@@ -265,11 +266,11 @@ describe('vocabulary', () => {
     for (const row of tableWith(section(DEFINITIONS, 'Impact'), 'Impact', 'Ask')) {
       const match = clean(row['Impact'] ?? '').match(/^(.*?) \((\w+)\)$/);
       assert.ok(match, `no '(Short)' name in ${JSON.stringify(row['Impact'])}`);
-      shortByFull.set(match[1]!, match[2]!);
+      shortByFull.set(defined(match[1]), defined(match[2]));
     }
     assert.deepEqual([...shortByFull.keys()].sort(), [...IMPACTS].sort());
     for (const [index, row] of rows.entries()) {
-      const value = stored[index]!;
+      const value = defined(stored[index]);
       const full = chatName(row['In chat (default)'] ?? '');
       const short = row['Short on dense lists'] ?? '';
       assert.ok(shortByFull.has(full), `${value} is shown as ${JSON.stringify(full)}`);

@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import { defined } from './assert-defined.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'finalize_deck.ts');
 const TODO = { red: 1.0, green: 0.945098039, blue: 0.749019608 };
@@ -238,9 +239,13 @@ describe('FinalizeDeckTest', () => {
 
   test('deletes the intro note even if its tag was removed', () => {
     const d = deck();
-    d.slides[0]!.pageElements[1] = shape('intro-note', 'Before you send: fill the brackets.', {
-      fill: true,
-    });
+    defined(d.slides[0]).pageElements[1] = shape(
+      'intro-note',
+      'Before you send: fill the brackets.',
+      {
+        fill: true,
+      }
+    );
     assert.deepEqual(deleted(run(d).requests), ['intro-note']);
   });
 
@@ -265,7 +270,9 @@ describe('FinalizeDeckTest', () => {
 
   test('a heads up gap cell stays yellow and is left for a lead', () => {
     const d = deck();
-    const table = d.slides[1]!.pageElements.at(-1)!['table'] as { tableRows: unknown[] };
+    const table = defined(defined(d.slides[1]).pageElements.at(-1))['table'] as {
+      tableRows: unknown[];
+    };
     table.tableRows.push({
       tableCells: [
         cell('TPMO-9 Capability'),

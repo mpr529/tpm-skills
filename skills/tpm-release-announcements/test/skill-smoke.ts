@@ -25,6 +25,12 @@ const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const TRIGGERS = /Triggers:\s*([\s\S]*?)\.(?:\s|$)/;
 
+/** A value a test has already established is there; fails the test, rather than a later line, if not. */
+export function defined<T>(value: T | null | undefined): T {
+  assert.ok(value !== null && value !== undefined, 'expected a defined value');
+  return value;
+}
+
 /** A file's text with CRLF and CR line endings read as LF. */
 function readText(path: string): string {
   return readFileSync(path, 'utf8').replace(/\r\n?/g, '\n');

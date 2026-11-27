@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   headings,
   numberedItems,
   registerPackageSmoke,
@@ -153,7 +154,7 @@ describe('escalation and tasks', () => {
   });
 
   test('six tasks cover the documented deliverables', () => {
-    const titles = [...SKILL.read().matchAll(/^## Task \d+: (.+)$/gm)].map((m) => m[1]!);
+    const titles = [...SKILL.read().matchAll(/^## Task \d+: (.+)$/gm)].map((m) => defined(m[1]));
     assert.equal(titles.length, 6);
     assert.ok((titles[4] ?? '').includes('Executive Summary'));
   });

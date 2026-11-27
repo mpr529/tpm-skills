@@ -6,7 +6,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { fencedBlocks, registerPackageSmoke, section, Skill, tableWith } from './skill-smoke.ts';
+import {
+  defined,
+  fencedBlocks,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableWith,
+} from './skill-smoke.ts';
 
 type Row = Record<string, string>;
 
@@ -30,8 +37,10 @@ function allowedValues(): Map<string, string[]> {
   const rows = tableWith(section(COLUMNS, 'Allowed values'), 'Column', 'Write exactly');
   const values = new Map<string, string[]>();
   for (const row of rows) {
-    const names = [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => m[1]!);
-    const listed = [...(row['Write exactly'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    const names = [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => defined(m[1]));
+    const listed = [...(row['Write exactly'] ?? '').matchAll(/`([^`]+)`/g)].map((m) =>
+      defined(m[1])
+    );
     for (const name of names) values.set(name, listed);
   }
   return values;
@@ -206,7 +215,9 @@ describe('headers', () => {
   test('the column table describes every header', () => {
     const rows = tableWith(section(COLUMNS, 'The 19 columns'), 'Column', 'New risk');
     const described = new Set(
-      rows.flatMap((row) => [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => m[1]!))
+      rows.flatMap((row) =>
+        [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => defined(m[1]))
+      )
     );
     assert.deepEqual(described, new Set(headers()));
   });
@@ -324,7 +335,7 @@ describe('allowed values', () => {
 
   test('emoji pattern catches symbols that render as emoji', () => {
     for (const char of ['\u23f3', '\u{1f534}', '\u21a9', '\u00a9', '\u2705', '\ufe0f']) {
-      assert.match(char, EMOJI, `U+${char.codePointAt(0)!.toString(16)}`);
+      assert.match(char, EMOJI, `U+${defined(char.codePointAt(0)).toString(16)}`);
     }
     assert.doesNotMatch('Roadmap | https://docs.example.com/roadmap \u00b7 \u2026', EMOJI);
   });
@@ -408,8 +419,8 @@ describe('write gate', () => {
 
   test('sheet tools named are read append and update only', () => {
     const tools = new Set(
-      [...SKILL.read().matchAll(/`((?:get|append|update|batch|insert|copy)_[a-z_]+)`/g)].map(
-        (m) => m[1]!
+      [...SKILL.read().matchAll(/`((?:get|append|update|batch|insert|copy)_[a-z_]+)`/g)].map((m) =>
+        defined(m[1])
       )
     );
     assert.deepEqual(
@@ -467,7 +478,7 @@ describe('write gate', () => {
 describe('cross-file', () => {
   test('writing guide lists the same impacts and sources as the columns', () => {
     const bullets = (title: string): string[] =>
-      [...section(WRITING, title).matchAll(/^- `([^`]+)`:/gm)].map((m) => m[1]!);
+      [...section(WRITING, title).matchAll(/^- `([^`]+)`:/gm)].map((m) => defined(m[1]));
     assert.deepEqual(bullets('Impact'), choices('impact'));
     assert.deepEqual(bullets('Source'), choices('source'));
   });

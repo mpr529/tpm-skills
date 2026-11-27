@@ -14,6 +14,7 @@ import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
 import { coverageErrors, definesTests, TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
+import { defined } from './assert-defined.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');
@@ -55,21 +56,21 @@ describe('no tests', () => {
   test('a skill with no test directory fails with the fix', () => {
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.match(found[0]!, /\[tpm-sample\] ships no tests/);
-    assert.ok(found[0]!.includes('skills/tpm-sample/test/skill.test.ts'));
-    assert.ok(found[0]!.includes('templates/skill/test/'));
+    assert.match(defined(found[0]), /\[tpm-sample\] ships no tests/);
+    assert.ok(defined(found[0]).includes('skills/tpm-sample/test/skill.test.ts'));
+    assert.ok(defined(found[0]).includes('templates/skill/test/'));
   });
 
   test('a test directory with only fixtures or helpers still fails', () => {
     write('test/fixtures/data.json', '{}');
     write('test/helpers.js', JS_TEST);
     write('test/notes.md', 'tests go here');
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 
   test('a python test file no longer counts', () => {
     write('test/test_skill.py', PY_TEST);
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 
   test('javascript test files count (.test.js and .test.mjs)', () => {
@@ -88,7 +89,7 @@ describe('no tests', () => {
 
   test('a .ts file that is not named *.test.ts is not a test file', () => {
     write('test/helpers.ts', JS_TEST);
-    assert.ok(errors()[0]!.includes('ships no tests'));
+    assert.ok(defined(errors()[0]).includes('ships no tests'));
   });
 });
 
@@ -100,12 +101,12 @@ describe('empty test file', () => {
     write('test/a.test.js', "import test from 'node:test';\n");
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('test/a.test.js defines no tests'));
+    assert.ok(defined(found[0]).includes('test/a.test.js defines no tests'));
   });
 
   test('a typescript file with only imports fails', () => {
     write('test/a.test.ts', "import test from 'node:test';\n");
-    assert.ok(errors()[0]!.includes('test/a.test.ts defines no tests'));
+    assert.ok(defined(errors()[0]).includes('test/a.test.ts defines no tests'));
   });
 
   test('a registerPackageSmoke call counts because the harness supplies the tests', () => {
@@ -120,7 +121,7 @@ describe('empty test file', () => {
 
   test('a commented out test does not count', () => {
     write('test/skill.test.ts', "// test('works', () => {});\n");
-    assert.ok(errors()[0]!.includes('defines no tests'));
+    assert.ok(defined(errors()[0]).includes('defines no tests'));
   });
 });
 
@@ -133,7 +134,7 @@ describe('script coverage', () => {
     write('test/other.test.js', JS_TEST);
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('[tpm-sample] scripts/build.js has no test'));
+    assert.ok(defined(found[0]).includes('[tpm-sample] scripts/build.js has no test'));
   });
 
   test('the test file name covers a script across hyphens and underscores', () => {

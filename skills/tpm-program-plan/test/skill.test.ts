@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   fencedBlocks,
   headings,
   registerPackageSmoke,
@@ -32,7 +33,7 @@ function parseCsv(text: string): string[][] {
   let quoted = false;
   let started = false;
   for (let index = 0; index < text.length; index++) {
-    const char = text[index]!;
+    const char = defined(text[index]);
     if (quoted) {
       if (char !== '"') {
         field += char;
@@ -89,7 +90,7 @@ function csvErrors(text: string): string[] {
   const ids = rows
     .slice(1)
     .filter((r) => r.length > 1)
-    .map((r) => r[1]!);
+    .map((r) => defined(r[1]));
   for (const [offset, row] of rows.slice(1).entries()) {
     const number = offset + 2;
     if (row.length !== header.length) {
@@ -188,7 +189,7 @@ describe('monday import', () => {
   test('status labels documented for the board are the ones the csv accepts', () => {
     const status = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Status');
     assert.ok(status, 'the column mapping has no Status row');
-    const labels = [...(status['Notes'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    const labels = [...(status['Notes'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => defined(m[1]));
     assert.deepEqual(labels.slice(0, 5), STATUS_LABELS);
     assert.equal(labels.at(-1), 'Not started', 'imported items default to Not started');
   });

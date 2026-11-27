@@ -17,6 +17,7 @@ import type {
   TextRange,
   TextStyle,
 } from '../scripts/slides_api.ts';
+import { defined } from './assert-defined.ts';
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 const SCRIPT = path.join(import.meta.dirname, '../scripts/slides_requests.ts');
@@ -142,7 +143,7 @@ function readSlide(deck: Deck, slide: Slide): ReadSlide {
     const u = req.updateTextStyle;
     if (!u || !u.style.italic) return;
     const full = text.get(textKey(u)) || '';
-    const r = u.textRange!;
+    const r = defined(u.textRange);
     italic.push(r.type === 'ALL' ? full : full.slice(r.startIndex, r.endIndex));
   });
   const inch = (emu: number) => emu / (914400 * deck.ptScale);
@@ -168,9 +169,9 @@ test('validate names each problem on a slides_requests: line', () => {
     d.why['TPMO-9101'] = { tags: ['VIBES'], text: 'x' };
     delete d.why['TPMO-9108'];
     d.themes = [];
-    d.next[0]!.type = 'Meeting';
+    defined(d.next[0]).type = 'Meeting';
     d.initiative.subtitle = 'x'.repeat(241);
-    d.lead_drafts!['fyi'] = ['x'.repeat(71)];
+    defined(d.lead_drafts)['fyi'] = ['x'.repeat(71)];
     d.moves = Array.from({ length: 6 }, () => ({
       epic: 'E',
       change: 'c',
@@ -262,7 +263,7 @@ test('chunk keeps one page for an empty list and splits long ones', () => {
 test('without a prior review the deck has 8 slides and says 14 days', () => {
   const { slideTitles, slides } = build(merged());
   assert.equal(slideTitles.length, 8);
-  assert.ok(slides[1]!.text.includes('Moved in the last 14 days (since 10/20)'));
+  assert.ok(defined(slides[1]).text.includes('Moved in the last 14 days (since 10/20)'));
   assert.ok(!slides.some((x) => x.text.includes('Did last review')));
 });
 
@@ -283,8 +284,8 @@ test('with a prior review the deck adds the last-focus slide and says last revie
   const { slideTitles, slides } = build(data);
   assert.equal(slideTitles.length, 9);
   assert.equal(slideTitles[6], "Did last review's focus happen?");
-  assert.ok(slides[1]!.text.includes('Moved since last review (10/20)'));
-  assert.ok(slides[6]!.text.includes('Not done'));
+  assert.ok(defined(slides[1]).text.includes('Moved since last review (10/20)'));
+  assert.ok(defined(slides[6]).text.includes('Not done'));
 });
 
 test('every slide names the Jira key and the generation date; a carried row is marked', () => {
@@ -292,7 +293,7 @@ test('every slide names the Jira key and the generation date; a carried row is m
   slides.forEach((x) =>
     assert.ok(x.text.includes('TPMO-9001 Initiative Review · Generated 2026-11-03'))
   );
-  assert.ok(slides[6]!.text.includes('[Carried over 2x]'));
+  assert.ok(defined(slides[6]).text.includes('[Carried over 2x]'));
   assert.ok(!slides.some((x) => /prototype/i.test(x.text)));
 });
 
@@ -317,8 +318,8 @@ test('more than six flagged capabilities split across slides and renumber the pa
   });
   const { slideTitles, slides } = build(data);
   assert.equal(slideTitles.filter((t) => t.startsWith('Needs attention')).length, 2);
-  assert.ok(slides[2]!.text.includes('CAPABILITY HEALTH · 1 OF 3'));
-  assert.ok(slides[4]!.text.includes('CAPABILITY HEALTH · 3 OF 3'));
+  assert.ok(defined(slides[2]).text.includes('CAPABILITY HEALTH · 1 OF 3'));
+  assert.ok(defined(slides[4]).text.includes('CAPABILITY HEALTH · 3 OF 3'));
 });
 
 test('without Heads Up data six flagged capabilities fit one slide and a seventh starts another', () => {
@@ -400,7 +401,7 @@ test('CLI writes one batch per slide and a plan, prints the slide list, and refu
       fs.readFileSync(path.join(outDir, s.batch), 'utf8')
     ) as SlidesRequest[];
     assert.ok(Array.isArray(batch) && batch.length > 10);
-    assert.equal(batch[0]!.createSlide?.objectId, s.objectId);
+    assert.equal(defined(batch[0]).createSlide?.objectId, s.objectId);
   });
 
   const bad = authored();
@@ -434,7 +435,7 @@ test('the built slides pass the layout lint: ids are valid and nothing runs off 
 
 test('the next-2-weeks rows of a built slide read back through prior_review.ts with their carried counts', () => {
   const { deck } = build(merged());
-  const focus = deck.slides[6]!;
+  const focus = defined(deck.slides[6]);
   const cells = new Map<string, string>();
   let title = '';
   focus.requests.forEach((req) => {
@@ -474,13 +475,16 @@ test('the next-2-weeks rows of a built slide read back through prior_review.ts w
       ['Check-in', 2],
     ]
   );
-  assert.equal(rows[1]!.focus, 'TPMO-9108 Runbook automation: schedule the security review.');
-  assert.equal(rows[1]!.who, 'Sam Chen');
+  assert.equal(
+    defined(rows[1]).focus,
+    'TPMO-9108 Runbook automation: schedule the security review.'
+  );
+  assert.equal(defined(rows[1]).who, 'Sam Chen');
 });
 
 test('slide 5 has four prompts, no decisions row, with drafts and no overflow past the safe area', () => {
   const { slideTitles, slides } = build(merged());
-  const slide5 = slides[5]!;
+  const slide5 = defined(slides[5]);
   assert.equal(slideTitles[5], 'Concerns, asks and FYIs');
   for (const label of [
     'Biggest concerns right now',
@@ -500,8 +504,8 @@ test('slide 5 has four prompts, no decisions row, with drafts and no overflow pa
 
 test('slide 1 says it is a pre-read', () => {
   const { slides } = build(merged());
-  assert.ok(slides[1]!.text.includes('STATUS IN 60 SECONDS · PRE-READ'));
-  assert.ok(slides[1]!.text.includes('PRE-READ - before the review'));
+  assert.ok(defined(slides[1]).text.includes('STATUS IN 60 SECONDS · PRE-READ'));
+  assert.ok(defined(slides[1]).text.includes('PRE-READ - before the review'));
 });
 
 test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
@@ -514,12 +518,21 @@ test('a lead_drafts.decisions key is rejected with a pointer to help', () => {
 test('drafted text is italic, values from Jira are not, and the footer explains it', () => {
   const { slides } = build(merged());
   const italic = (x: ReadSlide, needle: string) => x.italic.some((t) => t.includes(needle));
-  assert.ok(italic(slides[1]!, 'One GA date moved'), 'slide 1 bullets are italic');
-  assert.ok(italic(slides[2]!, 'Requirements for the retirement plan'), 'why text is italic');
-  assert.ok(!slides[2]!.italic.includes('Alex Rivera'), 'a manager name from Jira is not italic');
-  assert.ok(italic(slides[4]!, 'sit with one engineering manager'), 'theme evidence is italic');
+  assert.ok(italic(defined(slides[1]), 'One GA date moved'), 'slide 1 bullets are italic');
   assert.ok(
-    italic(slides[6]!, 'TPMO-9101 API latency budget: confirm the start date'),
+    italic(defined(slides[2]), 'Requirements for the retirement plan'),
+    'why text is italic'
+  );
+  assert.ok(
+    !defined(slides[2]).italic.includes('Alex Rivera'),
+    'a manager name from Jira is not italic'
+  );
+  assert.ok(
+    italic(defined(slides[4]), 'sit with one engineering manager'),
+    'theme evidence is italic'
+  );
+  assert.ok(
+    italic(defined(slides[6]), 'TPMO-9101 API latency budget: confirm the start date'),
     'focus rows are italic'
   );
   slides.forEach((x) => assert.ok(x.text.includes('Italic text is drafted from Jira')));
@@ -532,7 +545,7 @@ test('slide 4 is titled for what it holds: risks that span capabilities', () => 
 
 test('a column with more than six milestones is refused so it cannot overflow its card', () => {
   const data = merged((d) => {
-    d.coming[0]!.items = Array.from({ length: 7 }, (_, i) => ({
+    defined(d.coming[0]).items = Array.from({ length: 7 }, (_, i) => ({
       when: `12/${i + 1}`,
       text: 't',
       key: 'TPMO-9101',
@@ -544,11 +557,11 @@ test('a column with more than six milestones is refused so it cannot overflow it
 
 test('the flag mark is a flipped right triangle', () => {
   const { deck } = build(merged());
-  const create = deck.slides[1]!.requests.find(
+  const create = defined(deck.slides[1]).requests.find(
     (r) => r.createShape && r.createShape.shapeType === 'RIGHT_TRIANGLE'
   );
   assert.ok(create, 'slide 1 draws the flag as a right triangle');
-  assert.ok(create.createShape!.elementProperties!.transform.scaleY < 0);
+  assert.ok(defined(defined(create.createShape).elementProperties).transform.scaleY < 0);
   assert.ok(!fs.existsSync(path.join(import.meta.dirname, '../references/vendor')));
 });
 
@@ -571,9 +584,9 @@ test('move directions use the long labels; the old short ones are refused', () =
   const ok = merged();
   assert.ok(ok.moves.some((m) => m.direction === 'Date Pushed Out'));
   const { slides } = build(ok);
-  assert.ok(slides[1]!.text.includes('Date Pushed Out'));
+  assert.ok(defined(slides[1]).text.includes('Date Pushed Out'));
   const bad = merged((d) => {
-    d.moves[0]!.direction = 'Later';
+    defined(d.moves[0]).direction = 'Later';
   });
   assert.ok(generate.validate(bad).some((e) => e.includes('direction')));
 });
@@ -581,7 +594,7 @@ test('move directions use the long labels; the old short ones are refused', () =
 test('slide 1 explains how to use the deck: pre-read, discussion, and what each lead does', () => {
   const { slideTitles, slides } = build(merged());
   assert.equal(slideTitles[0], 'How to use this deck');
-  const t = slides[0]!.text;
+  const t = defined(slides[0]).text;
   assert.ok(t.includes('HOW TO USE THIS DECK'));
   assert.ok(t.includes('The review is a conversation.'));
   assert.ok(t.includes('Read before the review'));
@@ -600,7 +613,7 @@ test('the intro names the last-review slide only when the deck has one', () => {
       rows: [{ type: 'Decision', focus: 'f', outcome: 'Done', happened: 'h' }],
     };
   });
-  assert.ok(build(data).slides[0]!.text.includes("Last review's focus"));
+  assert.ok(defined(build(data).slides[0]).text.includes("Last review's focus"));
 });
 
 test('the pre-read sections carry the tag and the discussion sections do not', () => {
@@ -686,24 +699,24 @@ test('keyNames prefers short_names and skips Jira names that are too long', () =
 
 test('theme text expands tokens in the merged data and the sample still validates', () => {
   const data = merged();
-  assert.match(data.themes[0]!.evidence, /\(TPMO-9101\)/);
+  assert.match(defined(data.themes[0]).evidence, /\(TPMO-9101\)/);
   assert.deepEqual(generate.validate(data), []);
 });
 
 test('a bare key in theme evidence is refused; Name (KEY) and {KEY} are accepted', () => {
   const bare = merged((d) => {
-    d.themes[0]!.evidence = 'TPMO-9101 is At Risk.';
+    defined(d.themes[0]).evidence = 'TPMO-9101 is At Risk.';
   });
   assert.ok(generate.validate(bare).some((e) => e.includes('shows TPMO-9101 without a name')));
   const written = merged((d) => {
-    d.themes[0]!.evidence = 'Capacity (TPMO-9101) is At Risk.';
+    defined(d.themes[0]).evidence = 'Capacity (TPMO-9101) is At Risk.';
   });
   assert.deepEqual(generate.validate(written), []);
 });
 
 test('a token with no name is refused and points to short_names', () => {
   const data = merged((d) => {
-    d.themes[0]!.evidence = '{TPMO-9999} is blocked.';
+    defined(d.themes[0]).evidence = '{TPMO-9999} is blocked.';
   });
   assert.ok(generate.validate(data).some((e) => e.includes('add short_names.TPMO-9999')));
 });
@@ -778,11 +791,11 @@ test('every Jira key on a built slide links to its issue, in text boxes and tabl
   const styled = deck.slides
     .flatMap((s) => s.requests)
     .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link);
-  const urls = styled.map((r) => r.updateTextStyle!.style.link!.url);
+  const urls = styled.map((r) => defined(defined(r.updateTextStyle).style.link).url);
   assert.ok(urls.includes(`${BASE}/browse/TPMO-9001`));
   assert.ok(urls.includes(`${BASE}/browse/TPMO-9101`));
   assert.ok(
-    styled.some((r) => r.updateTextStyle!.cellLocation),
+    styled.some((r) => defined(r.updateTextStyle).cellLocation),
     'table cells carry links'
   );
 });
@@ -794,16 +807,16 @@ test('the extractor passes the Jira base URL through to the builder', () => {
 
 test('a status bullet can hold up to three lines, each on its own line under the label', () => {
   const data = merged((d) => {
-    d.status_bullets[0]!.text = ['One GA date moved to 1/31/27.', 'Backfills are on hold.'];
+    defined(d.status_bullets[0]).text = ['One GA date moved to 1/31/27.', 'Backfills are on hold.'];
   });
   assert.deepEqual(generate.validate(data), []);
-  const status = build(data).slides[1]!.text;
+  const status = defined(build(data).slides[1]).text;
   assert.match(
     status,
     /Slipped:\n {4}– One GA date moved to 1\/31\/27\.\n {4}– Backfills are on hold\./
   );
   const tooMany = merged((d) => {
-    d.status_bullets[1]!.text = ['a', 'b', 'c', 'd'];
+    defined(d.status_bullets[1]).text = ['a', 'b', 'c', 'd'];
   });
   assert.ok(
     generate.validate(tooMany).some((e) => /status_bullets\[1\]\.text has 4 lines/.test(e))
@@ -816,8 +829,8 @@ test('key tokens expand in next-two-weeks rows', () => {
     ...base,
     next: [{ type: 'Decision', when: 'This week', text: 'Pick a date for {TPMO-9103}.', who: '–' }],
   });
-  assert.match(data.next[0]!.text, /\(TPMO-9103\)/);
-  assert.doesNotMatch(data.next[0]!.text, /[{}]/);
+  assert.match(defined(data.next[0]).text, /\(TPMO-9103\)/);
+  assert.doesNotMatch(defined(data.next[0]).text, /[{}]/);
 });
 
 test('key tokens expand inside list-style status bullets and theme mitigations', () => {
@@ -837,18 +850,20 @@ test('key tokens expand inside list-style status bullets and theme mitigations',
       },
     ],
   });
-  (data.status_bullets[0]!.text as string[]).forEach((line) => assert.match(line, /\(TPMO-9103\)/));
-  assert.match(data.themes[0]!.mitigation ?? '', /\(TPMO-9103\)/);
+  (defined(data.status_bullets[0]).text as string[]).forEach((line) =>
+    assert.match(line, /\(TPMO-9103\)/)
+  );
+  assert.match(defined(data.themes[0]).mitigation ?? '', /\(TPMO-9103\)/);
   assert.deepEqual(generate.validate(data), []);
   const leftover = merged((d) => {
-    d.status_bullets[0]!.text = ['{TPMO-0000} is blocked.'];
+    defined(d.status_bullets[0]).text = ['{TPMO-0000} is blocked.'];
   });
   assert.ok(generate.validate(leftover).some((e) => e.includes('add short_names.TPMO-0000')));
 });
 
 test('a bare key in a theme mitigation is refused', () => {
   const data = merged((d) => {
-    d.themes[0]!.mitigation = 'TPMO-9101 gets a backfill.';
+    defined(d.themes[0]).mitigation = 'TPMO-9101 gets a backfill.';
   });
   assert.ok(
     generate.validate(data).some((e) => e.includes('themes[0].mitigation shows TPMO-9101'))
@@ -925,12 +940,12 @@ function groupedData(patch?: Patch) {
 test('L1 review groups give each group its own slides and a group table on the status slide', () => {
   const data = groupedData();
   assert.deepEqual(generate.validate(data), []);
-  const pages = generate.groupPages(data.capabilities, data.review_groups!, 5);
-  assert.equal(pages[0]!.label, 'Platform work');
-  assert.equal(pages[0]!.description, 'Our teams own it.');
+  const pages = generate.groupPages(data.capabilities, defined(data.review_groups), 5);
+  assert.equal(defined(pages[0]).label, 'Platform work');
+  assert.equal(defined(pages[0]).description, 'Our teams own it.');
   pages.forEach((p) => p.rows.forEach((c) => assert.ok(!('label' in c))));
-  const health = generate.groupHealth(data.capabilities, data.review_groups!);
-  assert.equal(health[0]!.label, 'Platform work');
+  const health = generate.groupHealth(data.capabilities, defined(data.review_groups));
+  assert.equal(defined(health[0]).label, 'Platform work');
   assert.equal(
     health.reduce((n, g) => n + g.total, 0),
     data.capabilities.length
@@ -938,10 +953,10 @@ test('L1 review groups give each group its own slides and a group table on the s
   const out = build(data);
   const status = out.slides.find((s) => /Slipped: /.test(s.text) && /Landing/.test(s.text));
   assert.ok(status, 'status slide shows the group table');
-  assert.match(status!.text, /Platform work/);
-  assert.match(status!.text, /Tokens in core 12\/4/);
-  assert.match(status!.text, /Not started/);
-  assert.doesNotMatch(status!.text, /In 60 seconds/);
+  assert.match(defined(status).text, /Platform work/);
+  assert.match(defined(status).text, /Tokens in core 12\/4/);
+  assert.match(defined(status).text, /Not started/);
+  assert.doesNotMatch(defined(status).text, /In 60 seconds/);
   const texts = out.slides.map((s) => s.text);
   assert.ok(texts.some((t) => /Platform work/.test(t) && /Our teams own it\./.test(t)));
   assert.ok(!texts.some((t) => /On track, not started, on hold and done/.test(t)));
@@ -954,10 +969,10 @@ test('the Moved table clears the group table by the heights Slides draws', () =>
     sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
   );
   const inch = (emu: number) => emu / (914400 * deck.ptScale);
-  const tables = status!.elements.filter((el) => el.kind === 'table');
+  const tables = defined(status).elements.filter((el) => el.kind === 'table');
   assert.equal(tables.length, 2);
   const [group, moved] = tables as [SlideElement, SlideElement];
-  const rows = 1 + generate.groupHealth(data.capabilities, data.review_groups!).length;
+  const rows = 1 + generate.groupHealth(data.capabilities, defined(data.review_groups)).length;
   assert.ok(inch(group.h) >= 0.4 + (rows - 1) * 0.44 - 0.01, 'rows sized for two lines');
   assert.ok(inch(moved.y) - inch(group.y + group.h) >= 0.45, 'heading fits between the tables');
   assert.ok(inch(moved.y + moved.h) <= 6.9, 'Moved table stays above the footer');
@@ -965,9 +980,11 @@ test('the Moved table clears the group table by the heights Slides draws', () =>
 
 test('a heading that wraps gets a taller row, and the Moved table still clears it', () => {
   const data = groupedData((d) => {
-    d.review_groups![0]!.label = 'A heading long enough to wrap in cells';
-    d.group_status![d.review_groups![0]!.label] = d.group_status!['Platform work']!;
-    delete d.group_status!['Platform work'];
+    defined(defined(d.review_groups)[0]).label = 'A heading long enough to wrap in cells';
+    defined(d.group_status)[defined(defined(d.review_groups)[0]).label] = defined(
+      defined(d.group_status)['Platform work']
+    );
+    delete defined(d.group_status)['Platform work'];
   });
   assert.deepEqual(generate.validate(data), []);
   const { deck } = generate.buildDeck(data);
@@ -975,11 +992,11 @@ test('a heading that wraps gets a taller row, and the Moved table still clears i
     sl.requests.some((r) => r.insertText && /^Landing$/.test(r.insertText.text))
   );
   const inch = (emu: number) => emu / (914400 * deck.ptScale);
-  const [group, moved] = status!.elements.filter((el) => el.kind === 'table') as [
+  const [group, moved] = defined(status).elements.filter((el) => el.kind === 'table') as [
     SlideElement,
     SlideElement,
   ];
-  const rows = generate.groupHealth(data.capabilities, data.review_groups!).length;
+  const rows = generate.groupHealth(data.capabilities, defined(data.review_groups)).length;
   assert.ok(
     inch(group.h) >= 0.4 + 0.58 + (rows - 1) * 0.44 - 0.01,
     'the long heading row is three lines'
@@ -990,16 +1007,16 @@ test('a heading that wraps gets a taller row, and the Moved table still clears i
 
 test('group_status is checked against the review groups', () => {
   const missing = groupedData((d) => {
-    delete d.group_status!['Contributing'];
-    d.group_status!['Nope'] = { landing: 'x', watch: 'y' };
-    d.group_status!['Platform work']!.watch = ['a', 'b', 'c'];
+    delete defined(d.group_status)['Contributing'];
+    defined(d.group_status)['Nope'] = { landing: 'x', watch: 'y' };
+    defined(defined(d.group_status)['Platform work']).watch = ['a', 'b', 'c'];
   });
   const errors = generate.validate(missing);
   assert.ok(errors.some((e) => /group_status needs an entry for Contributing/.test(e)));
   assert.ok(errors.some((e) => /group_status has Nope, which is not a review group/.test(e)));
   assert.ok(errors.some((e) => /watch has 3 lines; the limit is 2/.test(e)));
   const long = groupedData((d) => {
-    d.group_status!['Contributing']!.landing = 'x'.repeat(46);
+    defined(defined(d.group_status)['Contributing']).landing = 'x'.repeat(46);
     d.status_bullets.push({ label: 'Watch', text: 'w' });
   });
   const errs = generate.validate(long);
@@ -1017,7 +1034,7 @@ test('capability tables stripe every other row gray and keep health fills', () =
   const slides = build(merged()).slides.filter((s) => /CAPABILITY HEALTH/.test(s.text));
   assert.ok(slides.some((s) => s.colors.has('EEEEEE')));
   const status = build(groupedData()).slides.find((s) => /Landing/.test(s.text));
-  assert.ok(status!.colors.has('EEEEEE'));
+  assert.ok(defined(status).colors.has('EEEEEE'));
 });
 
 test('a key followed by bare numbers links each number', () => {
@@ -1028,7 +1045,7 @@ test('a key followed by bare numbers links each number', () => {
   );
   const links = runs
     .filter((r) => r.options?.hyperlink)
-    .map((r) => [r.text, r.options!.hyperlink!.url]);
+    .map((r) => [r.text, defined(defined(r.options).hyperlink).url]);
   assert.deepEqual(links, [
     ['TPMO-1322', 'https://jira.example.com/browse/TPMO-1322'],
     ['1323', 'https://jira.example.com/browse/TPMO-1323'],
@@ -1068,7 +1085,7 @@ test('a bare number after a key links only when it is a ticket the deck knows', 
 test('the deck links list numbers only for its own tickets', () => {
   const data = merged((d) => {
     d.jira_base_url = BASE;
-    d.next[0]!.text = 'TPMO-9101, 9103 and 2027 planning.';
+    defined(d.next[0]).text = 'TPMO-9101, 9103 and 2027 planning.';
   });
   const urls = JSON.stringify(build(data).deck.slides.map((sl) => sl.requests));
   assert.ok(urls.includes('browse/TPMO-9103'));
@@ -1077,39 +1094,39 @@ test('the deck links list numbers only for its own tickets', () => {
 
 test('in-progress L2s with no health get their own column in the group table', () => {
   const data = groupedData((d) => {
-    const c = d.capabilities.find((x) => x.key === 'TPMO-9104')!;
+    const c = defined(d.capabilities.find((x) => x.key === 'TPMO-9104'));
     c.status = 'In Progress';
     c.rag = null;
   });
   const status = build(data).slides.find(
     (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
   );
-  assert.match(status!.text, /No health/);
+  assert.match(defined(status).text, /No health/);
   const plain = build(groupedData()).slides.find(
     (sl) => /Landing/.test(sl.text) && /Slipped: /.test(sl.text)
   );
-  assert.doesNotMatch(plain!.text, /No health/);
+  assert.doesNotMatch(defined(plain).text, /No health/);
 });
 
 test('the grouped Slipped line is checked like the other status bullets', () => {
   const tooMany = groupedData((d) => {
-    d.status_bullets[0]!.text = ['a', 'b', 'c', 'd'];
+    defined(d.status_bullets[0]).text = ['a', 'b', 'c', 'd'];
   });
   assert.ok(generate.validate(tooMany).some((e) => /has 4 lines; the limit is 3/.test(e)));
   const tooLong = groupedData((d) => {
-    d.status_bullets[0]!.text = ['x'.repeat(70), 'y'.repeat(70)];
+    defined(d.status_bullets[0]).text = ['x'.repeat(70), 'y'.repeat(70)];
   });
   assert.ok(generate.validate(tooLong).some((e) => /the Slipped line holds 130/.test(e)));
   const blank = groupedData((d) => {
-    d.status_bullets[0]!.text = [''];
+    defined(d.status_bullets[0]).text = [''];
   });
   assert.ok(generate.validate(blank).some((e) => /status_bullets\[0\] needs text/.test(e)));
 });
 
 test('a review group heading or description over the limit is refused', () => {
   const data = groupedData((d) => {
-    d.review_groups![0]!.label = 'H'.repeat(41);
-    d.review_groups![1]!.description = 'D'.repeat(121);
+    defined(defined(d.review_groups)[0]).label = 'H'.repeat(41);
+    defined(defined(d.review_groups)[1]).description = 'D'.repeat(121);
   });
   const errors = generate.validate(data);
   assert.ok(errors.some((e) => /review group 1 heading must be 1 to 40/.test(e)));
@@ -1123,8 +1140,8 @@ test('theme reference lines link to their tickets', () => {
   const risks = build(data).deck.slides.find((s) =>
     JSON.stringify(s.requests).includes('What Jira shows')
   );
-  const urls: string[] = JSON.stringify(risks!.requests).match(/browse\/TPMO-\d+/g) || [];
-  (data.themes[0]!.refs as string[])
+  const urls: string[] = JSON.stringify(defined(risks).requests).match(/browse\/TPMO-\d+/g) || [];
+  (defined(data.themes[0]).refs as string[])
     .slice(0, 2)
     .forEach((k) => assert.ok(urls.includes(`browse/${k}`), k));
 });
@@ -1134,8 +1151,8 @@ test('a long L1 review group continues on another slide', () => {
   const groups = [{ label: 'Everything', description: '', keys: caps.map((c) => c.key) }];
   const pages = generate.groupPages(caps, groups, 2);
   assert.ok(pages.length > 1);
-  assert.equal(pages[0]!.continued, false);
-  assert.equal(pages[1]!.continued, true);
+  assert.equal(defined(pages[0]).continued, false);
+  assert.equal(defined(pages[1]).continued, true);
   assert.ok(pages.every((p) => p.label === 'Everything'));
 });
 
@@ -1158,15 +1175,15 @@ test('without L1 review groups the deck is built as before', () => {
 
 test('a theme can carry a mitigation, a question, or both, and needs at least one', () => {
   const data = merged((d) => {
-    d.themes[0]!.mitigation = 'An engineer embeds with the team; backfill decision in Q1.';
-    delete d.themes[0]!.question;
+    defined(d.themes[0]).mitigation = 'An engineer embeds with the team; backfill decision in Q1.';
+    delete defined(d.themes[0]).question;
   });
   assert.deepEqual(generate.validate(data), []);
-  const risks = build(data).slides.find((s) => /What Jira shows/.test(s.text))!.text;
+  const risks = defined(build(data).slides.find((s) => /What Jira shows/.test(s.text))).text;
   assert.match(risks, /Mitigation \/ question to raise · draft/);
   assert.match(risks, /Mitigation: An engineer embeds/);
   const neither = merged((d) => {
-    delete d.themes[0]!.question;
+    delete defined(d.themes[0]).question;
   });
   assert.ok(
     generate
@@ -1188,7 +1205,7 @@ test('open items for the leads are yellow single shapes with a TO DO tag', () =>
       ) === 'FFF1BF'
   );
   assert.ok(yellow.length >= 9, `placeholders and draft boxes are yellow, got ${yellow.length}`);
-  const ids = new Set(yellow.map((r) => r.updateShapeProperties!.objectId));
+  const ids = new Set(yellow.map((r) => defined(r.updateShapeProperties).objectId));
   const withTag = reqs.filter(
     (r) => r.insertText && ids.has(r.insertText.objectId) && r.insertText.text.startsWith('TO DO')
   );
@@ -1207,7 +1224,7 @@ test('open items for the leads are yellow single shapes with a TO DO tag', () =>
 
 test('the intro slide carries a Before you send box and the CLI writes speaker notes', () => {
   const { slides } = build(merged());
-  assert.match(slides[0]!.text, /TO DO {2}Before you send/);
+  assert.match(defined(slides[0]).text, /TO DO {2}Before you send/);
   const { out, authoredPath, outDir } = buildFiles();
   const run = childProcess.spawnSync(
     process.execPath,
@@ -1246,7 +1263,9 @@ test('mergeInputs keeps the status update text, so a missing status note is refu
   assert.ok(onTrack, 'the fixture has an On Track capability with a status update');
   data.status_notes = {};
   assert.ok(
-    generate.validate(data).some((e) => e.includes(`status_notes.${onTrack!.key} is required`))
+    generate
+      .validate(data)
+      .some((e) => e.includes(`status_notes.${defined(onTrack).key} is required`))
   );
 });
 
@@ -1317,7 +1336,7 @@ function mergedWithHeadsUp(
     t.heads_up = themeMatches[i] || [];
   });
   Object.keys(au.why).forEach((k, i) => {
-    au.why[k]!.heads_up = whyMatches[i] || [];
+    defined(au.why[k]).heads_up = whyMatches[i] || [];
   });
   return generate.mergeInputs(extract().data, au, hu);
 }
@@ -1347,7 +1366,7 @@ test('an enrolled initiative gets a Heads Up slide after the cross-capability sl
   assert.equal(withHu.slideTitles.length, base.slideTitles.length + 1);
   const at = withHu.slideTitles.indexOf('Risks in Heads Up');
   assert.equal(withHu.slideTitles[at - 1], 'Risks that span capabilities');
-  const text = withHu.slides[at]!.text;
+  const text = defined(withHu.slides[at]).text;
   assert.match(text, /R-0102/);
   assert.match(text, /RAISED TO L1/);
   assert.match(text, /11 open · 1 raised to L1 · 1 materialized · 3 High priority/);
@@ -1392,7 +1411,7 @@ test('validate accepts authored heads_up arrays when the initiative is not enrol
     by_l2: {},
     open_risks: [],
   });
-  data.themes[0]!.heads_up = [];
+  defined(data.themes[0]).heads_up = [];
   assert.deepEqual(generate.validate(data), []);
 });
 
@@ -1408,7 +1427,7 @@ test('an enrolled initiative with no raised or own risks still gets a slide that
   const { slideTitles, slides } = build(mergedWithHeadsUp(hu));
   const at = slideTitles.indexOf('Risks in Heads Up');
   assert.ok(at > 0);
-  assert.match(slides[at]!.text, /No open risk is raised to L1/);
+  assert.match(defined(slides[at]).text, /No open risk is raised to L1/);
 });
 
 test('the Heads Up link and the Jira key are separate links with plain text between them', () => {
@@ -1425,13 +1444,13 @@ test('the Heads Up link and the Jira key are separate links with plain text betw
     if (textRange && style && style.link) urls.push([textRange, style.link.url]);
     Object.values(v).forEach(walk);
   };
-  walk(deck.slides[at]!.requests);
+  walk(defined(deck.slides[at]).requests);
   const hu = urls.filter(([, u]) => u === 'https://app.example.com/exec?l1=TPMO-9001');
   const jira = urls.filter(([, u]) => u.endsWith('/browse/TPMO-9001'));
   assert.equal(hu.length, 1);
   assert.ok(jira.length >= 1);
-  const text = slides[at]!.text;
-  const huRange = hu[0]![0];
+  const text = defined(slides[at]).text;
+  const huRange = defined(hu[0])[0];
   assert.equal(text.includes('Open in Heads Up'), true);
   assert.ok((huRange.endIndex ?? 0) - (huRange.startIndex ?? 0) === 'Open in Heads Up'.length);
 });
@@ -1439,7 +1458,7 @@ test('the Heads Up link and the Jira key are separate links with plain text betw
 test('a theme matching a Heads Up risk says so; one with no match is a yellow gap', () => {
   const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
   const at = slides.findIndex((s) => /Themes are read across/.test(s.text));
-  const text = slides[at]!.text;
+  const text = defined(slides[at]).text;
   assert.match(text, /In Heads Up: R-0102/);
   assert.match(text, /TO DO {2}\[Not in Heads Up yet: log it there, or delete this theme\]/);
   assert.match(text, /Yellow rows are not in Heads Up yet\./);
@@ -1448,8 +1467,8 @@ test('a theme matching a Heads Up risk says so; one with no match is a yellow ga
 
 test('themes with Heads Up data must say which ledger risks they match', () => {
   const data = mergedWithHeadsUp(headsUp());
-  delete data.themes[0]!.heads_up;
-  data.themes[1]!.heads_up = ['R-9999'];
+  delete defined(data.themes[0]).heads_up;
+  defined(data.themes[1]).heads_up = ['R-9999'];
   const errors = generate.validate(data);
   assert.ok(errors.some((e) => e.includes('themes[0].heads_up is required')));
   assert.ok(errors.some((e) => e.includes('"R-9999" is not an open Heads Up risk')));
@@ -1457,7 +1476,7 @@ test('themes with Heads Up data must say which ledger risks they match', () => {
 
 test('themes carry no Heads Up matches when there is no Heads Up data', () => {
   const data = merged();
-  data.themes[0]!.heads_up = ['R-0102'];
+  defined(data.themes[0]).heads_up = ['R-0102'];
   assert.ok(generate.validate(data).some((e) => e.includes('themes[0].heads_up needs --heads-up')));
 });
 
@@ -1479,7 +1498,7 @@ test('a Critical or At Risk reason shows its Heads Up risk, or is a yellow gap c
 test('every Critical or At Risk reason must say which ledger risks it matches', () => {
   const data = mergedWithHeadsUp(headsUp());
   const [first] = Object.keys(data.why);
-  delete data.why[first!]!.heads_up;
+  delete defined(data.why[defined(first)]).heads_up;
   assert.ok(generate.validate(data).some((e) => e.includes(`why.${first}.heads_up is required`)));
 });
 

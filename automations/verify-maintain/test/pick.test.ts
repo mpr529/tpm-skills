@@ -57,9 +57,9 @@ test('five consecutive weekdays pick five consecutive skills, wrapping around th
   const dates = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
   const picks = dates.map((date) => pickSkill(SKILLS, { date }));
   const indexes = picks.map((pick) => pick.index);
-  for (let i = 1; i < indexes.length; i += 1) {
-    assert.equal(indexes[i], (indexes[i - 1]! + 1) % SKILLS.length);
-  }
+  indexes.slice(1).forEach((index, i) => {
+    assert.equal(index, ((indexes[i] ?? -1) + 1) % SKILLS.length);
+  });
   assert.ok(picks.every((pick) => pick.reason === 'rotation' && pick.count === 4));
 });
 

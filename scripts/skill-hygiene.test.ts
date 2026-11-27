@@ -21,6 +21,7 @@ import {
   networkErrors,
   skillFiles,
 } from './skill-hygiene.ts';
+import { defined } from './assert-defined.ts';
 
 /** Built from parts so the call names never appear whole in this file. */
 const EXEC = ['ex', 'ec'].join('');
@@ -51,7 +52,7 @@ function errors(allowed: Record<string, string> = {}): string[] {
 
 /** The `path` part of `[tpm-sample] path:line ...`. */
 function flaggedPath(error: string): string {
-  return error.split(']')[1]!.split(':')[0]!.trim();
+  return defined(defined(error.split(']')[1]).split(':')[0]).trim();
 }
 
 describe('hostnames', () => {
@@ -62,10 +63,10 @@ describe('hostnames', () => {
     write('scripts/a.js', "const A = 1;\nconst B = 'https://jira.atl.workiva.net';\n");
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('[tpm-sample] scripts/a.js:2'));
-    assert.ok(found[0]!.includes('`jira.atl.workiva.net`'));
-    assert.ok(found[0]!.includes('`self` URL'));
-    assert.ok(found[0]!.includes('JIRA_BASE_URL'));
+    assert.ok(defined(found[0]).includes('[tpm-sample] scripts/a.js:2'));
+    assert.ok(defined(found[0]).includes('`jira.atl.workiva.net`'));
+    assert.ok(defined(found[0]).includes('`self` URL'));
+    assert.ok(defined(found[0]).includes('JIRA_BASE_URL'));
   });
 
   test('each flagged family', () => {
@@ -107,7 +108,7 @@ describe('hostnames', () => {
     );
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('references/rule.md:2'));
+    assert.ok(defined(found[0]).includes('references/rule.md:2'));
   });
 
   test('ignore marker needs a reason', () => {
@@ -129,7 +130,7 @@ describe('hostnames', () => {
     write('references/crlf.md', 'one\r\ntwo\rhttps://x.atlassian.net\r\n');
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('references/crlf.md:3'));
+    assert.ok(defined(found[0]).includes('references/crlf.md:3'));
   });
 });
 
@@ -141,10 +142,10 @@ describe('bundles', () => {
     write('references/vendor/lib.js', 'var x = 1;\n');
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('references/vendor/lib.js'));
-    assert.ok(found[0]!.includes('`vendor/` directory'));
-    assert.ok(found[0]!.includes('Google Slides MCP'));
-    assert.ok(found[0]!.includes('third_party_bundles_allowed'));
+    assert.ok(defined(found[0]).includes('references/vendor/lib.js'));
+    assert.ok(defined(found[0]).includes('`vendor/` directory'));
+    assert.ok(defined(found[0]).includes('Google Slides MCP'));
+    assert.ok(defined(found[0]).includes('third_party_bundles_allowed'));
   });
 
   test('other vendor style directories', () => {
@@ -163,8 +164,8 @@ describe('bundles', () => {
     write('scripts/imp.js', "const P = require('pptxgenjs');\nconst z = new JSZip();\n");
     write('scripts/long.js', `var a = [${Array(1500).fill('1').join(',')}];\n`);
     const flagged = new Set(
-      bundleErrors('tpm-sample', skill, skillFiles(skill)).map(
-        (error) => error.split('] ')[1]!.split(' looks')[0]!
+      bundleErrors('tpm-sample', skill, skillFiles(skill)).map((error) =>
+        defined(defined(error.split('] ')[1]).split(' looks')[0])
       )
     );
     assert.deepEqual(
@@ -186,8 +187,8 @@ describe('bundles', () => {
     write('scripts/wp.mts', 'const m = __webpack_require__(1);\n');
     write('scripts/long.ts', `export const a = [${Array(1500).fill('1').join(',')}];\n`);
     write('scripts/ok.ts', "import { readFileSync } from 'node:fs';\nreadFileSync(0);\n");
-    const flagged = bundleErrors('tpm-sample', skill, skillFiles(skill)).map(
-      (error) => error.split('] ')[1]!.split(' looks')[0]!
+    const flagged = bundleErrors('tpm-sample', skill, skillFiles(skill)).map((error) =>
+      defined(defined(error.split('] ')[1]).split(' looks')[0])
     );
     assert.deepEqual(flagged, ['scripts/banner.ts', 'scripts/long.ts', 'scripts/wp.mts']);
   });
@@ -196,7 +197,7 @@ describe('bundles', () => {
     write('scripts/big.js', 'var a = 1;\n'.repeat(30000));
     const found = bundleErrors('tpm-sample', skill, skillFiles(skill));
     assert.equal(found.length, 1);
-    assert.ok(found[0]!.includes('KB of JavaScript'));
+    assert.ok(defined(found[0]).includes('KB of JavaScript'));
   });
 
   test('ordinary scripts and docs pass', () => {
@@ -211,7 +212,7 @@ describe('bundles', () => {
     write('references/notes.md', 'https://x.atlassian.net\n');
     const found = errors({ 'tpm-sample/references/vendor/gsap.min.js': 'offline reel' });
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('atlassian.net'));
+    assert.ok(defined(found[0]).includes('atlassian.net'));
   });
 
   test('allowlist covers only the named file', () => {
@@ -219,8 +220,8 @@ describe('bundles', () => {
     write('references/vendor/other.min.js', '/*! other */\n');
     const found = errors({ 'tpm-sample/references/vendor/gsap.min.js': 'offline reel' });
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('references/vendor/other.min.js'));
-    assert.ok(found[0]!.includes('`tpm-sample/references/vendor/other.min.js`'));
+    assert.ok(defined(found[0]).includes('references/vendor/other.min.js'));
+    assert.ok(defined(found[0]).includes('`tpm-sample/references/vendor/other.min.js`'));
   });
 
   test('size rule applies to files over the scan limit', () => {
@@ -229,7 +230,7 @@ describe('bundles', () => {
     assert.equal(statSync(path).size, MAX_SCAN_BYTES + 1);
     const found = bundleErrors('tpm-sample', skill, skillFiles(skill));
     assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('KB of JavaScript'));
+    assert.ok(defined(found[0]).includes('KB of JavaScript'));
   });
 });
 
@@ -253,7 +254,9 @@ describe('network', () => {
     write('scripts/r.js', "const argv = ['wget', '-q', url];\n");
     write('scripts/s.ts', "const args = ['curl', url];\n");
     const found = networkErrors('tpm-sample', skill, skillFiles(skill));
-    const files = new Set(found.map((error) => error.split('] ')[1]!.split(':')[0]!));
+    const files = new Set(
+      found.map((error) => defined(defined(error.split('] ')[1]).split(':')[0]))
+    );
     assert.deepEqual(
       files,
       new Set([
@@ -284,7 +287,7 @@ describe('network', () => {
     write('scripts/c.ts', "import { spawnSync } from 'node:child_process';\n");
     const found = networkErrors('tpm-sample', skill, skillFiles(skill));
     assert.deepEqual(
-      found.map((error) => error.split('] ')[1]!.split(' makes')[0]!),
+      found.map((error) => defined(defined(error.split('] ')[1]).split(' makes')[0])),
       ['scripts/a.ts:1', 'scripts/c.ts:1', 'scripts/lib/b.mts:1']
     );
   });

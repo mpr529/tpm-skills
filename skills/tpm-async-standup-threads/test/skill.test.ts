@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  defined,
   fencedBlocks,
   numberedItems,
   registerPackageSmoke,
@@ -31,7 +32,7 @@ function rule(number: number): string {
   const items = RULES.matchAll(/^(\d+)\. ([\s\S]+?)(?=^\d+\. |(?![\s\S]))/gm);
   const found = [...items].find((m) => m[1] === String(number));
   assert.ok(found, `quality rule ${number} missing`);
-  return found[2]!;
+  return defined(found[2]);
 }
 
 registerPackageSmoke(SKILL);

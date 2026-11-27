@@ -8,6 +8,7 @@ import { describe, test } from 'node:test';
 
 import {
   clean,
+  defined,
   fencedBlocks,
   headings,
   registerPackageSmoke,
@@ -53,7 +54,7 @@ function scale(): Band[] {
     }
     const bounds = score.split(/[–-]/).map(Number);
     assert.equal(bounds.length, 2, score);
-    return { low: bounds[0]!, high: bounds[1]!, letter };
+    return { low: defined(bounds[0]), high: defined(bounds[1]), letter };
   });
 }
 
@@ -62,7 +63,7 @@ function grade(score: number): string {
     .filter(({ low, high }) => low <= score && score <= high)
     .map(({ letter }) => letter);
   assert.equal(matches.length, 1, `${score} maps to ${JSON.stringify(matches)}`);
-  return matches[0]!;
+  return defined(matches[0]);
 }
 
 /** The documented priority derivation; flags map persona to red, yellow, or clear. */
@@ -83,7 +84,7 @@ function detectedTypes(): string[] {
     .split('3. Classify the artifact type')[1]
     ?.split('Output the detected type')[0];
   assert.ok(step !== undefined, 'Task 1 has no "3. Classify the artifact type" step');
-  return [...step.matchAll(/- \*\*(.+?)\*\*/g)].map((m) => m[1]!);
+  return [...step.matchAll(/- \*\*(.+?)\*\*/g)].map((m) => defined(m[1]));
 }
 
 registerPackageSmoke(SKILL);
@@ -122,11 +123,11 @@ describe('rating scale', () => {
     const pairs: Band[] = [...inline.matchAll(/(\d+)-(\d+)=([A-F][+-]?)/g)].map((m) => ({
       low: Number(m[1]),
       high: Number(m[2]),
-      letter: m[3]!,
+      letter: defined(m[3]),
     }));
     const below = inline.match(/(\d+) or below=([A-F])/);
     assert.ok(below, 'the inline scale has no "or below" band');
-    pairs.push({ low: 0, high: Number(below[1]), letter: below[2]! });
+    pairs.push({ low: 0, high: Number(below[1]), letter: defined(below[2]) });
     assert.deepEqual(pairs, scale());
   });
 });
