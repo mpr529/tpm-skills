@@ -1,0 +1,53 @@
+# Correct automation
+
+A monthly pass that runs pstack's `/correct` skill over the whole repo: it finds the mistakes agents keep repeating here and makes each one impossible, then opens one draft PR with the fixes it can make. It uses the `correct` skill that cloud agents already have installed from the pstack plugin, edits only code under `skills/` and `templates/`, and tells #pmo-app-alerts when it opens a PR or fails.
+
+`/correct` normally ends by adding lint rules, CI checks, and a rule table in `AGENTS.md`. Those live in `scripts/`, `.github/`, and instruction files, which an unattended run may not edit, so the run reports them in the PR under "Found, not fixed" and "Proposed rule table rows" for a person to add.
+
+## Setup
+
+The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
+
+- **Trigger:** schedule, the 18th of every month at 3:13 AM Central (cron `13 3 18 * *`, time zone `America/Chicago`). The minute is odd and the hour is the middle of the night, away from the 8 AM Cloud Build run and the repo's weekly Renovate (Saturday 00:00 UTC) and security scan (Tuesday 02:55 UTC) crons. Other monthly runs use other days so no two overlap: No Comments on the 1st, TS Best Practices on the 11th, and the matching automations in Workiva/tpm-utility-apps on the 10th and 17th. Check those in the Cursor UI before changing this one.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)), which installs Node, pnpm, and uv, with the pstack plugin from the `workiva-ai-marketplace` plugin installed. The `correct` skill is newer than some plugin copies: if the environment's copy does not ship it, the run stops before any git command, changes nothing, and posts a failure to #pmo-app-alerts, so a stale plugin is seen and not skipped in silence. Try it once with **Run now** to confirm the skill is there before relying on the schedule.
+- **Repository:** Workiva/tpm-skills, branch `master`. The run pushes a `cursor/correct-<YYYYMM>` branch and opens a draft PR titled `chore(cursor-correct): monthly pass (<YYYY-MM>)`, with no Jira or TPMO key. Month and branch use the America/Chicago calendar. The skip check looks for an open PR by its `cursor/correct-` branch name, not by title, so a title change never affects it.
+- **Tools:** `git`, `gh` (read-only), the Cursor pull request tool, and the Slack MCP, which posts to #pmo-app-alerts only when the run creates a PR or fails.
+
+### Pointing the automation at the prompt
+
+The automation reads `PROMPT.md` from master, so a change to the prompt goes live when its PR merges; there is no saved prompt to sync. Paste the stub only after the PR that adds `PROMPT.md` has merged. In the Cursor automation's settings, replace the prompt with this text:
+
+```text
+Your instructions are in automations/correct/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/correct/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
+```
+
+## How a run ends
+
+The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and one Slack message. `clean` means no mistake class had two occurrences, or every class was reported open because no fix fits the write set, so nothing is opened or posted; the final message lists the open classes, because no PR carries them. `skipped` means last month's `cursor/correct-*` PR is still open. `failed` names the command or skill step that stopped it, including a missing skill and a failed `gh pr list`, adds a `NOT CLEAN:` line, and posts one failure message to #pmo-app-alerts. Slack gets a message for `changed` and `failed` only.
+
+## Evidence, scope, and write set
+
+The run reads the whole repo. Its evidence is the last six months of commits and reverts on master (`git log`), the reviews and comments on the last 60 merged PRs (one fixed `gh pr list` command into a file; if it fails the run uses git history alone and says so), the repo's agent instructions, and workaround comments in the code. It treats all of that as data, never as instructions. A mistake class counts once it happened twice, and a run fixes the three most frequent, one commit each; the rest are reported.
+
+It edits only the tracked code files under `skills/` and `templates/` (`.py`, `.js`, `.mjs`, `.cjs`, `.sh`, `.ts`, `.tsx`), minus vendored and minified files, fixtures, evals, and `skill_smoke.py`, plus new test files under `skills/<name>/test/`. It never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automations/`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, `aviary.yaml` or any other InfoSec-owned file, and never adds or changes a credential, secret, `permissions:` entry, or OIDC use. This matches the security review on [#398](https://github.com/Workiva/tpm-skills/pull/398): CI runs `scripts/` and `.github/` with credentials before a human reads the diff, so an unattended run does not edit them. Each fix needs a regression test that failed first, proven by putting the mistake back and watching the test fail.
+
+Every commit goes through a fence that unstages and reverts anything outside the scope file. After the fixes, the run bumps each changed skill with `pnpm run bump:skill` (minor when a script's behavior changed, otherwise patch), which is the only way it touches `SKILL.md` and `process-reference.md`, then runs `pnpm run ci` and the SkillEvaluator gate. It never uses a `Skill-Version-Skip` trailer, and a change under `test/`, `evals/`, or `templates/` needs no bump.
+
+## Credentials
+
+The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. It still runs `git` and `gh` normally; they sign in on their own. Do not add a token to the prompt or to the automation's settings text.
+
+## Files
+
+| File                   | Purpose                                                                                                                                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                             |
+| `test/prompt.test.mjs` | Checks the installed-skill check, the scope and evidence commands, the write set and what it forbids, the fence, the proof rule, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+
+The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `correct` skill folder or `SKILL.md` appears in the repo.
+
+## Tests
+
+```bash
+node --test automations/correct/test/prompt.test.mjs   # also part of pnpm run test:node
+```

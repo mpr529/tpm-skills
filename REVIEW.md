@@ -89,6 +89,13 @@ In order:
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.mjs`).
+- `automations/ts-best-practices/` and `automations/correct/` hold the monthly pstack automations. A
+  change to a `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
+  rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
+  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)` or `chore(cursor-correct): ...`, no
+  Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
+  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. Slack posts only
+  for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### Security, secrets & logging
 
