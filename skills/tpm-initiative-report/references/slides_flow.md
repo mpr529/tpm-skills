@@ -1,6 +1,6 @@
 # Google Slides flow
 
-How the batch files that `scripts/slides_requests.js` writes become a Google Slides deck. The script does the layout math and writes the `update_presentation` requests; you create the file, send the batches, and check the slides.
+How the batch files that `scripts/slides_requests.ts` writes become a Google Slides deck. The script does the layout math and writes the `update_presentation` requests; you create the file, send the batches, and check the slides.
 
 <!-- shared-block:google-slides-flow -->
 

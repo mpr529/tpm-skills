@@ -1,6 +1,6 @@
 # Live data file format
 
-`scripts/slides_requests.js --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
+`scripts/slides_requests.ts --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
 
 ## Shape
 
@@ -50,4 +50,4 @@ The skill's `test/fixtures/live_data_sample.json` in the tpm-skills repository i
 
 ## Brand images (`--assets`)
 
-Optional. A JSON object of `{ "<image name>": "<public https URL>" }`, for example `{"workiva-logo-steel.png": "https://…"}`. Slides fetches each image itself, so the URL must be public and `https`. The accepted names are `ASSET_FILES` in `scripts/slides_requests.js`; an unknown name or a non-https URL exits 1. A name left out is skipped, and with no file the deck has no logos or art.
+Optional. A JSON object of `{ "<image name>": "<public https URL>" }`, for example `{"workiva-logo-steel.png": "https://…"}`. Slides fetches each image itself, so the URL must be public and `https`. The accepted names are `ASSET_FILES` in `scripts/slides_requests.ts`; an unknown name or a non-https URL exits 1. A name left out is skipped, and with no file the deck has no logos or art.

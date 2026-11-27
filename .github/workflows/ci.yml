@@ -170,7 +170,7 @@ jobs:
             --out "$out/extract.json" $deck/test/fixtures/jira_initiative.json $deck/test/fixtures/jira_epics.json
           node $deck/scripts/slides_requests.js \
             --extract "$out/extract.json" --authored $deck/test/fixtures/authored.json --out-dir "$out/deck"
-          node skills/tpm-initiative-report/scripts/slides_requests.js \
+          node skills/tpm-initiative-report/scripts/slides_requests.ts \
             --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
           sprint=skills/tpm-sprint-review-slide
           node $sprint/scripts/sprint_tools.ts summarize $sprint/test/fixtures/jira_sprint_issues_page1.json \
@@ -180,7 +180,7 @@ jobs:
             --data $sprint/references/example_slide.json --out-dir "$out/sprint"
           for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
           node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/test/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
-          if node skills/tpm-initiative-report/scripts/slides_requests.js \
+          if node skills/tpm-initiative-report/scripts/slides_requests.ts \
             --data "$out/bad.json" --out-dir "$out/bad" 2>/dev/null; then
             echo "invalid data exited 0" >&2
             exit 1

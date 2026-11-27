@@ -9,8 +9,8 @@ description: >-
   program (use tpm-status-report), a share-out for one named initiative (use
   tpm-initiative-review-deck), or a share-out of several named initiatives (no
   skill in this library covers that).
-version: 2.4.5
-updated: 2026-11-17
+version: 2.5.0
+updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
@@ -20,7 +20,7 @@ metadata:
 
 Full human context, dependencies, and failure modes: [process-reference.md](process-reference.md).
 
-Generates a live, Workiva-branded initiative report deck from Jira data. When triggered, fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit `scripts/slides_requests.js` or `references/initiatives.json` during a run. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
+Generates a live, Workiva-branded initiative report deck from Jira data. When triggered, fetch fresh data from Jira, write it to a JSON file, run the builder on that file, and create the deck in the user's Google Drive through the Google Drive and Google Slides MCPs. Do not edit `scripts/slides_requests.ts` or `references/initiatives.json` during a run. The Slides flow is in [references/slides_flow.md](references/slides_flow.md).
 
 ---
 
@@ -63,7 +63,7 @@ Use the Atlassian MCP tools named below (Claude Code: `mcp__atlassian__<tool>`, 
 
 ### Step 1 — Brand images (optional)
 
-Slides can only load an image from a public `https` URL, so the deck has brand images only when the user gives you a small JSON file that maps image names to URLs, for example `{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in `scripts/slides_requests.js`; any name left out is skipped. Use the file the user names, and pass it as `--assets` in Step 5.
+Slides can only load an image from a public `https` URL, so the deck has brand images only when the user gives you a small JSON file that maps image names to URLs, for example `{"workiva-logo-steel.png": "https://…"}`. The names it accepts are listed as `ASSET_FILES` in `scripts/slides_requests.ts`; any name left out is skipped. Use the file the user names, and pass it as `--assets` in Step 5.
 
 **If the user has no such file:** skip this step and tell them. The deck still builds, without logos, backgrounds, or section art. Do not look for images on disk or in another skill.
 
@@ -84,18 +84,18 @@ Write the fetched data to `${TPMO_OUTPUT_DIR}/tpmo_live_data.json` in the shape 
 
 ### Step 5 — Build the Slides requests
 
-From this skill directory (`skills/tpm-initiative-report/`). Nothing is installed.
+From this skill directory (`skills/tpm-initiative-report/`). Requires Node 26 or newer, which runs the TypeScript scripts in `scripts/` directly. No package install is needed.
 
 ```bash
 export TPMO_OUTPUT_DIR="${TPMO_OUTPUT_DIR:-${TMPDIR:-/tmp}/tpm-initiative-report}"
 mkdir -p "$TPMO_OUTPUT_DIR"
-node scripts/slides_requests.js --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" \
+node scripts/slides_requests.ts --data "$TPMO_OUTPUT_DIR/tpmo_live_data.json" \
   --out-dir "$TPMO_OUTPUT_DIR/slides" [--assets <urls.json>]
 ```
 
 Outputs `plan.json` and one `batch-NN.json` per slide in `${TPMO_OUTPUT_DIR}/slides`.
 
-A non-zero exit means nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run. Never work around a failure by editing `slides_requests.js`. Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
+A non-zero exit means nothing was written. The script prints each problem (missing issue key, malformed epics, invalid JSON, a bad `--assets` file). Fix the data file and re-run. Never work around a failure by editing `slides_requests.ts`. Lines starting `slides_requests: warning` name initiatives with an empty Status Update and any table that runs past the bottom margin. Report them to the user.
 
 ### Step 6 — Confirm, create the deck, and deliver
 
@@ -115,13 +115,14 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 ## Data refresh vs. full rebuild
 
 - **Quick refresh** (status, status updates, epics): Steps 2–6. No file in this skill changes. ~2 minutes.
-- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `test/initiative-data.test.js` checks it.
+- **Curated change** (add/remove initiatives, change groups, owners, `overview`, `tableSummary`): edit `references/initiatives.json` and open a PR. `test/initiative-data.test.ts` checks it.
 
 ## Bundled files
 
 - `SKILL.md` — this file
-- `scripts/slides_requests.js` — deck builder; reads curated data plus `--data <file>` and writes Google Slides requests
-- `scripts/slides_api.js` — the drawing helper the builder uses (an identical copy in each Slides skill; `ShippedCopyTests`)
+- `scripts/slides_requests.ts` — deck builder; reads curated data plus `--data <file>` and writes Google Slides requests
+- `scripts/slides_api.ts` — the drawing helper the builder uses (an identical copy in each Slides skill, checked by the repo's `scripts/skill-packages.test.ts`)
+- `scripts/package.json` — marks the scripts as ES modules, so they run the same under any host project's `package.json`
 - `references/slides_flow.md` — create, send, and check the deck through the Google MCPs
 - `references/initiatives.json` — curated groups, initiative keys, owners, overviews, and table summaries
 - `references/live_data_format.md` — live data file shape and validation rules
@@ -132,14 +133,14 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 Check each before you deliver the deck:
 
 1. The data file came from Jira calls made in this run, not from `test/fixtures/live_data_sample.json`.
-2. `node scripts/slides_requests.js --data …` exited 0, and every `slides_requests: warning` line (an initiative with an empty Status Update, a table past the margin) was named to the user.
+2. `node scripts/slides_requests.ts --data …` exited 0, and every `slides_requests: warning` line (an initiative with an empty Status Update, a table past the margin) was named to the user.
 3. If no `--assets` file was passed, the user was told the deck has no logos, backgrounds, or section art.
 4. Every request sent to Slides came from a `batch-NN.json` the script wrote. None was written by hand.
 5. Nothing was created in Drive before the user confirmed in Step 6, and no existing file was overwritten.
 6. The cover slide shows the current month and year, and the delivery lists one line per slide: thumbnail viewed or not viewed. Slides that were not viewed are not reported as checked.
-7. `scripts/slides_requests.js` and `references/initiatives.json` are unchanged after the run.
+7. `scripts/slides_requests.ts` and `references/initiatives.json` are unchanged after the run.
 
-After a change to `scripts/slides_requests.js` or `references/initiatives.json`, `node --test test/*.test.js` from this skill folder exits 0.
+After a change to `scripts/slides_requests.ts` or `references/initiatives.json`, `node --test test/*.test.ts` from this skill folder exits 0.
 
 ## Related skills
 

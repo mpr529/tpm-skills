@@ -182,6 +182,27 @@ test('ci-extras smoke runs the TypeScript sprint review scripts', () => {
   assert.doesNotMatch(smoke, /tpm-sprint-review-slide\/scripts\/\w+\.js\b/);
 });
 
+test('ci-extras smoke builds the initiative report and checks invalid data exits non-zero', () => {
+  const smoke = jobSteps(ci, 'ci-extras')
+    .map((step) => step.run ?? '')
+    .join('\n');
+  const builds = [...smoke.matchAll(/node skills\/tpm-initiative-report\/scripts\/(\S+)/g)];
+  assert.deepEqual(
+    builds.map((m) => m[1]),
+    ['slides_requests.ts', 'slides_requests.ts']
+  );
+  assert.match(smoke, /--out-dir "\$out\/report"/);
+  assert.match(
+    smoke,
+    /for dir in [^;]*\breport\b[^;]*; do test -s "\$out\/\$dir\/plan\.json"; done/
+  );
+  assert.match(
+    smoke,
+    /if node skills\/tpm-initiative-report\/scripts\/slides_requests\.ts \\\n\s+--data "\$out\/bad\.json"/
+  );
+  assert.match(smoke, /test ! -e "\$out\/bad\/plan\.json"/);
+});
+
 test('ci validate job runs release gate with PR env', () => {
   const steps = jobSteps(ci, 'validate');
   const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));

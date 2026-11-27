@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.5
+**Version:** 2.5.0
 
 ---
 
@@ -51,9 +51,9 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); requests that 
 | `tableSummary` |  | ✅ |
 | Groupings, colors, layout |  | ✅ |
 
-Live values reach the builder as a JSON file (`node scripts/slides_requests.js --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in [`references/live_data_format.md`](references/live_data_format.md). Hand-curated fields live in [`references/initiatives.json`](references/initiatives.json); how to change them is in [SKILL.md — Data refresh vs. full rebuild](SKILL.md#data-refresh-vs-full-rebuild).
+Live values reach the builder as a JSON file (`node scripts/slides_requests.ts --data <file> --out-dir <dir>`). Its shape, the Jira source of each field, and the validation rules are in [`references/live_data_format.md`](references/live_data_format.md). Hand-curated fields live in [`references/initiatives.json`](references/initiatives.json); how to change them is in [SKILL.md — Data refresh vs. full rebuild](SKILL.md#data-refresh-vs-full-rebuild).
 
-To change layout or design, edit `scripts/slides_requests.js` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.js` is an identical copy in each Slides skill; a change there goes into every copy.
+To change layout or design, edit `scripts/slides_requests.ts` and the design decisions in `SKILL.md` in the same PR. `scripts/slides_api.ts` is an identical copy in each Slides skill; a change there goes into every copy.
 
 ---
 
@@ -62,7 +62,7 @@ To change layout or design, edit `scripts/slides_requests.js` and the design dec
 - **Atlassian MCP server (Jira tools)** — Workiva org access to fetch live initiative and epic data.
 - **Google Drive MCP and Google Slides MCP** — create the deck and send the Slides requests. The flow, and what the Slides version cannot match, are in [references/slides_flow.md](references/slides_flow.md).
 - **Brand image URLs** (optional) — a small JSON file mapping image names to public `https` URLs, passed as `--assets`. Slides cannot load a local file.
-- **Node.js** — runs `scripts/slides_requests.js`. Nothing is installed or vendored.
+- **Node 26 or newer** — runs the TypeScript script `scripts/slides_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`. Nothing is vendored.
 
 What the agent does when one of these is missing is in [SKILL.md — Instructions](SKILL.md#instructions).
 
@@ -77,7 +77,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 ## Common failure modes
 
 - **No `Status Update` field, or more than one.** The run falls back to `customfield_24320`. On a site where that ID is a different field, every detail slide reads "No Status Update in Jira." and the builder prints a `slides_requests: warning` for each initiative. Many warnings in one run usually mean the field was not resolved, not that every owner skipped their update.
-- **`slides_requests.js` exits non-zero.** Nothing is written. The printed list names each problem, most often an initiative key missing from the data file (for example a new initiative added to `initiatives.json` but not fetched) or an epic without a name or status. Fix the data file and re-run; editing the script to get past it hides the gap in the deck.
+- **`slides_requests.ts` exits non-zero.** Nothing is written. The printed list names each problem, most often an initiative key missing from the data file (for example a new initiative added to `initiatives.json` but not fetched) or an epic without a name or status. Fix the data file and re-run; editing the script to get past it hides the gap in the deck.
 - **Brand images missing.** Without an `--assets` file the deck has no logos, backgrounds, or section art, and the script only warns. Say so before the user shares it.
 - **A slide spills or a table runs long.** The API accepts any geometry, so nothing fails at send time. The agent views every thumbnail; a table that passes the bottom margin is named in a warning and in the delivery note.
 - **Slides requests written by hand.** A hand-composed request fails on a malformed field mask or leaves a slide half built. Send only the `batch-NN.json` files the script wrote.
@@ -95,6 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts and slides_api.ts replace slides_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 5 command and the test command change to .ts, and the output is unchanged. |
 | 2.4.5 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 2.4.4 | 2026-11-16 | TPM Skills Repository | Points a one-initiative share-out at tpm-initiative-review-deck, and says no skill covers a share-out of several. |
 | 2.4.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; no change to behavior. |

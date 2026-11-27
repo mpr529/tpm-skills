@@ -1,17 +1,26 @@
-const { test, after } = require('node:test');
-const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, existsSync, rmSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join } = require('node:path');
-const generate = require('../scripts/slides_requests.js');
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
 
-const SCRIPT = join(__dirname, '../scripts/slides_requests.js');
-const SAMPLE = join(__dirname, 'fixtures/live_data_sample.json');
-const curated = generate.readJson(generate.CURATED_PATH, 'curated data');
+import * as generate from '../scripts/slides_requests.ts';
+import type { Curated, LiveData } from '../scripts/slides_requests.ts';
+
+const SCRIPT = join(import.meta.dirname, '../scripts/slides_requests.ts');
+const SAMPLE = join(import.meta.dirname, 'fixtures/live_data_sample.json');
+const curated = generate.readJson(generate.CURATED_PATH, 'curated data') as Curated;
 const initiatives = curated.groups.flatMap((g) => g.initiatives);
 
-function run(args) {
+/** The live data file as a test edits it: any issue may hold anything. */
+type LooseLive = { issues: Record<string, Record<string, unknown>> };
+
+function readSample(): LooseLive {
+  return generate.readJson(SAMPLE, 'live data') as LooseLive;
+}
+
+function run(args: string[]) {
   const out = mkdtempSync(join(tmpdir(), 'tpm-initiative-report-'));
   const res = spawnSync(process.execPath, [SCRIPT, ...args, '--out-dir', join(out, 'slides')], {
     encoding: 'utf8',
@@ -24,7 +33,7 @@ function run(args) {
 const inputDir = mkdtempSync(join(tmpdir(), 'tpm-initiative-data-'));
 after(() => rmSync(inputDir, { recursive: true, force: true }));
 
-function writeTemp(name, content) {
+function writeTemp(name: string, content: string): string {
   const file = join(inputDir, name);
   writeFileSync(file, content);
   return file;
@@ -47,7 +56,7 @@ test('every initiative has curated text and belongs to a named group', () => {
   curated.groups.forEach((g) => {
     assert.ok(g.name && g.subtitle && g.accentColor, JSON.stringify(g.name));
     g.initiatives.forEach((i) => {
-      for (const f of ['name', 'owner', 'tableSummary', 'overview']) {
+      for (const f of ['name', 'owner', 'tableSummary', 'overview'] as const) {
         assert.ok(typeof i[f] === 'string' && i[f].trim(), `${i.key}.${f}`);
       }
     });
@@ -71,35 +80,38 @@ test('validateCurated reports duplicate keys and missing text', () => {
   const errors = generate.validateCurated(bad);
   assert.ok(
     errors.some((e) => /duplicate key/.test(e)),
-    errors
+    errors.join('\n')
   );
   assert.ok(
     errors.some((e) => /tableSummary/.test(e)),
-    errors
+    errors.join('\n')
   );
 });
 
 test('sample live data covers every curated initiative', () => {
-  const live = generate.readJson(SAMPLE, 'live data');
+  const live = generate.readJson(SAMPLE, 'live data') as LiveData;
   assert.deepEqual(generate.validateLiveData(live, curated), []);
   const groups = generate.buildGroups(curated, live);
   const byf = groups.flatMap((g) => g.initiatives).find((i) => i.key === 'PRG-165 / TPMO-47');
-  assert.equal(byf.status, live.issues['PRG-165'].status);
-  assert.equal(byf.epics, live.issues['TPMO-47'].epics);
+  assert.ok(byf);
+  assert.equal(byf.status, live.issues['PRG-165']?.status);
+  assert.equal(byf.epics, live.issues['TPMO-47']?.epics);
 });
 
 test('validateLiveData names missing issues and malformed epics', () => {
-  const live = generate.readJson(SAMPLE, 'live data');
+  const live = readSample();
   delete live.issues['TPMO-161'];
-  live.issues['TPMO-47'].epics = [{ name: 'x' }];
+  const epicsIssue = live.issues['TPMO-47'];
+  assert.ok(epicsIssue);
+  epicsIssue['epics'] = [{ name: 'x' }];
   const errors = generate.validateLiveData(live, curated);
   assert.ok(
     errors.some((e) => e.includes('issues["TPMO-161"] is missing')),
-    errors
+    errors.join('\n')
   );
   assert.ok(
     errors.some((e) => e.includes('issues["TPMO-47"].epics[0]')),
-    errors
+    errors.join('\n')
   );
   assert.deepEqual(generate.validateLiveData({ issues: [] }, curated), [
     '"issues" must be an object keyed by Jira issue key',

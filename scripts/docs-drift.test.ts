@@ -156,7 +156,6 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
 
 const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([
   ['tpm-highlights-video', 'Phase 9f'],
-  ['tpm-initiative-report', 'Phase 9b'],
   ['tpm-initiative-review-deck', 'Phase 9d'],
   ['tpm-pillar-review-deck', 'Phase 9c'],
 ]);
@@ -207,7 +206,8 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
         if (mention !== floor) problems.push(`${file}: "${mention}" is not "${floor}"`);
       }
       if (/\.nvmrc|\bpython3?\b/i.test(text)) problems.push(`${file}: names .nvmrc or Python`);
-      for (const [name = ''] of text.matchAll(/[\w-]+\.(?:mjs|mts|js|ts|py)\b/g)) {
+      for (const [name = ''] of text.matchAll(/[\w.-]+\.(?:mjs|mts|js|ts|py)\b/g)) {
+        if (/(?:^|\.)test\.\w+$/.test(name)) continue;
         if (!scripts.includes(name)) problems.push(`${file}: ${name} is not in scripts/`);
       }
     }

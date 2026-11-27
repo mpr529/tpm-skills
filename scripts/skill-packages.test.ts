@@ -150,7 +150,7 @@ describe('shipped copies', () => {
     'tpm-pillar-review-deck',
     'tpm-sprint-review-slide',
   ];
-  const SLIDES_TS = new Set(['tpm-sprint-review-slide']);
+  const SLIDES_TS = new Set(['tpm-initiative-report', 'tpm-sprint-review-slide']);
   const extOf = (skill: string): 'ts' | 'js' => (SLIDES_TS.has(skill) ? 'ts' : 'js');
 
   test('every skill that ships the slides api is listed, in the language it uses', () => {
