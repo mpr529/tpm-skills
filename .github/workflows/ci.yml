@@ -9,8 +9,13 @@ on:
     tags:
       - '*'
   pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - synchronize
     branches:
-      - '*'
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -270,75 +275,41 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      CLOUD_AGENT_CI: '1'
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Run .cursor/install.sh
+      # wk_login reads the token with `gh auth token`, which returns GH_TOKEN; setup.sh
+      # unsets it after login. Two attempts: on a runner the token is valid at once,
+      # so the VM's 30-attempt wait for a fresh token is not needed.
+      - name: Run .cursor/setup.sh
         env:
           GH_TOKEN: ${{ github.token }}
           WK_LOGIN_ATTEMPTS: '2'
-        run: |
-          set -euo pipefail
-          shim="$RUNNER_TEMP/cursor-shim"
-          mkdir -p "$shim"
-          printf '#!/bin/sh\necho cursor\n' > "$shim/hostname"
-          chmod +x "$shim/hostname"
-          PATH="$shim:$PATH" bash .cursor/install.sh
+        run: bash .cursor/setup.sh
 
-      - name: Check the installed toolchain
-        env:
-          # '1' accepts a uv installed from the SHA-256-pinned astral-sh/uv release
-          # when Artifactory does not serve it. Anything else fails the check.
-          UV_ALLOW_GITHUB_RELEASE: '1'
+      - name: Check the install left Node, pnpm, uv, and wk registry auth in place
         run: |
           set -euo pipefail
-          want_node="$(tr -d ' \n\r' < .nvmrc)"
-          want_node="${want_node#v}"
+          export PATH="/usr/local/cargo/bin:/usr/local/bin:${PATH}"
+          want_node="$(tr -d '[:space:]' < .nvmrc)"
           want_pnpm="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-          want_uv="$(sed -n 's/^UV_VERSION=//p' .cursor/install.sh)"
-          env -i HOME="$HOME" PATH=/usr/bin:/bin WANT_NODE="${want_node%%.*}" WANT_PNPM="$want_pnpm" WANT_UV="$want_uv" ALLOW_GITHUB_UV="$UV_ALLOW_GITHUB_RELEASE" bash -c '
-            set -euo pipefail
-            hook=/etc/profile.d/tpm-skills-cloud-agent.sh
-            test -r "$hook" || { echo "::error::install.sh left no readable $hook" >&2; exit 1; }
-            . "$hook"
-            for tool in node pnpm uv; do
-              found="$(command -v "$tool" || true)"
-              echo "$tool -> ${found:-not found}"
-              case "$found" in
-                "$HOME"/*) ;;
-                *) echo "::error::$tool does not resolve through the hook PATH under $HOME" >&2; exit 1 ;;
-              esac
-            done
-            got_node="$(node -p "process.versions.node.split(\".\")[0]")"
-            got_pnpm="$(pnpm --version)"
-            echo "node ${got_node} (want ${WANT_NODE}), pnpm ${got_pnpm} (want ${WANT_PNPM})"
-            [ "$got_node" = "$WANT_NODE" ]
-            [ "$got_pnpm" = "$WANT_PNPM" ]
-            got_uv="$(uv --version | awk "{ print \$2 }")"
-            echo "uv ${got_uv} (want ${WANT_UV})"
-            [ "$got_uv" = "$WANT_UV" ]
-            # pnpm must be the Artifactory install, not a GitHub release. uv must be
-            # the Artifactory wheel too, unless this step sets UV_ALLOW_GITHUB_RELEASE=1:
-            # then the SHA-256-pinned astral-sh/uv release ensure_uv falls back to is
-            # accepted, with a warning.
-            [ "$(readlink -f "$(command -v pnpm)")" = "$(readlink -f "$HOME/.local/lib/pnpm-${WANT_PNPM}/pnpm")" ] ||
-              { echo "::error::pnpm is not the Artifactory npm install" >&2; exit 1; }
-            case "$(readlink -f "$(command -v uv)")" in
-              "$HOME/.local/lib/uv-${WANT_UV}/"*) ;;
-              *) echo "::error::uv is not the ensure_uv install" >&2; exit 1 ;;
-            esac
-            uv_source="$(cat "$HOME/.local/lib/uv-${WANT_UV}/source" 2>/dev/null || true)"
-            echo "uv source: ${uv_source:-none recorded}"
-            case "$uv_source" in
-              artifactory) ;;
-              github-release)
-                [ "$ALLOW_GITHUB_UV" = 1 ] || {
-                  echo "::error::uv ${WANT_UV} came from the astral-sh/uv GitHub release, not Artifactory; fix the Artifactory uv route, or set UV_ALLOW_GITHUB_RELEASE to 1 on this step to accept the pinned fallback" >&2
-                  exit 1
-                }
-                echo "::warning::uv ${WANT_UV} came from the SHA-256-pinned astral-sh/uv GitHub release because Artifactory does not serve it (UV_ALLOW_GITHUB_RELEASE=1)" ;;
-              *) echo "::error::uv ${WANT_UV} has no recorded install source" >&2; exit 1 ;;
-            esac
-          '
+          want_uv="$(sed -n 's/^UV_VERSION=//p' .cursor/python-tooling.sh)"
+          node --version | grep -q "^v${want_node}\\." || { echo "node is $(node --version), not v${want_node}" >&2; exit 1; }
+          [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
+          readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }
+          [ "$(uv --version | awk '{ print $2 }')" = "$want_uv" ] || { echo "uv is $(uv --version), not ${want_uv}" >&2; exit 1; }
+          readlink -f "$(command -v uv)" | grep -q "/uv-${want_uv}/bin/uv$" || { echo "uv did not come from the Artifactory install" >&2; exit 1; }
+          # The hook must put wk on PATH for a shell that has not seen this job's PATH.
+          hook=/etc/profile.d/tpm-skills-cloud-agent.sh
+          test -r "$hook" || { echo "setup.sh left no readable $hook" >&2; exit 1; }
+          env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c ". $hook; command -v wk" | grep -q "^$HOME/.wk/bin/wk$" || { echo "the hook does not put wk on PATH" >&2; exit 1; }
+          # Registry credentials came from the login setup.sh ran: link_registry_auth points
+          # ~/.npmrc at wk's npm config and link_python_registry_auth points ~/.netrc
+          # at its managed Artifactory login.
+          [ "$(readlink "$HOME/.npmrc")" = "$HOME/.wk/config/npm.toml" ] || { echo "~/.npmrc is not the wk npm config" >&2; exit 1; }
+          [ "$(readlink "$HOME/.netrc")" = "$HOME/.config/tpm-skills/netrc" ] || { echo "~/.netrc is not the wk Artifactory login" >&2; exit 1; }
+          test -s "$HOME/.wk/config/npm.toml"

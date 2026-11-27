@@ -394,13 +394,13 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
   ]);
 });
 
-test('renovate bumps the uv version the Cloud Agent install pins', () => {
+test('renovate bumps the uv version the Cloud Agent Python tooling pins', () => {
   const uv = jsonataManager(readRenovateConfig(), 'UV_VERSION');
   assert.ok(uv, 'expected a regex manager for UV_VERSION');
-  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/install\\.sh$/']);
+  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/python-tooling\\.sh$/']);
   assert.equal(uv.datasourceTemplate, 'pypi');
   assert.match(
-    readFileSync(join(root, '.cursor/install.sh'), 'utf8'),
+    readFileSync(join(root, '.cursor/python-tooling.sh'), 'utf8'),
     /^UV_VERSION=\d+\.\d+\.\d+$/m
   );
 });
