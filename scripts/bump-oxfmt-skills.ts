@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { bumpSkillRelease, formatRepoFiles, shippedSkillChanges } from './bump-skill-release.mjs';
+import { bumpSkillRelease, formatRepoFiles, shippedSkillChanges } from './bump-skill-release.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const baseRef = process.argv[2] ?? 'HEAD';
 
-function git(args) {
+function git(args: string[]): string {
   return execFileSync('git', args, {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -17,12 +17,14 @@ function git(args) {
   });
 }
 
-function skillVersion(text) {
+function skillVersion(text: string): string | undefined {
   return text.match(/^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m)?.[1];
 }
 
-const oxfmtVersion = JSON.parse(
-  readFileSync(join(repoRoot, 'node_modules', 'oxfmt', 'package.json'), 'utf8')
+const oxfmtVersion = (
+  JSON.parse(readFileSync(join(repoRoot, 'node_modules', 'oxfmt', 'package.json'), 'utf8')) as {
+    version: string;
+  }
 ).version;
 const summary = `Reformat with oxfmt ${oxfmtVersion}.`;
 
@@ -30,13 +32,13 @@ const changed = shippedSkillChanges(
   git(['diff', '--name-only', baseRef, '--', 'skills/']).split('\n')
 );
 
-const files = [];
+const files: string[] = [];
 for (const skill of changed) {
   const skillRoot = join(repoRoot, 'skills', skill);
   if (existsSync(join(skillRoot, '.no-process-reference'))) continue;
   const skillPath = join(skillRoot, 'SKILL.md');
   if (!existsSync(skillPath)) continue;
-  let previous;
+  let previous: string | undefined;
   try {
     previous = skillVersion(git(['show', `${baseRef}:skills/${skill}/SKILL.md`]));
   } catch {

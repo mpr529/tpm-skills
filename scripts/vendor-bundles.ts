@@ -1,9 +1,21 @@
 export const VENDOR_COMMAND = 'pnpm run vendor';
 
-export const VENDOR_BUNDLES = [
+export interface VendorTarget {
+  skill: string;
+  extraPaths?: string[];
+}
+
+export interface VendorBundle {
+  bundle: string;
+  vendorScript: string;
+  matchPackageNames: string[];
+  targets: VendorTarget[];
+}
+
+export const VENDOR_BUNDLES: VendorBundle[] = [
   {
     bundle: 'gsap',
-    vendorScript: 'scripts/vendor-gsap.mjs',
+    vendorScript: 'scripts/vendor-gsap.ts',
     matchPackageNames: ['gsap', '@fontsource/source-sans-3'],
     targets: [
       {
@@ -19,13 +31,13 @@ export const VENDOR_BUNDLES = [
   },
 ];
 
-export function vendorTargets() {
+export function vendorTargets(): (VendorTarget & { bundle: string })[] {
   return VENDOR_BUNDLES.flatMap(({ bundle, targets }) =>
     targets.map((target) => ({ bundle, ...target }))
   );
 }
 
-export function targetPaths({ skill, extraPaths = [] }) {
+export function targetPaths({ skill, extraPaths = [] }: VendorTarget): string[] {
   const root = `skills/${skill}`;
   return [
     `${root}/vendor-manifest.json`,

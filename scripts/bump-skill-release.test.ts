@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
@@ -22,11 +22,11 @@ import {
   hyperframesPin,
   maybeBumpSkillRelease,
   shippedSkillChanges,
-} from './bump-skill-release.mjs';
+} from './bump-skill-release.ts';
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 
-function skillFixture() {
+function skillFixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'bump-skill-'));
   mkdirSync(root, { recursive: true });
   writeFileSync(
@@ -111,10 +111,10 @@ test('bumpSkillRelease minor-bumps and resets the patch number', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-function bumpCliRepo() {
+function bumpCliRepo(): { repo: string; run: (...args: string[]) => SpawnSyncReturns<string> } {
   const repo = mkdtempSync(join(tmpdir(), 'bump-cli-'));
   mkdirSync(join(repo, 'scripts'));
-  for (const file of ['bump-skill.mjs', 'bump-skill-release.mjs']) {
+  for (const file of ['bump-skill.ts', 'bump-skill-release.ts']) {
     copyFileSync(join(SCRIPTS, file), join(repo, 'scripts', file));
   }
   mkdirSync(join(repo, 'skills'));
@@ -122,8 +122,8 @@ function bumpCliRepo() {
   mkdirSync(join(repo, 'node_modules', '.bin'), { recursive: true });
   writeFileSync(join(repo, 'node_modules', '.bin', 'oxfmt'), '#!/bin/sh\nexit 0\n');
   chmodSync(join(repo, 'node_modules', '.bin', 'oxfmt'), 0o755);
-  const run = (...args) =>
-    spawnSync('node', [join(repo, 'scripts', 'bump-skill.mjs'), ...args], { encoding: 'utf8' });
+  const run = (...args: string[]) =>
+    spawnSync('node', [join(repo, 'scripts', 'bump-skill.ts'), ...args], { encoding: 'utf8' });
   return { repo, run };
 }
 

@@ -9,20 +9,30 @@ const README_ROW_RE = /^\| \[([a-z0-9-]+)\]\(skills\/[a-z0-9-]+\/SKILL\.md\)/;
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`new:skill: ${message}`);
   process.exit(1);
 }
 
-function insertSorted(lines, itemRe, name, line, fallbackIndex) {
-  const items = lines.map((text, index) => [text.match(itemRe)?.[1], index]).filter(([n]) => n);
-  if (items.length === 0) {
+function insertSorted(
+  lines: string[],
+  itemRe: RegExp,
+  name: string,
+  line: string,
+  fallbackIndex: number
+): string[] | null {
+  const items = lines.flatMap((text, index): [string, number][] => {
+    const item = text.match(itemRe)?.[1];
+    return item ? [[item, index]] : [];
+  });
+  const last = items.at(-1);
+  if (!last) {
     if (fallbackIndex < 0) return null;
     lines.splice(fallbackIndex + 1, 0, line);
     return lines;
   }
   const after = items.find(([existing]) => existing > name);
-  lines.splice(after ? after[1] : items.at(-1)[1] + 1, 0, line);
+  lines.splice(after ? after[1] : last[1] + 1, 0, line);
   return lines;
 }
 

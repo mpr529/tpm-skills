@@ -4,9 +4,60 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { VENDOR_BUNDLES, VENDOR_COMMAND, targetPaths, vendorTargets } from './vendor-bundles.mjs';
+import { VENDOR_BUNDLES, VENDOR_COMMAND, targetPaths, vendorTargets } from './vendor-bundles.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+interface PostUpgradeTasks {
+  commands?: string[];
+  fileFilters?: string[];
+  executionMode?: string;
+}
+
+interface PackageRule {
+  description?: string;
+  groupName?: string;
+  matchDatasources?: string[];
+  matchFileNames?: string[];
+  matchManagers?: string[];
+  matchPackageNames?: string[];
+  matchUpdateTypes?: string[];
+  minimumReleaseAge?: string;
+  postUpgradeTasks?: PostUpgradeTasks;
+}
+
+interface CustomManager {
+  customType?: string;
+  datasourceTemplate?: string;
+  managerFilePatterns?: string[];
+  matchStrings?: string[];
+}
+
+interface RenovateConfig {
+  customManagers?: CustomManager[];
+  lockFileMaintenance?: {
+    enabled?: boolean;
+    minimumReleaseAge?: string | null;
+    schedule?: string[];
+  };
+  minimumReleaseAge?: string;
+  packageRules: PackageRule[];
+  timezone?: string;
+}
+
+interface PackageJson {
+  packageManager?: string;
+  engines?: { node?: string };
+  devEngines?: {
+    packageManager?: { name?: string; version?: string };
+    runtime?: { name?: string; version?: string };
+  };
+  scripts: Record<string, string>;
+}
+
+function readPackageJson(): PackageJson {
+  return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson;
+}
 
 const DEV_ENGINES_PACKAGE_MANAGER_JSONATA =
   'devEngines.packageManager ? [{ "depName": devEngines.packageManager.name, "currentValue": devEngines.packageManager.version, "datasource": "npm", "versioning": "npm" }] : []';
@@ -21,20 +72,23 @@ const PNPM_SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 const NODE_RANGE_RE = /^\^?\d+\.\d+\.\d+$/;
 
-function jsonataManager(renovate, matchSubstring) {
+function jsonataManager(
+  renovate: RenovateConfig,
+  matchSubstring: string
+): CustomManager | undefined {
   return renovate.customManagers?.find((manager) =>
     manager.matchStrings?.some((entry) => entry.includes(matchSubstring))
   );
 }
 
-function majorFromNodeRange(range) {
+function majorFromNodeRange(range: string): string | undefined {
   const match = range.match(/\^?(\d+)/);
   assert.ok(match, `expected Node semver range: ${range}`);
   return match[1];
 }
 
-function readRenovateConfig() {
-  return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+function readRenovateConfig(): RenovateConfig {
+  return JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8')) as RenovateConfig;
 }
 
 const STATIC_ALLOWED_COMMANDS = [
@@ -44,7 +98,7 @@ const STATIC_ALLOWED_COMMANDS = [
   '^pnpm run sync:nvmrc$',
 ];
 
-function expectedAllowedCommands() {
+function expectedAllowedCommands(): string[] {
   return [
     ...STATIC_ALLOWED_COMMANDS,
     `^${VENDOR_COMMAND}$`,
@@ -53,11 +107,11 @@ function expectedAllowedCommands() {
   ];
 }
 
-function readAllowedRenovateCommands() {
+function readAllowedRenovateCommands(): string[] {
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
   const block = workflow.match(/allowed-commands:\s*\|\s*\n((?: {8}.+\n?)+)/);
   assert.ok(block, 'expected allowed-commands block in renovate.yaml');
-  const lines = block[1]
+  const lines = (block[1] ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
@@ -65,8 +119,8 @@ function readAllowedRenovateCommands() {
   return lines;
 }
 
-function collectPostUpgradeCommands(config) {
-  const commands = new Set();
+function collectPostUpgradeCommands(config: RenovateConfig): string[] {
+  const commands = new Set<string>();
   for (const rule of config.packageRules ?? []) {
     for (const command of rule.postUpgradeTasks?.commands ?? []) {
       commands.add(command);
@@ -91,7 +145,7 @@ test('one renovate packageRule rebuilds every vendor bundle after a vendored pac
   );
   const packageRule = rules.find((rule) => rule.matchPackageNames);
   assert.ok(packageRule, `expected a packageRule that runs ${VENDOR_COMMAND}`);
-  assert.deepEqual([...packageRule.matchPackageNames].sort(), [...packages].sort());
+  assert.deepEqual([...(packageRule.matchPackageNames ?? [])].sort(), [...packages].sort());
   assert.deepEqual(packageRule.matchFileNames, ['package.json']);
   assert.deepEqual(packageRule.postUpgradeTasks, VENDOR_TASKS);
 });
@@ -104,12 +158,12 @@ test('renovate.json syncs devEngines.packageManager.version via JSONata', () => 
   assert.deepEqual(devEnginesManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(devEnginesManager.matchStrings, [DEV_ENGINES_PACKAGE_MANAGER_JSONATA]);
 
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const pkg = readPackageJson();
   assert.equal(pkg.devEngines?.packageManager?.name, 'pnpm');
   assert.match(pkg.devEngines?.packageManager?.version ?? '', PNPM_SEMVER_RE);
   assert.equal(
     pkg.packageManager,
-    `pnpm@${pkg.devEngines.packageManager.version}`,
+    `pnpm@${pkg.devEngines?.packageManager?.version}`,
     'packageManager should match devEngines.packageManager.version'
   );
 
@@ -127,7 +181,7 @@ test('renovate.json syncs devEngines.runtime.version via JSONata', () => {
   assert.deepEqual(runtimeManager.managerFilePatterns, ['/package.json/']);
   assert.deepEqual(runtimeManager.matchStrings, [DEV_ENGINES_RUNTIME_JSONATA]);
 
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const pkg = readPackageJson();
   assert.equal(pkg.devEngines?.runtime?.name, 'node');
   const runtimeVersion = pkg.devEngines?.runtime?.version ?? '';
   assert.match(runtimeVersion, NODE_RANGE_RE);
@@ -197,10 +251,10 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
   const workflow = readFileSync(join(root, '.github/workflows/renovate.yaml'), 'utf8');
   assert.match(workflow, /cron: '0 0 \* \* 6'/);
   assert.equal(renovate.timezone, 'UTC');
-  assert.deepEqual(renovate.lockFileMaintenance.schedule, ['* * * * 6']);
+  assert.deepEqual(renovate.lockFileMaintenance?.schedule, ['* * * * 6']);
   // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
   // pending forever. pnpm minimumReleaseAge and uv exclude-newer enforce the age instead.
-  assert.equal(renovate.lockFileMaintenance.minimumReleaseAge, null);
+  assert.equal(renovate.lockFileMaintenance?.minimumReleaseAge, null);
 
   const rule = renovate.packageRules.find((candidate) =>
     candidate.matchUpdateTypes?.includes('lockFileMaintenance')
@@ -221,16 +275,16 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
   }
 });
 
-function pypiProdUrlFromPyproject(pyproject) {
+function pypiProdUrlFromPyproject(pyproject: string): string {
   const match = pyproject.match(/name = "pypi-prod"\s*\nurl = "([^"]+)"/);
   assert.ok(match, 'expected pypi-prod index url in .github/pyproject.toml');
-  return match[1];
+  return match[1] ?? '';
 }
 
-function requestsPinFromPyproject(pyproject) {
+function requestsPinFromPyproject(pyproject: string): string {
   const match = pyproject.match(/"requests==(\d+\.\d+\.\d+)"/);
   assert.ok(match, 'expected a pinned requests==x.y.z dependency in .github/pyproject.toml');
-  return match[1];
+  return match[1] ?? '';
 }
 
 test('github Python scripts pin requests via pep621 uv project', () => {
@@ -275,7 +329,7 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   const additional = ci.match(/additional-checks:\s*\|\s*\n((?: {8}.+\n)+)/);
   assert.ok(additional, 'expected additional-checks block in ci.yml');
   assert.doesNotMatch(
-    additional[1],
+    additional[1] ?? '',
     /run-github-python-tests/,
     'Node PATH in additional-checks has no pip; Python tests need setup-uv'
   );
@@ -321,8 +375,8 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
     ],
     executionMode: 'update',
   });
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.mjs');
+  const pkg = readPackageJson();
+  assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.ts');
 });
 
 test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () => {
@@ -331,30 +385,30 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
     candidate.matchPackageNames?.includes('oxfmt')
   );
   assert.ok(rule, 'expected an oxfmt packageRule in renovate.json');
-  assert.deepEqual(rule.postUpgradeTasks.commands, [
+  assert.deepEqual(rule.postUpgradeTasks?.commands, [
     'pnpm install --frozen-lockfile',
     'pnpm run format',
     'pnpm run bump:oxfmt-skills',
   ]);
-  assert.ok(rule.postUpgradeTasks.fileFilters.includes('**/*.{js,mjs,ts,md,yml,yaml}'));
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.mjs');
+  assert.ok(rule.postUpgradeTasks?.fileFilters?.includes('**/*.{js,mjs,ts,md,yml,yaml}'));
+  const pkg = readPackageJson();
+  assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.ts');
 });
 
 test('package.json exposes sync:nvmrc for Renovate node postUpgradeTasks', () => {
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.mjs');
+  const pkg = readPackageJson();
+  assert.equal(pkg.scripts['sync:nvmrc'], 'node scripts/sync-nvmrc.ts');
 });
 
 test('package.json exposes renovate:lockfile for Renovate postUpgradeTasks', () => {
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const pkg = readPackageJson();
   assert.equal(pkg.scripts['renovate:lockfile'], 'pnpm install --no-frozen-lockfile');
 });
 
 test('package.json exposes one vendor script that runs every registered bundle', () => {
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const pkg = readPackageJson();
   assert.equal(VENDOR_COMMAND, 'pnpm run vendor');
-  assert.equal(pkg.scripts.vendor, 'node scripts/vendor.mjs');
+  assert.equal(pkg.scripts['vendor'], 'node scripts/vendor.ts');
   for (const { bundle, vendorScript } of VENDOR_BUNDLES) {
     assert.ok(existsSync(join(root, vendorScript)), `${bundle}: missing ${vendorScript}`);
   }
@@ -385,7 +439,7 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
   assert.ok(zizmor, 'expected a regex manager for zizmor');
   const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   const policy = readFileSync(join(root, '.github/zizmor.yml'), 'utf8');
-  const pin = (text) => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
+  const pin = (text: string): string | undefined => text.match(/zizmor@(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(pin(ci));
   assert.equal(pin(policy), pin(ci), '.github/zizmor.yml names the same zizmor as ci.yml');
   assert.deepEqual(zizmor.managerFilePatterns, [

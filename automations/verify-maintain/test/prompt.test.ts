@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
 const repoRoot = join(dir, '..', '..');
-const read = (path) => readFileSync(join(repoRoot, path), 'utf8');
+const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
 const prompt = read('automations/verify-maintain/PROMPT.md');
 const readme = read('automations/verify-maintain/README.md');
-const pkg = JSON.parse(read('package.json'));
+const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 
-function section(text, heading) {
+function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
   assert.notEqual(start, -1, `missing section "${heading}"`);
   const rest = text.slice(start + 1);
@@ -23,24 +23,26 @@ function section(text, heading) {
 }
 
 test('the first line says where the prompt is read from and which test guards it', () => {
-  const first = prompt.split('\n')[0];
-  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.mjs.*-->$/);
+  const first = prompt.split('\n')[0] ?? '';
+  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.ts.*-->$/);
 });
 
 test('the title carries exactly one promptVersion of the form verify-maintain/<n>', () => {
-  assert.equal(prompt.match(/promptVersion/g).length, 2);
-  const title = prompt.split('\n').find((line) => line.startsWith('# '));
+  assert.equal(prompt.match(/promptVersion/g)?.length, 2);
+  const title = prompt.split('\n').find((line) => line.startsWith('# ')) ?? '';
   assert.match(title, /^# Skill test upkeep \(promptVersion: verify-maintain\/[1-9]\d*\)$/);
 });
 
 test('every repo path the prompt names exists', () => {
-  const named = [...prompt.matchAll(/`([\w.\-/]+\.(?:md|py|mjs|json|sh|yml))`/g)].map((m) => m[1]);
+  const named = [...prompt.matchAll(/`([\w.\-/]+\.(?:md|py|ts|json|sh|yml))`/g)].map(
+    (m) => m[1] ?? ''
+  );
   const paths = named.filter(
     (name) => name.includes('/') || ['AGENTS.md', '.nvmrc'].includes(name)
   );
   for (const required of [
     'scripts/validate_skills.py',
-    'automations/verify-maintain/pick.mjs',
+    'automations/verify-maintain/pick.ts',
     'templates/skill/test/skill_smoke.py',
     '.github/pull_request_template.md',
     'AGENTS.md',
@@ -59,7 +61,7 @@ test('every repo path the prompt names exists', () => {
 });
 
 test('every pnpm script the prompt runs exists in package.json', () => {
-  const run = [...prompt.matchAll(/pnpm (?:run )?([\w:.-]+)/g)].map((m) => m[1]);
+  const run = [...prompt.matchAll(/pnpm (?:run )?([\w:.-]+)/g)].map((m) => m[1] ?? '');
   const scripts = run.filter((name) => name !== 'install');
   assert.ok(scripts.length >= 5);
   for (const name of scripts) {
@@ -82,7 +84,7 @@ test('the failure messages the prompt keys on are the ones the validator prints'
 
 test('the credential bans are in place', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule2 = rules.split('\n').find((line) => line.startsWith('2. '));
+  const rule2 = rules.split('\n').find((line) => line.startsWith('2. ')) ?? '';
   for (const banned of [
     '`JIRA_*`',
     '`GOOGLE_*`',
@@ -123,25 +125,25 @@ test('the git and pull request rules are in place', () => {
 });
 
 test('the only gh command is the fixed read-only branch listing', () => {
-  const commands = [...prompt.matchAll(/`(gh [^`]+)`/g)].map((m) => m[1]);
+  const commands = [...prompt.matchAll(/`(gh [^`]+)`/g)].map((m) => m[1] ?? '');
   const invocations = commands.filter((c) => /^gh (pr|api|issue|repo|run|workflow)\b/.test(c));
   assert.equal(invocations.length, 1, invocations.join(' | '));
   assert.match(
-    invocations[0],
+    invocations[0] ?? '',
     /^gh pr list --repo Workiva\/tpm-skills --state open --json headRefName --jq '\.\[\]\.headRefName' \| grep '\^cursor\/test-upkeep-' > \/tmp\/verify-maintain-open-branches\.txt \|\| true$/
   );
   assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close)/);
 });
 
-test('the branch the prompt creates is one pick.mjs recognizes as an open upkeep branch', () => {
+test('the branch the prompt creates is one pick.ts recognizes as an open upkeep branch', () => {
   const shape = 'cursor/test-upkeep-<skill>-<YYYYMMDD>';
   assert.ok(prompt.includes(shape));
-  const pick = (...args) => {
-    const result = spawnSync('node', [join(dir, 'pick.mjs'), '--date', '2026-11-16', ...args], {
+  const pick = (...args: string[]): { skill: string; skipped: string[] } => {
+    const result = spawnSync('node', [join(dir, 'pick.ts'), '--date', '2026-11-16', ...args], {
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout);
+    return JSON.parse(result.stdout) as { skill: string; skipped: string[] };
   };
   const tmp = mkdtempSync(join(tmpdir(), 'prompt-test-'));
   try {
@@ -156,18 +158,18 @@ test('the branch the prompt creates is one pick.mjs recognizes as an open upkeep
   }
 });
 
-test('the branch date is the America/Chicago calendar date, like pick.mjs', () => {
+test('the branch date is the America/Chicago calendar date, like pick.ts', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
   assert.ok(ship.includes('`TZ=America/Chicago date +%Y%m%d`'));
   assert.doesNotMatch(ship, /UTC/);
   assert.match(
-    read('automations/verify-maintain/pick.mjs'),
+    read('automations/verify-maintain/pick.ts'),
     /ROTATION_TIME_ZONE = 'America\/Chicago'/
   );
 });
 
 test('the steps run in order and the pass follows the maintenance method', () => {
-  const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1] ?? '');
   assert.deepEqual(headings, [
     'Hard rules',
     'Step 1: get ready',
@@ -226,7 +228,7 @@ test('the tests the prompt asks for are deterministic and use synthetic data', (
 });
 
 test('the README documents every file in the folder and the eight setup steps', () => {
-  for (const file of ['PROMPT.md', 'pick.mjs', 'test/pick.test.mjs', 'test/prompt.test.mjs']) {
+  for (const file of ['PROMPT.md', 'pick.ts', 'test/pick.test.ts', 'test/prompt.test.ts']) {
     assert.ok(readme.includes(`\`${file}\``), `README does not list ${file}`);
     assert.ok(existsSync(join(dir, file)), `${file} does not exist`);
   }
@@ -269,5 +271,5 @@ test('the README names the same credential bans as the prompt', () => {
 });
 
 test('the automation is part of pnpm run test:node', () => {
-  assert.ok(pkg.scripts['test:node'].includes('automations/*/test/*.test.mjs'));
+  assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
 });

@@ -1,18 +1,16 @@
 #!/usr/bin/env node
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.mjs';
-import { VENDOR_COMMAND } from './vendor-bundles.mjs';
-import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
+import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.ts';
+import { VENDOR_COMMAND } from './vendor-bundles.ts';
+import { createVendorManifestApi } from './vendor-manifest-lib.ts';
 
-const require = createRequire(import.meta.url);
-const gsapPkgPath = require.resolve('gsap/package.json');
-const fontPkgPath = require.resolve('@fontsource/source-sans-3/package.json');
-const gsapPkg = JSON.parse(readFileSync(gsapPkgPath, 'utf8'));
-const fontPkg = JSON.parse(readFileSync(fontPkgPath, 'utf8'));
+const gsapPkgPath = fileURLToPath(import.meta.resolve('gsap/package.json'));
+const fontPkgPath = fileURLToPath(import.meta.resolve('@fontsource/source-sans-3/package.json'));
+const gsapPkg = JSON.parse(readFileSync(gsapPkgPath, 'utf8')) as { version: string };
+const fontPkg = JSON.parse(readFileSync(fontPkgPath, 'utf8')) as { version: string };
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skillRoot = join(repoRoot, 'skills', 'tpm-highlights-video');

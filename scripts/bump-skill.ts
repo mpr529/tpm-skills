@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { bumpSkillRelease, formatRepoFiles } from './bump-skill-release.mjs';
+import { bumpSkillRelease, formatRepoFiles } from './bump-skill-release.ts';
 
 const USAGE =
   'usage: pnpm run bump:skill -- <skill> <patch|minor> "<what changed for the user>" [--date YYYY-MM-DD]';
@@ -11,14 +11,14 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-function fail(message) {
+function fail(message: string): never {
   console.error(`bump:skill: ${message}`);
   console.error(USAGE);
   process.exit(1);
 }
 
 const args = process.argv.slice(2).filter((arg) => arg !== '--');
-let today;
+let today: string | undefined;
 const dateAt = args.indexOf('--date');
 if (dateAt >= 0) {
   today = args[dateAt + 1];

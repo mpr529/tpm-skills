@@ -6,12 +6,12 @@ This is the tpm-skills counterpart of the `verify-maintain` automation in Workiv
 
 ## Files
 
-| File                   | Purpose                                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                        |
-| `pick.mjs`             | `node automations/verify-maintain/pick.mjs`: chooses today's skill from the rotation, skipping skills with an open upkeep PR. |
-| `test/pick.test.mjs`   | Checks the rotation reaches every skill, skips open PRs, rejects bad branch names, and honors `--target`.                     |
-| `test/prompt.test.mjs` | Checks that the files and commands the prompt names exist, that its rules stay in place, and that this README matches it.     |
+| File                  | Purpose                                                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                       |
+| `pick.ts`             | `node automations/verify-maintain/pick.ts`: chooses today's skill from the rotation, skipping skills with an open upkeep PR. |
+| `test/pick.test.ts`   | Checks the rotation reaches every skill, skips open PRs, rejects bad branch names, and honors `--target`.                    |
+| `test/prompt.test.ts` | Checks that the files and commands the prompt names exist, that its rules stay in place, and that this README matches it.    |
 
 Everything here is plain Node (Node built-ins only), run by `pnpm run test:node`.
 
@@ -19,9 +19,9 @@ Everything here is plain Node (Node built-ins only), run by `pnpm run test:node`
 
 The unit of work is one skill: read its docs, scripts, and tests, run the suite, mutate the docs to prove each test can fail. Doing that for twenty skills in one run would mean one pull request mixing twenty skills' test changes, a diff nobody can review and a run long enough to time out. So the prompt rotates instead.
 
-- **Rotation.** `pick.mjs` sorts the `skills/*` folders by name and takes the one at (Monday to Friday days since 1970-01-01) modulo the count. Consecutive weekday runs walk the whole list, so with a weekday schedule every skill is maintained once every N runs (four weeks for twenty skills), and a new skill joins the rotation by existing. A Saturday or Sunday run takes the next Monday's skill. There is no stored state, so a failed or skipped run delays nothing but itself, and a person can predict any day's pick with `--date`.
+- **Rotation.** `pick.ts` sorts the `skills/*` folders by name and takes the one at (Monday to Friday days since 1970-01-01) modulo the count. Consecutive weekday runs walk the whole list, so with a weekday schedule every skill is maintained once every N runs (four weeks for twenty skills), and a new skill joins the rotation by existing. A Saturday or Sunday run takes the next Monday's skill. There is no stored state, so a failed or skipped run delays nothing but itself, and a person can predict any day's pick with `--date`.
 - **At most one PR per run, by construction.** One skill per run means one `test/` folder edited, one branch (`cursor/test-upkeep-<skill>-<YYYYMMDD>`, dated in America/Chicago like the rotation), and one pull request. Drift seen in other skills is reported in the run's final message, not fixed.
-- **Open PRs do not pile up.** Before picking, the run writes the open `cursor/test-upkeep-*` branch names to a file with a fixed `gh | grep` command, and `pick.mjs --open-branches-file` skips any skill that already has one, moving to the next skill in order. Branch names are untrusted text, so they never reach a shell command line, and `pick.mjs` rejects any name that is not `^cursor/test-upkeep-<skill>-<YYYYMMDD>$`. If every skill has an open PR, or the file holds a name that fails that check, the run stops as `blocked`.
+- **Open PRs do not pile up.** Before picking, the run writes the open `cursor/test-upkeep-*` branch names to a file with a fixed `gh | grep` command, and `pick.ts --open-branches-file` skips any skill that already has one, moving to the next skill in order. Branch names are untrusted text, so they never reach a shell command line, and `pick.ts` rejects any name that is not `^cursor/test-upkeep-<skill>-<YYYYMMDD>$`. If every skill has an open PR, or the file holds a name that fails that check, the run stops as `blocked`.
 - **Untested skills jump the queue.** `python3 scripts/validate_skills.py` (also CI) runs first. A skill with no tests, an empty test file, an untested script, or a drifted `skill_smoke.py` becomes the target regardless of the rotation.
 - **Tests only.** The run edits `skills/<skill>/test/` and nothing else, so it never needs a skill version bump (tests are not shipped in the package). A skill bug it finds is reported, not fixed.
 - **Manual runs.** Start a run by hand and add a line such as `target: tpm-raid-log` to maintain a specific skill, for example after a large change to one skill.
@@ -54,10 +54,10 @@ The final message ends with the outcome. `changed` has a pull request: review it
 
 ## When the skills or the prompt change
 
-The prompt names helper scripts, the skills folder, and commands. If you rename one, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/prompt.test.mjs` fails until they agree. Adding a skill adds its tests (see [CONTRIBUTING.md — Adding a skill](../../CONTRIBUTING.md#adding-a-skill)), which puts it in the rotation with no change here.
+The prompt names helper scripts, the skills folder, and commands. If you rename one, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/prompt.test.ts` fails until they agree. Adding a skill adds its tests (see [CONTRIBUTING.md — Adding a skill](../../CONTRIBUTING.md#adding-a-skill)), which puts it in the rotation with no change here.
 
 ## Tests
 
 ```bash
-node --test automations/*/test/*.test.mjs   # also part of pnpm run test:node
+node --test automations/*/test/*.test.ts   # also part of pnpm run test:node
 ```

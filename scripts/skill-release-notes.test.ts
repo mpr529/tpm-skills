@@ -6,27 +6,28 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const script = join(dirname(fileURLToPath(import.meta.url)), 'skill-release-notes.mjs');
+const script = join(dirname(fileURLToPath(import.meta.url)), 'skill-release-notes.ts');
 
 function makeRepo() {
   const repo = mkdtempSync(join(tmpdir(), 'skill-release-notes-'));
-  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  const git = (...args: string[]): string =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
   git('init', '-q');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test User');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  const writeSkill = (name, version, { ciOnly = false } = {}) => {
+  const writeSkill = (name: string, version: string, { ciOnly = false } = {}): void => {
     const dir = join(repo, 'skills', name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\nversion: ${version}\n---\nBody\n`);
     if (ciOnly) writeFileSync(join(dir, '.no-process-reference'), '');
   };
-  const commit = (message) => {
+  const commit = (message: string): void => {
     git('add', '-A');
     git('commit', '-q', '--allow-empty', '-m', message);
   };
-  const notes = (...args) =>
+  const notes = (...args: string[]): string =>
     execFileSync('node', [script, ...args], { cwd: repo, encoding: 'utf8' }).trim();
   return { repo, git, writeSkill, commit, notes };
 }

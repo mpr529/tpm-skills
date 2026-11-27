@@ -16,7 +16,7 @@ Logging sinks in this repo:
 
 - Python (`.github/scripts/`, `scripts/`, `skills/*/scripts/`, `skills/*/references/*.py`): `print`
   (stdout or stderr), `logging`, `_die(...)` / `sys.exit(message)`, and raised exception messages.
-- Node (`scripts/*.mjs`, `skills/*/scripts/*.js`, `skills/*/references/*.mjs`): `console.*`,
+- Node (`scripts/*.ts`, `skills/*/scripts/*.js`, `skills/*/references/*.mjs`): `console.*`,
   `process.stdout` / `process.stderr`, and thrown error messages.
 - Workflows: any `run:` output, `::warning::` / `::error::` / `::notice::` annotations, and
   `$GITHUB_STEP_SUMMARY`.

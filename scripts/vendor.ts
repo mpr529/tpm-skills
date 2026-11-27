@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { VENDOR_BUNDLES } from './vendor-bundles.mjs';
+import { VENDOR_BUNDLES } from './vendor-bundles.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const wanted = process.argv.slice(2).filter((arg) => arg !== '--');

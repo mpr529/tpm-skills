@@ -1266,7 +1266,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         (self.root / "scripts").mkdir()
         (self.root / "skills").mkdir()
-        shutil.copy(REPO_ROOT / "scripts" / "new-skill.mjs", self.root / "scripts")
+        shutil.copy(REPO_ROOT / "scripts" / "new-skill.ts", self.root / "scripts")
         shutil.copytree(REPO_ROOT / "templates", self.root / "templates")
         shutil.copytree(REPO_ROOT / "assets", self.root / "assets")
         for name in ("marketplace.yaml", "README.md"):
@@ -1274,7 +1274,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
 
     def run_new_skill(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["node", str(self.root / "scripts" / "new-skill.mjs"), *args],
+            ["node", str(self.root / "scripts" / "new-skill.ts"), *args],
             cwd=self.root,
             capture_output=True,
             text=True,

@@ -136,7 +136,7 @@
       }
     },
     {
-      "description": "Rebuild every committed vendor bundle after a vendored package bump (scripts/vendor-bundles.mjs)",
+      "description": "Rebuild every committed vendor bundle after a vendored package bump (scripts/vendor-bundles.ts)",
       "matchPackageNames": ["gsap", "@fontsource/source-sans-3"],
       "matchFileNames": ["package.json"],
       "postUpgradeTasks": {

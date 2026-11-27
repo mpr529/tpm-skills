@@ -13,14 +13,14 @@ import {
   rotationDate,
   skippedByBranches,
   weekdayOrdinal,
-} from '../pick.mjs';
+} from '../pick.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');
-const pickScript = join(here, '..', 'pick.mjs');
+const pickScript = join(here, '..', 'pick.ts');
 const SKILLS = ['tpm-a', 'tpm-b', 'tpm-c', 'tpm-d'];
 
-function withTempDir(fn) {
+function withTempDir<T>(fn: (dir: string) => T): T {
   const dir = mkdtempSync(join(tmpdir(), 'verify-maintain-'));
   try {
     return fn(dir);
@@ -29,7 +29,7 @@ function withTempDir(fn) {
   }
 }
 
-function runCli(args) {
+function runCli(args: string[]) {
   return spawnSync('node', [pickScript, ...args], { encoding: 'utf8' });
 }
 
@@ -58,7 +58,7 @@ test('five consecutive weekdays pick five consecutive skills, wrapping around th
   const picks = dates.map((date) => pickSkill(SKILLS, { date }));
   const indexes = picks.map((pick) => pick.index);
   for (let i = 1; i < indexes.length; i += 1) {
-    assert.equal(indexes[i], (indexes[i - 1] + 1) % SKILLS.length);
+    assert.equal(indexes[i], (indexes[i - 1]! + 1) % SKILLS.length);
   }
   assert.ok(picks.every((pick) => pick.reason === 'rotation' && pick.count === 4));
 });
@@ -66,7 +66,7 @@ test('five consecutive weekdays pick five consecutive skills, wrapping around th
 test('every real skill is reached within one rotation of weekdays', () => {
   const skills = listSkills(repoRoot);
   assert.ok(skills.length >= 15, `found ${skills.length} skills`);
-  const reached = new Set();
+  const reached = new Set<string>();
   const day = new Date('2026-11-16T00:00:00Z');
   while (reached.size < skills.length && day < new Date('2027-06-01T00:00:00Z')) {
     const date = day.toISOString().slice(0, 10);
@@ -164,7 +164,7 @@ test('the CLI prints one JSON line, combines --skip with the branch file, and ex
   withTempDir((dir) => {
     const ok = runCli(['--date', '2026-11-16']);
     assert.equal(ok.status, 0, ok.stderr);
-    const first = JSON.parse(ok.stdout);
+    const first = JSON.parse(ok.stdout) as { skill: string };
     assert.equal(ok.stdout.trim().split('\n').length, 1);
 
     const file = join(dir, 'branches.txt');
@@ -183,11 +183,11 @@ test('the CLI prints one JSON line, combines --skip with the branch file, and ex
 test('the CLI runs from the repo root with the relative path PROMPT.md uses', () => {
   const result = spawnSync(
     'node',
-    ['automations/verify-maintain/pick.mjs', '--date', '2026-11-16'],
+    ['automations/verify-maintain/pick.ts', '--date', '2026-11-16'],
     { cwd: repoRoot, encoding: 'utf8' }
   );
   assert.equal(result.status, 0, result.stderr);
-  const pick = JSON.parse(result.stdout);
+  const pick = JSON.parse(result.stdout) as { reason: string; skill: string };
   assert.equal(pick.reason, 'rotation');
   assert.ok(listSkills(repoRoot).includes(pick.skill));
   assert.equal(result.stdout.trim().split('\n').length, 1);
@@ -195,14 +195,14 @@ test('the CLI runs from the repo root with the relative path PROMPT.md uses', ()
 
 test('the CLI also runs through a symlinked path', () =>
   withTempDir((dir) => {
-    const link = join(dir, 'pick-link.mjs');
+    const link = join(dir, 'pick-link.ts');
     symlinkSync(pickScript, link);
     const result = spawnSync('node', [link, '--date', '2026-11-16'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).reason, 'rotation');
   }));
 
-test('importing pick.mjs prints nothing and does not run the CLI', () => {
+test('importing pick.ts prints nothing and does not run the CLI', () => {
   const result = spawnSync(
     'node',
     ['--input-type=module', '-e', `await import(${JSON.stringify(pickScript)});`],

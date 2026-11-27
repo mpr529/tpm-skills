@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { bumpSkillRelease, formatRepoFiles, hyperframesPin } from './bump-skill-release.mjs';
+import { bumpSkillRelease, formatRepoFiles, hyperframesPin } from './bump-skill-release.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const relativePath = 'skills/tpm-highlights-video/scripts/assemble.py';
@@ -12,7 +12,7 @@ const assemblePath = join(repoRoot, relativePath);
 const skillRoot = join(repoRoot, 'skills', 'tpm-highlights-video');
 
 const current = hyperframesPin(readFileSync(assemblePath, 'utf8'));
-let previous = null;
+let previous: string | null = null;
 try {
   previous = hyperframesPin(
     execFileSync('git', ['show', `HEAD:${relativePath}`], {

@@ -1,5 +1,5 @@
 """
-Parse YAML through `scripts/yaml-to-json.mjs` (the `yaml` npm devDependency).
+Parse YAML through `scripts/yaml-to-json.ts` (the `yaml` npm devDependency).
 
 CI's Python here is stdlib-only (no PyYAML), but every job that runs these
 validators has run `pnpm install`, so a real YAML parser is one `node` call away.
@@ -11,7 +11,7 @@ import json
 import subprocess
 from pathlib import Path
 
-BRIDGE = Path(__file__).resolve().parent / "yaml-to-json.mjs"
+BRIDGE = Path(__file__).resolve().parent / "yaml-to-json.ts"
 
 
 class YamlBridgeError(RuntimeError):

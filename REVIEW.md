@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `automations/*/test/*.test.ts`, `skills/*/test/`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -88,7 +88,7 @@ In order:
   `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/test/*.test.mjs`).
+  (`automations/*/test/*.test.ts`).
 
 ### Security, secrets & logging
 
@@ -216,7 +216,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
-  `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
+  `scripts/vendor-bundles.ts` entry and the two vendor `packageRules` in `renovate.json`.
 - The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
   (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
   all three together.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 
-import { createVendorManifestApi } from './vendor-manifest-lib.mjs';
+import { createVendorManifestApi, type VendorManifest } from './vendor-manifest-lib.ts';
 
 const rebuildCommand = 'pnpm run vendor:example';
 
@@ -15,7 +15,7 @@ function makeApi() {
   });
 }
 
-function tempSkillRoot() {
+function tempSkillRoot(): string {
   return mkdtempSync(join(tmpdir(), 'vendor-manifest-'));
 }
 
@@ -32,9 +32,9 @@ test('replaceVendorManifest writes bundles and readVendorManifest round-trips', 
   ]);
 
   const manifest = api.readVendorManifest(root);
-  assert.equal(manifest.bundles.length, 1);
-  assert.equal(manifest.bundles[0].file, 'references/vendor/example/a.js');
-  assert.match(manifest.bundles[0].sha256, /^[a-f0-9]{64}$/);
+  assert.equal(manifest.bundles?.length, 1);
+  assert.equal(manifest.bundles?.[0]?.file, 'references/vendor/example/a.js');
+  assert.match(manifest.bundles?.[0]?.sha256 ?? '', /^[a-f0-9]{64}$/);
 
   rmSync(root, { recursive: true, force: true });
 });
@@ -148,9 +148,11 @@ test('replaceVendorManifest drops stale bundle entries from prior manifests', ()
     { file: firstFile, packages: ['example@1.0.0'], content: 'a\n' },
   ]);
 
-  const manifest = JSON.parse(readFileSync(join(root, 'vendor-manifest.json'), 'utf8'));
+  const manifest = JSON.parse(
+    readFileSync(join(root, 'vendor-manifest.json'), 'utf8')
+  ) as VendorManifest;
   assert.deepEqual(
-    manifest.bundles.map((entry) => entry.file),
+    manifest.bundles?.map((entry) => entry.file),
     [firstFile]
   );
 

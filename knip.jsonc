@@ -2,21 +2,20 @@
   "$schema": "./node_modules/knip/schema-jsonc.json",
 
   "entry": [
-    "automations/*/pick.mjs",
+    "automations/*/pick.ts",
+    "automations/*/test/*.test.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
-    "scripts/vendor-*.mjs",
-    "scripts/check-vendor-manifest.mjs",
-    "scripts/yaml-to-json.mjs",
+    "scripts/vendor-*.ts",
+    "scripts/check-vendor-manifest.ts",
+    "scripts/yaml-to-json.ts",
     "scripts/*.test.ts",
   ],
   "project": [
-    "automations/*/pick.mjs",
+    "automations/**/*.ts",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
-    "scripts/*.mjs",
     "scripts/*.ts",
     "*.ts",
   ],
-
 }

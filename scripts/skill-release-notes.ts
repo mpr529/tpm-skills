@@ -5,11 +5,11 @@ import { parse } from 'yaml';
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
-function git(args) {
+function git(args: string[]): string {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-function tryGit(args) {
+function tryGit(args: string[]): string | null {
   try {
     return git(args);
   } catch {
@@ -17,16 +17,16 @@ function tryGit(args) {
   }
 }
 
-function parseOrNull(yamlText) {
+function parseOrNull(yamlText: string): { version?: unknown } | null {
   try {
-    return parse(yamlText);
+    return parse(yamlText) as { version?: unknown } | null;
   } catch {
     return null;
   }
 }
 
-function skillVersions(ref) {
-  const versions = new Map();
+function skillVersions(ref: string): Map<string, string> {
+  const versions = new Map<string, string>();
   const listing = tryGit(['ls-tree', '--name-only', `${ref}:skills`]);
   for (const name of (listing ?? '').split('\n').filter(Boolean)) {
     if (tryGit(['cat-file', '-e', `${ref}:skills/${name}/.no-process-reference`]) !== null) {
@@ -34,7 +34,7 @@ function skillVersions(ref) {
     }
     const text = tryGit(['show', `${ref}:skills/${name}/SKILL.md`]);
     const match = text?.match(FRONTMATTER_RE);
-    if (!match) {
+    if (!match || match[1] === undefined) {
       continue;
     }
     versions.set(name, String(parseOrNull(match[1])?.version ?? 'unknown'));
@@ -48,7 +48,7 @@ const from = args[0] ?? git(['describe', '--tags', '--abbrev=0', `${to}^`]).trim
 
 const before = skillVersions(from);
 const after = skillVersions(to);
-const lines = [];
+const lines: string[] = [];
 for (const name of [...new Set([...before.keys(), ...after.keys()])].sort()) {
   const old = before.get(name);
   const next = after.get(name);

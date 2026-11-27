@@ -6,7 +6,17 @@ import { basename, join } from 'node:path';
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-export function fingerprintFiles(paths) {
+export interface SkillRelease {
+  version: string;
+  files: string[];
+}
+
+export interface BumpOptions {
+  today?: string | undefined;
+  level?: string | undefined;
+}
+
+export function fingerprintFiles(paths: string[]): string {
   const hash = createHash('sha256');
   for (const path of paths) {
     hash.update(path);
@@ -17,19 +27,20 @@ export function fingerprintFiles(paths) {
   return hash.digest('hex');
 }
 
-export function hyperframesPin(text) {
+export function hyperframesPin(text: string): string {
   const match = text.match(/^HYPERFRAMES_VERSION = "([^"]+)"/m);
-  if (!match) {
+  if (!match?.[1]) {
     throw new Error('HYPERFRAMES_VERSION assignment not found');
   }
   return match[1];
 }
 
-export function shippedSkillChanges(paths) {
-  const skills = new Set();
+export function shippedSkillChanges(paths: string[]): string[] {
+  const skills = new Set<string>();
   for (const path of paths) {
     const parts = path.trim().split('/');
-    if (parts.length < 3 || parts[0] !== 'skills') continue;
+    const skill = parts[1];
+    if (parts.length < 3 || parts[0] !== 'skills' || skill === undefined) continue;
     const inner = parts.slice(2);
     if (
       inner[0] === 'test' ||
@@ -39,7 +50,7 @@ export function shippedSkillChanges(paths) {
     ) {
       continue;
     }
-    skills.add(parts[1]);
+    skills.add(skill);
   }
   return [...skills].sort();
 }
@@ -48,11 +59,8 @@ export function shippedSkillChanges(paths) {
  * Runs the installed Oxfmt binary directly. `pnpm exec` would first install pnpm's config
  * dependencies, which fails without registry credentials after a vendor script has already
  * rewritten its files, leaving the tree dirty.
- *
- * @param {string} repoRoot
- * @param {string[]} paths
  */
-export function formatRepoFiles(repoRoot, paths) {
+export function formatRepoFiles(repoRoot: string, paths: string[]): void {
   if (paths.length === 0) return;
   const oxfmt = join(repoRoot, 'node_modules', '.bin', 'oxfmt');
   if (!existsSync(oxfmt)) {
@@ -67,61 +75,56 @@ export function formatRepoFiles(repoRoot, paths) {
   }
 }
 
-function bumpVersion(version, level) {
-  const match = SEMVER_RE.exec(version);
+function bumpVersion(version: string, level: string): string {
+  const match = version.match(SEMVER_RE);
   if (!match) {
     throw new Error(`skill version is not semver X.Y.Z: ${version}`);
   }
-  if (level === 'minor') return `${match[1]}.${Number(match[2]) + 1}.0`;
-  if (level === 'patch') return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+  const [, major, minor, patch] = match;
+  if (level === 'minor') return `${major}.${Number(minor) + 1}.0`;
+  if (level === 'patch') return `${major}.${minor}.${Number(patch) + 1}`;
   throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
-const FRONTMATTER_READ = {
+type FrontmatterKey = 'version' | 'updated';
+
+const FRONTMATTER_READ: Record<FrontmatterKey, RegExp> = {
   version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
   updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
 };
 
-const FRONTMATTER_WRITE = {
+const FRONTMATTER_WRITE: Record<FrontmatterKey, RegExp> = {
   version: /^(version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
   updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
 };
 
-function frontmatterPatterns(key) {
-  const read = FRONTMATTER_READ[key];
-  const write = FRONTMATTER_WRITE[key];
-  if (!read || !write) {
-    throw new Error(`unsupported SKILL.md frontmatter key: ${key}`);
-  }
-  return { read, write };
-}
-
-function frontmatterField(text, key) {
+function frontmatterBlock(text: string): { whole: string; body: string } {
   const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!frontmatter) {
+  if (!frontmatter || frontmatter[1] === undefined) {
     throw new Error('SKILL.md is missing frontmatter');
   }
-  const field = frontmatter[1].match(frontmatterPatterns(key).read);
-  if (!field) {
+  return { whole: frontmatter[0], body: frontmatter[1] };
+}
+
+function frontmatterField(text: string, key: FrontmatterKey): string {
+  const field = frontmatterBlock(text).body.match(FRONTMATTER_READ[key]);
+  if (!field?.[1]) {
     throw new Error(`SKILL.md frontmatter has no ${key}`);
   }
   return field[1];
 }
 
-function replaceFrontmatterField(text, key, value) {
-  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!frontmatter) {
-    throw new Error('SKILL.md is missing frontmatter');
-  }
-  const { write } = frontmatterPatterns(key);
-  if (!write.test(frontmatter[1])) {
+function replaceFrontmatterField(text: string, key: FrontmatterKey, value: string): string {
+  const { whole, body } = frontmatterBlock(text);
+  const write = FRONTMATTER_WRITE[key];
+  if (!write.test(body)) {
     throw new Error(`SKILL.md frontmatter has no ${key}`);
   }
-  const nextBlock = frontmatter[1].replace(write, `$1$2${value}$2`);
-  return text.replace(frontmatter[0], frontmatter[0].replace(frontmatter[1], nextBlock));
+  const nextBlock = body.replace(write, `$1$2${value}$2`);
+  return text.replace(whole, whole.replace(body, nextBlock));
 }
 
-function splitTableRow(line) {
+function splitTableRow(line: string): string[] | null {
   const stripped = line.trim();
   if (!(stripped.startsWith('|') && stripped.endsWith('|') && stripped.length >= 2)) {
     return null;
@@ -132,7 +135,11 @@ function splitTableRow(line) {
     .map((cell) => cell.trim());
 }
 
-export function bumpSkillRelease(skillRoot, summary, options = {}) {
+export function bumpSkillRelease(
+  skillRoot: string,
+  summary: string,
+  options: BumpOptions = {}
+): SkillRelease | null {
   const skillName = basename(skillRoot);
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
@@ -148,11 +155,12 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const lines = processText.slice(headingAt).split('\n');
   let headerIndex = -1;
   for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim().startsWith('|')) {
+    const line = lines[i] ?? '';
+    if (line.trim().startsWith('|')) {
       headerIndex = i;
       break;
     }
-    if (lines[i].startsWith('## ')) break;
+    if (line.startsWith('## ')) break;
   }
   if (headerIndex < 0 || !splitTableRow(lines[headerIndex + 1] ?? '')) {
     throw new Error(`${skillName}: ## Changelog is missing its table`);
@@ -179,7 +187,21 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   return { version: nextVersion, files: [skillPath, processPath] };
 }
 
-export function maybeBumpSkillRelease({ skillRoot, watchPaths, before, summary, today }) {
+export interface MaybeBumpInput {
+  skillRoot: string;
+  watchPaths: string[];
+  before: string;
+  summary: string;
+  today?: string;
+}
+
+export function maybeBumpSkillRelease({
+  skillRoot,
+  watchPaths,
+  before,
+  summary,
+  today,
+}: MaybeBumpInput): SkillRelease | null {
   if (fingerprintFiles(watchPaths) === before) return null;
   return bumpSkillRelease(skillRoot, summary, { today });
 }
