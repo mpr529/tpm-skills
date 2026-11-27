@@ -94,7 +94,8 @@ In order:
   🔴, because CI and validator bugs stay report-only; a template fix must
   reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `test/`
   needs a version bump, every fix needs a test that failed first, and the body lists fixes under
-  Tests, Drift, Harness bugs, Skill bugs.
+  Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
+  opens or a run fails (no @-mentions), and a Slack failure never changes the outcome.
 
 ### Security, secrets & logging
 
