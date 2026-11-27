@@ -230,7 +230,7 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
-        for name in ("validate", "checks", "github-python-tests", "ci-extras"):
+        for name in ("validate", "checks", "workflow-lint", "ci-extras"):
             with self.subTest(job=name):
                 self.assertEqual(workflow["jobs"][name]["permissions"].get("id-token"), "write")
 
@@ -257,7 +257,7 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("-p 'test_", text)
 
     def test_ci_lints_python_with_the_shared_script(self) -> None:
-        steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
+        steps = job_steps(load_workflow(CI_WORKFLOW), "workflow-lint")
         self.assertIn("bash scripts/lint-python.sh", [s.get("run", "") for s in steps])
         scripts = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
         self.assertEqual(scripts["lint:py"], "bash scripts/lint-python.sh")
@@ -283,7 +283,7 @@ class CiWorkflowTests(unittest.TestCase):
                         self.assertIsNone(sha_ref.search(ref))
 
     def test_ci_lints_workflows_with_zizmor(self) -> None:
-        steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
+        steps = job_steps(load_workflow(CI_WORKFLOW), "workflow-lint")
         runs = [s.get("run", "") for s in steps]
         self.assertTrue(any(r.startswith("uvx zizmor@") and ".github/workflows" in r for r in runs))
         self.assertTrue((REPO_ROOT / ".github/zizmor.yml").is_file())

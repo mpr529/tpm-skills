@@ -9,8 +9,13 @@ on:
     tags:
       - '*'
   pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+      - synchronize
     branches:
-      - '*'
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -73,8 +78,8 @@ jobs:
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
   # so the runner cannot bootstrap uv there. setup-uv matches the Jira job.
-  github-python-tests:
-    name: checks / github-python-tests
+  workflow-lint:
+    name: checks / workflow-lint
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
