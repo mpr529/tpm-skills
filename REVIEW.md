@@ -89,6 +89,7 @@ In order:
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.mjs`).
+
 - `automations/prose-pass/` holds the monthly prose pass (`/unslop`, `/technical-writing`). A change to
   its `PROMPT.md` bumps `promptVersion`. The prompt keeps the credential bans, the one-PR rule, the
   installed-skill check, the PR title (`chore(cursor-prose): monthly prose pass (<YYYY-MM>)`, no Jira
