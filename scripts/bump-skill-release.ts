@@ -28,7 +28,7 @@ export function fingerprintFiles(paths: string[]): string {
 }
 
 export function hyperframesPin(text: string): string {
-  const match = text.match(/^HYPERFRAMES_VERSION = "([^"]+)"/m);
+  const match = text.match(/^export const HYPERFRAMES_VERSION = '([^']+)';/m);
   if (!match?.[1]) {
     throw new Error('HYPERFRAMES_VERSION assignment not found');
   }

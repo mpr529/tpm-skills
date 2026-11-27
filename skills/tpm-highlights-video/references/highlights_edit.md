@@ -1,6 +1,6 @@
 # Highlights reel edit grammar and reference
 
-Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in [`../process-reference.md`](../process-reference.md#common-failure-modes). Every `assemble.py` flag is in [`assemble_cli.md`](assemble_cli.md).
+Supporting material for [`../SKILL.md`](../SKILL.md). Human context and failure modes, including a symptom-to-fix table, live in [`../process-reference.md`](../process-reference.md#common-failure-modes). Every `assemble.ts` flag is in [`assemble_cli.md`](assemble_cli.md).
 
 ## Contents
 
@@ -112,7 +112,7 @@ The rules HyperFrames enforces are built into the template: reveals are `fromTo`
 
 **Speech.** Each clip's audio (or its trimmed span) gets a two-pass EBU R128 `loudnorm` to `I=-16`, `TP=-1.5`, `LRA=11`, a 200 ms fade in and out, and is written as a 48 kHz stereo WAV next to the composition. A clip with no audio stream plays silent with a `warning:` line. A pass 1 that fails degrades to single-pass dynamic `loudnorm` with a warning.
 
-**Music (optional, off by default).** [`scripts/synth.mjs`](../scripts/synth.mjs) synthesizes the bed from scratch in Node — no samples, no dependencies — from `cues.json`, which the assembler writes from the same plan the picture uses.
+**Music (optional, off by default).** [`scripts/synth.ts`](../scripts/synth.ts) synthesizes the bed from scratch in Node — no samples, no dependencies — from `cues.json`, which the assembler writes from the same plan the picture uses.
 
 | Theme | Key | Sound |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ The finished reel is measured with `ebur128`; a result more than 3 LU from the t
 7. **Poster frame** (delivery only). A settled title frame is snapshotted and baked in as frame 0, so Slack and Drive thumbnails aren't a blank stage.
 8. **Verify.** Duration within 0.25 s of the plan, an audio stream when one is expected, and integrated loudness.
 
-HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.py`](../scripts/assemble.py).
+HyperFrames runs through `npx` at the pinned version — no global install. The pin is `HYPERFRAMES_VERSION` in [`scripts/assemble.ts`](../scripts/assemble.ts).
 
 ---
 

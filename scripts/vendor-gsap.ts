@@ -77,7 +77,7 @@ const notice = `# Third-party notices
 | \`references/brand/fonts/source-sans-3-latin-{${FONT_WEIGHTS.join(',')}}-normal.woff2\` | [\`@fontsource/source-sans-3\`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | ${fontPkg.version} | SIL Open Font License 1.1 ([\`brand/fonts/OFL.txt\`](brand/fonts/OFL.txt)) |
 
 HyperFrames itself is not bundled. The assembler runs a pinned version through
-\`npx\` (\`HYPERFRAMES_VERSION\` in [\`scripts/assemble.py\`](../scripts/assemble.py)).
+\`npx\` (\`HYPERFRAMES_VERSION\` in [\`scripts/assemble.ts\`](../scripts/assemble.ts)).
 
 These files are copied from the pinned root \`package.json\` devDependencies and
 checked against \`vendor-manifest.json\` by \`pnpm run check:vendor\`. Regenerate

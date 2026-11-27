@@ -1,12 +1,49 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 const TAU = Math.PI * 2;
 const BED_GAIN = 0.125;
 const RAMP = 0.35;
 
-function mulberry32(seed) {
+export interface CueSegment {
+  kind: string;
+  start: number;
+  dur: number;
+  index?: number | null;
+}
+
+export interface CueHit {
+  t: number;
+  kind: string;
+}
+
+export interface Cues {
+  total: number;
+  theme: string;
+  bpm?: number;
+  segments?: CueSegment[];
+  hits?: CueHit[];
+}
+
+export interface Score {
+  left: Float32Array;
+  right: Float32Array;
+  sampleRate: number;
+}
+
+type Wave = 'saw' | 'triangle' | 'sine';
+
+interface Mood {
+  chords: number[][];
+  roots: number[];
+  kick: { start: number; end: number; decay: number; gain: number };
+  padWave: Wave;
+  padGain: number;
+  pluckGain: number;
+  bassPattern: number[];
+}
+
+function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return function () {
     a = (a + 0x6d2b79f5) | 0;
@@ -16,21 +53,21 @@ function mulberry32(seed) {
   };
 }
 
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
-function finite(name, x) {
+function finite(name: string, x: number): number {
   if (!Number.isFinite(x)) throw new Error(`synth: non-finite sample in ${name}`);
   return x;
 }
 
-function adEnv(t, attack, decay) {
+function adEnv(t: number, attack: number, decay: number): number {
   if (t < 0) return 0;
   if (t < attack) return clamp01(t / attack);
   return Math.exp(-(t - attack) / decay);
 }
 
-const MOODS = {
+const MOODS: Record<string, Mood> = {
   light: {
     chords: [
       [53, 57, 60, 65],
@@ -61,14 +98,18 @@ const MOODS = {
   },
 };
 
-function osc(wave, phase) {
+function osc(wave: Wave, phase: number): number {
   const p = phase - Math.floor(phase);
   if (wave === 'saw') return 2 * p - 1;
   if (wave === 'triangle') return 1 - 4 * Math.abs(p - 0.5);
   return Math.sin(TAU * p);
 }
 
-export function cardLevel(segments, t) {
+function at(values: ArrayLike<number>, index: number): number {
+  return values[index] ?? 0;
+}
+
+export function cardLevel(segments: readonly CueSegment[], t: number): number {
   let level = 0;
   for (const seg of segments) {
     if (seg.kind === 'clip') continue;
@@ -81,7 +122,7 @@ export function cardLevel(segments, t) {
   return level;
 }
 
-function cardAt(segments, t) {
+function cardAt(segments: readonly CueSegment[], t: number): CueSegment | null {
   for (const seg of segments) {
     if (seg.kind !== 'clip' && t >= seg.start && t < seg.start + seg.dur) return seg;
   }
@@ -89,21 +130,33 @@ function cardAt(segments, t) {
 }
 
 class Mixer {
-  constructor(sampleRate, seconds) {
+  readonly sr: number;
+  readonly n: number;
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+  readonly send: Float32Array;
+
+  constructor(sampleRate: number, seconds: number) {
     this.sr = sampleRate;
     this.n = Math.max(1, Math.ceil(seconds * sampleRate));
-    this.dry = [new Float32Array(this.n), new Float32Array(this.n)];
+    this.left = new Float32Array(this.n);
+    this.right = new Float32Array(this.n);
     this.send = new Float32Array(this.n);
   }
 
-  add(i, left, right, send = 0) {
+  add(i: number, left: number, right: number, send = 0): void {
     if (i < 0 || i >= this.n) return;
-    this.dry[0][i] += left;
-    this.dry[1][i] += right;
-    this.send[i] += send;
+    this.left[i] = at(this.left, i) + left;
+    this.right[i] = at(this.right, i) + right;
+    this.send[i] = at(this.send, i) + send;
   }
 
-  voice(t0, length, fn, { pan = 0, send = 0 } = {}) {
+  voice(
+    t0: number,
+    length: number,
+    fn: (x: number) => number,
+    { pan = 0, send = 0 }: { pan?: number; send?: number } = {}
+  ): void {
     const start = Math.max(0, Math.round(t0 * this.sr));
     const end = Math.min(this.n, Math.round((t0 + length) * this.sr));
     const gl = Math.cos(((pan + 1) * Math.PI) / 4);
@@ -115,27 +168,30 @@ class Mixer {
   }
 }
 
-function schroeder(input, sr) {
-  const combs = [1557, 1617, 1491, 1422].map((d) => ({
+interface DelayLine {
+  buf: Float32Array;
+  i: number;
+}
+
+function schroeder(input: Float32Array, sr: number): Float32Array {
+  const delay = (d: number): DelayLine => ({
     buf: new Float32Array(Math.round((d * sr) / 44100)),
     i: 0,
-  }));
-  const allpasses = [225, 556].map((d) => ({
-    buf: new Float32Array(Math.round((d * sr) / 44100)),
-    i: 0,
-  }));
+  });
+  const combs = [1557, 1617, 1491, 1422].map(delay);
+  const allpasses = [225, 556].map(delay);
   const out = new Float32Array(input.length);
   for (let n = 0; n < input.length; n++) {
     let acc = 0;
     for (const c of combs) {
-      const y = c.buf[c.i];
-      c.buf[c.i] = input[n] + y * 0.8;
+      const y = at(c.buf, c.i);
+      c.buf[c.i] = at(input, n) + y * 0.8;
       c.i = (c.i + 1) % c.buf.length;
       acc += y;
     }
     let y = acc * 0.25;
     for (const a of allpasses) {
-      const b = a.buf[a.i];
+      const b = at(a.buf, a.i);
       const v = y + b * 0.5;
       a.buf[a.i] = v;
       a.i = (a.i + 1) % a.buf.length;
@@ -146,11 +202,18 @@ function schroeder(input, sr) {
   return out;
 }
 
-export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) {
+function chordAt(mood: Mood, index: number): number[] {
+  return mood.chords[index % mood.chords.length] ?? [];
+}
+
+export function renderScore(
+  cues: Cues,
+  { sampleRate = 48000, seed = 20260910 }: { sampleRate?: number; seed?: number } = {}
+): Score {
   const total = Number(cues.total);
   if (!(total > 0)) throw new Error('synth: cues.total must be a positive number of seconds');
   const segments = cues.segments || [];
-  const mood = MOODS[cues.theme];
+  const mood = Object.hasOwn(MOODS, cues.theme) ? MOODS[cues.theme] : undefined;
   if (!mood) throw new Error(`synth: unknown theme ${cues.theme}`);
   const beat = 60 / (cues.bpm || 120);
   const bar = beat * 4;
@@ -158,7 +221,7 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
   const mix = new Mixer(sampleRate, total);
   const sr = sampleRate;
 
-  const kicks = [];
+  const kicks: number[] = [];
   for (const seg of segments) {
     if (seg.kind === 'clip') continue;
     for (let t = seg.start; t < seg.start + seg.dur - 0.05; t += beat) kicks.push(t);
@@ -171,36 +234,38 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     for (let i = 0; i < len && s + i < mix.n; i++) {
       const t = i / sr;
       const g = 1 - 0.55 * Math.exp(-t / 0.09);
-      if (g < duck[s + i]) duck[s + i] = g;
+      if (g < at(duck, s + i)) duck[s + i] = g;
     }
   }
 
   const level = new Float32Array(mix.n);
   for (let i = 0; i < mix.n; i++) level[i] = cardLevel(segments, i / sr);
 
-  let lp = [0, 0];
+  let lpL = 0;
+  let lpR = 0;
   for (let i = 0; i < mix.n; i++) {
     const t = i / sr;
+    const lvl = at(level, i);
     const chordIndex = Math.floor(t / bar) % mood.chords.length;
-    const chord = mood.chords[chordIndex];
-    const gain = BED_GAIN + (1 - BED_GAIN) * level[i];
-    const side = level[i] > 0 ? 1 - (1 - duck[i]) * level[i] : 1;
+    const chord = chordAt(mood, chordIndex);
+    const gain = BED_GAIN + (1 - BED_GAIN) * lvl;
+    const side = lvl > 0 ? 1 - (1 - at(duck, i)) * lvl : 1;
     let l = 0;
     let r = 0;
     for (let v = 0; v < chord.length; v++) {
-      const f = mtof(chord[v]);
+      const f = mtof(at(chord, v));
       const detune = 1 + (v % 2 ? 0.0035 : -0.0035);
       l += osc(mood.padWave, t * f * detune);
       r += osc(mood.padWave, (t * f) / detune);
     }
     const a = 0.06;
-    lp[0] += a * (l - lp[0]);
-    lp[1] += a * (r - lp[1]);
+    lpL += a * (l - lpL);
+    lpR += a * (r - lpR);
     const pad = mood.padGain * gain * side;
-    const root = mtof(mood.roots[chordIndex]);
+    const root = mtof(at(mood.roots, chordIndex));
     const card = cardAt(segments, t);
     let bass = 0;
-    if (card && level[i] > 0) {
+    if (card && lvl > 0) {
       const local = t - card.start;
       const inBar = local % bar;
       for (const onset of mood.bassPattern) {
@@ -208,14 +273,9 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
         if (since >= 0 && since < beat * 0.7)
           bass += Math.sin(TAU * root * since) * adEnv(since, 0.005, 0.18);
       }
-      bass *= 0.22 * level[i] * side;
+      bass *= 0.22 * lvl * side;
     }
-    mix.add(
-      i,
-      finite('pad', lp[0] * pad + bass),
-      finite('pad', lp[1] * pad + bass),
-      lp[0] * pad * 0.6
-    );
+    mix.add(i, finite('pad', lpL * pad + bass), finite('pad', lpR * pad + bass), lpL * pad * 0.6);
   }
 
   for (const seg of segments) {
@@ -259,8 +319,8 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
           { pan: 0.3 }
         );
       }
-      const chord = mood.chords[Math.floor(t / bar) % mood.chords.length];
-      const note = chord[(step * 3) % chord.length] + 12;
+      const chord = chordAt(mood, Math.floor(t / bar));
+      const note = at(chord, (step * 3) % chord.length) + 12;
       const f = mtof(note);
       mix.voice(
         t,
@@ -302,7 +362,7 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
         pan: -0.2,
       });
     } else if (hit.kind === 'chime') {
-      const root = mtof(mood.chords[0][3] + 12);
+      const root = mtof(at(chordAt(mood, 0), 3) + 12);
       mix.voice(
         t,
         2.2,
@@ -326,7 +386,7 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
 
   const wetL = schroeder(mix.send, sr);
   const wetR = schroeder(
-    mix.send.map((v, i, arr) => (i > 23 ? arr[i - 23] : 0)),
+    mix.send.map((_v, i, arr) => (i > 23 ? at(arr, i - 23) : 0)),
     sr
   );
   const left = new Float32Array(mix.n);
@@ -338,8 +398,8 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
     let g = 1;
     if (i < fadeIn) g = i / fadeIn;
     if (i > mix.n - fadeOut) g = Math.min(g, (mix.n - i) / fadeOut);
-    const l = Math.tanh((mix.dry[0][i] + wetL[i] * 0.35) * 1.2) * g;
-    const r = Math.tanh((mix.dry[1][i] + wetR[i] * 0.35) * 1.2) * g;
+    const l = Math.tanh((at(mix.left, i) + at(wetL, i) * 0.35) * 1.2) * g;
+    const r = Math.tanh((at(mix.right, i) + at(wetR, i) * 0.35) * 1.2) * g;
     left[i] = finite('master', l);
     right[i] = finite('master', r);
     peak = Math.max(peak, Math.abs(l), Math.abs(r));
@@ -347,13 +407,13 @@ export function renderScore(cues, { sampleRate = 48000, seed = 20260910 } = {}) 
   const target = Math.pow(10, -1 / 20);
   const norm = peak > 0 ? target / peak : 1;
   for (let i = 0; i < mix.n; i++) {
-    left[i] *= norm;
-    right[i] *= norm;
+    left[i] = at(left, i) * norm;
+    right[i] = at(right, i) * norm;
   }
   return { left, right, sampleRate };
 }
 
-export function encodeWav({ left, right, sampleRate }) {
+export function encodeWav({ left, right, sampleRate }: Score): Buffer {
   if (left.length !== right.length) {
     throw new Error(`synth: stereo channels differ (${left.length} vs ${right.length})`);
   }
@@ -373,23 +433,24 @@ export function encodeWav({ left, right, sampleRate }) {
   buf.write('data', 36);
   buf.writeUInt32LE(n * 4, 40);
   for (let i = 0; i < n; i++) {
-    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, left[i])) * 32767), 44 + i * 4);
-    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, right[i])) * 32767), 46 + i * 4);
+    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, at(left, i))) * 32767), 44 + i * 4);
+    buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, at(right, i))) * 32767), 46 + i * 4);
   }
   return buf;
 }
 
-function main(argv) {
+export function main(argv: readonly string[]): number {
   const [cuesPath, outPath] = argv;
   if (!cuesPath || !outPath) {
-    process.stderr.write('usage: node synth.mjs cues.json score.wav\n');
-    process.exit(3);
+    process.stderr.write('usage: node synth.ts cues.json score.wav\n');
+    return 3;
   }
-  const cues = JSON.parse(readFileSync(cuesPath, 'utf8'));
+  const cues = JSON.parse(readFileSync(cuesPath, 'utf8')) as Cues;
   writeFileSync(outPath, encodeWav(renderScore(cues)));
   process.stdout.write(`${outPath}\n`);
+  return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv.slice(2));
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2));
 }

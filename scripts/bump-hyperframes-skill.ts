@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { bumpSkillRelease, formatRepoFiles, hyperframesPin } from './bump-skill-release.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-const relativePath = 'skills/tpm-highlights-video/scripts/assemble.py';
+const relativePath = 'skills/tpm-highlights-video/scripts/assemble.ts';
 const assemblePath = join(repoRoot, relativePath);
 const skillRoot = join(repoRoot, 'skills', 'tpm-highlights-video');
 

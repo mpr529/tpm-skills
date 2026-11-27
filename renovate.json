@@ -40,8 +40,8 @@
     {
       "customType": "regex",
       "description": "Bump the HyperFrames version tpm-highlights-video runs through npx",
-      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.py$/"],
-      "matchStrings": ["^HYPERFRAMES_VERSION = \"(?<currentValue>[^\"]+)\""],
+      "managerFilePatterns": ["/^skills/tpm-highlights-video/scripts/assemble\\.ts$/"],
+      "matchStrings": ["^export const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';"],
       "depNameTemplate": "hyperframes",
       "datasourceTemplate": "npm"
     },
@@ -156,7 +156,7 @@
       }
     },
     {
-      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in scripts/assemble.py changes",
+      "description": "Patch-bump tpm-highlights-video when the HyperFrames pin in scripts/assemble.ts changes",
       "matchPackageNames": ["hyperframes"],
       "postUpgradeTasks": {
         "commands": ["pnpm run bump:hyperframes-skill"],

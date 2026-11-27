@@ -2,15 +2,15 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.3.4
+**Version:** 2.4.0
 
 ## Overview
 
-`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and — for every clip — who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.py`.
+`tpm-highlights-video` turns a pile of local screen recordings into one Workiva-branded motion reel. The agent interviews you for a reel title, a date, a theme, and — for every clip — who made it and what it shows. It writes those answers to `manifest.json`, then hands off to `scripts/assemble.ts`.
 
-The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.mjs`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
+The assembler probes the clips, prepares their audio, writes a HyperFrames composition (HTML, CSS, and GSAP — every frame is drawn in code), optionally synthesizes a music bed in Node (`scripts/synth.ts`), checks the composition, and renders `highlights.mp4`. It uses the 2026 Workiva brand toolkit's colours, the Workiva wordmark, and a free stand-in for the brand typeface.
 
-The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.py`, the composition template, or `scripts/synth.mjs` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](SKILL.md#quality-rules)).
+The split matters. Conversation belongs to the agent; determinism belongs to the script. `manifest.json` is the contract between them, which is what makes "rebuild from an existing manifest" an ordinary task rather than a special case. If the assembler cannot do something, that is a change to `scripts/assemble.ts`, the composition template, or `scripts/synth.ts` — and their tests — not a hand-built command (see [SKILL.md — Quality rules](SKILL.md#quality-rules)).
 
 ## When to use it
 
@@ -30,17 +30,17 @@ Trigger phrases are in the `description` in [SKILL.md](SKILL.md); in Cursor or C
 
 ## Prerequisites
 
-The reel needs three things. `scripts/assemble.py --check` reports them, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
+The reel needs three things. Both scripts are TypeScript that Node runs directly, with no package install and no build step; `scripts/package.json` keeps them ES modules under any host project's `package.json`. The agent first checks the Node version itself ([SKILL.md — Step 0](SKILL.md#step-0--check-node-before-any-assembler-command)), because a Node too old to start the assembler cannot report anything. Then `scripts/assemble.ts --check` reports the three, and `--install` installs whatever is missing once you approve the plan. The approval steps, and what the agent does on an npm login error, are in [SKILL.md — Step 1](SKILL.md#step-1--set-up-the-toolchain-install-only-what-is-missing).
 
 | Tool | Why | Installed by `--install` |
 | --- | --- | --- |
-| Node.js 22+ | runs HyperFrames and the music synth | `brew install node` (macOS), `winget` (Windows); Linux needs administrator rights, see below |
+| Node 26 or newer | runs the assembler, HyperFrames, and the music synth | `brew install node` (macOS), `winget` (Windows); `nvm install 26` on Linux, which you run yourself, see below |
 | FFmpeg + ffprobe | probes clips, prepares audio, bakes the poster | `brew install ffmpeg` (macOS), `winget` (Windows); Linux needs administrator rights |
 | HyperFrames and its Chrome | renders the composition | fetched on first use through `npx` at the pinned HyperFrames version; `hyperframes browser ensure` for Chrome |
 
 Any FFmpeg build works now. The FFmpeg-era skill needed `ffmpeg-full` for `drawtext`; v2 draws text in the browser, so plain `brew install ffmpeg` is fine.
 
-The installer never uses `sudo`. On Linux, where FFmpeg and Node come from `apt` or `dnf`, it stops and prints the command for you to run. Whisper, Kokoro, MusicGen, and Remotion are never installed; the reel doesn't use them.
+The installer never uses `sudo`. On Linux, where FFmpeg comes from `apt` or `dnf` and Node from [nvm](https://github.com/nvm-sh/nvm) (a shell function the installer cannot call), it stops and prints the command for you to run. Whisper, Kokoro, MusicGen, and Remotion are never installed; the reel doesn't use them.
 
 **npm registry.** HyperFrames is fetched through `npx`, which uses your configured npm registry. `--npm-registry https://registry.npmjs.org` points the assembler's `npx` calls at the public registry for one run and never edits your npm config.
 
@@ -109,11 +109,11 @@ Exit codes and what the agent does for each are in [SKILL.md — Exit codes](SKI
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Exit 2, "Node.js is missing" / "too old" | no Node 22+ | `--install` |
+| Exit 2, "Node.js is missing" / "too old" | no Node 26 or newer | `--install` (on Linux, run the printed `nvm install 26` yourself) |
 | Exit 2, "FFmpeg is missing" | no `ffmpeg` / `ffprobe` | `--install` (any FFmpeg build works; `drawtext` is no longer needed) |
 | Exit 2, "HyperFrames could not be started", E401 | a corporate npm registry rejected an expired login | refresh the login, or add `--npm-registry https://registry.npmjs.org` |
 | Exit 2, doctor `Chrome: FAIL` | HyperFrames' headless Chrome not downloaded yet | `--install` (runs `hyperframes browser ensure`) |
-| `--install` stops with "needs sudo" | Linux package install | run the printed command yourself, then `--check` |
+| `--install` stops with "needs sudo" or "needs nvm" | Linux package install, or Node through nvm | run the printed command yourself, then `--check` |
 | Exit 3, `created_by is required (who made this clip?)` | the interview skipped attribution; the cards and the callout have nothing to say without it | re-interview; never invent a name |
 | Exit 3, `out … is past the end of the recording` | `in` or `out` past the end of the file, or a trimmed span under one second | ask for the right time |
 | Exit 3, `too long for its title-card pill` | `about` over 30 characters and no `pill`; manifests written before 2.2.0 hit this | ask for a `pill` label of 30 characters or fewer; do not cut one |
@@ -130,16 +130,15 @@ Exit codes and what the agent does for each are in [SKILL.md — Exit codes](SKI
 
 **Text with punctuation is safe.** Titles like `Q3: 100% done, Sam's <take> & more` render as typed. All text is HTML-escaped into the composition, and the plan data is written so nothing in it can close the script tag.
 
-To inspect the generated composition, run with `--keep-intermediates`, then preview `build/composition/` with HyperFrames at the pinned version (`HYPERFRAMES_VERSION` in `scripts/assemble.py`) or read `build-log.txt`.
+To inspect the generated composition, run with `--keep-intermediates`, then preview `build/composition/` with HyperFrames at the pinned version (`HYPERFRAMES_VERSION` in `scripts/assemble.ts`) or read `build-log.txt`.
 
 ## Testing
 
 ```bash
-python3 -m unittest discover -s skills/tpm-highlights-video/test -p 'test_*.py' -v
-node --test skills/tpm-highlights-video/test/*.test.js
+node --test skills/tpm-highlights-video/test/*.test.ts
 ```
 
-Unit tests need no FFmpeg, Node packages, or network. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
+Unit tests need no FFmpeg, Node packages, or network. `test/golden.test.ts` replays command output, a segment plan, and a generated composition recorded from the assembler before its TypeScript port (`test/fixtures/golden/`), so the port is held to the same text and timings. The end-to-end test renders two synthetic clips through HyperFrames and runs only when `TPM_HIGHLIGHTS_E2E=1` is set (it downloads HyperFrames through `npx`; set `TPM_HIGHLIGHTS_NPM_REGISTRY` to pick the registry).
 
 ## Related skills
 
@@ -149,6 +148,7 @@ Unit tests need no FFmpeg, Node packages, or network. The end-to-end test render
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.0 | 2026-11-27 | TPM Skills Repository | The assembler and music synth are TypeScript that Node runs directly: assemble.ts and synth.ts replace assemble.py and synth.mjs, and scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime floor is Node 26 or newer, checked by a new Step 0 before any assembler command, and --check names Node.js 26+. On Linux, --install hands the user nvm install 26 for Node instead of a package-manager command. The reel is unchanged: a real render matches the previous assembler frame for frame. |
 | 2.3.4 | 2026-11-17 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 2.3.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts and code blocks; the assembler no longer type-checks the ignored `title_card` field. |
 | 2.3.2 | 2026-11-10 | TPM Skills Repository | Vendor gsap 3.15.1 and @fontsource/source-sans-3 5.3.1. |

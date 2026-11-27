@@ -56,9 +56,13 @@ updated: 2026-01-01
   return root;
 }
 
-test('hyperframesPin reads the assemble.py assignment', () => {
-  assert.equal(hyperframesPin('HYPERFRAMES_VERSION = "0.8.81"\n'), '0.8.81');
+test('hyperframesPin reads the assemble.ts assignment', () => {
+  assert.equal(
+    hyperframesPin("const x = 1;\nexport const HYPERFRAMES_VERSION = '0.8.81';\n"),
+    '0.8.81'
+  );
   assert.throws(() => hyperframesPin('no pin\n'), /HYPERFRAMES_VERSION/);
+  assert.throws(() => hyperframesPin('HYPERFRAMES_VERSION = "0.8.81"\n'), /HYPERFRAMES_VERSION/);
 });
 
 test('shippedSkillChanges matches validate_skills shipped-file rules', () => {

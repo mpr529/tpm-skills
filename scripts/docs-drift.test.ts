@@ -155,7 +155,6 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
 // ---------------------------------------------------------------------------
 
 const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([
-  ['tpm-highlights-video', 'Phase 9f'],
   ['tpm-initiative-review-deck', 'Phase 9d'],
 ]);
 const SCRIPT_CODE = /\.(?:js|mjs|ts|mts|py)$/;
@@ -206,8 +205,11 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
       }
       if (/\.nvmrc|\bpython3?\b/i.test(text)) problems.push(`${file}: names .nvmrc or Python`);
       for (const [name = ''] of text.matchAll(/[\w.-]+\.(?:mjs|mts|js|ts|py)\b/g)) {
-        if (/(?:^|\.)test\.\w+$/.test(name)) continue;
-        if (!scripts.includes(name)) problems.push(`${file}: ${name} is not in scripts/`);
+        if (/(?:^|\.)test\.\w+$/.test(name) || name === 'Node.js') continue;
+        const reference = globSync(`skills/${skill}/references/**/${name}`, { cwd: root });
+        if (!scripts.includes(name) && reference.length === 0) {
+          problems.push(`${file}: ${name} is not in scripts/ or references/`);
+        }
       }
     }
   }

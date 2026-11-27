@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { hyperframesPin } from './bump-skill-release.ts';
 import { VENDOR_BUNDLES, VENDOR_COMMAND, targetPaths, vendorTargets } from './vendor-bundles.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +30,7 @@ interface PackageRule {
 interface CustomManager {
   customType?: string;
   datasourceTemplate?: string;
+  depNameTemplate?: string;
   managerFilePatterns?: string[];
   matchStrings?: string[];
 }
@@ -377,6 +379,31 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
   });
   const pkg = readPackageJson();
   assert.equal(pkg.scripts['bump:hyperframes-skill'], 'node scripts/bump-hyperframes-skill.ts');
+});
+
+test('renovate finds the HyperFrames pin in assemble.ts', () => {
+  const renovate = readRenovateConfig();
+  const manager = renovate.customManagers?.find(
+    (candidate) => candidate.depNameTemplate === 'hyperframes'
+  );
+  assert.ok(manager, 'expected a hyperframes custom manager in renovate.json');
+  assert.deepEqual(manager.managerFilePatterns, [
+    '/^skills/tpm-highlights-video/scripts/assemble\\.ts$/',
+  ]);
+  assert.deepEqual(manager.matchStrings, [
+    "^export const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';",
+  ]);
+  assert.equal(manager.datasourceTemplate, 'npm');
+  const assemble = readFileSync(
+    join(root, 'skills/tpm-highlights-video/scripts/assemble.ts'),
+    'utf8'
+  );
+  const pins = [
+    ...assemble.matchAll(/^export const HYPERFRAMES_VERSION = '(?<currentValue>[^']+)';/gm),
+  ];
+  assert.equal(pins.length, 1);
+  assert.equal(pins[0]?.groups?.['currentValue'], hyperframesPin(assemble));
+  assert.match(hyperframesPin(assemble), PNPM_SEMVER_RE);
 });
 
 test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () => {
