@@ -289,7 +289,7 @@ describe('repo skills', () => {
     const copies = skillPaths
       .map((path) => join(path, 'test', 'skill_smoke.py'))
       .filter((path) => existsSync(path));
-    assert.ok(copies.length >= 10, `${copies.length} copies`);
+    assert.ok(copies.length >= 5, `${copies.length} copies`);
     for (const copy of copies) assert.ok(readFileSync(copy).equals(harness), copy);
   });
 

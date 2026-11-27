@@ -12,8 +12,8 @@ description: >-
   recurring runs. Triggers: "post async standup threads", "generate swim lane
   threads", "start today's standup threads in Slack", "post the sprint swim lanes
   to Slack", "standup thread starters", "/tpm-async-standup-threads".
-version: 1.2.3
-updated: 2026-11-17
+version: 1.2.4
+updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
   tags: [tpm, jira, slack, mcp, standup, sprint]
@@ -120,7 +120,11 @@ Run `jira_search_issues` with JQL `project = {KEY} AND sprint = {id}`.
 **Payload size gotcha:** full Jira issues are large — a 40-issue sprint can exceed a tool's inline token limit and get saved to a file on disk instead of returned inline. A `fields` parameter meant to narrow the response can be unreliable across MCP implementations (observed to reject a proper JSON array as "not a list" on at least one Jira MCP), so don't depend on it working. Instead:
 
 - If the result comes back inline, read `fields.<epic-link-field-id>` directly per issue.
-- If it's saved to a file instead, use a **shell + Python** one-liner to `json.load` the file and pull just `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue — don't try to open the raw file directly in an editor/reader, it's too large.
+- If it's saved to a file instead, use a **shell + `node -e`** one-liner to parse the file and pull just `key`, `issuetype`, parent, and `fields.<epic-link-field-id>` per issue, one tab-separated line each — don't try to open the raw file directly in an editor/reader, it's too large:
+
+  ```sh
+  node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); for (const i of j.issues ?? j) console.log([i.key, i.fields.issuetype?.name, i.fields.parent?.key, i.fields[process.argv[2]]].join("\t"))' <saved-file> <epic-link-field-id>
+  ```
 
 **Group by epic, including sub-tasks:**
 
