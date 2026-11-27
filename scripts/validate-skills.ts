@@ -1,0 +1,1421 @@
+#!/usr/bin/env node
+/**
+ * Validate TPM agent skills: YAML frontmatter (name, description, semver version,
+ * YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
+ * table, portable references, package pairing, and duplicate trigger phrases
+ * across descriptions. Every paired skill has `## Task detection` and `## Quality rules`
+ * in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
+ * and never reads another skill's `references/` or `scripts/` at run time.
+ *
+ * Skills listed under `write_gates` in the config must have a `## Write gate`
+ * section naming each system they write to and the approval they wait for; an
+ * unlisted skill with a step that looks like a post or create (in SKILL.md,
+ * process-reference.md, or a references/ Markdown file) gets a warning.
+ *
+ * `scripts/skill-test-coverage.ts` fails a skill that ships no tests under `test/`, a test file
+ * that defines none, a script no test names, or a test harness copy that differs from the template.
+ *
+ * `scripts/skill-hygiene.ts` also fails a skill that hardcodes an internal hostname
+ * (*.workiva.net, *.atlassian.net, https://*.workiva.com), vendors a third-party bundle (a vendor/
+ * directory, minified or bundled JavaScript), or has a script that makes a network call. An
+ * existing bundle is allowed one file at a time, with a reason, under
+ * `third_party_bundles_allowed` in the config.
+ *
+ * Frontmatter is parsed with a real YAML parser (the `yaml` npm package), so frontmatter that
+ * Claude Code or Cursor would reject fails here too.
+ *
+ * On pull-request CI, when PR_BASE_SHA and PR_HEAD_SHA are set, also require that:
+ * - README.md references every newly added skills/<name>/SKILL.md.
+ * - Every skill whose shipped files changed raises `version`, and its `updated`
+ *   either changes or is already the UTC date of a commit in the PR, so a second bump
+ *   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
+ *   commit-message trailer).
+ *
+ * Pairing rules (no validator edits for new skills):
+ * - Each skill folder should contain a `process-reference.md` co-located with
+ *   `SKILL.md` inside `skills/<skill-folder>/`.
+ * - CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
+ *
+ * Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
+ *
+ * Messages quote values the way Python's `repr()` did, so the output reads as it always has.
+ *
+ * Exit codes:
+ *   0 — no errors (warnings may have been printed)
+ *   1 — one or more errors
+ *   2 — unrecognized command-line arguments
+ */
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+
+import { parseDocument } from 'yaml';
+
+import { allowlistErrors, hygieneErrors } from './skill-hygiene.ts';
+import { coverageErrors } from './skill-test-coverage.ts';
+
+export const REPO_ROOT = join(import.meta.dirname, '..');
+export const SKILLS = join(REPO_ROOT, 'skills');
+export const CONFIG_PATH = join(REPO_ROOT, 'scripts', 'validate_skills.config.json');
+const DUPLICATE_PHRASE_WARNING_PREFIX = 'Duplicate trigger phrase';
+
+export const REF_LINK_RE = /(?<!\/)references\/[A-Za-z0-9_./-]+\.md/;
+const MARKDOWN_LINK_RE = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const REFERENCE_MD_NAME_PATTERN = /^[a-z0-9]+(?:_[a-z0-9]+)*\.md$/;
+const PROCESS_VERSION_RE = /^\*\*Version:\*\*\s*(\S+)/m;
+// Python's `$` also matches before one trailing newline; `\n?$` keeps that.
+const VERSION_PATTERN = /^\d+\.\d+\.\d+\n?$/;
+const NAME_PATTERN = /^[a-z0-9-]{1,64}\n?$/;
+/**
+ * Non-global (`m` / `im` flags only), so `.test()` and `.match()` keep no state. To search from
+ * an offset the way Python's `pattern.search(text, pos)` does, use `searchFrom`.
+ */
+export const NEXT_H2_RE = /^##[ \t]+/m;
+export const CHANGELOG_HEADING_RE = /^##[ \t]+Changelog\s*$/im;
+const CHANGELOG_HEADER = ['Version', 'Date', 'Author', 'Changes'];
+const TABLE_SEPARATOR_CELL_RE = /^:?-{3,}:?$/;
+const FENCE_RE = /^\s*(```|~~~)/;
+const TRIGGERS_LABEL = 'Triggers:';
+const NOT_FOR_LABEL = 'Not for:';
+const UPDATED_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const VERSION_SKIP_TRAILER_RE = /^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$/gim;
+
+const WRITE_GATE_HEADING_RE = /^##[ \t]+Write gate[ \t]*$/im;
+const WRITE_TARGET_PATTERNS: Readonly<Record<string, RegExp>> = {
+  jira: /\bjira\b/i,
+  slack: /\bslack\b/i,
+  github: /\bgithub\b|\bgh (?:pr|api)\b|\bpull requests?\b/i,
+  monday: /\bmonday(?:\.com)?\b/i,
+  confluence: /\bconfluence\b/i,
+  'google-drive': /\bgoogle (?:drive|docs?)\b/i,
+};
+const WRITE_APPROVAL_RE = /\b(?:approv\w*|confirm\w*|explicit yes|pre-authoriz\w*)/i;
+const WRITE_VERB_RE =
+  /\b(?:post|posts|posting|create|creates|creating|transition|transitions|publish|publishes|push|pushes|comment on|open a pr|open a draft pr)\b/i;
+const WRITE_NEGATION_RE = /\b(?:never|do not|don't|not|no|draft-only|read-only|without)\b/i;
+const RELATED_SKILLS_RE = /^##[ \t]+Related skills.*?(?=^##[ \t]|(?![\s\S]))/gims;
+
+/** The first match of `pattern` at or after `pos`, like Python's `pattern.search(text, pos)`. */
+export function searchFrom(pattern: RegExp, text: string, pos = 0): RegExpMatchArray | undefined {
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+  const global = new RegExp(pattern.source, flags);
+  global.lastIndex = pos;
+  for (const match of text.matchAll(global)) return match;
+  return undefined;
+}
+
+function matchEnd(match: RegExpMatchArray): number {
+  return match.index! + match[0].length;
+}
+
+// Python helpers, so messages, lengths and whitespace rules stay the same.
+
+const PY_SPACE =
+  '\\t\\n\\v\\f\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const PY_SPACE_RE = new RegExp(`^[${PY_SPACE}]$`);
+const PY_STRIP_RE = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
+
+/** Python's `str.isspace()` for one character. */
+function isSpace(char: string | undefined): boolean {
+  return char !== undefined && PY_SPACE_RE.test(char);
+}
+
+/** Python's `str.strip()` with no arguments. */
+function pyStrip(text: string): string {
+  return text.replace(PY_STRIP_RE, '');
+}
+
+/** Length in code points, like Python's `len(str)`. */
+function pyLen(text: string): number {
+  return [...text].length;
+}
+
+const LINE_BREAKS: ReadonlySet<string> = new Set([
+  '\n',
+  '\r',
+  '\v',
+  '\f',
+  '\x1c',
+  '\x1d',
+  '\x1e',
+  '\x85',
+  '\u2028',
+  '\u2029',
+]);
+
+/** Python's `str.splitlines()`: every line boundary it knows, no trailing empty line. */
+function splitlines(text: string): string[] {
+  const lines: string[] = [];
+  let start = 0;
+  for (let index = 0; index < text.length; index++) {
+    if (!LINE_BREAKS.has(text[index]!)) continue;
+    lines.push(text.slice(start, index));
+    if (text[index] === '\r' && text[index + 1] === '\n') index++;
+    start = index + 1;
+  }
+  if (start < text.length) lines.push(text.slice(start));
+  return lines;
+}
+
+const NON_PRINTABLE_RE = /^[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}\p{Zs}]$/u;
+
+function pyStringRepr(value: string): string {
+  const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
+  let out = quote;
+  for (const char of value) {
+    const code = char.codePointAt(0)!;
+    if (char === quote || char === '\\') out += `\\${char}`;
+    else if (char === '\t') out += '\\t';
+    else if (char === '\n') out += '\\n';
+    else if (char === '\r') out += '\\r';
+    else if (char !== ' ' && NON_PRINTABLE_RE.test(char)) {
+      const hex = code.toString(16);
+      if (code <= 0xff) out += `\\x${hex.padStart(2, '0')}`;
+      else if (code <= 0xffff) out += `\\u${hex.padStart(4, '0')}`;
+      else out += `\\U${hex.padStart(8, '0')}`;
+    } else out += char;
+  }
+  return out + quote;
+}
+
+/**
+ * A JSON number as Python printed it after `json.loads`: an int when JSON wrote no `.` or
+ * exponent, otherwise a float in Python's shortest `repr` (exponent form below 1e-4).
+ */
+function pyNumber(value: number): string {
+  const js = String(value);
+  if (!/[.e]/.test(js)) return js;
+  const [mantissa = '', exponent = '0'] = Math.abs(value).toExponential().split('e');
+  const digits = mantissa.replace('.', '');
+  const exp = Number(exponent);
+  let body: string;
+  if (exp >= -4 && exp < 16) {
+    if (exp < 0) body = `0.${'0'.repeat(-exp - 1)}${digits}`;
+    else if (digits.length <= exp + 1) body = `${digits}${'0'.repeat(exp + 1 - digits.length)}.0`;
+    else body = `${digits.slice(0, exp + 1)}.${digits.slice(exp + 1)}`;
+  } else {
+    const lead = digits.length > 1 ? `${digits[0]}.${digits.slice(1)}` : digits;
+    body = `${lead}e${exp < 0 ? '-' : '+'}${String(Math.abs(exp)).padStart(2, '0')}`;
+  }
+  return (value < 0 ? '-' : '') + body;
+}
+
+/** Python's `repr()` of a JSON value (what the YAML parser hands back). */
+export function pyRepr(value: unknown): string {
+  if (value === null || value === undefined) return 'None';
+  if (value === true) return 'True';
+  if (value === false) return 'False';
+  if (typeof value === 'number') return pyNumber(value);
+  if (typeof value === 'string') return pyStringRepr(value);
+  if (Array.isArray(value)) return `[${value.map(pyRepr).join(', ')}]`;
+  if (isMapping(value)) {
+    const items = Object.entries(value).map(([key, item]) => `${pyRepr(key)}: ${pyRepr(item)}`);
+    return `{${items.join(', ')}}`;
+  }
+  return String(value);
+}
+
+/** Python's `str()` of a JSON value. */
+function pyStr(value: unknown): string {
+  return typeof value === 'string' ? value : pyRepr(value);
+}
+
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function own(mapping: Record<string, unknown>, key: string): unknown {
+  return Object.hasOwn(mapping, key) ? mapping[key] : undefined;
+}
+
+// File-system helpers that follow pathlib.
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** Text with `\r\n` and lone `\r` read as `\n`, as Python's universal newlines do. */
+function readText(path: string): string {
+  return readFileSync(path, 'utf8').replace(/\r\n?/g, '\n');
+}
+
+/** Orders paths part by part, the way Python sorts `Path` objects. */
+function byParts(a: string, b: string): number {
+  const left = a.split(sep);
+  const right = b.split(sep);
+  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+    const x = left[index]!;
+    const y = right[index]!;
+    if (x !== y) return x < y ? -1 : 1;
+  }
+  return left.length - right.length;
+}
+
+/** `sorted(Path(dir).rglob("*"))`: every entry below `dir`, as absolute paths. */
+function rglob(dir: string): string[] {
+  if (!isDir(dir)) return [];
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((rel) => join(dir, rel))
+    .sort(byParts);
+}
+
+/** `sorted(Path(dir).rglob("*.md"))`, files only. */
+function markdownFiles(dir: string): string[] {
+  return rglob(dir).filter((path) => path.endsWith('.md') && isFile(path));
+}
+
+function posixRelative(from: string, to: string): string {
+  return relative(from, to).split(sep).join('/');
+}
+
+/** `Path.resolve()`: symlinks resolved as far as the path exists, the rest kept as written. */
+function resolveExisting(path: string): string {
+  let existing = resolve(path);
+  const rest: string[] = [];
+  while (!existsSync(existing) && dirname(existing) !== existing) {
+    rest.unshift(basename(existing));
+    existing = dirname(existing);
+  }
+  return join(realpathSync(existing), ...rest);
+}
+
+/** `Path(base) / tail` as pathlib prints it: `.` and empty parts drop out, `..` stays. */
+function pureJoin(base: string, tail: string): string {
+  return [base, ...tail.split('/').filter((part) => part !== '' && part !== '.')].join(sep);
+}
+
+function skillDirsIn(skillsDir: string): string[] {
+  return readdirSync(skillsDir)
+    .filter((name) => isDir(join(skillsDir, name)) && isFile(join(skillsDir, name, 'SKILL.md')))
+    .sort();
+}
+
+export interface ValidateConfig {
+  cursor_description_max: number;
+  write_gates: Record<string, string[]>;
+  third_party_bundles_allowed: Record<string, string>;
+}
+
+export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateConfig {
+  const cfg: Record<string, unknown> = {
+    cursor_description_max: 1024,
+    write_gates: {},
+    third_party_bundles_allowed: {},
+  };
+  if (isFile(configPath)) {
+    const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(raw)) {
+      if (key.startsWith('_') || !Object.hasOwn(cfg, key)) continue;
+      cfg[key] = value;
+    }
+  }
+  return cfg as unknown as ValidateConfig;
+}
+
+/** Single-format skills ship `skills/<name>/.no-process-reference` (empty marker). */
+export function dualFormatExempt(skillDir: string, skillsDir: string = SKILLS): boolean {
+  return isFile(join(skillsDir, skillDir, '.no-process-reference'));
+}
+
+export function splitFrontmatterRaw(text: string): [string | null, string] {
+  if (!text.startsWith('---')) return [null, text];
+  const rest = text.slice(3).replace(/^\n+/, '');
+  for (const separator of ['\n---\n', '\r\n---\r\n', '\n---', '\r\n---']) {
+    const index = rest.indexOf(separator);
+    if (index !== -1) return [rest.slice(0, index), rest.slice(index + separator.length)];
+  }
+  return [null, text];
+}
+
+/** Parse YAML into plain JSON values; `[value, null]` or `[null, error message]`. */
+function loadYaml(text: string): [unknown, string | null] {
+  const doc = parseDocument(text, { prettyErrors: false, uniqueKeys: true });
+  if (doc.errors.length) return [null, doc.errors.map((err) => err.message).join('; ')];
+  // The JSON round trip matches what the validator always saw: `.inf` and `.nan` become null.
+  return [JSON.parse(JSON.stringify((doc.toJS() as unknown) ?? null)) as unknown, null];
+}
+
+function frontmatterFromParse(value: unknown, error: string | null): Record<string, unknown> {
+  if (error) throw new Error(`Frontmatter is not valid YAML: ${error}`);
+  if (!isMapping(value)) throw new Error('Frontmatter must be a YAML mapping of keys to values');
+  return value;
+}
+
+/** Return [parsed frontmatter, body]. Throws when the YAML is invalid. */
+export function splitFrontmatter(text: string): [Record<string, unknown> | null, string] {
+  const [fmText, body] = splitFrontmatterRaw(text);
+  if (fmText === null) return [null, text];
+  return [frontmatterFromParse(...loadYaml(fmText)), body];
+}
+
+/**
+ * Parse `Triggers: "a", "b". Not for: ...` out of a description.
+ *
+ * Returns [phrases, notForSentence, error]. The list must be double-quoted
+ * phrases separated by commas and closed with a period; only an optional
+ * `Not for:` sentence may follow it.
+ */
+export function parseTriggers(description: string): [string[], string | null, string | null] {
+  const count = description.split(TRIGGERS_LABEL).length - 1;
+  if (count === 0) {
+    return [[], null, 'description must include a `Triggers: "phrase one", "phrase two".` list'];
+  }
+  if (count > 1)
+    return [[], null, `description has ${count} \`Triggers:\` labels; use exactly one`];
+
+  const malformed =
+    '`Triggers:` must be followed by comma-separated double-quoted phrases ' +
+    'ending with a period, e.g. Triggers: "phrase one", "phrase two".';
+  const text = description.slice(description.indexOf(TRIGGERS_LABEL) + TRIGGERS_LABEL.length);
+  const phrases: string[] = [];
+  let i = 0;
+  for (;;) {
+    while (i < text.length && isSpace(text[i])) i++;
+    if (i >= text.length || text[i] !== '"') return [[], null, malformed];
+    const end = text.indexOf('"', i + 1);
+    if (end === -1) return [[], null, malformed];
+    const phrase = pyStrip(text.slice(i + 1, end));
+    if (!phrase) return [[], null, '`Triggers:` contains an empty phrase'];
+    phrases.push(phrase);
+    i = end + 1;
+    while (i < text.length && isSpace(text[i])) i++;
+    if (i < text.length && text[i] === ',') {
+      i++;
+      continue;
+    }
+    if (i < text.length && text[i] === '.') {
+      i++;
+      break;
+    }
+    return [[], null, malformed];
+  }
+
+  const rest = pyStrip(text.slice(i));
+  if (!rest) return [phrases, null, null];
+  if (!rest.startsWith(NOT_FOR_LABEL)) {
+    const found = pyRepr([...rest].slice(0, 40).join(''));
+    return [
+      [],
+      null,
+      `only an optional \`Not for:\` sentence may follow the Triggers list (found ${found})`,
+    ];
+  }
+  return [phrases, rest, null];
+}
+
+/** Check that SKILL.md links to the co-located process-reference.md. */
+export function skillBodyLinksProcess(body: string): boolean {
+  return ['process-reference.md', './process-reference.md'].some((needle) => body.includes(needle));
+}
+
+const SELF_SKILL_LINK = /(?<![a-z0-9_/-])(?:\.\/)?SKILL\.md/;
+
+/** Check that process-reference.md links to its own SKILL.md (not a cross-skill reference). */
+export function processLinksSkill(processText: string): boolean {
+  return SELF_SKILL_LINK.test(processText);
+}
+
+/** Blank out fenced code blocks so example headings inside them are ignored. */
+function withoutFencedCode(text: string): string {
+  const out: string[] = [];
+  let fence: string | null = null;
+  for (const line of splitlines(text)) {
+    const match = line.match(FENCE_RE);
+    if (fence === null && match) {
+      fence = match[1]!;
+      out.push('');
+      continue;
+    }
+    if (fence !== null) {
+      if (pyStrip(line).startsWith(fence)) fence = null;
+      out.push('');
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+export function countChangelogHeadings(text: string): number {
+  return [...withoutFencedCode(text).matchAll(new RegExp(CHANGELOG_HEADING_RE, 'gim'))].length;
+}
+
+function splitTableRow(line: string): string[] | null {
+  const stripped = pyStrip(line);
+  if (!(stripped.startsWith('|') && stripped.endsWith('|') && stripped.length >= 2)) return null;
+  return stripped
+    .slice(1, -1)
+    .split(/(?<!\\)\|/)
+    .map((cell) => pyStrip(cell));
+}
+
+function semverKey(version: string): [number, number, number] {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => Number(part));
+  return [major, minor, patch];
+}
+
+function compareSemver(a: string, b: string): number {
+  const left = semverKey(a);
+  const right = semverKey(b);
+  for (let index = 0; index < 3; index++) {
+    if (left[index] !== right[index]) return left[index]! - right[index]!;
+  }
+  return 0;
+}
+
+/** `datetime.date.fromisoformat` on a string that already looks like YYYY-MM-DD. */
+function isIsoDate(value: string): boolean {
+  if (!UPDATED_PATTERN.test(value)) return false;
+  const [year = 0, month = 0, day = 0] = value.split('-').map((part) => Number(part));
+  if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]!;
+  return day <= days;
+}
+
+export interface ChangelogRow {
+  version: string;
+  date: string;
+  author: string;
+  changes: string;
+}
+
+/**
+ * Parse the `## Changelog` pipe table.
+ *
+ * Returns [rows, errors]; rows is null when the section or table is missing.
+ */
+export function parseChangelog(processText: string): [ChangelogRow[] | null, string[]] {
+  const text = withoutFencedCode(processText);
+  const match = text.match(CHANGELOG_HEADING_RE);
+  if (!match) return [null, ['process-reference.md must include a `## Changelog` section']];
+  const next = searchFrom(NEXT_H2_RE, text, matchEnd(match));
+  const section = text.slice(matchEnd(match), next ? next.index : text.length);
+
+  const table: string[] = [];
+  for (const line of splitlines(section)) {
+    if (pyStrip(line).startsWith('|')) table.push(line);
+    else if (table.length) break;
+  }
+  if (table.length < 2) {
+    return [null, ['`## Changelog` must contain a pipe table (header, separator, rows)']];
+  }
+
+  const errors: string[] = [];
+  const header = splitTableRow(table[0]!);
+  if (JSON.stringify(header) !== JSON.stringify(CHANGELOG_HEADER)) {
+    errors.push(
+      'Changelog header must be exactly `| Version | Date | Author | Changes |` ' +
+        `(got ${pyRepr(pyStrip(table[0]!))})`
+    );
+  }
+  const separator = splitTableRow(table[1]!) ?? [];
+  if (!separator.length || !separator.every((cell) => TABLE_SEPARATOR_CELL_RE.test(cell))) {
+    errors.push('Changelog table is missing its `| --- | --- | --- | --- |` separator row');
+  }
+
+  const rows: ChangelogRow[] = [];
+  for (const line of table.slice(2)) {
+    const cells = splitTableRow(line) ?? [];
+    if (cells.length !== CHANGELOG_HEADER.length) {
+      errors.push(`Changelog row must have 4 cells: ${pyRepr(pyStrip(line))}`);
+      continue;
+    }
+    const [version = '', date = '', author = '', changes = ''] = cells;
+    if (!VERSION_PATTERN.test(version)) {
+      errors.push(`Changelog version ${pyRepr(version)} is not semver X.Y.Z`);
+      continue;
+    }
+    if (!isIsoDate(date)) {
+      errors.push(`Changelog row ${version}: Date must be YYYY-MM-DD (got ${pyRepr(date)})`);
+    }
+    if (['', '—', '-', '–'].includes(author)) {
+      errors.push(`Changelog row ${version}: Author is empty (use TPM Skills Repository)`);
+    }
+    if (!changes) errors.push(`Changelog row ${version}: Changes is empty`);
+    rows.push({ version, date, author, changes });
+  }
+
+  if (!rows.length) errors.push('Changelog table has no version rows');
+  for (let index = 1; index < rows.length; index++) {
+    const prev = rows[index - 1]!;
+    const cur = rows[index]!;
+    if (compareSemver(cur.version, prev.version) >= 0) {
+      errors.push(
+        'Changelog rows must be newest version first (strictly descending): ' +
+          `${prev.version} is followed by ${cur.version}`
+      );
+    }
+  }
+  return [rows, errors];
+}
+
+/**
+ * True when a path below the skill folder sits in a lowercase `evals/` directory.
+ *
+ * Matches the packer: the `package.json` `files` negations are case-sensitive, so
+ * `Evals/` is not skipped here (see `evalsCaseErrors`).
+ */
+export function underEvals(relParts: readonly string[]): boolean {
+  return relParts.includes('evals');
+}
+
+/** Reject `Evals/`, `EVALS/`, and other mixed-case `evals` directories in a skill folder. */
+export function evalsCaseErrors(
+  skillDir: string,
+  skillsDir: string = SKILLS,
+  repoRoot: string = REPO_ROOT
+): string[] {
+  return rglob(join(skillsDir, skillDir))
+    .filter((path) => {
+      const name = basename(path);
+      return isDir(path) && name.toLowerCase() === 'evals' && name !== 'evals';
+    })
+    .map(
+      (path) =>
+        `[${skillDir}] Directory ${posixRelative(repoRoot, path)} must be named lowercase ` +
+        '`evals/`: the release tarball excludes only lowercase `evals/`, so rename it'
+    );
+}
+
+/** Require relative Markdown links in a skill package to resolve in the repository. */
+export function validateRelativeMarkdownLinks(
+  skillDir: string,
+  errors: string[],
+  skillsDir: string = SKILLS,
+  repoRoot: string = REPO_ROOT
+): void {
+  const pkg = join(skillsDir, skillDir);
+  for (const source of markdownFiles(pkg)) {
+    if (underEvals(relative(pkg, source).split(sep))) continue;
+    const text = readText(source);
+    for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
+      const rawTarget = match[1]!;
+      if (
+        ['#', 'http://', 'https://', 'mailto:', 'data:', '/'].some((p) => rawTarget.startsWith(p))
+      ) {
+        continue;
+      }
+      const targetPath = rawTarget.split('#', 1)[0]!;
+      const target = resolveExisting(join(dirname(source), targetPath));
+      const sourceRel = posixRelative(repoRoot, source);
+      if (target !== repoRoot && !target.startsWith(repoRoot + sep)) {
+        errors.push(
+          `[${skillDir}] Markdown link escapes the repository in ${sourceRel}: ${rawTarget}`
+        );
+        continue;
+      }
+      if (!isFile(target)) {
+        errors.push(
+          `[${skillDir}] Broken Markdown link in ${sourceRel}: ` +
+            `${rawTarget} (expected file ${target})`
+        );
+      }
+    }
+  }
+}
+
+function h2Section(body: string, headingRe: RegExp): string | null {
+  const match = body.match(headingRe);
+  if (!match) return null;
+  const next = searchFrom(NEXT_H2_RE, body, matchEnd(match));
+  return body.slice(matchEnd(match), next ? next.index : body.length);
+}
+
+const SENTENCE_BREAK_RE = /(?<=[.!?])\s+|\n/;
+
+/** Targets named in a sentence that also uses a write verb, ignoring code, Related skills, and changelogs. */
+export function suspectedWriteTargets(text: string): Set<string> {
+  let scanned = withoutFencedCode(text);
+  const changelog = scanned.match(CHANGELOG_HEADING_RE);
+  if (changelog) {
+    const next = searchFrom(NEXT_H2_RE, scanned, matchEnd(changelog));
+    scanned = scanned.slice(0, changelog.index) + (next ? scanned.slice(next.index) : '');
+  }
+  scanned = scanned.replace(RELATED_SKILLS_RE, '');
+  const targets = new Set<string>();
+  for (const sentence of scanned.split(SENTENCE_BREAK_RE)) {
+    if (!WRITE_VERB_RE.test(sentence) || WRITE_NEGATION_RE.test(sentence)) continue;
+    for (const [target, pattern] of Object.entries(WRITE_TARGET_PATTERNS)) {
+      if (pattern.test(sentence)) targets.add(target);
+    }
+  }
+  return targets;
+}
+
+/** `process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path. */
+export function skillReferenceTexts(skillPath: string): Record<string, string> {
+  const paths = [join(skillPath, 'process-reference.md')];
+  paths.push(...markdownFiles(join(skillPath, 'references')));
+  const texts: Record<string, string> = {};
+  for (const path of paths) {
+    if (isFile(path)) texts[posixRelative(skillPath, path)] = readText(path);
+  }
+  return texts;
+}
+
+const REQUIRED_SKILL_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['## Task detection', /^##[ \t]+Task detection[ \t]*$/m],
+  ['## Quality rules', /^##[ \t]+Quality rules[ \t]*$/m],
+];
+const REQUIRED_PROCESS_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['## Common failure modes', /^##[ \t]+Common failure modes[ \t]*$/m],
+  ['## Related skills', /^##[ \t]+Related skills[ \t]*$/m],
+];
+const CROSS_SKILL_FILE = /\.\.\/(tpm-[a-z0-9-]+)\/(?:references|scripts)\//g;
+
+/** Sections every paired skill keeps (templates/skill/), in sentence case. */
+export function structureErrors(skillBody: string, procText: string): string[] {
+  const body = withoutFencedCode(skillBody);
+  const proc = withoutFencedCode(procText);
+  return [
+    ...REQUIRED_SKILL_HEADINGS.filter(([, headingRe]) => !headingRe.test(body)).map(
+      ([label]) => `SKILL.md has no \`${label}\` section (see templates/skill/SKILL.md)`
+    ),
+    ...REQUIRED_PROCESS_HEADINGS.filter(([, headingRe]) => !headingRe.test(proc)).map(
+      ([label]) =>
+        `process-reference.md has no \`${label}\` section (see templates/skill/process-reference.md)`
+    ),
+  ];
+}
+
+/** A skill ships alone, so it may link a sibling's SKILL.md but never read its files. */
+export function crossSkillFileErrors(
+  skillDir: string,
+  body: string,
+  referenceTexts: Record<string, string>
+): string[] {
+  const errors: string[] = [];
+  for (const [rel, text] of Object.entries({ 'SKILL.md': body, ...referenceTexts })) {
+    for (const match of text.matchAll(CROSS_SKILL_FILE)) {
+      if (match[1] !== skillDir) {
+        errors.push(
+          `${rel} reads \`${match[0]}\` from another skill; copy what it needs into ` +
+            'this skill (wrap shared text in `<!-- shared-block:NAME -->` markers)'
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+/** Errors for a declared writer without a `## Write gate`; warnings for an undeclared one. */
+export function writeGateFindings(
+  prefix: string,
+  body: string,
+  targets: readonly string[] | null | undefined,
+  referenceTexts: Record<string, string> = {}
+): [string[], string[]] {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const section = h2Section(body, WRITE_GATE_HEADING_RE);
+  const configHint = 'scripts/validate_skills.config.json `write_gates`';
+  if (targets === null || targets === undefined) {
+    if (section !== null) {
+      errors.push(
+        `${prefix} SKILL.md has a \`## Write gate\` section but is not listed in ${configHint}`
+      );
+      return [errors, warnings];
+    }
+    const found: Array<[string, Set<string>]> = [['SKILL.md', suspectedWriteTargets(body)]];
+    for (const [name, text] of Object.entries(referenceTexts)) {
+      found.push([name, suspectedWriteTargets(text)]);
+    }
+    const suspected = [...new Set(found.flatMap(([, hits]) => [...hits]))].sort();
+    if (suspected.length) {
+      const where = found
+        .filter(([, hits]) => hits.size)
+        .map(([name]) => name)
+        .join(', ');
+      warnings.push(
+        `${prefix} may write to ${suspected.join(', ')} (steps in ${where}). If it does, list it ` +
+          `in ${configHint} and add a \`## Write gate\` section to SKILL.md; if not, reword the step`
+      );
+    }
+    return [errors, warnings];
+  }
+  for (const target of targets) {
+    if (!Object.hasOwn(WRITE_TARGET_PATTERNS, target)) {
+      errors.push(
+        `${prefix} ${configHint} names unknown target ${pyRepr(target)} ` +
+          `(use one of: ${Object.keys(WRITE_TARGET_PATTERNS).join(', ')})`
+      );
+    }
+  }
+  if (section === null) {
+    errors.push(
+      `${prefix} SKILL.md needs a \`## Write gate\` section: it writes to ${targets.join(', ')} ` +
+        `(${configHint}). State what it writes and the dry run or confirmation it waits for`
+    );
+    return [errors, warnings];
+  }
+  for (const target of targets) {
+    const pattern = Object.hasOwn(WRITE_TARGET_PATTERNS, target)
+      ? WRITE_TARGET_PATTERNS[target]
+      : undefined;
+    if (pattern && !pattern.test(section)) {
+      errors.push(`${prefix} \`## Write gate\` does not name ${target}, which ${configHint} lists`);
+    }
+  }
+  if (!WRITE_APPROVAL_RE.test(section)) {
+    errors.push(
+      `${prefix} \`## Write gate\` must state the approval step (approve, confirm, explicit yes, ` +
+        'or pre-authorized) the skill waits for before writing'
+    );
+  }
+  return [errors, warnings];
+}
+
+/** Return the set of skill dirs that have a co-located process-reference.md. */
+export function discoverSkillsWithProcess(
+  errors: string[],
+  skillsDir: string = SKILLS
+): Set<string> {
+  const hasProcess = new Set<string>();
+  for (const skillDir of skillDirsIn(skillsDir)) {
+    if (isFile(join(skillsDir, skillDir, 'process-reference.md'))) {
+      hasProcess.add(skillDir);
+    } else if (!dualFormatExempt(skillDir, skillsDir)) {
+      errors.push(
+        `[${skillDir}] Missing \`skills/${skillDir}/process-reference.md\`. ` +
+          'Add a process reference doc (see CONTRIBUTING.md), or add ' +
+          `\`skills/${skillDir}/.no-process-reference\` if this skill is intentionally ` +
+          'single-format (CI-only).'
+      );
+    }
+  }
+  return hasProcess;
+}
+
+/** Check description rules; return its trigger phrases. */
+function validateDescription(
+  prefix: string,
+  desc: unknown,
+  descMax: number,
+  requireTriggers: boolean,
+  errors: string[]
+): string[] {
+  if (typeof desc !== 'string' || !pyStrip(desc)) {
+    errors.push(`${prefix} description must be a non-empty string`);
+    return [];
+  }
+  if (pyLen(desc) > descMax) {
+    errors.push(
+      `${prefix} description length ${pyLen(desc)} exceeds ` +
+        `${descMax} (see scripts/validate_skills.config.json: cursor_description_max)`
+    );
+  }
+  if (desc.includes('<') || desc.includes('>')) {
+    errors.push(`${prefix} description must not contain \`<\` or \`>\``);
+  }
+  if (!requireTriggers) return [];
+  const [phrases, , triggerError] = parseTriggers(desc);
+  if (triggerError) {
+    errors.push(`${prefix} ${triggerError}`);
+    return [];
+  }
+  const seen = new Set<string>();
+  for (const phrase of phrases) {
+    const key = phrase.toLowerCase();
+    if (seen.has(key)) errors.push(`${prefix} Trigger phrase ${pyRepr(phrase)} is listed twice`);
+    seen.add(key);
+  }
+  return phrases;
+}
+
+function validateChangelog(
+  prefix: string,
+  pkg: string,
+  procText: string,
+  skillVersion: string | null,
+  updated: string | null,
+  errors: string[]
+): void {
+  const headingFiles: string[] = [];
+  for (const path of markdownFiles(pkg)) {
+    const parts = relative(pkg, path).split(sep);
+    if (!parts.includes('test') && !underEvals(parts)) {
+      const count = countChangelogHeadings(readText(path));
+      for (let index = 0; index < count; index++) headingFiles.push(parts.join('/'));
+    }
+  }
+  if (headingFiles.length > 1) {
+    errors.push(
+      `${prefix} Skill package has ${headingFiles.length} \`## Changelog\` sections ` +
+        `(${headingFiles.join(', ')}); keep exactly one, in process-reference.md`
+    );
+  }
+
+  const [rows, parsedErrors] = parseChangelog(procText);
+  let changelogErrors = parsedErrors;
+  if (rows === null && skillVersion) {
+    changelogErrors = changelogErrors.map(
+      (err) => `${err}, with a row for version ${skillVersion}`
+    );
+  }
+  errors.push(...changelogErrors.map((err) => `${prefix} ${err}`));
+  if (rows === null || !skillVersion || !VERSION_PATTERN.test(skillVersion)) return;
+  const current = rows.find((row) => row.version === skillVersion);
+  if (current === undefined) {
+    errors.push(`${prefix} process-reference.md Changelog has no row for version ${skillVersion}`);
+    return;
+  }
+  if (rows[0]!.version !== skillVersion) {
+    errors.push(
+      `${prefix} Changelog top row is ${rows[0]!.version}; the newest row must be ` +
+        `the current version ${skillVersion}`
+    );
+  }
+  if (updated && current.date !== updated) {
+    errors.push(
+      `${prefix} Changelog row ${skillVersion} Date ${current.date} must equal ` +
+        `frontmatter updated ${updated}`
+    );
+  }
+}
+
+function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
+  const errors: string[] = [];
+  for (const key of ['author', 'tags']) {
+    if (Object.hasOwn(fm, key)) {
+      errors.push(
+        `${prefix} Frontmatter ${key} must sit under the metadata: mapping, not at the top level`
+      );
+    }
+  }
+  const hasMetadata = Object.hasOwn(fm, 'metadata');
+  let metadata = own(fm, 'metadata');
+  if (!hasMetadata) {
+    errors.push(
+      `${prefix} Frontmatter missing required key: metadata (a mapping with author and tags)`
+    );
+    metadata = {};
+  } else if (!isMapping(metadata)) {
+    errors.push(`${prefix} Frontmatter metadata must be a mapping`);
+    metadata = {};
+  }
+  const meta = metadata as Record<string, unknown>;
+  const author = own(meta, 'author');
+  if (hasMetadata && !Object.hasOwn(meta, 'author')) {
+    errors.push(
+      `${prefix} Frontmatter missing required key: metadata.author ` +
+        '(use author: TPM Skills Repository for product skills)'
+    );
+  } else if (Object.hasOwn(meta, 'author') && (typeof author !== 'string' || !pyStrip(author))) {
+    errors.push(`${prefix} Frontmatter metadata.author must be a non-empty string`);
+  }
+  const tags = own(meta, 'tags');
+  if (hasMetadata && !Object.hasOwn(meta, 'tags')) {
+    errors.push(
+      `${prefix} Frontmatter missing required key: metadata.tags ` +
+        '(YAML list of discovery keywords)'
+    );
+  } else if (Object.hasOwn(meta, 'tags') && (!Array.isArray(tags) || !tags.length)) {
+    errors.push(`${prefix} Frontmatter metadata.tags must include at least one keyword`);
+  } else if (
+    Object.hasOwn(meta, 'tags') &&
+    !(tags as unknown[]).every((tag) => typeof tag === 'string' && pyStrip(tag))
+  ) {
+    errors.push(`${prefix} Frontmatter metadata.tags must be non-empty strings`);
+  }
+  return errors;
+}
+
+export interface CollectOptions {
+  strictDuplicateTriggers?: boolean;
+  repoRoot?: string;
+  skillsDir?: string;
+  configPath?: string;
+}
+
+export function collectErrorsAndWarnings(options: CollectOptions = {}): {
+  errors: string[];
+  warnings: string[];
+} {
+  const repoRoot = options.repoRoot ?? REPO_ROOT;
+  const skillsDir = options.skillsDir ?? join(repoRoot, 'skills');
+  const configPath = options.configPath ?? join(repoRoot, 'scripts', 'validate_skills.config.json');
+  const errors: string[] = [];
+  let warnings: string[] = [];
+  const cfg = loadValidateConfig(configPath);
+  const descMax = Math.trunc(Number(cfg.cursor_description_max));
+
+  if (!isDir(skillsDir)) {
+    errors.push(`Missing skills directory: ${skillsDir}`);
+    return { errors, warnings };
+  }
+
+  const skillDirs = skillDirsIn(skillsDir);
+  const skillsWithProcess = discoverSkillsWithProcess(errors, skillsDir);
+
+  for (const name of Object.keys(cfg.write_gates)
+    .filter((n) => !skillDirs.includes(n))
+    .sort()) {
+    errors.push(
+      `scripts/validate_skills.config.json \`write_gates\` lists ${pyRepr(name)}, ` +
+        'which is not a skill folder; remove the entry'
+    );
+  }
+
+  const allowedBundles = cfg.third_party_bundles_allowed;
+  errors.push(...allowlistErrors(allowedBundles, skillsDir));
+
+  const triggerToSkills = new Map<string, string[]>();
+
+  for (const skillDir of skillDirs) {
+    const pkg = join(skillsDir, skillDir);
+    const text = readText(join(pkg, 'SKILL.md'));
+    const prefix = `[${skillDir}]`;
+    const exempt = dualFormatExempt(skillDir, skillsDir);
+    validateRelativeMarkdownLinks(skillDir, errors, skillsDir, repoRoot);
+    errors.push(...evalsCaseErrors(skillDir, skillsDir, repoRoot));
+    errors.push(...hygieneErrors(skillDir, pkg, allowedBundles));
+    errors.push(...coverageErrors(skillDir, pkg));
+
+    const [fmText, body] = splitFrontmatterRaw(text);
+    if (fmText === null) {
+      errors.push(`${prefix} SKILL.md must start with YAML frontmatter (---).`);
+      continue;
+    }
+    let fm: Record<string, unknown>;
+    try {
+      fm = frontmatterFromParse(...loadYaml(fmText));
+    } catch (err) {
+      errors.push(`${prefix} ${(err as Error).message}`);
+      continue;
+    }
+
+    const name = own(fm, 'name') ?? null;
+    if (name === null) {
+      errors.push(`${prefix} Frontmatter missing required key: name`);
+    } else if (typeof name !== 'string' || !NAME_PATTERN.test(name)) {
+      errors.push(`${prefix} Frontmatter name=${pyRepr(name)} must match ^[a-z0-9-]{1,64}$`);
+    } else if (name !== skillDir) {
+      errors.push(
+        `${prefix} Frontmatter name=${pyRepr(name)} must match directory ${pyRepr(skillDir)}`
+      );
+    }
+
+    if (!Object.hasOwn(fm, 'description')) {
+      errors.push(`${prefix} Frontmatter missing required key: description`);
+    } else {
+      for (const phrase of validateDescription(
+        prefix,
+        fm['description'],
+        descMax,
+        !exempt,
+        errors
+      )) {
+        const key = phrase.toLowerCase();
+        triggerToSkills.set(key, [...(triggerToSkills.get(key) ?? []), skillDir]);
+      }
+    }
+
+    let skillVersion: string | null = null;
+    const rawVersion = own(fm, 'version') ?? null;
+    if (rawVersion === null || !pyStrip(pyStr(rawVersion))) {
+      errors.push(`${prefix} Frontmatter missing required key: version`);
+    } else {
+      skillVersion = pyStrip(pyStr(rawVersion));
+      if (typeof rawVersion !== 'string' || !VERSION_PATTERN.test(skillVersion)) {
+        errors.push(`${prefix} version ${pyRepr(skillVersion)} does not match semver X.Y.Z`);
+      }
+    }
+
+    let updated: string | null = null;
+    if (!exempt) {
+      errors.push(...metadataErrors(prefix, fm));
+      const rawUpdated = own(fm, 'updated');
+      if (!Object.hasOwn(fm, 'updated')) {
+        errors.push(`${prefix} Frontmatter missing required key: updated`);
+      } else if (typeof rawUpdated !== 'string' || !isIsoDate(rawUpdated)) {
+        errors.push(`${prefix} updated should use YYYY-MM-DD (got ${pyRepr(rawUpdated)})`);
+      } else {
+        updated = rawUpdated;
+      }
+    }
+
+    const refsDir = join(pkg, 'references');
+    const referenceDocs = markdownFiles(refsDir);
+    for (const referenceDoc of referenceDocs) {
+      if (underEvals(relative(refsDir, referenceDoc).split(sep))) continue;
+      if (!REFERENCE_MD_NAME_PATTERN.test(basename(referenceDoc))) {
+        errors.push(
+          `${prefix} Reference Markdown filename must use lowercase_snake_case: ` +
+            posixRelative(repoRoot, referenceDoc)
+        );
+      }
+    }
+    if (referenceDocs.length && !body.includes('references/')) {
+      errors.push(
+        `${prefix} SKILL.md must point to its references/ material ` +
+          '(see CONTRIBUTING.md portable package rules).'
+      );
+    }
+
+    const refLinks = [...text.matchAll(new RegExp(REF_LINK_RE, 'g'))].map((m) => m[0]);
+    for (const rel of new Set(refLinks)) {
+      const target = pureJoin(refsDir, rel.slice('references/'.length));
+      if (!isFile(target)) {
+        errors.push(`${prefix} Broken reference link: ${rel} (expected file ${target})`);
+      }
+    }
+
+    if (exempt) continue;
+
+    const writeGates = cfg.write_gates;
+    const [gateErrors, gateWarnings] = writeGateFindings(
+      prefix,
+      body,
+      Object.hasOwn(writeGates, skillDir) ? writeGates[skillDir] : undefined,
+      skillReferenceTexts(pkg)
+    );
+    errors.push(...gateErrors);
+    warnings.push(...gateWarnings);
+
+    if (!skillsWithProcess.has(skillDir)) continue;
+
+    const procText = readText(join(pkg, 'process-reference.md'));
+    const processVersionMatch = procText.match(PROCESS_VERSION_RE);
+    if (!processVersionMatch) {
+      errors.push(`${prefix} process-reference.md must declare **Version:** X.Y.Z`);
+    } else if (skillVersion !== null) {
+      const processVersion = processVersionMatch[1];
+      if (processVersion !== skillVersion) {
+        errors.push(
+          `${prefix} Version mismatch: SKILL.md=${skillVersion}, ` +
+            `process-reference.md=${processVersion}`
+        );
+      }
+    }
+
+    if (!processLinksSkill(procText)) {
+      errors.push(`${prefix} process-reference.md must link to SKILL.md (or ./SKILL.md variant).`);
+    }
+
+    if (!skillBodyLinksProcess(body)) {
+      errors.push(
+        `${prefix} SKILL.md must point to process-reference.md ` +
+          '(canonical human doc; see CONTRIBUTING.md portable / cross-link rules).'
+      );
+    }
+
+    errors.push(...structureErrors(body, procText).map((err) => `${prefix} ${err}`));
+    errors.push(
+      ...crossSkillFileErrors(skillDir, body, skillReferenceTexts(pkg)).map(
+        (err) => `${prefix} ${err}`
+      )
+    );
+
+    validateChangelog(prefix, pkg, procText, skillVersion, updated, errors);
+  }
+
+  for (const [phrase, owners] of [...triggerToSkills].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const unique = [...new Set(owners)].sort();
+    if (unique.length >= 2) {
+      warnings.push(
+        `${DUPLICATE_PHRASE_WARNING_PREFIX} across skill descriptions ` +
+          `(${unique.length} skills): ${pyRepr(phrase)} → ${pyRepr(unique)}`
+      );
+    }
+  }
+
+  if (options.strictDuplicateTriggers) {
+    errors.push(...warnings.filter((w) => w.startsWith(DUPLICATE_PHRASE_WARNING_PREFIX)));
+    warnings = warnings.filter((w) => !w.startsWith(DUPLICATE_PHRASE_WARNING_PREFIX));
+  }
+
+  return { errors, warnings };
+}
+
+const NEW_SKILL_PATH = /^skills\/([^/]+)\/SKILL\.md$/;
+
+interface GitResult {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+function git(repoRoot: string, args: string[], env?: Record<string, string>): GitResult {
+  const result = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: env ? { ...process.env, ...env } : process.env,
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  // Python's text mode read `\r\n` and lone `\r` as `\n`.
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout.replace(/\r\n?/g, '\n'),
+    stderr: result.stderr.replace(/\r\n?/g, '\n'),
+  };
+}
+
+function gitFailure(result: GitResult): string {
+  return pyStrip(result.stderr || result.stdout || '') || 'no output';
+}
+
+/** Fail CI when the PR adds a new SKILL.md but README omits that skill folder. */
+export function readmeErrorsForNewSkills(
+  baseSha: string,
+  headSha: string,
+  repoRoot: string = REPO_ROOT
+): string[] {
+  const readme = join(repoRoot, 'README.md');
+  if (!isFile(readme)) return ['README.md is missing — cannot verify new skills are listed.'];
+
+  const proc = git(repoRoot, [
+    '-c',
+    'core.quotePath=false',
+    'diff',
+    '--name-only',
+    '--diff-filter=A',
+    baseSha,
+    headSha,
+  ]);
+  if (proc.status !== 0) {
+    return [
+      'README new-skill check: `git diff` failed ' +
+        `(exit ${proc.status}, base=${baseSha}, head=${headSha}): ${gitFailure(proc)}`,
+    ];
+  }
+
+  const readmeText = readText(readme);
+  const errors: string[] = [];
+  for (const line of splitlines(proc.stdout)) {
+    const match = pyStrip(line).match(NEW_SKILL_PATH);
+    if (!match) continue;
+    const needle = `skills/${match[1]}/SKILL.md`;
+    if (!readmeText.includes(needle)) {
+      errors.push(
+        `README.md: PR adds \`${needle}\` but does not reference ` +
+          `\`${needle}\` — add a Skills table row (see CONTRIBUTING.md).`
+      );
+    }
+  }
+  return errors;
+}
+
+/** UTC calendar days of the commits in `revRange`, the calendar `bump:skill` writes `updated` in. */
+function commitDatesUtc(revRange: string, repoRoot: string): Set<string> {
+  const log = git(repoRoot, ['log', '--date=format-local:%Y-%m-%d', '--format=%cd', revRange], {
+    TZ: 'UTC',
+  });
+  return new Set(log.stdout.split(/\s+/).filter(Boolean));
+}
+
+/**
+ * Skill folders with changed files that ship in the tarball (not test/, evals/, a skill-root
+ * package.json, or bytecode).
+ */
+export function shippedSkillChanges(paths: readonly string[]): Set<string> {
+  const skills = new Set<string>();
+  for (const path of paths) {
+    const parts = pyStrip(path).split('/');
+    if (parts.length < 3 || parts[0] !== 'skills') continue;
+    const inner = parts.slice(2);
+    if (
+      inner[0] === 'test' ||
+      (inner.length === 1 && inner[0] === 'package.json') ||
+      inner.includes('evals') ||
+      inner.includes('__pycache__') ||
+      path.endsWith('.pyc')
+    ) {
+      continue;
+    }
+    skills.add(parts[1]!);
+  }
+  return skills;
+}
+
+/** Skill names from `Skill-Version-Skip: <skill>` commit-message trailers. */
+export function versionSkipTrailers(messages: string): Set<string> {
+  return new Set([...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => m[1]!.toLowerCase()));
+}
+
+/**
+ * Require a version bump for every skill whose shipped files changed in the PR.
+ *
+ * Compares against the merge base so commits that landed on the base branch
+ * after the PR branched do not count as PR changes. New, deleted, and CI-only
+ * (`.no-process-reference`) skills are skipped.
+ */
+export function versionBumpErrors(
+  baseSha: string,
+  headSha: string,
+  repoRoot: string = REPO_ROOT
+): string[] {
+  const mergeBase = git(repoRoot, ['merge-base', baseSha, headSha]);
+  const base = mergeBase.status === 0 ? pyStrip(mergeBase.stdout) : baseSha;
+  const diff = git(repoRoot, [
+    '-c',
+    'core.quotePath=false',
+    'diff',
+    '--name-only',
+    base,
+    headSha,
+    '--',
+    'skills/',
+  ]);
+  if (diff.status !== 0) {
+    return [
+      'Version-bump check: `git diff` failed ' +
+        `(exit ${diff.status}, base=${base}, head=${headSha}): ${gitFailure(diff)}`,
+    ];
+  }
+  const changed = shippedSkillChanges(splitlines(diff.stdout));
+  const skips = versionSkipTrailers(
+    git(repoRoot, ['log', '--format=%B', `${base}..${headSha}`]).stdout
+  );
+  const prDates = commitDatesUtc(`${base}..${headSha}`, repoRoot);
+
+  const errors: string[] = [];
+  for (const skill of [...changed].sort()) {
+    if (skips.has(skill)) continue;
+    const marker = `${headSha}:skills/${skill}/.no-process-reference`;
+    if (git(repoRoot, ['cat-file', '-e', marker]).status === 0) continue;
+    const old = git(repoRoot, ['show', `${base}:skills/${skill}/SKILL.md`]);
+    const now = git(repoRoot, ['show', `${headSha}:skills/${skill}/SKILL.md`]);
+    if (old.status !== 0 || now.status !== 0) continue;
+    const [oldValue] = loadYaml(splitFrontmatterRaw(old.stdout)[0] || '');
+    const [newValue] = loadYaml(splitFrontmatterRaw(now.stdout)[0] || '');
+    const oldFm = isMapping(oldValue) ? oldValue : {};
+    const newFm = isMapping(newValue) ? newValue : {};
+    const oldVersion = Object.hasOwn(oldFm, 'version') ? pyStr(oldFm['version']) : '';
+    const newVersion = Object.hasOwn(newFm, 'version') ? pyStr(newFm['version']) : '';
+    const hint =
+      'Bump `version`, set `updated`, and add a changelog row — or, for a ' +
+      `typo-only edit, add a \`Skill-Version-Skip: ${skill}\` trailer to a commit ` +
+      'message in this PR.';
+    if (VERSION_PATTERN.test(oldVersion) && VERSION_PATTERN.test(newVersion)) {
+      if (compareSemver(newVersion, oldVersion) <= 0) {
+        errors.push(
+          `[${skill}] Shipped files changed but version did not increase ` +
+            `(${oldVersion} → ${newVersion}). ${hint}`
+        );
+      }
+    }
+    const oldUpdated = own(oldFm, 'updated');
+    const newUpdated = own(newFm, 'updated');
+    if (typeof oldUpdated === 'string' && typeof newUpdated === 'string') {
+      if (newUpdated < oldUpdated) {
+        errors.push(
+          `[${skill}] \`updated\` moved backwards (${oldUpdated} → ${newUpdated}). ${hint}`
+        );
+      } else if (newUpdated === oldUpdated && !prDates.has(newUpdated)) {
+        errors.push(
+          `[${skill}] Shipped files changed but \`updated\` is still ${newUpdated}, ` +
+            `which is not the UTC date of any commit in this PR. ${hint}`
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+const PROG = 'validate-skills.ts';
+const USAGE = `usage: ${PROG} [-h] [--strict-duplicate-triggers]`;
+const HELP = `${USAGE}
+
+Validate TPM agent skills (frontmatter, triggers, changelog, links, write gates, structure, tests,
+hygiene) and, when PR_BASE_SHA and PR_HEAD_SHA are set, the README and version-bump PR checks.
+
+options:
+  -h, --help            show this help message and exit
+  --strict-duplicate-triggers
+                        Treat duplicate trigger phrases across descriptions as errors (CI default).`;
+const LONG_OPTIONS = ['--help', '--strict-duplicate-triggers'];
+
+type ParsedArgs = { help: true } | { error: string } | { strictDuplicateTriggers: boolean };
+
+/** The argparse rules the Python CLI had: `-h`, unique `--` prefixes, and `--` to end options. */
+function parseArgs(argv: readonly string[]): ParsedArgs {
+  let strictDuplicateTriggers = false;
+  const unknown: string[] = [];
+  let optionsEnded = false;
+  for (const arg of argv) {
+    if (optionsEnded || !arg.startsWith('-') || arg === '-') {
+      unknown.push(arg);
+    } else if (arg === '--') {
+      optionsEnded = true;
+    } else if (arg === '-h') {
+      return { help: true };
+    } else {
+      const matches = arg.startsWith('--') ? LONG_OPTIONS.filter((o) => o.startsWith(arg)) : [];
+      if (matches.length > 1) {
+        return { error: `ambiguous option: ${arg} could match ${matches.join(', ')}` };
+      }
+      if (matches[0] === '--help') return { help: true };
+      if (matches[0] === '--strict-duplicate-triggers') strictDuplicateTriggers = true;
+      else unknown.push(arg);
+    }
+  }
+  if (unknown.length) return { error: `unrecognized arguments: ${unknown.join(' ')}` };
+  return { strictDuplicateTriggers };
+}
+
+export interface MainOptions extends Omit<CollectOptions, 'strictDuplicateTriggers'> {
+  argv?: readonly string[];
+  env?: Readonly<Record<string, string | undefined>>;
+  stdout?: (line: string) => void;
+  stderr?: (line: string) => void;
+}
+
+export function main({
+  argv = process.argv.slice(2),
+  env = process.env,
+  stdout = console.log,
+  stderr = console.error,
+  ...roots
+}: MainOptions = {}): number {
+  const args = parseArgs(argv);
+  if ('help' in args) {
+    stdout(HELP);
+    return 0;
+  }
+  if ('error' in args) {
+    stderr(`${USAGE}\n${PROG}: error: ${args.error}`);
+    return 2;
+  }
+
+  const { errors, warnings } = collectErrorsAndWarnings({
+    ...roots,
+    strictDuplicateTriggers: args.strictDuplicateTriggers,
+  });
+
+  const base = pyStrip(env['PR_BASE_SHA'] ?? '');
+  const head = pyStrip(env['PR_HEAD_SHA'] ?? '');
+  if (base && head) {
+    const repoRoot = roots.repoRoot ?? REPO_ROOT;
+    errors.push(...readmeErrorsForNewSkills(base, head, repoRoot));
+    errors.push(...versionBumpErrors(base, head, repoRoot));
+  }
+
+  for (const warning of warnings) stderr(`WARNING: ${warning}`);
+  for (const error of errors) stderr(`ERROR: ${error}`);
+
+  if (errors.length) {
+    stderr(`\nvalidate_skills: ${errors.length} error(s), ${warnings.length} warning(s)`);
+    return 1;
+  }
+  stdout(`validate_skills: OK (${warnings.length} warning(s))`);
+  return 0;
+}
+
+if (import.meta.main) {
+  process.exitCode = main();
+}

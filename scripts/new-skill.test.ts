@@ -17,6 +17,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { parse } from 'yaml';
 
+import { collectErrors } from './validate-marketplace.ts';
+import { collectErrorsAndWarnings } from './validate-skills.ts';
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = 'tpm-sample-scaffold';
 
@@ -24,40 +27,6 @@ const NAME = 'tpm-sample-scaffold';
 const newSkillScript = ['new-skill.ts', 'new-skill.mjs']
   .map((file) => join(repoRoot, 'scripts', file))
   .find((path) => existsSync(path));
-
-/**
- * Runs the Python validators in process against `root`, the way `pnpm validate:skills` runs
- * them against the repo; they take their repo root from module globals, not arguments.
- */
-const VALIDATE_IN_ROOT = `
-import json, sys
-from pathlib import Path
-from unittest import mock
-
-sys.path.insert(0, sys.argv[1])
-import validate_marketplace
-import validate_skills
-
-root = Path(sys.argv[2])
-with (
-    mock.patch.object(validate_skills, "REPO_ROOT", root),
-    mock.patch.object(validate_skills, "SKILLS", root / "skills"),
-    mock.patch.object(
-        validate_skills, "CONFIG_PATH", root / "scripts" / "validate_skills.config.json"
-    ),
-):
-    errors, warnings = validate_skills.collect_errors_and_warnings(strict_duplicate_triggers=True)
-manifest_errors = validate_marketplace.collect_errors(
-    root / "marketplace.yaml", root, root / "skills"
-)
-print(json.dumps({"errors": errors, "warnings": warnings, "manifest_errors": manifest_errors}))
-`;
-
-interface ValidatorResult {
-  errors: string[];
-  warnings: string[];
-  manifest_errors: string[];
-}
 
 interface Marketplace {
   plugins: Record<string, { skills: string[] }>;
@@ -104,19 +73,18 @@ describe('new-skill scaffold', () => {
     assert.ok(starter.includes(`Tests for the ${NAME} skill`), starter);
     assert.ok(!starter.includes('{{'));
 
-    const validate = spawnSync(
-      'python3',
-      ['-c', VALIDATE_IN_ROOT, join(repoRoot, 'scripts'), root],
-      { encoding: 'utf8' }
-    );
-    assert.equal(validate.status, 0, validate.stderr);
-    const result = JSON.parse(validate.stdout) as ValidatorResult;
+    const result = collectErrorsAndWarnings({ repoRoot: root, strictDuplicateTriggers: true });
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.warnings, []);
+    const manifestErrors = collectErrors(
+      join(root, 'marketplace.yaml'),
+      root,
+      join(root, 'skills')
+    );
     assert.deepEqual(
-      result.manifest_errors.filter((error) => !error.includes('does not resolve')),
+      manifestErrors.filter((error) => !error.includes('does not resolve')),
       [],
-      result.manifest_errors.join('\n')
+      manifestErrors.join('\n')
     );
 
     const manifest = parse(readFileSync(join(root, 'marketplace.yaml'), 'utf8')) as Marketplace;

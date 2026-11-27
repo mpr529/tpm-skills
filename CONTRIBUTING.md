@@ -15,7 +15,7 @@ skills/<skill-name>/
 
 Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`.
 
-**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
+**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate-skills.ts` can enforce the exception automatically. Do **not** use this for product skills.
 
 Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
 
@@ -200,18 +200,18 @@ pnpm test
 pnpm validate:skills
 ```
 
-CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
+CI runs the same checks. `scripts/validate-skills.ts` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
 
 - required keys, semver `version`, and `YYYY-MM-DD` `updated`;
 - a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
 - process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
-- tests: every skill ships a `test/` file that defines tests, every script has a test that names it, and each `test/skill_smoke.py` matches `templates/skill/test/skill_smoke.py` (`scripts/skill_test_coverage.py`);
+- tests: every skill ships a `test/` file that defines tests, every script has a test that names it, and each `test/skill_smoke.py` matches `templates/skill/test/skill_smoke.py` (`scripts/skill-test-coverage.ts`);
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
 - on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.
 
-`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate-marketplace.ts`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `test/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's test/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+`pnpm validate:skills` runs `scripts/validate-skills.ts --strict-duplicate-triggers` plus `scripts/validate-marketplace.ts`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `test/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's test/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 What `pnpm run ci` runs, the commit hook, and Cursor Bugbot are covered in [CI and review bots](#ci-and-review-bots).
 
@@ -313,7 +313,7 @@ This repo installs with pnpm. The reason is the `configDependencies` entry in `p
 
 ### Skill hygiene
 
-The Workiva/ai-marketplace sync scan flags a short list of things in a skill folder. `pnpm validate:skills` runs [`scripts/skill_hygiene.py`](scripts/skill_hygiene.py) on every skill and fails, naming the file, the line, and the fix, when a skill has:
+The Workiva/ai-marketplace sync scan flags a short list of things in a skill folder. `pnpm validate:skills` runs [`scripts/skill-hygiene.ts`](scripts/skill-hygiene.ts) on every skill and fails, naming the file, the line, and the fix, when a skill has:
 
 - **A hardcoded internal hostname**: `*.workiva.net`, `*.atlassian.net`, or an `https://…workiva.com` URL, in any text file (scripts, references, fixtures, tests). Skills never need one. For Jira links, take the base from the `self` URL of an issue the skill already fetched (`https://<host>/rest/api/2/issue/123` gives `https://<host>`, then `<base>/browse/<KEY>`), then a `JIRA_BASE_URL` environment variable, then plain issue keys with no link. Do not add a prompt or a required input for it; `resolveJiraBase` in `tpm-sprint-review-slide` is the worked example. Examples and tests use `jira.example.com`. Email addresses and path-only mentions such as `script.google.com/a/macros/workiva.com/...` are not flagged.
 - **A vendored third-party bundle**: a `vendor/`, `third_party/`, `node_modules/`, or similar directory, a `.min.js` or bundler-output file, a webpack, source-map, or license-banner signature, a `PptxGenJS` or `JSZip` import, a JavaScript file over 200 KB, or a line over 2000 characters. Use an MCP the host already has instead. `tpm-initiative-report`, `tpm-sprint-review-slide`, and `tpm-initiative-review-deck` build their decks through the Google Slides MCP from a small tested request builder. The one grandfathered file (`gsap.min.js` in `tpm-highlights-video`) is listed by exact path, one entry per file, with its reason under `third_party_bundles_allowed` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); a new entry needs the TPMO's agreement, not just a reviewer's.

@@ -41,7 +41,7 @@ test('every repo path the prompt names exists', () => {
     (name) => name.includes('/') || ['AGENTS.md', '.nvmrc'].includes(name)
   );
   for (const required of [
-    'scripts/validate_skills.py',
+    'scripts/validate-skills.ts',
     'automations/verify-maintain/pick.ts',
     'templates/skill/test/skill_smoke.py',
     '.github/pull_request_template.md',
@@ -70,7 +70,7 @@ test('every pnpm script the prompt runs exists in package.json', () => {
 });
 
 test('the failure messages the prompt keys on are the ones the validator prints', () => {
-  const source = read('scripts/skill_test_coverage.py');
+  const source = read('scripts/skill-test-coverage.ts');
   for (const message of [
     'ships no tests',
     'defines no tests',

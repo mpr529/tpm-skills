@@ -211,7 +211,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `marketplace-sync` runs their scripts with `permissions: {}` and no
   credentials. Push back on any step that runs their code in the install job, or adds a credential
   or OIDC to the run job.
-- The skill hygiene gate (`scripts/skill_hygiene.py`, run by `pnpm validate:skills`) fails a skill
+- The skill hygiene gate (`scripts/skill-hygiene.ts`, run by `pnpm validate:skills`) fails a skill
   with a hardcoded `*.workiva.net`, `*.atlassian.net`, or `https://*.workiva.com` host, a vendored
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back

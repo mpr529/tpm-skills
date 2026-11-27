@@ -152,7 +152,7 @@ test('ci-extras no longer runs release gates', () => {
   const steps = jobSteps(ci, 'ci-extras');
   assert.ok(steps.length > 0);
   for (const step of steps) {
-    assert.ok(!(step.run ?? '').includes('validate_skills.py'));
+    assert.doesNotMatch(step.run ?? '', /validate[-_]skills/);
     assert.ok(!(step.uses ?? '').includes('gha-store-artifacts'));
   }
 });
