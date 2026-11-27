@@ -42,9 +42,9 @@ function isFile(path: string): boolean {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -112,14 +112,14 @@ export class Skill {
     if (!match) return {};
     const fields: Record<string, string> = {};
     let key: string | undefined;
-    for (const line of match[1]!.split('\n')) {
+    for (const line of (match[1] ?? '').split('\n')) {
       const top = line.match(/^([A-Za-z_-]+):[ \t]*(.*)$/);
       const nested = line.match(/^[ \t]+([A-Za-z_-]+):[ \t]*(.*)$/);
       if (top) {
-        key = top[1]!;
-        fields[key] = top[2]!.trim();
+        key = top[1] ?? '';
+        fields[key] = (top[2] ?? '').trim();
       } else if (nested && key === 'metadata') {
-        fields[`metadata.${nested[1]!}`] = nested[2]!.trim();
+        fields[`metadata.${nested[1] ?? ''}`] = (nested[2] ?? '').trim();
       } else if (key) {
         fields[key] = `${fields[key] ?? ''} ${line.trim()}`.trim();
       }
@@ -131,7 +131,7 @@ export class Skill {
 
   triggerPhrases(): string[] {
     const match = (this.frontmatter()['description'] ?? '').match(TRIGGERS);
-    return match ? [...match[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!) : [];
+    return match ? [...(match[1] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? '') : [];
   }
 }
 
@@ -152,7 +152,8 @@ export function headings(text: string, level?: number): string[] {
   const found: string[] = [];
   for (const line of withoutFences(text).split('\n')) {
     const match = line.match(HEADING);
-    if (match && (level === undefined || match[1]!.length === level)) found.push(match[2]!);
+    if (match && (level === undefined || (match[1] ?? '').length === level))
+      found.push(match[2] ?? '');
   }
   return found;
 }
@@ -172,11 +173,12 @@ export function section(text: string, title: string, level = 2): string {
     }
     const match = insideFence ? null : line.match(HEADING);
     if (!match) continue;
+    const [, hashes = '', text = ''] = match;
     if (start === undefined) {
-      if (match[1]!.length === level && match[2]!.toLowerCase().startsWith(title.toLowerCase())) {
+      if (hashes.length === level && text.toLowerCase().startsWith(title.toLowerCase())) {
         start = index + 1;
       }
-    } else if (match[1]!.length <= level) {
+    } else if (hashes.length <= level) {
       return lines.slice(start, index).join('\n');
     }
   }
@@ -219,15 +221,20 @@ export function parseTables(text: string): Table[] {
   const found: Table[] = [];
   let index = 0;
   while (index < lines.length - 1) {
-    const divider = lines[index + 1]!;
-    if (lines[index]!.trimStart().startsWith('|') && /^\s*\|?\s*:?-+:?\s*(\||$)/.test(divider)) {
-      const header = splitRow(lines[index]!).map(clean);
+    const divider = lines[index + 1] ?? '';
+    if (
+      (lines[index] ?? '').trimStart().startsWith('|') &&
+      /^\s*\|?\s*:?-+:?\s*(\||$)/.test(divider)
+    ) {
+      const header = splitRow(lines[index] ?? '').map(clean);
       const rows: Record<string, string>[] = [];
       index += 2;
-      while (index < lines.length && lines[index]!.trimStart().startsWith('|')) {
-        const cells = splitRow(lines[index]!);
+      while (index < lines.length && (lines[index] ?? '').trimStart().startsWith('|')) {
+        const cells = splitRow(lines[index] ?? '');
         const count = Math.min(header.length, cells.length);
-        rows.push(Object.fromEntries(header.slice(0, count).map((name, i) => [name, cells[i]!])));
+        rows.push(
+          Object.fromEntries(header.slice(0, count).map((name, i) => [name, cells[i] ?? '']))
+        );
         index += 1;
       }
       found.push({ header, rows });
@@ -261,7 +268,7 @@ export function numberedItems(body: string): number[] {
 }
 
 export function links(text: string): string[] {
-  return [...withoutFences(text).matchAll(LINK)].map((m) => m[1]!);
+  return [...withoutFences(text).matchAll(LINK)].map((m) => m[1] ?? '');
 }
 
 /** Whether `text` has a line `**Version:** <version>` (the version then a space or line end). */

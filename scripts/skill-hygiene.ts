@@ -107,7 +107,7 @@ function splitlines(text: string): string[] {
   const lines: string[] = [];
   let start = 0;
   for (let index = 0; index < text.length; index++) {
-    if (!LINE_BREAKS.has(text[index]!)) continue;
+    if (!LINE_BREAKS.has(text.charAt(index))) continue;
     lines.push(text.slice(start, index));
     if (text[index] === '\r' && text[index + 1] === '\n') index++;
     start = index + 1;
@@ -145,9 +145,9 @@ function read(path: string): string {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -253,7 +253,7 @@ export function networkErrors(skillDir: string, skillPath: string, files: string
     for (const pattern of NETWORK_PATTERNS) {
       for (const match of text.matchAll(pattern)) {
         const number = text.slice(0, match.index).split('\n').length;
-        if (number <= lines.length && ignored(lines[number - 1]!)) continue;
+        if (ignored(lines[number - 1] ?? '')) continue;
         errors.push(
           `[${skillDir}] ${rel}:${number} makes a network call ` +
             `(\`${match[0].trim()}\`). Skill scripts run on the user's machine and ` +

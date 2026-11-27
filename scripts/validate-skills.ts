@@ -109,7 +109,7 @@ export function nextH2From(text: string, pos = 0): RegExpMatchArray | undefined 
 }
 
 function matchEnd(match: RegExpMatchArray): number {
-  return match.index! + match[0].length;
+  return (match.index ?? 0) + match[0].length;
 }
 
 // Python helpers, so messages, lengths and whitespace rules stay the same.
@@ -168,7 +168,7 @@ function splitlines(text: string): string[] {
   const lines: string[] = [];
   let start = 0;
   for (let index = 0; index < text.length; index++) {
-    if (!LINE_BREAKS.has(text[index]!)) continue;
+    if (!LINE_BREAKS.has(text.charAt(index))) continue;
     lines.push(text.slice(start, index));
     if (text[index] === '\r' && text[index + 1] === '\n') index++;
     start = index + 1;
@@ -183,7 +183,7 @@ function pyStringRepr(value: string): string {
   const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
   let out = quote;
   for (const char of value) {
-    const code = char.codePointAt(0)!;
+    const code = char.codePointAt(0) ?? 0;
     if (char === quote || char === '\\') out += `\\${char}`;
     else if (char === '\t') out += '\\t';
     else if (char === '\n') out += '\\n';
@@ -244,6 +244,10 @@ function isMapping(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 function own(mapping: Record<string, unknown>, key: string): unknown {
   return Object.hasOwn(mapping, key) ? mapping[key] : undefined;
 }
@@ -275,9 +279,9 @@ function readText(path: string): string {
 function byParts(a: string, b: string): number {
   const left = a.split(sep);
   const right = b.split(sep);
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
-    const x = left[index]!;
-    const y = right[index]!;
+  for (const [index, x] of left.entries()) {
+    const y = right[index];
+    if (y === undefined) break;
     if (x !== y) return x < y ? -1 : 1;
   }
   return left.length - right.length;
@@ -328,20 +332,51 @@ export interface ValidateConfig {
   third_party_bundles_allowed: Record<string, string>;
 }
 
+function configError(key: string, expected: string): Error {
+  return new Error(`validate_skills.config.json \`${key}\` must be ${expected}`);
+}
+
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
 export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateConfig {
-  const cfg: Record<string, unknown> = {
+  const cfg: ValidateConfig = {
     cursor_description_max: 1024,
     write_gates: {},
     third_party_bundles_allowed: {},
   };
-  if (isFile(configPath)) {
-    const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
-    for (const [key, value] of Object.entries(raw)) {
-      if (key.startsWith('_') || !Object.hasOwn(cfg, key)) continue;
-      cfg[key] = value;
-    }
+  if (!isFile(configPath)) return cfg;
+  const raw: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
+  if (!isMapping(raw)) throw new Error('validate_skills.config.json must be a JSON object');
+  const max = own(raw, 'cursor_description_max');
+  if (max !== undefined) {
+    if (typeof max !== 'number') throw configError('cursor_description_max', 'a number');
+    cfg.cursor_description_max = max;
   }
-  return cfg as unknown as ValidateConfig;
+  const gates = own(raw, 'write_gates');
+  if (gates !== undefined) {
+    if (!isMapping(gates)) throw configError('write_gates', 'an object of skill name to list');
+    const parsed: Record<string, string[]> = {};
+    for (const [skill, headings] of Object.entries(gates)) {
+      if (!stringList(headings)) throw configError('write_gates', 'an object of string lists');
+      parsed[skill] = headings;
+    }
+    cfg.write_gates = parsed;
+  }
+  const bundles = own(raw, 'third_party_bundles_allowed');
+  if (bundles !== undefined) {
+    if (!isMapping(bundles)) throw configError('third_party_bundles_allowed', 'an object');
+    const parsed: Record<string, string> = {};
+    for (const [path, reason] of Object.entries(bundles)) {
+      if (typeof reason !== 'string') {
+        throw configError('third_party_bundles_allowed', 'an object of strings');
+      }
+      parsed[path] = reason;
+    }
+    cfg.third_party_bundles_allowed = parsed;
+  }
+  return cfg;
 }
 
 /** Single-format skills ship `skills/<name>/.no-process-reference` (empty marker). */
@@ -364,7 +399,9 @@ function loadYaml(text: string): [unknown, string | null] {
   const doc = parseDocument(text, { prettyErrors: false, uniqueKeys: true });
   if (doc.errors.length) return [null, doc.errors.map((err) => err.message).join('; ')];
   // The JSON round trip matches what the validator always saw: `.inf` and `.nan` become null.
-  return [JSON.parse(JSON.stringify((doc.toJS() as unknown) ?? null)) as unknown, null];
+  const plain: unknown = doc.toJS();
+  const roundTripped: unknown = JSON.parse(JSON.stringify(plain ?? null));
+  return [roundTripped, null];
 }
 
 function frontmatterFromParse(value: unknown, error: string | null): Record<string, unknown> {
@@ -454,7 +491,7 @@ function withoutFencedCode(text: string): string {
   for (const line of splitlines(text)) {
     const match = line.match(FENCE_RE);
     if (fence === null && match) {
-      fence = match[1]!;
+      fence = match[1] ?? '';
       out.push('');
       continue;
     }
@@ -490,7 +527,8 @@ function compareSemver(a: string, b: string): number {
   const left = semverKey(a);
   const right = semverKey(b);
   for (let index = 0; index < 3; index++) {
-    if (left[index] !== right[index]) return left[index]! - right[index]!;
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+    if (difference !== 0) return difference;
   }
   return 0;
 }
@@ -501,7 +539,7 @@ function isIsoDate(value: string): boolean {
   const [year = 0, month = 0, day = 0] = value.split('-').map((part) => Number(part));
   if (year < 1 || month < 1 || month > 12 || day < 1) return false;
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]!;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0;
   return day <= days;
 }
 
@@ -529,19 +567,20 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
     if (pyStrip(line).startsWith('|')) table.push(line);
     else if (table.length) break;
   }
-  if (table.length < 2) {
+  const [headerLine, separatorLine] = table;
+  if (headerLine === undefined || separatorLine === undefined) {
     return [null, ['`## Changelog` must contain a pipe table (header, separator, rows)']];
   }
 
   const errors: string[] = [];
-  const header = splitTableRow(table[0]!);
+  const header = splitTableRow(headerLine);
   if (JSON.stringify(header) !== JSON.stringify(CHANGELOG_HEADER)) {
     errors.push(
       'Changelog header must be exactly `| Version | Date | Author | Changes |` ' +
-        `(got ${pyRepr(pyStrip(table[0]!))})`
+        `(got ${pyRepr(pyStrip(headerLine))})`
     );
   }
-  const separator = splitTableRow(table[1]!) ?? [];
+  const separator = splitTableRow(separatorLine) ?? [];
   if (!separator.length || !separator.every((cell) => TABLE_SEPARATOR_CELL_RE.test(cell))) {
     errors.push('Changelog table is missing its `| --- | --- | --- | --- |` separator row');
   }
@@ -570,8 +609,9 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
 
   if (!rows.length) errors.push('Changelog table has no version rows');
   for (let index = 1; index < rows.length; index++) {
-    const prev = rows[index - 1]!;
-    const cur = rows[index]!;
+    const prev = rows[index - 1];
+    const cur = rows[index];
+    if (prev === undefined || cur === undefined) continue;
     if (compareSemver(cur.version, prev.version) >= 0) {
       errors.push(
         'Changelog rows must be newest version first (strictly descending): ' +
@@ -622,13 +662,13 @@ export function validateRelativeMarkdownLinks(
     if (underEvals(relative(pkg, source).split(sep))) continue;
     const text = readText(source);
     for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
-      const rawTarget = match[1]!;
+      const rawTarget = match[1] ?? '';
       if (
         ['#', 'http://', 'https://', 'mailto:', 'data:', '/'].some((p) => rawTarget.startsWith(p))
       ) {
         continue;
       }
-      const targetPath = rawTarget.split('#', 1)[0]!;
+      const targetPath = rawTarget.split('#', 1)[0] ?? '';
       const target = resolveExisting(join(dirname(source), targetPath));
       const sourceRel = posixRelative(repoRoot, source);
       if (target !== repoRoot && !target.startsWith(repoRoot + sep)) {
@@ -892,9 +932,10 @@ function validateChangelog(
     errors.push(`${prefix} process-reference.md Changelog has no row for version ${skillVersion}`);
     return;
   }
-  if (rows[0]!.version !== skillVersion) {
+  const newest = rows[0];
+  if (newest !== undefined && newest.version !== skillVersion) {
     errors.push(
-      `${prefix} Changelog top row is ${rows[0]!.version}; the newest row must be ` +
+      `${prefix} Changelog top row is ${newest.version}; the newest row must be ` +
         `the current version ${skillVersion}`
     );
   }
@@ -916,17 +957,15 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
     }
   }
   const hasMetadata = Object.hasOwn(fm, 'metadata');
-  let metadata = own(fm, 'metadata');
+  const metadata = own(fm, 'metadata');
   if (!hasMetadata) {
     errors.push(
       `${prefix} Frontmatter missing required key: metadata (a mapping with author and tags)`
     );
-    metadata = {};
   } else if (!isMapping(metadata)) {
     errors.push(`${prefix} Frontmatter metadata must be a mapping`);
-    metadata = {};
   }
-  const meta = metadata as Record<string, unknown>;
+  const meta = isMapping(metadata) ? metadata : {};
   const author = own(meta, 'author');
   if (hasMetadata && !Object.hasOwn(meta, 'author')) {
     errors.push(
@@ -946,7 +985,8 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
     errors.push(`${prefix} Frontmatter metadata.tags must include at least one keyword`);
   } else if (
     Object.hasOwn(meta, 'tags') &&
-    !(tags as unknown[]).every((tag) => typeof tag === 'string' && pyStrip(tag))
+    Array.isArray(tags) &&
+    !tags.every((tag) => typeof tag === 'string' && pyStrip(tag))
   ) {
     errors.push(`${prefix} Frontmatter metadata.tags must be non-empty strings`);
   }
@@ -1013,7 +1053,7 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     try {
       fm = frontmatterFromParse(...loadYaml(fmText));
     } catch (err) {
-      errors.push(`${prefix} ${(err as Error).message}`);
+      errors.push(`${prefix} ${errorMessage(err)}`);
       continue;
     }
 
@@ -1245,8 +1285,8 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
   const skills = new Set<string>();
   for (const path of paths) {
     const parts = pyStrip(path).split('/');
-    if (parts.length < 3 || parts[0] !== 'skills') continue;
-    const inner = parts.slice(2);
+    const [root, skill, ...inner] = parts;
+    if (root !== 'skills' || skill === undefined || inner.length === 0) continue;
     if (
       inner[0] === 'test' ||
       (inner.length === 1 && inner[0] === 'package.json') ||
@@ -1254,14 +1294,16 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
     ) {
       continue;
     }
-    skills.add(parts[1]!);
+    skills.add(skill);
   }
   return skills;
 }
 
 /** Skill names from `Skill-Version-Skip: <skill>` commit-message trailers. */
 export function versionSkipTrailers(messages: string): Set<string> {
-  return new Set([...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => m[1]!.toLowerCase()));
+  return new Set(
+    [...messages.matchAll(VERSION_SKIP_TRAILER_RE)].map((m) => (m[1] ?? '').toLowerCase())
+  );
 }
 
 /**
