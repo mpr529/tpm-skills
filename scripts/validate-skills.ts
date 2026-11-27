@@ -355,7 +355,7 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   if (gates !== undefined) {
     if (!isRecord(gates)) throw configError('write_gates', 'an object of skill name to list');
     const entries = Object.entries(gates);
-    const parsed = entries.flatMap(([skill, headings]) =>
+    const parsed = entries.flatMap(([skill, headings]): [string, string[]][] =>
       stringList(headings) ? [[skill, headings]] : []
     );
     if (parsed.length !== entries.length)
@@ -366,7 +366,7 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   if (bundles !== undefined) {
     if (!isRecord(bundles)) throw configError('third_party_bundles_allowed', 'an object');
     const entries = Object.entries(bundles);
-    const parsed = entries.flatMap(([path, reason]) =>
+    const parsed = entries.flatMap(([path, reason]): [string, string][] =>
       typeof reason === 'string' ? [[path, reason]] : []
     );
     if (parsed.length !== entries.length) {
