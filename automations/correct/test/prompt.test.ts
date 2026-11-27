@@ -457,7 +457,11 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   const rendered = found.replace('<YYYY-MM>', '2026-12');
   assert.match(rendered, /^chore\(cursor-correct\): monthly pass \(\d{4}-(0[1-9]|1[0-2])\)$/);
   assert.ok(ship.includes('(no Jira or TPMO key)'));
-  assert.ok(ship.includes('base `master`, head the branch in `/tmp/correct-branch.txt` (`cursor/correct-<YYYYMM>`, or `cursor/correct-<YYYYMM>-<n>` when Step 1 found that name taken), DRAFT'));
+  assert.ok(
+    ship.includes(
+      'base `master`, head the branch in `/tmp/correct-branch.txt` (`cursor/correct-<YYYYMM>`, or `cursor/correct-<YYYYMM>-<n>` when Step 1 found that name taken), DRAFT'
+    )
+  );
   assert.ok(ship.includes('`TZ=America/Chicago date +%Y-%m`'));
   const dates = [...prompt.matchAll(/date [^)`\n]*/g)].map((m) => m[0]);
   assert.ok(dates.length >= 3);
@@ -572,17 +576,33 @@ function fixtureRepo(root: string, leftovers: string[]): string {
   return work;
 }
 
-function chooseBranch(leftovers: string[]): { out: string; chosen: string; head: string; ahead: string; leftover: boolean } {
-  const month = spawnSync('bash', ['-c', 'TZ=America/Chicago date +%Y%m'], { encoding: 'utf8' }).stdout.trim();
+function chooseBranch(leftovers: string[]): {
+  out: string;
+  chosen: string;
+  head: string;
+  ahead: string;
+  leftover: boolean;
+} {
+  const month = spawnSync('bash', ['-c', 'TZ=America/Chicago date +%Y%m'], {
+    encoding: 'utf8',
+  }).stdout.trim();
   const root = mkdtempSync(join(tmpdir(), 'branch-pick-'));
   try {
-    const work = fixtureRepo(root, leftovers.map((suffix) => `cursor/correct-${month}${suffix}`));
-    const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll('/tmp/', `${root}/`);
+    const work = fixtureRepo(
+      root,
+      leftovers.map((suffix) => `cursor/correct-${month}${suffix}`)
+    );
+    const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll(
+      '/tmp/',
+      `${root}/`
+    );
     const run = spawnSync('bash', ['-c', block], { cwd: work, encoding: 'utf8', timeout: 20000 });
     assert.equal(run.status, 0, run.stderr);
     return {
       out: run.stdout,
-      chosen: readFileSync(join(root, 'correct-branch.txt'), 'utf8').trim().replace(month, '<month>'),
+      chosen: readFileSync(join(root, 'correct-branch.txt'), 'utf8')
+        .trim()
+        .replace(month, '<month>'),
       head: git(work, 'rev-parse', '--abbrev-ref', 'HEAD').replace(month, '<month>'),
       ahead: git(work, 'log', 'origin/master..HEAD', '--oneline'),
       leftover: existsSync(join(work, 'leftover.txt')),
@@ -600,12 +620,20 @@ test('a same-month rerun never reuses a remote branch left without an open PR', 
   assert.ok(step1.includes('history is never rewritten or force-pushed'));
   assert.doesNotMatch(step1, /git checkout -B cursor\//);
   assert.ok(step1.indexOf('previous pass PR still open') < step1.indexOf('git ls-remote'));
-  assert.ok(step1.indexOf('git ls-remote') < step1.indexOf('git checkout -B "$branch" origin/master'));
+  assert.ok(
+    step1.indexOf('git ls-remote') < step1.indexOf('git checkout -B "$branch" origin/master')
+  );
   assert.doesNotMatch(prompt, /merge it, and push again/);
   const ship = section(prompt, 'Step 5: check and ship (only when files changed)');
   assert.ok(ship.includes('git push -u origin "$(cat /tmp/correct-branch.txt)"'));
-  assert.ok(ship.includes('a rejected push means something else pushed that branch since: the outcome is `failed`'));
-  assert.ok(ship.includes('Never merge a remote branch into this one, never rebase, and never force-push'));
+  assert.ok(
+    ship.includes(
+      'a rejected push means something else pushed that branch since: the outcome is `failed`'
+    )
+  );
+  assert.ok(
+    ship.includes('Never merge a remote branch into this one, never rebase, and never force-push')
+  );
   assert.doesNotMatch(prompt, /git push (-f|--force)/);
 });
 
@@ -636,7 +664,10 @@ test('the branch picker reports an unreadable remote as a failed lookup', () => 
   try {
     const work = fixtureRepo(root, []);
     git(work, 'remote', 'set-url', 'origin', join(root, 'missing.git'));
-    const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll('/tmp/', `${root}/`);
+    const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll(
+      '/tmp/',
+      `${root}/`
+    );
     const run = spawnSync('bash', ['-c', block], { cwd: work, encoding: 'utf8', timeout: 20000 });
     assert.match(run.stdout, /git ls-remote failed/);
   } finally {
@@ -645,7 +676,10 @@ test('the branch picker reports an unreadable remote as a failed lookup', () => 
 });
 
 test('a dropped file that master lacks is removed with git rm, not restored', () => {
-  const dropping = prompt.slice(prompt.indexOf('**Dropping a file.**'), prompt.indexOf('## Step 4'));
+  const dropping = prompt.slice(
+    prompt.indexOf('**Dropping a file.**'),
+    prompt.indexOf('## Step 4')
+  );
   assert.ok(dropping.includes('`git cat-file -e origin/master:<path>`'));
   assert.ok(dropping.includes('`git checkout origin/master -- <path>`'));
   assert.ok(dropping.includes('`git rm -f -- <path>`'));
@@ -663,9 +697,14 @@ test('a dropped file that master lacks is removed with git rm, not restored', ()
     git(work, 'add', '--', newTest);
     git(work, 'commit', '-q', '-m', 'add test');
 
-    const onMaster = spawnSync('git', ['cat-file', '-e', `origin/master:${newTest}`], { cwd: work });
+    const onMaster = spawnSync('git', ['cat-file', '-e', `origin/master:${newTest}`], {
+      cwd: work,
+    });
     assert.notEqual(onMaster.status, 0);
-    const restore = spawnSync('git', ['checkout', 'origin/master', '--', newTest], { cwd: work, encoding: 'utf8' });
+    const restore = spawnSync('git', ['checkout', 'origin/master', '--', newTest], {
+      cwd: work,
+      encoding: 'utf8',
+    });
     assert.notEqual(restore.status, 0, 'restoring a path master lacks must fail');
     git(work, 'rm', '-f', '--', newTest);
     assert.equal(git(work, 'diff', '--cached', '--name-status'), `D\t${newTest}`);
