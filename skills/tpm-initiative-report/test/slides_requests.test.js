@@ -34,8 +34,10 @@ test('textOn returns white on dark brand colors', () => {
   assert.equal(generate.textOn('FCF4E8'), '333333');
 });
 
-test('coverMonthYear includes the current year', () => {
-  assert.match(generate.coverMonthYear(), new RegExp(String(new Date().getFullYear())));
+test('coverMonthYear names the current month and year', () => {
+  const months =
+    'January|February|March|April|May|June|July|August|September|October|November|December';
+  assert.match(generate.coverMonthYear(), new RegExp(`^(${months}) ${new Date().getFullYear()}$`));
 });
 
 test('longestEpicName and computeSectionEpicFont stay bounded', () => {
@@ -159,6 +161,104 @@ test('writeBatches writes plan.json and a batch per slide with the deck title', 
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the cover slide is dated for the current month and year', () => {
+  const { deck } = generate.buildDeck(groups);
+  const cover = deck.slides.find((s) => s.label === 'Cover');
+  assert.ok(textsOf(cover).includes(generate.coverMonthYear()));
+});
+
+const DRIVE_PAGE_SCALE = 0.75;
+function fontSizeOf(slide, text) {
+  const { objectId } = slide.requests.find(
+    (r) => r.insertText && r.insertText.text === text
+  ).insertText;
+  const style = slide.requests.find(
+    (r) =>
+      r.updateTextStyle &&
+      r.updateTextStyle.objectId === objectId &&
+      r.updateTextStyle.textRange &&
+      r.updateTextStyle.textRange.type === 'ALL'
+  );
+  return style.updateTextStyle.style.fontSize.magnitude;
+}
+
+test('overview and status update text are 10 pt, scaled to the 10-inch Drive page', () => {
+  const { deck } = generate.buildDeck(groups);
+  const withUpdate = groups
+    .flatMap((g) => g.initiatives)
+    .find((i) => generate.clean(i.statusUpdate));
+  const slide = deck.slides.find((s) => s.label === `Detail: ${withUpdate.name}`);
+  assert.equal(fontSizeOf(slide, generate.clean(withUpdate.overview)), 10 * DRIVE_PAGE_SCALE);
+  assert.equal(fontSizeOf(slide, generate.clean(withUpdate.statusUpdate)), 10 * DRIVE_PAGE_SCALE);
+});
+
+const hexOf = ({ rgbColor: c }) =>
+  ['red', 'green', 'blue']
+    .map((k) =>
+      Math.round((c[k] || 0) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+    .toUpperCase();
+
+test('summary and detail slides use the cream background and a full-width blue top bar', () => {
+  const { deck } = generate.buildDeck(groups);
+  const pages = deck.slides.filter((s) => /^(Summary|Detail): /.test(s.label));
+  assert.equal(pages.length, groups.length + groups.reduce((n, g) => n + g.initiatives.length, 0));
+  for (const slide of pages) {
+    const background = slide.requests.find((r) => r.updatePageProperties);
+    const bgColor =
+      background.updatePageProperties.pageProperties.pageBackgroundFill.solidFill.color;
+    assert.equal(hexOf(bgColor), 'FCF4E8', slide.label);
+
+    const bar = slide.requests.find(
+      (r) => r.createShape && r.createShape.elementProperties.transform.translateY === 0
+    );
+    assert.equal(bar.createShape.elementProperties.size.width.magnitude, 9144000, slide.label);
+    const fill = slide.requests.find(
+      (r) =>
+        r.updateShapeProperties && r.updateShapeProperties.objectId === bar.createShape.objectId
+    );
+    assert.equal(
+      hexOf(fill.updateShapeProperties.shapeProperties.shapeBackgroundFill.solidFill.color),
+      '0074E8',
+      slide.label
+    );
+  }
+});
+
+test('overflowing tables are named in the warnings', () => {
+  const longEpics = JSON.parse(JSON.stringify(groups));
+  const first = longEpics[0].initiatives[0];
+  first.epics = Array.from({ length: 40 }, (_, i) => ({ name: `Epic ${i + 1}`, status: 'Open' }));
+  assert.ok(
+    generate
+      .buildDeck(longEpics)
+      .warnings.includes(`the epics table for ${first.name} (40 epics) runs past the bottom margin`)
+  );
+
+  const longSummary = [
+    { ...groups[0], initiatives: Array.from({ length: 12 }, () => groups[0].initiatives[0]) },
+  ];
+  assert.ok(
+    generate
+      .buildDeck(longSummary)
+      .warnings.some((w) => /^the summary table for .+ runs past the bottom margin$/.test(w))
+  );
+});
+
+test('an initiative with no Status Update gets the fallback text on its detail slide', () => {
+  for (const blank of [null, '']) {
+    const copy = JSON.parse(JSON.stringify(groups));
+    const init = copy[0].initiatives[0];
+    init.statusUpdate = blank;
+    const { deck } = generate.buildDeck(copy);
+    const slide = deck.slides.find((s) => s.label === `Detail: ${init.name}`);
+    assert.ok(textsOf(slide).includes('No Status Update in Jira.'), String(blank));
   }
 });
 
