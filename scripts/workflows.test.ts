@@ -346,10 +346,16 @@ test('ci runs the package.json test scripts', () => {
   const text = read('.github/workflows/ci.yml');
   const scripts = packageJsonScripts();
   assert.ok(!('test:python' in scripts), 'no scripts/test_*.py suite is left to run');
-  for (const name of ['test:node', 'test:skills', 'test:generate']) {
+  assert.ok(!('test:generate' in scripts), 'test:skills runs every skill suite');
+  for (const name of ['test:node', 'test:skills']) {
     assert.ok(name in scripts, `package.json has ${name}`);
     assert.ok(text.includes(`pnpm run ${name}\n`), `ci.yml runs pnpm run ${name}`);
   }
+  assert.equal(scripts['test'], 'pnpm run test:node && pnpm run test:skills');
+  assert.equal(
+    scripts['test:skills'],
+    'RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh'
+  );
   assert.ok(!text.includes('.test.mjs'));
   assert.ok(!text.includes("-p 'test_"));
 });

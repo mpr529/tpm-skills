@@ -44,7 +44,6 @@ test('every repo path the prompt names exists', () => {
     'scripts/validate-skills.ts',
     'automations/verify-maintain/pick.ts',
     'templates/skill/test/skill-smoke.ts',
-    'templates/skill/test/skill_smoke.py',
     '.github/pull_request_template.md',
     'AGENTS.md',
     'CONTRIBUTING.md',

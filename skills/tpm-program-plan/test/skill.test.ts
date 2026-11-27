@@ -1,0 +1,250 @@
+/** tpm-program-plan contract: the plan schema and the Monday.com milestone CSV stay in step. */
+
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import {
+  clean,
+  fencedBlocks,
+  headings,
+  registerPackageSmoke,
+  section,
+  Skill,
+  tableHeader,
+  tableWith,
+} from './skill-smoke.ts';
+
+const SKILL = new Skill(import.meta.filename);
+const SCHEMA = SKILL.read('references/program_plan_schema.md');
+const IMPORT = section(SCHEMA, '6a.');
+const STATUS_LABELS = ['Not started', 'On track', 'At risk', 'Done', 'Missed'];
+const M_ID = /^M\d{2,}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Rows of a CSV file as Python's `csv.reader` reads them: a quote opens a field only at its start,
+ * `""` inside quotes is one quote, a blank line is an empty row, and a final newline adds no row.
+ */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  let started = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]!;
+    if (quoted) {
+      if (char !== '"') {
+        field += char;
+      } else if (text[index + 1] === '"') {
+        field += '"';
+        index++;
+      } else {
+        quoted = false;
+      }
+    } else if (char === '"' && field === '') {
+      quoted = true;
+      started = true;
+    } else if (char === ',') {
+      row.push(field);
+      field = '';
+      started = true;
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      if (started || field) row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+      started = false;
+    } else {
+      field += char;
+      started = true;
+    }
+  }
+  if (started || field) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function csvHeader(): string[] {
+  const block = fencedBlocks(IMPORT).find((b) => b.startsWith('Name,'));
+  assert.ok(block, '§6a has no CSV block starting with "Name,"');
+  return parseCsv(block)[0] ?? [];
+}
+
+function columnMapping(): Record<string, string>[] {
+  return tableWith(IMPORT, 'CSV column', 'Monday column type');
+}
+
+/** Check an import file against the rules in schema section 6a. */
+function csvErrors(text: string): string[] {
+  const rows = parseCsv(text);
+  const header = rows[0];
+  if (!header || JSON.stringify(header) !== JSON.stringify(csvHeader())) {
+    return ['header row is not the documented one'];
+  }
+  const errors: string[] = [];
+  const ids = rows
+    .slice(1)
+    .filter((r) => r.length > 1)
+    .map((r) => r[1]!);
+  for (const [offset, row] of rows.slice(1).entries()) {
+    const number = offset + 2;
+    if (row.length !== header.length) {
+      errors.push(`row ${number}: ${row.length} fields`);
+      continue;
+    }
+    const [name, mId, date, , , depends, critical, status] = row as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    if (!name) errors.push(`row ${number}: empty Name`);
+    if (!M_ID.test(mId)) errors.push(`row ${number}: bad M-ID ${JSON.stringify(mId)}`);
+    if (date && !ISO_DATE.test(date)) {
+      errors.push(`row ${number}: date ${JSON.stringify(date)} is not YYYY-MM-DD`);
+    }
+    for (const dep of depends.split(',').map((d) => d.trim())) {
+      if (dep && !ids.includes(dep)) {
+        errors.push(`row ${number}: depends on unknown ${JSON.stringify(dep)}`);
+      }
+    }
+    if (!['Y', 'N'].includes(critical)) {
+      errors.push(`row ${number}: Critical path ${JSON.stringify(critical)}`);
+    }
+    if (!STATUS_LABELS.includes(status)) {
+      errors.push(`row ${number}: Status ${JSON.stringify(status)}`);
+    }
+  }
+  if (JSON.stringify(ids) !== JSON.stringify([...ids].sort())) {
+    errors.push('rows are not in M-ID order');
+  }
+  return errors;
+}
+
+registerPackageSmoke(SKILL);
+
+describe('schema', () => {
+  test('numbered sections run one to twelve in order', () => {
+    const numbers = headings(SCHEMA, 2)
+      .filter((h) => /^\d/.test(h))
+      .map((h) => {
+        const number = h.match(/^(\d+a?)\./)?.[1];
+        assert.ok(number, `${h} is not numbered "N." or "Na."`);
+        return number;
+      });
+    const expected = Array.from({ length: 12 }, (_, i) => String(i + 1));
+    expected.splice(expected.indexOf('6') + 1, 0, '6a');
+    assert.deepEqual(numbers, expected);
+  });
+
+  test('milestone table carries the columns the csv needs', () => {
+    const header = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
+    for (const column of ['Target date', 'Owner', 'Depends on (M-IDs)', 'Critical path? (Y/N)']) {
+      assert.ok(header.includes(column), column);
+    }
+  });
+
+  test('workstream table maps to jira epics', () => {
+    const header = tableHeader(
+      section(SCHEMA, '5. Workstreams'),
+      'Workstream',
+      'Proposed Epic name'
+    );
+    assert.ok(header.includes('Proposed Epic owner'));
+  });
+
+  test('dependency register types are a closed list', () => {
+    const register = tableHeader(section(SCHEMA, '7. Dependency register'), 'ID');
+    const column = register.find((c) => c.startsWith('Type'));
+    assert.ok(column, 'the dependency register has no Type column');
+    for (const kind of ['Internal', 'Vendor', 'Infra', 'Compliance', 'Data', 'Other']) {
+      assert.ok(column.includes(kind), kind);
+    }
+  });
+});
+
+describe('monday import', () => {
+  test('csv header is exactly the mapped columns in order', () => {
+    assert.deepEqual(
+      csvHeader(),
+      columnMapping().map((r) => clean(r['CSV column'] ?? ''))
+    );
+  });
+
+  test('every csv column maps to a plan field or a default', () => {
+    for (const row of columnMapping()) {
+      assert.ok(clean(row['Maps from plan field'] ?? ''), row['CSV column'] ?? '');
+    }
+  });
+
+  test('status labels documented for the board are the ones the csv accepts', () => {
+    const status = columnMapping().find((r) => clean(r['CSV column'] ?? '') === 'Status');
+    assert.ok(status, 'the column mapping has no Status row');
+    const labels = [...(status['Notes'] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    assert.deepEqual(labels.slice(0, 5), STATUS_LABELS);
+    assert.equal(labels.at(-1), 'Not started', 'imported items default to Not started');
+  });
+
+  test('a conforming file has no errors', () => {
+    const sample =
+      `${csvHeader().join(',')}\n` +
+      'Design review,M01,2026-11-02,,"Review signed off, no open items",,Y,Not started\n' +
+      'Beta,M02,2026-12-01,,"Zero P1 bugs, ""soft"" launch ok","M01",N,Not started\n' +
+      'GA,M03,,,Launched to all regions,"M01,M02",Y,Not started\n';
+    assert.deepEqual(csvErrors(sample), []);
+  });
+
+  test('each documented rule catches a violation', () => {
+    const header = csvHeader().join(',');
+    const bad: Record<string, string> = {
+      date: 'A,M01,11/02/2026,,c,,Y,Not started',
+      dependency: 'A,M01,2026-11-02,,c,M09,Y,Not started',
+      'critical path': 'A,M01,2026-11-02,,c,,Maybe,Not started',
+      status: 'A,M01,2026-11-02,,c,,Y,Blocked',
+      'm-id': 'A,Milestone 1,2026-11-02,,c,,Y,Not started',
+    };
+    for (const [rule, row] of Object.entries(bad)) {
+      assert.ok(csvErrors(`${header}\n${row}\n`).length, rule);
+    }
+  });
+
+  test('rows must be in id order', () => {
+    const header = csvHeader().join(',');
+    const rows = 'B,M02,,,c,,N,Not started\nA,M01,,,c,,Y,Not started\n';
+    assert.ok(csvErrors(`${header}\n${rows}`).includes('rows are not in M-ID order'));
+  });
+
+  test('the rules the validator encodes are written in the schema', () => {
+    for (const phrase of [
+      'One data row per §6 milestone',
+      'ISO format `YYYY-MM-DD`',
+      '`Critical path` is `Y` or `N`',
+      '`Status` is `Not started`',
+      'double any embedded double quote',
+    ]) {
+      assert.ok(IMPORT.includes(phrase), phrase);
+    }
+  });
+
+  test('task seven points at the single definition', () => {
+    const task = section(SKILL.read(), 'Task 7');
+    assert.ok(task.includes('references/program_plan_schema.md'));
+    assert.ok(task.includes('§6a'));
+  });
+});
+
+describe('write gate', () => {
+  test('write gate names jira and waits for approval', () => {
+    const gate = section(SKILL.read(), 'Write gate');
+    assert.ok(gate.includes('Jira'));
+    assert.match(gate, /confirm|approv|explicit/i);
+  });
+});

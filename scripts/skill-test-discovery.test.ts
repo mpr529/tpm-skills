@@ -7,7 +7,6 @@ import test from 'node:test';
 
 import { repoRoot as root } from './docs-lib.ts';
 
-const RUN_TESTS_SCRIPT = join(root, 'scripts/run_skill_tests.sh');
 const RUN_NODE_TESTS_SCRIPT = join(root, 'scripts/run_skill_node_tests.sh');
 
 function run(script: string, cwd: string, env: Record<string, string>) {
@@ -26,22 +25,6 @@ function withTempRepo(body: (dir: string) => void): void {
     rmSync(dir, { recursive: true, force: true });
   }
 }
-
-test('run_skill_tests with REQUIRE_SUITES fails when no suites exist', () => {
-  withTempRepo((dir) => {
-    const proc = run(RUN_TESTS_SCRIPT, dir, {
-      RUN_SKILL_TESTS_REQUIRE_SUITES: '1',
-      REPO_ROOT: dir,
-    });
-    assert.equal(proc.status, 1);
-    assert.ok(proc.stderr.includes('no skills/*/test/test_*.py suites found'), proc.stderr);
-  });
-});
-
-test('run_skill_tests succeeds on the repo with the require flag', () => {
-  const proc = run(RUN_TESTS_SCRIPT, root, { RUN_SKILL_TESTS_REQUIRE_SUITES: '1' });
-  assert.equal(proc.status, 0, proc.stderr || proc.stdout);
-});
 
 test('run_skill_node_tests with REQUIRE_SUITES fails when no suites exist', () => {
   withTempRepo((dir) => {

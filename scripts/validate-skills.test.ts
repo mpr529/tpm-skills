@@ -141,9 +141,8 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
 
   if (withTests) {
     write(
-      join(skillDir, 'test', 'test_skill.py'),
-      'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n' +
-        '        self.assertTrue(True)\n'
+      join(skillDir, 'test', 'skill.test.ts'),
+      "import test from 'node:test';\n\ntest('ok', () => {});\n"
     );
   }
 

@@ -7,19 +7,13 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import {
-  coverageErrors,
-  definesTests,
-  HARNESS_TEMPLATE,
-  TS_HARNESS_TEMPLATE,
-} from './skill-test-coverage.ts';
+import { coverageErrors, definesTests, TS_HARNESS_TEMPLATE } from './skill-test-coverage.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');
@@ -29,7 +23,6 @@ const JS_TEST = "import test from 'node:test';\n\ntest('works', () => {});\n";
 
 let root = '';
 let skill = '';
-let template = '';
 let tsTemplate = '';
 
 function write(rel: string, text: string): string {
@@ -40,15 +33,13 @@ function write(rel: string, text: string): string {
 }
 
 function errors(): string[] {
-  return coverageErrors('tpm-sample', skill, template, tsTemplate);
+  return coverageErrors('tpm-sample', skill, tsTemplate);
 }
 
 function setUp(): void {
   root = mkdtempSync(join(tmpdir(), 'skill-coverage-'));
   skill = join(root, 'skills', 'tpm-sample');
   mkdirSync(skill, { recursive: true });
-  template = join(root, 'skill_smoke.py');
-  writeFileSync(template, 'HARNESS = 1\n');
   tsTemplate = join(root, 'skill-smoke.ts');
   writeFileSync(tsTemplate, 'export const HARNESS = 1;\n');
 }
@@ -71,15 +62,17 @@ describe('no tests', () => {
 
   test('a test directory with only fixtures or helpers still fails', () => {
     write('test/fixtures/data.json', '{}');
-    write('test/helpers.py', PY_TEST);
+    write('test/helpers.js', JS_TEST);
     write('test/notes.md', 'tests go here');
     assert.ok(errors()[0]!.includes('ships no tests'));
   });
 
-  test('python and javascript test files each count', () => {
+  test('a python test file no longer counts', () => {
     write('test/test_skill.py', PY_TEST);
-    assert.deepEqual(errors(), []);
-    unlinkSync(join(skill, 'test', 'test_skill.py'));
+    assert.ok(errors()[0]!.includes('ships no tests'));
+  });
+
+  test('javascript test files count (.test.js and .test.mjs)', () => {
     write('test/thing.test.js', JS_TEST);
     assert.deepEqual(errors(), []);
     renameSync(join(skill, 'test', 'thing.test.js'), join(skill, 'test', 'thing.test.mjs'));
@@ -103,30 +96,16 @@ describe('empty test file', () => {
   beforeEach(setUp);
   afterEach(tearDown);
 
-  test('a file that defines no tests fails', () => {
-    write('test/test_skill.py', 'import unittest\n');
-    const found = errors();
-    assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(found[0]!.includes('test/test_skill.py defines no tests'));
-  });
-
   test('a javascript file with only imports fails', () => {
     write('test/a.test.js', "import test from 'node:test';\n");
-    assert.ok(errors()[0]!.includes('test/a.test.js defines no tests'));
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('test/a.test.js defines no tests'));
   });
 
   test('a typescript file with only imports fails', () => {
     write('test/a.test.ts', "import test from 'node:test';\n");
     assert.ok(errors()[0]!.includes('test/a.test.ts defines no tests'));
-  });
-
-  test('a package smoke subclass counts because the harness supplies the tests', () => {
-    write(
-      'test/test_skill.py',
-      'import skill_smoke\n\nclass PackageSmoke(skill_smoke.PackageSmoke):\n    skill = 1\n'
-    );
-    write('test/skill_smoke.py', 'HARNESS = 1\n');
-    assert.deepEqual(errors(), []);
   });
 
   test('a registerPackageSmoke call counts because the harness supplies the tests', () => {
@@ -140,7 +119,7 @@ describe('empty test file', () => {
   });
 
   test('a commented out test does not count', () => {
-    write('test/test_skill.py', '# def test_ok(self):\n');
+    write('test/skill.test.ts', "// test('works', () => {});\n");
     assert.ok(errors()[0]!.includes('defines no tests'));
   });
 });
@@ -159,10 +138,10 @@ describe('script coverage', () => {
 
   test('the test file name covers a script across hyphens and underscores', () => {
     write('scripts/extract_jira.js', '');
-    write('scripts/prior_review.py', '');
+    write('scripts/prior_review.ts', '');
     write('scripts/synth.mjs', '');
     write('test/extract-jira.test.js', JS_TEST);
-    write('test/test_prior_review.py', PY_TEST);
+    write('test/prior-review.test.ts', JS_TEST);
     write('test/synth.test.js', JS_TEST);
     assert.deepEqual(errors(), []);
   });
@@ -173,16 +152,19 @@ describe('script coverage', () => {
     assert.deepEqual(errors(), []);
   });
 
-  test('nested scripts are covered too', () => {
+  test('nested scripts are covered too, python included', () => {
     write('scripts/lib/parse.py', '');
-    write('test/test_skill.py', PY_TEST);
-    assert.ok(errors()[0]!.includes('scripts/lib/parse.py has no test'));
+    write('test/skill.test.ts', JS_TEST);
+    assert.deepEqual(errors(), [
+      '[tpm-sample] scripts/lib/parse.py has no test: name it in a test file under test/ ' +
+        '(for example test/parse.test.ts)',
+    ]);
   });
 
   test('non code files under scripts are ignored', () => {
     write('scripts/README.md', 'notes');
     write('scripts/data.json', '{}');
-    write('test/test_skill.py', PY_TEST);
+    write('test/skill.test.ts', JS_TEST);
     assert.deepEqual(errors(), []);
   });
 
@@ -211,27 +193,6 @@ describe('harness copy', () => {
   beforeEach(setUp);
   afterEach(tearDown);
 
-  test('a copy that drifted from the template fails', () => {
-    write('test/test_skill.py', `import skill_smoke\n${PY_TEST}`);
-    write('test/skill_smoke.py', 'HARNESS = 2\n');
-    const found = errors();
-    assert.equal(found.length, 1, found.join('\n'));
-    assert.ok(
-      found[0]!.includes('test/skill_smoke.py differs from templates/skill/test/skill_smoke.py')
-    );
-  });
-
-  test('an identical copy passes', () => {
-    write('test/test_skill.py', `import skill_smoke\n${PY_TEST}`);
-    write('test/skill_smoke.py', 'HARNESS = 1\n');
-    assert.deepEqual(errors(), []);
-  });
-
-  test('importing the harness without shipping it fails', () => {
-    write('test/test_skill.py', `import skill_smoke\n${PY_TEST}`);
-    assert.ok(errors()[0]!.includes('imports skill_smoke but test/skill_smoke.py is missing'));
-  });
-
   test('a skill-smoke.ts copy that drifted from the typescript template fails', () => {
     write('test/skill.test.ts', `import { HARNESS } from './skill-smoke.ts';\n${JS_TEST}`);
     write('test/skill-smoke.ts', 'export const HARNESS = 2;\n');
@@ -257,13 +218,6 @@ describe('harness copy', () => {
     ]);
   });
 
-  test('the skill_smoke.py rule only applies while the python template exists', () => {
-    rmSync(template);
-    write('test/test_skill.py', `import skill_smoke\n${PY_TEST}`);
-    write('test/skill_smoke.py', 'HARNESS = 2\n');
-    assert.deepEqual(errors(), []);
-  });
-
   test('importing skill-smoke.ts without shipping it fails', () => {
     write('test/skill.test.ts', `import { HARNESS } from './skill-smoke.ts';\n${JS_TEST}`);
     assert.deepEqual(errors(), [
@@ -284,20 +238,21 @@ describe('repo skills', () => {
     assert.deepEqual(problems, []);
   });
 
-  test('the template harness exists and every shipped copy matches it', () => {
-    const harness = readFileSync(HARNESS_TEMPLATE);
-    const copies = skillPaths
-      .map((path) => join(path, 'test', 'skill_smoke.py'))
-      .filter((path) => existsSync(path));
-    assert.ok(copies.length >= 5, `${copies.length} copies`);
-    for (const copy of copies) assert.ok(readFileSync(copy).equals(harness), copy);
+  test('no skill ships the retired python harness', () => {
+    const left = skillPaths.filter(
+      (path) =>
+        existsSync(join(path, 'test', 'skill_smoke.py')) ||
+        existsSync(join(path, 'test', 'test_skill.py'))
+    );
+    assert.deepEqual(left, []);
+    assert.ok(!existsSync(join(REPO_ROOT, 'templates', 'skill', 'test', 'skill_smoke.py')));
   });
 
   test('every shipped skill-smoke.ts matches the typescript template', () => {
     const copies = skillPaths
       .map((path) => join(path, 'test', 'skill-smoke.ts'))
       .filter((path) => existsSync(path));
-    assert.ok(copies.length >= 2, `${copies.length} copies`);
+    assert.ok(copies.length >= 12, `${copies.length} copies`);
     const harness = readFileSync(TS_HARNESS_TEMPLATE);
     for (const copy of copies) assert.ok(readFileSync(copy).equals(harness), copy);
   });

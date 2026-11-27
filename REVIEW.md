@@ -86,10 +86,8 @@ In order:
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Each `test/skill-smoke.ts` is an identical copy of `templates/skill/test/skill-smoke.ts`.
-  Skills not yet converted keep the Python pair (`test/test_skill.py` with a
-  `skill_smoke.PackageSmoke` subclass, and `test/skill_smoke.py`, an identical copy of
-  `templates/skill/test/skill_smoke.py`); a PR that converts one ports every test one-to-one and
-  lists the doc mutation that made each contract test fail.
+  `pnpm run test:skills` runs every `skills/*/test/*.test.{js,ts}`; a `test_*.py` no longer counts
+  as a test.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.ts`).
