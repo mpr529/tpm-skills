@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.3.2
+**Version:** 1.3.3
 
 ---
 
@@ -83,6 +83,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
 | 1.3.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 1.3.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 1.3.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |

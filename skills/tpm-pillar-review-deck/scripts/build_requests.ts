@@ -770,7 +770,7 @@ type Check = (obj: unknown, key: string, where: string, max?: number) => void;
 
 /** A review.json value read as an object: a falsy value is null, any other non-object has no fields. */
 function unchecked<T>(v: unknown): Unchecked<T> | null {
-  if (typeof v === 'object' && v !== null) return v as Unchecked<T>;
+  if (typeof v === 'object' && v !== null) return v;
   return v ? {} : null;
 }
 
@@ -987,7 +987,7 @@ export function validate(input: unknown): string[] {
   };
 
   if (!input || typeof input !== 'object') return ['review.json: expected a JSON object'];
-  const data = input as Unchecked<Review>;
+  const data: Unchecked<Review> = input;
   const list = (key: TableKey): unknown[] => {
     const value = data[key];
     need(isList(value), key, 'expected a list (use [] when there is nothing)');
@@ -2489,10 +2489,14 @@ export interface NewDeck {
   batches: Batch[];
 }
 
-export function buildDeck(input: unknown): NewDeck {
+function assertReview(input: unknown): asserts input is Review {
   const errors = validate(input);
   if (errors.length) throw invalid(errors);
-  const data = input as Review;
+}
+
+export function buildDeck(input: unknown): NewDeck {
+  assertReview(input);
+  const data = input;
 
   const l1s = data.initiatives.map((l1, i) => ({ ...l1, ...l1Ids(i) }));
   const topics = data.key_topics || [];
@@ -2883,11 +2887,15 @@ function cellText(runs: readonly Run[]): string {
   return runs.map((r) => r.text).join('');
 }
 
+function isSnapshot(input: unknown): input is Snapshot {
+  return !!input && typeof input === 'object' && isList(field(input, 'slides'));
+}
+
 function readSnapshot(input: unknown): DeckModel {
-  if (!input || typeof input !== 'object' || !isList(field(input, 'slides'))) {
+  if (!isSnapshot(input)) {
     throw invalid(['deck: expected the read_presentation result, with slides']);
   }
-  const snapshot = input as Snapshot;
+  const snapshot = input;
   if (!isText(snapshot.revisionId)) {
     throw invalid(['deck: revisionId is missing; read the deck with the fields in slides_flow.md']);
   }
@@ -3043,9 +3051,8 @@ export function buildUpdate({
   snapshot: unknown;
   options?: UpdateOptions;
 }): UpdateDeck {
-  const errors = validate(input);
-  if (errors.length) throw invalid(errors);
-  const data = input as Review;
+  assertReview(input);
+  const data = input;
   const only: readonly string[] = options.only || UPDATE_SECTIONS;
   const unknown = only.filter((s) => !UPDATE_SECTIONS.some((section) => section === s));
   if (unknown.length) throw invalid([`only: unknown section ${unknown.join(', ')}`]);

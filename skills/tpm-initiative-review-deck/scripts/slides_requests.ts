@@ -324,6 +324,7 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 const isIso = (v: unknown): v is string =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const isDict = (v: unknown): v is Dict => Boolean(v) && typeof v === 'object';
+const isDictList = (v: unknown): v is Dict[] => Array.isArray(v) && v.every(isDict);
 
 function fmtDate(iso: unknown): string {
   if (!isIso(iso)) return '–';
@@ -1046,11 +1047,13 @@ function httpsLink(url: unknown): string | null {
 }
 
 function mergeInitiative(fromJira: unknown, authored: unknown): Dict {
-  const merged: Dict = { ...(fromJira as Dict), ...(authored as Dict) };
-  if (fromJira) {
-    const jira = fromJira as Dict;
+  const merged: Dict = {
+    ...(isDict(fromJira) ? fromJira : {}),
+    ...(isDict(authored) ? authored : {}),
+  };
+  if (isDict(fromJira)) {
     ['key', 'title', 'rag'].forEach((k) => {
-      if (jira[k] !== undefined && jira[k] !== null) merged[k] = jira[k];
+      if (fromJira[k] !== undefined && fromJira[k] !== null) merged[k] = fromJira[k];
     });
   }
   return merged;
@@ -1084,7 +1087,8 @@ function mergeInputs({
     'update',
     'status_update',
   ];
-  const capsOut = ((ex['capabilities'] || []) as Dict[]).map(
+  const rawCaps = ex['capabilities'];
+  const capsOut = (isDictList(rawCaps) ? rawCaps : []).map(
     (c) =>
       Object.fromEntries(
         keep.map((k) => [k, c[k] === undefined ? null : c[k]])
@@ -1102,8 +1106,8 @@ function mergeInputs({
     ...au,
     key_names: names,
     jira_base_url: normalizeBase(au['jira_base_url'] || ex['jira_base_url']),
-    themes: Array.isArray(au['themes'])
-      ? (au['themes'] as Dict[]).map((t) => ({
+    themes: isDictList(au['themes'])
+      ? au['themes'].map((t) => ({
           ...t,
           title: ex1(t['title']),
           evidence: ex1(t['evidence']),
@@ -1120,43 +1124,46 @@ function mergeInputs({
             ])
           )
         : groupStatus,
-    status_bullets: Array.isArray(au['status_bullets'])
-      ? (au['status_bullets'] as Dict[]).map((b) => ({ ...b, text: ex1(b['text']) }))
+    status_bullets: isDictList(au['status_bullets'])
+      ? au['status_bullets'].map((b) => ({ ...b, text: ex1(b['text']) }))
       : au['status_bullets'],
     lead_drafts: drafts
       ? Object.fromEntries(
           Object.entries(drafts).map(([k, v]) => [k, Array.isArray(v) ? v.map(ex1) : v])
         )
       : leadDrafts,
-    why: why
+    why: isDict(why)
       ? Object.fromEntries(
-          Object.entries(why as Dict).map(([k, w]) => {
-            const entry = w as Dict | null;
-            return [k, entry && entry['text'] ? { ...entry, text: ex1(entry['text']) } : w];
-          })
+          Object.entries(why).map(([k, w]) => [
+            k,
+            isDict(w) && w['text'] ? { ...w, text: ex1(w['text']) } : w,
+          ])
         )
       : {},
-    ask_points: askPoints
-      ? Object.fromEntries(Object.entries(askPoints as Dict).map(([k, v]) => [k, ex1(v)]))
+    ask_points: isDict(askPoints)
+      ? Object.fromEntries(Object.entries(askPoints).map(([k, v]) => [k, ex1(v)]))
       : askPoints,
     initiative: mergeInitiative(ex['initiative'], au['initiative']),
     generated: au['generated'] || ex['generated'],
     baseline_date: au['baseline_date'] || ex['baseline_date'],
     capabilities: capsOut,
     status_notes: au['status_notes'] || {},
-    next: Array.isArray(au['next'])
-      ? (au['next'] as Dict[]).map((r) => ({ ...r, text: ex1(r['text']) }))
+    next: isDictList(au['next'])
+      ? au['next'].map((r) => ({ ...r, text: ex1(r['text']) }))
       : au['next'],
     moves: au['moves'] || [],
     signals: ex['signals'] || null,
-    review_groups: Array.isArray(ex['groups'])
-      ? (ex['groups'] as Dict[]).map((g) => ({
-          label: g['label'],
-          description: g['description'] || '',
-          keys: Array.isArray(g['keys'])
-            ? (g['keys'] as unknown[]).filter((k) => capsOut.some((c) => c.key === k))
-            : [],
-        }))
+    review_groups: isDictList(ex['groups'])
+      ? ex['groups'].map((g) => {
+          const keys = g['keys'];
+          return {
+            label: g['label'],
+            description: g['description'] || '',
+            keys: Array.isArray(keys)
+              ? keys.filter((k: unknown) => capsOut.some((c) => c.key === k))
+              : [],
+          };
+        })
       : null,
     heads_up: isDict(headsUp) ? headsUp : null,
   };

@@ -910,27 +910,43 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return { dataPath, outDir, assetsPath };
 }
 
+function assertCurated(curated: unknown): asserts curated is Curated {
+  const errors = validateCurated(curated);
+  if (errors.length)
+    throw new Error(`references/initiatives.json is invalid:\n  ${errors.join('\n  ')}`);
+}
+
+function assertLiveData(
+  live: unknown,
+  curated: Curated,
+  dataPath: string
+): asserts live is LiveData {
+  const errors = validateLiveData(live, curated);
+  if (errors.length)
+    throw new Error(
+      `live data ${dataPath} is invalid (see references/live_data_format.md):\n  ${errors.join('\n  ')}`
+    );
+}
+
+function assertAssets(assets: unknown, assetsPath: string): asserts assets is Assets {
+  const errors = validateAssets(assets);
+  if (errors.length)
+    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
+}
+
 function loadGroups(dataPath: string): Group[] {
   const curated = readJson(CURATED_PATH, 'curated data');
-  const curatedErrors = validateCurated(curated);
-  if (curatedErrors.length)
-    throw new Error(`references/initiatives.json is invalid:\n  ${curatedErrors.join('\n  ')}`);
+  assertCurated(curated);
   const live = readJson(dataPath, 'live data');
-  const liveErrors = validateLiveData(live, curated as Curated);
-  if (liveErrors.length)
-    throw new Error(
-      `live data ${dataPath} is invalid (see references/live_data_format.md):\n  ${liveErrors.join('\n  ')}`
-    );
-  return buildGroups(curated as Curated, live as LiveData);
+  assertLiveData(live, curated, dataPath);
+  return buildGroups(curated, live);
 }
 
 function loadAssets(assetsPath: string | null): Assets {
   if (!assetsPath) return {};
   const assets = readJson(assetsPath, 'assets file');
-  const errors = validateAssets(assets);
-  if (errors.length)
-    throw new Error(`assets file ${assetsPath} is invalid:\n  ${errors.join('\n  ')}`);
-  return assets as Assets;
+  assertAssets(assets, assetsPath);
+  return assets;
 }
 
 function main(): void {

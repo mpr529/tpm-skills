@@ -263,6 +263,10 @@ export function cardFontSize({
   return { pt: sizes.length ? Math.min(...sizes) : MIN_PT, errors };
 }
 
+/** A goal as far as the card sizing reads it; `validateData` has already vetted the rest. */
+const isGoal = (value: unknown): value is Goal =>
+  isUnchecked(value) && isText(value['goal']) && isText(value['result']);
+
 export function validateData(input: unknown): string[] {
   if (!isUnchecked(input)) {
     return ['slide data must be a JSON object (see references/slide_json.md)'];
@@ -337,7 +341,7 @@ export function validateData(input: unknown): string[] {
   });
   if (errors.length === 0 && isLevel(level)) {
     const { rowH } = rowLayout(goals.length);
-    const checked = goals as Goal[];
+    const checked = goals.filter(isGoal);
     errors.push(
       ...cardFontSize({ goals: checked, rowH, level, scale: goals.length === 4 ? 0.9 : 1 }).errors
     );
@@ -699,6 +703,11 @@ export function buildDeck(d: SlideData): Deck {
 /** Thrown by `buildPlan`; `errors` holds one line per problem. */
 export type PlanError = Error & { errors: string[] };
 
+function assertSlideData(data: unknown): asserts data is SlideData {
+  const errors = validateData(data);
+  if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
+}
+
 export function buildPlan({
   rawData,
   outDir,
@@ -711,15 +720,14 @@ export function buildPlan({
   env?: Env;
 }): Plan & { warnings: string[] } {
   const data = prepareData({ data: rawData, args, env });
-  const errors = validateData(data);
-  if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  const deck = buildDeck(data as SlideData);
+  assertSlideData(data);
+  const deck = buildDeck(data);
   const { errors: lintErrors, warnings } = deck.lint();
   if (lintErrors.length) {
     throw Object.assign(new Error('the builder produced an invalid slide'), { errors: lintErrors });
   }
   return deck.writeBatches(outDir, {
-    title: `${(data as SlideData).team} sprint review`,
+    title: `${data.team} sprint review`,
     extra: { warnings },
   });
 }

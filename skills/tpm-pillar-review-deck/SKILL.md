@@ -14,7 +14,7 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.7.2
+version: 1.7.3
 updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
