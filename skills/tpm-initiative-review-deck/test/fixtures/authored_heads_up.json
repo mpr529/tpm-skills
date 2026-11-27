@@ -1,0 +1,128 @@
+{
+  "initiative": {
+    "subtitle": "TPM Riley Park · Product Pat Morgan · Eng Jordan Lee · UX Casey Kim · L1 health is On Track in Jira; 2 of 6 active capabilities are At Risk"
+  },
+  "short_names": {
+    "TPMO-9105": "Capacity forecasting"
+  },
+  "why": {
+    "TPMO-9102": {
+      "tags": ["SCOPE"],
+      "text": "Requirements for the retirement plan are still open. GA 10/30 has passed.",
+      "heads_up": []
+    },
+    "TPMO-9101": {
+      "tags": ["CAPACITY", "DATE SLIP"],
+      "text": "Engineering capacity is not ready until mid-November. GA moved 12/31 → 1/31/27.",
+      "heads_up": ["R-0102"]
+    },
+    "TPMO-9108": {
+      "tags": ["DEPENDENCY"],
+      "text": "Waiting on the security review, which is not scheduled. EAP 9/30 has passed.",
+      "heads_up": []
+    }
+  },
+  "status_bullets": [
+    {
+      "label": "Slipped",
+      "text": "One GA date moved from 12/31 to 1/31/27 in two weeks."
+    },
+    {
+      "label": "Landing",
+      "text": "Baseline measurement is complete."
+    },
+    {
+      "label": "Watch",
+      "text": "Dashboard load-time dates are provisional until QA signs off."
+    }
+  ],
+  "moves": [
+    {
+      "epic": "TPMO-9101 API latency budget",
+      "change": "GA 12/31/26 → 1/31/27",
+      "when": "10/28",
+      "direction": "Date Pushed Out"
+    }
+  ],
+  "themes": [
+    {
+      "refs": ["TPMO-9101", "TPMO-9103", "TPMO-9105", "TPMO-9108"],
+      "title": "Team capacity",
+      "evidence": "{TPMO-9101} and {TPMO-9103} sit with one engineering manager, who also owns {TPMO-9101}.",
+      "question": "Is the team staffed for year end?",
+      "heads_up": ["R-0102"]
+    },
+    {
+      "refs": "TPMO-9105",
+      "title": "On Track, with a recorded risk",
+      "evidence": "Vendor support load competes with roadmap work.",
+      "question": "Should the risk show in the health rating?",
+      "heads_up": []
+    }
+  ],
+  "lead_drafts": {
+    "concerns": ["Engineering capacity"],
+    "questions": ["When does API latency work start?"],
+    "help": [
+      "Confirm staffing for 9101",
+      "TPMO-9101: confirm the start date; Alex Rivera, by 11/10"
+    ],
+    "fyi": ["Baseline measurement is done"]
+  },
+  "next": [
+    {
+      "type": "Decision",
+      "when": "This week",
+      "text": "TPMO-9101 API latency budget: confirm the start date.",
+      "who": "Alex Rivera"
+    },
+    {
+      "type": "Check-in",
+      "when": "11/10",
+      "text": "TPMO-9108 Runbook automation: schedule the security review.",
+      "who": "Sam Chen",
+      "carried": 2
+    }
+  ],
+  "coming_title": "Milestones through January",
+  "coming": [
+    {
+      "month": "December",
+      "items": [
+        {
+          "when": "12/15",
+          "text": "Dashboard load time EAP",
+          "key": "TPMO-9103",
+          "tags": ["DEMO"]
+        },
+        {
+          "when": "12/31",
+          "text": "Search index rebuild GA",
+          "key": "TPMO-9104",
+          "tags": []
+        }
+      ]
+    },
+    {
+      "month": "January",
+      "items": [
+        {
+          "when": "1/31",
+          "text": "API latency budget GA",
+          "key": "TPMO-9101",
+          "tags": ["RISK"]
+        }
+      ]
+    }
+  ],
+  "notes": {
+    "next": "Rows are drafted from the latest Jira status updates.",
+    "coming": "AT RISK marks capabilities that are At Risk in Jira."
+  },
+  "prior": null,
+  "status_notes": {
+    "TPMO-9103": "Design-system pilot on schedule; handoff next week.",
+    "TPMO-9104": "Migration of the second module is in progress, no blockers.",
+    "TPMO-9105": "Documentation for the new patterns is being written."
+  }
+}

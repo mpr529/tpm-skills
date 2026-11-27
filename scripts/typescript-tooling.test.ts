@@ -30,8 +30,6 @@ function trackedFiles(...patterns: string[]): string[] {
     .filter((file) => file && existsSync(join(root, file)));
 }
 
-const pending = (phase: string) => `pending ${phase}: converts to TypeScript there`;
-
 /**
  * Every JavaScript file the repo may keep, with the reason. A `pending` row is a
  * file a later phase of the TypeScript migration converts; that phase deletes the
@@ -47,11 +45,6 @@ const JS_ALLOWLIST = new Map<string, string>([
     'skills/tpm-highlights-video/references/vendor/gsap.min.js',
     'vendored bundle pinned by vendor-manifest.json',
   ],
-  ['skills/tpm-initiative-review-deck/scripts/slides_api.js', pending('Phase 9e')],
-  ['skills/tpm-initiative-review-deck/scripts/slides_requests.js', pending('Phase 9e')],
-  ['skills/tpm-initiative-review-deck/test/asks_slide.test.js', pending('Phase 9e')],
-  ['skills/tpm-initiative-review-deck/test/slides_api.test.js', pending('Phase 9e')],
-  ['skills/tpm-initiative-review-deck/test/slides_requests.test.js', pending('Phase 9e')],
 ]);
 
 test('no .js, .mjs or .cjs file outside the allowlist', () => {

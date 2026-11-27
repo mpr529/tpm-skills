@@ -152,6 +152,7 @@ describe('shipped copies', () => {
   ];
   const SLIDES_TS = new Set([
     'tpm-initiative-report',
+    'tpm-initiative-review-deck',
     'tpm-pillar-review-deck',
     'tpm-sprint-review-slide',
   ]);

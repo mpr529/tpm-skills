@@ -1,11 +1,23 @@
-'use strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const fs = require('fs');
-const path = require('path');
-const { createDeck, rgbColor } = require('./slides_api.js');
+import { createDeck, rgbColor } from './slides_api.ts';
+import type {
+  Align,
+  Deck,
+  Dimension,
+  ElementProperties,
+  RunOptions,
+  ShapeProperties,
+  Slide,
+  SlidesRequest,
+  TextOptions,
+  TextStyle,
+  Valign,
+} from './slides_api.ts';
 
 const USAGE =
-  'Usage: node scripts/slides_requests.js --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>';
+  'Usage: node scripts/slides_requests.ts --extract <extract.json> --authored <review.json> [--asks <asks.json>] [--heads-up <heads_up.json>] --out-dir <dir>';
 
 const FONT = 'Roboto';
 const C = {
@@ -91,30 +103,241 @@ const SW = 13.33;
 const SH = 7.5;
 const MX = 0.6;
 
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const isIso = (v) =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+type Dict = { [key: string]: unknown };
+type Tone = 'green' | 'yellow' | 'red' | 'none';
 
-function fmtDate(iso) {
-  if (!isIso(iso)) return '–';
-  const [y, m, d] = iso.split('-');
-  return `${+m}/${+d}/${y.slice(2)}`;
+export interface Role {
+  role: string;
+  name: string;
 }
 
-function fmtCo(co) {
+/** One L2 as the deck sees it: the extract's fields, each present (null when the extract has none). */
+export interface Capability {
+  key: string;
+  name: string;
+  status: string;
+  rag: string | null;
+  em: unknown;
+  roles: Role[] | null;
+  co: string | null;
+  eap: string | null;
+  ga: string | null;
+  update: string | null;
+  status_update: string | null;
+}
+
+export interface Initiative {
+  key: string;
+  title: string;
+  subtitle: string;
+  rag?: string | null;
+  [key: string]: unknown;
+}
+
+export interface Theme {
+  title: string;
+  evidence: string;
+  question?: string;
+  mitigation?: string;
+  refs?: string[] | string;
+  heads_up?: unknown[];
+}
+
+export interface StatusBullet {
+  label: string;
+  text: string | string[];
+}
+
+export interface GroupStatus {
+  landing?: string | string[];
+  watch?: string | string[];
+}
+
+export interface Why {
+  tags: string[];
+  text: string;
+  heads_up?: unknown[];
+}
+
+export interface Move {
+  epic: string;
+  change: string;
+  when: string;
+  direction: string;
+}
+
+export interface FocusRow {
+  type: string;
+  when: string;
+  text: string;
+  who: string;
+  carried?: number | null;
+}
+
+export interface ComingItem {
+  when: string;
+  text: string;
+  key: string;
+  tags?: string[];
+}
+
+export interface ComingColumn {
+  month: string;
+  items: ComingItem[];
+}
+
+export interface PriorRow {
+  type: string;
+  outcome: string;
+  focus: string;
+  happened: string;
+}
+
+export interface Prior {
+  date: string;
+  rows: PriorRow[];
+}
+
+/** A group in the authored file (`groups`), for an L1 without Review Deck Groups. */
+export interface AuthoredGroup {
+  label: string;
+  keys: string[];
+}
+
+/** A Review Deck Group from the L1, as extract_jira.ts wrote it. */
+export interface ReviewGroup {
+  label: string;
+  description: string;
+  keys: string[];
+}
+
+export interface Ask {
+  id: string;
+  need: string;
+  flags: string[];
+  needs_point: boolean;
+  direction?: string;
+  ticket?: string | null;
+  ticket_status?: string | null;
+  need_missing?: boolean;
+  row?: number | null;
+  l2?: string | null;
+  l2_name?: string | null;
+  status?: string | null;
+  asking_pillar?: string | null;
+  team?: string | null;
+  dependent_pillar?: string | null;
+  need_by?: string | null;
+  need_by_text?: string | null;
+}
+
+/** The output of extract_asks.ts. */
+export interface Asks {
+  initiative_key: string;
+  outbound: Ask[];
+  inbound: Ask[];
+  pillar?: string;
+  source?: string;
+  sheet_url?: string | null;
+  read_on?: string;
+  label?: string | null;
+  label_not_on_list?: { key: string }[];
+  counts?: { completed?: number; other_inbound?: number };
+}
+
+export interface HeadsUpRisk {
+  id: string;
+  key: string;
+  title: string;
+  status: string;
+  priority: string;
+  materialized: boolean;
+  raised: boolean;
+  next_step: string;
+  update_due: boolean;
+  link: string;
+}
+
+export interface HeadsUpCapability {
+  open: number;
+  high: number;
+  raised: number;
+  link: string;
+}
+
+/** The output of heads_up.ts. */
+export interface HeadsUp {
+  l1_key: string;
+  enrolled: boolean;
+  l1_link: string;
+  counts?: { open?: number; raised?: number; materialized?: number; high?: number };
+  l1_view: HeadsUpRisk[];
+  l1_more: number;
+  by_l2: Record<string, HeadsUpCapability>;
+  open_risks?: { id: unknown; link?: string }[];
+}
+
+export interface SignalMove {
+  key: string;
+  field: string;
+  to?: string | null;
+}
+
+/** The extract and the authored file merged by `mergeInputs`, which `validate` then checks. */
+export interface ReviewData {
+  initiative: Initiative;
+  generated: string;
+  baseline_date: string;
+  capabilities: Capability[];
+  key_names: Record<string, string>;
+  jira_base_url: string | null;
+  short_names?: Record<string, string>;
+  themes: Theme[];
+  status_bullets: StatusBullet[];
+  group_status?: Record<string, GroupStatus> | null;
+  lead_drafts?: Record<string, string[]> | null;
+  why: Record<string, Why>;
+  status_notes: Record<string, string>;
+  moves: Move[];
+  next: FocusRow[];
+  coming: ComingColumn[];
+  coming_title?: string;
+  notes?: { next?: string; coming?: string };
+  prior?: Prior | null;
+  groups?: AuthoredGroup[] | null;
+  review_groups: ReviewGroup[] | null;
+  signals: { moves?: SignalMove[] } | null;
+  heads_up: HeadsUp | null;
+  asks?: Asks | null;
+  ask_points?: Record<string, string> | null;
+  ask_short?: Record<string, string>;
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+const isIso = (v: unknown): v is string =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const isDict = (v: unknown): v is Dict => Boolean(v) && typeof v === 'object';
+
+function fmtDate(iso: unknown): string {
+  if (!isIso(iso)) return '–';
+  const [y = '', m, d] = iso.split('-');
+  return `${Number(m)}/${Number(d)}/${y.slice(2)}`;
+}
+
+function fmtCo(co: unknown): string {
   if (isIso(co)) return fmtDate(co);
   if (!isText(co)) return '–';
   const q = co.match(/^(\d{4})-Q([1-4])$/);
   return q ? `Q${q[2]} ${q[1]}` : co.trim();
 }
 
-function fmtMonthDay(iso) {
+function fmtMonthDay(iso: unknown): string {
   if (!isIso(iso)) return '–';
   const [, m, d] = iso.split('-');
-  return `${+m}/${+d}`;
+  return `${Number(m)}/${Number(d)}`;
 }
 
-function ragClass(rag) {
+function ragClass(rag: unknown): Tone {
   if (!isText(rag)) return 'none';
   if (/^on track/i.test(rag)) return 'green';
   if (/^at risk/i.test(rag)) return 'yellow';
@@ -122,16 +345,16 @@ function ragClass(rag) {
   return 'none';
 }
 
-const isDone = (c) => c.status === 'Done' || c.status === 'Closed';
+const isDone = (c: Capability): boolean => c.status === 'Done' || c.status === 'Closed';
 
-function attentionCapabilities(caps) {
+function attentionCapabilities(caps: Capability[]): Capability[] {
   const open = caps.filter((c) => !isDone(c));
   const red = open.filter((c) => ragClass(c.rag) === 'red');
   const yellow = open.filter((c) => ragClass(c.rag) === 'yellow');
   return [...red, ...yellow];
 }
 
-function restCapabilities(caps) {
+function restCapabilities(caps: Capability[]): Capability[] {
   const flagged = new Set(attentionCapabilities(caps).map((c) => c.key));
   const rest = caps.filter((c) => !flagged.has(c.key));
   return [
@@ -141,7 +364,16 @@ function restCapabilities(caps) {
   ];
 }
 
-function healthCounts(caps) {
+export interface HealthCounts {
+  green: number;
+  yellow: number;
+  red: number;
+  notStarted: number;
+  done: number;
+  noHealth: number;
+}
+
+function healthCounts(caps: Capability[]): HealthCounts {
   const inProgress = caps.filter((c) => c.status === 'In Progress');
   return {
     green: inProgress.filter((c) => ragClass(c.rag) === 'green').length,
@@ -155,9 +387,16 @@ function healthCounts(caps) {
   };
 }
 
-function pillFor(initiative, caps) {
+function pillFor(
+  initiative: { rag?: unknown },
+  caps: Capability[]
+): { text: string; tone: Tone } | null {
   const own = ragClass(initiative.rag);
-  const words = { green: 'On Track', yellow: 'At Risk', red: 'Critical' };
+  const words: Record<Exclude<Tone, 'none'>, string> = {
+    green: 'On Track',
+    yellow: 'At Risk',
+    red: 'Critical',
+  };
   if (own !== 'none') return { text: words[own], tone: own };
   const inProgress = caps.filter((c) => c.status === 'In Progress');
   const worst = inProgress.some((c) => ragClass(c.rag) === 'red')
@@ -171,21 +410,31 @@ function pillFor(initiative, caps) {
   return { text: `${words[worst]} (computed)`, tone: worst };
 }
 
-function chunk(list, size) {
+function chunk<T>(list: T[], size: number): T[][] {
   const pages = Math.max(1, Math.ceil(list.length / size));
   const per = Math.ceil(list.length / pages);
-  const out = [];
+  const out: T[][] = [];
   for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per));
   return out.length ? out : [[]];
 }
 
-function restRows(caps, groups, size) {
+export interface RestRow {
+  cap?: Capability;
+  group?: string;
+  label?: string;
+}
+
+function restRows(
+  caps: Capability[],
+  groups: { label: string; keys: string[] }[] | null | undefined,
+  size: number
+): RestRow[][] {
   const rest = restCapabilities(caps);
-  let rows;
+  let rows: RestRow[];
   if (!Array.isArray(groups) || !groups.length) rows = rest.map((cap) => ({ cap }));
   else {
     rows = [];
-    const placed = new Set();
+    const placed = new Set<string>();
     groups.forEach((g) => {
       const members = rest.filter((c) => g.keys.includes(c.key));
       if (!members.length) return;
@@ -204,12 +453,14 @@ function restRows(caps, groups, size) {
   if (!rows.length) return [];
   const pages = chunk(rows, Array.isArray(groups) && groups.length ? size - 1 : size);
   for (let i = 0; i < pages.length - 1; i += 1) {
-    while (pages[i].length > 1 && pages[i][pages[i].length - 1].label) {
-      pages[i + 1].unshift(pages[i].pop());
+    const page = pages[i] ?? [];
+    const next = pages[i + 1] ?? [];
+    while (page.length > 1 && page[page.length - 1]?.label) {
+      next.unshift(page.pop() as RestRow);
     }
   }
   return pages.map((page) =>
-    page[0].cap && page[0].group ? [{ label: `${page[0].group} (continued)` }, ...page] : page
+    page[0]?.cap && page[0].group ? [{ label: `${page[0].group} (continued)` }, ...page] : page
   );
 }
 
@@ -217,8 +468,17 @@ const OTHER_GROUP = 'Other';
 const OTHER_GROUP_NOTE = 'Capabilities that carry none of the group labels.';
 
 /** Capabilities in each L1 review group, plus "Other" for the rest, in the L1's order. */
-function groupMembers(caps, reviewGroups) {
-  const placed = new Set();
+interface GroupMembers {
+  label: string;
+  description: string;
+  caps: Capability[];
+}
+
+function groupMembers(
+  caps: Capability[],
+  reviewGroups: { label: string; description?: string; keys: string[] }[]
+): GroupMembers[] {
+  const placed = new Set<string>();
   const out = reviewGroups.map((g) => {
     g.keys.forEach((k) => placed.add(k));
     return {
@@ -233,10 +493,17 @@ function groupMembers(caps, reviewGroups) {
 }
 
 /** One or more slides per L1 review group: the group's rows outside Needs attention, `size` per page. */
-function groupPages(caps, reviewGroups, size) {
+export interface GroupPage {
+  label: string;
+  description: string;
+  continued: boolean;
+  rows: Capability[];
+}
+
+function groupPages(caps: Capability[], reviewGroups: ReviewGroup[], size: number): GroupPage[] {
   const rest = new Set(restCapabilities(caps).map((c) => c.key));
   const order = restCapabilities(caps).map((c) => c.key);
-  const pages = [];
+  const pages: GroupPage[] = [];
   groupMembers(caps, reviewGroups).forEach((g) => {
     const members = g.caps
       .filter((c) => rest.has(c.key))
@@ -250,7 +517,10 @@ function groupPages(caps, reviewGroups, size) {
 }
 
 /** Health counts per L1 review group, for the status slide. */
-function groupHealth(caps, reviewGroups) {
+function groupHealth(
+  caps: Capability[],
+  reviewGroups: ReviewGroup[]
+): { label: string; total: number; counts: HealthCounts }[] {
   return groupMembers(caps, reviewGroups).map((g) => ({
     label: g.label,
     total: g.caps.length,
@@ -258,31 +528,37 @@ function groupHealth(caps, reviewGroups) {
   }));
 }
 
-function capabilityName(cap, shortNames) {
-  const name = (shortNames && shortNames[cap.key]) || cap.name.replace(/ \(capability\)\s*$/, '');
+function capabilityName(
+  cap: { key: string; name: string },
+  shortNames?: Record<string, string> | null
+): string {
+  const name = shortNames?.[cap.key] || cap.name.replace(/ \(capability\)\s*$/, '');
   return name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name;
 }
 
-const KEY_PATTERN = 'TPMO-\\d+';
-const KEY_TOKEN = new RegExp(`\\{(${KEY_PATTERN})\\}`, 'g');
-const BARE_KEY = new RegExp(`(?<!\\()\\b${KEY_PATTERN}\\b(?!\\))`);
+const KEY_TOKEN = /\{(TPMO-\d+)\}/g;
+const BARE_KEY = /(?<!\()\bTPMO-\d+\b(?!\))/;
+const JIRA_KEY = /^TPMO-\d+$/;
 
-function keyNames(caps, shortNames) {
-  const names = {};
+function keyNames(
+  caps: { key: string; name?: unknown }[] | null | undefined,
+  shortNames: unknown
+): Record<string, string> {
+  const names: Record<string, string> = {};
   (caps || []).forEach((c) => {
     const n = String(c.name || '').replace(/ \(capability\)\s*$/, '');
     if (n && n.length <= NAME_MAX) names[c.key] = n;
   });
-  Object.entries(shortNames || {}).forEach(([k, v]) => {
+  Object.entries(isDict(shortNames) ? shortNames : {}).forEach(([k, v]) => {
     if (isText(v)) names[k] = v.trim();
   });
   return names;
 }
 
-function expandKeys(text, names) {
+function expandKeys<T>(text: T, names: Record<string, string>): T | string {
   if (typeof text !== 'string') return text;
-  const seen = new Set();
-  return text.replace(KEY_TOKEN, (token, key) => {
+  const seen = new Set<string>();
+  return text.replace(KEY_TOKEN, (token: string, key: string) => {
     if (!names[key]) return token;
     if (seen.has(key)) return names[key];
     seen.add(key);
@@ -290,9 +566,9 @@ function expandKeys(text, names) {
   });
 }
 
-function refLines(refs, names) {
+function refLines(refs: unknown, names: Record<string, string>): string[] {
   if (!Array.isArray(refs)) return [String(refs)];
-  const label = (k) => {
+  const label = (k: string) => {
     const n = names[k] || k;
     const short = n.length > 24 ? `${n.slice(0, 23)}…` : n;
     return `${short} · ${k.replace(/^TPMO-/, '')}`;
@@ -301,7 +577,7 @@ function refLines(refs, names) {
   return [...refs.slice(0, 2).map(label), `+${refs.length - 2} more`];
 }
 
-function trimText(t, max) {
+function trimText(t: unknown, max: number): string {
   const s = String(t || '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -312,24 +588,27 @@ function trimText(t, max) {
   return `${kept.replace(/[\s,;:.\u2013-]+$/, '')}\u2026`;
 }
 
-function shownAsks(asks) {
-  const all = [...((asks && asks.outbound) || []), ...((asks && asks.inbound) || [])];
+function shownAsks(asks: { outbound?: Ask[]; inbound?: Ask[] } | null | undefined): {
+  shown: Ask[];
+  hidden: Ask[];
+} {
+  const all = [...(asks?.outbound || []), ...(asks?.inbound || [])];
   const ordered = [...all.filter((x) => x.needs_point), ...all.filter((x) => !x.needs_point)];
   return { shown: ordered.slice(0, MAX_ASK_ROWS), hidden: ordered.slice(MAX_ASK_ROWS) };
 }
 
-function carriedSuffix(n) {
+function carriedSuffix(n: number | null | undefined): string {
   if (!n) return '';
   return n > 1 ? `  [Carried over ${n}x]` : '  [Carried over]';
 }
 
-function fileBaseName(initiative, generated) {
+function fileBaseName(initiative: { key: string }, generated: string): string {
   return `${initiative.key} Initiative Review ${generated}`;
 }
 
-function validate(data) {
-  const errors = [];
-  const err = (msg) => errors.push(`slides_requests: ${msg}`);
+function validate(data: ReviewData): string[] {
+  const errors: string[] = [];
+  const err = (msg: string) => errors.push(`slides_requests: ${msg}`);
   const hu = data.heads_up;
   if (hu) {
     const key = (data.initiative || {}).key;
@@ -345,7 +624,7 @@ function validate(data) {
     data.heads_up && data.heads_up.enrolled ? (data.heads_up.open_risks || []).map((r) => r.id) : []
   );
   const matching = Boolean(data.heads_up && data.heads_up.enrolled);
-  const checkMatches = (label, value) => {
+  const checkMatches = (label: string, value: unknown) => {
     if (matching) {
       if (!Array.isArray(value))
         err(
@@ -359,9 +638,9 @@ function validate(data) {
             );
         });
     } else if (value !== undefined && !data.heads_up)
-      err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.py`);
+      err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.ts`);
   };
-  const list = (v, label, min, max) => {
+  const list = (v: unknown, label: string, min: number, max: number): v is unknown[] => {
     if (!Array.isArray(v)) {
       err(`${label} must be an array`);
       return false;
@@ -372,8 +651,7 @@ function validate(data) {
     return true;
   };
 
-  if (!data || typeof data !== 'object')
-    return ['slides_requests: data file must hold a JSON object'];
+  if (!isDict(data)) return ['slides_requests: data file must hold a JSON object'];
   const ini = data.initiative;
   if (!ini || typeof ini !== 'object') err('initiative is required');
   else {
@@ -391,7 +669,7 @@ function validate(data) {
 
   const caps = data.capabilities;
   if (list(caps, 'capabilities', 1, 60)) {
-    const seen = new Set();
+    const seen = new Set<string>();
     const before = errors.length;
     caps.forEach((c, i) => {
       const at = `capabilities[${i}]`;
@@ -400,7 +678,7 @@ function validate(data) {
       else seen.add(c.key);
       if (!isText(c.name)) err(`${at}.name is required`);
       if (!isText(c.status)) err(`${at}.status is required`);
-      ['eap', 'ga', 'update'].forEach((f) => {
+      (['eap', 'ga', 'update'] as const).forEach((f) => {
         if (c[f] != null && !isIso(c[f])) err(`${at}.${f} must be YYYY-MM-DD or null`);
       });
       if (c.co != null && typeof c.co !== 'string') err(`${at}.co must be text or null`);
@@ -433,10 +711,11 @@ function validate(data) {
     }
   }
 
-  const l1Grouped = Array.isArray(data.review_groups);
+  const reviewGroups = data.review_groups;
+  const l1Grouped = Array.isArray(reviewGroups);
   if (l1Grouped && !Array.isArray(data.status_bullets)) err('status_bullets is required');
   else if (l1Grouped) {
-    const b = data.status_bullets[0];
+    const b = data.status_bullets[0] as StatusBullet;
     const items = b && (Array.isArray(b.text) ? b.text : [b.text]);
     if (data.status_bullets.length !== 1 || b.label !== 'Slipped')
       err(
@@ -452,19 +731,19 @@ function validate(data) {
       );
   }
   if (l1Grouped)
-    data.review_groups.forEach((g, i) => {
+    reviewGroups.forEach((g, i) => {
       if (!isText(g.label) || g.label.length > GROUP_LABEL_MAX)
         err(
-          `review group ${i + 1} heading must be 1 to ${GROUP_LABEL_MAX} characters; rerun extract_jira.py, which shortens it`
+          `review group ${i + 1} heading must be 1 to ${GROUP_LABEL_MAX} characters; rerun extract_jira.ts, which shortens it`
         );
       if ((g.description || '').length > GROUP_DESCRIPTION_MAX)
         err(
-          `review group ${i + 1} description is over ${GROUP_DESCRIPTION_MAX} characters; rerun extract_jira.py, which shortens it`
+          `review group ${i + 1} description is over ${GROUP_DESCRIPTION_MAX} characters; rerun extract_jira.ts, which shortens it`
         );
     });
   if (l1Grouped) {
-    const labels = new Set(data.review_groups.map((g) => g.label).concat(OTHER_GROUP));
-    const shown = groupMembers(Array.isArray(caps) ? caps : [], data.review_groups)
+    const labels = new Set(reviewGroups.map((g) => g.label).concat(OTHER_GROUP));
+    const shown = groupMembers(Array.isArray(caps) ? caps : [], reviewGroups)
       .map((g) => g.label)
       .filter((l) => l !== OTHER_GROUP);
     const gs = data.group_status;
@@ -478,8 +757,9 @@ function validate(data) {
         if (!labels.has(l)) err(`group_status has ${l}, which is not a review group`);
         else if (!v || typeof v !== 'object') err(`group_status.${l} needs landing and watch`);
         else
-          ['landing', 'watch'].forEach((f) => {
-            const items = Array.isArray(v[f]) ? v[f] : [v[f]];
+          (['landing', 'watch'] as const).forEach((f) => {
+            const value = v[f];
+            const items = Array.isArray(value) ? value : [value];
             if (!items.length || !items.every(isText))
               err(`group_status.${l}.${f} needs text (one line, or a list of lines; "–" for none)`);
             else if (items.length > MAX_GROUP_LINES)
@@ -539,7 +819,7 @@ function validate(data) {
   );
   if ((data.moves || []).length === 0 && extracted.length > 0) {
     err(
-      `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0].key} ${extracted[0].field}); add them to moves, or the slide will wrongly say nothing moved`
+      `moves is empty but the extract lists ${extracted.length} change(s) since the baseline (for example ${extracted[0]?.key} ${extracted[0]?.field}); add them to moves, or the slide will wrongly say nothing moved`
     );
   }
   if (list(data.moves, 'moves', 0, MAX_MOVES)) {
@@ -553,7 +833,7 @@ function validate(data) {
   if (list(data.themes, 'themes', 1, MAX_THEMES)) {
     data.themes.forEach((t, i) => {
       checkMatches(`themes[${i}]`, t.heads_up);
-      ['title', 'evidence'].forEach((f) => {
+      (['title', 'evidence'] as const).forEach((f) => {
         if (!isText(t[f])) err(`themes[${i}].${f} is required`);
       });
       if (!isText(t.question) && !isText(t.mitigation))
@@ -562,13 +842,14 @@ function validate(data) {
       if (Array.isArray(t.refs)) {
         if (t.refs.length === 0) err(`themes[${i}].refs is required`);
         t.refs.forEach((k) => {
-          if (!new RegExp(`^${KEY_PATTERN}$`).test(k))
+          if (!JIRA_KEY.test(k))
             err(`themes[${i}].refs entry ${JSON.stringify(k)} is not a Jira key`);
           else if (!names[k]) err(`themes[${i}].refs has no name for ${k}; add short_names.${k}`);
         });
       } else if (!isText(t.refs)) err(`themes[${i}].refs is required`);
-      ['evidence', 'question', 'mitigation'].forEach((f) => {
-        const m = isText(t[f]) && t[f].match(BARE_KEY);
+      (['evidence', 'question', 'mitigation'] as const).forEach((f) => {
+        const value = t[f];
+        const m = isText(value) && value.match(BARE_KEY);
         if (m)
           err(
             `themes[${i}].${f} shows ${m[0]} without a name; write {${m[0]}} so it reads Name (${m[0]})`
@@ -576,28 +857,37 @@ function validate(data) {
       });
     });
   }
-  const tokenFields = [
+  const tokenFields: [string, unknown][] = [
     ...(data.themes || []).flatMap((t, i) =>
-      ['title', 'evidence', 'question', 'mitigation'].map((f) => [`themes[${i}].${f}`, t[f]])
+      (['title', 'evidence', 'question', 'mitigation'] as const).map((f): [string, unknown] => [
+        `themes[${i}].${f}`,
+        t[f],
+      ])
     ),
     ...(data.status_bullets || []).flatMap((b, i) =>
-      (Array.isArray(b.text) ? b.text : [b.text]).map((line, j) => [
+      (Array.isArray(b.text) ? b.text : [b.text]).map((line, j): [string, unknown] => [
         `status_bullets[${i}].text[${j}]`,
         line,
       ])
     ),
     ...Object.entries(data.group_status || {}).flatMap(([l, v]) =>
-      ['landing', 'watch'].flatMap((f) =>
-        (Array.isArray(v && v[f]) ? v[f] : [v && v[f]]).map((line, j) => [
+      (['landing', 'watch'] as const).flatMap((f) => {
+        const value = v && v[f];
+        return (Array.isArray(value) ? value : [value]).map((line, j): [string, unknown] => [
           `group_status.${l}.${f}[${j}]`,
           line,
-        ])
-      )
+        ]);
+      })
     ),
     ...Object.entries(data.lead_drafts || {}).flatMap(([k, v]) =>
-      Array.isArray(v) ? v.map((line, i) => [`lead_drafts.${k}[${i}]`, line]) : []
+      Array.isArray(v)
+        ? v.map((line, i): [string, unknown] => [`lead_drafts.${k}[${i}]`, line])
+        : []
     ),
-    ...Object.entries(data.why || {}).map(([k, w]) => [`why.${k}.text`, w && w.text]),
+    ...Object.entries(data.why || {}).map(([k, w]): [string, unknown] => [
+      `why.${k}.text`,
+      w && w.text,
+    ]),
   ];
   tokenFields.forEach(([where, text]) => {
     (typeof text === 'string' ? [...text.matchAll(KEY_TOKEN)] : []).forEach((m) =>
@@ -606,16 +896,17 @@ function validate(data) {
       )
     );
   });
-  const drafts = data.lead_drafts || {};
-  if (drafts.decisions != null)
+  const drafts: Record<string, string[] | undefined> = data.lead_drafts || {};
+  if (drafts['decisions'] != null)
     err('lead_drafts.decisions was removed; put those lines under lead_drafts.help');
   DRAFT_KEYS.forEach((k) => {
+    const lines = drafts[k];
     if (
-      drafts[k] != null &&
-      (!Array.isArray(drafts[k]) || drafts[k].length > 4 || drafts[k].some((d) => !isText(d)))
+      lines != null &&
+      (!Array.isArray(lines) || lines.length > 4 || lines.some((d) => !isText(d)))
     ) {
       err(`lead_drafts.${k} must be up to 4 text lines`);
-    } else if (drafts[k] != null && drafts[k].some((d) => d.length > DRAFT_LINE_MAX)) {
+    } else if (lines != null && lines.some((d) => d.length > DRAFT_LINE_MAX)) {
       err(
         `lead_drafts.${k} has a line over ${DRAFT_LINE_MAX} characters, which wraps past its row`
       );
@@ -625,7 +916,7 @@ function validate(data) {
     data.next.forEach((r, i) => {
       if (!FOCUS_TYPES.includes(r.type))
         err(`next[${i}].type must be one of ${FOCUS_TYPES.join(', ')}`);
-      ['when', 'text', 'who'].forEach((f) => {
+      (['when', 'text', 'who'] as const).forEach((f) => {
         if (!isText(r[f])) err(`next[${i}].${f} is required (use "No date" or "–")`);
       });
       if (r.carried != null && !(Number.isInteger(r.carried) && r.carried >= 1))
@@ -668,10 +959,10 @@ function validate(data) {
   if (data.asks != null) {
     const a = data.asks;
     if (!a || typeof a !== 'object' || !Array.isArray(a.outbound) || !Array.isArray(a.inbound)) {
-      err('asks must be the output of scripts/extract_asks.py');
+      err('asks must be the output of scripts/extract_asks.ts');
     } else {
       if (ini && a.initiative_key !== ini.key)
-        err(`asks is for ${a.initiative_key}, not ${ini.key}; run extract_asks.py for this key`);
+        err(`asks is for ${a.initiative_key}, not ${ini.key}; run extract_asks.ts for this key`);
       const all = [...a.outbound, ...a.inbound];
       all.forEach((x, i) => {
         if (
@@ -702,12 +993,12 @@ function validate(data) {
         });
     }
   } else if (data.ask_points && Object.keys(data.ask_points).length) {
-    err('ask_points needs the asks file from extract_asks.py (--asks)');
+    err('ask_points needs the asks file from extract_asks.ts (--asks)');
   }
   return errors;
 }
 
-function speakerNotes(key) {
+function speakerNotes(key: string): string {
   return [
     'Clearing the template material before you send this deck',
     '',
@@ -721,30 +1012,35 @@ function speakerNotes(key) {
   ].join('\n');
 }
 
-function normalizeBase(url) {
+function normalizeBase(url: unknown): string | null {
   const u = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
   return /^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(u) ? u : null;
 }
 
-function httpsLink(url) {
+function httpsLink(url: unknown): string | null {
   const u = typeof url === 'string' ? url.trim() : '';
   if (!/^https:\/\/\S+$/.test(u) || /[.,)]$/.test(u)) return null;
   return u;
 }
 
-function mergeInitiative(fromJira, authored) {
-  const merged = { ...fromJira, ...authored };
+function mergeInitiative(fromJira: unknown, authored: unknown): Dict {
+  const merged: Dict = { ...(fromJira as Dict), ...(authored as Dict) };
   if (fromJira) {
+    const jira = fromJira as Dict;
     ['key', 'title', 'rag'].forEach((k) => {
-      if (fromJira[k] !== undefined && fromJira[k] !== null) merged[k] = fromJira[k];
+      if (jira[k] !== undefined && jira[k] !== null) merged[k] = jira[k];
     });
   }
   return merged;
 }
 
-function mergeInputs(extract, authored, headsUp) {
-  const ex = extract && typeof extract === 'object' ? extract : {};
-  const au = authored && typeof authored === 'object' ? authored : {};
+/**
+ * Merge the extract, the authored file and the Heads Up selection into the data `validate` checks.
+ * The inputs are unchecked JSON; anything `validate` would reject is passed through as it came.
+ */
+function mergeInputs(extract: unknown, authored: unknown, headsUp?: unknown): ReviewData {
+  const ex: Dict = isDict(extract) ? extract : {};
+  const au: Dict = isDict(authored) ? authored : {};
   const keep = [
     'key',
     'name',
@@ -758,92 +1054,215 @@ function mergeInputs(extract, authored, headsUp) {
     'update',
     'status_update',
   ];
-  const capsOut = (ex.capabilities || []).map((c) =>
-    Object.fromEntries(keep.map((k) => [k, c[k] === undefined ? null : c[k]]))
+  const capsOut = ((ex['capabilities'] || []) as Dict[]).map(
+    (c) =>
+      Object.fromEntries(
+        keep.map((k) => [k, c[k] === undefined ? null : c[k]])
+      ) as unknown as Capability
   );
-  const names = keyNames(capsOut, au.short_names);
-  const ex1 = (t) => (Array.isArray(t) ? t.map((x) => expandKeys(x, names)) : expandKeys(t, names));
-  const drafts = au.lead_drafts && typeof au.lead_drafts === 'object' ? au.lead_drafts : null;
-  return {
+  const names = keyNames(capsOut, au['short_names']);
+  const ex1 = (t: unknown) =>
+    Array.isArray(t) ? t.map((x: unknown) => expandKeys(x, names)) : expandKeys(t, names);
+  const leadDrafts = au['lead_drafts'];
+  const drafts = isDict(leadDrafts) ? leadDrafts : null;
+  const groupStatus = au['group_status'];
+  const why = au['why'];
+  const askPoints = au['ask_points'];
+  const merged: Dict = {
     ...au,
     key_names: names,
-    jira_base_url: normalizeBase(au.jira_base_url || ex.jira_base_url),
-    themes: Array.isArray(au.themes)
-      ? au.themes.map((t) => ({
+    jira_base_url: normalizeBase(au['jira_base_url'] || ex['jira_base_url']),
+    themes: Array.isArray(au['themes'])
+      ? (au['themes'] as Dict[]).map((t) => ({
           ...t,
-          title: ex1(t.title),
-          evidence: ex1(t.evidence),
-          question: ex1(t.question),
-          mitigation: ex1(t.mitigation),
+          title: ex1(t['title']),
+          evidence: ex1(t['evidence']),
+          question: ex1(t['question']),
+          mitigation: ex1(t['mitigation']),
         }))
-      : au.themes,
+      : au['themes'],
     group_status:
-      au.group_status && typeof au.group_status === 'object' && !Array.isArray(au.group_status)
+      isDict(groupStatus) && !Array.isArray(groupStatus)
         ? Object.fromEntries(
-            Object.entries(au.group_status).map(([l, v]) => [
+            Object.entries(groupStatus).map(([l, v]) => [
               l,
-              v && typeof v === 'object'
-                ? { ...v, landing: ex1(v.landing), watch: ex1(v.watch) }
-                : v,
+              isDict(v) ? { ...v, landing: ex1(v['landing']), watch: ex1(v['watch']) } : v,
             ])
           )
-        : au.group_status,
-    status_bullets: Array.isArray(au.status_bullets)
-      ? au.status_bullets.map((b) => ({ ...b, text: ex1(b.text) }))
-      : au.status_bullets,
+        : groupStatus,
+    status_bullets: Array.isArray(au['status_bullets'])
+      ? (au['status_bullets'] as Dict[]).map((b) => ({ ...b, text: ex1(b['text']) }))
+      : au['status_bullets'],
     lead_drafts: drafts
       ? Object.fromEntries(
           Object.entries(drafts).map(([k, v]) => [k, Array.isArray(v) ? v.map(ex1) : v])
         )
-      : au.lead_drafts,
-    why: au.why
+      : leadDrafts,
+    why: why
       ? Object.fromEntries(
-          Object.entries(au.why).map(([k, w]) => [k, w && w.text ? { ...w, text: ex1(w.text) } : w])
+          Object.entries(why as Dict).map(([k, w]) => {
+            const entry = w as Dict | null;
+            return [k, entry && entry['text'] ? { ...entry, text: ex1(entry['text']) } : w];
+          })
         )
       : {},
-    ask_points: au.ask_points
-      ? Object.fromEntries(Object.entries(au.ask_points).map(([k, v]) => [k, ex1(v)]))
-      : au.ask_points,
-    initiative: mergeInitiative(ex.initiative, au.initiative),
-    generated: au.generated || ex.generated,
-    baseline_date: au.baseline_date || ex.baseline_date,
+    ask_points: askPoints
+      ? Object.fromEntries(Object.entries(askPoints as Dict).map(([k, v]) => [k, ex1(v)]))
+      : askPoints,
+    initiative: mergeInitiative(ex['initiative'], au['initiative']),
+    generated: au['generated'] || ex['generated'],
+    baseline_date: au['baseline_date'] || ex['baseline_date'],
     capabilities: capsOut,
-    status_notes: au.status_notes || {},
-    next: Array.isArray(au.next) ? au.next.map((r) => ({ ...r, text: ex1(r.text) })) : au.next,
-    moves: au.moves || [],
-    signals: ex.signals || null,
-    review_groups: Array.isArray(ex.groups)
-      ? ex.groups.map((g) => ({
-          label: g.label,
-          description: g.description || '',
-          keys: Array.isArray(g.keys) ? g.keys.filter((k) => capsOut.some((c) => c.key === k)) : [],
+    status_notes: au['status_notes'] || {},
+    next: Array.isArray(au['next'])
+      ? (au['next'] as Dict[]).map((r) => ({ ...r, text: ex1(r['text']) }))
+      : au['next'],
+    moves: au['moves'] || [],
+    signals: ex['signals'] || null,
+    review_groups: Array.isArray(ex['groups'])
+      ? (ex['groups'] as Dict[]).map((g) => ({
+          label: g['label'],
+          description: g['description'] || '',
+          keys: Array.isArray(g['keys'])
+            ? (g['keys'] as unknown[]).filter((k) => capsOut.some((c) => c.key === k))
+            : [],
         }))
       : null,
-    heads_up: headsUp && typeof headsUp === 'object' ? headsUp : null,
+    heads_up: isDict(headsUp) ? headsUp : null,
   };
+  return merged as unknown as ReviewData;
 }
 
-const fillOf = (hex) => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
-const ptOf = (magnitude) => ({ magnitude: Math.round(magnitude * 100) / 100, unit: 'PT' });
+/** Run options as the slide code writes them; the adapter maps them onto slides_api's. */
+interface RunOpts extends RunOptions {
+  bullet?: { indent: number };
+  fontFace?: string;
+}
+export interface Run {
+  text: string;
+  options?: RunOpts;
+}
+interface SizedRun {
+  text: string;
+  options: RunOpts;
+}
+type Content = string | Run[];
+interface Fill {
+  color: string;
+}
+interface CellOpts extends RunOpts {
+  fill?: Fill;
+}
+export interface Cell {
+  text: Content;
+  options?: CellOpts;
+}
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface TextOpts extends Box {
+  fontFace?: string;
+  fontSize?: number;
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  align?: Align;
+  valign?: Valign;
+  margin?: number;
+  charSpacing?: number;
+  shape?: 'roundRect';
+  rectRadius?: number;
+  fill?: Fill;
+  todo?: { dash?: boolean };
+}
+interface ShapeOpts extends Box {
+  rectRadius?: number;
+  fill?: Fill;
+  line?: { color: string; width?: number; dashType?: string };
+}
+interface ImageOpts extends Box {
+  flag?: boolean;
+}
+interface TableOpts extends Box {
+  colW: number[];
+  rowH: number | number[];
+  border: { type: string; pt: number; color: string };
+  fill: Fill;
+  valign?: string;
+}
+interface SlideApi {
+  addShape(type: 'rect' | 'roundRect', o: ShapeOpts): void;
+  addText(content: Content, o0: TextOpts): void;
+  addImage(o: ImageOpts): void;
+  addTable(rows: Cell[][], o: TableOpts): void;
+}
+
+type SolidFill = NonNullable<
+  NonNullable<
+    SlidesRequest['updateTableCellProperties']
+  >['tableCellProperties']['tableCellBackgroundFill']
+>;
+/** slides_api's shape properties plus the dashed outline this deck draws. */
+type ReviewShapeProperties = Omit<ShapeProperties, 'outline'> & {
+  outline?:
+    | ShapeProperties['outline']
+    | { dashStyle: 'DASH' }
+    | { outlineFill: SolidFill; weight: Dimension; dashStyle: 'DASH' };
+};
+type ReviewRequest = Omit<SlidesRequest, 'updateShapeProperties'> & {
+  updateShapeProperties?: {
+    objectId: string;
+    shapeProperties: ReviewShapeProperties;
+    fields: string;
+  };
+};
+/** Open Heads Up risks by id, to link the ids a theme or reason names. */
+function risksById(headsUp: HeadsUp | null): Record<string, { link?: string }> {
+  return Object.fromEntries((headsUp?.open_risks || []).map((r) => [String(r.id), r]));
+}
+
+const requestsOf = (slide: Slide): ReviewRequest[] => slide.requests as ReviewRequest[];
+
+/** The createShape request slides_api wrote for `objectId`, to change in place. */
+function createdShape(slide: Slide, objectId: string) {
+  const create = slide.requests.find(
+    (r) => r.createShape && r.createShape.objectId === objectId
+  )?.createShape;
+  if (!create?.elementProperties) throw new Error(`no shape ${objectId} on ${slide.id}`);
+  return create as typeof create & { elementProperties: ElementProperties };
+}
+
+const fillOf = (hex: string): SolidFill => ({ solidFill: { color: { rgbColor: rgbColor(hex) } } });
+const ptOf = (magnitude: number): Dimension => ({
+  magnitude: Math.round(magnitude * 100) / 100,
+  unit: 'PT',
+});
 
 /**
  * Link every Jira key in the runs. A bare number after a key ("TPMO-1322, 1323 and 1419") links
  * only when TPMO-<number> is a ticket this deck knows (`known`: the L2s and `short_names`), so a
  * year or a count after a key stays plain text.
  */
-function linkRuns(runs, jiraBase, known = new Set()) {
+function linkRuns(
+  runs: Run[],
+  jiraBase: string | null | undefined,
+  known: Set<string> = new Set()
+): Run[] {
   if (!jiraBase) return runs;
-  const out = [];
+  const out: Run[] = [];
   runs.forEach((run) => {
     const text = run.text || '';
-    const pieces = [];
+    const pieces: { text: string; url?: string }[] = [];
     let last = 0;
     for (const m of text.matchAll(KEY_LIST)) {
       if (m.index > last) pieces.push({ text: text.slice(last, m.index) });
       let pos = 0;
-      let first = null;
+      let first: string | null = null;
       for (const n of m[0].matchAll(LIST_NUMBER)) {
-        if (first === null) first = n[2];
+        if (first === null) first = n[2] as string;
         else if (!known.has(`TPMO-${n[2]}`)) break;
         if (n.index > pos) pieces.push({ text: m[0].slice(pos, n.index) });
         pieces.push({ text: n[0], url: `${jiraBase}/browse/TPMO-${n[2]}` });
@@ -859,7 +1278,7 @@ function linkRuns(runs, jiraBase, known = new Set()) {
     if (last < text.length) pieces.push({ text: text.slice(last) });
     const { breakLine, ...rest } = run.options || {};
     pieces.forEach((piece, i) => {
-      const options = { ...rest };
+      const options: RunOpts = { ...rest };
       if (piece.url) options.hyperlink = { url: piece.url };
       if (breakLine && i === pieces.length - 1) options.breakLine = breakLine;
       out.push({ text: piece.text, options });
@@ -868,20 +1287,20 @@ function linkRuns(runs, jiraBase, known = new Set()) {
   return out;
 }
 
-function slideAdapter(deck, jiraBase, known = new Set()) {
-  const asRuns = (content) =>
+function slideAdapter(deck: Deck, jiraBase: string | null, known: Set<string> = new Set()) {
+  const asRuns = (content: Content): SizedRun[] =>
     typeof content === 'string'
       ? [{ text: content, options: {} }]
       : content.map((r) => ({ text: r.text, options: { ...(r.options || {}) } }));
   // Slides has no list bullets through this API: a bulleted run starts with a bullet mark.
-  const withBullets = (content) =>
+  const withBullets = (content: Content): SizedRun[] =>
     asRuns(content).map((r) => {
       const { bullet, fontFace, ...options } = r.options;
       void fontFace;
       return { text: bullet ? `• ${r.text}` : r.text, options };
     });
-  const dashed = (slide, oid) =>
-    slide.requests.push({
+  const dashed = (slide: Slide, oid: string) =>
+    requestsOf(slide).push({
       updateShapeProperties: {
         objectId: oid,
         shapeProperties: { outline: { dashStyle: 'DASH' } },
@@ -890,10 +1309,10 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
     });
 
   return {
-    addSlide(label) {
+    addSlide(label: string): SlideApi {
       const slide = deck.addSlide({ label, background: C.background });
       let tableCount = 0;
-      const api = {
+      const api: SlideApi = {
         addShape(type, o) {
           const oid = slide.shape({
             type: type === 'roundRect' ? 'round' : 'rect',
@@ -922,18 +1341,15 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          const runs = linkRuns(withBullets(content), jiraBase, known);
+          const runs = linkRuns(withBullets(content), jiraBase, known) as SizedRun[];
           if (rest.fontSize === undefined) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
           }
-          const textId = slide.text(runs, rest);
+          const textId = slide.text(runs, rest as TextOptions);
           if (todo) {
-            const create = slide.requests.find(
-              (r) => r.createShape && r.createShape.objectId === textId
-            );
-            create.createShape.shapeType = 'ROUND_RECTANGLE';
-            const props = { shapeBackgroundFill: fillOf(C.todo) };
+            createdShape(slide, textId).shapeType = 'ROUND_RECTANGLE';
+            const props: ReviewShapeProperties = { shapeBackgroundFill: fillOf(C.todo) };
             const fields = ['shapeBackgroundFill.solidFill.color'];
             if (todo.dash) {
               props.outline = {
@@ -951,7 +1367,7 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
               props.outline = { propertyState: 'NOT_RENDERED' };
               fields.push('outline.propertyState');
             }
-            slide.requests.push(
+            requestsOf(slide).push(
               {
                 updateShapeProperties: {
                   objectId: textId,
@@ -980,13 +1396,11 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
               h: o.h,
               fill: C.steel,
             });
-            const create = slide.requests.find(
-              (r) => r.createShape && r.createShape.objectId === oid
-            );
-            create.createShape.shapeType = 'RIGHT_TRIANGLE';
-            const t = create.createShape.elementProperties.transform;
+            const create = createdShape(slide, oid);
+            create.shapeType = 'RIGHT_TRIANGLE';
+            const t = create.elementProperties.transform;
             t.scaleY = -t.scaleY;
-            t.translateY += create.createShape.elementProperties.size.height.magnitude;
+            t.translateY += create.elementProperties.size.height.magnitude;
           } else {
             slide.text('workiva', {
               x: o.x + o.w - 1.6,
@@ -1007,7 +1421,9 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
           // colored runs. Slides pads every cell by 0.1 in at the sides and 0.05 in above and
           // below and the API cannot change that, so a row is never shorter than its text plus it.
           const emu = deck.emu;
-          const heights = rows.map((_, i) => (Array.isArray(o.rowH) ? o.rowH[i] : o.rowH));
+          const heights = rows.map((_, i) =>
+            Array.isArray(o.rowH) ? (o.rowH[i] ?? Number.NaN) : o.rowH
+          );
           const widthEmu = o.colW.map(emu);
           const heightEmu = heights.map(emu);
           const box = {
@@ -1050,7 +1466,7 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
               },
             })
           );
-          const byHeight = new Map();
+          const byHeight = new Map<number, number[]>();
           heightEmu.forEach((h, r) => byHeight.set(h, [...(byHeight.get(h) || []), r]));
           byHeight.forEach((rowIndices, h) =>
             out.push({
@@ -1106,9 +1522,9 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
                 bold: Boolean(opt.bold),
                 italic: Boolean(opt.italic),
               };
-              const runs = linkRuns(asRuns(cell.text), jiraBase, known);
+              const runs = linkRuns(asRuns(cell.text), jiraBase, known) as SizedRun[];
               let text = '';
-              const spans = [];
+              const spans: { start: number; end: number; o: RunOpts }[] = [];
               runs.forEach((run, i) => {
                 spans.push({
                   start: text.length,
@@ -1120,13 +1536,13 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
               });
               if (!text) return;
               out.push({ insertText: { objectId: oid, cellLocation, text } });
-              const style = {
+              const style: TextStyle = {
                 fontFamily: FONT,
                 fontSize: ptOf(base.fontSize * deck.ptScale),
                 foregroundColor: { opaqueColor: { rgbColor: rgbColor(base.color) } },
               };
               const fields = ['fontFamily', 'fontSize', 'foregroundColor'];
-              ['bold', 'italic'].forEach((flag) => {
+              (['bold', 'italic'] as const).forEach((flag) => {
                 if (base[flag]) {
                   style[flag] = true;
                   fields.push(flag);
@@ -1142,8 +1558,8 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
                 },
               });
               spans.forEach(({ start, end, o: ro }) => {
-                const over = {};
-                const f = [];
+                const over: TextStyle = {};
+                const f: string[] = [];
                 if (ro.fontSize !== undefined && ro.fontSize !== base.fontSize) {
                   over.fontSize = ptOf(ro.fontSize * deck.ptScale);
                   f.push('fontSize');
@@ -1152,7 +1568,7 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
                   over.foregroundColor = { opaqueColor: { rgbColor: rgbColor(ro.color) } };
                   f.push('foregroundColor');
                 }
-                ['bold', 'italic'].forEach((flag) => {
+                (['bold', 'italic'] as const).forEach((flag) => {
                   if (ro[flag] !== undefined && Boolean(ro[flag]) !== base[flag]) {
                     over[flag] = Boolean(ro[flag]);
                     f.push(flag);
@@ -1196,18 +1612,23 @@ function slideAdapter(deck, jiraBase, known = new Set()) {
   };
 }
 
-function buildDeck(data) {
+function buildDeck(data: ReviewData): {
+  deck: Deck;
+  title: string;
+  slideTitles: string[];
+  warnings: string[];
+} {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
   const slides = slideAdapter(deck, data.jira_base_url, new Set(Object.keys(data.key_names || {})));
   const deckTitle = fileBaseName(data.initiative, data.generated);
-  const slideTitles = [];
-  const warnings = [];
+  const slideTitles: string[] = [];
+  const warnings: string[] = [];
   const caps = data.capabilities;
   const hasPrior = Boolean(data.prior);
 
   const border = { type: 'solid', pt: 1, color: C.background };
-  const hc = (t, o = {}) => ({
+  const hc = (t: Content, o: CellOpts = {}): Cell => ({
     text: t,
     options: {
       bold: true,
@@ -1218,12 +1639,12 @@ function buildDeck(data) {
       ...o,
     },
   });
-  const tc = (t, o = {}) => ({
+  const tc = (t: Content, o: CellOpts = {}): Cell => ({
     text: t,
     options: { color: C.steel, fontFace: FONT, fontSize: 10.5, ...o },
   });
   /** Gray every other body row; cells that already have a fill (health, yellow drafts) keep it. */
-  const zebra = (body) =>
+  const zebra = (body: Cell[][]): Cell[][] =>
     body.map((row, i) =>
       i % 2 === 1
         ? row.map((cell) =>
@@ -1233,7 +1654,7 @@ function buildDeck(data) {
           )
         : row
     );
-  const toneFill = {
+  const toneFill: Record<Tone | 'done', [string, string]> = {
     green: [C.green, C.steel],
     yellow: [C.orange, C.steel],
     red: [C.red, C.paper],
@@ -1241,7 +1662,11 @@ function buildDeck(data) {
     done: [C.done, C.paper],
   };
 
-  function addSlide(kicker, title, pill) {
+  function addSlide(
+    kicker: string,
+    title: string,
+    pill: { text: string; tone: Tone } | null
+  ): SlideApi {
     const s = slides.addSlide(title);
     slideTitles.push(title);
     s.addImage({ flag: true, x: MX, y: 0.22, w: 0.29, h: 0.24 });
@@ -1302,8 +1727,8 @@ function buildDeck(data) {
     return s;
   }
 
-  const kicker = (label) => `L1 INITIATIVE · ${key} · ${label}`;
-  const card = (s, x, y, w, h, head) => {
+  const kicker = (label: string) => `L1 INITIATIVE · ${key} · ${label}`;
+  const card = (s: SlideApi, x: number, y: number, w: number, h: number, head: string | null) => {
     s.addShape('roundRect', {
       x,
       y,
@@ -1326,7 +1751,15 @@ function buildDeck(data) {
         margin: 0,
       });
   };
-  const placeholder = (s, x, y, w, h, text, size = 11) => {
+  const placeholder = (
+    s: SlideApi,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    text: string,
+    size = 11
+  ) => {
     s.addText(
       [
         {
@@ -1350,7 +1783,7 @@ function buildDeck(data) {
       }
     );
   };
-  const note = (s, text, y) =>
+  const note = (s: SlideApi, text: Content, y: number) =>
     s.addText(text, {
       x: MX,
       y,
@@ -1361,20 +1794,25 @@ function buildDeck(data) {
       color: C.steel,
       margin: 0,
     });
-  const typeChip = (type) =>
+  const typeChip = (type: string) =>
     tc(type, {
       bold: true,
       color: type === 'Customer' ? C.steel : C.paper,
       fill: {
-        color: { Decision: C.purple, 'Check-in': C.blue, Customer: C.green, Delivery: C.steel }[
-          type
-        ],
+        color: (
+          {
+            Decision: C.purple,
+            'Check-in': C.blue,
+            Customer: C.green,
+            Delivery: C.steel,
+          } as Record<string, string>
+        )[type] as string,
       },
       align: 'center',
       fontSize: 11,
     });
 
-  const preReadTag = (s) =>
+  const preReadTag = (s: SlideApi) =>
     s.addText('PRE-READ - before the review', {
       x: 9.15,
       y: 0.1,
@@ -1393,9 +1831,10 @@ function buildDeck(data) {
     });
 
   const headsUp = data.heads_up && data.heads_up.enrolled ? data.heads_up : null;
-  const safeUrl = (u) => (/^https:\/\/[^\s]+$/.test(u || '') ? { hyperlink: { url: u } } : {});
+  const safeUrl = (u: unknown): { hyperlink?: { url: string } } =>
+    /^https:\/\/[^\s]+$/.test(String(u || '')) ? { hyperlink: { url: u as string } } : {};
   /** The Heads Up count line for a capability's first table cell, or no runs. */
-  const headsUpRuns = (c) => {
+  const headsUpRuns = (c: Capability): Run[] => {
     const e = headsUp && (headsUp.by_l2 || {})[c.key];
     if (!e) return [];
     const parts = [`Heads Up: ${e.open} open`];
@@ -1416,16 +1855,16 @@ function buildDeck(data) {
       'The review is a conversation. The deck exists so everyone arrives with the same picture of the initiative, and the time goes to decisions and questions instead of catching up.',
       { x: MX, y: 1.22, w: 12.13, h: 0.5, fontFace: FONT, fontSize: 12, color: C.steel, margin: 0 }
     );
-    const entry = (name, text, last) => [
+    const entry = (name: string, text: string, last: boolean): Run[] => [
       { text: name, options: { bold: true, color: C.steel, fontSize: 11, paraSpaceAfter: 5 } },
       {
         text: ` · ${text}`,
         options: { color: C.steel, fontSize: 11, breakLine: !last, paraSpaceAfter: 5 },
       },
     ];
-    const column = (x, head, entries, foot) => {
+    const column = (x: number, head: string, entries: string[][], foot: string) => {
       card(s, x, 1.85, 5.95, 3.1, head);
-      const runs = entries.flatMap((e, i) => entry(e[0], e[1], i === entries.length - 1));
+      const runs = entries.flatMap((e, i) => entry(e[0]!, e[1]!, i === entries.length - 1));
       s.addText(runs, {
         x: x + 0.2,
         y: 2.3,
@@ -1483,7 +1922,7 @@ function buildDeck(data) {
       ],
       'This is the point of the meeting. Expect to spend most of the time here.'
     );
-    const block = (x, head, text) => {
+    const block = (x: number, head: string, text: string) => {
       card(s, x, 5.1, 5.95, 1.35, head);
       s.addText(text, {
         x: x + 0.2,
@@ -1557,15 +1996,15 @@ function buildDeck(data) {
       );
       const rowsG = groupHealth(caps, data.review_groups);
       const gs = data.group_status || {};
-      const lines = (v) => (Array.isArray(v) ? v : isText(v) ? [v] : ['–']);
-      const textCell = (v) =>
+      const lines = (v: unknown): string[] => (Array.isArray(v) ? v : isText(v) ? [v] : ['–']);
+      const textCell = (v: unknown) =>
         tc(
           lines(v).map((t, i, all) => ({
             text: t,
             options: { fontSize: 9, italic: true, breakLine: i < all.length - 1 },
           }))
         );
-      const countCell = (count, fill, ink) =>
+      const countCell = (count: number, fill: string, ink: string) =>
         tc(String(count), {
           bold: true,
           align: 'center',
@@ -1575,11 +2014,15 @@ function buildDeck(data) {
         });
       // In-progress L2s with no health get their own column, only when a group has one.
       const noHealthCol = rowsG.some((g) => g.counts.noHealth > 0);
-      const counts = [
+      type CountColumn = [string, (c: HealthCounts) => number, string, string];
+      const noHealth: CountColumn[] = noHealthCol
+        ? [['No health', (c) => c.noHealth, C.paper, C.steel]]
+        : [];
+      const counts: CountColumn[] = [
         ['On track', (c) => c.green, C.green, C.steel],
         ['At risk', (c) => c.yellow, C.orange, C.steel],
         ['Critical', (c) => c.red, C.red, C.paper],
-        ...(noHealthCol ? [['No health', (c) => c.noHealth, C.paper, C.steel]] : []),
+        ...noHealth,
         ['Not started', (c) => c.notStarted, C.paper, C.steel],
         ['Done', (c) => c.done, C.done, C.paper],
       ];
@@ -1633,7 +2076,7 @@ function buildDeck(data) {
       movesShift = Math.max(0, 2.02 + headH + rowHs.reduce((a, b) => a + b, 0) + 0.12 - 4.55);
     } else {
       card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
-      const runs = [];
+      const runs: Run[] = [];
       data.status_bullets.forEach((b) => {
         const items = Array.isArray(b.text) ? b.text : [b.text];
         if (items.length === 1) {
@@ -1648,7 +2091,7 @@ function buildDeck(data) {
             },
           });
           runs.push({
-            text: items[0],
+            text: items[0]!,
             options: {
               breakLine: true,
               fontFace: FONT,
@@ -1687,7 +2130,7 @@ function buildDeck(data) {
       });
       s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
       card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
-      const countRows = [
+      const countRows: [string, number, string][] = [
         [C.green, n.green, 'On Track (in progress)'],
         [C.orange, n.yellow, 'At Risk (in progress)'],
         [C.red, n.red, 'Critical'],
@@ -1736,7 +2179,7 @@ function buildDeck(data) {
       });
     }
     const since = hasPrior
-      ? `Moved since last review (${fmtMonthDay(data.prior.date)})`
+      ? `Moved since last review (${fmtMonthDay(data.prior!.date)})`
       : `Moved in the last 14 days (since ${fmtMonthDay(data.baseline_date)})`;
     s.addText(`${since} · Jira changelog and status updates`, {
       x: MX,
@@ -1749,7 +2192,7 @@ function buildDeck(data) {
       color: C.blue,
       margin: 0,
     });
-    const dirFill = {
+    const dirFill: Record<string, [string, string]> = {
       'Date Pushed Out': [C.orange, C.steel],
       'Date Pulled In': [C.green, C.steel],
       'Milestone Delivered': [C.green, C.steel],
@@ -1764,8 +2207,8 @@ function buildDeck(data) {
           tc(m.direction, {
             bold: true,
             align: 'center',
-            fill: { color: dirFill[m.direction][0] },
-            color: dirFill[m.direction][1],
+            fill: { color: dirFill[m.direction]![0] },
+            color: dirFill[m.direction]![1],
           }),
         ])
       : [
@@ -1809,20 +2252,25 @@ function buildDeck(data) {
     fill: { color: C.paper },
     valign: 'middle',
   };
-  const fullName = (n) =>
+  const fullName = (n: string) =>
     String(n)
       .replace(/\s*\([^)]*\)/g, '')
       .trim();
-  const who = (c, size = 8) => {
-    const r = Object.fromEntries((c.roles || []).map((x) => [x.role, x.name]));
-    const item = (k) => (r[k] ? [{ t: k, v: r[k].split(' / ').map(fullName).join(' / ') }] : []);
+  const who = (c: Capability, size = 8) => {
+    const r: Record<string, string> = Object.fromEntries(
+      (c.roles || []).map((x) => [x.role, x.name])
+    );
+    const item = (k: string) => {
+      const name = r[k];
+      return name ? [{ t: k, v: name.split(' / ').map(fullName).join(' / ') }] : [];
+    };
     const lines = [
       [...item('PM'), ...item('EM')],
       [...item('Eng'), ...item('UX')],
       [...item('TPM')],
     ].filter((l) => l.length);
     if (!lines.length) return tc('–', { fontSize: size });
-    const runs = [];
+    const runs: Run[] = [];
     lines.forEach((l, i) => {
       l.forEach((x, j) => {
         runs.push({
@@ -1837,7 +2285,7 @@ function buildDeck(data) {
     });
     return tc(runs);
   };
-  const healthCell = (c) => {
+  const healthCell = (c: Capability) => {
     if (isDone(c))
       return tc('Done', {
         bold: true,
@@ -1867,7 +2315,7 @@ function buildDeck(data) {
       ? groupPages(caps, data.review_groups, MAX_REST_PER_SLIDE).map((g) => ({
           title: g.continued ? `${g.label} (continued)` : g.label,
           description: g.description,
-          rows: g.rows.map((cap) => ({ cap })),
+          rows: g.rows.map((cap): RestRow => ({ cap })),
         }))
       : restRows(caps, data.groups, MAX_REST_PER_SLIDE).map((rows) => ({
           title: 'On track, not started, on hold and done',
@@ -1882,8 +2330,8 @@ function buildDeck(data) {
     : 'Needs attention: nothing critical or at risk';
 
   /** Status and why, plus whether the reason is already logged in Heads Up (or a yellow gap). */
-  const whyCell = (c, w) => {
-    const runs = [
+  const whyCell = (c: Capability, w: Why) => {
+    const runs: Run[] = [
       {
         text: `${c.status.toUpperCase()} · ${w.tags.join(' · ')}`,
         options: { fontSize: 9, bold: true, color: C.purple, breakLine: true },
@@ -1904,13 +2352,18 @@ function buildDeck(data) {
       );
       return tc(runs, { fill: { color: C.todo } });
     }
-    const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
+    const byId = risksById(headsUp);
     runs.push({ text: 'In Heads Up: ', options: { fontSize: 8.5, bold: true, color: C.steel } });
     w.heads_up.forEach((id, n) => {
       if (n) runs.push({ text: '  ·  ', options: { fontSize: 8.5, color: C.steel } });
       runs.push({
-        text: id,
-        options: { fontSize: 8.5, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+        text: id as string,
+        options: {
+          fontSize: 8.5,
+          bold: true,
+          color: C.blue,
+          ...safeUrl((byId[String(id)] || {}).link),
+        },
       });
     });
     return tc(runs);
@@ -1952,7 +2405,7 @@ function buildDeck(data) {
           ...hu,
         ]),
         healthCell(c),
-        whyCell(c, w),
+        whyCell(c, w!),
         who(c),
         tc(fmtCo(c.co)),
         tc(fmtDate(c.eap)),
@@ -1993,7 +2446,7 @@ function buildDeck(data) {
         margin: 0,
       });
     const rh = Math.min(0.72, (5.0 - (tableY - TBL.y) - 0.34) / page.length);
-    const statusCell = (c) => {
+    const statusCell = (c: Capability) => {
       const text = (data.status_notes || {})[c.key];
       if (!text) return tc(c.status, { fontSize: 10 });
       return tc([
@@ -2004,12 +2457,12 @@ function buildDeck(data) {
         { text, options: { fontSize: 9, italic: true } },
       ]);
     };
-    const labelRow = (label) => [
+    const labelRow = (label: string) => [
       tc(label, { fontSize: 9.5, bold: true, color: C.purple, fill: { color: C.background } }),
       ...GRID.slice(1).map(() => tc('', { fill: { color: C.background } })),
     ];
-    const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap)));
-    function capRow(c) {
+    const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap!)));
+    function capRow(c: Capability) {
       const hu = headsUpRuns(c);
       return [
         tc([
@@ -2107,11 +2560,11 @@ function buildDeck(data) {
         y: y + 0.08,
         w: 0.08,
         h: 0.8,
-        fill: { color: ACCENTS[i % 4] },
-        line: { color: ACCENTS[i % 4] },
+        fill: { color: ACCENTS[i % 4]! },
+        line: { color: ACCENTS[i % 4]! },
       });
       const refKeys = Array.isArray(t.refs) ? t.refs : [];
-      const refRuns = refLines(t.refs, data.key_names || {}).map((line, n) => {
+      const refRuns = refLines(t.refs, data.key_names || {}).map((line, n): Run => {
         const k = refKeys.length <= 3 || n < 2 ? refKeys[n] : null;
         const link =
           k && data.jira_base_url
@@ -2148,7 +2601,7 @@ function buildDeck(data) {
         answer.push({ text: 'Q: ', options: { bold: true, italic: false } });
         answer.push({ text: t.question, options: {} });
       }
-      if (marked && t.heads_up.length === 0) {
+      if (marked && t.heads_up!.length === 0) {
         placeholder(
           s,
           3.3,
@@ -2159,15 +2612,20 @@ function buildDeck(data) {
           9
         );
       } else if (marked) {
-        const byId = Object.fromEntries((headsUp.open_risks || []).map((r) => [r.id, r]));
-        const runs = [
+        const byId = risksById(headsUp);
+        const runs: Run[] = [
           { text: 'In Heads Up: ', options: { fontSize: 9, bold: true, color: C.steel } },
         ];
-        t.heads_up.forEach((id, n) => {
+        t.heads_up!.forEach((id, n) => {
           if (n) runs.push({ text: '  ·  ', options: { fontSize: 9, color: C.steel } });
           runs.push({
-            text: id,
-            options: { fontSize: 9, bold: true, color: C.blue, ...safeUrl((byId[id] || {}).link) },
+            text: id as string,
+            options: {
+              fontSize: 9,
+              bold: true,
+              color: C.blue,
+              ...safeUrl((byId[String(id)] || {}).link),
+            },
           });
         });
         s.addText(runs, {
@@ -2222,7 +2680,7 @@ function buildDeck(data) {
         margin: 0,
       });
     } else {
-      const priorityCell = (p) =>
+      const priorityCell = (p: string) =>
         tc(p, {
           bold: true,
           align: 'center',
@@ -2336,7 +2794,7 @@ function buildDeck(data) {
     const names = data.key_names || {};
     const sheetUrl = httpsLink(a.sheet_url);
     if (shown.length) {
-      const flagCell = (flags) => {
+      const flagCell = (flags: string[]) => {
         const red = flags.some((f) => ASK_RED.includes(f));
         const orange = !red && flags.some((f) => ASK_ORANGE.includes(f));
         return tc(flags.length ? flags.join('\n') : '–', {
@@ -2378,8 +2836,8 @@ function buildDeck(data) {
           });
         }
         askRuns.push({ text: x.row ? `List row ${x.row}` : 'Jira only', options: { fontSize: 8 } });
-        const capName = (x.direction === 'out' && names[x.l2]) || x.l2_name;
-        const statusRuns = [
+        const capName = (x.direction === 'out' && names[String(x.l2)]) || x.l2_name;
+        const statusRuns: Run[] = [
           { text: x.status || '–', options: { breakLine: Boolean(x.ticket_status) } },
         ];
         if (x.ticket_status) {
@@ -2418,7 +2876,7 @@ function buildDeck(data) {
           { text: statusRuns, options: { fontSize: 9.5, color: C.steel } },
           flagCell(x.flags),
           x.needs_point
-            ? tc(points[x.id], { fontSize: 9, italic: true, fill: { color: C.todo } })
+            ? tc(points[x.id]!, { fontSize: 9, italic: true, fill: { color: C.todo } })
             : tc('–', { fontSize: 9.5, align: 'center' }),
         ];
       });
@@ -2624,7 +3082,7 @@ function buildDeck(data) {
 
   if (hasPrior) {
     const s = addSlide(kicker("LAST REVIEW'S FOCUS"), "Did last review's focus happen?", null);
-    const outFill = {
+    const outFill: Record<string, [string, string]> = {
       Done: [C.green, C.steel],
       Partial: [C.orange, C.steel],
       'Not done': [C.steel, C.paper],
@@ -2632,15 +3090,16 @@ function buildDeck(data) {
       '[Confirm]': [C.todo, C.blue],
     };
     const rh = 0.72;
-    const body = data.prior.rows.map((r) => [
+    const prior = data.prior!;
+    const body = prior.rows.map((r) => [
       typeChip(r.type),
       tc(r.focus, { fontSize: 11.5 }),
       tc(r.outcome, {
         bold: true,
         align: 'center',
         fontSize: 11.5,
-        fill: { color: outFill[r.outcome][0] },
-        color: outFill[r.outcome][1],
+        fill: { color: outFill[r.outcome]![0] },
+        color: outFill[r.outcome]![1],
       }),
       tc(r.happened, { fontSize: 11, italic: true }),
     ]);
@@ -2648,7 +3107,7 @@ function buildDeck(data) {
       [
         [
           hc('Type'),
-          hc(`Focus from the ${fmtMonthDay(data.prior.date)} review`),
+          hc(`Focus from the ${fmtMonthDay(prior.date)} review`),
           hc('Outcome'),
           hc('What happened'),
         ],
@@ -2724,7 +3183,7 @@ function buildDeck(data) {
     data.coming.forEach((col, i) => {
       const x = MX + i * 4.1;
       card(s, x, 1.35, 3.93, 5.1, col.month);
-      const runs = [];
+      const runs: Run[] = [];
       col.items.forEach((it) => {
         const tags = it.tags || [];
         runs.push({
@@ -2776,8 +3235,17 @@ function buildDeck(data) {
   return { deck, title: deckTitle, slideTitles, warnings };
 }
 
-function parseArgs(argv) {
-  const out = {};
+interface Args {
+  extract?: string;
+  authored?: string;
+  outDir?: string;
+  headsUp?: string;
+  asks?: string;
+  help?: boolean;
+}
+
+function parseArgs(argv: string[]): Args {
+  const out: Args = {};
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--extract') out.extract = argv[++i];
     else if (argv[i] === '--authored') out.authored = argv[++i];
@@ -2790,21 +3258,21 @@ function parseArgs(argv) {
   return out;
 }
 
-function readJson(file) {
+function readJson(file: string): unknown {
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+    return JSON.parse(readFileSync(file, 'utf8')) as unknown;
   } catch (e) {
-    console.error(`slides_requests: cannot read ${file}: ${e.message}`);
+    console.error(`slides_requests: cannot read ${file}: ${(e as Error).message}`);
     process.exit(2);
   }
 }
 
-function main() {
-  let args;
+function main(): void {
+  let args: Args;
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
-    console.error(e.message);
+    console.error((e as Error).message);
     process.exit(2);
   }
   if (args.help) {
@@ -2820,8 +3288,8 @@ function main() {
     readJson(args.authored),
     args.headsUp ? readJson(args.headsUp) : null
   );
-  if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env.JIRA_BASE_URL);
-  if (args.asks) data.asks = readJson(args.asks);
+  if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env['JIRA_BASE_URL']);
+  if (args.asks) data.asks = readJson(args.asks) as Asks;
   const errors = validate(data);
   if (errors.length) {
     console.error(errors.join('\n'));
@@ -2834,8 +3302,8 @@ function main() {
     process.exit(1);
   }
   const plan = deck.writeBatches(args.outDir, { title });
-  fs.writeFileSync(
-    path.join(args.outDir, 'speaker-notes.json'),
+  writeFileSync(
+    join(args.outDir, 'speaker-notes.json'),
     `${JSON.stringify({ slide: 'review01', text: speakerNotes(data.initiative.key) }, null, 2)}\n`
   );
   slideTitles.forEach((t, i) => console.log(`slide ${i + 1}: ${t}`));
@@ -2844,16 +3312,16 @@ function main() {
   console.log(`wrote ${plan.slideCount} batches and plan.json to ${args.outDir}`);
 }
 
-if (require.main === module) {
+if (import.meta.main) {
   try {
     main();
   } catch (e) {
-    console.error(e.message);
+    console.error(e instanceof Error ? e.message : e);
     process.exit(1);
   }
 }
 
-module.exports = {
+export {
   mergeInputs,
   linkRuns,
   speakerNotes,

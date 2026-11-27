@@ -154,9 +154,7 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
 // The changelog and `<!-- shared-block -->` text are history and shared copies, so they are skipped.
 // ---------------------------------------------------------------------------
 
-const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([
-  ['tpm-initiative-review-deck', 'Phase 9d'],
-]);
+const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([]);
 const SCRIPT_CODE = /\.(?:js|mjs|ts|mts|py)$/;
 
 /** Skill Markdown a reader acts on: no changelog, no shared blocks, no ignored lines. */
