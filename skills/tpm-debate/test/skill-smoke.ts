@@ -179,9 +179,9 @@ export function section(text: string, title: string, level = 2): string {
     }
     const match = insideFence ? null : line.match(HEADING);
     if (!match) continue;
-    const [, hashes = '', text = ''] = match;
+    const [, hashes = '', headingText = ''] = match;
     if (start === undefined) {
-      if (hashes.length === level && text.toLowerCase().startsWith(title.toLowerCase())) {
+      if (hashes.length === level && headingText.toLowerCase().startsWith(title.toLowerCase())) {
         start = index + 1;
       }
     } else if (hashes.length <= level) {
@@ -366,8 +366,8 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
 
     test('task detection names tasks that exist', (t) => {
       const body = skill.read();
-      const defined = new Set([...body.matchAll(/^##+ Task (\d+)\b/gm)].map((m) => Number(m[1])));
-      if (!defined.size) {
+      const declared = new Set([...body.matchAll(/^##+ Task (\d+)\b/gm)].map((m) => Number(m[1])));
+      if (!declared.size) {
         t.skip('this skill has no numbered Task headings');
         return;
       }
@@ -375,10 +375,10 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const named = new Set([...detection.matchAll(/\bTask (\d+)\b/g)].map((m) => Number(m[1])));
       assert.ok(named.size, 'Task detection does not route to any task');
       assert.ok(
-        [...named].every((n) => defined.has(n)),
+        [...named].every((n) => declared.has(n)),
         'Task detection names a task with no heading'
       );
-      const numbers = [...defined].sort((a, b) => a - b);
+      const numbers = [...declared].sort((a, b) => a - b);
       assert.deepEqual(
         numbers,
         Array.from({ length: Math.max(...numbers) }, (_, i) => i + 1),
