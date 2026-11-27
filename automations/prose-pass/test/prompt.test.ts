@@ -530,11 +530,12 @@ function originWith(tmp: string, leftovers: string[]): { clone: string; master: 
   const seed = join(tmp, 'seed');
   git(tmp, 'init', '-q', '--bare', '-b', 'master', origin);
   git(tmp, 'init', '-q', '-b', 'master', seed);
-  for (const [key, value] of [
+  const settings: [string, string][] = [
     ['user.email', 'fixture@example.com'],
     ['user.name', 'fixture'],
     ['commit.gpgsign', 'false'],
-  ]) {
+  ];
+  for (const [key, value] of settings) {
     git(seed, 'config', key, value);
   }
   writeFileSync(join(seed, 'README.md'), '# x\n');
@@ -646,11 +647,12 @@ test('each run gives bump:skill a new summary, so a skill edited again in a late
     );
     const version = (): string =>
       readFileSync(join(skill, 'SKILL.md'), 'utf8').match(/^version: (\S+)$/m)?.[1] ?? '';
-    for (const [run, expected] of [
+    const runs: [string, string][] = [
       ['2026-11', '1.0.1'],
       ['2026-12', '1.0.2'],
       ['2026-12-2', '1.0.3'],
-    ]) {
+    ];
+    for (const [run, expected] of runs) {
       const summary = template.replace('$(cat /tmp/prose-pass-run.txt)', run);
       assert.ok(!summary.includes('|'), 'bump:skill rejects `|` in the summary');
       assert.ok(bumpSkillRelease(skill, summary, { today: '2026-12-25' }));
