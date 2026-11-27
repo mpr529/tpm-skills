@@ -43,6 +43,7 @@ test('every repo path the prompt names exists', () => {
   for (const required of [
     'scripts/validate-skills.ts',
     'automations/verify-maintain/pick.ts',
+    'templates/skill/test/skill-smoke.ts',
     'templates/skill/test/skill_smoke.py',
     '.github/pull_request_template.md',
     'AGENTS.md',
@@ -80,6 +81,20 @@ test('the failure messages the prompt keys on are the ones the validator prints'
     assert.ok(prompt.includes(message), `prompt does not name "${message}"`);
     assert.ok(source.includes(message), `validator does not print "${message}"`);
   }
+});
+
+test('the harness rule names the typescript harness, its repair, and its smoke function', () => {
+  const rules = section(prompt, 'Hard rules');
+  assert.ok(
+    rules.includes('`cp templates/skill/test/skill-smoke.ts skills/<skill>/test/skill-smoke.ts`')
+  );
+  const pass = section(prompt, 'Step 3: run the pass');
+  assert.ok(pass.includes('`node --test skills/<skill>/test/*.test.ts`'));
+  assert.ok(pass.includes('`registerPackageSmoke`'));
+  assert.match(
+    read('templates/skill/test/skill-smoke.ts'),
+    /export function registerPackageSmoke\(/
+  );
 });
 
 test('the credential bans are in place', () => {

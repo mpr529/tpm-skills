@@ -65,7 +65,7 @@ describe('no tests', () => {
     const found = errors();
     assert.equal(found.length, 1, found.join('\n'));
     assert.match(found[0]!, /\[tpm-sample\] ships no tests/);
-    assert.ok(found[0]!.includes('skills/tpm-sample/test/test_*.py'));
+    assert.ok(found[0]!.includes('skills/tpm-sample/test/skill.test.ts'));
     assert.ok(found[0]!.includes('templates/skill/test/'));
   });
 
@@ -126,6 +126,16 @@ describe('empty test file', () => {
       'import skill_smoke\n\nclass PackageSmoke(skill_smoke.PackageSmoke):\n    skill = 1\n'
     );
     write('test/skill_smoke.py', 'HARNESS = 1\n');
+    assert.deepEqual(errors(), []);
+  });
+
+  test('a registerPackageSmoke call counts because the harness supplies the tests', () => {
+    write(
+      'test/skill.test.ts',
+      "import { registerPackageSmoke, Skill } from './skill-smoke.ts';\n\n" +
+        'registerPackageSmoke(new Skill(import.meta.filename));\n'
+    );
+    write('test/skill-smoke.ts', 'export const HARNESS = 1;\n');
     assert.deepEqual(errors(), []);
   });
 
@@ -237,10 +247,20 @@ describe('harness copy', () => {
     assert.deepEqual(errors(), []);
   });
 
-  test('the skill-smoke.ts rule only applies once the typescript template exists', () => {
+  test('a skill-smoke.ts copy with no typescript template to match fails', () => {
     rmSync(tsTemplate);
     write('test/skill.test.ts', JS_TEST);
-    write('test/skill-smoke.ts', 'export const HARNESS = 2;\n');
+    write('test/skill-smoke.ts', 'export const HARNESS = 1;\n');
+    assert.deepEqual(errors(), [
+      '[tpm-sample] test/skill-smoke.ts differs from templates/skill/test/skill-smoke.ts; ' +
+        'edit the template, then copy it into every skill that ships it',
+    ]);
+  });
+
+  test('the skill_smoke.py rule only applies while the python template exists', () => {
+    rmSync(template);
+    write('test/test_skill.py', `import skill_smoke\n${PY_TEST}`);
+    write('test/skill_smoke.py', 'HARNESS = 2\n');
     assert.deepEqual(errors(), []);
   });
 
@@ -277,12 +297,12 @@ describe('repo skills', () => {
     const copies = skillPaths
       .map((path) => join(path, 'test', 'skill-smoke.ts'))
       .filter((path) => existsSync(path));
-    if (!copies.length) return;
+    assert.ok(copies.length >= 2, `${copies.length} copies`);
     const harness = readFileSync(TS_HARNESS_TEMPLATE);
     for (const copy of copies) assert.ok(readFileSync(copy).equals(harness), copy);
   });
 
   test('the template ships a starter test that passes the rule', () => {
-    assert.ok(definesTests(join(REPO_ROOT, 'templates', 'skill', 'test', 'test_skill.py')));
+    assert.ok(definesTests(join(REPO_ROOT, 'templates', 'skill', 'test', 'skill.test.ts')));
   });
 });

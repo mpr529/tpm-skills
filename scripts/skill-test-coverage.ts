@@ -5,18 +5,21 @@
  *
  * 1. A skill has no test file under `skills/<name>/test/` (`test_*.py`, or `*.test.js`,
  *    `*.test.mjs`, `*.test.ts`, `*.test.mts`).
- * 2. A test file defines no tests (an empty file, or only imports).
+ * 2. A test file defines no tests (an empty file, or only imports). A `registerPackageSmoke(...)`
+ *    call counts, like a Python `PackageSmoke` subclass, because the harness supplies the tests.
  * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`, `.py`) has no test that
  *    names it, either in the test file's name (`extract_jira.py` is covered by
  *    `test_extract_jira.py` or `extract-jira.test.js`) or in its text.
- * 4. A skill carries a `test/skill_smoke.py` that differs from `templates/skill/test/skill_smoke.py`,
- *    or a `test/skill-smoke.ts` that differs from `templates/skill/test/skill-smoke.ts`. The harness
- *    is copied, not imported, because a skill ships alone; the copies must stay identical.
+ * 4. A skill carries a `test/skill-smoke.ts` that differs from `templates/skill/test/skill-smoke.ts`
+ *    (or, for a skill not yet converted to TypeScript, a `test/skill_smoke.py` that differs from
+ *    `templates/skill/test/skill_smoke.py`). The harness is copied, not imported, because a skill
+ *    ships alone; the copies must stay identical.
  *
- * A prompt-only skill starts from `templates/skill/test/`: copy the harness and the starter test
- * into `skills/<name>/test/`, then add the contract tests for the tables, formulas, templates, and
- * rules that skill defines. `scripts/run_skill_tests.sh` and `scripts/run_skill_node_tests.sh` run
- * them.
+ * A prompt-only skill starts from `templates/skill/test/`: `pnpm run new:skill` copies
+ * `skill-smoke.ts` and the starter `skill.test.ts` into `skills/<name>/test/`; then add the
+ * contract tests for the tables, formulas, templates, and rules that skill defines.
+ * `scripts/run_skill_node_tests.sh` runs them (`scripts/run_skill_tests.sh` runs the Python suites
+ * still waiting to be converted).
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -32,7 +35,7 @@ export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
 const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts', '.py']);
 const TEST_FILE_RE = /^(?:test_.+\.py|.+\.test\.(?:m?js|m?ts))$/;
 const PY_TEST_RE = /^\s*def test_\w+|^class \w+\((?:[\w.]*\.)?PackageSmoke\)/m;
-const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(/m;
+const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(|^registerPackageSmoke\(/m;
 const PY_HARNESS_IMPORT_RE = /^import skill_smoke\b/m;
 const TS_HARNESS_IMPORT_RE =
   /\bfrom\s+['"]\.\/skill-smoke\.ts['"]|^import\s+['"]\.\/skill-smoke\.ts['"]/m;
@@ -121,8 +124,9 @@ export function coverageErrors(
   const files = findTestFiles(skillPath);
   if (!files.length) {
     return [
-      `${prefix} ships no tests. Add skills/${skillDir}/test/test_*.py (or *.test.js, *.test.ts): ` +
-        'copy templates/skill/test/ for a prompt-only skill, or test the scripts it ships ' +
+      `${prefix} ships no tests. Add skills/${skillDir}/test/skill.test.ts (or another *.test.ts): ` +
+        'start from templates/skill/test/skill.test.ts and skill-smoke.ts for a prompt-only ' +
+        'skill, or test the scripts it ships ' +
         '(CONTRIBUTING.md, Adding a skill)',
     ];
   }
@@ -132,7 +136,8 @@ export function coverageErrors(
     .map(
       (path) =>
         `${prefix} test/${basename(path)} defines no tests (expected \`def test_...\` or a ` +
-        '`PackageSmoke` subclass for Python, `test(...)` or `it(...)` for JavaScript or TypeScript)'
+        '`PackageSmoke` subclass for Python, `test(...)`, `it(...)` or ' +
+        '`registerPackageSmoke(...)` for JavaScript or TypeScript)'
     );
 
   for (const script of scriptsOf(skillPath)) {
@@ -158,7 +163,9 @@ export function coverageErrors(
   ];
   for (const { name, template, imports, py } of harnesses) {
     const harness = join(skillPath, 'test', name);
-    if (isFile(harness) && isFile(template) && !sameBytes(harness, template)) {
+    // A skill-smoke.ts copy with no template to match has drifted; a Python copy is only checked
+    // while its template is still there.
+    if (isFile(harness) && (isFile(template) ? !sameBytes(harness, template) : !py)) {
       errors.push(
         `${prefix} test/${name} differs from templates/skill/test/${name}; ` +
           'edit the template, then copy it into every skill that ships it'

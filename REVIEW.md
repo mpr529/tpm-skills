@@ -82,10 +82,14 @@ In order:
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
   `test:node` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
-  `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
-  templates, and rules the skill defines. Check that a changed doc rule or table still has a test
-  that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
-  `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+  `test/skill.test.ts` is `registerPackageSmoke(SKILL)` plus contract tests for the tables,
+  formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
+  has a test that fails when it breaks, and that a test is not weakened to make a changed doc
+  pass. Each `test/skill-smoke.ts` is an identical copy of `templates/skill/test/skill-smoke.ts`.
+  Skills not yet converted keep the Python pair (`test/test_skill.py` with a
+  `skill_smoke.PackageSmoke` subclass, and `test/skill_smoke.py`, an identical copy of
+  `templates/skill/test/skill_smoke.py`); a PR that converts one ports every test one-to-one and
+  lists the doc mutation that made each contract test fail.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.ts`).

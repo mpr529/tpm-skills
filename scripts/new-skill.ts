@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NAME_RE = /^[a-z0-9-]{1,64}$/;
 const MARKETPLACE_ITEM_RE = /^ {6}- skills\/(\S+)$/;
 const README_ROW_RE = /^\| \[([a-z0-9-]+)\]\(skills\/[a-z0-9-]+\/SKILL\.md\)/;
+// The Python harness template stays only as the byte-compare target for skills whose tests are
+// still Python; a new skill gets the TypeScript pair.
+const NOT_COPIED = new Set(['test/skill_smoke.py']);
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -75,7 +78,9 @@ const templateDir = join(repoRoot, 'templates', 'skill');
 mkdirSync(skillDir, { recursive: true });
 for (const entry of readdirSync(templateDir, { recursive: true, withFileTypes: true })) {
   const source = join(entry.parentPath, entry.name);
-  const target = join(skillDir, relative(templateDir, source));
+  const rel = relative(templateDir, source);
+  if (NOT_COPIED.has(rel.split(sep).join('/'))) continue;
+  const target = join(skillDir, rel);
   if (entry.isDirectory()) {
     mkdirSync(target, { recursive: true });
     continue;
