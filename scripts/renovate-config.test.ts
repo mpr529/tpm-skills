@@ -311,32 +311,6 @@ test('github Python scripts pin requests via pep621 uv project', () => {
   assert.match(lock, /pypi-prod/);
 
   assert.equal(existsSync(join(root, '.github/requirements.txt')), false);
-
-  const jiraWorkflow = readFileSync(join(root, '.github/workflows/jira.yml'), 'utf8');
-  assert.match(jiraWorkflow, /uv sync --frozen/);
-  assert.doesNotMatch(jiraWorkflow, /pip install.*requests/);
-  const runner = readFileSync(join(root, 'scripts/run-github-python-tests.sh'), 'utf8');
-  assert.match(runner, /pyproject\.toml/);
-  assert.doesNotMatch(
-    runner,
-    new RegExp(pypiProdUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
-    'run-github-python-tests.sh must read pypi-prod url from pyproject.toml, not hardcode it'
-  );
-  assert.match(runner, /uv sync --frozen/);
-  assert.match(runner, /uv run/);
-  assert.doesNotMatch(runner, /pip install.*requests/);
-  assert.doesNotMatch(runner, /python3 -m pip/);
-
-  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
-  const additional = ci.match(/additional-checks:\s*\|\s*\n((?: {8}.+\n)+)/);
-  assert.ok(additional, 'expected additional-checks block in ci.yml');
-  assert.doesNotMatch(
-    additional[1] ?? '',
-    /run-github-python-tests/,
-    'Node PATH in additional-checks has no pip; Python tests need setup-uv'
-  );
-  assert.match(ci, /astral-sh\/setup-uv/);
-  assert.match(ci, /run-github-python-tests\.sh/);
 });
 
 test('pnpm-workspace.yaml pins configDependencies as a plain semver (ADR 18)', () => {

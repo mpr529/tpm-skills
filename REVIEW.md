@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `automations/*/test/*.test.ts`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `automations/*/test/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is

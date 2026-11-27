@@ -10,6 +10,7 @@
     "scripts/vendor-*.ts",
     "scripts/check-vendor-manifest.ts",
     "scripts/*.test.ts",
+    ".github/scripts/*.ts",
   ],
   "project": [
     "automations/**/*.ts",
@@ -17,6 +18,7 @@
     "skills/*/test/*.ts",
     "skills/*/references/composition/*.js",
     "scripts/*.ts",
+    ".github/scripts/*.ts",
     "*.ts",
   ],
 }

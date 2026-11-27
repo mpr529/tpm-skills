@@ -42,7 +42,7 @@ test('.cursor/BUGBOT.md has a "Do not flag" table', () => {
 test('.cursor/BUGBOT.md keeps the log and workflow-secret rules', () => {
   for (const phrase of [
     'sensitive data in logs',
-    'describe_request_error',
+    'describeRequestError',
     'toJSON(secrets)',
     'Authorization',
   ]) {

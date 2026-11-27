@@ -77,7 +77,7 @@ jobs:
         pnpm run test:generate
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
-  # so the runner cannot bootstrap uv there. setup-uv matches the Jira job.
+  # so the runner cannot bootstrap uv there.
   workflow-lint:
     name: checks / workflow-lint
     runs-on: small-al2023
@@ -95,12 +95,6 @@ jobs:
           package-manager: uv
 
       - uses: astral-sh/setup-uv@v10.3.3
-
-      - name: Unittest .github/scripts
-        env:
-          UV_INDEX_PYPI_PROD_USERNAME: ${{ env.ARTIFACTORY_PRO_USER }}
-          UV_INDEX_PYPI_PROD_PASSWORD: ${{ env.ARTIFACTORY_PRO_PASS }}
-        run: bash scripts/run-github-python-tests.sh
 
       - name: Lint Python (Ruff)
         run: bash scripts/lint-python.sh

@@ -2,8 +2,8 @@
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
 `process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
-`scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/` (Python:
-the Jira PR ticket job). Authors are mostly Technical Program Managers.
+`scripts/` (validators, vendoring, packaging), and GitHub helpers under `.github/scripts/`
+(TypeScript: the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
 
 The top priority is **sensitive data reaching a log**. GitHub Actions output, `::warning::` /
@@ -14,10 +14,11 @@ run in TPMs' own terminals, chats, and Slack channels.
 
 Logging sinks in this repo:
 
-- Python (`.github/scripts/`, `scripts/`, `skills/*/scripts/`, `skills/*/references/*.py`): `print`
-  (stdout or stderr), `logging`, `_die(...)` / `sys.exit(message)`, and raised exception messages.
-- Node (`scripts/*.ts`, `skills/*/scripts/*.js`, `skills/*/references/*.mjs`): `console.*`,
-  `process.stdout` / `process.stderr`, and thrown error messages.
+- Python (`scripts/`, `skills/*/scripts/`, `skills/*/references/*.py`): `print` (stdout or
+  stderr), `logging`, `_die(...)` / `sys.exit(message)`, and raised exception messages.
+- Node (`scripts/*.ts`, `.github/scripts/*.ts`, `skills/*/scripts/*.js`,
+  `skills/*/references/*.mjs`): `console.*`, `process.stdout` / `process.stderr`, and thrown error
+  messages.
 - Workflows: any `run:` output, `::warning::` / `::error::` / `::notice::` annotations, and
   `$GITHUB_STEP_SUMMARY`.
 - Skill instructions: anything a `SKILL.md` or reference tells an agent to print, paste into chat,
@@ -32,10 +33,10 @@ instead:
 2. An `Authorization` header, a `Bearer ` / `Basic ` string, or a `headers` dict that carries one.
 3. A whole HTTP request or response body (`response.text`, `response.json()`, a GraphQL `errors`
    payload that echoes the query variables).
-4. A raw `requests` exception: `str(exc)` and f-string `{exc}` quote the request URL, which carries
-   Jira user-search queries (usernames, work emails) and the Jira host. Use
-   `describe_request_error(exc)` in `.github/scripts/create_jira_pr_ticket.py`, which keeps the
-   status line and drops the URL.
+4. A raw request error: `error.message`, `String(error)` and `${error}` of an `HttpError` quote the
+   request URL, which carries Jira user-search queries (usernames, work emails) and the Jira host.
+   Use `describeRequestError(error)` in `.github/scripts/create-jira-pr-ticket.ts`, which keeps the
+   status line and drops the URL; it is the only function there that formats a request error.
 5. An email address or other personal data, including commit author emails and Jira or Slack
    profile fields. Report a count ("2 commit emails") or the GitHub login instead.
 6. A skill instruction that tells the agent to `echo` / print a token, include it in a shared
@@ -44,9 +45,9 @@ instead:
 
 Patterns already in the repo to point at:
 
-- `describe_request_error` and `report_unresolved_assignee` in
-  `.github/scripts/create_jira_pr_ticket.py`, which reports how many Jira user searches ran, not the
-  emails it searched for.
+- `describeRequestError` and `reportUnresolvedAssignee` in
+  `.github/scripts/create-jira-pr-ticket.ts`; the second reports how many Jira user searches ran,
+  not the emails it searched for.
 
 ## Blocking: secrets in the diff
 
@@ -79,7 +80,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 ## Non-blocking
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` with no test in the matching
-  suite (`scripts/test_*.py`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
 - A vague `description` or `Triggers:` list that another skill could claim, even when the validator
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the

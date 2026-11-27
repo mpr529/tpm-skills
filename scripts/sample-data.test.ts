@@ -17,7 +17,7 @@ const SAMPLE_DATA_GLOBS = [
   'templates/**/*',
   'scripts/**/*.test.ts',
   'scripts/test_*.py',
-  '.github/scripts/test_*.py',
+  '.github/scripts/*.test.ts',
 ];
 const SAMPLE_DATA_SUFFIXES = new Set([
   '.md',

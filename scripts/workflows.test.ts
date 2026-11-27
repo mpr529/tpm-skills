@@ -133,6 +133,43 @@ test('jira ticket job runs on synchronize', () => {
   }
 });
 
+test('jira.yml runs the TPMO ticket script on Node, not Python', () => {
+  const ticket = job(workflowDoc('jira.yml'), 'ticket');
+  const steps = flattenSteps(ticket.steps);
+  const setupNode = steps.findIndex((step) => step.uses === 'Workiva/gha-ts/setup-node@v1.9.2');
+  const run = steps.findIndex((step) => (step.run ?? '').includes('create-jira-pr-ticket'));
+  assert.ok(setupNode !== -1 && setupNode < run, 'gha-ts/setup-node runs before the script');
+  assert.equal(steps[run]?.run, 'node .github/scripts/create-jira-pr-ticket.ts');
+  assert.deepEqual(ticket.permissions, {
+    contents: 'read',
+    'pull-requests': 'write',
+    'id-token': 'write',
+  });
+  assert.deepEqual(Object.keys(steps[run]?.env ?? {}).sort(), [
+    'GITHUB_REPOSITORY',
+    'GITHUB_TOKEN',
+    'JIRA_API_TOKEN',
+    'JIRA_BASE_URL',
+    'PR_IS_DRAFT',
+    'PR_NUMBER',
+  ]);
+  assert.doesNotMatch(
+    JSON.stringify(ticket),
+    /gha-setup-credentials|setup-uv|\buvx?\b|python/,
+    'the ticket job sets up no Python tooling'
+  );
+});
+
+test('the ticket script imports only node: built-ins', () => {
+  const source = read('.github/scripts/create-jira-pr-ticket.ts');
+  const specifiers = [...source.matchAll(/^import\s.*?from '([^']+)'/gms)].map((m) => m[1]);
+  assert.ok(specifiers.length > 0);
+  assert.ok(
+    specifiers.every((spec) => spec?.startsWith('node:')),
+    specifiers.join(', ')
+  );
+});
+
 test('standalone workflows removed', () => {
   const exists = (path: string): boolean => existsSync(join(root, path));
   assert.ok(!exists('.github/workflows/install-smoke.yml'));
