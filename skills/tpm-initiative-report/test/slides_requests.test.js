@@ -234,7 +234,7 @@ const hexOf = ({ rgbColor: c }) =>
     .join('')
     .toUpperCase();
 
-test('every detail slide in a section uses that section\'s epic size', () => {
+test("every detail slide in a section uses that section's epic size", () => {
   const section = JSON.parse(JSON.stringify(groups[0]));
   section.initiatives = section.initiatives.slice(0, 2);
   section.initiatives.forEach((init) => {
