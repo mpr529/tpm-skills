@@ -24,5 +24,5 @@ for (const { skill, bundle } of selected) {
   });
   api.assertVendorManifestMatches(skillRoot, { vendorRoot: 'references/vendor' });
   const bundleCount = (api.readVendorManifest(skillRoot).bundles || []).length;
-  console.log(`OK: ${skill} vendor-manifest.json matches ${bundleCount} file(s)`);
+  process.stdout.write(`OK: ${skill} vendor-manifest.json matches ${bundleCount} file(s)\n`);
 }

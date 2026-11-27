@@ -63,5 +63,7 @@ for (const name of [...new Set([...before.keys(), ...after.keys()])].sort()) {
   }
 }
 
-console.log(`Skill changes ${from}..${to}:`);
-console.log(lines.length > 0 ? lines.map((line) => `- ${line}`).join('\n') : '- none');
+process.stdout.write(`Skill changes ${from}..${to}:\n`);
+process.stdout.write(
+  (lines.length > 0 ? lines.map((line) => `- ${line}`).join('\n') : '- none') + '\n'
+);

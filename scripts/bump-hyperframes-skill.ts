@@ -26,7 +26,7 @@ try {
 }
 
 if (current === previous) {
-  console.log(`hyperframes ${current} unchanged; not bumping tpm-highlights-video`);
+  process.stdout.write(`hyperframes ${current} unchanged; not bumping tpm-highlights-video\n`);
   process.exit(0);
 }
 

@@ -9,7 +9,7 @@ description: >-
   program (use tpm-status-report), a share-out for one named initiative (use
   tpm-initiative-review-deck), or a share-out of several named initiatives (no
   skill in this library covers that).
-version: 2.5.3
+version: 2.5.4
 updated: 2026-11-27
 metadata:
   author: TPM Skills Repository

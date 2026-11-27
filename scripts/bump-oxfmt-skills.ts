@@ -42,7 +42,7 @@ for (const skill of changed) {
     continue;
   }
   if (skillVersion(readFileSync(skillPath, 'utf8')) !== previous) {
-    console.log(`${skill} version already changed; not bumping`);
+    process.stdout.write(`${skill} version already changed; not bumping\n`);
     continue;
   }
   const release = bumpSkillRelease({ skillRoot, summary });

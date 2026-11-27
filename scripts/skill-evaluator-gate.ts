@@ -441,7 +441,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
       allowPositionals: false,
     });
     if (values.help) {
-      console.log(HELP);
+      process.stdout.write(HELP + '\n');
       return 0;
     }
     args = {
@@ -490,7 +490,7 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
 
   const summary = renderSummary(outcomes);
   writeFileSync(join(args.out, 'summary.md'), summary, 'utf8');
-  console.log(summary);
+  process.stdout.write(summary + '\n');
   const stepSummary = process.env['GITHUB_STEP_SUMMARY'];
   if (stepSummary) appendFileSync(stepSummary, `${summary}\n`, 'utf8');
 
@@ -499,10 +499,12 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
     for (const result of outcome.passes) {
       if (result.ok) continue;
       failed = true;
-      console.log(`::error title=skill-evaluator::${outcome.skill} ${result.pass} pass failed`);
+      process.stdout.write(
+        `::error title=skill-evaluator::${outcome.skill} ${result.pass} pass failed\n`
+      );
       const tail = splitLines(readFileSync(result.log, 'utf8')).slice(-60);
-      console.log(`--- ${outcome.skill} / ${result.pass} (exit ${result.exit}) ---`);
-      console.log(tail.join('\n'));
+      process.stdout.write(`--- ${outcome.skill} / ${result.pass} (exit ${result.exit}) ---\n`);
+      process.stdout.write(tail.join('\n') + '\n');
     }
   }
   return failed ? 1 : 0;

@@ -172,7 +172,7 @@ export function bumpSkillRelease({
   }
   const currentRow = splitTableRow(lines[headerIndex + 2] ?? '');
   if (currentRow && currentRow.length === 4 && currentRow[3] === summary) {
-    console.log(`${skillName} already records "${summary}"; not bumping`);
+    process.stdout.write(`${skillName} already records "${summary}"; not bumping\n`);
     return null;
   }
 
@@ -188,7 +188,7 @@ export function bumpSkillRelease({
   nextSkill = replaceFrontmatterField({ text: nextSkill, key: 'updated', value: today });
   writeFileSync(skillPath, nextSkill);
   writeFileSync(processPath, nextProcess);
-  console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
+  process.stdout.write(`Bumped ${skillName} to ${nextVersion} (${summary})\n`);
   return { version: nextVersion, files: [skillPath, processPath] };
 }
 

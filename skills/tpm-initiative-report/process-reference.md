@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.3
+**Version:** 2.5.4
 
 ---
 
@@ -95,6 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.4 | 2026-11-27 | TPM Skills Repository | Write CLI output with process.stdout.write instead of console.log; output is byte-identical |
 | 2.5.3 | 2026-11-27 | TPM Skills Repository | Replace validate-then-cast spots in scripts with type guards and assertion functions; same accepted inputs and error messages |
 | 2.5.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.5.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |

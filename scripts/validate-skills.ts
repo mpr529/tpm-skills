@@ -1483,7 +1483,7 @@ export interface MainOptions extends Omit<CollectOptions, 'strictDuplicateTrigge
 export function main({
   argv = process.argv.slice(2),
   env = process.env,
-  stdout = console.log,
+  stdout = (line: string) => process.stdout.write(`${line}\n`),
   stderr = console.error,
   ...roots
 }: MainOptions = {}): number {

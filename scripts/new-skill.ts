@@ -93,5 +93,7 @@ for (const entry of readdirSync(templateDir, { recursive: true, withFileTypes: t
 writeFileSync(marketplacePath, updatedMarketplace.join('\n'), 'utf8');
 writeFileSync(readmePath, updatedReadme.join('\n'), 'utf8');
 
-console.log(`Created skills/${name}/ and listed it in marketplace.yaml and README.md.`);
-console.log('Next: replace every TODO, then run `pnpm run format` and `pnpm validate:skills`.');
+process.stdout.write(`Created skills/${name}/ and listed it in marketplace.yaml and README.md.\n`);
+process.stdout.write(
+  'Next: replace every TODO, then run `pnpm run format` and `pnpm validate:skills`.\n'
+);

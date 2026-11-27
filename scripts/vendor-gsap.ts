@@ -99,4 +99,4 @@ const release = maybeBumpSkillRelease({
 });
 if (release) formatRepoFiles(repoRoot, release.files);
 
-console.log(`Vendored ${gsap} and ${font} into ${skillRoot}`);
+process.stdout.write(`Vendored ${gsap} and ${font} into ${skillRoot}\n`);

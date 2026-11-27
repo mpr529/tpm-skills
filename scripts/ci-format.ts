@@ -19,7 +19,7 @@ if (formatStatus !== 0) {
 
 const diffStatus = run('git', ['diff', '--quiet', '--', '.', ':(exclude)**pnpm-lock.yaml']);
 if (diffStatus === 0) {
-  console.log('Oxfmt: all tracked file types are formatted.');
+  process.stdout.write('Oxfmt: all tracked file types are formatted.\n');
   process.exit(0);
 }
 

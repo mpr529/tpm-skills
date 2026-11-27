@@ -3860,7 +3860,7 @@ export function main(argv: readonly string[]): number {
     return 2;
   }
   if (args.help) {
-    console.log(USAGE);
+    process.stdout.write(USAGE + '\n');
     return 0;
   }
   if (!args.data || !args.outDir) {
@@ -3900,16 +3900,16 @@ export function main(argv: readonly string[]): number {
     return 1;
   }
   if ('mode' in plan) {
-    console.log(
-      `${plan.title}: ${plan.changes.length} changes, ${plan.kept.length} kept, ${plan.skipped.length} skipped, ${plan.batches.length} batches in ${args.outDir}`
+    process.stdout.write(
+      `${plan.title}: ${plan.changes.length} changes, ${plan.kept.length} kept, ${plan.skipped.length} skipped, ${plan.batches.length} batches in ${args.outDir}\n`
     );
     for (const ref of plan.unusedKeep) {
-      console.log(`build_requests: --keep ${ref} matched nothing that differs`);
+      process.stdout.write(`build_requests: --keep ${ref} matched nothing that differs\n`);
     }
     return 0;
   }
-  console.log(
-    `${plan.title}: ${plan.slides.length} slides, ${plan.batches.length} batches in ${args.outDir}`
+  process.stdout.write(
+    `${plan.title}: ${plan.slides.length} slides, ${plan.batches.length} batches in ${args.outDir}\n`
   );
   return 0;
 }

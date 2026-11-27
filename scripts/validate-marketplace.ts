@@ -417,7 +417,7 @@ export function main({
   repoRoot,
   skillsRoot,
   dangling = DANGLING_LINKS,
-  stdout = console.log,
+  stdout = (line: string) => process.stdout.write(`${line}\n`),
   stderr = console.error,
 }: MainOptions = {}): number {
   const errors = collectErrors({ manifestPath, repoRoot, skillsRoot, dangling });

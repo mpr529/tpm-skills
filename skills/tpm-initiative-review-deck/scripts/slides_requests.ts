@@ -3425,7 +3425,7 @@ function main(): void {
     process.exit(2);
   }
   if (args.help) {
-    console.log(USAGE);
+    process.stdout.write(USAGE + '\n');
     return;
   }
   if (!args.extract || !args.authored || !args.outDir) {
@@ -3455,10 +3455,10 @@ function main(): void {
     join(args.outDir, 'speaker-notes.json'),
     `${JSON.stringify({ slide: 'review01', text: speakerNotes(data.initiative.key) }, null, 2)}\n`
   );
-  slideTitles.forEach((t, i) => console.log(`slide ${i + 1}: ${t}`));
-  warnings.forEach((w) => console.log(w));
-  layoutWarnings.forEach((w) => console.log(`slides_requests: warning: ${w}`));
-  console.log(`wrote ${plan.slideCount} batches and plan.json to ${args.outDir}`);
+  slideTitles.forEach((t, i) => process.stdout.write(`slide ${i + 1}: ${t}\n`));
+  warnings.forEach((w) => process.stdout.write(w + '\n'));
+  layoutWarnings.forEach((w) => process.stdout.write(`slides_requests: warning: ${w}\n`));
+  process.stdout.write(`wrote ${plan.slideCount} batches and plan.json to ${args.outDir}\n`);
 }
 
 if (import.meta.main) {

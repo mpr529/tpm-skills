@@ -753,9 +753,11 @@ function main(): void {
   try {
     const plan = buildPlan({ rawData: data, outDir, args });
     plan.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
-    console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${outDir}`);
+    process.stdout.write(`wrote ${plan.slideCount} batch file(s) and plan.json to ${outDir}\n`);
     plan.slides.forEach((s) =>
-      console.log(`  ${s.batch}  ${s.objectId}  ${s.requests} requests, ${s.bytes} bytes`)
+      process.stdout.write(
+        `  ${s.batch}  ${s.objectId}  ${s.requests} requests, ${s.bytes} bytes\n`
+      )
     );
   } catch (err) {
     const extra = isUnchecked(err) ? err['errors'] : undefined;

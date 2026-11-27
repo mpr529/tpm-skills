@@ -39,5 +39,5 @@ if (!existsSync(join(skillRoot, 'process-reference.md'))) {
 const release = bumpSkillRelease({ skillRoot, summary, options: { today, level } });
 if (release) {
   formatRepoFiles(repoRoot, release.files);
-  console.log('Next: run `pnpm validate:skills`.');
+  process.stdout.write('Next: run `pnpm validate:skills`.\n');
 }

@@ -976,9 +976,11 @@ function main(): void {
     return;
   }
   result.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
-  console.log(`wrote ${result.slideCount} batch files and plan.json`);
+  process.stdout.write(`wrote ${result.slideCount} batch files and plan.json\n`);
   result.slides.forEach((s) =>
-    console.log(`  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)`)
+    process.stdout.write(
+      `  ${s.n}. ${s.label}  (${s.batch}, ${s.requests} requests, ${s.bytes} bytes)\n`
+    )
   );
 }
 
