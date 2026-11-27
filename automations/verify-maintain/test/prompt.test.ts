@@ -107,6 +107,19 @@ test('the harness rule names the typescript harness, its repair, and its smoke f
   );
 });
 
+test('the shared test helper copies are repaired by copying, never by hand', () => {
+  const rules = section(prompt, 'Hard rules');
+  for (const helper of ['test-json.ts', 'assert-defined.ts']) {
+    assert.ok(rules.includes(`\`skills/<skill>/test/${helper}\``), `${helper} copy is not named`);
+    assert.ok(existsSync(join(repoRoot, 'scripts', helper)), `scripts/${helper} does not exist`);
+  }
+  assert.ok(
+    rules.includes('`cp scripts/test-json.ts skills/<skill>/test/test-json.ts`'),
+    'the test-json.ts copy command is missing'
+  );
+  assert.ok(rules.includes('`parseJson` or `readJson`'));
+});
+
 test('the credential bans are in place', () => {
   const rules = section(prompt, 'Hard rules');
   const rule2 = rules.split('\n').find((line) => line.startsWith('2. ')) ?? '';

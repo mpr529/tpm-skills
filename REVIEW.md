@@ -85,7 +85,7 @@ In order:
   `test/skill.test.ts` is `registerPackageSmoke(SKILL)` plus contract tests for the tables,
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
-  pass. Each `test/skill-smoke.ts` is an identical copy of `templates/skill/test/skill-smoke.ts`.
+  pass. Each `test/skill-smoke.ts` is an identical copy of `templates/skill/test/skill-smoke.ts`, and each `test/test-json.ts` and `test/assert-defined.ts` is an identical copy of the file in `scripts/` (`scripts/test-json.test.ts`); tests read JSON through `parseJson`/`readJson`, not `JSON.parse(...) as T`.
   `pnpm run test:skills` runs every `skills/*/test/*.test.{js,ts}`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule

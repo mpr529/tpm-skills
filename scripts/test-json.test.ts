@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -18,13 +18,14 @@ import {
 } from './test-json.ts';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const SKILL_COPIES = [
-  'tpm-highlights-video',
-  'tpm-initiative-report',
-  'tpm-initiative-review-deck',
-  'tpm-pillar-review-deck',
-  'tpm-sprint-review-slide',
-];
+const SHARED_HELPERS = ['test-json.ts', 'assert-defined.ts'];
+
+/** Every `skills/<name>/test/<helper>` that exists, so a copy added later is held to the original. */
+function copiesOf(helper: string): string[] {
+  return readdirSync(join(ROOT, 'skills'))
+    .filter((skill) => existsSync(join(ROOT, 'skills', skill, 'test', helper)))
+    .sort();
+}
 
 const isNamed = hasFields<{ name: string; count: number; note?: string }>({
   name: isString,
@@ -78,14 +79,17 @@ describe('test-json', () => {
   });
 });
 
-describe('skill copies of the helper (ShippedCopyTests)', () => {
-  const source = readFileSync(join(ROOT, 'scripts', 'test-json.ts'), 'utf8');
-  for (const skill of SKILL_COPIES) {
-    test(`${skill}/test/test-json.ts is identical to scripts/test-json.ts`, () => {
-      assert.equal(
-        readFileSync(join(ROOT, 'skills', skill, 'test', 'test-json.ts'), 'utf8'),
-        source
-      );
+describe('skill copies of the shared test helpers (ShippedCopyTests)', () => {
+  for (const helper of SHARED_HELPERS) {
+    const source = readFileSync(join(ROOT, 'scripts', helper), 'utf8');
+    const copies = copiesOf(helper);
+    test(`${helper} has at least one skill copy`, () => {
+      assert.ok(copies.length > 0, `no skill ships test/${helper}`);
     });
+    for (const skill of copies) {
+      test(`${skill}/test/${helper} is identical to scripts/${helper}`, () => {
+        assert.equal(readFileSync(join(ROOT, 'skills', skill, 'test', helper), 'utf8'), source);
+      });
+    }
   }
 });

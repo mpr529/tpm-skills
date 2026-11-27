@@ -54,7 +54,7 @@ The final message ends with the outcome. `changed` has a pull request: review it
 
 ## When the skills or the prompt change
 
-The prompt names helper scripts, the skills folder, and commands. If you rename one, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/prompt.test.ts` fails until they agree. Adding a skill adds its tests (see [CONTRIBUTING.md — Adding a skill](../../CONTRIBUTING.md#adding-a-skill)), which puts it in the rotation with no change here.
+The prompt names helper scripts, the skills folder, and commands. If you rename one, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/prompt.test.ts` fails until they agree. A skill's `test/test-json.ts` and `test/assert-defined.ts` are copies of the `scripts/` files, and the prompt tells each run to repair or add them with `cp`. Adding a skill adds its tests (see [CONTRIBUTING.md — Adding a skill](../../CONTRIBUTING.md#adding-a-skill)), which puts it in the rotation with no change here.
 
 ## Tests
 
