@@ -90,7 +90,7 @@ In order:
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
   fixes`) stay inside one `skills/<skill>/` folder plus shared-harness fixes (`templates/skill/test/`,
-  `scripts/`, CI workflows, never `aviary.yaml` or other InfoSec-owned files); a template fix must
+  `scripts/`; never `.github/`, `aviary.yaml`, or other InfoSec-owned files, so CI and workflow bugs stay report-only); a template fix must
   reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `test/`
   needs a version bump, every fix needs a test that failed first, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs.
