@@ -1,6 +1,6 @@
 # Nightwatch automation
 
-A daily watch for flaky tests. It looks at builds on master and tagged branches from the past 24 hours, opens a PR with `nightwatch-ci` in the title when it finds a flaky test, waits for CI to pass three times in a row, links the failed builds in the PR, and tells #pmo-app-alerts. It skips the day when a `nightwatch-ci` PR is already open or a fix already exists.
+A daily watch for flaky tests. It looks at builds on master and tagged branches from the past 24 hours, opens a PR titled `chore(cursor-nightwatch): <what changed>` (no Jira key) when it finds a flaky test, waits for CI to pass three times in a row, links the failed builds in the PR, and tells #pmo-app-alerts. It skips the day when a `chore(cursor-nightwatch):` PR (or an older one with `nightwatch-ci` in the title) is already open, or a fix already exists.
 
 ## Setup
 

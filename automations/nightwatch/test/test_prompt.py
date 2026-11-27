@@ -25,7 +25,9 @@ class NightwatchPromptTests(PromptChecks):
 
     def test_skips_the_day_when_a_nightwatch_pr_is_open_or_a_fix_exists(self) -> None:
         self.assertRegex(
-            PROMPT, r"already a PR with nightwatch-ci in the title[^\n]*skip for today"
+            PROMPT,
+            r"already an open PR on this repo whose title starts with `chore\(cursor-nightwatch\):`"
+            r"[^\n]*nightwatch-ci in the title\)[^\n]*skip for today",
         )
         self.assertRegex(PROMPT, r"already have a PR that fixes the issue\. If so, skip for today")
 
@@ -33,7 +35,11 @@ class NightwatchPromptTests(PromptChecks):
         self.assertIn("past 24 hours", PROMPT)
         self.assertIn("CI passes 3x after that in a row", PROMPT)
         self.assertIn("push an empty commit", PROMPT)
-        self.assertIn("Ensure to add nightwatch-ci to PR titles", PROMPT)
+        self.assertIn(
+            "Title every PR you open `chore(cursor-nightwatch): <what changed>`, with no Jira key",
+            PROMPT,
+        )
+        self.assertNotIn("Ensure to add nightwatch-ci", PROMPT)
         self.assertIn("Rely fully on CI results", PROMPT)
 
     def test_has_no_dart_line_because_this_repo_has_no_dart(self) -> None:
@@ -57,7 +63,7 @@ class NightwatchPromptTests(PromptChecks):
 
     def test_readme_shows_the_paste_in_stub_and_the_setup(self) -> None:
         self.assert_readme_stub(README, "nightwatch")
-        self.assertIn("nightwatch-ci", README)
+        self.assertIn("`chore(cursor-nightwatch): <what changed>`", README)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Post Merge Review automation
 
-After a pull request merges into master, an independent `/code-review` of the PR's own commits. It stays silent for version-bump commits, commits by rmconsole-readonly-wk, commits that are not a PR merge, a PR another run already reviewed, a review with nothing High or Critical, and a fix that already exists. Otherwise it opens one draft PR with the fix and tells #pmo-app-alerts which PR it opened and which merged PR caused the issue.
+After a pull request merges into master, an independent `/code-review` of the PR's own commits. It stays silent for version-bump commits, commits by rmconsole-readonly-wk, commits that are not a PR merge, a PR another run already reviewed, a review with nothing High or Critical, and a fix that already exists. Otherwise it opens one draft PR titled `chore(cursor-post-merge): <what you fixed>` (no Jira key) with the fix and tells #pmo-app-alerts which PR it opened and which merged PR caused the issue.
 
 ## Setup
 
