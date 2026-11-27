@@ -1884,9 +1884,9 @@ export interface ClipAssets {
 }
 
 /**
- * Gain that puts the music's card sections at the reel's loudness target. The bed under clips is
- * about 18 dB below the cards inside the score itself, so one static gain keeps narration clear.
- * Never boosts past unity.
+ * Gain that puts the music's card sections at the reel's loudness target. Inside the score the bed
+ * under clips is at least 18 dB below the cards: the pad drops about 18 dB and the drums, bass and
+ * plucks stop. So one static gain keeps narration clear. Never boosts past unity.
  */
 export function scoreVolume(cardLufs: number | null, targetI: number): number {
   if (cardLufs === null || !Number.isFinite(cardLufs)) return 0.6;
