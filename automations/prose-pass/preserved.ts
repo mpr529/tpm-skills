@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const repoRoot = join(import.meta.dirname, '..', '..');
 
 export const SCOPE_RE =
   /^(?:README\.md|AGENTS\.md|REVIEW\.md|CONTRIBUTING\.md|skills\/[a-z0-9-]+\/process-reference\.md|templates\/skill\/process-reference\.md)$/;
@@ -28,13 +27,13 @@ const GUARD_WORDS = [
   'each',
 ];
 
-const USAGE = 'usage: node automations/prose-pass/preserved.mjs --base <ref> <path> [<path>...]';
+const USAGE = 'usage: node automations/prose-pass/preserved.ts --base <ref> <path> [<path>...]';
 
-function stripReleaseLines(lines) {
-  const out = [];
+function stripReleaseLines(lines: string[]): string[] {
+  const out: string[] = [];
   let inFrontmatter = lines[0] === '---';
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i] ?? '';
     if (inFrontmatter && i > 0 && line === '---') {
       inFrontmatter = false;
       out.push(line);
@@ -47,7 +46,7 @@ function stripReleaseLines(lines) {
   return out;
 }
 
-function splitChangelog(lines) {
+function splitChangelog(lines: string[]): { body: string[]; changelog: string[] } {
   const start = lines.findIndex((line) => /^## Changelog\b/.test(line));
   if (start === -1) return { body: lines, changelog: [] };
   let end = lines.findIndex((line, i) => i > start && /^## /.test(line));
@@ -58,17 +57,17 @@ function splitChangelog(lines) {
   };
 }
 
-function frontmatter(lines) {
+function frontmatter(lines: string[]): string[] {
   if (lines[0] !== '---') return [];
   const end = lines.indexOf('---', 1);
   return end === -1 ? [] : lines.slice(0, end + 1);
 }
 
-function fencedBlocks(lines) {
-  const blocks = [];
-  const prose = [];
-  let fence = null;
-  let current = [];
+function fencedBlocks(lines: string[]): { blocks: string[]; prose: string[] } {
+  const blocks: string[] = [];
+  const prose: string[] = [];
+  let fence: string | null = null;
+  let current: string[] = [];
   for (const line of lines) {
     const opener = line.match(/^\s*(```|~~~)/);
     if (fence) {
@@ -79,7 +78,7 @@ function fencedBlocks(lines) {
         current = [];
       }
     } else if (opener) {
-      fence = opener[1];
+      fence = opener[1] ?? null;
       current = [line];
     } else {
       prose.push(line);
@@ -89,9 +88,9 @@ function fencedBlocks(lines) {
   return { blocks, prose };
 }
 
-function markerRegions(lines) {
-  const regions = [];
-  let current = null;
+function markerRegions(lines: string[]): string[] {
+  const regions: string[] = [];
+  let current: string[] | null = null;
   for (const line of lines) {
     if (/<!-- shared-block:[\w-]+ -->/.test(line)) current = [];
     if (current) current.push(line);
@@ -103,13 +102,13 @@ function markerRegions(lines) {
   return regions;
 }
 
-function counts(items) {
-  const map = new Map();
+function counts(items: string[]): Map<string, number> {
+  const map = new Map<string, number>();
   for (const item of items) map.set(item, (map.get(item) ?? 0) + 1);
   return map;
 }
 
-function sameCounts(a, b) {
+function sameCounts(a: string[], b: string[]): boolean {
   const left = counts(a);
   const right = counts(b);
   if (left.size !== right.size) return false;
@@ -117,7 +116,7 @@ function sameCounts(a, b) {
   return true;
 }
 
-function diffCounts(a, b) {
+function diffCounts(a: string[], b: string[]): string[] {
   const left = counts(a);
   const right = counts(b);
   const keys = new Set([...left.keys(), ...right.keys()]);
@@ -126,15 +125,31 @@ function diffCounts(a, b) {
     .map((key) => `${key} (${left.get(key) ?? 0} -> ${right.get(key) ?? 0})`);
 }
 
-function facts(text) {
+interface Facts {
+  frontmatter: string;
+  headings: string[];
+  blocks: string[];
+  tableShape: number[];
+  codeSpans: string[];
+  links: string[];
+  urls: string[];
+  numbers: string[];
+  guards: string[];
+  markers: string[];
+  changelog: string[];
+}
+
+type CountedFact = 'codeSpans' | 'links' | 'urls' | 'numbers' | 'guards' | 'markers';
+
+function facts(text: string): Facts {
   const lines = stripReleaseLines(text.replace(/\r\n/g, '\n').split('\n'));
   const { body, changelog } = splitChangelog(lines);
   const { blocks, prose } = fencedBlocks(body);
   const proseText = prose.join('\n');
   const codeSpans = [...proseText.matchAll(/`[^`\n]+`/g)].map((m) => m[0]);
   const withoutCode = proseText.replace(/`[^`\n]+`/g, ' ');
-  const linkTargets = [...withoutCode.matchAll(/\]\(([^)\s]+)/g)].map((m) => m[1]);
-  const refDefs = [...withoutCode.matchAll(/^\s*\[[^\]]+\]:\s*(\S+)/gm)].map((m) => m[1]);
+  const linkTargets = [...withoutCode.matchAll(/\]\(([^)\s]+)/g)].map((m) => m[1] ?? '');
+  const refDefs = [...withoutCode.matchAll(/^\s*\[[^\]]+\]:\s*(\S+)/gm)].map((m) => m[1] ?? '');
   const urls = [...withoutCode.matchAll(/https?:\/\/[^\s)>\]`|]+/g)].map((m) => m[0]);
   const plain = withoutCode.replace(/\]\([^)\s]+\)/g, ']').replace(/https?:\/\/[^\s)>\]`|]+/g, ' ');
   const numbers = [...plain.matchAll(/\d+(?:[.,:/-]\d+)*/g)].map((m) => m[0]);
@@ -159,10 +174,10 @@ function facts(text) {
   };
 }
 
-export function compare(oldText, newText) {
+export function compare(oldText: string, newText: string): string[] {
   const before = facts(oldText);
   const after = facts(newText);
-  const problems = [];
+  const problems: string[] = [];
   if (before.frontmatter !== after.frontmatter) problems.push('frontmatter changed');
   if (before.headings.join('\n') !== after.headings.join('\n')) {
     problems.push('headings changed (they are link anchors)');
@@ -173,14 +188,15 @@ export function compare(oldText, newText) {
   if (before.tableShape.join(',') !== after.tableShape.join(',')) {
     problems.push('a table gained or lost a row or column');
   }
-  for (const [name, label] of [
+  const counted: [CountedFact, string][] = [
     ['codeSpans', 'inline code'],
     ['links', 'link targets'],
     ['urls', 'URLs'],
     ['numbers', 'numbers'],
     ['guards', 'guard words (negations, quantifiers, must/only)'],
     ['markers', 'tool-read markers'],
-  ]) {
+  ];
+  for (const [name, label] of counted) {
     if (!sameCounts(before[name], after[name])) {
       problems.push(`${label} changed: ${diffCounts(before[name], after[name]).join(', ')}`);
     }
@@ -190,14 +206,14 @@ export function compare(oldText, newText) {
   return problems;
 }
 
-function main(argv) {
+function main(argv: string[]): number {
   const args = argv.filter((arg) => arg !== '--');
   const at = args.indexOf('--base');
   if (at === -1 || !args[at + 1]) {
     console.error(USAGE);
     return 2;
   }
-  const base = args[at + 1];
+  const base = args[at + 1] ?? '';
   const paths = args.filter((_, i) => i !== at && i !== at + 1);
   if (!BASE_RE.test(base) || paths.length === 0) {
     console.error(USAGE);
@@ -226,6 +242,6 @@ function main(argv) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main) {
   process.exitCode = main(process.argv.slice(2));
 }

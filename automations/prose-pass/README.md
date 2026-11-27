@@ -35,10 +35,10 @@ The run never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automation
 
 The skills' structural advice (Diátaxis mode splits, sentence-case headings) is off for this run: headings are link anchors and sections are what readers and tests look for. The run changes sentences, not structure, and lists any heading or structure change it would make under "Left open" in the PR.
 
-[`preserved.mjs`](preserved.mjs) checks each edited file against `origin/master` and fails when the edit changed a fenced code block, an inline code span, a link target or URL, a number, a heading, a table's rows or columns, the frontmatter, a `hygiene-ignore:` or `shared-block:` marker, an existing changelog row, or the count of guard words (`not`, `never`, `no`, `only`, `must`, `always`, `cannot`, `without`, `unless`, `except`, `every`, `all`, `each`, and a few more; `don't` counts as `not`). It ignores the version lines and the new changelog row that `bump:skill` writes. The run fixes its edit until the check passes or leaves the file alone, then runs the tests that read that file; a test that pins the old wording wins, and the file is skipped.
+[`preserved.ts`](preserved.ts) checks each edited file against `origin/master` and fails when the edit changed a fenced code block, an inline code span, a link target or URL, a number, a heading, a table's rows or columns, the frontmatter, a `hygiene-ignore:` or `shared-block:` marker, an existing changelog row, or the count of guard words (`not`, `never`, `no`, `only`, `must`, `always`, `cannot`, `without`, `unless`, `except`, `every`, `all`, `each`, and a few more; `don't` counts as `not`). It ignores the version lines and the new changelog row that `bump:skill` writes. The run fixes its edit until the check passes or leaves the file alone, then runs the tests that read that file; a test that pins the old wording wins, and the file is skipped.
 
 ```bash
-node automations/prose-pass/preserved.mjs --base origin/master AGENTS.md skills/tpm-raid-log/process-reference.md
+node automations/prose-pass/preserved.ts --base origin/master AGENTS.md skills/tpm-raid-log/process-reference.md
 ```
 
 It prints one JSON line per file and exits 0 when every file passes, 1 when one does not, and 2 for a path outside the scope or a bad argument. It reads only git and the working tree.
@@ -49,17 +49,17 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                      | Purpose                                                                                                                                                                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`               | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                             |
-| `preserved.mjs`           | `node automations/prose-pass/preserved.mjs --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                             |
-| `test/preserved.test.mjs` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                     |
-| `test/prompt.test.mjs`    | Checks the installed-skill check, the scope command, the rotation, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                     | Purpose                                                                                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`              | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                             |
+| `preserved.ts`           | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                              |
+| `test/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                     |
+| `test/prompt.test.ts`    | Checks the installed-skill check, the scope command, the rotation, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skills and never vendors a copy; a test fails if an `unslop` or `technical-writing` folder appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/prose-pass/test/*.test.mjs   # also part of pnpm run test:node
+node --test automations/prose-pass/test/*.test.ts   # also part of pnpm run test:node
 ```

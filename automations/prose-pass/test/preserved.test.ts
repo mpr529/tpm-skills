@@ -5,10 +5,10 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { SCOPE_RE, compare } from '../preserved.mjs';
+import { SCOPE_RE, compare } from '../preserved.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, '..', 'preserved.mjs');
+const script = join(here, '..', 'preserved.ts');
 const repoRoot = join(here, '..', '..', '..');
 
 const DOC = `# tpm-sample — process reference
@@ -43,7 +43,7 @@ pnpm run bump:skill -- tpm-sample patch "note"
 | 1.2.0 | 2026-11-01 | TPM Skills Repository | First release. |
 `;
 
-const edit = (from, to) => {
+const edit = (from: string, to: string): string => {
   assert.ok(DOC.includes(from), `fixture lacks ${from}`);
   return DOC.replace(from, to);
 };
@@ -70,7 +70,7 @@ test('a bump:skill release passes: new changelog row, new version line', () => {
 });
 
 test('each kind of meaning change is rejected', () => {
-  const cases = [
+  const cases: [string, string, string, RegExp][] = [
     ['a dropped negation', 'does not replace', 'replaces', /guard words.*not \(1 -> 0\)/],
     ['a dropped must', 'must have', 'has', /guard words.*must/],
     ['a dropped only', 'only the TPM', 'the TPM', /guard words.*only/],
@@ -139,7 +139,7 @@ test('the scope pattern admits only the prose files the prompt names', () => {
   }
 });
 
-const run = (...args) => spawnSync('node', [script, ...args], { cwd: repoRoot, encoding: 'utf8' });
+const run = (...args: string[]) => spawnSync('node', [script, ...args], { cwd: repoRoot, encoding: 'utf8' });
 
 test('the CLI passes every in-scope file on HEAD and prints one JSON line each', () => {
   const result = run('--base', 'HEAD', 'AGENTS.md', 'skills/tpm-raid-log/process-reference.md');
@@ -147,7 +147,7 @@ test('the CLI passes every in-scope file on HEAD and prints one JSON line each',
   const lines = result.stdout
     .trim()
     .split('\n')
-    .map((line) => JSON.parse(line));
+    .map((line) => JSON.parse(line) as { path: string; ok: boolean });
   assert.deepEqual(
     lines.map((line) => [line.path, line.ok]),
     [

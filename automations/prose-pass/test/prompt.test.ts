@@ -17,10 +17,10 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
 const repoRoot = join(dir, '..', '..');
-const read = (path) => readFileSync(join(repoRoot, path), 'utf8');
+const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
 const prompt = read('automations/prose-pass/PROMPT.md');
 const readme = read('automations/prose-pass/README.md');
-const pkg = JSON.parse(read('package.json'));
+const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
@@ -28,7 +28,7 @@ const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
 const CRON = '53 2 25 * *';
 const OTHER_MONTHLY_DAYS = [1, 10, 11, 17, 18];
 
-function section(text, heading) {
+function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
   assert.notEqual(start, -1, `missing section "${heading}"`);
   const rest = text.slice(start + 1);
@@ -36,24 +36,24 @@ function section(text, heading) {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-function bashBlocks(text) {
-  return [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
+function bashBlocks(text: string): string[] {
+  return [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1] ?? '');
 }
 
-function gitLs(cwd, command) {
+function gitLs(cwd: string, command: string): string[] {
   const run = spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   return run.stdout.split('\n').filter(Boolean);
 }
 
 test('the first line says where the prompt is read from and which test guards it', () => {
-  const first = prompt.split('\n')[0];
-  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.mjs.*-->$/);
+  const first = prompt.split('\n')[0] ?? '';
+  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.ts.*-->$/);
 });
 
 test('the title carries exactly one promptVersion of the form prose-pass/<n>', () => {
-  assert.equal(prompt.match(/promptVersion/g).length, 2);
-  const title = prompt.split('\n').find((line) => line.startsWith('# '));
+  assert.equal(prompt.match(/promptVersion/g)?.length, 2);
+  const title = prompt.split('\n').find((line) => line.startsWith('# ')) ?? '';
   assert.match(title, /^# Prose Pass \(promptVersion: prose-pass\/[1-9]\d*\)$/);
 });
 
@@ -90,7 +90,7 @@ test('it runs the installed pstack skill and the repo holds no copy of it', () =
     tracked.filter((p) => p.startsWith('.claude/')),
     []
   );
-  assert.deepEqual(readdirSync(dir).sort(), ['PROMPT.md', 'README.md', 'preserved.mjs', 'test']);
+  assert.deepEqual(readdirSync(dir).sort(), ['PROMPT.md', 'README.md', 'preserved.ts', 'test']);
 });
 
 test('a missing skill fails the run before any git command', () => {
@@ -105,7 +105,7 @@ test('a missing skill fails the run before any git command', () => {
 
 test('the previous pass check keys on the branch name and a failed lookup fails the run', () => {
   const step1 = section(prompt, 'Step 1: get ready');
-  const lines = bashBlocks(step1)[0].split('\n');
+  const lines = (bashBlocks(step1)[0] ?? '').split('\n');
   const gh = lines.find((line) => line.startsWith('gh pr list'));
   assert.equal(
     gh,
@@ -123,16 +123,13 @@ test('the previous pass check keys on the branch name and a failed lookup fails 
 });
 
 test('the scope command lists the human prose files and nothing else', () => {
-  const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0];
-  const command = block
-    .split('\n')
-    .find((line) => line.startsWith('git ls-files --'))
-    .replace(/ \| sort > .*$/, '');
+  const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0] ?? '';
+  const command = (block.split('\n').find((line) => line.startsWith('git ls-files --')) ?? '').replace(/ \| sort > .*$/, '');
   assert.ok(block.includes('> /tmp/prose-pass-scope.txt'));
 
   const repo = mkdtempSync(join(tmpdir(), 'prose-scope-'));
   try {
-    const files = {
+    const files: Record<string, number> = {
       'README.md': 1,
       'AGENTS.md': 1,
       'REVIEW.md': 1,
@@ -177,8 +174,8 @@ test('an empty scope ends clean, and the start file rotates monthly without divi
     'START=$(( ($(TZ=America/Chicago date +%Y) * 12 + 10#$(TZ=America/Chicago date +%m)) % N ))';
   assert.ok(step2.includes(formula));
   assert.ok(step2.indexOf('go straight to Step 7') < step2.indexOf(formula));
-  const start = (year, month, n) => (year * 12 + month) % n;
-  const seen = new Set();
+  const start = (year: number, month: number, n: number): number => (year * 12 + month) % n;
+  const seen = new Set<number>();
   for (let month = 1; month <= 12; month += 1) seen.add(start(2027, month, 12));
   assert.equal(seen.size, 12, 'twelve months reach twelve different start files');
   const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
@@ -187,7 +184,7 @@ test('an empty scope ends clean, and the start file rotates monthly without divi
 
 test('the write set is the prose files, never SKILL.md bodies or anything InfoSec owns', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule4 = rules.split('\n').find((line) => line.startsWith('4. '));
+  const rule4 = rules.split('\n').find((line) => line.startsWith('4. ')) ?? '';
   for (const required of [
     'Edit only the prose files listed in `/tmp/prose-pass-scope.txt`',
     '`README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/process-reference.md`, and `templates/skill/process-reference.md`',
@@ -229,27 +226,27 @@ test('the write set is the prose files, never SKILL.md bodies or anything InfoSe
   }
 });
 
-test('meaning never changes, and preserved.mjs checks every file before it is committed', () => {
+test('meaning never changes, and preserved.ts checks every file before it is committed', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule5 = rules.split('\n').find((line) => line.startsWith('5. '));
+  const rule5 = rules.split('\n').find((line) => line.startsWith('5. ')) ?? '';
   for (const required of [
     'The edit changes wording, never meaning',
     'command, code span, code block, number, link, URL, heading, table row and column, frontmatter line, changelog row, and tool-read marker',
     'keep every negation, quantifier, and `must`/`only`',
-    '`node automations/prose-pass/preserved.mjs`',
+    '`node automations/prose-pass/preserved.ts`',
     'A sentence whose meaning you are not sure of is left alone',
   ]) {
     assert.ok(rule5.includes(required), `rule 5 lacks: ${required}`);
   }
   const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
-  const check = 'node automations/prose-pass/preserved.mjs --base origin/master <path>';
+  const check = 'node automations/prose-pass/preserved.ts --base origin/master <path>';
   assert.ok(step3.includes(check));
   assert.ok(step3.indexOf(check) < step3.indexOf('chore: prose pass, <path>'));
   assert.ok(step3.includes('Do not rename a heading, even to sentence case'));
   assert.ok(step3.includes('Do not apply the Diátaxis mode split'));
   assert.ok(step3.includes('Never edit a test.'));
   assert.ok(step3.includes('never edit either skill'));
-  assert.ok(existsSync(join(dir, 'preserved.mjs')));
+  assert.ok(existsSync(join(dir, 'preserved.ts')));
 });
 
 test('the git and pull request rules are in place', () => {
@@ -281,12 +278,12 @@ test('the only gh command is the fixed read-only branch listing', () => {
     .split('\n')
     .filter((line) => /^gh (pr|api|issue|repo|run|workflow) /.test(line));
   assert.equal(commands.length, 1, commands.join(' | '));
-  assert.ok(commands[0].startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
+  assert.ok((commands[0] ?? '').startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
 });
 
 test('the credential bans are in place', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule3 = rules.split('\n').find((line) => line.startsWith('3. '));
+  const rule3 = rules.split('\n').find((line) => line.startsWith('3. ')) ?? '';
   for (const banned of [
     '`JIRA_*`',
     '`GOOGLE_*`',
@@ -337,7 +334,9 @@ test('every commit goes through the fence and staging is limited to the scope fi
 test('a changed process reference bumps its skill with bump:skill, never a trailer', () => {
   const step4 = section(prompt, 'Step 4: bump the skills you changed');
   assert.ok(pkg.scripts['bump:skill']);
-  assert.ok(existsSync(join(repoRoot, 'scripts', 'bump-skill.mjs')));
+  assert.ok(
+    ['bump-skill.mjs', 'bump-skill.ts'].some((name) => existsSync(join(repoRoot, 'scripts', name)))
+  );
   const bump =
     'pnpm run bump:skill -- <name> patch "Edit the process reference wording for clarity; no change to what the skill does."';
   assert.ok(step4.includes(bump));
@@ -353,11 +352,11 @@ test('a changed process reference bumps its skill with bump:skill, never a trail
   assert.ok(step4.includes('chore: prose pass, version bumps'));
 });
 
-test('the checks re-run preserved.mjs, keep SKILL.md to version lines, run full CI and the evaluator', () => {
+test('the checks re-run preserved.ts, keep SKILL.md to version lines, run full CI and the evaluator', () => {
   const step5 = section(prompt, 'Step 5: check and ship (only when files changed)');
   for (const command of [
     'pnpm run format',
-    "git diff --name-only origin/master | grep -v '/SKILL\\.md$' | xargs -r node automations/prose-pass/preserved.mjs --base origin/master",
+    "git diff --name-only origin/master | grep -v '/SKILL\\.md$' | xargs -r node automations/prose-pass/preserved.ts --base origin/master",
     "git diff -U0 origin/master -- 'skills/*/SKILL.md'",
     'change only the `version:` and `updated:` lines',
     'PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm run ci',
@@ -370,7 +369,7 @@ test('the checks re-run preserved.mjs, keep SKILL.md to version lines, run full 
   for (const file of ['scripts/install-skill-evaluator.sh', 'scripts/skill_evaluator_gate.py']) {
     assert.ok(existsSync(join(repoRoot, file)), `${file} does not exist`);
   }
-  assert.ok(step5.indexOf('preserved.mjs') < step5.indexOf('pnpm run ci'));
+  assert.ok(step5.indexOf('preserved.ts') < step5.indexOf('pnpm run ci'));
   assert.ok(step5.indexOf('pnpm run ci') < step5.indexOf('git push -u origin'));
   assert.ok(step5.indexOf('final fence') < step5.indexOf('git push -u origin'));
   assert.ok(step5.includes('Do not weaken a test or a lint rule'));
@@ -378,7 +377,7 @@ test('the checks re-run preserved.mjs, keep SKILL.md to version lines, run full 
 
 test('every pnpm script and repo file the prompt names exists', () => {
   const scripts = [...prompt.matchAll(/pnpm (?:run )?([\w:.-]+)/g)]
-    .map((m) => m[1])
+    .map((m) => m[1] ?? '')
     .filter((name) => name !== 'install');
   assert.ok(scripts.length >= 4);
   for (const name of new Set(scripts)) {
@@ -406,7 +405,7 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   for (const call of dates) {
     assert.doesNotMatch(call, /-u/, call);
   }
-  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g).length, 2);
+  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g)?.length, 2);
   assert.doesNotMatch(prompt, /chore\(cursor-prose-pass\)|monthly cleanup/);
 });
 
@@ -416,8 +415,8 @@ test('Slack gets a message only for a created pull request or a failed run', () 
   const slack = prompt.indexOf('post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
   assert.equal(prompt.split(SLACK_CHANNEL).length - 1, 2);
-  assert.equal(prompt.match(/Prose Pass monthly run opened a draft PR: <PR URL>/g).length, 1);
-  assert.equal(prompt.match(/Prose Pass monthly run failed: /g).length, 1);
+  assert.equal(prompt.match(/Prose Pass monthly run opened a draft PR: <PR URL>/g)?.length, 1);
+  assert.equal(prompt.match(/Prose Pass monthly run failed: /g)?.length, 1);
   const step6 = section(prompt, 'Step 6: tell the team');
   assert.ok(step6.includes('when this run created a pull request, or when it failed'));
   assert.ok(step6.includes('never for `clean`, `partial`, or `skipped`'));
@@ -429,7 +428,7 @@ test('Slack gets a message only for a created pull request or a failed run', () 
   const step7 = section(prompt, 'Step 7: no pull request to open');
   assert.ok(step7.includes('post nothing to Slack'));
   assert.doesNotMatch(step7, /Slack tool/);
-  assert.equal(prompt.match(/Slack tool/g).length, 3);
+  assert.equal(prompt.match(/Slack tool/g)?.length, 3);
 });
 
 test('the outcomes are told apart in the final message', () => {
@@ -443,7 +442,7 @@ test('the outcomes are told apart in the final message', () => {
 
 test('the README stub, schedule, and title match the prompt', () => {
   const stub = readme.match(/```text\n([\s\S]*?)\n```/);
-  assert.ok(stub, 'README has no paste-in stub');
+  assert.ok(stub?.[1], 'README has no paste-in stub');
   assert.equal(stub[1].split('\n').length, 1, 'the stub is one line');
   assert.equal(
     stub[1],
@@ -470,9 +469,9 @@ test('the cron is the 25th, in the night, at an odd minute, on a day no other mo
 test('the README documents every file in the folder', () => {
   for (const file of [
     'PROMPT.md',
-    'preserved.mjs',
-    'test/prompt.test.mjs',
-    'test/preserved.test.mjs',
+    'preserved.ts',
+    'test/prompt.test.ts',
+    'test/preserved.test.ts',
   ]) {
     assert.ok(readme.includes(`\`${file}\``), `README does not list ${file}`);
     assert.ok(existsSync(join(dir, file)), `${file} does not exist`);
@@ -480,5 +479,5 @@ test('the README documents every file in the folder', () => {
 });
 
 test('the automation is part of pnpm run test:node', () => {
-  assert.ok(pkg.scripts['test:node'].includes('automations/*/test/*.test.mjs'));
+  assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
 });

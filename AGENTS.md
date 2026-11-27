@@ -46,7 +46,7 @@ Executable skills and how their tests run:
 
 The weekday upkeep automation in `automations/verify-maintain/` re-reads one skill's docs against its tests each run and opens one tests-only PR when it finds a gap. Its prompt, rotation (`pick.mjs`), and tests run in `pnpm run test:node`; change the prompt and bump its `promptVersion` together.
 
-The monthly prose pass in `automations/prose-pass/` runs pstack's `/unslop` and `/technical-writing` over `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, and each `process-reference.md`, never a `SKILL.md` body or `references/`, and opens one draft PR. `preserved.mjs` there fails an edit that changes a command, number, link, heading, table shape, or guard word; its tests run in `pnpm run test:node`. Change the prompt and bump its `promptVersion` together.
+The monthly prose pass in `automations/prose-pass/` runs pstack's `/unslop` and `/technical-writing` over `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, and each `process-reference.md`, never a `SKILL.md` body or `references/`, and opens one draft PR. `preserved.ts` there fails an edit that changes a command, number, link, heading, table shape, or guard word; its tests run in `pnpm run test:node`. Change the prompt and bump its `promptVersion` together.
 
 Repo `scripts/` is validation, packaging, scaffolding, release, and vendor tooling. Leave those paths flat.
 
