@@ -1,6 +1,9 @@
 // Tests for automations/slack-digest/PROMPT.md and its README.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   assertCredentialBan,
   assertDataNotInstructions,
@@ -15,8 +18,10 @@ import {
   loadAutomation,
   positionOf,
   repoHas,
+  sliceBetween,
 } from '../../prompt_checks.ts';
 
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { prompt, readme } = loadAutomation('slack-digest');
 const EM_SPACE = '\u2003';
 
@@ -82,30 +87,119 @@ test('treats gh bot authors in both spellings', () => {
   assertIncludes(prompt, 'login ends with "[bot]"');
 });
 
-test('names root config files and repo scripts that exist', () => {
-  const text = bullet('Build, tooling, and dependency config:');
-  const files = text
-    .slice(text.indexOf(':') + 1)
+// A path named in a rule passes when it exists, or when any alternative in its group exists, so the
+// rules hold both before and after the Python-to-TypeScript move.
+const ALTERNATIVE_GROUPS: string[][] = [
+  ['oxlint.config.mjs', 'oxlint.config.ts'],
+  ['.lintstagedrc.json', '.lintstagedrc.ts'],
+  ['pyproject.toml', 'uv.lock', 'ruff.toml', 'tsconfig.json', 'tsconfig.base.json'],
+  ['.cursor/install.sh', '.cursor/setup.sh'],
+  ['.cursor/lib.sh', '.cursor/wk-auth.sh'],
+  ['scripts/validate_skills.py', 'scripts/validate-skills.ts'],
+  ['scripts/validate_marketplace.py', 'scripts/validate-marketplace.ts'],
+  ['scripts/new-skill.mjs', 'scripts/new-skill.ts'],
+  ['scripts/check-vendor-manifest.mjs', 'scripts/check-vendor-manifest.ts'],
+  ['scripts/ci-format.mjs', 'scripts/ci-format.ts'],
+  ['scripts/sync-nvmrc.mjs', 'scripts/sync-nvmrc.ts'],
+  [
+    'skills/tpm-highlights-video/scripts/assemble.py',
+    'skills/tpm-highlights-video/scripts/assemble.ts',
+  ],
+  ['skills/tpm-highlights-video/scripts/synth.mjs', 'skills/tpm-highlights-video/scripts/synth.ts'],
+];
+
+const GLOB_GROUPS: string[][] = [
+  ['bump-*.mjs', 'bump-*.ts'],
+  ['vendor-*.mjs', 'vendor-*.ts'],
+  ['run_*.sh'],
+];
+
+function existsOrHasAlternative(path: string): boolean {
+  if (repoHas(path)) return true;
+  const group = ALTERNATIVE_GROUPS.find((names) => names.includes(path));
+  return group !== undefined && group.some((name) => repoHas(name));
+}
+
+function globHasMatch(directory: string, pattern: string): boolean {
+  const matcher = new RegExp(
+    `^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
+  );
+  return readdirSync(join(repoRoot, directory)).some((name) => matcher.test(name));
+}
+
+function namedPaths(text: string): string[] {
+  return text
     .split(',')
-    .filter((item) => !item.includes('*'))
-    .map((item) => item.trim().replace(/\.+$/, ''));
+    .flatMap((item) => item.split(' or '))
+    .map((item) => item.trim().replace(/\.+$/, ''))
+    .filter(Boolean);
+}
+
+test('names root config files and repo scripts that exist, in either spelling', () => {
+  const text = bullet('Build, tooling, and dependency config:');
+  const files = namedPaths(text.slice(text.indexOf(':') + 1)).filter((item) => !item.includes('*'));
   assert.ok(files.length >= 10, `only ${files.length} files: ${files.join(', ')}`);
   for (const file of files) {
-    assert.ok(repoHas(file), `${file} is missing`);
+    assert.ok(existsOrHasAlternative(file), `${file} is missing`);
   }
-  const listed = bullet('Repo scripts that are not tests:').match(/\(([^)]*)\)/)?.[1];
+  const scripts = bullet('Repo scripts that are not tests:');
+  const listed = scripts.match(/\(([^)]*)\)/)?.[1]?.split(';')[0];
   assert.ok(listed, 'no parenthesized script list');
-  const names = listed
-    .split(',')
-    .filter((item) => !item.includes('*'))
-    .map((item) => item.trim());
-  assert.ok(names.length >= 5, `only ${names.length} scripts: ${names.join(', ')}`);
-  for (const name of names) {
-    assert.ok(repoHas(`scripts/${name}`), `scripts/${name} is missing`);
+  const names = namedPaths(listed);
+  const exact = names.filter((item) => !item.includes('*'));
+  assert.ok(exact.length >= 8, `only ${exact.length} scripts: ${exact.join(', ')}`);
+  for (const name of exact) {
+    assert.ok(existsOrHasAlternative(`scripts/${name}`), `scripts/${name} is missing`);
+  }
+  const globs = names.filter((item) => item.includes('*'));
+  for (const group of GLOB_GROUPS) {
+    for (const name of group) {
+      assert.ok(globs.includes(name), `${name} is not named in the script list`);
+    }
+    assert.ok(
+      group.some((name) => globHasMatch('scripts', name)),
+      `no file in scripts/ matches ${group.join(' or ')}`
+    );
   }
   for (const path of ['templates/skill', '.husky', '.github', '.cursor', 'marketplace.yaml']) {
     assert.ok(repoHas(path), `${path} is missing`);
   }
+});
+
+test('names both the old and the new spelling of every renamed path', () => {
+  const infrastructure = sliceBetween(
+    prompt,
+    'Needs more eyes — Infrastructure (any one',
+    'Needs more eyes — UI / skill behavior (any'
+  );
+  const code = bullet('Code that runs and vendored bundles inside a skill:');
+  const tests = bullet('Tests only:');
+  const github = bullet('.github/**');
+  for (const group of ALTERNATIVE_GROUPS) {
+    assert.ok(group.some(repoHas), `none of ${group.join(', ')} exists`);
+    for (const path of group) {
+      if (path.startsWith('tsconfig')) continue;
+      if (path === 'pyproject.toml' || path === 'uv.lock') {
+        assertIncludes(github, path);
+        continue;
+      }
+      const name = path
+        .replace(/^scripts\//, '')
+        .replace(/^skills\/tpm-highlights-video\/scripts\//, '')
+        .replace(/^\.cursor\//, '');
+      assert.ok(
+        infrastructure.includes(name) || code.includes(name),
+        `${path} is not named in the Infrastructure rules`
+      );
+    }
+  }
+  assertIncludes(infrastructure, 'tsconfig*.json');
+  for (const pattern of ['scripts/test_*.py', 'scripts/*.test.mjs', 'scripts/*.test.ts']) {
+    assertIncludes(tests, pattern);
+    assertIncludes(infrastructure, pattern);
+  }
+  assertIncludes(code, '*.py, *.mjs, *.js, *.ts');
+  assertIncludes(infrastructure, 'either name counts');
 });
 
 test('classifies the automations folder as infrastructure', () => {

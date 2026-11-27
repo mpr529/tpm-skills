@@ -1,6 +1,6 @@
 <!-- The Cursor automation "Slack Digest" runs this prompt as written; see automations/slack-digest/README.md. Bump promptVersion whenever the text changes. -->
 
-# tpm-skills weekday PR digest (promptVersion: slack-digest/7)
+# tpm-skills weekday PR digest (promptVersion: slack-digest/8)
 
 You are posting the weekday PR digest for the GitHub repo Workiva/tpm-skills to Slack.
 
@@ -40,11 +40,11 @@ Stacks are the one exception to classifying PR by PR: a stack (Step 4) is classi
 Needs more eyes — Infrastructure (any one of these is enough):
 - Adding, removing, or renaming a skill: a new or deleted skills/<name>/ folder, or any change to marketplace.yaml.
 - .github/** (workflows, .github/scripts, CODEOWNERS, pyproject.toml, uv.lock, zizmor.yml). Exception: .github/ISSUE_TEMPLATE/** and .github/pull_request_template.md count as docs.
-- .cursor/** (environment.json, install.sh, lib.sh, start.sh). Exception: .cursor/BUGBOT.md counts as docs.
-- Build, tooling, and dependency config: package.json, pnpm-lock.yaml, pnpm-workspace.yaml, renovate.json, knip.jsonc, oxlint.config.mjs, .oxfmtrc.jsonc, aviary.yaml, .husky/**, .lintstagedrc.json, .nvmrc, .gitignore.
-- Repo scripts that are not tests: scripts/** (validate_skills.py, validate_marketplace.py, validate_skills.config.json, new-skill.mjs, bump-*.mjs, vendor-*.mjs, run_*.sh, check-vendor-manifest.mjs, ci-format.mjs, sync-nvmrc.mjs). A change only to scripts/test_*.py or scripts/*.test.mjs is a test change.
+- .cursor/** (environment.json, install.sh, lib.sh, setup.sh, wk-auth.sh, start.sh). Exception: .cursor/BUGBOT.md counts as docs.
+- Build, tooling, and dependency config: package.json, pnpm-lock.yaml, pnpm-workspace.yaml, renovate.json, knip.jsonc, ruff.toml, oxlint.config.mjs, oxlint.config.ts, tsconfig*.json, .oxfmtrc.jsonc, aviary.yaml, .husky/**, .lintstagedrc.json, .lintstagedrc.ts, .nvmrc, .gitignore.
+- Repo scripts that are not tests: scripts/** (validate_skills.py or validate-skills.ts, validate_marketplace.py or validate-marketplace.ts, validate_skills.config.json, new-skill.mjs or new-skill.ts, bump-*.mjs or bump-*.ts, vendor-*.mjs or vendor-*.ts, run_*.sh, check-vendor-manifest.mjs or check-vendor-manifest.ts, ci-format.mjs or ci-format.ts, sync-nvmrc.mjs or sync-nvmrc.ts; the repo is moving its scripts from Python and .mjs to TypeScript, so either name counts). A change only to scripts/test_*.py, scripts/*.test.mjs, or scripts/*.test.ts is a test change.
 - The new-skill scaffold: templates/skill/**.
-- Code that runs and vendored bundles inside a skill: skills/*/scripts/**, skills/*/references/vendor/**, skills/*/vendor-manifest.json, and code files under skills/*/references/ (*.py, *.mjs, *.js, for example tpm-highlights-video's assemble.py, synth.mjs, composition/reel.js).
+- Code that runs and vendored bundles inside a skill: skills/*/scripts/**, skills/*/references/vendor/**, skills/*/vendor-manifest.json, and code files under skills/*/references/ (*.py, *.mjs, *.js, *.ts, for example tpm-highlights-video's assemble.py or assemble.ts, synth.mjs or synth.ts, composition/reel.js).
 - Cursor automation prompts: automations/** (PROMPT.md files run unattended, so a prompt change changes what an automation does). A change only to an automation's README.md (automations/*/README.md) or a test file is docs or tests.
 - Auth and secrets: anything that changes how tokens, MCP auth, or credentials are handled.
 
@@ -54,7 +54,7 @@ Needs more eyes — UI / skill behavior (any non-trivial change to what a skill 
 
 Smaller behind-the-scenes (only trivial changes, and only when nothing above matches):
 - A skill change is trivial only when its diff is just (a) the version and updated frontmatter, the **Version:** line, or a changelog row; and/or (b) spelling, grammar, broken-link, or formatting fixes that don't change what the instructions mean. Anything else under skills/<name>/ outside test/ and evals/ is non-trivial and goes in Needs more eyes.
-- Tests only: skills/*/test/**, scripts/test_*.py, scripts/*.test.mjs, fixtures. Evals only: any evals/ directory.
+- Tests only: skills/*/test/**, scripts/test_*.py, scripts/*.test.mjs, scripts/*.test.ts, fixtures. Evals only: any evals/ directory.
 - Docs only: AGENTS.md, CONTRIBUTING.md, REVIEW.md, SECURITY.md, README.md wording that leaves the skill catalog alone, .cursor/BUGBOT.md, and issue and PR templates.
 
 Size decides close calls. If you can't tell whether a skill edit is trivial, it isn't trivial when it changes more than 20 lines in SKILL.md, process-reference.md, or references/ (not counting version, date, and changelog lines). Any smaller-type PR that changes more than 300 lines or more than 10 files, leaving out tests and lockfiles, moves up to Needs more eyes: UI / skill behavior if it touches a skill, otherwise Infrastructure. If you still can't decide between two sections, pick the one that comes first in the precedence order above (UI / skill behavior, Infrastructure, Smaller).
