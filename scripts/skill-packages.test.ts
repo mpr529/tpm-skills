@@ -139,20 +139,43 @@ describe('shared blocks', () => {
   });
 });
 
-// The Google Slides skills each ship their own `scripts/slides_api.js` (a skill never reads
-// another skill's scripts), so the copies and the test that pins them must stay identical.
+// The Google Slides skills each ship their own `scripts/slides_api` (a skill never reads another
+// skill's scripts), so the copies and the test that pins them must stay identical. Each skill moves
+// from the JavaScript copy to the TypeScript one in its own migration phase, which adds it to
+// SLIDES_TS; the copies are compared within each language.
 describe('shipped copies', () => {
-  const SHARED_FILES = ['scripts/slides_api.js', 'test/slides_api.test.js'];
+  const SLIDES_SKILLS = [
+    'tpm-initiative-report',
+    'tpm-initiative-review-deck',
+    'tpm-pillar-review-deck',
+    'tpm-sprint-review-slide',
+  ];
+  const SLIDES_TS = new Set(['tpm-sprint-review-slide']);
+  const extOf = (skill: string): 'ts' | 'js' => (SLIDES_TS.has(skill) ? 'ts' : 'js');
+
+  test('every skill that ships the slides api is listed, in the language it uses', () => {
+    const shipped = ['js', 'ts'].flatMap((ext) =>
+      globSync(`skills/*/scripts/slides_api.${ext}`, { cwd: REPO_ROOT }).map((path) =>
+        path.split(sep).join('/')
+      )
+    );
+    assert.deepEqual(
+      shipped.sort(),
+      SLIDES_SKILLS.map((skill) => `skills/${skill}/scripts/slides_api.${extOf(skill)}`).sort()
+    );
+  });
 
   test('slides api copies are identical', () => {
-    for (const rel of SHARED_FILES) {
-      const copies = globSync(`skills/*/${rel}`, { cwd: REPO_ROOT })
-        .sort()
-        .map((path) => [path, readFileSync(join(REPO_ROOT, path))] as const);
-      assert.ok(copies.length >= 2, `${rel} appears in fewer than two skills`);
-      const [first, ...rest] = copies;
-      for (const [name, body] of rest) {
-        assert.ok(first && body.equals(first[1]), `${name} differs from ${first?.[0]}`);
+    for (const ext of ['ts', 'js'] as const) {
+      const skills = SLIDES_SKILLS.filter((skill) => extOf(skill) === ext);
+      for (const rel of [`scripts/slides_api.${ext}`, `test/slides_api.test.${ext}`]) {
+        const copies = skills.map(
+          (skill) => [`skills/${skill}/${rel}`, readFileSync(join(SKILLS, skill, rel))] as const
+        );
+        const [first, ...rest] = copies;
+        for (const [name, body] of rest) {
+          assert.ok(first && body.equals(first[1]), `${name} differs from ${first?.[0]}`);
+        }
       }
     }
   });

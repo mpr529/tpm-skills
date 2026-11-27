@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -64,10 +64,6 @@ const JS_ALLOWLIST = new Map<string, string>([
   ['skills/tpm-pillar-review-deck/scripts/slides_api.js', pending('Phase 9c')],
   ['skills/tpm-pillar-review-deck/test/build_requests.test.js', pending('Phase 9c')],
   ['skills/tpm-pillar-review-deck/test/slides_api.test.js', pending('Phase 9c')],
-  ['skills/tpm-sprint-review-slide/scripts/slides_api.js', pending('Phase 9a')],
-  ['skills/tpm-sprint-review-slide/scripts/slides_requests.js', pending('Phase 9a')],
-  ['skills/tpm-sprint-review-slide/test/slides_api.test.js', pending('Phase 9a')],
-  ['skills/tpm-sprint-review-slide/test/slides_requests.test.js', pending('Phase 9a')],
 ]);
 
 test('no .js, .mjs or .cjs file outside the allowlist', () => {
@@ -82,7 +78,9 @@ test('every allowlist row names a file that still exists', () => {
 });
 
 test('a skill keeps a CommonJS package.json only while it still has CommonJS files', () => {
-  const markers = trackedFiles('skills/*/package.json');
+  const markers = trackedFiles('skills/*/package.json').filter(
+    (marker) => marker.split('/').length === 3
+  );
   for (const marker of markers) {
     const skill = dirname(marker);
     const parsed = readJson<{ type?: string }>(marker);
@@ -94,6 +92,22 @@ test('a skill keeps a CommonJS package.json only while it still has CommonJS fil
   }
   const pkg = readJson<PackageJson>('package.json');
   assert.ok(pkg.files.includes('!skills/*/package.json'), 'the CommonJS markers never ship');
+});
+
+// A host project's package.json above an installed skill decides how Node loads its scripts: with
+// no "type" Node warns on stderr, and "type": "commonjs" makes an ESM .ts script crash. The
+// scripts/package.json next to the scripts ships with the skill and wins over the host's.
+test('a skill that ships .ts scripts ships scripts/package.json with "type": "module"', () => {
+  const withTs = new Set(globSync('skills/*/scripts/*.ts', { cwd: root }).map((f) => dirname(f)));
+  const markers = globSync('skills/*/scripts/package.json', { cwd: root });
+  assert.deepEqual(
+    markers.map((marker) => dirname(marker)).sort(),
+    [...withTs].sort(),
+    'add skills/<name>/scripts/package.json to every skill with .ts scripts, and only those'
+  );
+  for (const marker of markers) {
+    assert.deepEqual(readJson(marker), { type: 'module' }, marker);
+  }
 });
 
 test('package.json runs TypeScript from source', () => {

@@ -1,22 +1,42 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const api = require('../scripts/slides_api.js');
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import * as api from '../scripts/slides_api.ts';
+import type { SlidesRequest } from '../scripts/slides_api.ts';
 
 function deck() {
   return api.createDeck({ authorWidth: 13.333, fontFamily: 'Roboto', idPrefix: 'unit' });
 }
 
+/** The body of the first request of kind `key`; fails the test when there is none. */
+function first<K extends keyof SlidesRequest>(
+  requests: SlidesRequest[],
+  key: K
+): NonNullable<SlidesRequest[K]> {
+  const body = requests.find((r) => r[key])?.[key];
+  assert.ok(body, `no ${key} request`);
+  return body;
+}
+
+/** The bodies of every request of kind `key`, in order. */
+function every<K extends keyof SlidesRequest>(
+  requests: SlidesRequest[],
+  key: K
+): NonNullable<SlidesRequest[K]>[] {
+  return requests.flatMap((r) => (r[key] ? [r[key]] : []));
+}
+
 test('rgbColor divides each byte by 255 without rounding to four places', () => {
   const blue = api.rgbColor('0074E8');
   assert.equal(blue.red, undefined);
-  assert.equal(Math.round(blue.green * 255), 116);
-  assert.equal(Math.round(blue.blue * 255), 232);
+  assert.equal(Math.round((blue.green ?? 0) * 255), 116);
+  assert.equal(Math.round((blue.blue ?? 0) * 255), 232);
   const amber = api.rgbColor('#FBAD17');
   assert.deepEqual(
-    [amber.red, amber.green, amber.blue].map((v) => Math.round(v * 255)),
+    [amber.red, amber.green, amber.blue].map((v) => Math.round((v ?? 0) * 255)),
     [251, 173, 23]
   );
   assert.throws(() => api.rgbColor('blue'), /6-digit hex/);
@@ -41,25 +61,27 @@ test('a slide is created with its own objectId on a blank layout and a solid bac
   const d = deck();
   const slide = d.addSlide({ label: 'One', background: 'FCF4E8' });
   assert.equal(slide.id, 'unit01');
-  assert.equal(slide.requests[0].createSlide.objectId, 'unit01');
-  assert.equal(slide.requests[1].updatePageProperties.objectId, 'unit01');
+  assert.equal(slide.requests[0]?.createSlide?.objectId, 'unit01');
+  assert.equal(slide.requests[1]?.updatePageProperties?.objectId, 'unit01');
 });
 
 test('authored inches scale onto the 10 x 5.625 inch Slides page', () => {
   const d = deck();
   const slide = d.addSlide();
   slide.shape({ x: 0, y: 0, w: 13.333, h: 7.5, fill: 'FFFFFF' });
-  const create = slide.requests.find((r) => r.createShape).createShape;
-  assert.equal(create.elementProperties.size.width.magnitude, api.PAGE_W_EMU);
-  assert.ok(Math.abs(create.elementProperties.size.height.magnitude - api.PAGE_H_EMU) < 200);
-  assert.equal(create.elementProperties.transform.unit, 'EMU');
+  const props = first(slide.requests, 'createShape').elementProperties;
+  assert.ok(props);
+  assert.equal(props.size.width.magnitude, api.PAGE_W_EMU);
+  assert.ok(Math.abs(props.size.height.magnitude - api.PAGE_H_EMU) < 200);
+  assert.equal(props.transform.unit, 'EMU');
 });
 
 test('a text box grows by the Slides inset so the authored text area is unchanged', () => {
   const d = deck();
   const slide = d.addSlide();
   slide.text('Hello', { x: 1, y: 1, w: 3, h: 1, fontSize: 12, color: '333333' });
-  const props = slide.requests.find((r) => r.createShape).createShape.elementProperties;
+  const props = first(slide.requests, 'createShape').elementProperties;
+  assert.ok(props);
   assert.equal(props.transform.translateX, d.emu(1) - api.INSET_X_EMU);
   assert.equal(props.transform.translateY, d.emu(1) - api.INSET_Y_EMU);
   assert.equal(props.size.width.magnitude, d.emu(3) + 2 * api.INSET_X_EMU);
@@ -70,7 +92,8 @@ test('text margins shrink the text area, in points', () => {
   const d = deck();
   const slide = d.addSlide();
   slide.text('Hi', { x: 1, y: 1, w: 3, h: 2, fontSize: 12, margin: [36, 36, 0, 72] });
-  const props = slide.requests.find((r) => r.createShape).createShape.elementProperties;
+  const props = first(slide.requests, 'createShape').elementProperties;
+  assert.ok(props);
   assert.equal(props.transform.translateX, d.emu(1.5) - api.INSET_X_EMU);
   assert.equal(props.transform.translateY, d.emu(2) - api.INSET_Y_EMU);
   assert.equal(props.size.width.magnitude, d.emu(2) + 2 * api.INSET_X_EMU);
@@ -86,14 +109,14 @@ test('text styling sets the font on every run, and run overrides use character r
     ],
     { x: 0.5, y: 0.5, w: 4, h: 1, fontSize: 16, color: '232323' }
   );
-  const styles = slide.requests.filter((r) => r.updateTextStyle).map((r) => r.updateTextStyle);
-  assert.equal(styles[0].textRange.type, 'ALL');
-  assert.equal(styles[0].style.fontFamily, 'Roboto');
-  assert.match(styles[0].fields, /fontFamily/);
-  assert.deepEqual(styles[1].textRange, { type: 'FIXED_RANGE', startIndex: 0, endIndex: 6 });
-  assert.equal(styles[1].style.bold, true);
-  assert.deepEqual(styles[2].textRange, { type: 'FIXED_RANGE', startIndex: 6, endIndex: 13 });
-  assert.equal(styles[2].fields, 'foregroundColor');
+  const styles = every(slide.requests, 'updateTextStyle');
+  assert.equal(styles[0]?.textRange?.type, 'ALL');
+  assert.equal(styles[0]?.style.fontFamily, 'Roboto');
+  assert.match(styles[0]?.fields ?? '', /fontFamily/);
+  assert.deepEqual(styles[1]?.textRange, { type: 'FIXED_RANGE', startIndex: 0, endIndex: 6 });
+  assert.equal(styles[1]?.style.bold, true);
+  assert.deepEqual(styles[2]?.textRange, { type: 'FIXED_RANGE', startIndex: 6, endIndex: 13 });
+  assert.equal(styles[2]?.fields, 'foregroundColor');
 });
 
 test('a run with breakLine starts a new paragraph that can carry its own spacing', () => {
@@ -106,31 +129,29 @@ test('a run with breakLine starts a new paragraph that can carry its own spacing
     ],
     { x: 0.5, y: 0.5, w: 4, h: 1, fontSize: 12, color: '333333' }
   );
-  assert.equal(slide.requests.find((r) => r.insertText).insertText.text, 'One\nTwo');
-  const para = slide.requests
-    .filter((r) => r.updateParagraphStyle)
-    .map((r) => r.updateParagraphStyle);
+  assert.equal(first(slide.requests, 'insertText').text, 'One\nTwo');
+  const para = every(slide.requests, 'updateParagraphStyle');
   assert.equal(para.length, 1);
-  assert.equal(para[0].textRange.startIndex, 4);
-  assert.equal(para[0].style.spaceAbove.magnitude, 7.5);
+  assert.equal(para[0]?.textRange?.startIndex, 4);
+  assert.equal(para[0]?.style.spaceAbove?.magnitude, 7.5);
 });
 
 test('centered middle-aligned text sets the alignment and the content alignment', () => {
   const d = deck();
   const slide = d.addSlide();
   slide.text('Pill', { x: 1, y: 1, w: 1, h: 0.3, fontSize: 8, align: 'center', valign: 'middle' });
-  const shapeProps = slide.requests.find((r) => r.updateShapeProperties).updateShapeProperties;
+  const shapeProps = first(slide.requests, 'updateShapeProperties');
   assert.equal(shapeProps.shapeProperties.contentAlignment, 'MIDDLE');
-  const para = slide.requests.find((r) => r.updateParagraphStyle).updateParagraphStyle;
+  const para = first(slide.requests, 'updateParagraphStyle');
   assert.equal(para.style.alignment, 'CENTER');
-  assert.equal(para.textRange.type, 'ALL');
+  assert.equal(para.textRange?.type, 'ALL');
 });
 
 test('a shape with no outline sets outline.propertyState NOT_RENDERED', () => {
   const d = deck();
   const slide = d.addSlide();
   slide.shape({ x: 1, y: 1, w: 1, h: 1, fill: 'FFFFFF', line: { color: 'FFFFFF' } });
-  const update = slide.requests.find((r) => r.updateShapeProperties).updateShapeProperties;
+  const update = first(slide.requests, 'updateShapeProperties');
   assert.deepEqual(update.shapeProperties.outline, { propertyState: 'NOT_RENDERED' });
   assert.equal(update.fields, 'shapeBackgroundFill.solidFill.color,outline.propertyState');
 });
@@ -160,9 +181,9 @@ test('a table sets sizes, borders, cell fills, and styled text per cell', () => 
   assert.equal(kinds.filter((k) => k === 'updateTableColumnProperties').length, 2);
   assert.equal(kinds.filter((k) => k === 'updateTableRowProperties').length, 1);
   assert.equal(kinds.filter((k) => k === 'updateTableBorderProperties').length, 1);
-  const inserts = slide.requests.filter((r) => r.insertText).map((r) => r.insertText);
+  const inserts = every(slide.requests, 'insertText');
   assert.deepEqual(
-    inserts.map((i) => [i.cellLocation.rowIndex, i.cellLocation.columnIndex, i.text]),
+    inserts.map((i) => [i.cellLocation?.rowIndex, i.cellLocation?.columnIndex, i.text]),
     [
       [0, 0, 'Key'],
       [0, 1, 'Status'],
@@ -170,7 +191,7 @@ test('a table sets sizes, borders, cell fills, and styled text per cell', () => 
       [1, 1, 'Open'],
     ]
   );
-  const styles = slide.requests.filter((r) => r.updateTextStyle).map((r) => r.updateTextStyle);
+  const styles = every(slide.requests, 'updateTextStyle');
   assert.ok(styles.every((s) => s.cellLocation && !s.textRange));
   assert.equal(styles.length, 4);
 });
@@ -203,29 +224,33 @@ test('every created objectId is 5 to 50 safe characters', () => {
 });
 
 test('writeBatches accepts a relative or dotted out dir and writes only builder-named files', () => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'slides-api-'));
+  const base = mkdtempSync(join(tmpdir(), 'slides-api-'));
   const cwd = process.cwd();
   try {
     process.chdir(base);
     const d = deck();
     d.addSlide({ label: 'Only' });
-    d.writeBatches(path.join('work', '..', 'out', 'slides'), { title: 'Deck' });
-    assert.deepEqual(fs.readdirSync(path.join(base, 'out', 'slides')).sort(), [
+    d.writeBatches(join('work', '..', 'out', 'slides'), { title: 'Deck' });
+    assert.deepEqual(readdirSync(join(base, 'out', 'slides')).sort(), [
       'batch-01.json',
       'plan.json',
     ]);
-    assert.ok(!fs.existsSync(path.join(base, 'work')));
+    assert.ok(!existsSync(join(base, 'work')));
   } finally {
     process.chdir(cwd);
-    fs.rmSync(base, { recursive: true, force: true });
+    rmSync(base, { recursive: true, force: true });
   }
 });
 
 test('writeBatches rejects an empty, non-string, or NUL-containing out dir before writing', () => {
   const d = deck();
   d.addSlide({ label: 'Only' });
-  for (const bad of ['', '   ', undefined, 42, 'out\0dir']) {
-    assert.throws(() => d.writeBatches(bad, { title: 'Deck' }), /--out-dir must be a non-empty/);
+  const bad: unknown[] = ['', '   ', undefined, 42, 'out\0dir'];
+  for (const outDir of bad) {
+    assert.throws(
+      () => d.writeBatches(outDir as string, { title: 'Deck' }),
+      /--out-dir must be a non-empty/
+    );
   }
 });
 
@@ -233,7 +258,7 @@ test('writeBatches writes compact bare arrays and a plan', () => {
   const d = deck();
   d.addSlide({ label: 'First' }).shape({ x: 1, y: 1, w: 1, h: 1, fill: 'FFFFFF' });
   d.addSlide({ label: 'Second' }).setNotes('notes');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'slides-api-'));
+  const dir = mkdtempSync(join(tmpdir(), 'slides-api-'));
   try {
     const plan = d.writeBatches(dir, { title: 'Deck' });
     assert.equal(plan.slideCount, 2);
@@ -241,12 +266,13 @@ test('writeBatches writes compact bare arrays and a plan', () => {
       plan.slides.map((s) => s.batch),
       ['batch-01.json', 'batch-02.json']
     );
-    assert.equal(plan.slides[1].notes, 'notes');
-    const body = fs.readFileSync(path.join(dir, 'batch-01.json'), 'utf8');
+    assert.equal(plan.slides[1]?.notes, 'notes');
+    const body = readFileSync(join(dir, 'batch-01.json'), 'utf8');
     assert.ok(!body.includes('\n'));
     assert.ok(Array.isArray(JSON.parse(body)));
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8')).title, 'Deck');
+    const written = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { title: string };
+    assert.equal(written.title, 'Deck');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
 });

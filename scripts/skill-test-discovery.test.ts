@@ -50,7 +50,53 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when no suites exist', () =
       REPO_ROOT: dir,
     });
     assert.equal(proc.status, 1);
-    assert.ok(proc.stderr.includes('no skills/*/test/*.test.js suites found'), proc.stderr);
+    assert.ok(proc.stderr.includes('no skills/*/test/*.test.{js,ts} suites found'), proc.stderr);
+  });
+});
+
+test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with .ts scripts has no suite', () => {
+  withTempRepo((dir) => {
+    const testDir = join(dir, 'skills/tpm-other/test');
+    mkdirSync(testDir, { recursive: true });
+    writeFileSync(
+      join(testDir, 'other.test.ts'),
+      "import test from 'node:test';\ntest('ok', () => {});\n"
+    );
+    const scriptsDir = join(dir, 'skills/tpm-untested/scripts');
+    mkdirSync(scriptsDir, { recursive: true });
+    writeFileSync(join(scriptsDir, 'build.ts'), 'export const x = 1;\n');
+    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
+      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+      REPO_ROOT: dir,
+    });
+    assert.equal(proc.status, 1);
+    assert.ok(
+      proc.stderr.includes('required suite missing: skills/tpm-untested/test/*.test.{js,ts}'),
+      proc.stderr
+    );
+  });
+});
+
+test('run_skill_node_tests runs a skill whose only suite is a .test.ts file', () => {
+  withTempRepo((dir) => {
+    const skill = join(dir, 'skills/tpm-typed');
+    mkdirSync(join(skill, 'scripts'), { recursive: true });
+    mkdirSync(join(skill, 'test'), { recursive: true });
+    writeFileSync(join(skill, 'scripts/build.ts'), 'export const answer: number = 42;\n');
+    writeFileSync(
+      join(skill, 'test/build.test.ts'),
+      "import assert from 'node:assert/strict';\nimport test from 'node:test';\n" +
+        "import { answer } from '../scripts/build.ts';\n" +
+        "test('typed suite ran', () => assert.equal(answer, 42));\n"
+    );
+    writeFileSync(join(dir, 'package.json'), '{"type": "module"}\n');
+    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
+      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+      REPO_ROOT: dir,
+    });
+    assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+    assert.match(proc.stdout, /==> node --test \(1 file\(s\)\)/);
+    assert.ok(proc.stdout.includes('typed suite ran'), proc.stdout);
   });
 });
 
@@ -79,4 +125,5 @@ test('run_skill_node_tests succeeds on the repo with the require flag', () => {
   assert.equal(proc.status, 0, proc.stderr || proc.stdout);
   assert.match(proc.stdout, /==> node --test \(\d+ file\(s\)\)/);
   assert.ok(proc.stdout.includes('clean strips Jira wiki markup'));
+  assert.ok(proc.stdout.includes('sprints dedupes and puts active first'));
 });

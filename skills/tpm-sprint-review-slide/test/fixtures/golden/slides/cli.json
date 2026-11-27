@@ -1,0 +1,76 @@
+[
+  {
+    "name": "example",
+    "args": [
+      "--data",
+      "references/example_slide.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "wrote 1 batch file(s) and plan.json to <out>\n  batch-01.json  sprint01  125 requests, 27585 bytes\n",
+    "stderr": ""
+  },
+  {
+    "name": "no-jira-base-with-flag",
+    "args": [
+      "--data",
+      "test/fixtures/slide_no_jira_base.json",
+      "--out-dir",
+      "<out>",
+      "--jira-base",
+      "https://cli.example"
+    ],
+    "status": 0,
+    "stdout": "wrote 1 batch file(s) and plan.json to <out>\n  batch-01.json  sprint01  125 requests, 27575 bytes\n",
+    "stderr": ""
+  },
+  {
+    "name": "no-jira-base",
+    "args": [
+      "--data",
+      "test/fixtures/slide_no_jira_base.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "wrote 1 batch file(s) and plan.json to <out>\n  batch-01.json  sprint01  125 requests, 27403 bytes\n",
+    "stderr": ""
+  },
+  {
+    "name": "l1-four-goals",
+    "args": [
+      "--data",
+      "test/fixtures/slide_l1_four_goals.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "wrote 1 batch file(s) and plan.json to <out>\n  batch-01.json  sprint01  161 requests, 35205 bytes\n",
+    "stderr": ""
+  },
+  {
+    "name": "team-two-goals",
+    "args": [
+      "--data",
+      "test/fixtures/slide_team_two_goals.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 0,
+    "stdout": "wrote 1 batch file(s) and plan.json to <out>\n  batch-01.json  sprint01  81 requests, 17286 bytes\n",
+    "stderr": ""
+  },
+  {
+    "name": "invalid",
+    "args": [
+      "--data",
+      "test/fixtures/slide_invalid.json",
+      "--out-dir",
+      "<out>"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "slides_requests: team is required (see references/slide_json.md)\nslides_requests: logo_url must be a public https image URL, or omitted for a text wordmark\nslides_requests: goals[1].status must be one of met, partial, missed (got \"green\")\nslides_requests: goals[2].result is 112 characters; keep it to 110\nslides_requests: see references/slide_json.md; no batch was written\n"
+  }
+]

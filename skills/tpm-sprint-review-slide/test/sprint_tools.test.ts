@@ -1,0 +1,328 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import type { TestContext } from 'node:test';
+
+import * as tools from '../scripts/sprint_tools.ts';
+import type { Summary, SprintRow } from '../scripts/sprint_tools.ts';
+
+const SKILL = join(import.meta.dirname, '..');
+const SCRIPT = join(SKILL, 'scripts/sprint_tools.ts');
+const FIXTURES = join(SKILL, 'test/fixtures');
+const GOLDEN = join(FIXTURES, 'golden');
+
+const ACTIVE =
+  'com.atlassian.greenhopper.service.sprint.Sprint@3be2764[activatedDate=2026-10-14T15:02:27.177Z,' +
+  'autoStartStop=false,completeDate=<null>,endDate=2026-10-28T15:40:00.000Z,' +
+  'goal=Ship export, CSV writer\nHarden prod, id=7 in text,id=49124,incompleteIssuesDestinationId=<null>,' +
+  'name=Cube 10/14/26 - 10/28/26,rapidViewId=23122,sequence=49124,startDate=2026-10-14T15:40:00.000Z,' +
+  'state=ACTIVE,synced=false]';
+const CLOSED =
+  'com.atlassian.greenhopper.service.sprint.Sprint@1[activatedDate=2026-09-30T15:00:00.000Z,' +
+  'autoStartStop=false,completeDate=2026-10-14T15:00:00.000Z,endDate=2026-10-14T15:00:00.000Z,' +
+  'goal=<null>,id=48761,incompleteIssuesDestinationId=<null>,name=9/30/26 - 10/14/26,' +
+  'rapidViewId=23123,sequence=48761,startDate=2026-09-30T15:00:00.000Z,state=CLOSED,synced=false]';
+
+interface IssueOptions {
+  epic?: string;
+  parent?: string;
+  points?: number;
+  sprints?: unknown[];
+}
+
+function status(cat: string) {
+  return { name: cat.charAt(0).toUpperCase() + cat.slice(1), statusCategory: { key: cat } };
+}
+
+function issue(key: string, itype: string, cat: string, opts: IssueOptions = {}) {
+  const fields: Record<string, unknown> = {
+    issuetype: { name: itype },
+    status: status(cat),
+    summary: `${key} summary`,
+    customfield_13721: opts.epic ?? null,
+    customfield_10214: opts.points ?? null,
+    customfield_12020: opts.sprints ?? null,
+  };
+  if (opts.parent) fields['parent'] = { key: opts.parent };
+  return { key, fields };
+}
+
+function tmpDir(t: TestContext): string {
+  const dir = mkdtempSync(join(tmpdir(), 'sprint-tools-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** Save `issues` as a search result (or a bare list) in `dir`, like the MCP does. */
+function write(dir: string, issues: unknown[], wrap = true): string {
+  const path = join(dir, `r${readdirSync(dir).length}.json`);
+  writeFileSync(path, JSON.stringify(wrap ? { issues } : issues));
+  return path;
+}
+
+function cli(argv: string[]) {
+  return spawnSync(process.execPath, [SCRIPT, ...argv], { cwd: SKILL, encoding: 'utf8' });
+}
+
+function run<T>(argv: string[]): T {
+  const proc = cli(argv);
+  assert.equal(proc.status, 0, proc.stderr);
+  assert.equal(proc.stderr, '');
+  return JSON.parse(proc.stdout) as T;
+}
+
+describe('parseSprint', () => {
+  test('goal with commas and newlines', () => {
+    const s = tools.parseSprint(ACTIVE);
+    assert.equal(s.id, '49124');
+    assert.equal(s.board, '23122');
+    assert.equal(s.state, 'ACTIVE');
+    assert.equal(s.name, 'Cube 10/14/26 - 10/28/26');
+    assert.equal(s.goal, 'Ship export, CSV writer\nHarden prod, id=7 in text');
+    assert.equal(s.complete, null);
+  });
+
+  test('null goal is empty', () => {
+    assert.equal(tools.parseSprint(CLOSED).goal, '');
+  });
+
+  test('a string-form goal is trimmed and an object-form goal is kept as Jira sent it', () => {
+    const raw = ACTIVE.replace(
+      'goal=Ship export, CSV writer\nHarden prod, id=7 in text',
+      'goal=\n  Ship export \n'
+    );
+    assert.equal(tools.parseSprint(raw).goal, 'Ship export');
+    assert.equal(tools.parseSprint({ id: 1, goal: '  Ship export\n' }).goal, '  Ship export\n');
+  });
+
+  test('goal containing field names', () => {
+    const raw = ACTIVE.replace(
+      'goal=Ship export',
+      'goal=Ship export,id=7,name=Bogus,rapidViewId=1'
+    );
+    const s = tools.parseSprint(raw);
+    assert.deepEqual([s.id, s.name, s.board], ['49124', 'Cube 10/14/26 - 10/28/26', '23122']);
+    assert.ok(s.goal.startsWith('Ship export,id=7,name=Bogus,rapidViewId=1, CSV writer'));
+  });
+
+  test('object form without id', () => {
+    assert.equal(tools.parseSprint({ name: 'S', state: 'future' }).id, null);
+  });
+
+  test('object form', () => {
+    const s = tools.parseSprint({ id: 5, name: 'S5', state: 'active', boardId: 9, goal: null });
+    assert.deepEqual([s.id, s.board, s.state, s.goal], ['5', '9', 'ACTIVE', '']);
+  });
+});
+
+describe('commands', () => {
+  test('sprints dedupes and puts active first', (t) => {
+    const path = write(tmpDir(t), [
+      issue('A-1', 'Task', 'done', { sprints: [CLOSED, ACTIVE] }),
+      issue('A-2', 'Task', 'new', { sprints: [ACTIVE] }),
+    ]);
+    const rows = run<SprintRow[]>(['sprints', path]);
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      ['49124', '48761']
+    );
+    assert.equal(rows[0]?.issues, 2);
+  });
+
+  test('sprints custom field', (t) => {
+    const item = issue('A-1', 'Task', 'new');
+    item.fields['customfield_1'] = [ACTIVE];
+    const rows = run<SprintRow[]>([
+      'sprints',
+      '--sprint-field',
+      'customfield_1',
+      write(tmpDir(t), [item]),
+    ]);
+    assert.equal(rows[0]?.board, '23122');
+  });
+
+  test('summarize groups by epic', (t) => {
+    const dir = tmpDir(t);
+    const first = write(dir, [
+      issue('C-1', 'Task', 'done', { epic: 'C-100', points: 3 }),
+      issue('C-2', 'Task', 'indeterminate', { epic: 'C-100', points: 2 }),
+      issue('C-3', 'Sub-task', 'done', { parent: 'C-1', points: 1 }),
+      issue('C-50', 'Epic', 'indeterminate'),
+    ]);
+    const second = write(
+      dir,
+      [issue('C-4', 'Sub-task', 'new', { parent: 'C-999' }), issue('C-5', 'Bug', 'new')],
+      false
+    );
+    const result = run<Summary>(['summarize', first, second]);
+    assert.deepEqual([result.tickets, result.done], [6, 2]);
+    const epics = new Map(result.epics.map((e) => [e.epic, e]));
+    assert.deepEqual(new Set(epics.keys()), new Set(['C-100', 'C-50', 'parent:C-999', 'no-epic']));
+    const c100 = epics.get('C-100');
+    assert.deepEqual([c100?.total, c100?.done, c100?.in_progress], [3, 2, 1]);
+    assert.deepEqual([c100?.points_total, c100?.points_done, c100?.pointed], [6, 4, 3]);
+    assert.equal(result.epics[0]?.epic, 'C-100');
+  });
+
+  test('sprints tolerates a sprint without id', (t) => {
+    const path = write(tmpDir(t), [
+      issue('A-1', 'Task', 'new', { sprints: [{ name: 'No id', state: 'active' }, ACTIVE] }),
+    ]);
+    assert.equal(run<SprintRow[]>(['sprints', path]).length, 2);
+  });
+
+  test('rows without key or fields fail clearly', (t) => {
+    const dir = tmpDir(t);
+    for (const row of [{ fields: {} }, { key: 'A-1' }]) {
+      const path = write(dir, [row]);
+      assert.throws(() => tools.loadIssues([path]), /has no key or fields/);
+      const proc = cli(['summarize', path]);
+      assert.equal(proc.status, 1);
+      assert.match(proc.stderr, /has no key or fields/);
+      assert.equal(proc.stdout, '');
+    }
+  });
+
+  test('summarize groups children of an epic parent', (t) => {
+    const epicParent = { key: 'E-1', fields: { issuetype: { name: 'Epic' } } };
+    const child = issue('E-2', 'Task', 'done');
+    child.fields['parent'] = epicParent;
+    const story = issue('E-3', 'Story', 'new', { parent: 'E-1' });
+    const subtask = issue('E-4', 'Sub-task', 'done', { parent: 'E-3' });
+    story.fields['parent'] = epicParent;
+    const result = run<Summary>([
+      'summarize',
+      write(tmpDir(t), [issue('E-1', 'Epic', 'indeterminate'), child, story, subtask]),
+    ]);
+    assert.deepEqual(
+      result.epics.map((e) => [e.epic, e.total, e.done]),
+      [['E-1', 4, 2]]
+    );
+  });
+
+  test('summarize epic parent outside the sprint', (t) => {
+    const child = issue('F-2', 'Task', 'done');
+    child.fields['parent'] = { key: 'F-1', fields: { issuetype: { name: 'Epic' } } };
+    const result = run<Summary>(['summarize', write(tmpDir(t), [child])]);
+    assert.equal(result.epics[0]?.epic, 'F-1');
+  });
+
+  test('summarize dedupes across pages', (t) => {
+    const page = write(tmpDir(t), [issue('D-1', 'Task', 'done', { epic: 'D-9' })]);
+    const result = run<Summary>(['summarize', page, page]);
+    assert.equal(result.tickets, 1);
+  });
+});
+
+// Recorded from sprint_tools.py before the TypeScript port. The comparison re-prints the golden
+// through JSON.stringify, so it checks every key, value and their order, and differs from the
+// Python bytes only where json.dumps escaped non-ASCII text or wrote a whole float as `6.0`.
+describe('golden output recorded from the Python helper', () => {
+  const cases: [string, string[]][] = [
+    ['sprints.json', ['sprints', 'jira_sprint_field.json']],
+    [
+      'sprints_no_sprint_field.json',
+      ['sprints', 'jira_sprint_issues_page1.json', 'jira_sprint_issues_page2.json'],
+    ],
+    [
+      'sprints_custom_field.json',
+      ['sprints', '--sprint-field', 'customfield_1', 'jira_custom_fields.json'],
+    ],
+    [
+      'summarize.json',
+      ['summarize', 'jira_sprint_issues_page1.json', 'jira_sprint_issues_page2.json'],
+    ],
+    [
+      'summarize_custom_fields.json',
+      [
+        'summarize',
+        '--epic-field',
+        'customfield_2',
+        '--points-field',
+        'customfield_3',
+        'jira_custom_fields.json',
+      ],
+    ],
+    ['summarize_sprint_field.json', ['summarize', 'jira_sprint_field.json']],
+  ];
+  for (const [golden, args] of cases) {
+    test(golden, () => {
+      const argv = args.map((arg) => (arg.endsWith('.json') ? join(FIXTURES, arg) : arg));
+      const proc = cli(argv);
+      assert.equal(proc.status, 0, proc.stderr);
+      assert.equal(proc.stderr, '');
+      const expected = JSON.parse(readFileSync(join(GOLDEN, golden), 'utf8')) as unknown;
+      assert.equal(proc.stdout, `${JSON.stringify(expected, null, 1)}\n`);
+    });
+  }
+
+  interface CliRun {
+    args: string[];
+    status: number;
+    stdout: string;
+    stderr: string;
+  }
+
+  test('usage, help and error exits', () => {
+    const runs = JSON.parse(
+      readFileSync(join(GOLDEN, 'sprint_tools_cli.json'), 'utf8')
+    ) as CliRun[];
+    assert.ok(runs.length >= 10);
+    const renamed = (text: string) => text.replaceAll('sprint_tools.py', 'sprint_tools.ts');
+    for (const expected of runs) {
+      const proc = cli(expected.args);
+      const label = JSON.stringify(expected.args);
+      assert.equal(proc.status, expected.status, label);
+      assert.equal(proc.stdout, renamed(expected.stdout), label);
+      assert.equal(proc.stderr, renamed(expected.stderr), label);
+    }
+  });
+});
+
+describe('command line', () => {
+  test('flags take --flag=value and unambiguous abbreviations, as argparse did', () => {
+    const args = tools.parseArgs(['summarize', '--epic=cf_9', '--points', 'cf_8', 'a.json']);
+    assert.deepEqual(args, {
+      command: 'summarize',
+      files: ['a.json'],
+      sprintField: tools.DEFAULT_FIELDS.sprint,
+      epicField: 'cf_9',
+      pointsField: 'cf_8',
+    });
+    assert.equal(tools.parseArgs(['sprints', 'a.json', '--h']), null);
+  });
+
+  test('result files may come before and after a flag', () => {
+    const args = tools.parseArgs(['summarize', 'a.json', '--epic-field', 'cf_9', 'b.json']);
+    assert.deepEqual(args?.files, ['a.json', 'b.json']);
+  });
+
+  test('-- ends the flags, so a file name may start with a dash', () => {
+    assert.deepEqual(tools.parseArgs(['sprints', '--', '--odd.json'])?.files, ['--odd.json']);
+  });
+
+  test('an unreadable or malformed result file exits 1 with one line on stderr', (t) => {
+    const dir = tmpDir(t);
+    const missing = cli(['sprints', join(dir, 'nope.json')]);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /^sprint_tools: cannot read .*nope\.json: .+\n$/);
+    const bad = join(dir, 'bad.json');
+    writeFileSync(bad, '{not json');
+    const malformed = cli(['summarize', bad]);
+    assert.equal(malformed.status, 1);
+    assert.match(malformed.stderr, /^sprint_tools: .*bad\.json is not valid JSON: .+\n$/);
+    const notList = write(dir, [], false);
+    writeFileSync(notList, JSON.stringify({ issues: 'none' }));
+    assert.match(cli(['summarize', notList]).stderr, /no issues list/);
+  });
+
+  test('summaries are cut at 90 characters without splitting an emoji', (t) => {
+    const item = issue('S-1', 'Task', 'done');
+    item.fields['summary'] = `${'🚀'.repeat(89)}🚀🚀 tail`;
+    const result = run<Summary>(['summarize', write(tmpDir(t), [item])]);
+    assert.equal(result.epics[0]?.tickets[0]?.summary, '🚀'.repeat(90));
+  });
+});

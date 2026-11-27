@@ -10,8 +10,8 @@ description: >-
   goals slide", "end of sprint review slide", "/tpm-sprint-review-slide".
   Not for: a program status report or RAG summary (use tpm-status-report), or the
   TPMO initiative report deck (use tpm-initiative-report).
-version: 1.2.4
-updated: 2026-11-17
+version: 1.3.0
+updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
   tags: [tpm, jira, sprint, sprint-review, google-slides, google-drive, tpmo, hierarchy]
@@ -35,7 +35,7 @@ Run this skill when someone wants a slide for a team's sprint review or sprint d
 
 - Atlassian Jira MCP with read access to the team's project and to `TPMO`.
 - Google Drive MCP and Google Slides MCP, signed in. The Slides flow is in [references/slides_flow.md](references/slides_flow.md). If either is missing, stop and tell the user; there is no PPTX fallback.
-- `node` (the repo's `.nvmrc` major or newer) to build the Slides requests, and `python3` (standard library only) for the helper scripts. No package install is needed.
+- Node 26 or newer, which runs the TypeScript scripts in `$SK/scripts/` directly. No package install is needed.
 
 ## Write gate
 
@@ -51,12 +51,12 @@ Ask first, as a single-choice question, unless the user already named a team, pr
 
 1. Call `jira_get_fields` with filters `sprint`, `epic`, and `effort` to read the ids of the Sprint field (`gh-sprint`), Epic Link (`gh-epic-link`), and the points field. Pass non-default ids to the helper with `--sprint-field`, `--epic-field`, `--points-field`.
 2. `jira_search_issues`: `project in (<keys>) AND sprint in openSprints()`, fields = the Sprint field, `max_results` 100. This query only discovers sprints; Step 3 pins one.
-3. Read the sprints. When the MCP saved the result to a file, run `python3 $SK/scripts/sprint_tools.py sprints <file>`. When it came back inline, read the Sprint strings directly (`goal=…,id=…,name=…,rapidViewId=<board>,…,state=ACTIVE`); do not rewrite an inline result to a file just to run the helper.
+3. Read the sprints. When the MCP saved the result to a file, run `node $SK/scripts/sprint_tools.ts sprints <file>`. When it came back inline, read the Sprint strings directly (`goal=…,id=…,name=…,rapidViewId=<board>,…,state=ACTIVE`); do not rewrite an inline result to a file just to run the helper.
 4. Keep ACTIVE sprints (only the given board, if one was given). One → use it and say which. Several → ask. None, or the user says it closed → rerun with `sprint in closedSprints() AND updated >= -21d` and offer the CLOSED sprint with the latest end date.
 
 ### Step 3 — Pull the sprint's work
 
-`jira_search_issues`: `sprint = <id> ORDER BY key`, fields summary, status, issuetype, Epic Link, parent, and the points field. Paginate until a page returns fewer than `max_results`. Group tickets by epic: saved file → `sprint_tools.py summarize <files…>`; inline → tally the same way. Done = status category Done. Sub-tasks count toward their parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic in the sprint is its own group.
+`jira_search_issues`: `sprint = <id> ORDER BY key`, fields summary, status, issuetype, Epic Link, parent, and the points field. Paginate until a page returns fewer than `max_results`. Group tickets by epic: saved file → `node $SK/scripts/sprint_tools.ts summarize <files…>`; inline → tally the same way. Done = status category Done. Sub-tasks count toward their parent's epic; a ticket whose parent is an Epic (Jira Cloud) belongs to that epic; an epic in the sprint is its own group.
 
 The helper puts tickets it cannot place in a leftover group: `no-epic` (no Epic Link and no parent) or `parent:<KEY>` (a sub-task whose parent is not an Epic and not in the sprint). No goal's epic covers them, so they would count toward no goal and stay off the slide. List them (key, summary, status) and ask the user which goal each belongs to, or whether it belongs to none. Do not drop them silently.
 
@@ -104,7 +104,7 @@ Links come from the Jira data you already fetched, with no prompt for a URL. Cop
 Write `slide.json` as described in [references/slide_json.md](references/slide_json.md), then:
 
 ```bash
-node $SK/scripts/slides_requests.js --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
+node $SK/scripts/slides_requests.ts --data slide.json --out-dir "$WORK/slides" [--jira-base <url>]
 ```
 
 If it exits non-zero, fix each `slides_requests:` line in `slide.json` and rerun; do not edit the script. Then follow [references/slides_flow.md](references/slides_flow.md): create the deck in `Sprint Reviews/` under the Step 6 title. If Step 6 found no folder, create it first (`create_file` with `contentMimeType` `application/vnd.google-apps.folder`); then `parentId` = the folder's id (if the Drive refuses the folder, create the deck in My Drive and say so). Send `batch-01.json`, add the speaker notes, delete the starting slide, and check the slide. Hand the user the deck link.

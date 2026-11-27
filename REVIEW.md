@@ -139,7 +139,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   without a reason. `scripts/typescript-tooling.test.ts` fails on a `.js`, `.mjs`, or `.cjs` file
   outside its `JS_ALLOWLIST`; push back on a new row for anything Node or a browser does not have
   to load as JavaScript. A skill whose scripts are still CommonJS carries a `package.json` with
-  `"type": "commonjs"` that `files` leaves out of the tarball.
+  `"type": "commonjs"` that `files` leaves out of the tarball. A skill whose scripts are
+  TypeScript (`tsconfig.skills.json` type-checks them) instead ships `scripts/package.json` holding
+  only `{"type": "module"}`, so a host project's `package.json` above the installed skill cannot
+  make Node warn on stderr or load the scripts as CommonJS (`scripts/typescript-tooling.test.ts`).
+  Its SKILL.md and process-reference.md say "Node 26 or newer" and run `node $SK/scripts/<name>.ts`;
+  `scripts/docs-drift.test.ts` lists the skills not converted yet with their migration phase.
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
@@ -218,9 +223,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
   `scripts/vendor-bundles.ts` entry and the two vendor `packageRules` in `renovate.json`.
-- The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
-  (a skill never reads another skill's scripts); `scripts/skill-packages.test.ts` fails when they drift, so edit
-  all three together.
+- The Slides skills each ship a copy of `scripts/slides_api` and `test/slides_api.test` (a skill
+  never reads another skill's scripts): `.ts` in the skills converted to TypeScript (`SLIDES_TS` in
+  `scripts/skill-packages.test.ts`), `.js` in the rest. That test fails when two copies in one
+  language drift, so edit them together.
 
 ## Repo-specific gotchas
 

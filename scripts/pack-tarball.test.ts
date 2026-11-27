@@ -6,6 +6,7 @@ import {
   accessSync,
   constants,
   cpSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -290,6 +291,16 @@ describe('pack tarball', () => {
     assert.deepEqual(packedSkills, marketplaceSkillNames());
     assert.deepEqual(leakedMembers(members), [], 'tests, evals, and bytecode must not ship');
     assert.ok(![...members].some((member) => member.startsWith('package/templates/')));
+    const moduleMarkers = globSync('skills/*/scripts/package.json', { cwd: REPO_ROOT });
+    assert.ok(moduleMarkers.length > 0);
+    for (const marker of moduleMarkers) {
+      assert.ok(members.has(`package/${marker}`), `${marker} keeps the .ts scripts ESM; it ships`);
+    }
+    assert.deepEqual(
+      [...members].filter((member) => /^package\/skills\/[^/]+\/package\.json$/.test(member)),
+      [],
+      'a skill-root package.json is a repo-only CommonJS marker'
+    );
 
     const packedManifest = spawnSync('tar', ['xOf', tarball, 'package/package.json'], {
       encoding: 'utf8',

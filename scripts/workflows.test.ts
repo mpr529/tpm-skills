@@ -159,9 +159,27 @@ test('ci-extras no longer runs release gates', () => {
 
 test('ci-extras runs alongside checks without an install', () => {
   assert.equal(job(ci, 'ci-extras').needs, undefined);
-  for (const step of jobSteps(ci, 'ci-extras')) {
-    assert.ok(!(step.uses ?? '').includes('setup-node'), String(step.uses));
+  const steps = jobSteps(ci, 'ci-extras');
+  for (const step of steps) {
+    assert.ok(!(step.uses ?? '').includes('gha-ts/setup-node'), String(step.uses));
+    assert.doesNotMatch(step.run ?? '', /\b(pnpm|npm) (install|ci)\b/);
   }
+  const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+  const smoke = steps.findIndex((step) => (step.run ?? '').includes('slides_requests'));
+  assert.ok(setupNode !== -1 && setupNode < smoke, 'the smoke runs on the .nvmrc Node');
+  assert.deepEqual(steps[setupNode]?.with, {
+    'node-version-file': '.nvmrc',
+    'package-manager-cache': false,
+  });
+});
+
+test('ci-extras smoke runs the TypeScript sprint review scripts', () => {
+  const smoke = jobSteps(ci, 'ci-extras')
+    .map((step) => step.run ?? '')
+    .join('\n');
+  assert.match(smoke, /node \$sprint\/scripts\/sprint_tools\.ts summarize /);
+  assert.match(smoke, /node \$sprint\/scripts\/slides_requests\.ts\b/);
+  assert.doesNotMatch(smoke, /tpm-sprint-review-slide\/scripts\/\w+\.js\b/);
 });
 
 test('ci validate job runs release gate with PR env', () => {

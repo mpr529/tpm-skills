@@ -4,7 +4,8 @@
   "entry": [
     "automations/*/pick.ts",
     "automations/*/test/*.test.ts",
-    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/scripts/*.{js,mjs,ts}",
+    "skills/*/test/*.test.ts",
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.ts",
     "scripts/check-vendor-manifest.ts",
@@ -12,7 +13,8 @@
   ],
   "project": [
     "automations/**/*.ts",
-    "skills/*/scripts/*.{js,mjs}",
+    "skills/*/scripts/*.{js,mjs,ts}",
+    "skills/*/test/*.ts",
     "skills/*/references/composition/*.js",
     "scripts/*.ts",
     "*.ts",

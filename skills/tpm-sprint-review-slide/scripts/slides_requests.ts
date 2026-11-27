@@ -1,10 +1,10 @@
-'use strict';
+import { readFileSync } from 'node:fs';
 
-const fs = require('fs');
-const { createDeck } = require('./slides_api.js');
+import { createDeck } from './slides_api.ts';
+import type { Deck, Plan, RunOptions, Slide, TextRun } from './slides_api.ts';
 
 const USAGE =
-  'Usage: node scripts/slides_requests.js --data <slide.json> --out-dir <dir> [--jira-base <url>]';
+  'Usage: node scripts/slides_requests.ts --data <slide.json> --out-dir <dir> [--jira-base <url>]';
 
 const CREAM = 'FCF4E8';
 const STEEL = '333333';
@@ -15,7 +15,9 @@ const MUTE = '666666';
 const TRACK = 'ECE6DC';
 const UNLINKED = 'C2410C';
 const FONT = 'Roboto';
-const STATUS = {
+
+export type StatusKey = 'met' | 'partial' | 'missed';
+export const STATUS: Record<StatusKey, { label: string; fill: string; color: string }> = {
   met: { label: 'Met', fill: '66CC66', color: INK },
   partial: { label: 'Partially met', fill: 'FBAD17', color: INK },
   missed: { label: 'Not met', fill: 'C62828', color: WHITE },
@@ -36,15 +38,74 @@ const MAX_ROW_H = 2.3;
 const LOGO_W = 1.5;
 const LOGO_RATIO = 262 / 600;
 const MIN_PT = 10;
-const MAX_RESULT = 110;
+export const MAX_RESULT = 110;
 const LEVELS = ['L2', 'L1', 'team'];
 const JIRA_BASE_ENV = 'JIRA_BASE_URL';
 
-function isText(v) {
+export type Level = 'L2' | 'L1' | 'team';
+
+export interface IssueRef {
+  key: string;
+  name: string;
+  level?: string;
+}
+
+export interface Goal {
+  goal: string;
+  result: string;
+  status?: StatusKey;
+  done?: number;
+  total?: number;
+  l2?: IssueRef | null;
+  l1?: IssueRef | null;
+}
+
+/** `slide.json` after `validateData` accepts it; see references/slide_json.md. */
+export interface SlideData {
+  team: string;
+  jira_self?: string | null;
+  jira_base?: string | null;
+  logo_url?: string | null;
+  generated?: string;
+  sprint: { name: string; dates?: string; board_id?: number | string; id?: number };
+  anchor: {
+    level?: Level;
+    key?: string;
+    title: string;
+    description?: string;
+    parent?: IssueRef | null;
+  };
+  goals: Goal[];
+  notes?: string;
+}
+
+export interface JiraArgs {
+  jiraBase?: string | null;
+}
+type Env = Record<string, string | undefined>;
+
+export interface ParsedArgs {
+  dataPath: string | null;
+  outDir: string | null;
+  jiraBase: string | null;
+  errors: string[];
+}
+
+/** What `validateData` reads before it knows the shape: every field may be anything. */
+interface Unchecked {
+  [key: string]: unknown;
+}
+type Run = TextRun & { options: RunOptions };
+
+function isText(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== '';
 }
 
-function fits(text, w, h, pt, bold = false) {
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+export function fits(text: string, w: number, h: number, pt: number, bold = false): boolean {
   const cpl = (w * 72) / (pt * (bold ? 0.56 : 0.5));
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
   if (longest > cpl) return false;
@@ -54,18 +115,25 @@ function fits(text, w, h, pt, bold = false) {
   return lines * pt * 1.22 <= h * 72;
 }
 
-function fitPt(text, w, h, maxPt, minPt, bold = false) {
+export function fitPt(
+  text: string,
+  w: number,
+  h: number,
+  maxPt: number,
+  minPt: number,
+  bold = false
+): number {
   for (let pt = maxPt; pt >= minPt; pt--) {
     if (fits(text, w, h, pt, bold)) return pt;
   }
   return minPt;
 }
 
-function isHttpsUrl(v) {
+function isHttpsUrl(v: unknown): boolean {
   return isHttpUrl(v) && new URL(v).protocol === 'https:';
 }
 
-function isHttpUrl(v) {
+export function isHttpUrl(v: unknown): v is string {
   if (!isText(v)) return false;
   try {
     return ['http:', 'https:'].includes(new URL(v).protocol);
@@ -74,31 +142,44 @@ function isHttpUrl(v) {
   }
 }
 
-function browse(base, key) {
+export function browse(base: string | null | undefined, key: string | undefined): string | null {
   return base && key ? `${base.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}` : null;
 }
 
-function baseFromSelf(self) {
+export function baseFromSelf(self: unknown): string | null {
   if (!isHttpUrl(self)) return null;
   const m = String(self)
     .trim()
     .match(/^(https?:\/\/[^/?#]+(?:\/[^?#]*?)?)\/rest\/(?:api|agile)\//i);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
-function resolveJiraBase(data, args = {}, env = process.env) {
+export function resolveJiraBase(
+  data: { jira_self?: unknown; jira_base?: unknown } | null | undefined,
+  args: JiraArgs = {},
+  env: Env = process.env
+): string | null {
   const derived = baseFromSelf(data && data.jira_self);
   if (derived) return derived;
   const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
   return pick ? pick.trim() : null;
 }
 
-function prepareData(data, args = {}, env = process.env) {
+export function prepareData<T extends object>(
+  data: T,
+  args?: JiraArgs,
+  env?: Env
+): T & { jira_base: string | null };
+export function prepareData(data: unknown, args?: JiraArgs, env?: Env): unknown;
+export function prepareData(data: unknown, args: JiraArgs = {}, env: Env = process.env): unknown {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
   return { ...data, jira_base: resolveJiraBase(data, args, env) };
 }
 
-function chipText(goal, level) {
+export function chipText(
+  goal: Pick<Goal, 'l1' | 'l2'>,
+  level: Level
+): { label: string; color: string } {
   const { l2, l1 } = goal;
   if (!l2) return { label: 'Not linked to an L2', color: UNLINKED };
   let label = `${l2.key}  ·  ${l2.name}`;
@@ -106,27 +187,32 @@ function chipText(goal, level) {
   return { label, color: MUTE };
 }
 
-function rowLayout(count) {
+export function rowLayout(count: number): { rowH: number; top: number } {
   const rowH = Math.min(MAX_ROW_H, (GRID_BOTTOM - GRID_TOP - ROW_GAP * (count - 1)) / count);
   const block = rowH * count + ROW_GAP * (count - 1);
   return { rowH, top: GRID_TOP + (GRID_BOTTOM - GRID_TOP - block) / 2 };
 }
 
-function cardPadding(goal, level) {
+function cardPadding(goal: Goal, level: Level): { goalTop: number; resultBottom: number } {
   return {
     goalTop: level === 'L1' || level === 'team' ? 0.42 : 0.18,
     resultBottom: goal.total ? 0.5 : 0.2,
   };
 }
 
-function cardFontSize(goals, rowH, level, scale) {
+export function cardFontSize(
+  goals: Goal[],
+  rowH: number,
+  level: Level,
+  scale: number
+): { pt: number; errors: string[] } {
   const maxPt = Math.round(16 * scale);
   const w = COL_W - 0.44;
-  const sizes = [];
-  const errors = [];
+  const sizes: number[] = [];
+  const errors: string[] = [];
   goals.forEach((g, i) => {
     const pad = cardPadding(g, level);
-    const boxes = [
+    const boxes: [string, string, number][] = [
       ['goal', `Sprint Goal: ${g.goal}`, rowH - pad.goalTop - 0.22],
       ['result', `Result: ${g.result}`, rowH - 0.42 - pad.resultBottom],
     ];
@@ -141,61 +227,68 @@ function cardFontSize(goals, rowH, level, scale) {
   return { pt: sizes.length ? Math.min(...sizes) : MIN_PT, errors };
 }
 
-function validateData(d) {
-  if (!d || typeof d !== 'object' || Array.isArray(d)) {
+export function validateData(input: unknown): string[] {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return ['slide data must be a JSON object (see references/slide_json.md)'];
   }
-  const errors = [];
-  const need = (value, name) => {
+  const d = input as Unchecked;
+  const errors: string[] = [];
+  const need = (value: unknown, name: string) => {
     if (!isText(value)) errors.push(`${name} is required (see references/slide_json.md)`);
   };
-  const ref = (value, name) => {
+  const ref = (value: unknown, name: string) => {
     if (value === undefined || value === null) return;
     if (typeof value !== 'object' || Array.isArray(value)) {
       errors.push(`${name} must be an object with key and name (see references/slide_json.md)`);
       return;
     }
-    need(value.key, `${name}.key`);
-    need(value.name, `${name}.name`);
+    const issue = value as Unchecked;
+    need(issue['key'], `${name}.key`);
+    need(issue['name'], `${name}.name`);
   };
-  need(d.team, 'team');
-  if (d.jira_self !== undefined && d.jira_self !== null && !baseFromSelf(d.jira_self)) {
+  need(d['team'], 'team');
+  const jiraSelf = d['jira_self'];
+  if (jiraSelf !== undefined && jiraSelf !== null && !baseFromSelf(jiraSelf)) {
     errors.push(
       'jira_self must be the `self` URL of a Jira issue (https://<host>/rest/api/2/issue/<id>), or omitted'
     );
   }
-  if (d.jira_base !== undefined && d.jira_base !== null && !isHttpUrl(d.jira_base)) {
+  const jiraBase = d['jira_base'];
+  if (jiraBase !== undefined && jiraBase !== null && !isHttpUrl(jiraBase)) {
     errors.push('jira_base must be an http(s) URL, or omitted for plain issue keys');
   }
-  if (d.logo_url !== undefined && d.logo_url !== null && !isHttpsUrl(d.logo_url)) {
+  const logoUrl = d['logo_url'];
+  if (logoUrl !== undefined && logoUrl !== null && !isHttpsUrl(logoUrl)) {
     errors.push('logo_url must be a public https image URL, or omitted for a text wordmark');
   }
-  const sprint = d.sprint || {};
-  const anchor = d.anchor || {};
-  const goals = Array.isArray(d.goals) ? d.goals : [];
-  need(sprint.name, 'sprint.name');
-  need(anchor.title, 'anchor.title');
-  ref(anchor.parent, 'anchor.parent');
-  const level = anchor.level === undefined ? 'L2' : anchor.level;
-  if (!LEVELS.includes(level)) {
+  const sprint = (d['sprint'] || {}) as Unchecked;
+  const anchor = (d['anchor'] || {}) as Unchecked;
+  const goals: unknown[] = Array.isArray(d['goals']) ? d['goals'] : [];
+  need(sprint['name'], 'sprint.name');
+  need(anchor['title'], 'anchor.title');
+  ref(anchor['parent'], 'anchor.parent');
+  const level = anchor['level'] === undefined ? 'L2' : anchor['level'];
+  if (typeof level !== 'string' || !LEVELS.includes(level)) {
     errors.push(`anchor.level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(level)})`);
   }
   if (goals.length < 1 || goals.length > 4) {
     errors.push(`need 1-4 goals, got ${goals.length}`);
     return errors;
   }
-  goals.forEach((g, i) => {
+  goals.forEach((item, i) => {
+    const g = item as Unchecked | null | undefined;
     const at = `goals[${i + 1}]`;
-    need(g && g.goal, `${at}.goal`);
-    need(g && g.result, `${at}.result`);
+    need(g && g['goal'], `${at}.goal`);
+    need(g && g['result'], `${at}.result`);
     if (!g) return;
-    ref(g.l2, `${at}.l2`);
-    ref(g.l1, `${at}.l1`);
-    if (isText(g.result) && g.result.length > MAX_RESULT) {
-      errors.push(`${at}.result is ${g.result.length} characters; keep it to ${MAX_RESULT}`);
+    ref(g['l2'], `${at}.l2`);
+    ref(g['l1'], `${at}.l1`);
+    const result = g['result'];
+    if (isText(result) && result.length > MAX_RESULT) {
+      errors.push(`${at}.result is ${result.length} characters; keep it to ${MAX_RESULT}`);
     }
-    const status = g.status === undefined ? 'partial' : g.status;
-    if (!Object.hasOwn(STATUS, status)) {
+    const status = g['status'] === undefined ? 'partial' : g['status'];
+    if (typeof status !== 'string' || !Object.hasOwn(STATUS, status)) {
       errors.push(
         `${at}.status must be one of ${Object.keys(STATUS).join(', ')} (got ${JSON.stringify(status)})`
       );
@@ -209,13 +302,16 @@ function validateData(d) {
   });
   if (errors.length === 0) {
     const { rowH } = rowLayout(goals.length);
-    errors.push(...cardFontSize(goals, rowH, level, goals.length === 4 ? 0.9 : 1).errors);
+    const checked = goals as Goal[];
+    errors.push(
+      ...cardFontSize(checked, rowH, level as Level, goals.length === 4 ? 0.9 : 1).errors
+    );
   }
   return errors;
 }
 
-function parseArgs(argv) {
-  const out = { dataPath: null, outDir: null, jiraBase: null, errors: [] };
+export function parseArgs(argv: string[]): ParsedArgs {
+  const out: ParsedArgs = { dataPath: null, outDir: null, jiraBase: null, errors: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--data' || arg === '--out-dir' || arg === '--jira-base') {
@@ -236,30 +332,40 @@ function parseArgs(argv) {
   return out;
 }
 
-function readData(file) {
+export function readData(file: string): unknown {
   let text;
   try {
-    text = fs.readFileSync(file, 'utf8');
+    text = readFileSync(file, 'utf8');
   } catch (err) {
-    throw new Error(`cannot read data file ${file}: ${err.message}`, { cause: err });
+    throw new Error(`cannot read data file ${file}: ${errorMessage(err)}`, { cause: err });
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(text) as unknown;
   } catch (err) {
-    throw new Error(`data file ${file} is not valid JSON: ${err.message}`, { cause: err });
+    throw new Error(`data file ${file} is not valid JSON: ${errorMessage(err)}`, { cause: err });
   }
 }
 
-const run = (text, fontSize, color, opts = {}) => ({ text, options: { fontSize, color, ...opts } });
+const run = (text: string, fontSize: number, color: string, opts: RunOptions = {}): Run => ({
+  text,
+  options: { fontSize, color, ...opts },
+});
 
 // A link run only when there is a target. Slides draws links in its theme link colour.
-function keyRun(text, fontSize, color, base, key, opts = {}) {
+function keyRun(
+  text: string,
+  fontSize: number,
+  color: string,
+  base: string | null,
+  key: string,
+  opts: RunOptions = {}
+): Run {
   const url = browse(base, key);
   if (!url) return run(text, fontSize, color, opts);
   return run(text, fontSize, color, { ...opts, underline: true, hyperlink: { url } });
 }
 
-function addLeftPanel(slide, d, base) {
+function addLeftPanel(slide: Slide, d: SlideData, base: string | null): void {
   slide.shape({
     type: 'round',
     x: -0.7,
@@ -283,8 +389,8 @@ function addLeftPanel(slide, d, base) {
     { x: TEXT_X, y: 0.5, w: TEXT_W, h: 0.5, fontSize: 10.5, color: FOGGY }
   );
 
-  const runs = [];
-  const para = (parts, spaceBefore, lineSpacingMultiple) => {
+  const runs: Run[] = [];
+  const para = (parts: Run[], spaceBefore: number, lineSpacingMultiple: number) => {
     parts.forEach((p, i) => {
       p.options.paraSpaceBefore = spaceBefore;
       p.options.lineSpacingMultiple = lineSpacingMultiple;
@@ -321,13 +427,14 @@ function addLeftPanel(slide, d, base) {
     const descPt = fitPt(paras.join('\n'), TEXT_W, 3.2, 18, 11);
     paras.forEach((text, i) => para([run(text, descPt, WHITE)], i === 0 ? 18 : 10, 1.0));
   }
-  if (runs.length) runs[runs.length - 1].options.breakLine = false;
+  const last = runs.at(-1);
+  if (last) last.options.breakLine = false;
   slide.text(runs, { x: TEXT_X, y: 1.25, w: TEXT_W, h: 5.6, fontSize: 12, color: WHITE });
 }
 
-const pts = (inches) => inches * 72;
+const pts = (inches: number): number => inches * 72;
 
-function addGoalRow(slide, goal, y, h, level, pt) {
+function addGoalRow(slide: Slide, goal: Goal, y: number, h: number, level: Level, pt: number) {
   const pad = cardPadding(goal, level);
   const inner = 0.22;
 
@@ -371,7 +478,6 @@ function addGoalRow(slide, goal, y, h, level, pt) {
     valign: 'middle',
   });
 
-  const hasBar = Boolean(goal.total);
   slide.text([run('Result: ', pt, INK, { bold: true }), run(goal.result, pt, INK)], {
     x: rx,
     y,
@@ -384,7 +490,7 @@ function addGoalRow(slide, goal, y, h, level, pt) {
     margin: [pts(inner), pts(inner), pts(pad.resultBottom), pts(0.42)],
   });
 
-  if (hasBar) {
+  if (goal.total) {
     const done = goal.done || 0;
     const barX = rx + inner;
     const barW = COL_W - 0.44 - 1.25;
@@ -414,7 +520,7 @@ function addGoalRow(slide, goal, y, h, level, pt) {
   }
 }
 
-function addFooter(slide, d) {
+function addFooter(slide: Slide, d: SlideData): void {
   const bits = [d.sprint.name];
   if (d.sprint.board_id) bits.push(`Board ${d.sprint.board_id}`);
   bits.push(`Source: Jira${d.generated ? `, ${d.generated}` : ''}`);
@@ -441,7 +547,7 @@ function addFooter(slide, d) {
   }
 }
 
-function buildDeck(d) {
+export function buildDeck(d: SlideData): Deck {
   const base = d.jira_base || null;
   const level = d.anchor.level || 'L2';
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'sprint' });
@@ -457,69 +563,58 @@ function buildDeck(d) {
   return deck;
 }
 
-function buildPlan(rawData, outDir, args = {}, env = process.env) {
+/** Thrown by `buildPlan`; `errors` holds one line per problem. */
+export type PlanError = Error & { errors: string[] };
+
+export function buildPlan(
+  rawData: unknown,
+  outDir: string,
+  args: JiraArgs = {},
+  env: Env = process.env
+): Plan & { warnings: string[] } {
   const data = prepareData(rawData, args, env);
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
-  const deck = buildDeck(data);
+  const deck = buildDeck(data as SlideData);
   const { errors: lintErrors, warnings } = deck.lint();
   if (lintErrors.length) {
     throw Object.assign(new Error('the builder produced an invalid slide'), { errors: lintErrors });
   }
-  const plan = deck.writeBatches(outDir, {
-    title: `${data.team} sprint review`,
+  return deck.writeBatches(outDir, {
+    title: `${(data as SlideData).team} sprint review`,
     extra: { warnings },
   });
-  return plan;
 }
 
-function main() {
+function main(): void {
   const args = parseArgs(process.argv.slice(2));
-  const fail = (lines) => {
+  const fail = (lines: string[]) => {
     lines.forEach((l) => console.error(`slides_requests: ${l}`));
     process.exitCode = 1;
   };
-  if (args.errors.length) return fail(args.errors);
+  const { dataPath, outDir } = args;
+  if (args.errors.length || !dataPath || !outDir) return fail(args.errors);
   let data;
   try {
-    data = prepareData(readData(args.dataPath), args);
+    data = prepareData(readData(dataPath), args);
   } catch (err) {
-    return fail([err.message]);
+    return fail([errorMessage(err)]);
   }
   const errors = validateData(data);
   if (errors.length) {
     return fail(errors.concat('see references/slide_json.md; no batch was written'));
   }
   try {
-    const plan = buildPlan(data, args.outDir, args);
+    const plan = buildPlan(data, outDir, args);
     plan.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
-    console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${args.outDir}`);
+    console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${outDir}`);
     plan.slides.forEach((s) =>
       console.log(`  ${s.batch}  ${s.objectId}  ${s.requests} requests, ${s.bytes} bytes`)
     );
   } catch (err) {
-    fail([err.message, ...(err.errors || [])]);
+    const extra = (err as Partial<PlanError>).errors;
+    fail([errorMessage(err), ...(Array.isArray(extra) ? extra : [])]);
   }
 }
 
-if (require.main === module) main();
-
-module.exports = {
-  STATUS,
-  MAX_RESULT,
-  fits,
-  fitPt,
-  browse,
-  isHttpUrl,
-  baseFromSelf,
-  resolveJiraBase,
-  prepareData,
-  chipText,
-  rowLayout,
-  cardFontSize,
-  validateData,
-  parseArgs,
-  readData,
-  buildDeck,
-  buildPlan,
-};
+if (import.meta.main) main();

@@ -1,46 +1,60 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const generate = require('../scripts/slides_requests.js');
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
 
-const EXAMPLE = path.join(__dirname, '../references/example_slide.json');
-const SCRIPT = path.join(__dirname, '../scripts/slides_requests.js');
+import * as generate from '../scripts/slides_requests.ts';
+import type { SlideData } from '../scripts/slides_requests.ts';
+import type { SlidesRequest } from '../scripts/slides_api.ts';
 
-function example() {
-  return JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'));
+const SKILL = join(import.meta.dirname, '..');
+const EXAMPLE = join(SKILL, 'references/example_slide.json');
+const SCRIPT = join(SKILL, 'scripts/slides_requests.ts');
+const GOLDEN = join(SKILL, 'test/fixtures/golden/slides');
+
+function example(): SlideData {
+  return JSON.parse(readFileSync(EXAMPLE, 'utf8')) as SlideData;
 }
 
-function tmpDir(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sprint-slide-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+function tmpDir(t: TestContext): string {
+  const dir = mkdtempSync(join(tmpdir(), 'sprint-slide-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
 
-function build(data) {
+function build(data: SlideData) {
   return generate.buildDeck(data);
 }
 
-function allRequests(data) {
+function allRequests(data: SlideData): SlidesRequest[] {
   return build(data).slides.flatMap((s) => s.requests);
 }
 
-function inserted(requests) {
-  return requests.filter((r) => r.insertText).map((r) => r.insertText.text);
+function inserted(requests: SlidesRequest[]): string[] {
+  return requests.flatMap((r) => (r.insertText ? [r.insertText.text] : []));
 }
 
-function links(requests) {
-  return requests
-    .filter((r) => r.updateTextStyle && r.updateTextStyle.style.link)
-    .map((r) => r.updateTextStyle.style.link.url);
+function links(requests: SlidesRequest[]): string[] {
+  return requests.flatMap((r) => {
+    const link = r.updateTextStyle?.style.link;
+    return link ? [link.url] : [];
+  });
 }
 
-function errorsFor(mutate) {
+function errorsFor(mutate: (d: SlideData) => unknown): string[] {
   const data = example();
   mutate(data);
   return generate.validateData(data);
+}
+
+/** Goal `i` of the example, which has three. */
+function goal(d: SlideData, i: number) {
+  const g = d.goals[i];
+  assert.ok(g, `example goal ${i}`);
+  return g;
 }
 
 test('the example slide data is valid', () => {
@@ -49,9 +63,9 @@ test('the example slide data is valid', () => {
 
 test('example builds one slide with every goal, the anchor, and each status pill', () => {
   const texts = inserted(allRequests(example())).join('\n');
-  for (const goal of example().goals) {
-    assert.ok(texts.includes(`Sprint Goal: ${goal.goal}`), goal.goal);
-    assert.ok(texts.includes(`Result: ${goal.result}`), goal.result);
+  for (const g of example().goals) {
+    assert.ok(texts.includes(`Sprint Goal: ${g.goal}`), g.goal);
+    assert.ok(texts.includes(`Result: ${g.result}`), g.result);
   }
   assert.ok(texts.includes('Builder Data Hub'));
   assert.ok(texts.includes('NOT MET'));
@@ -60,9 +74,9 @@ test('example builds one slide with every goal, the anchor, and each status pill
 test('the deck is one blank slide on the cream background', () => {
   const deck = build(example());
   assert.equal(deck.slides.length, 1);
-  const [create, background] = deck.slides[0].requests;
-  assert.deepEqual(create.createSlide.slideLayoutReference, { predefinedLayout: 'BLANK' });
-  assert.equal(background.updatePageProperties.fields, 'pageBackgroundFill.solidFill.color');
+  const [create, background] = deck.slides[0]?.requests ?? [];
+  assert.deepEqual(create?.createSlide?.slideLayoutReference, { predefinedLayout: 'BLANK' });
+  assert.equal(background?.updatePageProperties?.fields, 'pageBackgroundFill.solidFill.color');
 });
 
 test('the built slide passes the layout lint with no errors and no overlapping text', () => {
@@ -72,12 +86,12 @@ test('the built slide passes the layout lint with no errors and no overlapping t
 });
 
 test('every goal count from 1 to 4 and every anchor level lints clean', () => {
-  for (const level of ['L2', 'L1', 'team']) {
+  for (const level of ['L2', 'L1', 'team'] as const) {
     for (let n = 1; n <= 4; n++) {
       const data = example();
       data.anchor.level = level;
       data.goals = Array.from({ length: n }, (_, i) => ({
-        ...example().goals[i % 2],
+        ...goal(example(), i % 2),
         total: 5,
         done: i,
       }));
@@ -93,7 +107,7 @@ test('L2 chips show only when the anchor is not an L2', () => {
 
   const data = example();
   data.anchor.level = 'L1';
-  data.goals[0].l2 = null;
+  goal(data, 0).l2 = null;
   const texts = inserted(allRequests(data));
   assert.ok(texts.includes(chip));
   assert.ok(texts.includes('Not linked to an L2'));
@@ -167,7 +181,7 @@ test('an invalid jira_base is not replaced by --jira-base or JIRA_BASE_URL', () 
   const data = { ...example(), jira_base: 'jira.example.com' };
   const prepared = generate.prepareData(data, { jiraBase: 'https://cli.example' }, {});
   assert.equal(prepared.jira_base, 'jira.example.com');
-  assert.match(generate.validateData(prepared)[0], /jira_base must be an http\(s\) URL/);
+  assert.match(generate.validateData(prepared)[0] ?? '', /jira_base must be an http\(s\) URL/);
 });
 
 test('browse percent-encodes the key', () => {
@@ -211,7 +225,7 @@ test('jira_self wins over every other source, and a bad one is rejected', () => 
   );
   assert.equal(generate.resolveJiraBase({ jira_self: 'nonsense' }, {}, env), 'https://env.example');
   assert.match(
-    errorsFor((d) => (d.jira_self = 'https://x.example/browse/A-1'))[0],
+    errorsFor((d) => (d.jira_self = 'https://x.example/browse/A-1'))[0] ?? '',
     /jira_self must be/
   );
   const d = example();
@@ -222,11 +236,14 @@ test('jira_self wins over every other source, and a bad one is rejected', () => 
 });
 
 test('validateData rejects a jira_base that is not http(s) and a logo_url that is not https', () => {
-  assert.match(errorsFor((d) => (d.jira_base = 'jira.example.com'))[0], /jira_base must be/);
-  assert.match(errorsFor((d) => (d.jira_base = 'ftp://jira.example.com'))[0], /jira_base must be/);
-  assert.match(errorsFor((d) => (d.logo_url = 'logo.png'))[0], /logo_url must be/);
+  assert.match(errorsFor((d) => (d.jira_base = 'jira.example.com'))[0] ?? '', /jira_base must be/);
   assert.match(
-    errorsFor((d) => (d.logo_url = 'http://assets.example/logo.png'))[0],
+    errorsFor((d) => (d.jira_base = 'ftp://jira.example.com'))[0] ?? '',
+    /jira_base must be/
+  );
+  assert.match(errorsFor((d) => (d.logo_url = 'logo.png'))[0] ?? '', /logo_url must be/);
+  assert.match(
+    errorsFor((d) => (d.logo_url = 'http://assets.example/logo.png'))[0] ?? '',
     /logo_url must be a public https/
   );
   assert.deepEqual(
@@ -244,59 +261,58 @@ test('validateData rejects a jira_base that is not http(s) and a logo_url that i
 });
 
 test('no shipped script or sample hardcodes a Workiva host', () => {
-  const root = path.join(__dirname, '..');
   const files = [
-    'scripts/slides_requests.js',
-    'scripts/slides_api.js',
-    'scripts/sprint_tools.py',
+    'scripts/slides_requests.ts',
+    'scripts/slides_api.ts',
+    'scripts/sprint_tools.ts',
     'references/example_slide.json',
     'references/slide_json.md',
     'SKILL.md',
   ];
   for (const f of files) {
-    assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /workiva\.(net|com)/i, f);
+    assert.doesNotMatch(readFileSync(join(SKILL, f), 'utf8'), /workiva\.(net|com)/i, f);
   }
 });
 
 test('the skill ships no PptxGenJS, JSZip, or PPTX tooling', () => {
-  const root = path.join(__dirname, '..');
-  assert.ok(!fs.existsSync(path.join(root, 'references/vendor')));
-  assert.ok(!fs.existsSync(path.join(root, 'vendor-manifest.json')));
-  for (const f of ['scripts/slides_requests.js', 'scripts/slides_api.js']) {
-    assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /pptxgen|jszip|\.pptx/i, f);
+  assert.ok(!existsSync(join(SKILL, 'references/vendor')));
+  assert.ok(!existsSync(join(SKILL, 'vendor-manifest.json')));
+  for (const f of ['scripts/slides_requests.ts', 'scripts/slides_api.ts']) {
+    assert.doesNotMatch(readFileSync(join(SKILL, f), 'utf8'), /pptxgen|jszip|\.pptx/i, f);
   }
 });
 
 test('notes ride in the plan, not in the batch', (t) => {
-  const dir = path.join(tmpDir(t), 'out');
+  const dir = join(tmpDir(t), 'out');
+  const notes = example().notes ?? '';
   const plan = generate.buildPlan(example(), dir);
-  assert.equal(plan.slides[0].notes, example().notes);
-  assert.ok(!fs.readFileSync(path.join(dir, 'batch-01.json'), 'utf8').includes(example().notes));
+  assert.equal(plan.slides[0]?.notes, notes);
+  assert.ok(!readFileSync(join(dir, 'batch-01.json'), 'utf8').includes(notes));
 });
 
 test('buildPlan resolves the Jira base from its args and environment', (t) => {
-  const dir = path.join(tmpDir(t), 'out');
+  const dir = join(tmpDir(t), 'out');
   const data = example();
   delete data.jira_base;
   generate.buildPlan(data, dir, { jiraBase: 'https://cli.example' }, {});
-  const batch = fs.readFileSync(path.join(dir, 'batch-01.json'), 'utf8');
+  const batch = readFileSync(join(dir, 'batch-01.json'), 'utf8');
   assert.match(batch, /https:\/\/cli\.example\/browse\//);
 });
 
 test('a logo_url becomes an image; without one the slide gets a text wordmark', () => {
   const withLogo = example();
   withLogo.logo_url = 'https://assets.example/logo.png';
-  const images = allRequests(withLogo).filter((r) => r.createImage);
+  const images = allRequests(withLogo).flatMap((r) => (r.createImage ? [r.createImage] : []));
   assert.equal(images.length, 1);
-  assert.equal(images[0].createImage.url, 'https://assets.example/logo.png');
+  assert.equal(images[0]?.url, 'https://assets.example/logo.png');
   assert.equal(allRequests(example()).filter((r) => r.createImage).length, 0);
   assert.ok(inserted(allRequests(example())).includes('workiva'));
 });
 
 test('progress text and bar follow done and total', () => {
   const data = example();
-  data.goals[0].done = 3;
-  data.goals[0].total = 4;
+  goal(data, 0).done = 3;
+  goal(data, 0).total = 4;
   const requests = allRequests(data);
   assert.ok(inserted(requests).includes('3 of 4 tickets done'));
 });
@@ -317,18 +333,24 @@ test('validateData rejects a bad goal count and an unknown status', () => {
     /need 1-4 goals/
   );
   assert.match(
-    errorsFor((d) => (d.goals[0].status = 'green')).join('\n'),
+    errorsFor((d) => (goal(d, 0).status = 'green' as 'met')).join('\n'),
     /goals\[1\]\.status must be one of met, partial, missed/
   );
 });
 
 test('validateData names each missing required field', () => {
-  const cases = [
-    [(d) => delete d.team, 'team is required'],
-    [(d) => delete d.sprint.name, 'sprint.name is required'],
-    [(d) => delete d.anchor.title, 'anchor.title is required'],
-    [(d) => delete d.goals[0].goal, 'goals[1].goal is required'],
-    [(d) => delete d.goals[0].result, 'goals[1].result is required'],
+  const cases: [(d: SlideData) => unknown, string][] = [
+    [(d) => delete (d as Partial<SlideData>).team, 'team is required'],
+    [(d) => delete (d.sprint as Partial<SlideData['sprint']>).name, 'sprint.name is required'],
+    [(d) => delete (d.anchor as Partial<SlideData['anchor']>).title, 'anchor.title is required'],
+    [
+      (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).goal,
+      'goals[1].goal is required',
+    ],
+    [
+      (d) => delete (goal(d, 0) as Partial<SlideData['goals'][0]>).result,
+      'goals[1].result is required',
+    ],
     [(d) => (d.team = '  '), 'team is required'],
   ];
   for (const [mutate, message] of cases) {
@@ -338,15 +360,19 @@ test('validateData names each missing required field', () => {
     );
   }
   assert.deepEqual(generate.validateData(null).length, 1);
-  assert.ok(errorsFor((d) => delete d.sprint).some((e) => e.includes('sprint.name is required')));
+  assert.ok(
+    errorsFor((d) => delete (d as Partial<SlideData>).sprint).some((e) =>
+      e.includes('sprint.name is required')
+    )
+  );
 });
 
 test('validateData checks the optional parent, l2 and l1 blocks when they are there', () => {
-  const cases = [
-    [(d) => (d.anchor.parent = { key: 'TPMO-1' }), 'anchor.parent.name is required'],
-    [(d) => (d.anchor.parent = 'TPMO-1'), 'anchor.parent must be an object'],
-    [(d) => (d.goals[0].l2 = { name: 'Capability' }), 'goals[1].l2.key is required'],
-    [(d) => (d.goals[0].l1 = { key: 'TPMO-1', name: '' }), 'goals[1].l1.name is required'],
+  const cases: [(d: SlideData) => unknown, string][] = [
+    [(d) => (d.anchor.parent = { key: 'TPMO-1' } as never), 'anchor.parent.name is required'],
+    [(d) => (d.anchor.parent = 'TPMO-1' as never), 'anchor.parent must be an object'],
+    [(d) => (goal(d, 0).l2 = { name: 'Capability' } as never), 'goals[1].l2.key is required'],
+    [(d) => (goal(d, 0).l1 = { key: 'TPMO-1', name: '' }), 'goals[1].l1.name is required'],
   ];
   for (const [mutate, message] of cases) {
     assert.ok(
@@ -357,8 +383,8 @@ test('validateData checks the optional parent, l2 and l1 blocks when they are th
   assert.deepEqual(
     errorsFor((d) => {
       delete d.anchor.parent;
-      d.goals[0].l2 = null;
-      delete d.goals[0].l1;
+      goal(d, 0).l2 = null;
+      delete goal(d, 0).l1;
     }),
     []
   );
@@ -366,35 +392,38 @@ test('validateData checks the optional parent, l2 and l1 blocks when they are th
 
 test('validateData reports every problem at once', () => {
   const errors = errorsFor((d) => {
-    delete d.team;
-    delete d.anchor.title;
-    d.goals[1].status = 'green';
+    delete (d as Partial<SlideData>).team;
+    delete (d.anchor as Partial<SlideData['anchor']>).title;
+    goal(d, 1).status = 'green' as 'met';
   });
   assert.equal(errors.length, 3);
 });
 
 test('validateData rejects an unknown anchor level', () => {
-  assert.match(errorsFor((d) => (d.anchor.level = 'L3')).join('\n'), /anchor\.level/);
+  assert.match(errorsFor((d) => (d.anchor.level = 'L3' as 'L1')).join('\n'), /anchor\.level/);
 });
 
 test('validateData rejects a result over 110 characters', () => {
-  const errors = errorsFor((d) => (d.goals[0].result = 'x '.repeat(56)));
+  const errors = errorsFor((d) => (goal(d, 0).result = 'x '.repeat(56)));
   assert.match(errors.join('\n'), /goals\[1\]\.result is 112 characters; keep it to 110/);
   assert.deepEqual(
-    errorsFor((d) => (d.goals[0].result = 'ok '.repeat(36) + 'ok')),
+    errorsFor((d) => (goal(d, 0).result = 'ok '.repeat(36) + 'ok')),
     []
   );
 });
 
 test('validateData rejects non-numeric or negative progress counts', () => {
-  assert.match(errorsFor((d) => (d.goals[0].total = '7')).join('\n'), /goals\[1\]\.total/);
-  assert.match(errorsFor((d) => (d.goals[0].done = -1)).join('\n'), /goals\[1\]\.done/);
+  assert.match(
+    errorsFor((d) => (goal(d, 0).total = '7' as unknown as number)).join('\n'),
+    /goals\[1\]\.total/
+  );
+  assert.match(errorsFor((d) => (goal(d, 0).done = -1)).join('\n'), /goals\[1\]\.done/);
 });
 
 test('validateData rejects text that cannot fit its card', () => {
   const errors = errorsFor((d) => {
-    d.goals = [0, 1, 2, 3].map(() => ({ ...d.goals[0] }));
-    d.goals[2].goal = 'A very long sprint goal. '.repeat(20);
+    d.goals = [0, 1, 2, 3].map(() => ({ ...goal(d, 0) }));
+    goal(d, 2).goal = 'A very long sprint goal. '.repeat(20);
   });
   assert.match(errors.join('\n'), /goal 3's goal does not fit its card at 10pt/);
 });
@@ -406,17 +435,17 @@ test('fitPt shrinks long text and keeps short text at the maximum', () => {
 
 test('chipText colours an unlinked goal and prefixes the L1 on the team level', () => {
   assert.equal(generate.chipText({}, 'L1').label, 'Not linked to an L2');
-  const goal = { l2: { key: 'TPMO-9', name: 'Cap' }, l1: { key: 'TPMO-1', name: 'Init' } };
-  assert.equal(generate.chipText(goal, 'L1').label, 'TPMO-9  ·  Cap');
-  assert.equal(generate.chipText(goal, 'team').label, 'Init  ›  TPMO-9  ·  Cap');
+  const g = { l2: { key: 'TPMO-9', name: 'Cap' }, l1: { key: 'TPMO-1', name: 'Init' } };
+  assert.equal(generate.chipText(g, 'L1').label, 'TPMO-9  ·  Cap');
+  assert.equal(generate.chipText(g, 'team').label, 'Init  ›  TPMO-9  ·  Cap');
 });
 
 test('parseArgs requires --data and --out-dir', () => {
   assert.equal(generate.parseArgs(['--data', 'a.json', '--out-dir', 'out']).errors.length, 0);
-  assert.match(generate.parseArgs([]).errors[0], /--data is required/);
-  assert.match(generate.parseArgs(['--data']).errors[0], /needs a value/);
-  assert.match(generate.parseArgs(['--data', 'a.json']).errors[0], /--out-dir is required/);
-  assert.match(generate.parseArgs(['--nope']).errors[0], /unknown argument/);
+  assert.match(generate.parseArgs([]).errors[0] ?? '', /--data is required/);
+  assert.match(generate.parseArgs(['--data']).errors[0] ?? '', /needs a value/);
+  assert.match(generate.parseArgs(['--data', 'a.json']).errors[0] ?? '', /--out-dir is required/);
+  assert.match(generate.parseArgs(['--nope']).errors[0] ?? '', /unknown argument/);
 });
 
 test('parseArgs reads --jira-base and requires a value', () => {
@@ -431,19 +460,34 @@ test('parseArgs reads --jira-base and requires a value', () => {
   assert.equal(args.jiraBase, 'https://j.example');
   assert.deepEqual(args.errors, []);
   assert.equal(generate.parseArgs(['--data', 'a.json', '--out-dir', 'o']).jiraBase, null);
-  assert.match(generate.parseArgs(['--data', 'a.json', '--jira-base']).errors[0], /needs a value/);
+  assert.match(
+    generate.parseArgs(['--data', 'a.json', '--jira-base']).errors[0] ?? '',
+    /needs a value/
+  );
 });
 
-function runCli(t, extraArgs, extraEnv, mutate) {
+test('the usage text names the TypeScript script', () => {
+  assert.match(
+    generate.parseArgs([]).errors[0] ?? '',
+    /Usage: node scripts\/slides_requests\.ts --data <slide\.json> --out-dir <dir>/
+  );
+});
+
+function runCli(
+  t: TestContext,
+  extraArgs: string[],
+  extraEnv: Record<string, string>,
+  mutate: (d: SlideData) => unknown
+) {
   const dir = tmpDir(t);
   const data = example();
   mutate(data);
-  const dataPath = path.join(dir, 'slide.json');
-  fs.writeFileSync(dataPath, JSON.stringify(data));
-  const outDir = path.join(dir, 'out');
+  const dataPath = join(dir, 'slide.json');
+  writeFileSync(dataPath, JSON.stringify(data));
+  const outDir = join(dir, 'out');
   const env = { ...process.env, JIRA_BASE_URL: '', ...extraEnv };
   const result = spawnSync(
-    'node',
+    process.execPath,
     [SCRIPT, '--data', dataPath, '--out-dir', outDir, ...extraArgs],
     {
       encoding: 'utf8',
@@ -454,10 +498,10 @@ function runCli(t, extraArgs, extraEnv, mutate) {
 }
 
 test('CLI takes the Jira base from --jira-base or JIRA_BASE_URL, and none means no links', (t) => {
-  const noBase = (d) => delete d.jira_base;
-  const batchOf = ({ result, outDir }) => {
+  const noBase = (d: SlideData) => delete d.jira_base;
+  const batchOf = ({ result, outDir }: ReturnType<typeof runCli>) => {
     assert.equal(result.status, 0, result.stderr);
-    return fs.readFileSync(path.join(outDir, 'batch-01.json'), 'utf8');
+    return readFileSync(join(outDir, 'batch-01.json'), 'utf8');
   };
   assert.match(
     batchOf(runCli(t, ['--jira-base', 'https://cli.example'], {}, noBase)),
@@ -471,17 +515,14 @@ test('CLI takes the Jira base from --jira-base or JIRA_BASE_URL, and none means 
 });
 
 test('CLI treats a blank jira_base as unset instead of failing validation', (t) => {
-  const blank = (d) => (d.jira_base = '   ');
+  const blank = (d: SlideData) => (d.jira_base = '   ');
   const plain = runCli(t, [], {}, blank);
   assert.equal(plain.result.status, 0, plain.result.stderr);
-  assert.doesNotMatch(
-    fs.readFileSync(path.join(plain.outDir, 'batch-01.json'), 'utf8'),
-    /\/browse\//
-  );
+  assert.doesNotMatch(readFileSync(join(plain.outDir, 'batch-01.json'), 'utf8'), /\/browse\//);
   const viaEnv = runCli(t, [], { JIRA_BASE_URL: 'https://env.example' }, blank);
   assert.equal(viaEnv.result.status, 0, viaEnv.result.stderr);
   assert.match(
-    fs.readFileSync(path.join(viaEnv.outDir, 'batch-01.json'), 'utf8'),
+    readFileSync(join(viaEnv.outDir, 'batch-01.json'), 'utf8'),
     /https:\/\/env\.example\/browse\/TPMO-1401/
   );
 });
@@ -489,42 +530,81 @@ test('CLI treats a blank jira_base as unset instead of failing validation', (t) 
 test('CLI writes plan.json and one batch file that is a bare requests array', (t) => {
   const { result, outDir } = runCli(t, [], {}, () => {});
   assert.equal(result.status, 0, result.stderr);
-  const plan = JSON.parse(fs.readFileSync(path.join(outDir, 'plan.json'), 'utf8'));
+  const plan = JSON.parse(readFileSync(join(outDir, 'plan.json'), 'utf8')) as {
+    slideCount: number;
+    slides: { batch: string; requests: number }[];
+  };
   assert.equal(plan.slideCount, 1);
-  assert.equal(plan.slides[0].batch, 'batch-01.json');
-  const batch = JSON.parse(fs.readFileSync(path.join(outDir, 'batch-01.json'), 'utf8'));
+  assert.equal(plan.slides[0]?.batch, 'batch-01.json');
+  const batch: unknown = JSON.parse(readFileSync(join(outDir, 'batch-01.json'), 'utf8'));
   assert.ok(Array.isArray(batch));
-  assert.equal(plan.slides[0].requests, batch.length);
+  assert.equal(plan.slides[0]?.requests, batch.length);
 });
 
 test('CLI exits 1, names every problem, and writes nothing on invalid data', (t) => {
   const { result, outDir } = runCli(t, [], {}, (d) => {
-    delete d.team;
-    d.goals[0].status = 'green';
+    delete (d as Partial<SlideData>).team;
+    goal(d, 0).status = 'green' as 'met';
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /team is required/);
   assert.match(result.stderr, /goals\[1\]\.status/);
   assert.match(result.stderr, /no batch was written/);
-  assert.ok(!fs.existsSync(outDir));
+  assert.ok(!existsSync(outDir));
 });
 
 test('CLI reports unreadable and malformed data files', (t) => {
   const dir = tmpDir(t);
   const missing = spawnSync(
-    'node',
-    [SCRIPT, '--data', path.join(dir, 'nope.json'), '--out-dir', dir],
-    {
-      encoding: 'utf8',
-    }
+    process.execPath,
+    [SCRIPT, '--data', join(dir, 'nope.json'), '--out-dir', dir],
+    { encoding: 'utf8' }
   );
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /cannot read data file/);
-  const bad = path.join(dir, 'bad.json');
-  fs.writeFileSync(bad, '{not json');
-  const malformed = spawnSync('node', [SCRIPT, '--data', bad, '--out-dir', dir], {
+  const bad = join(dir, 'bad.json');
+  writeFileSync(bad, '{not json');
+  const malformed = spawnSync(process.execPath, [SCRIPT, '--data', bad, '--out-dir', dir], {
     encoding: 'utf8',
   });
   assert.equal(malformed.status, 1);
   assert.match(malformed.stderr, /not valid JSON/);
+});
+
+interface GoldenRun {
+  name: string;
+  args: string[];
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+// Recorded from the JavaScript builder before the TypeScript port; the port must match it byte for
+// byte, including what it prints.
+test('CLI output matches the golden files recorded before the TypeScript port', (t) => {
+  const runs = JSON.parse(readFileSync(join(GOLDEN, 'cli.json'), 'utf8')) as GoldenRun[];
+  assert.ok(runs.length >= 5);
+  for (const run of runs) {
+    const out = join(tmpDir(t), 'out');
+    const args = run.args.map((arg) => (arg === '<out>' ? out : arg));
+    const proc = spawnSync(process.execPath, [SCRIPT, ...args], {
+      cwd: SKILL,
+      encoding: 'utf8',
+      env: { ...process.env, JIRA_BASE_URL: '' },
+    });
+    assert.equal(proc.status, run.status, `${run.name}: ${proc.stderr}`);
+    assert.equal(proc.stdout.replaceAll(out, '<out>'), run.stdout, run.name);
+    assert.equal(proc.stderr, run.stderr, run.name);
+    if (run.status !== 0) {
+      assert.ok(!existsSync(out), `${run.name} wrote output`);
+      continue;
+    }
+    for (const file of ['plan.json', 'batch-01.json']) {
+      assert.equal(
+        readFileSync(join(out, file), 'utf8'),
+        readFileSync(join(GOLDEN, run.name, file), 'utf8'),
+        `${run.name}/${file}`
+      );
+    }
+  }
 });

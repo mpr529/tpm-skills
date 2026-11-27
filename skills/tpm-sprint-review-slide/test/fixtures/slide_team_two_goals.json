@@ -1,0 +1,45 @@
+{
+  "team": "Wdata / Cube",
+  "generated": "Oct 27, 2026",
+  "sprint": {
+    "name": "Cube 10/14/26 - 10/28/26",
+    "dates": "Oct 14 – Oct 28, 2026",
+    "board_id": 23122,
+    "id": 49124
+  },
+  "anchor": {
+    "level": "team",
+    "title": "Wdata / Cube"
+  },
+  "goals": [
+    {
+      "goal": "Productionize the Wdata Catalog list and describe APIs for BDH",
+      "result": "List API shipped; describe endpoint in code review.",
+      "status": "partial",
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    },
+    {
+      "goal": "Ship the BDH fast follows: upload size messaging, data source block, nav rename",
+      "result": "All three shipped.",
+      "status": "missed",
+      "done": 0,
+      "total": 3,
+      "l2": {
+        "key": "TPMO-1401",
+        "name": "Builder Data Hub"
+      },
+      "l1": {
+        "key": "TPMO-1270",
+        "name": "Analytics Repositories"
+      }
+    }
+  ],
+  "notes": "Optional speaker notes. Put the ticket keys behind each result here, not on the slide."
+}

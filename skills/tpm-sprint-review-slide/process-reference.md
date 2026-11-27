@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.2.4
+**Version:** 1.3.0
 
 ---
 
@@ -40,11 +40,11 @@ The link type is Jira's `Contents` (outward _partly makes up_, inward _is made u
 - **Footer:** sprint name, board id, and the Jira pull date, with the Workiva logo.
 - **Speaker notes:** the ticket keys behind each result.
 
-The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty `66CC66`, orange `FBAD17`, Roboto) live in `scripts/slides_requests.js`. The input schema is [references/slide_json.md](references/slide_json.md) and the team presets are [references/team_projects.md](references/team_projects.md).
+The layout, sizes, and brand colors (warm light `FCF4E8`, steel `333333`, zesty `66CC66`, orange `FBAD17`, Roboto) live in `scripts/slides_requests.ts`. The input schema is [references/slide_json.md](references/slide_json.md) and the team presets are [references/team_projects.md](references/team_projects.md).
 
 ## Setup
 
-Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`. Nothing else is installed. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.js` writes; the agent creates an empty deck through Drive, sends the requests, and checks each slide's thumbnail. See [references/slides_flow.md](references/slides_flow.md) for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
+Once per person: the Google Drive MCP and the Google Slides MCP signed in (the Workiva AI Marketplace plugins carry both), and the Atlassian Jira MCP connected with read access to the team's project and to `TPMO`, and Node 26 or newer. Nothing else is installed: Node runs the TypeScript scripts in `scripts/` directly, with no package install and no build step. The deck is built from Google Slides `batchUpdate` requests that `scripts/slides_requests.ts` writes; the agent creates an empty deck through Drive, sends the requests, and checks each slide's thumbnail. See [references/slides_flow.md](references/slides_flow.md) for the flow and for what the Slides version cannot match (the deck page is 10 × 5.625 in, so the layout is scaled by 0.75; corner radii, letter spacing, and link colors differ).
 
 ## Agent behavior
 
@@ -66,9 +66,9 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 | Two sprints show up for one team | A project feeds more than one board (for example SUS), and `openSprints()` returns all of them. | Lists the sprints and asks which one, then pins `sprint = <id>`. |
 | Multi-megabyte Jira response | Fetching an L2 or L1 with `issuelinks` returns every child link; KTLO has more than 1,000. | Walks upward with `linkedIssues(..., "partly makes up")` JQL instead. |
 | Goal shows "Not linked to an L2" | The team epic has no _partly makes up_ link to a TPMO Epic. | Keeps it on the slide so the gap is visible; fix the link in Jira and rerun. |
-| Sprint string parsing breaks on goal text | Jira Server returns the Sprint field as one `key=value,…` string, and goals can contain `,id=` or newlines. | `sprint_tools.py` reads keys in their fixed order from both ends, so the goal's text stays whole. |
+| Sprint string parsing breaks on goal text | Jira Server returns the Sprint field as one `key=value,…` string, and goals can contain `,id=` or newlines. | `sprint_tools.ts` reads keys in their fixed order from both ends, so the goal's text stays whole. |
 | Sprint tickets match no goal | The helper groups tickets with no epic as `no-epic`, and sub-tasks of an out-of-sprint parent as `parent:<KEY>`. | Lists them and asks which goal each belongs to, so open work is not hidden behind a finished goal. |
-| Jira keys are plain text, not links | No Jira base URL reached `slides_requests.js`: none derivable from `slide.json` `jira_self`, and none in `jira_base`, `--jira-base`, or `JIRA_BASE_URL`. There is no built-in default. | Copies a fetched issue's `self` URL into `jira_self`; when no issue carried one and `JIRA_BASE_URL` is unset, leaves keys plain and says so. It never asks the user for a URL. |
+| Jira keys are plain text, not links | No Jira base URL reached `slides_requests.ts`: none derivable from `slide.json` `jira_self`, and none in `jira_base`, `--jira-base`, or `JIRA_BASE_URL`. There is no built-in default. | Copies a fetched issue's `self` URL into `jira_self`; when no issue carried one and `JIRA_BASE_URL` is unset, leaves keys plain and says so. It never asks the user for a URL. |
 | Run stops with "jira_base must be an http(s) URL" | `slide.json` has a `jira_base` such as `jira.example.com` (no scheme). It ranks above `--jira-base` and `JIRA_BASE_URL`, so a valid override never replaces it, and the builder does not skip a bad value. | Fixes or removes `jira_base` in `slide.json` (a blank value is the same as removing it) and reruns; never asks the user for a URL. |
 | Jira keys render in the theme's link color | Google Slides draws hyperlinks in the theme's link color, and the API cannot change it. | Keys on the dark panel may show in blue; the key text is still readable and the link works. |
 | Text spills or a shape covers text in the deck | The API accepts any geometry, so nothing fails at send time. | The agent views every slide's thumbnail before reporting; a bad slide is fixed in `slide.json`, not patched by hand. |
@@ -83,6 +83,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.3.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. |
 | 1.2.4 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.2.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts; `buildPlan` now resolves the Jira base itself, so callers no longer run `prepareData` first. |
 | 1.2.2 | 2026-11-11 | TPM Skills Repository | Export resolveOutDir and writeOutputFile from shared slides_api.js |

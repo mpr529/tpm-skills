@@ -14,6 +14,7 @@ import { parse } from 'yaml';
 import {
   extractLinks,
   headingSlugs,
+  lineIgnored,
   packageScripts,
   parsePipeTable,
   pnpmRunRefs,
@@ -143,5 +144,76 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
   assertNoProblems(
     problems,
     'Add a row to .github/workflows/README.md: job id, check name, effect.'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// A skill whose scripts are TypeScript states the Node it needs as the `engines.node` major
+// ("Node 26 or newer") and names only scripts it ships. A skill not converted yet keeps its old
+// wording; it is listed here with the migration phase that converts it and leaves the list then.
+// The changelog and `<!-- shared-block -->` text are history and shared copies, so they are skipped.
+// ---------------------------------------------------------------------------
+
+const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([
+  ['tpm-highlights-video', 'Phase 9f'],
+  ['tpm-initiative-report', 'Phase 9b'],
+  ['tpm-initiative-review-deck', 'Phase 9d'],
+  ['tpm-pillar-review-deck', 'Phase 9c'],
+]);
+const SCRIPT_CODE = /\.(?:js|mjs|ts|mts|py)$/;
+
+/** Skill Markdown a reader acts on: no changelog, no shared blocks, no ignored lines. */
+function currentSkillText(markdown: string): string {
+  const lines: string[] = [];
+  let skipping = false;
+  let shared = false;
+  for (const line of markdown.split('\n')) {
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
+    if (heading) skipping = /changelog/i.test(heading[1] ?? '');
+    if (/^<!-- shared-block:/.test(line)) shared = true;
+    if (!skipping && !shared && !lineIgnored(line)) lines.push(line);
+    if (/^<!-- \/shared-block:/.test(line)) shared = false;
+  }
+  return lines.join('\n');
+}
+
+test('every skill with TypeScript scripts states the engines.node floor', () => {
+  const pkg = JSON.parse(read('package.json')) as { engines: { node: string } };
+  const major = pkg.engines.node.match(/^\^(\d+)\.0\.0$/)?.[1];
+  assert.ok(major, `engines.node ${pkg.engines.node} is not ^N.0.0`);
+  const floor = `Node ${major} or newer`;
+  const problems: string[] = [];
+  const withScripts = readdirSync(join(root, 'skills')).filter((skill) =>
+    existsSync(join(root, 'skills', skill, 'scripts'))
+  );
+  for (const skill of [...NODE_FLOOR_PENDING.keys()]) {
+    if (!withScripts.includes(skill)) problems.push(`${skill} is pending but ships no scripts/`);
+  }
+  for (const skill of withScripts.sort()) {
+    const scripts = readdirSync(join(root, 'skills', skill, 'scripts'));
+    const untyped = scripts.filter((name) => SCRIPT_CODE.test(name) && !name.endsWith('.ts'));
+    const phase = NODE_FLOOR_PENDING.get(skill);
+    if (phase) {
+      if (untyped.length === 0) problems.push(`${skill} is converted; drop it from pending`);
+      continue;
+    }
+    for (const name of untyped) problems.push(`${skill}: scripts/${name} is not TypeScript`);
+    const docs = globSync(`skills/${skill}/{SKILL,process-reference}.md`, { cwd: root });
+    const refs = globSync(`skills/${skill}/references/**/*.md`, { cwd: root });
+    for (const file of [...docs, ...refs].sort()) {
+      const text = currentSkillText(read(file));
+      if (docs.includes(file) && !text.includes(floor)) problems.push(`${file}: no "${floor}"`);
+      for (const [mention] of text.matchAll(/\bNode(?:\.js)?\s+\d+(?:\+| or newer)?/g)) {
+        if (mention !== floor) problems.push(`${file}: "${mention}" is not "${floor}"`);
+      }
+      if (/\.nvmrc|\bpython3?\b/i.test(text)) problems.push(`${file}: names .nvmrc or Python`);
+      for (const [name = ''] of text.matchAll(/[\w-]+\.(?:mjs|mts|js|ts|py)\b/g)) {
+        if (!scripts.includes(name)) problems.push(`${file}: ${name} is not in scripts/`);
+      }
+    }
+  }
+  assertNoProblems(
+    problems,
+    `Say "${floor}" in SKILL.md and process-reference.md, name the .ts scripts, or list the skill as pending with its phase.`
   );
 });

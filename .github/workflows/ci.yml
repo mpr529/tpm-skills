@@ -155,6 +155,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       - name: Smoke test the Slides request builders
         run: |
           set -euo pipefail
@@ -167,8 +172,12 @@ jobs:
             --extract "$out/extract.json" --authored $deck/test/fixtures/authored.json --out-dir "$out/deck"
           node skills/tpm-initiative-report/scripts/slides_requests.js \
             --data skills/tpm-initiative-report/test/fixtures/live_data_sample.json --out-dir "$out/report"
-          node skills/tpm-sprint-review-slide/scripts/slides_requests.js \
-            --data skills/tpm-sprint-review-slide/references/example_slide.json --out-dir "$out/sprint"
+          sprint=skills/tpm-sprint-review-slide
+          node $sprint/scripts/sprint_tools.ts summarize $sprint/test/fixtures/jira_sprint_issues_page1.json \
+            > "$out/summary.json"
+          test -s "$out/summary.json"
+          node $sprint/scripts/slides_requests.ts \
+            --data $sprint/references/example_slide.json --out-dir "$out/sprint"
           for dir in deck report sprint; do test -s "$out/$dir/plan.json"; done
           node -e 'const fs=require("fs"); const live=JSON.parse(fs.readFileSync("skills/tpm-initiative-report/test/fixtures/live_data_sample.json","utf8")); live.issues["TPMO-161"].status=""; fs.writeFileSync(process.argv[1], JSON.stringify(live));' "$out/bad.json"
           if node skills/tpm-initiative-report/scripts/slides_requests.js \
