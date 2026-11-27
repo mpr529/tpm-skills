@@ -1,6 +1,6 @@
 # Writing a risk well
 
-Contents: [What a risk is](#what-a-risk-is) · [Impact](#impact) · [Source](#source) · [Classification rules](#classification-rules) · [Severity and likelihood](#severity-and-likelihood) · [Next step](#next-step) · [Owners: looking people up](#owners-looking-people-up)
+Contents: [What a risk is](#what-a-risk-is) · [Impact](#impact) · [Source](#source) · [Classification rules](#classification-rules) · [Severity and likelihood](#severity-and-likelihood) · [Translating other scales](#translating-other-scales) · [Next step](#next-step) · [Owners: looking people up](#owners-looking-people-up)
 
 ## What a risk is
 
@@ -40,7 +40,7 @@ What is causing it; pick one.
 
 ## Severity and likelihood
 
-Both are optional. Set them only if the source gives you enough; otherwise leave them blank for the person to rate.
+Both are optional. Set them from what the source gives, translated as in [Translating other scales](#translating-other-scales) and confirmed by the user; otherwise leave them blank for the person to rate.
 
 | Severity | Timeline | Customer | Cost |
 | --- | --- | --- | --- |
@@ -50,6 +50,25 @@ Both are optional. Set them only if the source gives you enough; otherwise leave
 | Critical | L1 milestone slips over 1 quarter, or an external commitment is missed | The L2's core value proposition fails | Legal or compliance breach, major revenue loss, or exec-level reputational harm |
 
 **Likelihood:** Unlikely (under 20%) · Possible (20 to 50%) · Likely (50 to 80%) · Almost certain (over 80%).
+
+## Translating other scales
+
+Do not assume any structure for a source. It may use High/Medium/Low, P1 to P3, a numeric score, colors, free text, or nothing.
+
+1. **Explain once** per conversation: priority is calculated from severity and likelihood and cannot be edited directly. Materialized locks likelihood at Almost certain. For example, Major × Possible gives Medium.
+2. **Detect** what the source gives that is severity-like (how bad) and likelihood-like (how probable). A single "priority" or "score" column is usually severity-like; say so if you read it otherwise.
+3. **Propose a mapping** onto the app's scales: severity with the table above (it depends on the risk's Impact), likelihood with the percentages above. For a plain three-level source, start from High → Major, Medium → Moderate, Low → Minor, and a top level such as "Critical" or "Highest" → Critical. That is a starting point only: check each item against the severity table row for its Impact, and where its description clearly fits another level (a "High" Timeline risk that slips a few days, with no downstream commitment, is Minor), propose that level and flag it in the mapping table. For a numeric score, split its range into the four levels and show the cut points. Always show the mapping for confirmation; never apply it silently.
+4. **Show the mapping and the resulting priority** in the plan, before writing, as a small table:
+
+| In the source | Severity | Likelihood | Priority |
+| --- | --- | --- | --- |
+| High | Major | Possible (user default) | 🟠 Medium |
+| Low | Minor | Possible (user default) | 🟡 Low |
+
+5. **Allow user defaults** ("treat everything as Possible"). Apply the default only to items the source does not rate. `reason` is not copied to the risk, so also end the description with one sentence saying so ("Likelihood set to Possible by default on import; not rated in the source."), which a person can delete once they rate it.
+6. **If the source gives nothing,** say that unrated risks show an update flag after 7 days. Offer a provisional rating the user can adjust, or leaving them blank, and do what the user picks. A provisional rating gets the same closing sentence as a default.
+
+Keep `reason` within its 300 characters: the source and who raised it first, shortened if needed (for example "Wed sync notes, platform lead"); the description carries the rest.
 
 ## Next step
 
