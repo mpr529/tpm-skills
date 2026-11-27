@@ -12,12 +12,11 @@ export function readJsonFile(path: string): unknown {
 
 /** The value at `keys` under `root`, or `undefined` when any step is missing or not an object. */
 export function valueAt(root: unknown, ...keys: string[]): unknown {
-  let current = root;
-  for (const key of keys) {
-    if (!isRecord(current) || !Object.hasOwn(current, key)) return undefined;
-    current = current[key];
-  }
-  return current;
+  const [key, ...rest] = keys;
+  if (key === undefined) return root;
+  if (!isRecord(root)) return undefined;
+  const entry = Object.entries(root).find(([name]) => name === key);
+  return entry === undefined ? undefined : valueAt(entry[1], ...rest);
 }
 
 /** The string at `keys` under `root`, or `undefined` when it is absent or not a string. */

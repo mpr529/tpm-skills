@@ -354,24 +354,25 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   const gates = own(raw, 'write_gates');
   if (gates !== undefined) {
     if (!isRecord(gates)) throw configError('write_gates', 'an object of skill name to list');
-    const parsed: Record<string, string[]> = {};
-    for (const [skill, headings] of Object.entries(gates)) {
-      if (!stringList(headings)) throw configError('write_gates', 'an object of string lists');
-      parsed[skill] = headings;
-    }
-    cfg.write_gates = parsed;
+    const entries = Object.entries(gates);
+    const parsed = entries.flatMap(([skill, headings]) =>
+      stringList(headings) ? [[skill, headings]] : []
+    );
+    if (parsed.length !== entries.length)
+      throw configError('write_gates', 'an object of string lists');
+    cfg.write_gates = Object.fromEntries(parsed);
   }
   const bundles = own(raw, 'third_party_bundles_allowed');
   if (bundles !== undefined) {
     if (!isRecord(bundles)) throw configError('third_party_bundles_allowed', 'an object');
-    const parsed: Record<string, string> = {};
-    for (const [path, reason] of Object.entries(bundles)) {
-      if (typeof reason !== 'string') {
-        throw configError('third_party_bundles_allowed', 'an object of strings');
-      }
-      parsed[path] = reason;
+    const entries = Object.entries(bundles);
+    const parsed = entries.flatMap(([path, reason]) =>
+      typeof reason === 'string' ? [[path, reason]] : []
+    );
+    if (parsed.length !== entries.length) {
+      throw configError('third_party_bundles_allowed', 'an object of strings');
     }
-    cfg.third_party_bundles_allowed = parsed;
+    cfg.third_party_bundles_allowed = Object.fromEntries(parsed);
   }
   return cfg;
 }
