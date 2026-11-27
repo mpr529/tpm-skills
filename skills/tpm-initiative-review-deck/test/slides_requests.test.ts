@@ -864,7 +864,7 @@ test('groups put a label row above each group and follow the group order', () =>
   });
   assert.deepEqual(generate.validate(data), []);
   const pages = generate.restRows(data.capabilities, data.groups, 7);
-  const flat = pages.flat().map((r) => r.label || r.cap!.key);
+  const flat = pages.flat().map((r) => (r.kind === 'label' ? r.label : r.cap.key));
   assert.deepEqual(flat.slice(0, 5), [
     'Platform work',
     'TPMO-9103',
@@ -885,7 +885,7 @@ test('a page that starts inside a group repeats its label as continued', () => {
   const groups = [{ label: 'Everything', keys: caps.map((c) => c.key) }];
   const pages = generate.restRows(caps, groups, 3);
   assert.ok(pages.length > 1);
-  assert.equal(pages[1]![0]!.label, 'Everything (continued)');
+  assert.deepEqual(pages[1]?.[0], { kind: 'label', label: 'Everything (continued)' });
 });
 
 test('groups refuse unknown and repeated keys', () => {

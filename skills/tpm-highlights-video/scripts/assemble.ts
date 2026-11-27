@@ -1557,8 +1557,31 @@ export interface Tokens {
   sections: SectionColour[];
 }
 
+function isTokens(value: unknown): value is Tokens {
+  if (!isObject(value) || !isObject(value['themes']) || !Array.isArray(value['sections'])) {
+    return false;
+  }
+  const themes = value['themes'];
+  return (
+    THEMES.every((theme) => {
+      const tokens = themes[theme];
+      return isObject(tokens) && Object.values(tokens).every((token) => typeof token === 'string');
+    }) &&
+    value['sections'].every(
+      (section) =>
+        isObject(section) &&
+        typeof section['fill'] === 'string' &&
+        typeof section['text'] === 'string' &&
+        (section['name'] === undefined || typeof section['name'] === 'string')
+    )
+  );
+}
+
 export function loadTokens(file: string = path.join(BRAND_DIR, 'tokens.json')): Tokens {
-  return JSON.parse(readText(file)) as Tokens;
+  const parsed: unknown = JSON.parse(readText(file));
+  if (!isTokens(parsed))
+    throw new AssembleError(`tpm-highlights-video: ${file} is not a valid brand tokens file`);
+  return parsed;
 }
 
 /** Primary brand colours in rotation, each with the toolkit's text colour for it. */

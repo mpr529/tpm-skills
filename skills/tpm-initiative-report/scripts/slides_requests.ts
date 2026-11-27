@@ -241,10 +241,19 @@ export function readJson(file: string, label: string): unknown {
     throw new Error(`cannot read ${label} ${file}: ${errorMessage(err)}`, { cause: err });
   }
   try {
-    return JSON.parse(text) as unknown;
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
   } catch (err) {
     throw new Error(`${label} ${file} is not valid JSON: ${errorMessage(err)}`, { cause: err });
   }
+}
+
+function isUnchecked(v: unknown): v is Unchecked {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function uncheckedOrEmpty(v: unknown): Unchecked {
+  return isUnchecked(v) ? v : {};
 }
 
 function isText(v: unknown): v is string {
@@ -260,11 +269,11 @@ function epicsKeyOf(init: CuratedInitiative): string {
 
 export function validateCurated(curated: unknown): string[] {
   const errors: string[] = [];
-  const groups = (curated as Unchecked | null | undefined)?.['groups'];
+  const groups = isUnchecked(curated) ? curated['groups'] : undefined;
   if (!Array.isArray(groups) || !groups.length) return ['"groups" must be a non-empty array'];
   const seen = new Set<unknown>();
   groups.forEach((item: unknown, gi) => {
-    const g = item as Unchecked;
+    const g = uncheckedOrEmpty(item);
     ['name', 'subtitle', 'accentColor'].forEach((f) => {
       if (!isText(g[f])) errors.push(`groups[${gi}].${f} must be a non-empty string`);
     });
@@ -274,7 +283,7 @@ export function validateCurated(curated: unknown): string[] {
       return;
     }
     initiatives.forEach((entry: unknown, ii) => {
-      const init = entry as Unchecked;
+      const init = uncheckedOrEmpty(entry);
       const key = init['key'];
       const at = `groups[${gi}].initiatives[${ii}]${isText(key) ? ` (${key})` : ''}`;
       ['key', 'name', 'owner', 'tableSummary', 'overview'].forEach((f) => {
@@ -288,10 +297,8 @@ export function validateCurated(curated: unknown): string[] {
 }
 
 export function validateLiveData(live: unknown, curated: Curated): string[] {
-  const issues = (live as Unchecked | null | undefined)?.['issues'];
-  if (!issues || typeof issues !== 'object' || Array.isArray(issues))
-    return ['"issues" must be an object keyed by Jira issue key'];
-  const byKey = issues as Record<string, Unchecked | undefined>;
+  const byKey = isUnchecked(live) ? live['issues'] : undefined;
+  if (!isUnchecked(byKey)) return ['"issues" must be an object keyed by Jira issue key'];
   const errors: string[] = [];
   curated.groups.forEach((g) =>
     g.initiatives.forEach((init) => {
@@ -299,21 +306,23 @@ export function validateLiveData(live: unknown, curated: Curated): string[] {
       const d = byKey[dk];
       if (!d) errors.push(`issues["${dk}"] is missing (${init.name})`);
       else {
-        if (!isText(d['status'])) errors.push(`issues["${dk}"].status must be a non-empty string`);
-        const statusUpdate = d['statusUpdate'];
+        const detail = uncheckedOrEmpty(d);
+        if (!isText(detail['status']))
+          errors.push(`issues["${dk}"].status must be a non-empty string`);
+        const statusUpdate = detail['statusUpdate'];
         if (statusUpdate !== null && typeof statusUpdate !== 'string')
           errors.push(`issues["${dk}"].statusUpdate must be a string or null`);
       }
       const ek = epicsKeyOf(init);
       const e = byKey[ek];
-      const epics = e?.['epics'];
+      const epics = uncheckedOrEmpty(e)['epics'];
       if (!e) {
         if (ek !== dk) errors.push(`issues["${ek}"] is missing (${init.name} epics)`);
       } else if (!Array.isArray(epics)) {
         errors.push(`issues["${ek}"].epics must be an array`);
       } else {
         epics.forEach((item: unknown, i) => {
-          const epic = item as Unchecked | null | undefined;
+          const epic = isUnchecked(item) ? item : null;
           if (!epic || !isText(epic['name']) || !isText(epic['status']))
             errors.push(`issues["${ek}"].epics[${i}] needs non-empty "name" and "status"`);
         });
@@ -861,7 +870,7 @@ function main(): void {
     }
     result = writeBatches(groups, args.outDir, assets);
   } catch (err) {
-    const extra = (err as Partial<BuildError> | null)?.errors;
+    const extra = isUnchecked(err) ? err['errors'] : undefined;
     console.error(
       `slides_requests: ${[errorMessage(err), ...(Array.isArray(extra) ? extra : [])].join('\n  ')}`
     );

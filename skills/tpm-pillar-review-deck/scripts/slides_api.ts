@@ -771,21 +771,25 @@ export function createDeck({ authorWidth, fontFamily, idPrefix = 'slide' }: Deck
   function lint(): { errors: string[]; warnings: string[] } {
     const errors: string[] = [];
     const warnings: string[] = [];
-    const seen = new Set<string | undefined>();
+    const seen = new Set<unknown>();
     slides.forEach((slide) => {
       slide.requests.forEach((req) => {
         const entries: [string, unknown][] = Object.entries(req);
         if (entries.length !== 1) errors.push(`${slide.id}: a request has more than one key`);
         const [name = '', value] = entries[0] ?? [];
-        const body = (value ?? {}) as { objectId?: string; fields?: string };
-        const oid = body.objectId;
+        const body: Record<string, unknown> =
+          typeof value === 'object' && value !== null
+            ? Object.fromEntries(Object.entries(value))
+            : {};
+        const oid = body['objectId'];
         if (name.startsWith('create')) {
           if (!OBJECT_ID.test(String(oid))) errors.push(`${slide.id}: invalid objectId ${oid}`);
           if (seen.has(oid)) errors.push(`${slide.id}: duplicate objectId ${oid}`);
           seen.add(oid);
         }
-        if (/fields$/i.test(Object.keys(body).join(',')) && /[()]/.test(body.fields || '')) {
-          errors.push(`${slide.id}: fields must not contain parentheses (${body.fields})`);
+        const fields = body['fields'];
+        if (/fields$/i.test(Object.keys(body).join(',')) && /[()]/.test(String(fields || ''))) {
+          errors.push(`${slide.id}: fields must not contain parentheses (${String(fields)})`);
         }
       });
       slide.elements.forEach((el) => {

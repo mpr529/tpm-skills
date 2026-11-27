@@ -261,10 +261,11 @@ function rowCell(raw: unknown, i: number): unknown {
 export function readAsks(path: string): AskRow[] {
   const payload = loadJson(path, '--asks');
   const values = isDict(payload) ? get(payload, 'values') : payload;
-  if (!Array.isArray(values) || !values.length || !Array.isArray(values[0])) {
+  const headerRow: unknown = Array.isArray(values) ? values[0] : undefined;
+  if (!Array.isArray(values) || !values.length || !Array.isArray(headerRow)) {
     throw new Failure(2, `--asks file ${path} has no header row in \`values\``);
   }
-  const header = (values[0] as unknown[]).map(low);
+  const header = headerRow.map(low);
   const index = new Map<string, number>();
   for (const [field, names] of Object.entries(COLUMNS)) {
     const at = names.find((name) => header.includes(name));

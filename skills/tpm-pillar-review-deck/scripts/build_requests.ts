@@ -706,8 +706,11 @@ export function formatDate(iso: string, form: 'long' | 'short' | 'day' | 'title'
       return `${mon} ${d}`;
     case 'title':
       return `${m + 1}-${d}-${String(y).slice(2)}`;
-    default:
+    default: {
+      const _exhaustive: never = form;
+      void _exhaustive;
       return iso;
+    }
   }
 }
 

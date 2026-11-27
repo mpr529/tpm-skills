@@ -187,7 +187,8 @@ export function loadRows(paths: string[], what: string): SheetRow[] {
   const rows: SheetRow[] = [];
   for (const path of paths) {
     let data = readValues(path, what);
-    const first = (data[0] as unknown[]).map((h) => pyStr(h).trim());
+    const headerRow: unknown = data[0];
+    const first = (Array.isArray(headerRow) ? headerRow : []).map((h) => pyStr(h).trim());
     if (header === null) {
       header = first;
       data = data.slice(1);

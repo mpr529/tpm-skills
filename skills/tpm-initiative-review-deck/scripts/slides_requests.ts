@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { errorText } from './cli.ts';
 import { createDeck, rgbColor } from './slides_api.ts';
 import type {
   Align,
@@ -34,6 +35,12 @@ const C = {
   zebra: 'EEEEEE',
 };
 const ACCENTS = [C.green, C.blue, C.orange, C.purple];
+const TYPE_CHIP_FILL: Readonly<Record<string, string>> = {
+  Decision: C.purple,
+  'Check-in': C.blue,
+  Customer: C.green,
+  Delivery: C.steel,
+};
 const TODO_TAG = 'TO DO';
 const INTRO_TODO =
   'Before you send: fill the brackets and edit or delete any draft you do not want. Then ask your AI agent to finalize the deck with the tpm-initiative-review-deck skill; it clears the yellow.';
@@ -418,11 +425,9 @@ function chunk<T>(list: T[], size: number): T[][] {
   return out.length ? out : [[]];
 }
 
-export interface RestRow {
-  cap?: Capability;
-  group?: string;
-  label?: string;
-}
+export type RestRow =
+  | { kind: 'label'; label: string }
+  | { kind: 'cap'; cap: Capability; group?: string };
 
 function restRows(
   caps: Capability[],
@@ -431,23 +436,24 @@ function restRows(
 ): RestRow[][] {
   const rest = restCapabilities(caps);
   let rows: RestRow[];
-  if (!Array.isArray(groups) || !groups.length) rows = rest.map((cap) => ({ cap }));
+  if (!Array.isArray(groups) || !groups.length)
+    rows = rest.map((cap): RestRow => ({ kind: 'cap', cap }));
   else {
     rows = [];
     const placed = new Set<string>();
     groups.forEach((g) => {
       const members = rest.filter((c) => g.keys.includes(c.key));
       if (!members.length) return;
-      rows.push({ label: g.label });
+      rows.push({ kind: 'label', label: g.label });
       members.forEach((cap) => {
         placed.add(cap.key);
-        rows.push({ cap, group: g.label });
+        rows.push({ kind: 'cap', cap, group: g.label });
       });
     });
     const other = rest.filter((c) => !placed.has(c.key));
     if (other.length) {
-      rows.push({ label: 'Other' });
-      other.forEach((cap) => rows.push({ cap, group: 'Other' }));
+      rows.push({ kind: 'label', label: 'Other' });
+      other.forEach((cap) => rows.push({ kind: 'cap', cap, group: 'Other' }));
     }
   }
   if (!rows.length) return [];
@@ -455,13 +461,17 @@ function restRows(
   for (let i = 0; i < pages.length - 1; i += 1) {
     const page = pages[i] ?? [];
     const next = pages[i + 1] ?? [];
-    while (page.length > 1 && page[page.length - 1]?.label) {
-      next.unshift(page.pop() as RestRow);
+    while (page.length > 1 && page[page.length - 1]?.kind === 'label') {
+      const moved = page.pop();
+      if (moved) next.unshift(moved);
     }
   }
-  return pages.map((page) =>
-    page[0]?.cap && page[0].group ? [{ label: `${page[0].group} (continued)` }, ...page] : page
-  );
+  return pages.map((page): RestRow[] => {
+    const first = page[0];
+    return first?.kind === 'cap' && first.group
+      ? [{ kind: 'label', label: `${first.group} (continued)` }, ...page]
+      : page;
+  });
 }
 
 const OTHER_GROUP = 'Other';
@@ -715,9 +725,9 @@ function validate(data: ReviewData): string[] {
   const l1Grouped = Array.isArray(reviewGroups);
   if (l1Grouped && !Array.isArray(data.status_bullets)) err('status_bullets is required');
   else if (l1Grouped) {
-    const b = data.status_bullets[0] as StatusBullet;
-    const items = b && (Array.isArray(b.text) ? b.text : [b.text]);
-    if (data.status_bullets.length !== 1 || b.label !== 'Slipped')
+    const b = data.status_bullets[0];
+    const items = b ? (Array.isArray(b.text) ? b.text : [b.text]) : [];
+    if (data.status_bullets.length !== 1 || b?.label !== 'Slipped')
       err(
         'status_bullets needs exactly one Slipped entry when the L1 defines review groups; Landing and Watch go in group_status'
       );
@@ -1226,6 +1236,12 @@ function risksById(headsUp: HeadsUp | null): Record<string, { link?: string }> {
 
 const requestsOf = (slide: Slide): ReviewRequest[] => slide.requests as ReviewRequest[];
 
+/** A value `validate` has already guaranteed; throws, naming it, if that ever stops holding. */
+function must<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`${what} is missing`);
+  return value;
+}
+
 /** The createShape request slides_api wrote for `objectId`, to change in place. */
 function createdShape(slide: Slide, objectId: string) {
   const create = slide.requests.find(
@@ -1262,7 +1278,7 @@ function linkRuns(
       let pos = 0;
       let first: string | null = null;
       for (const n of m[0].matchAll(LIST_NUMBER)) {
-        if (first === null) first = n[2] as string;
+        if (first === null) first = n[2] ?? '';
         else if (!known.has(`TPMO-${n[2]}`)) break;
         if (n.index > pos) pieces.push({ text: m[0].slice(pos, n.index) });
         pieces.push({ text: n[0], url: `${jiraBase}/browse/TPMO-${n[2]}` });
@@ -1625,7 +1641,8 @@ function buildDeck(data: ReviewData): {
   const slideTitles: string[] = [];
   const warnings: string[] = [];
   const caps = data.capabilities;
-  const hasPrior = Boolean(data.prior);
+  const prior = data.prior ?? null;
+  const hasPrior = prior !== null;
 
   const border = { type: 'solid', pt: 1, color: C.background };
   const hc = (t: Content, o: CellOpts = {}): Cell => ({
@@ -1799,14 +1816,7 @@ function buildDeck(data: ReviewData): {
       bold: true,
       color: type === 'Customer' ? C.steel : C.paper,
       fill: {
-        color: (
-          {
-            Decision: C.purple,
-            'Check-in': C.blue,
-            Customer: C.green,
-            Delivery: C.steel,
-          } as Record<string, string>
-        )[type] as string,
+        color: TYPE_CHIP_FILL[type] ?? C.steel,
       },
       align: 'center',
       fontSize: 11,
@@ -1832,7 +1842,7 @@ function buildDeck(data: ReviewData): {
 
   const headsUp = data.heads_up && data.heads_up.enrolled ? data.heads_up : null;
   const safeUrl = (u: unknown): { hyperlink?: { url: string } } =>
-    /^https:\/\/[^\s]+$/.test(String(u || '')) ? { hyperlink: { url: u as string } } : {};
+    /^https:\/\/[^\s]+$/.test(String(u || '')) ? { hyperlink: { url: String(u) } } : {};
   /** The Heads Up count line for a capability's first table cell, or no runs. */
   const headsUpRuns = (c: Capability): Run[] => {
     const e = headsUp && (headsUp.by_l2 || {})[c.key];
@@ -1862,9 +1872,11 @@ function buildDeck(data: ReviewData): {
         options: { color: C.steel, fontSize: 11, breakLine: !last, paraSpaceAfter: 5 },
       },
     ];
-    const column = (x: number, head: string, entries: string[][], foot: string) => {
+    const column = (x: number, head: string, entries: [string, string][], foot: string) => {
       card(s, x, 1.85, 5.95, 3.1, head);
-      const runs = entries.flatMap((e, i) => entry(e[0]!, e[1]!, i === entries.length - 1));
+      const runs = entries.flatMap(([name, text], i) =>
+        entry(name, text, i === entries.length - 1)
+      );
       s.addText(runs, {
         x: x + 0.2,
         y: 2.3,
@@ -1901,7 +1913,10 @@ function buildDeck(data: ReviewData): {
         ],
         ['Risks that span capabilities', 'what only shows up across the epics'],
         ...(data.asks
-          ? [['Cross-team asks', 'what other pillars owe us, and what we owe them']]
+          ? ([['Cross-team asks', 'what other pillars owe us, and what we owe them']] satisfies [
+              string,
+              string,
+            ][])
           : []),
       ],
       'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.'
@@ -1915,7 +1930,10 @@ function buildDeck(data: ReviewData): {
           'biggest concerns, questions we cannot answer yet, what we need from pillar leads',
         ],
         ...(hasPrior
-          ? [["Last review's focus", 'what we said we would do, and what happened']]
+          ? ([["Last review's focus", 'what we said we would do, and what happened']] satisfies [
+              string,
+              string,
+            ][])
           : []),
         ['Next 2 weeks', 'where the leads will focus'],
         ['Coming up', 'milestones, demos and product decisions'],
@@ -2091,7 +2109,7 @@ function buildDeck(data: ReviewData): {
             },
           });
           runs.push({
-            text: items[0]!,
+            text: items[0] ?? '',
             options: {
               breakLine: true,
               fontFace: FONT,
@@ -2179,7 +2197,7 @@ function buildDeck(data: ReviewData): {
       });
     }
     const since = hasPrior
-      ? `Moved since last review (${fmtMonthDay(data.prior!.date)})`
+      ? `Moved since last review (${fmtMonthDay(prior.date)})`
       : `Moved in the last 14 days (since ${fmtMonthDay(data.baseline_date)})`;
     s.addText(`${since} · Jira changelog and status updates`, {
       x: MX,
@@ -2200,17 +2218,20 @@ function buildDeck(data: ReviewData): {
       'Scope Changed': [C.blue, C.paper],
     };
     const rows = data.moves.length
-      ? data.moves.map((m) => [
-          tc(m.epic),
-          tc(m.change, { italic: true }),
-          tc(m.when),
-          tc(m.direction, {
-            bold: true,
-            align: 'center',
-            fill: { color: dirFill[m.direction]![0] },
-            color: dirFill[m.direction]![1],
-          }),
-        ])
+      ? data.moves.map((m) => {
+          const dirColors = must(dirFill[m.direction], `direction colors for ${m.direction}`);
+          return [
+            tc(m.epic),
+            tc(m.change, { italic: true }),
+            tc(m.when),
+            tc(m.direction, {
+              bold: true,
+              align: 'center',
+              fill: { color: dirColors[0] },
+              color: dirColors[1],
+            }),
+          ];
+        })
       : [
           [
             tc('Nothing moved in this window'),
@@ -2315,7 +2336,7 @@ function buildDeck(data: ReviewData): {
       ? groupPages(caps, data.review_groups, MAX_REST_PER_SLIDE).map((g) => ({
           title: g.continued ? `${g.label} (continued)` : g.label,
           description: g.description,
-          rows: g.rows.map((cap): RestRow => ({ cap })),
+          rows: g.rows.map((cap): RestRow => ({ kind: 'cap', cap })),
         }))
       : restRows(caps, data.groups, MAX_REST_PER_SLIDE).map((rows) => ({
           title: 'On track, not started, on hold and done',
@@ -2357,7 +2378,7 @@ function buildDeck(data: ReviewData): {
     w.heads_up.forEach((id, n) => {
       if (n) runs.push({ text: '  ·  ', options: { fontSize: 8.5, color: C.steel } });
       runs.push({
-        text: id as string,
+        text: String(id),
         options: {
           fontSize: 8.5,
           bold: true,
@@ -2405,7 +2426,7 @@ function buildDeck(data: ReviewData): {
           ...hu,
         ]),
         healthCell(c),
-        whyCell(c, w!),
+        whyCell(c, must(w, `why for ${c.key}`)),
         who(c),
         tc(fmtCo(c.co)),
         tc(fmtDate(c.eap)),
@@ -2461,7 +2482,7 @@ function buildDeck(data: ReviewData): {
       tc(label, { fontSize: 9.5, bold: true, color: C.purple, fill: { color: C.background } }),
       ...GRID.slice(1).map(() => tc('', { fill: { color: C.background } })),
     ];
-    const body = page.map((row) => (row.label ? labelRow(row.label) : capRow(row.cap!)));
+    const body = page.map((row) => (row.kind === 'label' ? labelRow(row.label) : capRow(row.cap)));
     function capRow(c: Capability) {
       const hu = headsUpRuns(c);
       return [
@@ -2546,6 +2567,7 @@ function buildDeck(data: ReviewData): {
     });
     data.themes.forEach((t, i) => {
       const y = 1.62 + i * 1.04;
+      const accent = ACCENTS[i % ACCENTS.length] ?? C.blue;
       s.addShape('roundRect', {
         x: MX,
         y,
@@ -2560,8 +2582,8 @@ function buildDeck(data: ReviewData): {
         y: y + 0.08,
         w: 0.08,
         h: 0.8,
-        fill: { color: ACCENTS[i % 4]! },
-        line: { color: ACCENTS[i % 4]! },
+        fill: { color: accent },
+        line: { color: accent },
       });
       const refKeys = Array.isArray(t.refs) ? t.refs : [];
       const refRuns = refLines(t.refs, data.key_names || {}).map((line, n): Run => {
@@ -2579,7 +2601,8 @@ function buildDeck(data: ReviewData): {
         [...refRuns, { text: t.title, options: { fontSize: 12.5, bold: true, color: C.steel } }],
         { x: 0.85, y, w: 2.5, h: 0.96, fontFace: FONT, valign: 'middle', margin: 0 }
       );
-      const marked = Boolean(headsUp) && Array.isArray(t.heads_up);
+      const headsUpIds = headsUp && Array.isArray(t.heads_up) ? t.heads_up : null;
+      const marked = headsUpIds !== null;
       s.addText(t.evidence, {
         x: 3.4,
         y,
@@ -2601,7 +2624,7 @@ function buildDeck(data: ReviewData): {
         answer.push({ text: 'Q: ', options: { bold: true, italic: false } });
         answer.push({ text: t.question, options: {} });
       }
-      if (marked && t.heads_up!.length === 0) {
+      if (headsUpIds && headsUpIds.length === 0) {
         placeholder(
           s,
           3.3,
@@ -2611,15 +2634,15 @@ function buildDeck(data: ReviewData): {
           '[Not in Heads Up yet: log it there, or delete this theme]',
           9
         );
-      } else if (marked) {
+      } else if (headsUpIds) {
         const byId = risksById(headsUp);
         const runs: Run[] = [
           { text: 'In Heads Up: ', options: { fontSize: 9, bold: true, color: C.steel } },
         ];
-        t.heads_up!.forEach((id, n) => {
+        headsUpIds.forEach((id, n) => {
           if (n) runs.push({ text: '  ·  ', options: { fontSize: 9, color: C.steel } });
           runs.push({
-            text: id as string,
+            text: String(id),
             options: {
               fontSize: 9,
               bold: true,
@@ -2876,7 +2899,11 @@ function buildDeck(data: ReviewData): {
           { text: statusRuns, options: { fontSize: 9.5, color: C.steel } },
           flagCell(x.flags),
           x.needs_point
-            ? tc(points[x.id]!, { fontSize: 9, italic: true, fill: { color: C.todo } })
+            ? tc(must(points[x.id], `ask_points for ${x.id}`), {
+                fontSize: 9,
+                italic: true,
+                fill: { color: C.todo },
+              })
             : tc('–', { fontSize: 9.5, align: 'center' }),
         ];
       });
@@ -3090,19 +3117,21 @@ function buildDeck(data: ReviewData): {
       '[Confirm]': [C.todo, C.blue],
     };
     const rh = 0.72;
-    const prior = data.prior!;
-    const body = prior.rows.map((r) => [
-      typeChip(r.type),
-      tc(r.focus, { fontSize: 11.5 }),
-      tc(r.outcome, {
-        bold: true,
-        align: 'center',
-        fontSize: 11.5,
-        fill: { color: outFill[r.outcome]![0] },
-        color: outFill[r.outcome]![1],
-      }),
-      tc(r.happened, { fontSize: 11, italic: true }),
-    ]);
+    const body = prior.rows.map((r) => {
+      const outColors = must(outFill[r.outcome], `outcome colors for ${r.outcome}`);
+      return [
+        typeChip(r.type),
+        tc(r.focus, { fontSize: 11.5 }),
+        tc(r.outcome, {
+          bold: true,
+          align: 'center',
+          fontSize: 11.5,
+          fill: { color: outColors[0] },
+          color: outColors[1],
+        }),
+        tc(r.happened, { fontSize: 11, italic: true }),
+      ];
+    });
     s.addTable(
       [
         [
@@ -3260,9 +3289,10 @@ function parseArgs(argv: string[]): Args {
 
 function readJson(file: string): unknown {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as unknown;
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    return parsed;
   } catch (e) {
-    console.error(`slides_requests: cannot read ${file}: ${(e as Error).message}`);
+    console.error(`slides_requests: cannot read ${file}: ${errorText(e)}`);
     process.exit(2);
   }
 }
@@ -3272,7 +3302,7 @@ function main(): void {
   try {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
-    console.error((e as Error).message);
+    console.error(errorText(e));
     process.exit(2);
   }
   if (args.help) {

@@ -25,6 +25,50 @@ export interface Cues {
   hits?: CueHit[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCueSegment(value: unknown): value is CueSegment {
+  return (
+    isRecord(value) &&
+    typeof value['kind'] === 'string' &&
+    typeof value['start'] === 'number' &&
+    typeof value['dur'] === 'number' &&
+    (value['index'] === undefined || value['index'] === null || typeof value['index'] === 'number')
+  );
+}
+
+function isCueHit(value: unknown): value is CueHit {
+  return isRecord(value) && typeof value['t'] === 'number' && typeof value['kind'] === 'string';
+}
+
+/** Reads the cues JSON the assembler wrote; throws when a field the score needs has the wrong type. */
+export function parseCues(value: unknown): Cues {
+  if (!isRecord(value)) throw new Error('synth: cues must be a JSON object');
+  const { total, theme, bpm, segments, hits } = value;
+  if (typeof total !== 'number') throw new Error('synth: cues.total must be a number');
+  if (typeof theme !== 'string') throw new Error('synth: cues.theme must be a string');
+  const cues: Cues = { total, theme };
+  if (bpm !== undefined) {
+    if (typeof bpm !== 'number') throw new Error('synth: cues.bpm must be a number');
+    cues.bpm = bpm;
+  }
+  if (segments !== undefined) {
+    if (!Array.isArray(segments) || !segments.every(isCueSegment)) {
+      throw new Error('synth: cues.segments must be a list of { kind, start, dur }');
+    }
+    cues.segments = segments;
+  }
+  if (hits !== undefined) {
+    if (!Array.isArray(hits) || !hits.every(isCueHit)) {
+      throw new Error('synth: cues.hits must be a list of { t, kind }');
+    }
+    cues.hits = hits;
+  }
+  return cues;
+}
+
 export interface Score {
   left: Float32Array;
   right: Float32Array;
@@ -445,7 +489,8 @@ export function main(argv: readonly string[]): number {
     process.stderr.write('usage: node synth.ts cues.json score.wav\n');
     return 3;
   }
-  const cues = JSON.parse(readFileSync(cuesPath, 'utf8')) as Cues;
+  const parsed: unknown = JSON.parse(readFileSync(cuesPath, 'utf8'));
+  const cues = parseCues(parsed);
   writeFileSync(outPath, encodeWav(renderScore(cues)));
   process.stdout.write(`${outPath}\n`);
   return 0;

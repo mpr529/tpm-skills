@@ -39,7 +39,7 @@ const LOGO_W = 1.5;
 const LOGO_RATIO = 262 / 600;
 const MIN_PT = 10;
 export const MAX_RESULT = 110;
-const LEVELS = ['L2', 'L1', 'team'];
+const LEVELS: readonly Level[] = ['L2', 'L1', 'team'];
 const JIRA_BASE_ENV = 'JIRA_BASE_URL';
 
 export type Level = 'L2' | 'L1' | 'team';
@@ -96,6 +96,18 @@ interface Unchecked {
   [key: string]: unknown;
 }
 type Run = TextRun & { options: RunOptions };
+
+function isUnchecked(v: unknown): v is Unchecked {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function uncheckedOrEmpty(v: unknown): Unchecked {
+  return isUnchecked(v) ? v : {};
+}
+
+function isLevel(v: unknown): v is Level {
+  return LEVELS.some((level) => level === v);
+}
 
 function isText(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== '';
@@ -228,23 +240,22 @@ export function cardFontSize(
 }
 
 export function validateData(input: unknown): string[] {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+  if (!isUnchecked(input)) {
     return ['slide data must be a JSON object (see references/slide_json.md)'];
   }
-  const d = input as Unchecked;
+  const d = input;
   const errors: string[] = [];
   const need = (value: unknown, name: string) => {
     if (!isText(value)) errors.push(`${name} is required (see references/slide_json.md)`);
   };
   const ref = (value: unknown, name: string) => {
     if (value === undefined || value === null) return;
-    if (typeof value !== 'object' || Array.isArray(value)) {
+    if (!isUnchecked(value)) {
       errors.push(`${name} must be an object with key and name (see references/slide_json.md)`);
       return;
     }
-    const issue = value as Unchecked;
-    need(issue['key'], `${name}.key`);
-    need(issue['name'], `${name}.name`);
+    need(value['key'], `${name}.key`);
+    need(value['name'], `${name}.name`);
   };
   need(d['team'], 'team');
   const jiraSelf = d['jira_self'];
@@ -261,14 +272,14 @@ export function validateData(input: unknown): string[] {
   if (logoUrl !== undefined && logoUrl !== null && !isHttpsUrl(logoUrl)) {
     errors.push('logo_url must be a public https image URL, or omitted for a text wordmark');
   }
-  const sprint = (d['sprint'] || {}) as Unchecked;
-  const anchor = (d['anchor'] || {}) as Unchecked;
+  const sprint = uncheckedOrEmpty(d['sprint']);
+  const anchor = uncheckedOrEmpty(d['anchor']);
   const goals: unknown[] = Array.isArray(d['goals']) ? d['goals'] : [];
   need(sprint['name'], 'sprint.name');
   need(anchor['title'], 'anchor.title');
   ref(anchor['parent'], 'anchor.parent');
   const level = anchor['level'] === undefined ? 'L2' : anchor['level'];
-  if (typeof level !== 'string' || !LEVELS.includes(level)) {
+  if (!isLevel(level)) {
     errors.push(`anchor.level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(level)})`);
   }
   if (goals.length < 1 || goals.length > 4) {
@@ -276,7 +287,7 @@ export function validateData(input: unknown): string[] {
     return errors;
   }
   goals.forEach((item, i) => {
-    const g = item as Unchecked | null | undefined;
+    const g = isUnchecked(item) ? item : null;
     const at = `goals[${i + 1}]`;
     need(g && g['goal'], `${at}.goal`);
     need(g && g['result'], `${at}.result`);
@@ -300,12 +311,10 @@ export function validateData(input: unknown): string[] {
       }
     }
   });
-  if (errors.length === 0) {
+  if (errors.length === 0 && isLevel(level)) {
     const { rowH } = rowLayout(goals.length);
     const checked = goals as Goal[];
-    errors.push(
-      ...cardFontSize(checked, rowH, level as Level, goals.length === 4 ? 0.9 : 1).errors
-    );
+    errors.push(...cardFontSize(checked, rowH, level, goals.length === 4 ? 0.9 : 1).errors);
   }
   return errors;
 }
@@ -340,7 +349,8 @@ export function readData(file: string): unknown {
     throw new Error(`cannot read data file ${file}: ${errorMessage(err)}`, { cause: err });
   }
   try {
-    return JSON.parse(text) as unknown;
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
   } catch (err) {
     throw new Error(`data file ${file} is not valid JSON: ${errorMessage(err)}`, { cause: err });
   }
@@ -612,7 +622,7 @@ function main(): void {
       console.log(`  ${s.batch}  ${s.objectId}  ${s.requests} requests, ${s.bytes} bytes`)
     );
   } catch (err) {
-    const extra = (err as Partial<PlanError>).errors;
+    const extra = isUnchecked(err) ? err['errors'] : undefined;
     fail([errorMessage(err), ...(Array.isArray(extra) ? extra : [])]);
   }
 }

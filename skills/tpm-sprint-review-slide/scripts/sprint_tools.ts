@@ -61,6 +61,19 @@ const VALUE_OPTIONS = {
 const LONG_OPTIONS = ['--help', ...Object.keys(VALUE_OPTIONS)];
 
 export type Command = (typeof COMMANDS)[number];
+type ValueOption = keyof typeof VALUE_OPTIONS;
+
+function isCommand(token: string): token is Command {
+  return COMMANDS.some((command) => command === token);
+}
+
+function isValueOption(option: string): option is ValueOption {
+  return Object.hasOwn(VALUE_OPTIONS, option);
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
 export interface Args {
   command: Command;
@@ -147,17 +160,23 @@ export interface Summary {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
+/** A Jira issue as far as this helper reads it: a `key` and an object of `fields`. */
+function isIssue(row: unknown): row is Issue {
+  return isObject(row) && 'key' in row && isObject(row['fields']);
+}
+
 function readJson(path: string): unknown {
   let text;
   try {
     text = readFileSync(path, 'utf8');
   } catch (err) {
-    throw new InputError(`sprint_tools: cannot read ${path}: ${(err as Error).message}`);
+    throw new InputError(`sprint_tools: cannot read ${path}: ${messageOf(err)}`);
   }
   try {
-    return JSON.parse(text) as unknown;
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
   } catch (err) {
-    throw new InputError(`sprint_tools: ${path} is not valid JSON: ${(err as Error).message}`);
+    throw new InputError(`sprint_tools: ${path} is not valid JSON: ${messageOf(err)}`);
   }
 }
 
@@ -173,13 +192,13 @@ export function loadIssues(paths: string[]): Issue[] {
       );
     }
     rows.forEach((row: unknown, n) => {
-      if (!isObject(row) || !('key' in row) || !isObject(row['fields'])) {
+      if (!isIssue(row)) {
         throw new InputError(
           `sprint_tools: ${path}: issue ${n} has no key or fields; save the raw ` +
             'jira_search_issues result'
         );
       }
-      issues.set(row['key'], row as unknown as Issue);
+      issues.set(row.key, row);
     });
   }
   return [...issues.values()];
@@ -384,12 +403,18 @@ function resolveOption(name: string): string | undefined {
 
 /** Parse the command line the way the Python helper's argparse did; `null` means `--help`. */
 export function parseArgs(argv: string[]): Args | null {
-  const args = {
-    command: undefined as Command | undefined,
-    files: [] as string[],
-    sprintField: DEFAULT_FIELDS.sprint as string,
-    epicField: DEFAULT_FIELDS.epic as string,
-    pointsField: DEFAULT_FIELDS.points as string,
+  const args: {
+    command: Command | undefined;
+    files: string[];
+    sprintField: string;
+    epicField: string;
+    pointsField: string;
+  } = {
+    command: undefined,
+    files: [],
+    sprintField: DEFAULT_FIELDS.sprint,
+    epicField: DEFAULT_FIELDS.epic,
+    pointsField: DEFAULT_FIELDS.points,
   };
   const unknown: string[] = [];
   let positionalOnly = false;
@@ -402,8 +427,8 @@ export function parseArgs(argv: string[]): Args | null {
     if (positionalOnly || !looksLikeOption(token)) {
       if (args.command !== undefined) {
         args.files.push(token);
-      } else if ((COMMANDS as readonly string[]).includes(token)) {
-        args.command = token as Command;
+      } else if (isCommand(token)) {
+        args.command = token;
       } else {
         const choices = COMMANDS.map(pyRepr).join(', ');
         throw new UsageError(
@@ -431,7 +456,7 @@ export function parseArgs(argv: string[]): Args | null {
       throw new UsageError(`argument ${option}: expected one argument`);
     }
     if (inline === undefined) i++;
-    args[VALUE_OPTIONS[option as keyof typeof VALUE_OPTIONS]] = value;
+    if (isValueOption(option)) args[VALUE_OPTIONS[option]] = value;
   }
   if (args.command === undefined) {
     throw new UsageError('the following arguments are required: command, files');

@@ -448,13 +448,14 @@ function loadIssues(paths: string[]): Map<unknown, unknown> {
   return issues;
 }
 
+function hasKey(value: unknown, key: string): boolean {
+  return isDict(value) && Object.hasOwn(value, key);
+}
+
 function l2Keys(initiative: unknown): unknown[] {
   const keys: unknown[] = [];
   for (const link of list(get(item(initiative, 'fields'), 'issuelinks', []))) {
-    if (
-      get(get(link, 'type', {}), 'name') !== 'Contents' ||
-      !Object.hasOwn(link as Dict, 'inwardIssue')
-    ) {
+    if (get(get(link, 'type', {}), 'name') !== 'Contents' || !hasKey(link, 'inwardIssue')) {
       continue;
     }
     const issue = item(link, 'inwardIssue');
@@ -790,9 +791,7 @@ export function buildCapability(
     risks: section(desc, 'Elevated Risks'),
     shared: list(get(f, 'issuelinks', []))
       .filter(
-        (link) =>
-          get(get(link, 'type', {}), 'name') === 'Contents' &&
-          Object.hasOwn(link as Dict, 'outwardIssue')
+        (link) => get(get(link, 'type', {}), 'name') === 'Contents' && hasKey(link, 'outwardIssue')
       )
       .map((link) => item(item(link, 'outwardIssue'), 'key')),
     moves: movesSince(issue, baseline, names, seen),
