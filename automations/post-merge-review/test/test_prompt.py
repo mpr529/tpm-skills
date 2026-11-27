@@ -61,9 +61,7 @@ class PostMergeReviewPromptTests(PromptChecks):
         self.assertIn('--state all --search "<merged PR number> in:title,body" --limit 100', PROMPT)
         self.assertIn("--state open --limit 100", PROMPT)
         self.assertIn("open one draft PR", PROMPT)
-        self.assertIn(
-            "titled `chore(cursor-post-merge): <what you fixed>` with no Jira key", PROMPT
-        )
+        self.assertIn("titled `chore(cursor-review): <what you fixed>` with no Jira key", PROMPT)
 
     def test_tells_the_team_in_pmo_app_alerts_and_links_both_prs(self) -> None:
         self.assertIn("team channel (#pmo-app-alerts)", PROMPT)
@@ -111,7 +109,7 @@ class PostMergeReviewPromptTests(PromptChecks):
         self.assert_readme_stub(README, "post-merge-review")
         self.assertIn("Workiva/tpm-skills", README)
         self.assertIn("pull request merged", README)
-        self.assertIn("`chore(cursor-post-merge): <what you fixed>`", README)
+        self.assertIn("`chore(cursor-review): <what you fixed>`", README)
         self.assertIn("never installs dependencies or runs the repo's scripts or tests", README)
 
 
