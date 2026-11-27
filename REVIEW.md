@@ -89,8 +89,9 @@ In order:
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
-  fixes`) stay inside one `skills/<skill>/` folder plus shared-harness fixes (`templates/skill/test/`,
-  `scripts/`; never `.github/`, `aviary.yaml`, or other InfoSec-owned files, so CI and workflow bugs stay report-only); a template fix must
+  fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/test/`);
+  a diff that touches the repo `scripts/`, `.github/`, `aviary.yaml`, or other InfoSec-owned files is
+  🔴, because CI and validator bugs stay report-only; a template fix must
   reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `test/`
   needs a version bump, every fix needs a test that failed first, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs.
