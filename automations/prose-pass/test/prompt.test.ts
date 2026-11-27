@@ -247,6 +247,12 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.ok(step3.includes('Do not rename a heading, even to sentence case'));
   assert.ok(step3.includes('Do not apply the Diátaxis mode split'));
   assert.ok(step3.includes('Never edit a test.'));
+  assert.ok(
+    step3.includes(
+      'For `skills/<name>/process-reference.md`: `pnpm run test:skills`. For a root file or the template: `pnpm test`.'
+    )
+  );
+  assert.doesNotMatch(prompt, /test:python|unittest|\.test\.js\b/);
   assert.ok(step3.includes('never edit either skill'));
   assert.ok(existsSync(join(dir, 'preserved.ts')));
 });
@@ -363,14 +369,18 @@ test('the checks re-run preserved.ts, keep SKILL.md to version lines, run full C
     'change only the `version:` and `updated:` lines',
     'PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm run ci',
     'bash scripts/install-skill-evaluator.sh',
-    'python3 scripts/skill_evaluator_gate.py',
+    '`node scripts/skill-evaluator-gate.ts` when that file exists, otherwise `python3 scripts/skill_evaluator_gate.py`',
   ]) {
     assert.ok(step5.includes(command), `Step 5 lacks ${command}`);
   }
-  for (const script of ['format', 'ci', 'test:python']) assert.ok(pkg.scripts[script], script);
-  for (const file of ['scripts/install-skill-evaluator.sh', 'scripts/skill_evaluator_gate.py']) {
-    assert.ok(existsSync(join(repoRoot, file)), `${file} does not exist`);
-  }
+  for (const script of ['format', 'ci']) assert.ok(pkg.scripts[script], script);
+  assert.ok(existsSync(join(repoRoot, 'scripts', 'install-skill-evaluator.sh')));
+  assert.ok(
+    ['skill-evaluator-gate.ts', 'skill_evaluator_gate.py'].some((name) =>
+      existsSync(join(repoRoot, 'scripts', name))
+    ),
+    'neither evaluator gate script exists'
+  );
   assert.ok(step5.indexOf('preserved.ts') < step5.indexOf('pnpm run ci'));
   assert.ok(step5.indexOf('pnpm run ci') < step5.indexOf('git push -u origin'));
   assert.ok(step5.indexOf('final fence') < step5.indexOf('git push -u origin'));
