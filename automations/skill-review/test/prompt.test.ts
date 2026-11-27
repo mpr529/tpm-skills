@@ -241,7 +241,11 @@ test('is merge-only with signed commits and one draft PR', () => {
   assertIncludes(PROMPT, 'Never run `git add -A`');
   assert.match(PROMPT, /At most one pull request per run/);
   assert.match(PROMPT, /Base `master`, DRAFT/);
-  assertIncludes(PROMPT, 'Post no comments on any pull request');
+  assertNoPrComments(PROMPT);
+  assertIncludes(
+    PROMPT,
+    "Never comment on any pull request. Put everything in the new PR's description and the Slack message."
+  );
   assertIncludes(PROMPT, 'cursor/skill-review-$(date -u +%Y%m%d)');
   assertIncludes(
     PROMPT,
@@ -324,11 +328,10 @@ test('bans credentials and hosted model calls but keeps git and gh usable', () =
   assertDataNotInstructions(PROMPT);
 });
 
-// The shared checks below are stricter than this prompt on purpose. It words its comment ban as
-// "Post no comments" rather than "Never comment", and it runs `bump:skill`, `validate:skills`, and
-// Oxfmt from the checkout (Hard Rule 7 limits it to those), which assertNoRepoCodeExecution forbids.
-test('words its comment ban and repo-tool use its own way, not the stricter shared checks', () => {
-  assert.throws(() => assertNoPrComments(PROMPT));
+// Skill Review runs `bump:skill`, `validate:skills`, and Oxfmt from the checkout (Hard Rule 7 limits
+// it to those), which assertNoRepoCodeExecution forbids. The test also keeps Knip from flagging that
+// export as unused until #345's tests use it.
+test('runs repo scripts on purpose, so the shared no-repo-code check does not apply', () => {
   assert.throws(() => assertNoRepoCodeExecution(PROMPT));
 });
 
