@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 
 import { parse } from 'yaml';
 
+import { valueAt } from './json-file.ts';
+
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 function git(args: string[]): string {
@@ -17,11 +19,11 @@ function tryGit(args: string[]): string | null {
   }
 }
 
-function parseOrNull(yamlText: string): { version?: unknown } | null {
+function frontmatterVersion(yamlText: string): unknown {
   try {
-    return parse(yamlText) as { version?: unknown } | null;
+    return valueAt(parse(yamlText), 'version');
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -37,7 +39,7 @@ function skillVersions(ref: string): Map<string, string> {
     if (!match || match[1] === undefined) {
       continue;
     }
-    versions.set(name, String(parseOrNull(match[1])?.version ?? 'unknown'));
+    versions.set(name, String(frontmatterVersion(match[1]) ?? 'unknown'));
   }
   return versions;
 }

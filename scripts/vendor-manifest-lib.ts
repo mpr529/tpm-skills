@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
+import { isRecord } from './json-file.ts';
+
 export interface ManifestEntry {
   file: string;
   packages: string[];
@@ -29,7 +31,34 @@ function hashFileContents(data: string | Uint8Array): string {
 }
 
 function isMissingFile(err: unknown): boolean {
-  return (err as NodeJS.ErrnoException | null)?.code === 'ENOENT';
+  return err instanceof Error && 'code' in err && err.code === 'ENOENT';
+}
+
+function isManifestEntry(value: unknown): value is ManifestEntry {
+  return (
+    isRecord(value) &&
+    typeof value['file'] === 'string' &&
+    typeof value['sha256'] === 'string' &&
+    Array.isArray(value['packages']) &&
+    value['packages'].every((pkg) => typeof pkg === 'string')
+  );
+}
+
+/** Reads manifest JSON text into a `VendorManifest`; throws when it is not JSON or not that shape. */
+function parseVendorManifest(text: string): VendorManifest {
+  const parsed: unknown = JSON.parse(text);
+  if (!isRecord(parsed)) throw new TypeError('manifest is not a JSON object');
+  const manifest: VendorManifest = {};
+  const note = parsed['note'];
+  if (typeof note === 'string') manifest.note = note;
+  const bundles = parsed['bundles'];
+  if (bundles !== undefined) {
+    if (!Array.isArray(bundles) || !bundles.every(isManifestEntry)) {
+      throw new TypeError('manifest bundles must be a list of { file, packages, sha256 }');
+    }
+    manifest.bundles = bundles;
+  }
+  return manifest;
 }
 
 function listFilesRecursive(dir: string): string[] {
@@ -82,7 +111,7 @@ export function createVendorManifestApi(config: VendorManifestConfig) {
     }
     if (text !== undefined) {
       try {
-        existing = JSON.parse(text) as VendorManifest;
+        existing = parseVendorManifest(text);
       } catch (err) {
         throw new Error(`${path} is not valid JSON — rebuild it with ${config.rebuildCommand}`, {
           cause: err,
@@ -108,7 +137,7 @@ export function createVendorManifestApi(config: VendorManifestConfig) {
       throw err;
     }
     try {
-      return JSON.parse(text) as VendorManifest;
+      return parseVendorManifest(text);
     } catch (err) {
       throw new Error(`${path} is not valid JSON — rebuild it with ${config.rebuildCommand}`, {
         cause: err,

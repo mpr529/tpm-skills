@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { bumpSkillRelease, formatRepoFiles, shippedSkillChanges } from './bump-skill-release.ts';
+import { readPackageVersion } from './json-file.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const baseRef = process.argv[2] ?? 'HEAD';
@@ -21,11 +22,7 @@ function skillVersion(text: string): string | undefined {
   return text.match(/^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m)?.[1];
 }
 
-const oxfmtVersion = (
-  JSON.parse(readFileSync(join(repoRoot, 'node_modules', 'oxfmt', 'package.json'), 'utf8')) as {
-    version: string;
-  }
-).version;
+const oxfmtVersion = readPackageVersion(join(repoRoot, 'node_modules', 'oxfmt', 'package.json'));
 const summary = `Reformat with oxfmt ${oxfmtVersion}.`;
 
 const changed = shippedSkillChanges(

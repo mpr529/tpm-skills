@@ -36,6 +36,8 @@ import { constants as osConstants, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { isRecord } from './json-file.ts';
+
 const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'test', 'tests', 'node_modules']);
 const STAGE_EXCLUDED_PATHS = new Set([join('references', 'vendor')]);
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
@@ -58,6 +60,10 @@ const BASE_ARGS = [
 const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
 
 type Severity = (typeof SEVERITIES)[number];
+
+function isSeverity(value: string): value is Severity {
+  return SEVERITIES.some((severity) => severity === value);
+}
 type Counts = Record<Severity, number>;
 
 /** The report fields the gate reads; anything else in SkillEvaluator's JSON is ignored. */
@@ -87,9 +93,6 @@ type RunPass = (
   policy: string,
   minScore: number
 ) => Promise<PassResult>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const records = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
@@ -150,7 +153,7 @@ export function countFindings(report: Report): Counts {
   for (const result of records(report.results)) {
     for (const finding of records(result['findings'])) {
       const severity = String(finding['severity'] ?? '').toLowerCase();
-      if ((SEVERITIES as readonly string[]).includes(severity)) counts[severity as Severity] += 1;
+      if (isSeverity(severity)) counts[severity] += 1;
     }
   }
   return counts;
@@ -373,11 +376,10 @@ async function mapBounded<T, R>(
   fn: (item: T) => Promise<R>
 ): Promise<R[]> {
   const results: R[] = [];
-  let next = 0;
+  const queue = items.entries();
   const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index] as T);
+    for (const [index, item] of queue) {
+      results[index] = await fn(item);
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
@@ -437,7 +439,9 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
       minScore: toInt('--min-score', values['min-score']),
     };
   } catch (error) {
-    console.error(`${USAGE}\nskill-evaluator-gate.ts: error: ${(error as Error).message}`);
+    console.error(
+      `${USAGE}\nskill-evaluator-gate.ts: error: ${error instanceof Error ? error.message : String(error)}`
+    );
     return 2;
   }
 

@@ -227,10 +227,18 @@ describe('config', () => {
   test('ignores unknown and underscore keys', () => {
     const path = join(tmp, 'cfg.json');
     write(path, '{"unknown_key": 1, "_comment": "note"}');
-    const cfg = loadValidateConfig(path) as unknown as Record<string, unknown>;
+    const cfg = loadValidateConfig(path);
     assert.ok(!('unknown_key' in cfg));
     assert.ok(!('_comment' in cfg));
-    assert.equal(cfg['cursor_description_max'], 1024);
+    assert.equal(cfg.cursor_description_max, 1024);
+  });
+
+  test('rejects values of the wrong type', () => {
+    const path = join(tmp, 'cfg.json');
+    write(path, '{"cursor_description_max": "500"}');
+    assert.throws(() => loadValidateConfig(path), /cursor_description_max.*must be a number/);
+    write(path, '{"write_gates": {"a-skill": "Write gate"}}');
+    assert.throws(() => loadValidateConfig(path), /write_gates.*string lists/);
   });
 });
 

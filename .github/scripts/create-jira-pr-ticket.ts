@@ -302,7 +302,8 @@ async function request(
   const body = await response.text();
   if (!body) return null;
   try {
-    return JSON.parse(body) as unknown;
+    const parsed: unknown = JSON.parse(body);
+    return parsed;
   } catch {
     throw new RequestError('Response was not valid JSON');
   }

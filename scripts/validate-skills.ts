@@ -52,6 +52,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { parseDocument } from 'yaml';
 
+import { isRecord } from './json-file.ts';
 import { allowlistErrors, hygieneErrors } from './skill-hygiene.ts';
 import { coverageErrors } from './skill-test-coverage.ts';
 
@@ -228,7 +229,7 @@ export function pyRepr(value: unknown): string {
   if (typeof value === 'number') return pyNumber(value);
   if (typeof value === 'string') return pyStringRepr(value);
   if (Array.isArray(value)) return `[${value.map(pyRepr).join(', ')}]`;
-  if (isMapping(value)) {
+  if (isRecord(value)) {
     const items = Object.entries(value).map(([key, item]) => `${pyRepr(key)}: ${pyRepr(item)}`);
     return `{${items.join(', ')}}`;
   }
@@ -238,10 +239,6 @@ export function pyRepr(value: unknown): string {
 /** Python's `str()` of a JSON value. */
 function pyStr(value: unknown): string {
   return typeof value === 'string' ? value : pyRepr(value);
-}
-
-function isMapping(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function errorMessage(err: unknown): string {
@@ -348,7 +345,7 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   };
   if (!isFile(configPath)) return cfg;
   const raw: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
-  if (!isMapping(raw)) throw new Error('validate_skills.config.json must be a JSON object');
+  if (!isRecord(raw)) throw new Error('validate_skills.config.json must be a JSON object');
   const max = own(raw, 'cursor_description_max');
   if (max !== undefined) {
     if (typeof max !== 'number') throw configError('cursor_description_max', 'a number');
@@ -356,7 +353,7 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   }
   const gates = own(raw, 'write_gates');
   if (gates !== undefined) {
-    if (!isMapping(gates)) throw configError('write_gates', 'an object of skill name to list');
+    if (!isRecord(gates)) throw configError('write_gates', 'an object of skill name to list');
     const parsed: Record<string, string[]> = {};
     for (const [skill, headings] of Object.entries(gates)) {
       if (!stringList(headings)) throw configError('write_gates', 'an object of string lists');
@@ -366,7 +363,7 @@ export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateCo
   }
   const bundles = own(raw, 'third_party_bundles_allowed');
   if (bundles !== undefined) {
-    if (!isMapping(bundles)) throw configError('third_party_bundles_allowed', 'an object');
+    if (!isRecord(bundles)) throw configError('third_party_bundles_allowed', 'an object');
     const parsed: Record<string, string> = {};
     for (const [path, reason] of Object.entries(bundles)) {
       if (typeof reason !== 'string') {
@@ -406,7 +403,7 @@ function loadYaml(text: string): [unknown, string | null] {
 
 function frontmatterFromParse(value: unknown, error: string | null): Record<string, unknown> {
   if (error) throw new Error(`Frontmatter is not valid YAML: ${error}`);
-  if (!isMapping(value)) throw new Error('Frontmatter must be a YAML mapping of keys to values');
+  if (!isRecord(value)) throw new Error('Frontmatter must be a YAML mapping of keys to values');
   return value;
 }
 
@@ -962,10 +959,10 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
     errors.push(
       `${prefix} Frontmatter missing required key: metadata (a mapping with author and tags)`
     );
-  } else if (!isMapping(metadata)) {
+  } else if (!isRecord(metadata)) {
     errors.push(`${prefix} Frontmatter metadata must be a mapping`);
   }
-  const meta = isMapping(metadata) ? metadata : {};
+  const meta = isRecord(metadata) ? metadata : {};
   const author = own(meta, 'author');
   if (hasMetadata && !Object.hasOwn(meta, 'author')) {
     errors.push(
@@ -1352,8 +1349,8 @@ export function versionBumpErrors(
     if (old.status !== 0 || now.status !== 0) continue;
     const [oldValue] = loadYaml(splitFrontmatterRaw(old.stdout)[0] || '');
     const [newValue] = loadYaml(splitFrontmatterRaw(now.stdout)[0] || '');
-    const oldFm = isMapping(oldValue) ? oldValue : {};
-    const newFm = isMapping(newValue) ? newValue : {};
+    const oldFm = isRecord(oldValue) ? oldValue : {};
+    const newFm = isRecord(newValue) ? newValue : {};
     const oldVersion = Object.hasOwn(oldFm, 'version') ? pyStr(oldFm['version']) : '';
     const newVersion = Object.hasOwn(newFm, 'version') ? pyStr(newFm['version']) : '';
     const hint =

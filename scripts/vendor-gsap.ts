@@ -4,13 +4,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fingerprintFiles, formatRepoFiles, maybeBumpSkillRelease } from './bump-skill-release.ts';
+import { readPackageVersion } from './json-file.ts';
 import { VENDOR_COMMAND } from './vendor-bundles.ts';
 import { createVendorManifestApi } from './vendor-manifest-lib.ts';
 
 const gsapPkgPath = fileURLToPath(import.meta.resolve('gsap/package.json'));
 const fontPkgPath = fileURLToPath(import.meta.resolve('@fontsource/source-sans-3/package.json'));
-const gsapPkg = JSON.parse(readFileSync(gsapPkgPath, 'utf8')) as { version: string };
-const fontPkg = JSON.parse(readFileSync(fontPkgPath, 'utf8')) as { version: string };
+
+const gsapVersion = readPackageVersion(gsapPkgPath);
+const fontVersion = readPackageVersion(fontPkgPath);
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skillRoot = join(repoRoot, 'skills', 'tpm-highlights-video');
@@ -24,8 +26,8 @@ const { replaceVendorManifest } = createVendorManifestApi({
   rebuildCommand: REBUILD,
 });
 
-const gsap = `gsap@${gsapPkg.version}`;
-const font = `@fontsource/source-sans-3@${fontPkg.version}`;
+const gsap = `gsap@${gsapVersion}`;
+const font = `@fontsource/source-sans-3@${fontVersion}`;
 const copies = [
   {
     file: 'references/vendor/gsap.min.js',
@@ -73,8 +75,8 @@ const notice = `# Third-party notices
 
 | Bundled file | Upstream | Version | Licence |
 | --- | --- | --- | --- |
-| \`references/vendor/gsap.min.js\` | [\`gsap\`](https://gsap.com) on npm | ${gsapPkg.version} | GSAP Standard License ([gsap.com/standard-license](https://gsap.com/standard-license)) |
-| \`references/brand/fonts/source-sans-3-latin-{${FONT_WEIGHTS.join(',')}}-normal.woff2\` | [\`@fontsource/source-sans-3\`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | ${fontPkg.version} | SIL Open Font License 1.1 ([\`brand/fonts/OFL.txt\`](brand/fonts/OFL.txt)) |
+| \`references/vendor/gsap.min.js\` | [\`gsap\`](https://gsap.com) on npm | ${gsapVersion} | GSAP Standard License ([gsap.com/standard-license](https://gsap.com/standard-license)) |
+| \`references/brand/fonts/source-sans-3-latin-{${FONT_WEIGHTS.join(',')}}-normal.woff2\` | [\`@fontsource/source-sans-3\`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | ${fontVersion} | SIL Open Font License 1.1 ([\`brand/fonts/OFL.txt\`](brand/fonts/OFL.txt)) |
 
 HyperFrames itself is not bundled. The assembler runs a pinned version through
 \`npx\` (\`HYPERFRAMES_VERSION\` in [\`scripts/assemble.ts\`](../scripts/assemble.ts)).
@@ -93,7 +95,7 @@ const release = maybeBumpSkillRelease({
   skillRoot,
   watchPaths: watch,
   before,
-  summary: `Vendor gsap ${gsapPkg.version} and @fontsource/source-sans-3 ${fontPkg.version}.`,
+  summary: `Vendor gsap ${gsapVersion} and @fontsource/source-sans-3 ${fontVersion}.`,
 });
 if (release) formatRepoFiles(repoRoot, release.files);
 

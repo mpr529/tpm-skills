@@ -130,6 +130,17 @@ test('readVendorManifest fails on invalid JSON', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test('readVendorManifest fails when bundles are not { file, packages, sha256 } entries', () => {
+  const root = tempSkillRoot();
+  const api = makeApi();
+
+  writeFileSync(join(root, 'vendor-manifest.json'), '{"bundles": [{"file": 3}]}', 'utf8');
+
+  assert.throws(() => api.readVendorManifest(root), /rebuild it with pnpm run vendor:example/);
+
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('replaceVendorManifest drops stale bundle entries from prior manifests', () => {
   const root = tempSkillRoot();
   const api = makeApi();
