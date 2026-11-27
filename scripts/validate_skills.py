@@ -919,7 +919,8 @@ def commit_dates_utc(rev_range: str) -> set[str]:
 
 
 def shipped_skill_changes(paths: list[str]) -> set[str]:
-    """Skill folders with changed files that ship in the tarball (not test/, evals/, or bytecode)."""
+    """Skill folders with changed files that ship in the tarball (not test/, evals/, a skill-root
+    package.json, or bytecode)."""
     skills: set[str] = set()
     for path in paths:
         parts = path.strip().split("/")
@@ -928,6 +929,7 @@ def shipped_skill_changes(paths: list[str]) -> set[str]:
         inner = parts[2:]
         if (
             inner[0] == "test"
+            or inner == ["package.json"]
             or "evals" in inner
             or "__pycache__" in inner
             or path.endswith(".pyc")

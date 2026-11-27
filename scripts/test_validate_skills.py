@@ -1448,6 +1448,17 @@ class VersionBumpGateTests(unittest.TestCase):
             {"d"},
         )
 
+    def test_shipped_skill_changes_ignores_only_the_skill_root_package_json(self) -> None:
+        self.assertEqual(
+            shipped_skill_changes(
+                [
+                    "skills/a/package.json",
+                    "skills/b/scripts/package.json",
+                ]
+            ),
+            {"b"},
+        )
+
     def test_shipped_skill_changes_does_not_skip_mixed_case_evals(self) -> None:
         self.assertEqual(
             shipped_skill_changes(

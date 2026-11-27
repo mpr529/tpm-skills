@@ -164,7 +164,7 @@ A skill package meets the bar when:
 
 ### Versioning a skill change
 
-Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
+Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, a lowercase `evals/` directory, a skill-root `skills/<name>/package.json` (left out of the tarball), or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
 - Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes all four edits and formats the files.
