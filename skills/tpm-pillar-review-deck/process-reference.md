@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.6.0
+**Version:** 1.7.0
 
 ---
 
@@ -59,7 +59,7 @@ The appendix starts with the TPMO Initiatives carrying the pillar's Jira label (
 
 1. The agent collects inputs and shows a summary for approval.
 2. It writes one `review.json` ([references/review_json.md](references/review_json.md)).
-3. `scripts/build_requests.js` validates the file and writes ordered batch files of Slides API requests.
+3. `scripts/build_requests.ts` validates the file and writes ordered batch files of Slides API requests.
 4. The agent copies the template with Drive `copy_file`, sends the batches, fills the speaker notes with a notes-only update, and views every slide's thumbnail.
 
 ### Updating a deck in place
@@ -73,7 +73,7 @@ The script exists because the tables and appendix lists need exact character ran
 ## Setup
 
 - Google Drive and Google Slides MCPs, signed in. The Atlassian MCP for Jira. The Google Sheets MCP for the Product Review Sign-Up Sheet.
-- Node.js (the repo's `.nvmrc` major or newer). Nothing to install.
+- Node 26 or newer, which runs the TypeScript script `scripts/build_requests.ts` directly, with no package install and no build step. `scripts/package.json` keeps the scripts ES modules under any host project's `package.json`.
 - View access to the template deck (`1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY`, "Pillar Review Template (1.4.1)"). It is shared with all of Workiva as Viewer. Copying needs view access only. Skill 1.4.0 and earlier copied `1Z3m1_leBdJw4NPmSxaabJ5eFQyhdv2SDpTRqPulVNGo`. Skill 1.1.1 and earlier copied `1W6Gjt9HpxmOq0QvKJh_6_HnwIWKCQ8g0Qn-J5-fTtXc`; that file is unchanged for those versions.
 - Read access to the Product Review Sign-Up Sheet and to the previous review's deck.
 - For the asks slide: read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from `tpm-utility-apps` (`apps/initiative-cli`, with its `cone` command) run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` in the TPM's own shell. Without the tool the slide builds with every verdict Unknown.
@@ -82,7 +82,7 @@ The script exists because the tables and appendix lists need exact character ran
 
 ## Changing the template
 
-Edit the template only through a copy you control, and keep every object id and token in [references/template_contract.md](references/template_contract.md). If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.js`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
+Edit the template only through a copy you control, and keep every object id and token in [references/template_contract.md](references/template_contract.md). If you add, remove, or rename an id or token, change the contract, `scripts/build_requests.ts`, and its tests together. The skill checks the copied deck's slide ids before sending a batch and stops if they differ.
 
 ## Quality standards
 
@@ -135,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.7.0 | 2026-11-27 | TPM Skills Repository | The script is TypeScript that Node runs directly: build_requests.ts and slides_api.ts replace build_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 10 command and Step 3 of Update an existing deck change to node <skill-dir>/scripts/build_requests.ts, and the batch files and plan.json are unchanged. data_sources.md names the initiative CLI's checkout entry point by its package.json bin instead of a file path. |
 | 1.6.0 | 2026-11-19 | TPM Skills Repository | Asks: read the Asks sheet's need-by dates in M/D/YYYY, M/D/YY, and Nov 20, 2026 forms, and a dependency ticket given as a Jira link, the way the initiative review deck reads the same sheet. An ask past its need-by day reads Overdue whatever the cone's verdict (an epic with no child tickets included) and is in the pre-read's asks that need attention; a delivered ask, or one with no ticket or a ticket Jira did not return, is never Overdue. A delivered-late ask shows its done day in the forecast cell instead of a dash. |
 | 1.5.0 | 2026-11-18 | TPM Skills Repository | Adds an asks slide: the committed asks other pillars made of this pillar, from the Asks sheet, each with the cone-of-probability forecast and a verdict against its need-by day (on track when the average day is on or before it, amber when only the optimistic day reaches it, red beyond the cone, Overdue when the day has already passed), the status linked to the cone, tickets that are missing called out, and uncommitted asks outlined in one line. Files the deck in the pillar's Drive folder under the review's year, and gives the pre-read send-by day and a draft message in the report. Update mode covers the asks slide (--only asks). Needs the `initiative cone` command from tpm-utility-apps (Workiva/tpm-utility-apps#901); without it the asks slide still builds with every verdict Unknown. |
 | 1.4.2 | 2026-11-17 | TPM Skills Repository | The example commands write to a work/ folder instead of an undefined $WORK variable, so the SkillEvaluator security scan can finish. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

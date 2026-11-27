@@ -1,0 +1,506 @@
+{
+  "mode": "update",
+  "title": "Sustainability Pillar Review 11-4-26",
+  "presentationId": "deck-1",
+  "requiredRevisionId": "rev-1",
+  "slides": [
+    {
+      "number": 1,
+      "objectId": "s01_pg",
+      "label": "Title"
+    },
+    {
+      "number": 2,
+      "objectId": "s02_pg",
+      "label": "Agenda"
+    },
+    {
+      "number": 3,
+      "objectId": "s03_pg",
+      "label": "Shipped since last review"
+    },
+    {
+      "number": 4,
+      "objectId": "bd_pg",
+      "label": "Board roadmap check"
+    },
+    {
+      "number": 5,
+      "objectId": "sl_pg",
+      "label": "Key efforts by solution"
+    },
+    {
+      "number": 6,
+      "objectId": "ak_pg",
+      "label": "Asks of the pillar"
+    },
+    {
+      "number": 7,
+      "objectId": "s04_pg",
+      "label": "Last review's actions"
+    },
+    {
+      "number": 8,
+      "objectId": "kt1_pg",
+      "label": "Key topic 1"
+    },
+    {
+      "number": 9,
+      "objectId": "kt2_pg",
+      "label": "Key topic 2"
+    },
+    {
+      "number": 10,
+      "objectId": "kt3_pg",
+      "label": "Key topic 3"
+    },
+    {
+      "number": 11,
+      "objectId": "s10_pg",
+      "label": "Product reviews"
+    },
+    {
+      "number": 12,
+      "objectId": "dm_pg",
+      "label": "Demo candidates"
+    },
+    {
+      "number": 13,
+      "objectId": "s11_pg",
+      "label": "Today's actions"
+    },
+    {
+      "number": 14,
+      "objectId": "s12_pg",
+      "label": "Appendix divider"
+    },
+    {
+      "number": 15,
+      "objectId": "l1_01_pg",
+      "label": "Appendix: TPMO-1001"
+    },
+    {
+      "number": 16,
+      "objectId": "l1_02_pg",
+      "label": "Appendix: TPMO-1002"
+    },
+    {
+      "number": 17,
+      "objectId": "l1_03_pg",
+      "label": "Appendix: TPMO-1003"
+    }
+  ],
+  "keyTopics": [
+    {
+      "slide": "kt1_pg",
+      "title": "ISSB disclosures EAP needs a data partner",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
+      "prompts": [
+        "options"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "board": [
+        "CSRD report builder",
+        "ISSB disclosures"
+      ],
+      "keyEfforts": [
+        "Double materiality rework"
+      ],
+      "notShown": []
+    },
+    {
+      "name": "Carbon accounting",
+      "board": [],
+      "keyEfforts": [
+        "Supplier emissions intake"
+      ],
+      "notShown": [
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "asks": {
+    "committed": 6,
+    "byStatus": {
+      "At risk · beyond cone": 1,
+      "Ticket missing": 1,
+      "On track": 1,
+      "At risk · needs optimistic": 1,
+      "Delivered": 1,
+      "No child tickets": 1
+    },
+    "needAttention": [
+      {
+        "ask": "Left-nav nesting for Carbon",
+        "from": "Financial Reporting",
+        "needBy": "2026-12-01",
+        "verdict": "at_risk",
+        "needsOptimistic": false,
+        "beyondCone": true,
+        "overdue": false
+      },
+      {
+        "ask": "Request access for supporting docs",
+        "from": "AI & Automation",
+        "needBy": "2026-11-01",
+        "verdict": "at_risk",
+        "needsOptimistic": true,
+        "beyondCone": false,
+        "overdue": false
+      }
+    ],
+    "missingTickets": [
+      {
+        "ask": "Projects-aware DPE/APE",
+        "from": "Financial Reporting",
+        "needBy": "2026-12-31"
+      }
+    ],
+    "notCommitted": [
+      {
+        "ask": "Agent identities and IAM permissions",
+        "from": "AI & Automation",
+        "quarter": "Q1 2027",
+        "status": "Needs Scoping"
+      }
+    ]
+  },
+  "changes": [
+    {
+      "ref": "ak_pg",
+      "slide": 6,
+      "where": "Asks of Sustainability",
+      "before": "",
+      "after": "New slide after Key efforts by solution"
+    },
+    {
+      "ref": "s02_tb:2:1",
+      "slide": 2,
+      "where": "Agenda, row 2, Agenda item",
+      "before": "Board roadmap and key efforts",
+      "after": "Board roadmap, key efforts and asks of Sustainability"
+    },
+    {
+      "ref": "s02_tb:2:3",
+      "slide": 2,
+      "where": "Agenda, row 2, Slides",
+      "before": "4–5",
+      "after": "4–6"
+    },
+    {
+      "ref": "s02_tb:3:3",
+      "slide": 2,
+      "where": "Agenda, row 3, Slides",
+      "before": "6",
+      "after": "7"
+    },
+    {
+      "ref": "s02_tb:4:3",
+      "slide": 2,
+      "where": "Agenda, row 4, Slides",
+      "before": "7–9",
+      "after": "8–10"
+    },
+    {
+      "ref": "s02_tb:5:3",
+      "slide": 2,
+      "where": "Agenda, row 5, Slides",
+      "before": "10",
+      "after": "11"
+    },
+    {
+      "ref": "s02_tb:6:3",
+      "slide": 2,
+      "where": "Agenda, row 6, Slides",
+      "before": "11",
+      "after": "12"
+    },
+    {
+      "ref": "s02_tb:7:3",
+      "slide": 2,
+      "where": "Agenda, row 7, Slides",
+      "before": "12",
+      "after": "13"
+    },
+    {
+      "ref": "s02_tb:8:3",
+      "slide": 2,
+      "where": "Agenda, row 8, Slides",
+      "before": "13–16",
+      "after": "14–17"
+    },
+    {
+      "ref": "ak_tb:widths",
+      "slide": 6,
+      "where": "Asks of the pillar, column widths",
+      "before": "1000000, 1000000, 1000000, 1000000, 1000000",
+      "after": "1188720, 2286000, 960120, 1737360, 1874520"
+    },
+    {
+      "ref": "ak_tb:0:0",
+      "slide": 6,
+      "where": "Asks of the pillar, header, Asked by",
+      "before": "L2",
+      "after": "Asked by"
+    },
+    {
+      "ref": "ak_tb:0:1",
+      "slide": 6,
+      "where": "Asks of the pillar, header, Ask",
+      "before": "Gate",
+      "after": "Ask"
+    },
+    {
+      "ref": "ak_tb:0:2",
+      "slide": 6,
+      "where": "Asks of the pillar, header, Need by",
+      "before": "Presenter",
+      "after": "Need by"
+    },
+    {
+      "ref": "ak_tb:0:3",
+      "slide": 6,
+      "where": "Asks of the pillar, header, Forecast (cone)",
+      "before": "Outcome",
+      "after": "Forecast (cone)"
+    },
+    {
+      "ref": "ak_tb:0:4",
+      "slide": 6,
+      "where": "Asks of the pillar, header, Status",
+      "before": "Date",
+      "after": "Status"
+    },
+    {
+      "ref": "ak_tb:1:0",
+      "slide": 6,
+      "where": "Asks of the pillar, row 1, Asked by",
+      "before": "CSRD report builder",
+      "after": "Financial Reporting"
+    },
+    {
+      "ref": "ak_tb:1:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 1, Ask",
+      "before": "GA readiness",
+      "after": "Left-nav nesting for Carbon"
+    },
+    {
+      "ref": "ak_tb:1:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 1, Need by",
+      "before": "Avery Lee",
+      "after": "Dec 1"
+    },
+    {
+      "ref": "ak_tb:1:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 1, Forecast (cone)",
+      "before": "Go for GA on Oct 21.",
+      "after": "Avg Feb 15 · Opt Jan 10"
+    },
+    {
+      "ref": "ak_tb:1:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 1, Status",
+      "before": "Oct 14",
+      "after": "At risk · beyond cone"
+    },
+    {
+      "ref": "ak_tb:2:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 2, Ask",
+      "before": "",
+      "after": "Projects-aware DPE/APE"
+    },
+    {
+      "ref": "ak_tb:2:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 2, Need by",
+      "before": "",
+      "after": "Dec 31"
+    },
+    {
+      "ref": "ak_tb:2:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 2, Forecast (cone)",
+      "before": "",
+      "after": "No ticket yet"
+    },
+    {
+      "ref": "ak_tb:2:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 2, Status",
+      "before": "",
+      "after": "Ticket missing"
+    },
+    {
+      "ref": "ak_tb:3:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 3, Ask",
+      "before": "",
+      "after": "Enhanced MCP integration"
+    },
+    {
+      "ref": "ak_tb:3:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 3, Need by",
+      "before": "",
+      "after": "Mar 31"
+    },
+    {
+      "ref": "ak_tb:3:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 3, Forecast (cone)",
+      "before": "",
+      "after": "Avg Feb 1 · Opt Jan 15"
+    },
+    {
+      "ref": "ak_tb:3:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 3, Status",
+      "before": "",
+      "after": "On track"
+    },
+    {
+      "ref": "ak_tb:4:0",
+      "slide": 6,
+      "where": "Asks of the pillar, row 4, Asked by",
+      "before": "",
+      "after": "AI & Automation"
+    },
+    {
+      "ref": "ak_tb:4:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 4, Ask",
+      "before": "",
+      "after": "Request access for supporting docs"
+    },
+    {
+      "ref": "ak_tb:4:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 4, Need by",
+      "before": "",
+      "after": "Nov 1"
+    },
+    {
+      "ref": "ak_tb:4:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 4, Forecast (cone)",
+      "before": "",
+      "after": "Avg Nov 10 · Opt Oct 28"
+    },
+    {
+      "ref": "ak_tb:4:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 4, Status",
+      "before": "",
+      "after": "At risk · needs optimistic"
+    },
+    {
+      "ref": "ak_tb:5:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 5, Ask",
+      "before": "",
+      "after": "Script IAM scopes"
+    },
+    {
+      "ref": "ak_tb:5:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 5, Need by",
+      "before": "",
+      "after": "Oct 31"
+    },
+    {
+      "ref": "ak_tb:5:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 5, Forecast (cone)",
+      "before": "",
+      "after": "Done Oct 30"
+    },
+    {
+      "ref": "ak_tb:5:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 5, Status",
+      "before": "",
+      "after": "Delivered"
+    },
+    {
+      "ref": "ak_tb:6:0",
+      "slide": 6,
+      "where": "Asks of the pillar, row 6, Asked by",
+      "before": "",
+      "after": "Sustainability"
+    },
+    {
+      "ref": "ak_tb:6:1",
+      "slide": 6,
+      "where": "Asks of the pillar, row 6, Ask",
+      "before": "",
+      "after": "Solution creation for NextGen Carbon"
+    },
+    {
+      "ref": "ak_tb:6:2",
+      "slide": 6,
+      "where": "Asks of the pillar, row 6, Need by",
+      "before": "",
+      "after": "Nov 20"
+    },
+    {
+      "ref": "ak_tb:6:3",
+      "slide": 6,
+      "where": "Asks of the pillar, row 6, Forecast (cone)",
+      "before": "",
+      "after": "No child tickets yet"
+    },
+    {
+      "ref": "ak_tb:6:4",
+      "slide": 6,
+      "where": "Asks of the pillar, row 6, Status",
+      "before": "",
+      "after": "No child tickets"
+    }
+  ],
+  "kept": [],
+  "skipped": [],
+  "unusedKeep": [],
+  "batches": [
+    {
+      "file": "batch-01.json",
+      "label": "structure: board and key effort slides, table rows",
+      "pages": [],
+      "requests": 3
+    },
+    {
+      "file": "batch-02.json",
+      "label": "agenda",
+      "pages": [
+        "s02_pg"
+      ],
+      "requests": 24
+    },
+    {
+      "file": "batch-03.json",
+      "label": "asks table",
+      "pages": [
+        "ak_pg"
+      ],
+      "requests": 79
+    },
+    {
+      "file": "batch-04.json",
+      "label": "row groups",
+      "pages": [
+        "s03_pg",
+        "bd_pg",
+        "sl_pg",
+        "ak_pg"
+      ],
+      "requests": 5
+    }
+  ]
+}

@@ -55,10 +55,6 @@ const JS_ALLOWLIST = new Map<string, string>([
   ['skills/tpm-initiative-review-deck/test/asks_slide.test.js', pending('Phase 9e')],
   ['skills/tpm-initiative-review-deck/test/slides_api.test.js', pending('Phase 9e')],
   ['skills/tpm-initiative-review-deck/test/slides_requests.test.js', pending('Phase 9e')],
-  ['skills/tpm-pillar-review-deck/scripts/build_requests.js', pending('Phase 9c')],
-  ['skills/tpm-pillar-review-deck/scripts/slides_api.js', pending('Phase 9c')],
-  ['skills/tpm-pillar-review-deck/test/build_requests.test.js', pending('Phase 9c')],
-  ['skills/tpm-pillar-review-deck/test/slides_api.test.js', pending('Phase 9c')],
 ]);
 
 test('no .js, .mjs or .cjs file outside the allowlist', () => {

@@ -1,0 +1,199 @@
+{
+  "mode": "update",
+  "title": "Sustainability Pillar Review 11-4-26",
+  "presentationId": "deck-1",
+  "requiredRevisionId": "rev-4",
+  "slides": [
+    {
+      "number": 1,
+      "objectId": "s01_pg",
+      "label": "Title"
+    },
+    {
+      "number": 2,
+      "objectId": "s02_pg",
+      "label": "Agenda"
+    },
+    {
+      "number": 3,
+      "objectId": "s03_pg",
+      "label": "Shipped since last review"
+    },
+    {
+      "number": 4,
+      "objectId": "bd_pg",
+      "label": "Board roadmap check"
+    },
+    {
+      "number": 5,
+      "objectId": "sl_pg",
+      "label": "Key efforts by solution"
+    },
+    {
+      "number": 6,
+      "objectId": "ak_pg",
+      "label": "Asks of the pillar"
+    },
+    {
+      "number": 7,
+      "objectId": "s04_pg",
+      "label": "Last review's actions"
+    },
+    {
+      "number": 8,
+      "objectId": "kt1_pg",
+      "label": "Key topic 1"
+    },
+    {
+      "number": 9,
+      "objectId": "kt2_pg",
+      "label": "Key topic 2"
+    },
+    {
+      "number": 10,
+      "objectId": "kt3_pg",
+      "label": "Key topic 3"
+    },
+    {
+      "number": 11,
+      "objectId": "s10_pg",
+      "label": "Product reviews"
+    },
+    {
+      "number": 12,
+      "objectId": "dm_pg",
+      "label": "Demo candidates"
+    },
+    {
+      "number": 13,
+      "objectId": "s11_pg",
+      "label": "Today's actions"
+    },
+    {
+      "number": 14,
+      "objectId": "s12_pg",
+      "label": "Appendix divider"
+    },
+    {
+      "number": 15,
+      "objectId": "l1_01_pg",
+      "label": "Appendix: TPMO-1001"
+    },
+    {
+      "number": 16,
+      "objectId": "l1_02_pg",
+      "label": "Appendix: TPMO-1002"
+    },
+    {
+      "number": 17,
+      "objectId": "l1_03_pg",
+      "label": "Appendix: TPMO-1003"
+    }
+  ],
+  "keyTopics": [
+    {
+      "slide": "kt1_pg",
+      "title": "ISSB disclosures EAP needs a data partner",
+      "source": "Regulatory reporting Initiative Review transcript Nov 2, 00:14–00:22; pre-read: Concerns",
+      "prompts": [
+        "options"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Regulatory reporting",
+      "board": [
+        "CSRD report builder",
+        "ISSB disclosures"
+      ],
+      "keyEfforts": [
+        "Double materiality rework"
+      ],
+      "notShown": []
+    },
+    {
+      "name": "Carbon accounting",
+      "board": [],
+      "keyEfforts": [
+        "Supplier emissions intake"
+      ],
+      "notShown": [
+        "TPMO-1106"
+      ]
+    }
+  ],
+  "asks": null,
+  "changes": [],
+  "kept": [],
+  "skipped": [
+    {
+      "ref": "s03_pg:notes",
+      "slide": 3,
+      "where": "Shipped since last review, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "bd_pg:notes",
+      "slide": 4,
+      "where": "Board roadmap check, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "sl_pg:notes",
+      "slide": 5,
+      "where": "Key efforts by solution, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "ak_pg:notes",
+      "slide": 6,
+      "where": "Asks of the pillar, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "s04_pg:notes",
+      "slide": 7,
+      "where": "Last review's actions, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "s10_pg:notes",
+      "slide": 11,
+      "where": "Product reviews, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "dm_pg:notes",
+      "slide": 12,
+      "where": "Demo candidates, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "s11_pg:notes",
+      "slide": 13,
+      "where": "Today's actions, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "l1_01_pg:notes",
+      "slide": 15,
+      "where": "Appendix: TPMO-1001, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "l1_02_pg:notes",
+      "slide": 16,
+      "where": "Appendix: TPMO-1002, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    },
+    {
+      "ref": "l1_03_pg:notes",
+      "slide": 17,
+      "where": "Appendix: TPMO-1003, speaker notes",
+      "reason": "the slide is new; run the update again after this one to fill its notes"
+    }
+  ],
+  "unusedKeep": [],
+  "batches": []
+}

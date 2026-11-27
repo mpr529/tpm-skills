@@ -14,8 +14,8 @@ description: >-
   initiatives (no skill covers that), the curated portfolio (use
   tpm-initiative-report), a status report (use tpm-status-report), or a sprint
   slide (use tpm-sprint-review-slide).
-version: 1.6.0
-updated: 2026-11-19
+version: 1.7.0
+updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
   tags: [tpm, pillar-review, google-slides, google-drive, google-sheets, jira, tpmo, leadership]
@@ -35,7 +35,7 @@ Run this skill when a TPM wants the deck for a Pillar Review: the recurring sess
 
 - Google Drive, Google Slides, and Google Sheets MCPs, signed in, and the Atlassian MCP for Jira. If Drive or Slides is missing, stop: there is no PPTX fallback. If Jira or Sheets is missing, say which slides will need manual input and ask whether to continue.
 - View permission on the template, `1--eGHjAecC0rWWgycTAXSXBXQHG8C74fMQuIhAdYcwY` ("Pillar Review Template (1.4.1)"). If `copy_file` says not found or permission denied, ask the user to get that file shared with them.
-- `node` (the repo's `.nvmrc` major or newer) to build the Slides requests. Nothing is installed.
+- Node 26 or newer, which runs the TypeScript script in `<skill-dir>/scripts/` directly to build the Slides requests. No package install is needed.
 - For the asks slide (optional): the Google Sheets MCP with read access to the P&T Pillar to Pillar Asks List, and the `initiative` command line tool from the `tpm-utility-apps` repo with its `cone` command (check that `initiative --help` lists `cone`), run with `JIRA_BASE_URL` and `JIRA_API_TOKEN` set in the TPM's own shell. Never ask for, read, or print the token. Without the tool, the asks slide still builds, with every verdict Unknown and the cone not run ([data_sources.md](references/data_sources.md#cone-forecast)).
 
 ## Write gate
@@ -63,7 +63,7 @@ Writes to **Google Drive** only. A new deck is one Google Slides file, a `copy_f
 10. **Summary and approval.** Write `review.json` as in [review_json.md](references/review_json.md), then run:
 
     ```bash
-    node <skill-dir>/scripts/build_requests.js --data review.json --out-dir work/slides
+    node <skill-dir>/scripts/build_requests.ts --data review.json --out-dir work/slides
     ```
 
     If it exits non-zero, fix each `build_requests:` line in `review.json` and rerun; do not edit the script. Then search the target folder for the `plan.json` title. Show one table per section (milestones with evidence or "pending", board rows with their call, previous actions with status, key topics with their source and the fields left as prompts from `plan.json` `keyTopics`, the groups with their rows and the keys neither slide shows (`plan.json` `groups`), key efforts, the asks with their verdict and the missing tickets and uncommitted asks from `plan.json` `asks`, product reviews, demo candidates, pillar L1s with their L2 counts, and any other-pillar L1s with the pillar L2s on each) plus the deck title, slide count, and folder (the pillar folder and year). When the year folder is missing, ask whether to create it as part of the same question. Ask: "Create this deck in <folder>?" If the title exists, ask instead whether to update that deck ([Update an existing deck](#update-an-existing-deck)) or create `<title> (2)`. Apply the edits, rebuild, and do not continue without a yes.
@@ -80,7 +80,7 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 3. **Build the change list.**
 
    ```bash
-   node <skill-dir>/scripts/build_requests.js --data review.json --deck deck.json --out-dir work/update
+   node <skill-dir>/scripts/build_requests.ts --data review.json --deck deck.json --out-dir work/update
    ```
 
    Add `--only <section,...>` to refresh part of the deck ([review_json.md](references/review_json.md#update-mode) lists the sections). Fix each `build_requests:` line in `review.json` and rerun. A `deck:` error means the deck is not one this skill built, or its L1 list or order changed: say so and stop.
@@ -92,7 +92,7 @@ Use this when the TPM wants a deck this skill built brought up to date: fresh Ji
 ## Quality rules
 
 1. Nothing is copied into Drive before the user says yes to the Step 10 summary, and the template, previous deck, board update deck, and prep meeting files receive no writes.
-2. Every request sent to Slides comes from a `batch-NN.json` that `scripts/build_requests.js` wrote. None is hand-written or edited.
+2. Every request sent to Slides comes from a `batch-NN.json` that `scripts/build_requests.ts` wrote. None is hand-written or edited.
 3. Every milestone falls inside the review window and was confirmed by the TPM. Each one has evidence from the TPM, or its speaker notes list it as still owed; the slide never marks it. No metric or feedback is invented.
 4. Every previous action comes from the previous deck, with a status the TPM gave.
 5. Product review rows come from the sign-up sheet, for the pillar's confirmed L1s, within the review window.

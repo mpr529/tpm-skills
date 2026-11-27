@@ -157,7 +157,6 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
 const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([
   ['tpm-highlights-video', 'Phase 9f'],
   ['tpm-initiative-review-deck', 'Phase 9d'],
-  ['tpm-pillar-review-deck', 'Phase 9c'],
 ]);
 const SCRIPT_CODE = /\.(?:js|mjs|ts|mts|py)$/;
 
