@@ -88,7 +88,9 @@ In order:
   `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/test/*.test.mjs`).
+  (`automations/*/test/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
+  fixes`) stay inside one `skills/<skill>/` folder; any change outside `test/` needs a version bump
+  and a regression test, and the body lists fixes under Tests, Drift, Harness bugs, Skill bugs.
 
 ### Security, secrets & logging
 
