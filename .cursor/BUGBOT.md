@@ -106,7 +106,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 
 ## Secret inventory
 
-GitHub secrets the workflows use (`scripts/test_repo_scripts.py` fails when a workflow adds one that
+GitHub secrets the workflows use (`scripts/bugbot.test.ts` fails when a workflow adds one that
 is not listed here):
 
 - `ENG_OPS_JIRA_TOKEN`, `JIRA_API_TOKEN`, `JIRA_BASE_URL`

@@ -1,0 +1,543 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+import { parse } from 'yaml';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const workflowsDir = join(root, '.github/workflows');
+const read = (path: string): string => readFileSync(join(root, path), 'utf8');
+
+interface WorkflowStep {
+  name?: string;
+  id?: string;
+  if?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, string>;
+  parallel?: WorkflowStep[];
+  'working-directory'?: string;
+  'continue-on-error'?: unknown;
+}
+
+interface Concurrency {
+  group?: string;
+  'cancel-in-progress'?: unknown;
+}
+
+interface WorkflowJob {
+  name?: string;
+  if?: string;
+  uses?: string;
+  needs?: string | string[];
+  with?: Record<string, unknown>;
+  secrets?: unknown;
+  permissions?: Record<string, string>;
+  env?: Record<string, string>;
+  concurrency?: Concurrency;
+  steps?: WorkflowStep[];
+  'timeout-minutes'?: number;
+  'continue-on-error'?: unknown;
+}
+
+interface WorkflowTriggers {
+  pull_request?: { types?: string[]; branches?: string[]; paths?: string[] };
+}
+
+/** The workflow fields these tests read; each test asserts the values it relies on. */
+interface WorkflowDoc {
+  permissions?: unknown;
+  on?: WorkflowTriggers;
+  concurrency?: Concurrency;
+  jobs: Record<string, WorkflowJob>;
+}
+
+const workflows: Array<{ name: string; doc: WorkflowDoc }> = readdirSync(workflowsDir)
+  .filter((name) => /\.ya?ml$/.test(name))
+  .sort()
+  .map((name) => ({
+    name,
+    doc: parse(readFileSync(join(workflowsDir, name), 'utf8')) as WorkflowDoc,
+  }));
+
+function workflowDoc(file: string): WorkflowDoc {
+  const found = workflows.find((workflow) => workflow.name === file);
+  assert.ok(found, `${file} exists`);
+  return found.doc;
+}
+
+const ci = workflowDoc('ci.yml');
+
+function job(doc: WorkflowDoc, name: string): WorkflowJob {
+  const found = doc.jobs[name];
+  assert.ok(found, `job ${name} exists`);
+  return found;
+}
+
+/**
+ * A job's steps with each `parallel:` group replaced by the steps inside it, so every step-level
+ * rule also covers steps that run concurrently.
+ */
+function flattenSteps(steps: WorkflowStep[] = []): WorkflowStep[] {
+  return steps.flatMap((step) =>
+    Array.isArray(step.parallel) ? flattenSteps(step.parallel) : [step]
+  );
+}
+
+const jobSteps = (doc: WorkflowDoc, name: string): WorkflowStep[] =>
+  flattenSteps(job(doc, name).steps);
+
+function* allJobs(): Generator<{ workflow: string; jobName: string; job: WorkflowJob }> {
+  for (const { name, doc } of workflows) {
+    for (const [jobName, entry] of Object.entries(doc.jobs)) {
+      yield { workflow: name, jobName, job: entry };
+    }
+  }
+}
+
+function* allSteps(): Generator<{ where: string; step: WorkflowStep }> {
+  for (const { workflow, jobName, job: entry } of allJobs()) {
+    for (const step of flattenSteps(entry.steps)) yield { where: `${workflow} ${jobName}`, step };
+  }
+}
+
+function packageJsonScripts(): Record<string, string> {
+  return (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+}
+
+const MARKETPLACE_GUARD_COMMAND =
+  'bash tpm-skills/scripts/check-marketplace-pnpm-config.sh ai-marketplace';
+
+test('step rules see the steps inside a parallel group', () => {
+  const steps = flattenSteps([
+    { uses: 'actions/checkout@v7' },
+    { parallel: [{ name: 'a', run: 'true' }, { uses: 'actions/upload-artifact@v7' }] },
+    { name: 'after', run: 'true' },
+  ]);
+  assert.deepEqual(
+    steps.map((step) => step.uses ?? step.name),
+    ['actions/checkout@v7', 'a', 'actions/upload-artifact@v7', 'after']
+  );
+});
+
+test('jira ticket job runs on synchronize', () => {
+  assert.ok(!read('.github/workflows/ci.yml').includes('jira-ticket:'));
+  const text = read('.github/workflows/jira.yml');
+  assert.ok(text.includes('ticket:'));
+  assert.ok(text.includes('name: checks / ticket'));
+  for (const event of ['opened', 'reopened', 'ready_for_review', 'synchronize']) {
+    assert.ok(text.includes(`- ${event}`), event);
+  }
+});
+
+test('standalone workflows removed', () => {
+  const exists = (path: string): boolean => existsSync(join(root, path));
+  assert.ok(!exists('.github/workflows/install-smoke.yml'));
+  assert.ok(exists('.github/workflows/jira.yml'));
+  assert.ok(!exists('.github/workflows/create-jira-pr-ticket.yml'));
+  assert.ok(!exists('.github/workflows/validate.yaml'));
+  assert.ok(!exists('.github/workflows/package.yaml'));
+  assert.ok(!exists('scripts/install.sh'));
+  assert.ok(!exists('scripts/sync.sh'));
+  assert.ok(
+    !exists('scripts/terminal_helper') ||
+      !statSync(join(root, 'scripts/terminal_helper')).isDirectory()
+  );
+});
+
+test('ci-extras no longer runs release gates', () => {
+  const steps = jobSteps(ci, 'ci-extras');
+  assert.ok(steps.length > 0);
+  for (const step of steps) {
+    assert.ok(!(step.run ?? '').includes('validate_skills.py'));
+    assert.ok(!(step.uses ?? '').includes('gha-store-artifacts'));
+  }
+});
+
+test('ci-extras runs alongside checks without an install', () => {
+  assert.equal(job(ci, 'ci-extras').needs, undefined);
+  for (const step of jobSteps(ci, 'ci-extras')) {
+    assert.ok(!(step.uses ?? '').includes('setup-node'), String(step.uses));
+  }
+});
+
+test('ci validate job runs release gate with PR env', () => {
+  const steps = jobSteps(ci, 'validate');
+  const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkout?.with?.['fetch-depth'], 0);
+  const gate = steps.find((step) => step.run === 'pnpm validate:skills');
+  assert.ok(gate?.env, 'the validate:skills step sets env');
+  assert.ok('PR_BASE_SHA' in gate.env);
+  assert.ok('PR_HEAD_SHA' in gate.env);
+});
+
+test('ci packages and stores only after validation', () => {
+  const order = jobSteps(ci, 'validate').map((step) => step.run || step.uses || '');
+  const gate = order.indexOf('pnpm validate:skills');
+  const pack = order.indexOf('pnpm pack');
+  const store = order.findIndex((ref) => ref.includes('gha-store-artifacts'));
+  assert.ok(gate !== -1 && pack !== -1 && store !== -1, order.join(' | '));
+  assert.ok(gate < pack, 'validate:skills runs before pnpm pack');
+  assert.ok(pack < store, 'pnpm pack runs before gha-store-artifacts');
+});
+
+test('skill-evaluator job blocks and holds no credentials', () => {
+  const evaluator = job(ci, 'skill-evaluator');
+  assert.equal(evaluator.name, 'checks / skill-evaluator');
+  assert.deepEqual(evaluator.permissions, { contents: 'read' });
+  assert.equal(evaluator['continue-on-error'], undefined);
+  assert.equal(evaluator.secrets, undefined);
+  const steps = jobSteps(ci, 'skill-evaluator');
+  for (const step of steps) {
+    assert.equal(step['continue-on-error'], undefined);
+    assert.ok(!(step.uses ?? '').includes('gha-setup-credentials'));
+    assert.ok(!JSON.stringify(step).includes('secrets.'));
+  }
+  const runs = steps.map((step) => step.run ?? '');
+  const install = runs.indexOf('bash scripts/install-skill-evaluator.sh');
+  const gate = runs.findIndex((run) => run.includes('scripts/skill_evaluator_gate.py'));
+  assert.ok(install !== -1 && gate !== -1);
+  assert.ok(install < gate, 'the installer runs before the gate');
+  const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  assert.equal(upload?.with?.['path'], 'skill-evaluator-reports');
+  assert.ok(upload.if?.includes('cancelled()'));
+  assert.ok(runs[gate]?.includes('--out skill-evaluator-reports'));
+});
+
+test('skill-evaluator installer pins every download', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  assert.match(text, /SKILLEVALUATOR_COMMIT="[0-9a-f]{40}"/);
+  assert.match(text, /SKILLSPECTOR_SHA256="[0-9a-f]{64}"/);
+  assert.match(text, /GITLEAKS_SHA256="[0-9a-f]{64}"/);
+  assert.match(text, /SKILLSPECTOR_VERSION="\d+\.\d+\.\d+"/);
+  assert.match(text, /GITLEAKS_VERSION="\d+\.\d+\.\d+"/);
+  assert.equal(text.split('sha256sum --check').length - 1, 1);
+  assert.equal(text.split('verify "$').length - 1, 2);
+  assert.ok(!text.includes('ARTIFACTORY'));
+  assert.ok(!text.includes('npmrc'));
+});
+
+test('ci grants id-token per job only', () => {
+  for (const name of ['validate', 'checks', 'workflow-lint', 'ci-extras']) {
+    assert.equal(job(ci, name).permissions?.['id-token'], 'write', name);
+  }
+});
+
+/** Steps that fetch registry or Artifactory credentials, or upload, over OIDC. */
+const OIDC_ACTIONS = [
+  'Workiva/gha-ts/setup-node@',
+  'Workiva/gha-setup-credentials/',
+  'Workiva/gha-store-artifacts@',
+];
+
+test('jobs that use OIDC or call a reusable workflow request id-token: write', () => {
+  for (const { workflow, jobName, job: entry } of allJobs()) {
+    const usesOidc =
+      Boolean(entry.uses) ||
+      flattenSteps(entry.steps).some((step) =>
+        OIDC_ACTIONS.some((ref) => step.uses?.startsWith(ref))
+      );
+    if (!usesOidc) continue;
+    assert.equal(entry.permissions?.['id-token'], 'write', `${workflow} ${jobName}`);
+  }
+});
+
+test('every workflow reads contents only at the top level', () => {
+  for (const { name, doc } of workflows) {
+    assert.deepEqual(doc.permissions, { contents: 'read' }, name);
+  }
+});
+
+test('every job that runs steps sets a timeout', () => {
+  for (const { workflow, jobName, job: entry } of allJobs()) {
+    if (!entry.steps) continue;
+    assert.ok(Number.isInteger(entry['timeout-minutes']), `${workflow} ${jobName}`);
+  }
+});
+
+test('ci runs the package.json test scripts', () => {
+  const text = read('.github/workflows/ci.yml');
+  const scripts = packageJsonScripts();
+  for (const name of ['test:node', 'test:python', 'test:skills', 'test:generate']) {
+    assert.ok(name in scripts, `package.json has ${name}`);
+    assert.ok(text.includes(`pnpm run ${name}\n`), `ci.yml runs pnpm run ${name}`);
+  }
+  assert.ok(!text.includes('.test.mjs'));
+  assert.ok(!text.includes("-p 'test_"));
+});
+
+test('ci lints Python with the shared script', () => {
+  const runs = jobSteps(ci, 'workflow-lint').map((step) => step.run ?? '');
+  assert.ok(runs.includes('bash scripts/lint-python.sh'));
+  const scripts = packageJsonScripts();
+  assert.equal(scripts['lint:py'], 'bash scripts/lint-python.sh');
+  assert.ok(scripts['ci:verify']?.includes('pnpm run lint:py'));
+});
+
+test('checkout steps do not persist credentials', () => {
+  for (const { where, step } of allSteps()) {
+    if (!step.uses?.startsWith('actions/checkout@')) continue;
+    assert.equal(step.with?.['persist-credentials'], false, where);
+  }
+});
+
+test('no run step fetches from origin (checkouts keep no credentials)', () => {
+  for (const { where, step } of allSteps()) {
+    assert.doesNotMatch(step.run ?? '', /\bgit fetch\b/, where);
+  }
+});
+
+test('actions use tags or branches, not commit SHAs', () => {
+  const shaRef = /@[0-9a-f]{40}\b/;
+  for (const { workflow, jobName, job: entry } of allJobs()) {
+    const refs = [entry.uses, ...flattenSteps(entry.steps).map((step) => step.uses)].filter(
+      (ref): ref is string => Boolean(ref)
+    );
+    for (const ref of refs) assert.doesNotMatch(ref, shaRef, `${workflow} ${jobName}: ${ref}`);
+  }
+});
+
+test('no job hands a reusable workflow every secret (secrets: inherit)', () => {
+  for (const { workflow, jobName, job: entry } of allJobs()) {
+    assert.notEqual(entry.secrets, 'inherit', `${workflow} ${jobName}`);
+  }
+});
+
+test('ci lints workflows with zizmor', () => {
+  const runs = jobSteps(ci, 'workflow-lint').map((step) => step.run ?? '');
+  assert.ok(runs.some((run) => run.startsWith('uvx zizmor@') && run.includes('.github/workflows')));
+  assert.ok(existsSync(join(root, '.github/zizmor.yml')));
+});
+
+test('install-check job removed', () => {
+  const text = read('.github/workflows/ci.yml');
+  assert.ok(!text.includes('install-check:'));
+  assert.ok(!text.includes('sync.sh'));
+  assert.ok(!text.includes('scripts/install.sh'));
+});
+
+test('cloud-agent job runs the real install script on every PR', () => {
+  const agent = job(ci, 'cloud-agent');
+  assert.equal(agent.name, 'checks / cloud-agent');
+  assert.equal(agent.needs, undefined);
+  assert.equal(agent.if, undefined);
+  assert.ok(ci.on?.pull_request, 'ci.yml runs on pull_request');
+  assert.equal(ci.on.pull_request.paths, undefined);
+  assert.ok(agent.permissions, 'cloud-agent sets permissions');
+  assert.ok(!('id-token' in agent.permissions));
+  const runs = jobSteps(ci, 'cloud-agent')
+    .map((step) => step.run ?? '')
+    .join('\n');
+  assert.ok(runs.includes('bash .cursor/install.sh'));
+  assert.ok(runs.includes('/hostname'));
+  assert.ok(!runs.includes('wk login'));
+  assert.ok(!runs.includes('corepack'));
+  for (const step of jobSteps(ci, 'cloud-agent')) {
+    assert.ok(!(step.uses ?? '').includes('cache'), String(step.uses));
+  }
+});
+
+/** Every command the install job may run beside the credentials, one line at a time. */
+const MARKETPLACE_INSTALL_ALLOWED = [
+  /^set -euo pipefail$/,
+  /^git clone --depth 1 --branch master git@github\.com:Workiva\/ai-marketplace\.git ai-marketplace$/,
+  /^bash tpm-skills\/scripts\/check-marketplace-pnpm-config\.sh ai-marketplace$/,
+  /^pnpm install --frozen-lockfile --config\.ignore-scripts=true$/,
+  /^pack="\$RUNNER_TEMP\/pack"$/,
+  /^mkdir -p "\$pack"$/,
+  /^\(cd tpm-skills && pnpm --config\.ignore-scripts=true pack --pack-destination "\$pack"\)$/,
+  /^dest=ai-marketplace\/node_modules\/@workiva\/tpm-skills$/,
+  /^rm -rf "\$dest"$/,
+  /^mkdir -p "\$dest"$/,
+  /^tar -xzf "\$pack"\/workiva-tpm-skills-\*\.tgz -C "\$dest" --strip-components=1$/,
+  /^node -p "'Installed @workiva\/tpm-skills ' \+ require\('\.\/\$dest\/package\.json'\)\.version"$/,
+  /^tar -czf "\$RUNNER_TEMP\/ai-marketplace\.tgz" --exclude=\.git ai-marketplace$/,
+];
+
+test('marketplace-sync-install job holds the credentials and runs no scripts', () => {
+  const install = job(ci, 'marketplace-sync-install');
+  assert.equal(install.name, 'checks / marketplace-sync-install');
+  assert.equal(install.if, "github.ref_type != 'tag'");
+  assert.deepEqual(install.permissions, { contents: 'read', 'id-token': 'write' });
+  const steps = jobSteps(ci, 'marketplace-sync-install');
+  const uses = steps.map((step) => step.uses ?? '');
+  for (const credentialSetup of [
+    'Workiva/gha-setup-credentials/git@',
+    'Workiva/gha-setup-credentials/javascript@',
+  ]) {
+    assert.ok(
+      uses.some((ref) => ref.startsWith(credentialSetup)),
+      credentialSetup
+    );
+  }
+  assert.ok(uses.some((ref) => ref.startsWith('actions/upload-artifact@')));
+  const runs = steps.map((step) => step.run ?? '');
+  assert.ok(
+    runs.some((run) => run.includes('git clone') && run.includes('Workiva/ai-marketplace.git')),
+    'the install job clones ai-marketplace over SSH'
+  );
+  const lines = runs.flatMap((run) => run.split('\n').map((line) => line.trim())).filter(Boolean);
+  const installLines = lines.filter((line) => line.startsWith('pnpm install'));
+  assert.equal(installLines.length, 1);
+  const [installLine = ''] = installLines;
+  // `--config.ignore-pnpmfile=true` drops @workiva/pnpm-plugin-config's hooks, so the frozen
+  // install fails on the release-age policy and the lockfile's pnpmfileChecksum.
+  assert.ok(!installLine.includes('ignore-pnpmfile'));
+  assert.ok(installLine.includes('--config.ignore-scripts=true'));
+  assert.ok(installLine.includes('--frozen-lockfile'));
+  for (const line of lines) {
+    assert.ok(
+      MARKETPLACE_INSTALL_ALLOWED.some((pattern) => pattern.test(line)),
+      `an install-job command outside the allowlist runs beside the credentials: ${line}`
+    );
+  }
+});
+
+test('marketplace-sync-install job guards their pnpm config before installing', () => {
+  const steps = jobSteps(ci, 'marketplace-sync-install');
+  const runs = steps.map((step) => step.run ?? '');
+  const guards = runs.flatMap((run, index) =>
+    run.includes(MARKETPLACE_GUARD_COMMAND) ? [index] : []
+  );
+  assert.equal(guards.length, 1, 'one guard step runs the pnpm config check');
+  const [guardIndex = -1] = guards;
+  const clone = runs.findIndex((run) => run.includes('git clone'));
+  const install = runs.findIndex((run) => run.startsWith('pnpm install'));
+  const pnpmSetup = steps.findIndex((step) => step.uses?.startsWith('pnpm/action-setup@'));
+  assert.ok(clone !== -1 && install !== -1 && pnpmSetup !== -1);
+  assert.ok(clone < guardIndex, 'the clone runs before the guard');
+  assert.ok(guardIndex < pnpmSetup, 'the guard runs before pnpm/action-setup');
+  assert.ok(guardIndex < install, 'the guard runs before pnpm install');
+  const credentials = steps.flatMap((step, index) =>
+    step.uses?.startsWith('Workiva/gha-setup-credentials/javascript@') ? [index] : []
+  );
+  assert.equal(credentials.length, 1, 'the Artifactory login step is present');
+  assert.ok(guardIndex < (credentials[0] ?? -1), 'the guard runs before the Artifactory login');
+  const beforeGuard = ['actions/checkout@', 'Workiva/gha-setup-credentials/git@'];
+  steps.forEach((step, index) => {
+    const isSetup =
+      beforeGuard.some((ref) => step.uses?.startsWith(ref)) ||
+      (step.run ?? '').includes('git clone');
+    if (index === guardIndex || isSetup) return;
+    assert.ok(
+      index > guardIndex,
+      `only checkout, SSH key and clone precede the guard: ${step.name ?? step.uses ?? step.run}`
+    );
+  });
+  const guard = steps[guardIndex];
+  assert.equal(guard?.run?.trim(), MARKETPLACE_GUARD_COMMAND);
+  for (const key of ['if', 'continue-on-error', 'env', 'working-directory'] as const) {
+    assert.equal(guard[key], undefined, `the guard step must not set ${key}`);
+  }
+});
+
+test('marketplace-sync job runs their scripts with no credentials', () => {
+  const sync = job(ci, 'marketplace-sync');
+  assert.equal(sync.name, 'checks / marketplace-sync');
+  assert.equal(sync.needs, 'marketplace-sync-install');
+  // Skipped on tags through `needs`; an `if` here (`always()`) could run it anyway.
+  assert.equal(sync.if, undefined);
+  assert.deepEqual(sync.permissions, {});
+  assert.equal(sync.env, undefined);
+  assert.equal(sync.secrets, undefined);
+
+  const steps = jobSteps(ci, 'marketplace-sync');
+  const used = steps.flatMap((step) => (step.uses ? [step.uses] : []));
+  const downloads = used.filter((ref) => ref.startsWith('actions/download-artifact@'));
+  assert.equal(downloads.length, 1);
+  assert.equal(
+    steps.find((step) => step.uses === downloads[0])?.with?.['name'],
+    'ai-marketplace-prepared'
+  );
+  assert.deepEqual(
+    used.filter((ref) => !ref.startsWith('actions/setup-node@')),
+    downloads
+  );
+  for (const step of steps) {
+    if (step.uses?.startsWith('actions/setup-node@')) {
+      const inputs = Object.keys(step.with ?? {});
+      for (const key of ['registry-url', 'token', 'always-auth']) {
+        assert.ok(!inputs.includes(key), `setup-node must not set ${key}`);
+      }
+    }
+    assert.equal(step.env, undefined);
+  }
+
+  const runSteps = steps.filter((step) => step.run !== undefined);
+  assert.deepEqual(
+    runSteps.map((step) => step.run?.trim()),
+    [
+      'tar -xzf "$RUNNER_TEMP/ai-marketplace.tgz"',
+      'node scripts/sync-skill-plugins.ts',
+      'node scripts/validate-marketplace.ts',
+    ]
+  );
+  for (const step of runSteps.slice(1)) {
+    assert.equal(step['working-directory'], 'ai-marketplace');
+  }
+
+  const text = JSON.stringify(sync).toLowerCase();
+  for (const credential of [
+    'gha-setup-credentials',
+    'id-token',
+    'ssh',
+    'git@',
+    'artifactory',
+    'jfrog',
+    'npmrc',
+    'npm_token',
+    'node_auth_token',
+    'gh_token',
+    'github_token',
+    'github.token',
+    'secrets.',
+    'persist-credentials',
+    'checkout@',
+    'git clone',
+    'pnpm install',
+  ]) {
+    assert.ok(!text.includes(credential), credential);
+  }
+});
+
+/**
+ * GitHub's `*` stops at `/`, so `branches: ['*']` skips a pull request into `cursor/...` or
+ * `feat/...`. A stacked pull request's `opened` event is matched against that literal base before
+ * GitHub registers the stack.
+ */
+test('pull_request branch filters match base branches that contain a slash', () => {
+  for (const { name, doc } of workflows) {
+    const branches = doc.on?.pull_request?.branches;
+    if (branches === undefined) continue;
+    assert.deepEqual(branches, ['**'], name);
+  }
+  assert.ok(ci.on?.pull_request?.branches, 'ci.yml filters pull_request by branch');
+  assert.ok(
+    workflowDoc('jira.yml').on?.pull_request?.branches,
+    'jira.yml filters pull_request by branch'
+  );
+});
+
+test('ci.yml cancels superseded PR runs but never master runs', () => {
+  assert.equal(
+    ci.concurrency?.['cancel-in-progress'],
+    "${{ github.event_name == 'pull_request' }}"
+  );
+  for (const { name, doc } of workflows) {
+    const blocks = [
+      { where: name, concurrency: doc.concurrency },
+      ...Object.entries(doc.jobs).map(([jobName, entry]) => ({
+        where: `${name} ${jobName}`,
+        concurrency: entry.concurrency,
+      })),
+    ];
+    for (const { where, concurrency } of blocks) {
+      const cancel = concurrency?.['cancel-in-progress'];
+      if (cancel === undefined || cancel === false) continue;
+      assert.equal(cancel, "${{ github.event_name == 'pull_request' }}", where);
+    }
+  }
+});

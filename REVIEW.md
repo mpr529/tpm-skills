@@ -143,7 +143,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
-  runs steps. `test_repo_scripts.py` checks all of these.
+  runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
+  fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
   a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
   cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
@@ -168,9 +169,9 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
-  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `scripts/docs-drift.test.ts` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
-  to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
+  to hide a finding, or a pin bump without `pnpm run test:node`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
@@ -225,8 +226,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 - **Sample data is synthetic.** Examples, references, templates, and tests use invented people on
   `example.com`, invented ticket keys, and no internal URLs. Skills must not invent dates, owners,
-  metrics, or ticket keys when they run. `SampleDataTests` in
-  [`scripts/test_repo_scripts.py`](scripts/test_repo_scripts.py) fails on a person-shaped
+  metrics, or ticket keys when they run.
+  [`scripts/sample-data.test.ts`](scripts/sample-data.test.ts) fails on a person-shaped
   `first.last@workiva.com` address; names without an email are checked by hand.
 - **Retired names stay retired.** `LeftoverReferenceTests` in
   [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills,
@@ -285,7 +286,7 @@ If you cannot name what a 🔴 blocks, it is 🟠.
 
 Update this file in the same PR when you:
 
-- add, remove, or rename a skill (the routing clusters table; `ReviewGuideTests` fails otherwise);
+- add, remove, or rename a skill (the routing clusters table; `scripts/review-guide.test.ts` fails otherwise);
 - change a CI gate, validator rule, or test suite a reviewer relies on;
 - change a convention a reviewer checks: skill structure, versioning, the PR template, vendoring,
   or the confirm-first rule for writes;
