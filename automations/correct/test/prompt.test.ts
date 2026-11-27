@@ -17,10 +17,10 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
 const repoRoot = join(dir, '..', '..');
-const read = (path) => readFileSync(join(repoRoot, path), 'utf8');
+const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
 const prompt = read('automations/correct/PROMPT.md');
 const readme = read('automations/correct/README.md');
-const pkg = JSON.parse(read('package.json'));
+const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
@@ -28,7 +28,7 @@ const TITLE = 'chore(cursor-correct): monthly pass (<YYYY-MM>)';
 const CRON = '13 3 18 * *';
 const OTHER_MONTHLY_DAYS = [1, 10, 11, 17];
 
-function section(text, heading) {
+function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
   assert.notEqual(start, -1, `missing section "${heading}"`);
   const rest = text.slice(start + 1);
@@ -36,29 +36,29 @@ function section(text, heading) {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-function bashBlocks(text) {
-  return [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
+function bashBlocks(text: string): string[] {
+  return [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1] ?? '');
 }
 
-function gitLs(cwd, command) {
+function gitLs(cwd: string, command: string): string[] {
   const run = spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   return run.stdout.split('\n').filter(Boolean);
 }
 
 test('the first line says where the prompt is read from and which test guards it', () => {
-  const first = prompt.split('\n')[0];
-  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.mjs.*-->$/);
+  const first = prompt.split('\n')[0] ?? '';
+  assert.match(first, /^<!--.*read from master.*promptVersion.*test\/prompt\.test\.ts.*-->$/);
 });
 
 test('the title carries exactly one promptVersion of the form correct/<n>', () => {
-  assert.equal(prompt.match(/promptVersion/g).length, 2);
-  const title = prompt.split('\n').find((line) => line.startsWith('# '));
+  assert.equal(prompt.match(/promptVersion/g)?.length, 2);
+  const title = prompt.split('\n').find((line) => line.startsWith('# ')) ?? '';
   assert.match(title, /^# Correct \(promptVersion: correct\/[1-9]\d*\)$/);
 });
 
 test('the steps run in order', () => {
-  const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1] ?? '');
   assert.deepEqual(headings, [
     'Hard rules',
     'Step 1: get ready',
@@ -107,7 +107,7 @@ test('a missing skill fails the run before any git command', () => {
 
 test('the previous pass check keys on the branch name and a failed lookup fails the run', () => {
   const step1 = section(prompt, 'Step 1: get ready');
-  const lines = bashBlocks(step1)[0].split('\n');
+  const lines = (bashBlocks(step1)[0] ?? '').split('\n');
   const gh = lines.find((line) => line.startsWith('gh pr list'));
   assert.equal(
     gh,
@@ -125,16 +125,16 @@ test('the previous pass check keys on the branch name and a failed lookup fails 
 });
 
 test('the scope command lists editable code under skills and templates and nothing else', () => {
-  const block = bashBlocks(section(prompt, 'Step 2: choose the scope and gather the evidence'))[0];
+  const block = bashBlocks(section(prompt, 'Step 2: choose the scope and gather the evidence'))[0] ?? '';
   const command = block
     .split('\n')
     .find((line) => line.startsWith('git ls-files --'))
-    .replace(/ \| sort > .*$/, '');
+    ?.replace(/ \| sort > .*$/, '');
   assert.ok(block.includes('> /tmp/correct-scope.txt'));
 
   const repo = mkdtempSync(join(tmpdir(), 'correct-scope-'));
   try {
-    const files = {
+    const files: Record<string, number> = {
       'skills/tpm-a/scripts/helper.py': 1,
       'skills/tpm-a/scripts/helper.js': 1,
       'skills/tpm-a/scripts/helper.mjs': 1,
@@ -147,6 +147,9 @@ test('the scope command lists editable code under skills and templates and nothi
       'templates/skill/scripts/sample.py': 1,
       'skills/tpm-a/test/skill_smoke.py': 0,
       'templates/skill/test/skill_smoke.py': 0,
+      'skills/tpm-a/test/skill-smoke.ts': 0,
+      'templates/skill/test/skill-smoke.ts': 0,
+      'skills/tpm-a/test/skill.test.ts': 1,
       'skills/tpm-a/SKILL.md': 0,
       'skills/tpm-a/process-reference.md': 0,
       'skills/tpm-a/references/vendor/lib.js': 0,
@@ -182,7 +185,7 @@ test('the scope command lists editable code under skills and templates and nothi
 
 test('the evidence is git history and merged PR reviews, read as data into files', () => {
   const step2 = section(prompt, 'Step 2: choose the scope and gather the evidence');
-  const block = bashBlocks(step2)[0];
+  const block = bashBlocks(step2)[0] ?? '';
   assert.ok(
     block.includes(
       "git log origin/master --since='6 months ago' --format='%h %s' > /tmp/correct-history.txt"
@@ -208,14 +211,14 @@ test('the evidence is git history and merged PR reviews, read as data into files
 
 test('the write set is code under skills and templates and nothing InfoSec owns', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule4 = rules.split('\n').find((line) => line.startsWith('4. '));
+  const rule4 = rules.split('\n').find((line) => line.startsWith('4. ')) ?? '';
   for (const required of [
     'Edit only code under `skills/` and `templates/`',
     '`/tmp/correct-scope.txt`',
     'plus new test files under `skills/<name>/test/`',
     "never edit a skill's prose",
     '`AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`',
-    'a `skill_smoke.py` copy or the template it copies',
+    'a skill test harness copy (`skill_smoke.py` or `skill-smoke.ts`) or the template it copies',
     '`pnpm run bump:skill`',
     '`.github/`',
     '`scripts/`',
@@ -245,10 +248,14 @@ test('the write set is code under skills and templates and nothing InfoSec owns'
     'AGENTS.md',
     'REVIEW.md',
     'CONTRIBUTING.md',
-    'templates/skill/test/skill_smoke.py',
   ]) {
     assert.ok(existsSync(join(repoRoot, file)), `${file} does not exist`);
   }
+  assert.ok(
+    existsSync(join(repoRoot, 'templates/skill/test/skill-smoke.ts')) ||
+      existsSync(join(repoRoot, 'templates/skill/test/skill_smoke.py')),
+    'no harness template exists'
+  );
 });
 
 test('a shipped-skill fix is the smallest one, with a regression test, and copies change together', () => {
@@ -326,7 +333,7 @@ test('the only gh commands are the two fixed read-only pull request listings', (
 
 test('the credential bans are in place', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule3 = rules.split('\n').find((line) => line.startsWith('3. '));
+  const rule3 = rules.split('\n').find((line) => line.startsWith('3. ')) ?? '';
   for (const banned of [
     '`JIRA_*`',
     '`GOOGLE_*`',
@@ -378,15 +385,16 @@ test('every commit goes through the fence and staging is limited to the scope fi
 test('only new test files join the scope, under skills/<name>/test/', () => {
   const step3 = section(prompt, 'Step 3: run the skill');
   const add =
-    "git ls-files --others --exclude-standard -- 'skills/*/test/test_*.py' 'skills/*/test/*.test.js' 'skills/*/test/*.test.mjs' >> /tmp/correct-scope.txt";
+    "git ls-files --others --exclude-standard -- 'skills/*/test/test_*.py' 'skills/*/test/*.test.js' 'skills/*/test/*.test.mjs' 'skills/*/test/*.test.ts' >> /tmp/correct-scope.txt";
   assert.ok(step3.includes(add));
   assert.ok(step3.indexOf(add) < step3.indexOf('**Fenced commit.**'));
 });
 
 test('shipped skills are bumped with bump:skill, never skipped by trailer', () => {
   const step4 = section(prompt, 'Step 4: bump the skills you changed');
-  assert.ok(pkg.scripts['bump:skill']);
-  assert.ok(existsSync(join(repoRoot, 'scripts', 'bump-skill.mjs')));
+  const bump = pkg.scripts['bump:skill'] ?? '';
+  assert.match(bump, /^node scripts\/bump-skill\.(mjs|ts)$/);
+  assert.ok(existsSync(join(repoRoot, bump.replace('node ', ''))));
   assert.ok(
     step4.includes('pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"')
   );
@@ -404,17 +412,20 @@ test('the checks run the full CI with the version-bump check enabled, then the e
   const step5 = section(prompt, 'Step 5: check and ship (only when files changed)');
   for (const command of [
     'pnpm run format',
-    'pnpm run format:py',
+    'pnpm run format:py` only when `package.json` defines that script',
     'PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm run ci',
     'bash scripts/install-skill-evaluator.sh',
-    'python3 scripts/skill_evaluator_gate.py',
+    'run `node scripts/skill-evaluator-gate.ts` when that file exists, otherwise `python3 scripts/skill_evaluator_gate.py`',
   ]) {
     assert.ok(step5.includes(command), `Step 5 lacks ${command}`);
   }
-  for (const script of ['format', 'format:py', 'ci']) assert.ok(pkg.scripts[script], script);
-  for (const file of ['scripts/install-skill-evaluator.sh', 'scripts/skill_evaluator_gate.py']) {
-    assert.ok(existsSync(join(repoRoot, file)), `${file} does not exist`);
-  }
+  for (const script of ['format', 'ci']) assert.ok(pkg.scripts[script], script);
+  assert.ok(existsSync(join(repoRoot, 'scripts', 'install-skill-evaluator.sh')));
+  assert.ok(
+    existsSync(join(repoRoot, 'scripts', 'skill-evaluator-gate.ts')) ||
+      existsSync(join(repoRoot, 'scripts', 'skill_evaluator_gate.py')),
+    'neither SkillEvaluator gate script exists'
+  );
   assert.ok(step5.indexOf('pnpm run ci') < step5.indexOf('git push -u origin'));
   assert.ok(step5.indexOf('final fence') < step5.indexOf('git push -u origin'));
   assert.ok(step5.includes('Do not weaken a test or a lint rule'));
@@ -422,8 +433,8 @@ test('the checks run the full CI with the version-bump check enabled, then the e
 
 test('every pnpm script and repo file the prompt names exists', () => {
   const scripts = [...prompt.matchAll(/pnpm (?:run )?([\w:.-]+)/g)]
-    .map((m) => m[1])
-    .filter((name) => name !== 'install');
+    .map((m) => m[1] ?? '')
+    .filter((name) => name !== 'install' && name !== 'format:py');
   assert.ok(scripts.length >= 4);
   for (const name of new Set(scripts)) {
     assert.ok(pkg.scripts[name], `pnpm script "${name}" is not defined`);
@@ -438,9 +449,10 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   const ship = section(prompt, 'Step 5: check and ship (only when files changed)');
   const title = ship.match(/title `(chore\([^`]+\): monthly pass \(<YYYY-MM>\))`/);
   assert.ok(title, 'no PR title in Step 5');
-  assert.equal(title[1], TITLE);
-  assert.doesNotMatch(title[1], /TPMO|[A-Z]{2,}-\d+/);
-  const rendered = title[1].replace('<YYYY-MM>', '2026-12');
+  const found = title[1] ?? '';
+  assert.equal(found, TITLE);
+  assert.doesNotMatch(found, /TPMO|[A-Z]{2,}-\d+/);
+  const rendered = found.replace('<YYYY-MM>', '2026-12');
   assert.match(rendered, /^chore\(cursor-correct\): monthly pass \(\d{4}-(0[1-9]|1[0-2])\)$/);
   assert.ok(ship.includes('(no Jira or TPMO key)'));
   assert.ok(ship.includes('base `master`, head `cursor/correct-<YYYYMM>`, DRAFT'));
@@ -450,7 +462,7 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   for (const call of dates) {
     assert.doesNotMatch(call, /-u/, call);
   }
-  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g).length, 2);
+  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g)?.length, 2);
   assert.doesNotMatch(prompt, /chore: correct monthly|monthly cleanup/);
 });
 
@@ -460,8 +472,8 @@ test('Slack gets a message only for a created pull request or a failed run', () 
   const slack = prompt.indexOf('post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
   assert.equal(prompt.split(SLACK_CHANNEL).length - 1, 2);
-  assert.equal(prompt.match(/opened a draft PR: <PR URL>/g).length, 1);
-  assert.equal(prompt.match(/monthly pass failed: /g).length, 1);
+  assert.equal(prompt.match(/opened a draft PR: <PR URL>/g)?.length, 1);
+  assert.equal(prompt.match(/monthly pass failed: /g)?.length, 1);
   const step6 = section(prompt, 'Step 6: tell the team');
   assert.ok(step6.includes('when this run created a pull request, or when it failed'));
   assert.ok(step6.includes('never for `clean` or `skipped`'));
@@ -474,7 +486,7 @@ test('Slack gets a message only for a created pull request or a failed run', () 
   assert.ok(step7.includes('post nothing to Slack'));
   assert.ok(step7.includes('list every class reported open in the final message'));
   assert.doesNotMatch(step7, /Slack tool/);
-  assert.equal(prompt.match(/Slack tool/g).length, 3);
+  assert.equal(prompt.match(/Slack tool/g)?.length, 3);
 });
 
 test('the outcomes are told apart in the final message', () => {
@@ -488,9 +500,10 @@ test('the outcomes are told apart in the final message', () => {
 test('the README stub, schedule, and title match the prompt', () => {
   const stub = readme.match(/```text\n([\s\S]*?)\n```/);
   assert.ok(stub, 'README has no paste-in stub');
-  assert.equal(stub[1].split('\n').length, 1, 'the stub is one line');
+  const stubText = stub[1] ?? '';
+  assert.equal(stubText.split('\n').length, 1, 'the stub is one line');
   assert.equal(
-    stub[1],
+    stubText,
     'Your instructions are in automations/correct/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/correct/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.'
   );
   assert.ok(readme.includes(`cron \`${CRON}\`, time zone \`America/Chicago\``));
@@ -516,12 +529,12 @@ test('the cron is the 11th, in the night, at an odd minute, on a day no other mo
 });
 
 test('the README documents every file in the folder', () => {
-  for (const file of ['PROMPT.md', 'test/prompt.test.mjs']) {
+  for (const file of ['PROMPT.md', 'test/prompt.test.ts']) {
     assert.ok(readme.includes(`\`${file}\``), `README does not list ${file}`);
     assert.ok(existsSync(join(dir, file)), `${file} does not exist`);
   }
 });
 
 test('the automation is part of pnpm run test:node', () => {
-  assert.ok(pkg.scripts['test:node'].includes('automations/*/test/*.test.mjs'));
+  assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
 });

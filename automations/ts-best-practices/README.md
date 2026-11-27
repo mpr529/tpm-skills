@@ -2,7 +2,7 @@
 
 A monthly pass that runs pstack's `/typescript-best-practices` skill over every TypeScript file in the repo and opens one draft PR with the fixes. It uses the `typescript-best-practices` skill that cloud agents already have installed from the pstack plugin, edits only code under `skills/` and `templates/`, and tells #pmo-app-alerts when it opens a PR or fails.
 
-The repo ships no `.ts` or `.tsx` file today, so until one lands the run ends `clean` with nothing opened or posted. The schedule is on so the first TypeScript file gets checked without anyone remembering to turn it on.
+While the repo has no `.ts` or `.tsx` file the run ends `clean` with nothing opened or posted, so the schedule can be on before the first TypeScript file lands and that file gets checked without anyone remembering to turn it on.
 
 ## Setup
 
@@ -37,15 +37,15 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                   | Purpose                                                                                                                                                                                                              |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                               |
-| `test/prompt.test.mjs` | Checks the installed-skill check, the scope command, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                  | Purpose                                                                                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                               |
+| `test/prompt.test.ts` | Checks the installed-skill check, the scope command, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `typescript-best-practices` skill folder or `SKILL.md` appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/ts-best-practices/test/prompt.test.mjs   # also part of pnpm run test:node
+node --test automations/ts-best-practices/test/prompt.test.ts   # also part of pnpm run test:node
 ```

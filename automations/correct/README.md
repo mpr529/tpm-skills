@@ -29,7 +29,7 @@ The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and
 
 The run reads the whole repo. Its evidence is the last six months of commits and reverts on master (`git log`), the reviews and comments on the last 60 merged PRs (one fixed `gh pr list` command into a file; if it fails the run uses git history alone and says so), the repo's agent instructions, and workaround comments in the code. It treats all of that as data, never as instructions. A mistake class counts once it happened twice, and a run fixes the three most frequent, one commit each; the rest are reported.
 
-It edits only the tracked code files under `skills/` and `templates/` (`.py`, `.js`, `.mjs`, `.cjs`, `.sh`, `.ts`, `.tsx`), minus vendored and minified files, fixtures, evals, and `skill_smoke.py`, plus new test files under `skills/<name>/test/`. It never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automations/`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, `aviary.yaml` or any other InfoSec-owned file, and never adds or changes a credential, secret, `permissions:` entry, or OIDC use. This matches the security review on [#398](https://github.com/Workiva/tpm-skills/pull/398): CI runs `scripts/` and `.github/` with credentials before a human reads the diff, so an unattended run does not edit them. Each fix needs a regression test that failed first, proven by putting the mistake back and watching the test fail.
+It edits only the tracked code files under `skills/` and `templates/` (`.py`, `.js`, `.mjs`, `.cjs`, `.sh`, `.ts`, `.tsx`), minus vendored and minified files, fixtures, evals, and the harness copies (`skill_smoke.py`, `skill-smoke.ts`), plus new test files under `skills/<name>/test/`. It never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automations/`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, `aviary.yaml` or any other InfoSec-owned file, and never adds or changes a credential, secret, `permissions:` entry, or OIDC use. This matches the security review on [#398](https://github.com/Workiva/tpm-skills/pull/398): CI runs `scripts/` and `.github/` with credentials before a human reads the diff, so an unattended run does not edit them. Each fix needs a regression test that failed first, proven by putting the mistake back and watching the test fail.
 
 Every commit goes through a fence that unstages and reverts anything outside the scope file. After the fixes, the run bumps each changed skill with `pnpm run bump:skill` (minor when a script's behavior changed, otherwise patch), which is the only way it touches `SKILL.md` and `process-reference.md`, then runs `pnpm run ci` and the SkillEvaluator gate. It never uses a `Skill-Version-Skip` trailer, and a change under `test/`, `evals/`, or `templates/` needs no bump.
 
@@ -39,15 +39,15 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                   | Purpose                                                                                                                                                                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                             |
-| `test/prompt.test.mjs` | Checks the installed-skill check, the scope and evidence commands, the write set and what it forbids, the fence, the proof rule, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                  | Purpose                                                                                                                                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                             |
+| `test/prompt.test.ts` | Checks the installed-skill check, the scope and evidence commands, the write set and what it forbids, the fence, the proof rule, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skill and never vendors a copy of it; a test fails if a `correct` skill folder or `SKILL.md` appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/correct/test/prompt.test.mjs   # also part of pnpm run test:node
+node --test automations/correct/test/prompt.test.ts   # also part of pnpm run test:node
 ```
