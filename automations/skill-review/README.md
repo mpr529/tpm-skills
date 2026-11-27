@@ -40,12 +40,12 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 | File                  | Purpose                                                                                                                                                                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                   |
-| `test/test_prompt.py` | Checks that the prompt runs no Tier 1 install or gate, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
+| `test/prompt.test.ts` | Checks that the prompt runs no Tier 1 install or gate, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
 
-The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s automations/skill-review/test -p 'test_*.py'   # also part of pnpm run test:skills
+node --test automations/skill-review/test/prompt.test.ts   # also part of pnpm run test:node
 ```

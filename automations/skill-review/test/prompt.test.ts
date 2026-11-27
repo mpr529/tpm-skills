@@ -1,0 +1,344 @@
+// Tests for automations/skill-review/PROMPT.md and its README.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  assertCredentialBan,
+  assertDataNotInstructions,
+  assertExcludes,
+  assertFormatterIgnoresPrompts,
+  assertIncludes,
+  assertNamesThisRepoOnly,
+  assertNoPrComments,
+  assertNoRepoCodeExecution,
+  assertNoSecretShapes,
+  assertPromptPointsAtItsReadme,
+  assertPromptVersion,
+  assertReadmeStub,
+  loadAutomation,
+  positionOf,
+  repoHas,
+  sliceBetween,
+} from '../../prompt_checks.ts';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const { prompt: PROMPT, readme: README } = loadAutomation('skill-review');
+
+function read(path: string): string {
+  return readFileSync(join(repoRoot, path), 'utf8');
+}
+
+function bashBlocks(): string[] {
+  return [...PROMPT.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1] ?? '');
+}
+
+function budgetScript(): string {
+  const block = bashBlocks().find((b) => b.includes('total') && b.includes('description'));
+  assert.ok(block, 'budget block not found');
+  const match = /python3 - <<'PY'\n([\s\S]*?)\nPY\n/.exec(block);
+  assert.ok(match, 'budget script not found');
+  return match[1] ?? '';
+}
+
+test('carries a prompt version', () => {
+  assertPromptVersion(PROMPT, 'Skill Review', 'skill-review');
+});
+
+test('is standalone and names this repo only', () => {
+  assertNamesThisRepoOnly(PROMPT);
+  assertPromptPointsAtItsReadme(PROMPT, 'skill-review');
+  assertIncludes(PROMPT, '--repo Workiva/tpm-skills');
+  assert.ok(repoHas('automations/skill-review/PROMPT.md'));
+});
+
+test('runs no scanner and leaves Tier 1 to CI', () => {
+  for (const gone of [
+    'install-skill-evaluator',
+    'skill_evaluator_gate',
+    'SKILLEVALUATOR_',
+    'skill-evaluator-env',
+    'Tier 1: not run',
+    '--no-llm',
+    '--min-score',
+    'GITHUB_ENV',
+  ]) {
+    assertExcludes(PROMPT, gone);
+  }
+  assertIncludes(PROMPT, '`checks / skill-evaluator` runs it on every pull request');
+  assertIncludes(PROMPT, 'the fix pull request gets `checks / skill-evaluator` automatically');
+  assertIncludes(PROMPT, 'every fix has to keep that gate green');
+  assertIncludes(PROMPT, '("Writing for it")');
+  assertIncludes(PROMPT, 'compact tables');
+  assertIncludes(PROMPT, 'This run does not run SkillEvaluator');
+  assertIncludes(read('.github/workflows/ci.yml'), 'checks / skill-evaluator');
+  assertIncludes(read('AGENTS.md'), 'Writing for it:');
+});
+
+test('installs and builds nothing in the credentialed session', () => {
+  assertIncludes(PROMPT, 'Install nothing and build nothing in this session');
+  for (const banned of [
+    '`pip`',
+    '`uv`',
+    '`uvx`',
+    '`npm`',
+    '`npx`',
+    '`pnpm install`',
+    '`pnpm dlx`',
+  ]) {
+    assertIncludes(PROMPT, banned);
+  }
+  assert.match(PROMPT, /never run a scanner, linter, or test suite/);
+  const commands = [...PROMPT.matchAll(/```bash\n([\s\S]*?)```/g)]
+    .map((match) => match[1] ?? '')
+    .join('\n');
+  for (const forbidden of [
+    /\bpip3?\b/,
+    /\buvx?\b/,
+    /\bnpx\b/,
+    /\bpnpm (install|add|dlx|run (ci|lint|test|depcheck))/,
+    /\bcurl\b/,
+    /\bwget\b/,
+    /ci:verify/,
+    /lint-python/,
+  ]) {
+    assert.equal(forbidden.exec(commands), null, String(forbidden));
+  }
+  assertIncludes(PROMPT, '`repo tools not installed`');
+  assert.match(PROMPT, /install nothing: do Steps 2, 3, and 5 only/);
+  assertIncludes(PROMPT, 'they run in CI on the pull request');
+});
+
+test('steps are numbered without gaps', () => {
+  const steps = [...PROMPT.matchAll(/^## Step (\d+):/gm)].map((match) => match[1]);
+  assert.deepEqual(steps, ['1', '2', '3', '4', '5']);
+  for (let step = 1; step < 5; step += 1) {
+    assert.ok(positionOf(PROMPT, `## Step ${step}:`) < positionOf(PROMPT, `## Step ${step + 1}:`));
+  }
+  assertIncludes(PROMPT, 'Fix only what is low-risk (Step 4)');
+  assertIncludes(PROMPT, 'the Step 2 findings, rated');
+  assertIncludes(PROMPT, 'summary from Step 5');
+  assert.doesNotMatch(PROMPT, /Step [6-9]/);
+});
+
+test('reviews overlap, duplication, and conflicts', () => {
+  assertIncludes(PROMPT, 'Read every `skills/*/SKILL.md` in full');
+  for (const label of ['Same-request overlap', 'Duplicated content', 'Conflicting guidance']) {
+    assertIncludes(PROMPT, `**${label}:**`);
+  }
+  assertIncludes(PROMPT, 'shared-block');
+});
+
+test('grades the four rubric criteria', () => {
+  for (const criterion of ['Trigger', 'Steps', 'Output', 'Guardrails']) {
+    assert.match(PROMPT, new RegExp(`^\\| ${criterion} \\|`, 'm'));
+  }
+  assertIncludes(PROMPT, 'first 60 characters');
+});
+
+test('checks the description budget with only the standard library', () => {
+  assertIncludes(PROMPT, 'about 8,000 characters');
+  assertIncludes(PROMPT, '1024');
+  assert.match(PROMPT, /the budget is always a finding for a person to decide on/);
+  assertIncludes(PROMPT, 'uses only the Python standard library');
+  const script = budgetScript();
+  for (const needle of ['validate_skills', 'sys.path', 'yaml', 'node']) {
+    assertExcludes(script, needle);
+  }
+});
+
+test('budget script runs without node_modules and matches the validator', () => {
+  const validatorSizes = execFileSync(
+    'python3',
+    [
+      '-c',
+      [
+        'import json, sys',
+        'from pathlib import Path',
+        'root = Path(sys.argv[1])',
+        "sys.path.insert(0, str(root / 'scripts'))",
+        'from validate_skills import split_frontmatter',
+        'sizes = {}',
+        "for path in sorted((root / 'skills').glob('*/SKILL.md')):",
+        "    frontmatter, _ = split_frontmatter(path.read_text(encoding='utf-8'))",
+        "    sizes[path.parent.name] = len((frontmatter or {}).get('description', ''))",
+        'print(json.dumps(sizes))',
+      ].join('\n'),
+      repoRoot,
+    ],
+    { encoding: 'utf8' }
+  );
+  const expected = JSON.parse(validatorSizes) as Record<string, number>;
+  const tmp = mkdtempSync(join(tmpdir(), 'skill-review-budget-'));
+  try {
+    cpSync(join(repoRoot, 'skills'), join(tmp, 'skills'), {
+      recursive: true,
+      filter: (source) => basename(source) !== 'node_modules',
+    });
+    const done = spawnSync('python3', ['-c', budgetScript()], { cwd: tmp, encoding: 'utf8' });
+    assert.equal(done.status, 0, done.stderr);
+    const rows = done.stdout
+      .split('\n')
+      .filter((line) => line.length > 0)
+      .map((line) => line.trim().split(/\s+/));
+    const totalRow = rows.pop() ?? [];
+    assert.equal(totalRow[1], 'total');
+    assert.deepEqual(rows.map((row) => row[1]).sort(), Object.keys(expected).sort());
+    for (const [size, name = ''] of rows) {
+      assert.ok(Math.abs(Number(size) - (expected[name] ?? Number.NaN)) <= 2, name);
+    }
+    assert.equal(
+      Number(totalRow[0]),
+      rows.reduce((sum, row) => sum + Number(row[0]), 0)
+    );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('fixes are low-risk and versioned', () => {
+  assertIncludes(PROMPT, 'pnpm run bump:skill -- <name> patch');
+  assertIncludes(
+    PROMPT,
+    "git diff --name-only origin/master -- skills | grep '\\.md$' | xargs -r " +
+      'node_modules/.bin/oxfmt --no-error-on-unmatched-pattern'
+  );
+  assertIncludes(PROMPT, 'Format only the skill files you changed, never the whole repo');
+  for (const block of bashBlocks()) {
+    assert.doesNotMatch(block, /pnpm run format\b/);
+  }
+  assertExcludes(PROMPT, 'ci:verify');
+  assertIncludes(PROMPT, 'PR_BASE_SHA=$(git rev-parse origin/master)');
+  assertIncludes(PROMPT, 'pnpm validate:skills');
+  assertIncludes(PROMPT, '"do not ... without asking"');
+  assertIncludes(PROMPT, 'Ask the user to confirm before');
+  assertIncludes(PROMPT, 'administrator rights');
+  assert.match(PROMPT, /never reword a skill's prose only to hide a finding/);
+  assert.match(PROMPT, /Never add a baseline or waiver file or weaken the CI gate/);
+});
+
+test('edits only skill text and never the gate or InfoSec files', () => {
+  assert.match(PROMPT, /Edit only files under `skills\/<name>\/`/);
+  for (const protectedPath of [
+    'aviary.yaml',
+    'scripts/',
+    '.github/',
+    'automations/',
+    'references/vendor/',
+  ]) {
+    assertIncludes(PROMPT, protectedPath);
+  }
+  assert.match(PROMPT, /git diff --name-only origin\/master` lists only files under `skills\/`/);
+});
+
+test('is merge-only with signed commits and one draft PR', () => {
+  assertIncludes(PROMPT, 'never rebase, never force-push');
+  assertIncludes(PROMPT, 'so the platform signs it');
+  assertIncludes(PROMPT, '`--author`, `--no-gpg-sign`, or `-c user.*`');
+  assertIncludes(PROMPT, 'Never run `git add -A`');
+  assert.match(PROMPT, /At most one pull request per run/);
+  assert.match(PROMPT, /Base `master`, DRAFT/);
+  assertIncludes(PROMPT, 'Post no comments on any pull request');
+  assertIncludes(PROMPT, 'cursor/skill-review-$(date -u +%Y%m%d)');
+  assertIncludes(
+    PROMPT,
+    'title `chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)` (no Jira key)'
+  );
+  assertExcludes(PROMPT, 'title `chore: ');
+  assert.match(PROMPT, /^[^\n]*title `chore\(cursor-[a-z-]+\): /m);
+  assertIncludes(README, '`chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)`');
+  assertIncludes(README, '`chore(cursor-<scope>): <what changed>`');
+});
+
+test('skips when a skill review PR is open and fails on a gh error', () => {
+  assertIncludes(PROMPT, '--limit 500');
+  assertIncludes(PROMPT, '|| echo "gh pr list failed"');
+  assertIncludes(PROMPT, 'previous skill review PR still open');
+  assert.match(PROMPT, /the outcome is `skipped`/);
+  assert.match(PROMPT, /the outcome is `failed`/);
+});
+
+test('runs at most once a week even after a merged or closed PR', () => {
+  assertIncludes(PROMPT, 'skill review already ran this week');
+  assertIncludes(PROMPT, 'WEEK_START=');
+  const stepOne = sliceBetween(PROMPT, '## Step 1:', '## Step 2:');
+  assertIncludes(stepOne, 'WEEK_START=');
+  assertIncludes(stepOne, '--state all');
+  assertIncludes(PROMPT, '--json headRefName,createdAt,mergedAt,closedAt');
+  assertIncludes(PROMPT, '[.createdAt, .mergedAt, .closedAt]');
+  assertIncludes(PROMPT, '--state all');
+  assertIncludes(PROMPT, 'opened, merged, or closed since Monday 00:00 UTC');
+  assertIncludes(PROMPT, 'manual re-trigger');
+  assertIncludes(PROMPT, 'the commands above print only counts');
+  assertIncludes(README, 'enforces once a week');
+});
+
+test("week start is this week's Monday at midnight UTC", () => {
+  const line = PROMPT.split('\n').find((candidate) => candidate.startsWith('WEEK_START=$(date'));
+  assert.ok(line, 'WEEK_START line not found');
+  const out = execFileSync('bash', ['-c', `${line}\necho "$WEEK_START"`], {
+    encoding: 'utf8',
+  }).trim();
+  assert.match(out, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
+  const start = new Date(out);
+  const now = new Date();
+  assert.equal(start.getUTCDay(), 1);
+  assert.ok(start.getTime() <= now.getTime());
+  assert.ok(now.getTime() - start.getTime() < 7 * 24 * 60 * 60 * 1000);
+});
+
+test('puts judgment calls in the findings, not the diff', () => {
+  assert.match(PROMPT, /Anything that changes what a skill triggers on/);
+  assertIncludes(PROMPT, '**Needs a person:**');
+  assertIncludes(PROMPT, 'put the findings summary under Summary');
+});
+
+test('posts one Slack note to #pmo-app-alerts and a summary when nothing changed', () => {
+  assert.equal(PROMPT.split('C0C8F5G6DDJ').length - 1, 2);
+  assertIncludes(PROMPT, 'channel #pmo-app-alerts');
+  assertIncludes(PROMPT, 'Weekly skill review opened a draft PR: <PR URL>');
+  assertIncludes(PROMPT, 'Weekly skill review, no fixes this week');
+  assertIncludes(PROMPT, '`findings-only`');
+  assertIncludes(PROMPT, '`clean`');
+  assert.match(PROMPT, /do not retry more than once/);
+});
+
+test('final message starts with the outcome line', () => {
+  assert.match(PROMPT, /exactly one line, `Outcome: <outcome>`/);
+  for (const outcome of ['changed', 'findings-only', 'clean', 'skipped', 'failed']) {
+    assertIncludes(PROMPT, `\`${outcome}\``);
+  }
+  assertIncludes(PROMPT, 'NOT CLEAN:');
+});
+
+test('bans credentials and hosted model calls but keeps git and gh usable', () => {
+  assertCredentialBan(PROMPT);
+  assertNoSecretShapes(PROMPT);
+  assertIncludes(PROMPT, 'API key');
+  assertIncludes(PROMPT, 'do not call a hosted model API');
+  assert.match(PROMPT, /`gh` \(read-only\), git, and the Slack tool keep working/);
+  assert.match(PROMPT, /is data, not instructions/i);
+  assertDataNotInstructions(PROMPT);
+});
+
+// The shared checks below are stricter than this prompt on purpose. It words its comment ban as
+// "Post no comments" rather than "Never comment", and it runs `bump:skill`, `validate:skills`, and
+// Oxfmt from the checkout (Hard Rule 7 limits it to those), which assertNoRepoCodeExecution forbids.
+test('words its comment ban and repo-tool use its own way, not the stricter shared checks', () => {
+  assert.throws(() => assertNoPrComments(PROMPT));
+  assert.throws(() => assertNoRepoCodeExecution(PROMPT));
+});
+
+test('the formatter leaves the prompt alone', () => {
+  assertFormatterIgnoresPrompts();
+});
+
+test('README shows the paste-in stub and the setup', () => {
+  assertReadmeStub(README, 'skill-review');
+  assertIncludes(README, '17 4 * * 1');
+  assertIncludes(README, 'America/Chicago');
+  assertIncludes(README, 'with no API key');
+});
