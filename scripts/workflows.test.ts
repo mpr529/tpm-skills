@@ -345,7 +345,8 @@ test('every job that runs steps sets a timeout', () => {
 test('ci runs the package.json test scripts', () => {
   const text = read('.github/workflows/ci.yml');
   const scripts = packageJsonScripts();
-  for (const name of ['test:node', 'test:python', 'test:skills', 'test:generate']) {
+  assert.ok(!('test:python' in scripts), 'no scripts/test_*.py suite is left to run');
+  for (const name of ['test:node', 'test:skills', 'test:generate']) {
     assert.ok(name in scripts, `package.json has ${name}`);
     assert.ok(text.includes(`pnpm run ${name}\n`), `ci.yml runs pnpm run ${name}`);
   }
@@ -410,17 +411,31 @@ test('cloud-agent job runs the real install script on every PR', () => {
   assert.equal(agent.if, undefined);
   assert.ok(ci.on?.pull_request, 'ci.yml runs on pull_request');
   assert.equal(ci.on.pull_request.paths, undefined);
-  assert.ok(agent.permissions, 'cloud-agent sets permissions');
-  assert.ok(!('id-token' in agent.permissions));
-  const runs = jobSteps(ci, 'cloud-agent')
-    .map((step) => step.run ?? '')
-    .join('\n');
-  assert.ok(runs.includes('bash .cursor/install.sh'));
-  assert.ok(runs.includes('/hostname'));
+  assert.deepEqual(agent.permissions, { contents: 'read' });
+  assert.equal(agent.env?.['CLOUD_AGENT_CI'], '1', 'the CI shim skips only the hostname check');
+  const environment = JSON.parse(read('.cursor/environment.json')) as { install: string };
+  assert.equal(environment.install, 'bash .cursor/setup.sh');
+  const steps = jobSteps(ci, 'cloud-agent');
+  const install = steps.find((step) => step.run?.split('\n').includes(environment.install));
+  assert.ok(install, 'runs the install command environment.json names');
+  assert.equal(install.env?.['GH_TOKEN'], '${{ github.token }}');
+  assert.equal(install.env?.['WK_LOGIN_ATTEMPTS'], '2');
+  const runs = steps.map((step) => step.run ?? '').join('\n');
+  assert.ok(!runs.includes('/hostname'), 'no hostname shim; CLOUD_AGENT_CI replaces it');
   assert.ok(!runs.includes('wk login'));
   assert.ok(!runs.includes('corepack'));
-  for (const step of jobSteps(ci, 'cloud-agent')) {
-    assert.ok(!(step.uses ?? '').includes('cache'), String(step.uses));
+  assert.doesNotMatch(runs, /\buvx?\b|UV_/, 'the Cloud Agent install has no uv');
+  assert.ok(runs.includes('/usr/local/lib/pnpm-${WANT_PNPM}/pnpm'), 'checks the Artifactory pnpm');
+  assert.ok(runs.includes('"$HOME/.wk/config/npm.toml"'), 'checks the ~/.npmrc link');
+  assert.ok(runs.includes('"$HOME/.config/tpm-skills/netrc"'), 'checks the ~/.netrc link');
+  for (const step of steps) {
+    const uses = step.uses ?? '';
+    assert.ok(!uses.includes('cache'), uses);
+    assert.ok(!uses.startsWith('Workiva/gha-ts/setup-node@'), uses);
+    assert.ok(
+      !uses.startsWith('Workiva/gha-setup-credentials/'),
+      'registry credentials come from the real wk login, as on the VM'
+    );
   }
 });
 

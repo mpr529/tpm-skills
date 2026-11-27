@@ -55,14 +55,6 @@
     },
     {
       "customType": "regex",
-      "description": "Bump the uv version .cursor/install.sh installs from the Artifactory PyPI index",
-      "managerFilePatterns": ["/^\\.cursor/install\\.sh$/"],
-      "matchStrings": ["^UV_VERSION=(?<currentValue>[^\\s]+)$"],
-      "depNameTemplate": "uv",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
       "description": "Bump the Ruff version scripts/lint-python.sh runs through uvx",
       "managerFilePatterns": ["/^scripts/lint-python\\.sh$/"],
       "matchStrings": ["RUFF_VERSION=\"(?<currentValue>[^\"]+)\""],

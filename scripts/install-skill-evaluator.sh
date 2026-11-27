@@ -4,7 +4,7 @@
 # Gitleaks (release tarball, sha256-checked). Everything comes straight from
 # pypi.org and github.com; no credentials are used.
 #
-# Bump a pin by changing it here, then run `pnpm run test:python`.
+# Bump a pin by changing it here, then run `pnpm run test:node`.
 set -euo pipefail
 
 SKILLEVALUATOR_COMMIT="940ed63300f7a2e008c9bc1ef6ced84afc4c03cd"

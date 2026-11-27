@@ -80,7 +80,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 ## Non-blocking
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` with no test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
+  suite (`scripts/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
 - A vague `description` or `Triggers:` list that another skill could claim, even when the validator
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the

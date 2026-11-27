@@ -449,13 +449,8 @@ test('renovate bumps the Ruff and zizmor pins everywhere they are written', () =
   ]);
 });
 
-test('renovate bumps the uv version the Cloud Agent install pins', () => {
-  const uv = jsonataManager(readRenovateConfig(), 'UV_VERSION');
-  assert.ok(uv, 'expected a regex manager for UV_VERSION');
-  assert.deepEqual(uv.managerFilePatterns, ['/^\\.cursor/install\\.sh$/']);
-  assert.equal(uv.datasourceTemplate, 'pypi');
-  assert.match(
-    readFileSync(join(root, '.cursor/install.sh'), 'utf8'),
-    /^UV_VERSION=\d+\.\d+\.\d+$/m
-  );
+test('renovate has no manager for a uv the Cloud Agent install no longer pins', () => {
+  const renovate = readRenovateConfig();
+  assert.equal(jsonataManager(renovate, 'UV_VERSION'), undefined);
+  assert.ok(!JSON.stringify(renovate).includes('.cursor/install'));
 });

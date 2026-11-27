@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `automations/*/test/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
+  suite (`scripts/*.test.ts`, `automations/*/test/*.test.ts`, `skills/*/test/`, `.github/scripts/*.test.ts`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -154,24 +154,28 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
-- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/install.sh` on every PR. Its only shim is
-  a `hostname` that prints `cursor`; push back on a copy of the install steps, a path filter, a
-  cache, or a step that skips `wk login`, `nvm install`, `ensure_pnpm`, or `ensure_uv`. A red run on a Node or
-  pnpm bump is the check working: fix `.cursor/lib.sh`, not the job.
-- `ensure_uv` falls back to the `astral-sh/uv` GitHub release only for a confirmed absence on
-  Artifactory (index HTTP 404, or no wheel for the pin), and only to a tarball that matches the
-  SHA-256 pinned in `.cursor/install.sh` (`UV_RELEASE_SHA256_*`, bumped with `UV_VERSION`). Push
-  back on the same fallback for pnpm, a check against the release's sibling `.sha256` instead of
-  the pin, a fallback after a non-Artifactory index, a 401, 403, 5xx, transport, download,
-  SHA-256, or unpack failure, a `github-release` install that `ensure_uv` or `start.sh` does not
-  retry against Artifactory, and a `checks / cloud-agent` job that passes on a GitHub-release uv
-  without the explicit `UV_ALLOW_GITHUB_RELEASE: '1'` opt-in.
+- `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
+  `.cursor/environment.json`) on every PR. Its only shim is `CLOUD_AGENT_CI=1`, which skips the
+  `cursor` hostname check and nothing else; the wk install and `wk login` run with the job's
+  `GITHUB_TOKEN` as `GH_TOKEN`, which `setup.sh` unsets before `pnpm install`. Push back on a copy
+  of the install steps, a path filter, a cache, a step that skips `wk login`, `ensure_node`, or
+  `ensure_pnpm`, and any new secret, `id-token`, or write permission on the job. The install runs
+  lifecycle scripts on PR code as the VM does; that is deliberate. A red run on a Node or pnpm
+  bump is the check working: fix `.cursor/setup.sh`, not the job.
+- `setup.sh` installs Node from nodejs.org, checked against the release's `SHASUMS256.txt`, beside
+  the live copy under `/usr/local/lib` and swapped in only once complete (`swap_in_dir`), switching
+  the `node` link last; pnpm comes from Artifactory (`npm pack` of `pnpm` and
+  `@pnpm/exe.<platform>`) the same way. Push back on nvm, Corepack, a GitHub release for pnpm, an
+  install that writes over the live copy, a Node checksum taken from anywhere but the release's
+  `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `packageManager` with
+  `sed` because it runs before Node is installed.
 - The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
   `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
   `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
   another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
-  `.cursor/` setup installs pnpm and uv from Artifactory only; push back on a new outside
-  download there unless the PR says Artifactory has no route for it.
+  `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and the pinned `wk`
+  (wk-backend) are the only outside downloads. Push back on a new one unless the PR says
+  Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
