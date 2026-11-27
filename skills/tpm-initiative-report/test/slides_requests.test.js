@@ -40,6 +40,17 @@ test('coverMonthYear names the current month and year', () => {
   assert.equal(generate.coverMonthYear(), `${month} ${now.getFullYear()}`);
 });
 
+test('coverMonthYear follows the clock, so a hard-coded month fails', (t) => {
+  for (const [now, expected] of [
+    [new Date(2031, 1, 15), 'February 2031'],
+    [new Date(2029, 9, 1), 'October 2029'],
+  ]) {
+    t.mock.timers.enable({ apis: ['Date'], now });
+    assert.equal(generate.coverMonthYear(), expected);
+    t.mock.timers.reset();
+  }
+});
+
 test('longestEpicName and computeSectionEpicFont stay bounded', () => {
   assert.equal(generate.longestEpicName([]), 'Epic');
   assert.equal(generate.longestEpicName([{ name: 'A' }, { name: 'Longer name' }]), 'Longer name');
@@ -47,6 +58,19 @@ test('longestEpicName and computeSectionEpicFont stay bounded', () => {
     initiatives: [{ epics: [{ name: 'Short' }, { name: 'Also short' }] }],
   });
   assert.ok(font >= 7 && font <= 15, font);
+});
+
+test('epic names get one size per section: the largest that fits its longest name', () => {
+  const section = (...names) => ({
+    initiatives: names.map((list) => ({ epics: list.map((name) => ({ name })) })),
+  });
+  const short = generate.computeSectionEpicFont(section(['Auth', 'Billing'], ['Search']));
+  assert.ok(short > 7, `short names should not floor at 7pt (got ${short})`);
+  const long = 'Migrate every reporting pipeline to the new warehouse schema';
+  // One long name in one initiative sets the size for the whole section.
+  const mixed = generate.computeSectionEpicFont(section(['Auth', 'Billing'], [long]));
+  assert.ok(mixed < short, `${mixed} should be below ${short}`);
+  assert.equal(mixed, generate.computeSectionEpicFont(section([long])));
 });
 
 const curated = generate.readJson(generate.CURATED_PATH, 'curated data');
@@ -209,6 +233,27 @@ const hexOf = ({ rgbColor: c }) =>
     )
     .join('')
     .toUpperCase();
+
+test('every detail slide in a section uses that section\'s epic size', () => {
+  const section = JSON.parse(JSON.stringify(groups[0]));
+  section.initiatives = section.initiatives.slice(0, 2);
+  section.initiatives.forEach((init) => {
+    init.epics = [
+      { name: 'Auth', status: 'Open' },
+      { name: 'Billing', status: 'Done' },
+    ];
+  });
+  const expected = generate.computeSectionEpicFont(section) * DRIVE_PAGE_SCALE;
+  const { deck } = generate.buildDeck([section]);
+  const details = deck.slides.filter((s) => s.label.startsWith('Detail: '));
+  assert.equal(details.length, 2);
+  for (const slide of details) {
+    const cellSizes = slide.requests
+      .filter((r) => r.updateTextStyle && r.updateTextStyle.cellLocation)
+      .map((r) => r.updateTextStyle.style.fontSize && r.updateTextStyle.style.fontSize.magnitude);
+    assert.ok(cellSizes.includes(expected), `${slide.label}: ${cellSizes} lacks ${expected}`);
+  }
+});
 
 test('summary and detail slides use the cream background and a full-width blue top bar', () => {
   const { deck } = generate.buildDeck(groups);

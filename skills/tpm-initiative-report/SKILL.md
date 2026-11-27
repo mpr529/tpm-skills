@@ -9,8 +9,8 @@ description: >-
   program (use tpm-status-report), a share-out for one named initiative (use
   tpm-initiative-review-deck), or a share-out of several named initiatives (no
   skill in this library covers that).
-version: 2.4.5
-updated: 2026-11-17
+version: 2.4.6
+updated: 2026-11-27
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, initiative-reporting, jira, google-slides, workiva, cross-cutting]
@@ -107,7 +107,7 @@ Tell the user the deck title (`title` in `plan.json`) and its slide count, and a
 
 - **Theme**: Light — warm cream `FCF4E8` background, blue top bar
 - **Font**: Roboto. Adelle Sans is not available in Google Slides, so Roboto stands in; say so in the delivery note
-- **Font sizes**: Overview 10pt · Status Update 10pt · Epic names 7pt (global/consistent)
+- **Font sizes**: Overview 10pt · Status Update 10pt · Epic names one size per section: the largest from 7 to 15pt that fits the section's longest epic name, the same on every detail slide in that section (sections with long names come out at 7pt)
 - **Status pill colors**: 🟠 Orange = In Progress · 🟢 Green = Done/Closed · ⚫ Grey = Open/Not Yet Started
 - **Epic sort order**: Done/Closed → In Progress → Open/Not Yet Started
 - **Initiative set**: The `groups` array in `references/initiatives.json` is **manually curated** (which initiatives appear in the deck). Jira `status` is shown on pills and tables only. There is **no runtime filter** on Jira status. Membership changes are a PR to that file.
