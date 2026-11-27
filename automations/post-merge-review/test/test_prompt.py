@@ -36,7 +36,20 @@ class PostMergeReviewPromptTests(PromptChecks):
         self.assertIn('a subject like "Merge pull request #N from ..."', PROMPT)
         self.assertIn("with no PR and no Slack message", PROMPT)
         self.assertIn("another run has already reviewed the same pull request", PROMPT)
-        self.assertIn("or a Slack message in #pmo-app-alerts", PROMPT)
+        self.assertIn("meaning an open or closed PR already names it as the merged PR", PROMPT)
+        self.assertIn("GitHub is the only place to check", PROMPT)
+
+    def test_slack_is_post_only(self) -> None:
+        self.assertIn(
+            "only to post the one message in the Fix step: never read, search, or list "
+            "Slack channels or messages",
+            PROMPT,
+        )
+        self.assertNotIn("or a Slack message in #pmo-app-alerts", PROMPT)
+        self.assertNotIn("read the channel", PROMPT)
+        self.assertNotIn("without posting", PROMPT)
+        self.assertIn("the Slack MCP, post-only", README)
+        self.assertNotIn("read and post", README)
 
     def test_reviews_the_prs_own_commits_with_code_review(self) -> None:
         self.assertIn("Check out the merge commit (not any version-bump commit after it)", PROMPT)
