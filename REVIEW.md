@@ -201,7 +201,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   test requires the guard before the Artifactory login and every step other than checkout, the SSH
   key and the clone. The guard checks the version's shape, not its value, so the plugin's version is
   not pinned. Their `pnpm-workspace.yaml` gaining a new top-level key fails the guard until the key
-  is added to `ALLOWED_KEYS` in the script, with a test. The accepted risk is a malicious plugin
+  is added to `ALLOWED_KEYS` in the script, with a test in `scripts/marketplace-pnpm-guard.test.ts`. The accepted risk is a malicious plugin
   version published to Artifactory. Push back on
   `--config.ignore-pnpmfile=true` there: it drops the plugin's hooks (its release-age exclusion for
   `@workiva/*`), and the frozen install then fails on the supply-chain policy and the lockfile's
