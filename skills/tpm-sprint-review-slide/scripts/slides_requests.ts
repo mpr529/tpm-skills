@@ -117,7 +117,19 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export function fits(text: string, w: number, h: number, pt: number, bold = false): boolean {
+export function fits({
+  text,
+  w,
+  h,
+  pt,
+  bold = false,
+}: {
+  text: string;
+  w: number;
+  h: number;
+  pt: number;
+  bold?: boolean;
+}): boolean {
   const cpl = (w * 72) / (pt * (bold ? 0.56 : 0.5));
   const longest = Math.max(0, ...text.split(/\s+/).map((word) => word.length));
   if (longest > cpl) return false;
@@ -143,7 +155,7 @@ export function fitPt({
   bold?: boolean;
 }): number {
   for (let pt = maxPt; pt >= minPt; pt--) {
-    if (fits(text, w, h, pt, bold)) return pt;
+    if (fits({ text, w, h, pt, bold })) return pt;
   }
   return minPt;
 }
@@ -253,7 +265,7 @@ export function cardFontSize({
       ['result', `Result: ${g.result}`, rowH - 0.42 - pad.resultBottom],
     ];
     for (const [name, text, h] of boxes) {
-      if (!fits(text, w, h, MIN_PT)) {
+      if (!fits({ text, w, h, pt: MIN_PT })) {
         errors.push(`goal ${i + 1}'s ${name} does not fit its card at ${MIN_PT}pt; shorten it`);
       } else {
         sizes.push(fitPt({ text, w, h, maxPt, minPt: MIN_PT }));

@@ -188,6 +188,7 @@ class Mixer {
     this.send = new Float32Array(this.n);
   }
 
+  // oxlint-disable-next-line eslint/max-params -- per-sample hot path; an object argument would allocate on every sample
   add(i: number, left: number, right: number, send = 0): void {
     if (i < 0 || i >= this.n) return;
     this.left[i] = at(this.left, i) + left;
@@ -195,6 +196,7 @@ class Mixer {
     this.send[i] = at(this.send, i) + send;
   }
 
+  // oxlint-disable-next-line eslint/max-params -- per-sample hot path; an object argument would allocate on every note
   voice(
     t0: number,
     length: number,

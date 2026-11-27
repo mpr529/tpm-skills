@@ -16,6 +16,10 @@ const config = workiva({
         caughtErrorsIgnorePattern: '^_',
       },
     ],
+    // TPMO-2135 removed every non-null assertion and moved functions with three or more
+    // parameters to one object argument; these keep both from coming back.
+    'typescript/no-non-null-assertion': 'error',
+    'eslint/max-params': ['error', { max: 3 }],
     'typescript/ban-ts-comment': [
       'error',
       {
@@ -33,6 +37,12 @@ const config = workiva({
     {
       files: ['**/*.ts'],
       env: { node: true },
+    },
+    {
+      // The browser runtime Chromium loads as-is; it is plain JavaScript kept apart from the
+      // TypeScript conventions.
+      files: ['skills/tpm-highlights-video/references/composition/reel.js'],
+      rules: { 'eslint/max-params': 'off' },
     },
   ],
   ignorePatterns: ['**/node_modules/**', 'skills/**/references/vendor/**', '**/.pnpm-store/**'],

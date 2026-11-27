@@ -701,6 +701,7 @@ function validate(data: unknown): string[] {
     } else if (value !== undefined && !hu)
       err(`${label}.heads_up needs --heads-up data: pass the heads_up.json from heads_up.ts`);
   };
+  // oxlint-disable-next-line eslint/max-params -- a type predicate narrows its first parameter, so it stays positional
   const list = (v: unknown, label: string, min: number, max: number): v is unknown[] => {
     if (!isArr(v)) {
       err(`${label} must be an array`);

@@ -766,6 +766,7 @@ export function cardLines(text: string): number {
 type Unchecked<T> = { readonly [K in keyof T]?: unknown };
 type Fields = { readonly [key: string]: unknown };
 type Need = (cond: unknown, where: string, msg: string) => void;
+// oxlint-disable-next-line eslint/max-params -- validator callback shape, called once per field in tight loops
 type Check = (obj: unknown, key: string, where: string, max?: number) => void;
 
 /** A review.json value read as an object: a falsy value is null, any other non-object has no fields. */
@@ -966,6 +967,7 @@ export function validate(input: unknown): string[] {
   const need: Need = (cond, where, msg) => {
     if (!cond) errors.push(`${where}: ${msg}`);
   };
+  // oxlint-disable-next-line eslint/max-params -- implements the positional Check shape above
   const text: Check = (obj, key, where, max) => {
     const value = field(obj, key);
     need(isText(value), `${where}.${key}`, 'required');
@@ -973,6 +975,7 @@ export function validate(input: unknown): string[] {
       need(value.trim().length <= max, `${where}.${key}`, `longer than ${max} characters`);
     }
   };
+  // oxlint-disable-next-line eslint/max-params -- implements the positional Check shape above
   const optional: Check = (obj, key, where, max) => {
     const value = field(obj, key);
     if (value != null) {

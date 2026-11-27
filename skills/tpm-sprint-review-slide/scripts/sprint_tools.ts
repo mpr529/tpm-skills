@@ -208,6 +208,7 @@ const sprintId = (value: unknown): string | null =>
   value === null || value === undefined ? null : String(value);
 
 /** Python's `str.rfind(sub, start, end)`: the last `sub` that lies wholly inside `[start, end)`. */
+// oxlint-disable-next-line eslint/max-params -- mirrors Python's str.rfind(sub, start, end), which it replaces
 function rfind(text: string, sub: string, start: number, end: number): number {
   const at = end - sub.length < 0 ? -1 : text.lastIndexOf(sub, end - sub.length);
   return at >= start ? at : -1;
