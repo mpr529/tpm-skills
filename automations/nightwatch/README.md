@@ -1,12 +1,12 @@
 # Nightwatch automation
 
-A daily watch for flaky tests. It looks at builds on master and tagged branches from the past 24 hours, opens a PR titled `chore(cursor-nightwatch): <what changed>` (no Jira key) when it finds a flaky test, waits for CI to pass three times in a row, links the failed builds in the PR, and tells #pmo-app-alerts. It skips the day when a `chore(cursor-nightwatch):` PR (or an older one with `nightwatch-ci` in the title) is already open, or a fix already exists.
+A weekday watch for flaky tests. It looks at builds on master and tagged branches from the past 24 hours (on Monday, since Friday 7:00 AM Central, so the weekend is covered), opens a PR titled `chore(cursor-nightwatch): <what changed>` (no Jira key) when it finds a flaky test, waits for CI to pass three times in a row, links the failed builds in the PR, and tells #pmo-app-alerts. It skips the day when a `chore(cursor-nightwatch):` PR (or an older one with `nightwatch-ci` in the title) is already open, or a fix already exists.
 
 ## Setup
 
 The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
 
-- **Trigger:** schedule, once a day. Keep the schedule the automation has today; the prompt looks back 24 hours, so run it no more than once a day.
+- **Trigger:** schedule, weekdays at 7 AM America/Chicago (`0 7 * * 1-5`). The prompt looks back 24 hours, and on Monday back to Friday 7:00 AM Central, so run it once per weekday and no more often.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
 - **Repository:** Workiva/tpm-skills, branch `master`.
 - **Tools:** `git` and `gh` (it pushes a branch and opens one PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only, so it waits on three green CI runs. It never comments on a pull request: everything goes in the new PR's description and the Slack note.

@@ -31,8 +31,16 @@ class NightwatchPromptTests(PromptChecks):
         )
         self.assertRegex(PROMPT, r"already have a PR that fixes the issue\. If so, skip for today")
 
-    def test_looks_back_24_hours_and_proves_the_fix_with_three_green_runs(self) -> None:
-        self.assertIn("past 24 hours", PROMPT)
+    def test_looks_back_24_hours_and_on_monday_back_to_friday_7_am_central(self) -> None:
+        self.assertIn("past 24 hours, except on Monday (the result is 1)", PROMPT)
+        self.assertIn("since Friday 7:00 AM Central (72 hours)", PROMPT)
+        self.assertIn("`TZ=America/Chicago date +%u`", PROMPT)
+        self.assertLess(PROMPT.index("TZ=America/Chicago date +%u"), PROMPT.index("past 24 hours"))
+        self.assertIn("`0 7 * * 1-5`", README)
+        self.assertIn("since Friday 7:00 AM Central", README)
+        self.assertNotIn("once a day", README)
+
+    def test_proves_the_fix_with_three_green_runs(self) -> None:
         self.assertIn("CI passes 3x after that in a row", PROMPT)
         self.assertIn("push an empty commit", PROMPT)
         self.assertIn(
