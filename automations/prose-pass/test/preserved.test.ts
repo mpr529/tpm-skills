@@ -139,7 +139,8 @@ test('the scope pattern admits only the prose files the prompt names', () => {
   }
 });
 
-const run = (...args: string[]) => spawnSync('node', [script, ...args], { cwd: repoRoot, encoding: 'utf8' });
+const run = (...args: string[]) =>
+  spawnSync('node', [script, ...args], { cwd: repoRoot, encoding: 'utf8' });
 
 test('the CLI passes every in-scope file on HEAD and prints one JSON line each', () => {
   const result = run('--base', 'HEAD', 'AGENTS.md', 'skills/tpm-raid-log/process-reference.md');

@@ -124,7 +124,9 @@ test('the previous pass check keys on the branch name and a failed lookup fails 
 
 test('the scope command lists the human prose files and nothing else', () => {
   const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0] ?? '';
-  const command = (block.split('\n').find((line) => line.startsWith('git ls-files --')) ?? '').replace(/ \| sort > .*$/, '');
+  const command = (
+    block.split('\n').find((line) => line.startsWith('git ls-files --')) ?? ''
+  ).replace(/ \| sort > .*$/, '');
   assert.ok(block.includes('> /tmp/prose-pass-scope.txt'));
 
   const repo = mkdtempSync(join(tmpdir(), 'prose-scope-'));
@@ -482,7 +484,9 @@ const onTypeScript = pkg.scripts['typecheck'] === 'tsc -b';
 
 test(
   'the automation is part of pnpm run test:node',
-  { skip: !onTypeScript && 'test:node runs .ts tests only once the repo moves to TypeScript (#393)' },
+  {
+    skip: !onTypeScript && 'test:node runs .ts tests only once the repo moves to TypeScript (#393)',
+  },
   () => {
     assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
   }
