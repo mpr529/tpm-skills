@@ -28,14 +28,14 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 | File                  | Purpose                                                                                                                                                                                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                                                                         |
-| `test/test_prompt.py` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, that every root config file and repo script it names still exists, the section order, the credential bans, and that this README shows the paste-in text. |
+| `test/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the weekend check and read-only rules, both `gh` bot-author spellings, that every root config file and repo script it names still exists, the section order, the credential bans, and that this README shows the paste-in text. |
 
-The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
-The classification rules name repo files. When you rename or add a root config file, a repo script, or a folder those rules mention, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/test_prompt.py` fails on a path that no longer exists.
+The classification rules name repo files. When you rename or add a root config file, a repo script, or a folder those rules mention, update `PROMPT.md` in the same PR and bump `promptVersion`; `test/prompt.test.ts` fails on a path that no longer exists.
 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s automations/slack-digest/test -p 'test_*.py'   # also part of pnpm run test:skills
+node --test automations/slack-digest/test/prompt.test.ts   # also part of pnpm run test:node
 ```

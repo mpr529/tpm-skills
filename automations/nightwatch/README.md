@@ -28,14 +28,14 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 | File                  | Purpose                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                           |
-| `test/test_prompt.py` | Checks that the prompt is standalone and names this repo only, the skip and 24-hour rules, the three-green-runs rule, the PR and Slack steps, the credential bans, and that this README shows the paste-in text. |
+| `test/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the skip and 24-hour rules, the three-green-runs rule, the PR and Slack steps, the credential bans, and that this README shows the paste-in text. |
 
-The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
 The prompt names no repo files, so it changes only with the process: how Nightwatch finds flaky builds, proves a fix, or reports. It deliberately says nothing about Dart: tpm-skills is Node and Python, and the run relies on CI results.
 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s automations/nightwatch/test -p 'test_*.py'   # also part of pnpm run test:skills
+node --test automations/nightwatch/test/prompt.test.ts   # also part of pnpm run test:node
 ```

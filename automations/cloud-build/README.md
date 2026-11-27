@@ -9,7 +9,7 @@ The automation lives in Cursor, not in this repo. Its settings are the only part
 - **Trigger:** schedule, weekdays at 8 AM America/Chicago (`0 8 * * 1-5`). The prompt sizes its agent-failure window from the previous weekday run (72 hours on Monday), so keep it to one run per weekday.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)). It only reads environment build data, so it does not need the repo's dependencies.
 - **Repository:** Workiva/tpm-skills, branch `master`.
-- **Tools:** the Cursor Cloud MCP ([cursor-cloud tools](https://cursor.com/docs/cloud-agent/capabilities#cursor-cloud-mcp): `list-environment-builds`, `environment-build-logs`, `environment-info`, `list-cloud-agents`, `batch-fetch-details`, `run-info`) and the Slack MCP, so it can post to #pmo-app-alerts. Nothing else: no GitHub write access and no credentials. It never comments on a pull request; its only output is the Slack post.
+- **Tools:** the Cursor Cloud MCP ([cursor-cloud tools](https://cursor.com/docs/cloud-agent/capabilities#cursor-cloud-mcp): `list-environment-builds`, `environment-build-logs`, `environment-info`, `list-cloud-agents`, `batch-fetch-details`, `run-info`) and the Slack MCP, post-only (to channel ID `C0C8F5G6DDJ`, #pmo-app-alerts; it never looks the channel up by name). Nothing else: no PR tool, no GitHub write access, no credentials. Memories: off. It never comments on a pull request; its only output is the Slack post.
 
 ### Pointing the automation at the prompt
 
@@ -28,14 +28,14 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 | File                  | Purpose                                                                                                                                                                                                         |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                          |
-| `test/test_prompt.py` | Checks that the prompt is standalone and names this repo only, the single environment id and link, the read-only tool list, the Slack rules, the credential bans, and that this README shows the paste-in text. |
+| `test/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the single environment id and link, the read-only tool list, the Slack rules, the credential bans, and that this README shows the paste-in text. |
 
-The shared assertions live in [`../prompt_checks.py`](../prompt_checks.py).
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
 If the environment is renamed or replaced, change the id and link in `PROMPT.md` (the test checks every occurrence agrees) and bump `promptVersion`.
 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s automations/cloud-build/test -p 'test_*.py'   # also part of pnpm run test:skills
+node --test automations/cloud-build/test/prompt.test.ts   # also part of pnpm run test:node
 ```
