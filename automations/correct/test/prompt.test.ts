@@ -125,11 +125,13 @@ test('the previous pass check keys on the branch name and a failed lookup fails 
 });
 
 test('the scope command lists editable code under skills and templates and nothing else', () => {
-  const block = bashBlocks(section(prompt, 'Step 2: choose the scope and gather the evidence'))[0] ?? '';
-  const command = block
-    .split('\n')
-    .find((line) => line.startsWith('git ls-files --'))
-    ?.replace(/ \| sort > .*$/, '');
+  const block =
+    bashBlocks(section(prompt, 'Step 2: choose the scope and gather the evidence'))[0] ?? '';
+  const command =
+    block
+      .split('\n')
+      .find((line) => line.startsWith('git ls-files --'))
+      ?.replace(/ \| sort > .*$/, '') ?? '';
   assert.ok(block.includes('> /tmp/correct-scope.txt'));
 
   const repo = mkdtempSync(join(tmpdir(), 'correct-scope-'));
@@ -327,8 +329,8 @@ test('the only gh commands are the two fixed read-only pull request listings', (
     .split('\n')
     .filter((line) => /^gh (pr|api|issue|repo|run|workflow) /.test(line));
   assert.equal(commands.length, 2, commands.join(' | '));
-  assert.ok(commands[0].startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
-  assert.ok(commands[1].startsWith('gh pr list --repo Workiva/tpm-skills --state merged'));
+  assert.ok(commands[0]?.startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
+  assert.ok(commands[1]?.startsWith('gh pr list --repo Workiva/tpm-skills --state merged'));
 });
 
 test('the credential bans are in place', () => {

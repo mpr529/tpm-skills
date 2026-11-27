@@ -124,10 +124,11 @@ test('the previous pass check keys on the branch name and a failed lookup fails 
 
 test('the scope command lists TypeScript under skills and templates and nothing else', () => {
   const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0] ?? '';
-  const command = block
-    .split('\n')
-    .find((line) => line.startsWith('git ls-files --'))
-    ?.replace(/ \| sort > .*$/, '');
+  const command =
+    block
+      .split('\n')
+      .find((line) => line.startsWith('git ls-files --'))
+      ?.replace(/ \| sort > .*$/, '') ?? '';
   assert.ok(block.includes('> /tmp/ts-best-practices-scope.txt'));
 
   const repo = mkdtempSync(join(tmpdir(), 'ts-scope-'));
@@ -252,7 +253,7 @@ test('the only gh command is the fixed read-only branch listing', () => {
     .split('\n')
     .filter((line) => /^gh (pr|api|issue|repo|run|workflow) /.test(line));
   assert.equal(commands.length, 1, commands.join(' | '));
-  assert.ok(commands[0].startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
+  assert.ok(commands[0]?.startsWith('gh pr list --repo Workiva/tpm-skills --state open'));
 });
 
 test('the credential bans are in place', () => {
