@@ -9,7 +9,7 @@ The automation lives in Cursor, not in this repo. Its settings are the only part
 - **Trigger:** schedule, once a day. Keep the schedule the automation has today; the prompt looks back 24 hours, so run it no more than once a day.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
 - **Repository:** Workiva/tpm-skills, branch `master`.
-- **Tools:** `git` and `gh` (it pushes a branch and opens one PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only, so it waits on three green CI runs.
+- **Tools:** `git` and `gh` (it pushes a branch and opens one PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only, so it waits on three green CI runs. It never comments on a pull request: everything goes in the new PR's description and the Slack note.
 
 ### Pointing the automation at the prompt
 

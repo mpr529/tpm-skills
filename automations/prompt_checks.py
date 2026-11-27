@@ -89,6 +89,12 @@ class PromptChecks(unittest.TestCase):
             prompt,
         )
 
+    def assert_no_pr_comments(self, prompt: str) -> None:
+        """The run never comments on a pull request; its output is a PR description and a Slack post."""
+        self.assertIn("Never comment on any pull request.", prompt)
+        self.assertNotRegex(prompt, r"(?i)\b(?:post|add|leave|write)\b[^.\n]*\bcomment on\b")
+        self.assertNotRegex(prompt, r"gh pr comment|gh api[^\n]*comments")
+
     def assert_no_secret_shapes(self, prompt: str) -> None:
         for shape in SECRET_SHAPES:
             self.assertIsNone(re.search(shape, prompt), shape)

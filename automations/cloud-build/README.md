@@ -9,7 +9,7 @@ The automation lives in Cursor, not in this repo. Its settings are the only part
 - **Trigger:** schedule, weekdays at 8 AM America/Chicago (`0 8 * * 1-5`). The prompt sizes its agent-failure window from the previous weekday run (72 hours on Monday), so keep it to one run per weekday.
 - **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)). It only reads environment build data, so it does not need the repo's dependencies.
 - **Repository:** Workiva/tpm-skills, branch `master`.
-- **Tools:** the Cursor Cloud MCP ([cursor-cloud tools](https://cursor.com/docs/cloud-agent/capabilities#cursor-cloud-mcp): `list-environment-builds`, `environment-build-logs`, `environment-info`, `list-cloud-agents`, `batch-fetch-details`, `run-info`) and the Slack MCP, so it can post to #pmo-app-alerts. Nothing else: no GitHub write access and no credentials.
+- **Tools:** the Cursor Cloud MCP ([cursor-cloud tools](https://cursor.com/docs/cloud-agent/capabilities#cursor-cloud-mcp): `list-environment-builds`, `environment-build-logs`, `environment-info`, `list-cloud-agents`, `batch-fetch-details`, `run-info`) and the Slack MCP, so it can post to #pmo-app-alerts. Nothing else: no GitHub write access and no credentials. It never comments on a pull request; its only output is the Slack post.
 
 ### Pointing the automation at the prompt
 

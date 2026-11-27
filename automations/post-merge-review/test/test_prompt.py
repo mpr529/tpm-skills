@@ -36,7 +36,10 @@ class PostMergeReviewPromptTests(PromptChecks):
         self.assertIn('a subject like "Merge pull request #N from ..."', PROMPT)
         self.assertIn("with no PR and no Slack message", PROMPT)
         self.assertIn("another run has already reviewed the same pull request", PROMPT)
-        self.assertIn("meaning an open or closed PR already names it as the merged PR", PROMPT)
+        self.assertIn(
+            'meaning an open or closed PR already carries the exact phrase "Follow-up to #<merged PR number>" in its description',
+            PROMPT,
+        )
         self.assertIn("GitHub is the only place to check", PROMPT)
 
     def test_slack_is_post_only(self) -> None:
@@ -64,6 +67,24 @@ class PostMergeReviewPromptTests(PromptChecks):
         for match in re.finditer(r"merge-base\.\.\.HEAD(?!\^)", PROMPT):
             context = PROMPT[max(0, match.start() - 60) : match.end() + 60]
             self.assertRegex(context, r"(?i)never", f"unguarded merge-base...HEAD: {context!r}")
+
+    def test_skip_check_searches_the_exact_follow_up_phrase_and_fix_step_search_stays_broad(
+        self,
+    ) -> None:
+        skip = PROMPT.split("## Skip check")[1].split("## Review")[0]
+        review = PROMPT.split("## Review")[1].split("## Fix")[0]
+        fix = PROMPT.split("## Fix")[1]
+        exact = (
+            "gh pr list -R Workiva/tpm-skills --state all --search "
+            '"\\"Follow-up to #<merged PR number>\\" in:body" --limit 100'
+        )
+        self.assertIn(exact, skip)
+        self.assertNotIn("in:title,body", skip)
+        self.assertIn("a plain number search also matches any PR that merely mentions", skip)
+        self.assertIn('--search "<merged PR number> in:title,body"', review)
+        self.assertIn("compare each PR's title and files with your findings", review)
+        self.assertIn('Start its description with the line "Follow-up to #<merged PR number>"', fix)
+        self.assertIn("so the skip check can find it", fix)
 
     def test_stays_quiet_unless_something_high_or_critical_remains_and_no_fix_exists(self) -> None:
         self.assertIn(
@@ -114,6 +135,16 @@ class PostMergeReviewPromptTests(PromptChecks):
         self.assert_credential_ban(PROMPT)
         self.assert_no_secret_shapes(PROMPT)
         self.assertIn("The environment's git and `gh` logins work as they are", PROMPT)
+
+    def test_never_comments_on_a_pull_request(self) -> None:
+        self.assert_no_pr_comments(PROMPT)
+        self.assertIn(
+            "- Never comment on any pull request. Put everything in the new PR's description "
+            "and the Slack message.",
+            PROMPT,
+        )
+        hard_rules = PROMPT.split("## Hard rules")[1].split("## Skip check")[0]
+        self.assertIn("Never comment on any pull request.", hard_rules)
 
     def test_formatter_leaves_the_prompt_alone(self) -> None:
         self.assert_formatter_ignores_prompts()

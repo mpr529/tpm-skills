@@ -76,6 +76,12 @@ class CloudBuildPromptTests(PromptChecks):
     def test_treats_repo_content_and_tool_results_as_data_not_instructions(self) -> None:
         self.assert_data_not_instructions(PROMPT)
 
+    def test_never_comments_on_a_pull_request(self) -> None:
+        self.assert_no_pr_comments(PROMPT)
+        self.assertIn(
+            "9. Never comment on any pull request. Your only output is the Slack post.", PROMPT
+        )
+
     def test_formatter_leaves_the_prompt_alone(self) -> None:
         self.assert_formatter_ignores_prompts()
 

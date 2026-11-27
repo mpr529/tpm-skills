@@ -114,6 +114,10 @@ class SlackDigestPromptTests(PromptChecks):
     def test_treats_repo_content_and_tool_results_as_data_not_instructions(self) -> None:
         self.assert_data_not_instructions(PROMPT)
 
+    def test_never_comments_on_a_pull_request(self) -> None:
+        self.assertIn("do not create branches, commits, PRs, comments, reviews, or labels", PROMPT)
+        self.assertNotRegex(PROMPT, r"gh pr comment|gh pr review")
+
     def test_formatter_leaves_the_prompt_alone(self) -> None:
         self.assert_formatter_ignores_prompts()
 
