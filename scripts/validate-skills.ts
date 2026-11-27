@@ -68,11 +68,16 @@ const PROCESS_VERSION_RE = /^\*\*Version:\*\*\s*(\S+)/m;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+\n?$/;
 const NAME_PATTERN = /^[a-z0-9-]{1,64}\n?$/;
 /**
- * Non-global (`m` / `im` flags only), so `.test()` and `.match()` keep no state. To search from
- * an offset the way Python's `pattern.search(text, pos)` does, use `searchFrom`.
+ * Non-global (`m` / `im` flags only), so `.test()` and `.match()` keep no state. To find the next
+ * `## ` heading at or after an offset, the way Python's `pattern.search(text, pos)` does, use
+ * `nextH2From`.
  */
 export const NEXT_H2_RE = /^##[ \t]+/m;
 export const CHANGELOG_HEADING_RE = /^##[ \t]+Changelog\s*$/im;
+// Global twins of the patterns above, for `matchAll`; keep each pair's source identical.
+export const NEXT_H2_SCAN_RE = /^##[ \t]+/gm;
+export const CHANGELOG_HEADING_SCAN_RE = /^##[ \t]+Changelog\s*$/gim;
+export const REF_LINK_SCAN_RE = /(?<!\/)references\/[A-Za-z0-9_./-]+\.md/g;
 const CHANGELOG_HEADER = ['Version', 'Date', 'Author', 'Changes'];
 const TABLE_SEPARATOR_CELL_RE = /^:?-{3,}:?$/;
 const FENCE_RE = /^\s*(```|~~~)/;
@@ -96,12 +101,10 @@ const WRITE_VERB_RE =
 const WRITE_NEGATION_RE = /\b(?:never|do not|don't|not|no|draft-only|read-only|without)\b/i;
 const RELATED_SKILLS_RE = /^##[ \t]+Related skills.*?(?=^##[ \t]|(?![\s\S]))/gims;
 
-/** The first match of `pattern` at or after `pos`, like Python's `pattern.search(text, pos)`. */
-export function searchFrom(pattern: RegExp, text: string, pos = 0): RegExpMatchArray | undefined {
-  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
-  const global = new RegExp(pattern.source, flags);
-  global.lastIndex = pos;
-  for (const match of text.matchAll(global)) return match;
+/** The first `## ` heading at or after `pos`, like Python's `NEXT_H2_RE.search(text, pos)`. */
+export function nextH2From(text: string, pos = 0): RegExpMatchArray | undefined {
+  NEXT_H2_SCAN_RE.lastIndex = pos;
+  for (const match of text.matchAll(NEXT_H2_SCAN_RE)) return match;
   return undefined;
 }
 
@@ -111,19 +114,35 @@ function matchEnd(match: RegExpMatchArray): number {
 
 // Python helpers, so messages, lengths and whitespace rules stay the same.
 
-const PY_SPACE =
-  '\\t\\n\\v\\f\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
-const PY_SPACE_RE = new RegExp(`^[${PY_SPACE}]$`);
-const PY_STRIP_RE = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
+/** Python's `str.isspace()` for one UTF-16 code unit (every Python space is in the BMP). */
+function isSpaceCode(code: number): boolean {
+  return (
+    (code >= 0x09 && code <= 0x0d) ||
+    (code >= 0x1c && code <= 0x20) ||
+    code === 0x85 ||
+    code === 0xa0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000
+  );
+}
 
 /** Python's `str.isspace()` for one character. */
 function isSpace(char: string | undefined): boolean {
-  return char !== undefined && PY_SPACE_RE.test(char);
+  return char?.length === 1 && isSpaceCode(char.charCodeAt(0));
 }
 
 /** Python's `str.strip()` with no arguments. */
-function pyStrip(text: string): string {
-  return text.replace(PY_STRIP_RE, '');
+export function pyStrip(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isSpaceCode(text.charCodeAt(start))) start++;
+  while (end > start && isSpaceCode(text.charCodeAt(end - 1))) end--;
+  return text.slice(start, end);
 }
 
 /** Length in code points, like Python's `len(str)`. */
@@ -450,7 +469,7 @@ function withoutFencedCode(text: string): string {
 }
 
 export function countChangelogHeadings(text: string): number {
-  return [...withoutFencedCode(text).matchAll(new RegExp(CHANGELOG_HEADING_RE, 'gim'))].length;
+  return [...withoutFencedCode(text).matchAll(CHANGELOG_HEADING_SCAN_RE)].length;
 }
 
 function splitTableRow(line: string): string[] | null {
@@ -502,7 +521,7 @@ export function parseChangelog(processText: string): [ChangelogRow[] | null, str
   const text = withoutFencedCode(processText);
   const match = text.match(CHANGELOG_HEADING_RE);
   if (!match) return [null, ['process-reference.md must include a `## Changelog` section']];
-  const next = searchFrom(NEXT_H2_RE, text, matchEnd(match));
+  const next = nextH2From(text, matchEnd(match));
   const section = text.slice(matchEnd(match), next ? next.index : text.length);
 
   const table: string[] = [];
@@ -631,7 +650,7 @@ export function validateRelativeMarkdownLinks(
 function h2Section(body: string, headingRe: RegExp): string | null {
   const match = body.match(headingRe);
   if (!match) return null;
-  const next = searchFrom(NEXT_H2_RE, body, matchEnd(match));
+  const next = nextH2From(body, matchEnd(match));
   return body.slice(matchEnd(match), next ? next.index : body.length);
 }
 
@@ -642,7 +661,7 @@ export function suspectedWriteTargets(text: string): Set<string> {
   let scanned = withoutFencedCode(text);
   const changelog = scanned.match(CHANGELOG_HEADING_RE);
   if (changelog) {
-    const next = searchFrom(NEXT_H2_RE, scanned, matchEnd(changelog));
+    const next = nextH2From(scanned, matchEnd(changelog));
     scanned = scanned.slice(0, changelog.index) + (next ? scanned.slice(next.index) : '');
   }
   scanned = scanned.replace(RELATED_SKILLS_RE, '');
@@ -1066,7 +1085,7 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
       );
     }
 
-    const refLinks = [...text.matchAll(new RegExp(REF_LINK_RE, 'g'))].map((m) => m[0]);
+    const refLinks = [...text.matchAll(REF_LINK_SCAN_RE)].map((m) => m[0]);
     for (const rel of new Set(refLinks)) {
       const target = pureJoin(refsDir, rel.slice('references/'.length));
       if (!isFile(target)) {

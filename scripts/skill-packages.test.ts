@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { describe, test } from 'node:test';
 
 import { installableSkills } from './validate-marketplace.ts';
-import { CHANGELOG_HEADING_RE, NEXT_H2_RE, collectErrorsAndWarnings } from './validate-skills.ts';
+import { CHANGELOG_HEADING_RE, collectErrorsAndWarnings, nextH2From } from './validate-skills.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const SKILLS = join(REPO_ROOT, 'skills');
@@ -35,11 +35,6 @@ function skillFolders(): string[] {
   return readdirSync(SKILLS)
     .filter((name) => isDir(join(SKILLS, name)) && isFile(join(SKILLS, name, 'SKILL.md')))
     .sort();
-}
-
-/** `re` without `g`/`y`, plus `extra` flags, so each use starts from a fresh `lastIndex`. */
-function withFlags(re: RegExp, extra: string): RegExp {
-  return new RegExp(re.source, [...new Set(re.flags.replace(/[gy]/g, '') + extra)].join(''));
 }
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
@@ -224,13 +219,14 @@ describe('leftover references', () => {
 
   /** Drop `## Changelog` sections: history may name retired tooling. */
   function withoutChangelog(text: string): string {
-    const heading = withFlags(CHANGELOG_HEADING_RE, 'm');
-    for (let match = text.match(heading); match; match = text.match(heading)) {
+    for (
+      let match = text.match(CHANGELOG_HEADING_RE);
+      match;
+      match = text.match(CHANGELOG_HEADING_RE)
+    ) {
       const start = match.index ?? 0;
-      const nextH2 = withFlags(NEXT_H2_RE, 'gm');
-      nextH2.lastIndex = start + match[0].length;
-      const next = text.matchAll(nextH2).next();
-      text = text.slice(0, start) + (next.done ? '' : text.slice(next.value.index));
+      const next = nextH2From(text, start + match[0].length);
+      text = text.slice(0, start) + (next ? text.slice(next.index) : '');
     }
     return text;
   }

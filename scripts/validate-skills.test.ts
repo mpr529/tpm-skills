@@ -23,12 +23,17 @@ import {
   main,
   parseChangelog,
   parseTriggers,
+  CHANGELOG_HEADING_RE,
+  CHANGELOG_HEADING_SCAN_RE,
   NEXT_H2_RE,
+  NEXT_H2_SCAN_RE,
+  nextH2From,
   processLinksSkill,
   pyRepr,
+  pyStrip,
   readmeErrorsForNewSkills,
   REF_LINK_RE,
-  searchFrom,
+  REF_LINK_SCAN_RE,
   shippedSkillChanges,
   skillBodyLinksProcess,
   splitFrontmatter,
@@ -784,11 +789,30 @@ describe('python parity', () => {
     assert.equal(pyRepr('a\tb\\c\u00a0d\u200be\u{1F680}'), "'a\\tb\\\\c\\xa0d\\u200be\u{1F680}'");
   });
 
-  test('search from treats ^ as a real line start, like pattern.search(text, pos)', () => {
+  test('py strip removes exactly the characters Python str.strip() removes', () => {
+    assert.equal(pyStrip('\x1c\u3000 a b\u00a0\t\x85'), 'a b');
+    assert.equal(pyStrip('\u200bx\u200b'), '\u200bx\u200b');
+    assert.equal(pyStrip('\x1fa\x1b'), 'a\x1b');
+    assert.equal(pyStrip(' \n\r\v\f'), '');
+  });
+
+  test('next h2 from treats ^ as a real line start, like pattern.search(text, pos)', () => {
     const text = 'x## a\n## b\n';
-    assert.equal(searchFrom(NEXT_H2_RE, text, 1)?.index, 6);
-    assert.equal(searchFrom(NEXT_H2_RE, text, 7), undefined);
+    assert.equal(nextH2From(text, 1)?.index, 6);
+    assert.equal(nextH2From(text, 7), undefined);
+    assert.equal(nextH2From(text)?.index, 6);
     assert.ok(!NEXT_H2_RE.global && !NEXT_H2_RE.sticky);
+  });
+
+  test('each global scan pattern matches its non-global twin', () => {
+    for (const [one, scan] of [
+      [NEXT_H2_RE, NEXT_H2_SCAN_RE],
+      [CHANGELOG_HEADING_RE, CHANGELOG_HEADING_SCAN_RE],
+      [REF_LINK_RE, REF_LINK_SCAN_RE],
+    ] as const) {
+      assert.equal(scan.source, one.source);
+      assert.equal(scan.flags, `g${one.flags}`);
+    }
   });
 
   test('description length counts code points, like Python len', () => {
