@@ -250,7 +250,7 @@ describe('link_registry_auth (CloudAgentRegistryAuthTests)', () => {
     writeFileSync(join(home, '.wk/profile'), '');
     const result = link(dir, home);
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /uv installs will 401/);
+    assert.match(result.stderr, /~\/\.netrc Artifactory logins will 401/);
     assert.equal(present(join(home, '.netrc')), false);
   });
 });
@@ -1041,42 +1041,6 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /refusing: not a Cloud Agent VM/);
     assert.equal(present(join(dir, 'calls')), false, 'wk never ran');
-  });
-
-  test('lint-python.sh passes with no Python tracked, before it looks for uv', (t) => {
-    // A Cloud Agent VM has no uv, so `pnpm run ci` must not need it once no .py is left.
-    const dir = tempDir(t, 'cloud-lint-python-');
-    mkdirSync(join(dir, 'scripts'));
-    writeFileSync(
-      join(dir, 'scripts/lint-python.sh'),
-      readFileSync(join(root, 'scripts/lint-python.sh'))
-    );
-    writeFileSync(join(dir, 'README.md'), 'no python\n');
-    // Only git and dirname on PATH, so a runner's own uv can never answer.
-    const bin = join(dir, 'bin');
-    mkdirSync(bin);
-    for (const tool of ['git', 'dirname']) {
-      const found = spawnSync(BASH, ['-c', `command -v ${tool}`], { encoding: 'utf8' });
-      symlinkSync(found.stdout.trim(), join(bin, tool));
-    }
-    const env = { PATH: bin, HOME: dir };
-    const git = (...args: string[]) =>
-      spawnSync('git', ['-C', dir, ...args], {
-        encoding: 'utf8',
-        env: { ...env, PATH: '/usr/bin:/bin' },
-      });
-    git('init', '-q');
-    git('add', 'README.md', 'scripts');
-    const lint = () =>
-      spawnSync(BASH, [join(dir, 'scripts/lint-python.sh')], { encoding: 'utf8', env });
-    const clean = lint();
-    assert.equal(clean.status, 0, clean.stderr);
-    assert.match(clean.stdout, /no Python files tracked/);
-    writeFileSync(join(dir, 'tool.py'), 'print(1)\n');
-    git('add', 'tool.py');
-    const tracked = lint();
-    assert.notEqual(tracked.status, 0, 'a tracked .py still needs uv');
-    assert.match(tracked.stderr, /uv is required/);
   });
 
   test('environment.json installs with setup.sh and boots with start.sh', () => {

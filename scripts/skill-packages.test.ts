@@ -266,7 +266,7 @@ describe('leftover references', () => {
       for (const entry of readdirSync(root, { recursive: true, encoding: 'utf8' }).sort()) {
         const parts = entry.split(sep);
         const path = join(root, entry);
-        if (!isFile(path) || parts[0] === 'test' || parts.includes('__pycache__')) continue;
+        if (!isFile(path) || parts[0] === 'test') continue;
         files.push(path);
       }
     }

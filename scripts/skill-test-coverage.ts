@@ -7,7 +7,7 @@
  *    `*.test.mts`).
  * 2. A test file defines no tests (an empty file, or only imports). A `registerPackageSmoke(...)`
  *    call counts, because the harness supplies the tests.
- * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`, `.py`) has no test that
+ * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`) has no test that
  *    names it, either in the test file's name (`extract_jira.ts` is covered by
  *    `extract-jira.test.ts`) or in its text.
  * 4. A skill carries a `test/skill-smoke.ts` that differs from `templates/skill/test/skill-smoke.ts`.
@@ -28,7 +28,7 @@ const TEMPLATE_DIR = join(ROOT, 'templates', 'skill', 'test');
 const TS_HARNESS_NAME = 'skill-smoke.ts';
 export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
 
-const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts', '.py']);
+const SCRIPT_SUFFIXES: ReadonlySet<string> = new Set(['.js', '.mjs', '.ts', '.mts']);
 const TEST_FILE_RE = /^.+\.test\.(?:m?js|m?ts)$/;
 const JS_TEST_RE = /^\s*(?:test|it)(?:\.\w+)?\(|^registerPackageSmoke\(/m;
 const TS_HARNESS_IMPORT_RE =

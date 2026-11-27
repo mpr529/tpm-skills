@@ -14,16 +14,12 @@
     "!skills/*/test",
     "!skills/*/package.json",
     "!**/evals",
-    "!**/evals/**",
-    "!**/__pycache__",
-    "!**/*.pyc"
+    "!**/evals/**"
   ],
   "scripts": {
     "prepare": "husky",
     "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,ts,md,yml,yaml}\"",
     "lint": "oxlint -c oxlint.config.ts .",
-    "lint:py": "bash scripts/lint-python.sh",
-    "format:py": "bash scripts/lint-python.sh --fix",
     "typecheck": "tsc -b",
     "depcheck": "knip",
     "validate:skills": "node scripts/validate-skills.ts --strict-duplicate-triggers && node scripts/validate-marketplace.ts",
@@ -39,7 +35,7 @@
     "check:vendor": "node scripts/run-check-vendor.ts",
     "new:skill": "node scripts/new-skill.ts",
     "release-notes": "node scripts/skill-release-notes.ts",
-    "ci:verify": "pnpm run lint && pnpm run lint:py && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor",
+    "ci:verify": "pnpm run lint && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor",
     "ci": "pnpm install --frozen-lockfile && node scripts/ci-format.ts && pnpm run ci:verify"
   },
   "devDependencies": {

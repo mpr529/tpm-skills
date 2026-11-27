@@ -42,14 +42,7 @@ export function shippedSkillChanges(paths: string[]): string[] {
     const skill = parts[1];
     if (parts.length < 3 || parts[0] !== 'skills' || skill === undefined) continue;
     const inner = parts.slice(2);
-    if (
-      inner[0] === 'test' ||
-      inner.includes('evals') ||
-      inner.includes('__pycache__') ||
-      path.endsWith('.pyc')
-    ) {
-      continue;
-    }
+    if (inner[0] === 'test' || inner.includes('evals')) continue;
     skills.add(skill);
   }
   return [...skills].sort();

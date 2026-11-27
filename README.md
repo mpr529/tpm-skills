@@ -42,7 +42,7 @@ tpm-skills/
 │   └── environment.json          # Cloud Agent environment (its install and start scripts sit beside it)
 └── .github/
     ├── workflows/                # CI workflows
-    ├── scripts/                  # Jira PR ticket helper (uv project: pyproject.toml, uv.lock)
+    ├── scripts/                  # Jira PR ticket helper (TypeScript, Node built-ins only)
     ├── ISSUE_TEMPLATE/           # Skill request and bug report forms
     ├── pull_request_template.md
     ├── CODEOWNERS

@@ -35,12 +35,7 @@ const config = workiva({
       env: { node: true },
     },
   ],
-  ignorePatterns: [
-    '**/node_modules/**',
-    'skills/**/references/vendor/**',
-    '**/.venv/**',
-    '**/.pnpm-store/**',
-  ],
+  ignorePatterns: ['**/node_modules/**', 'skills/**/references/vendor/**', '**/.pnpm-store/**'],
 });
 
 // The preset's `OxlintConfig` type omits `$schema`, so it is added after the call.

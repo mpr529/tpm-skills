@@ -391,13 +391,11 @@ describe('published links', () => {
     ]);
   });
 
-  test('is published leaves out test, evals and bytecode', () => {
+  test('is published leaves out test and evals', () => {
     assert.equal(isPublished('skills/tpm-a/SKILL.md'), true);
     assert.equal(isPublished('skills/tpm-a/references/test/x.md'), true);
     assert.equal(isPublished('skills/tpm-a/test/x.md'), false);
     assert.equal(isPublished('skills/tpm-a/references/evals/x.md'), false);
-    assert.equal(isPublished('skills/tpm-a/scripts/__pycache__/x.txt'), false);
-    assert.equal(isPublished('skills/tpm-a/scripts/x.pyc'), false);
     assert.equal(isPublished('skills/tpm-a'), false);
     assert.equal(isPublished('assets/logo.png'), false);
   });

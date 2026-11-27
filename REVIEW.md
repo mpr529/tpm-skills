@@ -86,8 +86,7 @@ In order:
   formulas, templates, and rules the skill defines. Check that a changed doc rule or table still
   has a test that fails when it breaks, and that a test is not weakened to make a changed doc
   pass. Each `test/skill-smoke.ts` is an identical copy of `templates/skill/test/skill-smoke.ts`.
-  `pnpm run test:skills` runs every `skills/*/test/*.test.{js,ts}`; a `test_*.py` no longer counts
-  as a test.
+  `pnpm run test:skills` runs every `skills/*/test/*.test.{js,ts}`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.ts`).
@@ -152,6 +151,12 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
   runs steps. `scripts/workflows.test.ts` checks all of these, and `scripts/docs-drift.test.ts`
   fails when a `ci.yml` or `jira.yml` job has no row in `.github/workflows/README.md`.
+- The repo holds no Python and runs no Ruff. `scripts/no-python.test.ts` fails on a tracked `.py`,
+  `pyproject.toml`, `uv.lock`, `ruff.toml`, or `requirements*.txt` file and on a Python or Ruff
+  script in `package.json`; `scripts/workflows.test.ts` fails when a job runs Ruff or a Python test.
+  uv is left only for third-party CI tools: `checks / workflow-lint` runs zizmor through `uvx`, and
+  `checks / skill-evaluator` installs SkillEvaluator, SkillSpector, and Bandit with
+  `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
   `.cursor/environment.json`) on every PR. Its only shim is `CLOUD_AGENT_CI=1`, which skips the
   `cursor` hostname check and nothing else; the wk install and `wk login` run with the job's
@@ -167,9 +172,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   install that writes over the live copy, a Node checksum taken from anywhere but the release's
   `SHASUMS256.txt`, and a uv or Python install on the VM. `setup.sh` reads `packageManager` with
   `sed` because it runs before Node is installed.
-- The dependency cooldown is 7 days in three places: `minimumReleaseAge` in `renovate.json`,
-  `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`, and `exclude-newer` in
-  `.github/pyproject.toml`. Push back on a shorter window, a Renovate `packageRule` that sets
+- The dependency cooldown is 7 days in two places: `minimumReleaseAge` in `renovate.json` and
+  `minimumReleaseAge` (10080 minutes) in `.pnpmfile.mjs`. Push back on a shorter window, a Renovate `packageRule` that sets
   another age, or a `minimumReleaseAge` in `pnpm-workspace.yaml` (the plugin overwrites it).
   `.cursor/` setup installs pnpm from Artifactory only; Node (nodejs.org) and the pinned `wk`
   (wk-backend) are the only outside downloads. Push back on a new one unless the PR says
@@ -270,7 +274,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
   in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate-marketplace.ts`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
-- What oxlint, `tsc -b`, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
+- What oxlint, `tsc -b`, Knip (read `knip.jsonc` first),
   zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 

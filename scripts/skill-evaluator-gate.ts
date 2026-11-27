@@ -36,7 +36,7 @@ import { constants as osConstants, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'test', 'tests', '__pycache__', 'node_modules']);
+const STAGE_EXCLUDED_DIRS = new Set(['scripts', 'test', 'tests', 'node_modules']);
 const STAGE_EXCLUDED_PATHS = new Set([join('references', 'vendor')]);
 export const POLICY_PATH = join(import.meta.dirname, 'skill_evaluator_policy.yaml');
 const MIN_SCORE = 80;

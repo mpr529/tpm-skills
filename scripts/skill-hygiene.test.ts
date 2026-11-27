@@ -24,7 +24,6 @@ import {
 
 /** Built from parts so the call names never appear whole in this file. */
 const EXEC = ['ex', 'ec'].join('');
-const OS_SYSTEM = ['os.sys', 'tem'].join('');
 
 let tmp = '';
 let skill = '';
@@ -75,7 +74,7 @@ describe('hostnames', () => {
       'b.md': 'host wiki.workiva.net here',
       'c.md': 'https://wiki.workiva.com/page',
       'd.json': '{"url": "https://JIRA.ATL.WORKIVA.NET/rest"}',
-      'e.py': "BASE = 'https://acme.atlassian.net'",
+      'e.yaml': "base: 'https://acme.atlassian.net'",
     };
     for (const [name, text] of Object.entries(samples)) write(`references/${name}`, `${text}\n`);
     const flagged = new Set(errors().map(flaggedPath));
@@ -122,6 +121,7 @@ describe('hostnames', () => {
   test('binary and unknown suffixes are not read', () => {
     write('logo.png', Buffer.from('\x89PNG jira.atl.workiva.net', 'latin1'));
     write('notes.bin', 'jira.atl.workiva.net');
+    write('scripts/tool.py', "BASE = 'https://jira.atl.workiva.net'\n");
     assert.deepEqual(errors(), []);
   });
 
@@ -201,7 +201,6 @@ describe('bundles', () => {
 
   test('ordinary scripts and docs pass', () => {
     write('scripts/build.js', "'use strict';\nconst fs = require('fs');\nfs.readFileSync(0);\n");
-    write('scripts/tool.py', 'import json\nprint(json.dumps({}))\n');
     write('test/build.test.js', '// PptxGenJS is not used; JSZip neither.\n');
     write('references/guide.md', 'Do not vendor PptxGenJS or JSZip.\n');
     assert.deepEqual(errors(), []);
@@ -242,23 +241,17 @@ describe('network', () => {
     write('scripts/a.js', "const r = await fetch('x');\n");
     write('scripts/b.js', "const https = require('node:https');\n");
     write('scripts/c.mjs', "import http from 'http';\n");
-    write('scripts/d.py', 'import urllib.request\n');
-    write('scripts/e.py', 'from requests import get\n');
     write('scripts/f.sh', '#!/bin/sh\ncurl -s https://example.com\n');
-    write('scripts/g.py', 'import subprocess\nsubprocess.run(["curl", "-s", url])\n');
+    write('scripts/g.ts', "spawnSync('curl', ['-s', url]);\n");
     write('scripts/h.js', `${EXEC}Sync(\`curl -s \${url}\`);\n`);
     write('scripts/i.mjs', "const https = await import('node:https');\n");
     write('scripts/j.js', "spawn('/usr/bin/wget', [url]);\n");
-    write('scripts/k.py', `${OS_SYSTEM}("curl -s " + url)\n`);
     write('scripts/l.js', "const cp = require('child_process');\n");
     write('scripts/m.mjs', "const dns = await import('dns');\n");
     write('scripts/n.js', "const { lookup } = require('node:dns/promises');\n");
-    write('scripts/o.py', 'import os, urllib.request\n');
-    write('scripts/p.py', 'import sys, json, socket\n');
     write('scripts/q.js', `${EXEC}('curl -s https://example.com');\n`);
     write('scripts/r.js', "const argv = ['wget', '-q', url];\n");
-    write('scripts/s.py', "args = ['curl', url]\n");
-    write('scripts/t.py', 'from smtplib import SMTP\n');
+    write('scripts/s.ts', "const args = ['curl', url];\n");
     const found = networkErrors('tpm-sample', skill, skillFiles(skill));
     const files = new Set(found.map((error) => error.split('] ')[1]!.split(':')[0]!));
     assert.deepEqual(
@@ -267,23 +260,17 @@ describe('network', () => {
         'scripts/a.js',
         'scripts/b.js',
         'scripts/c.mjs',
-        'scripts/d.py',
-        'scripts/e.py',
         'scripts/f.sh',
-        'scripts/g.py',
+        'scripts/g.ts',
         'scripts/h.js',
         'scripts/i.mjs',
         'scripts/j.js',
-        'scripts/k.py',
         'scripts/l.js',
         'scripts/m.mjs',
         'scripts/n.js',
-        'scripts/o.py',
-        'scripts/p.py',
         'scripts/q.js',
         'scripts/r.js',
-        'scripts/s.py',
-        'scripts/t.py',
+        'scripts/s.ts',
       ])
     );
     assert.ok(
@@ -313,10 +300,8 @@ describe('network', () => {
 
   test('words that merely contain the names pass', () => {
     write('scripts/a.js', 'const prefetch = 1; const refetch = () => 2;\nrefetch();\n');
-    write('scripts/b.py', 'import socketserver_notes\nrequests_made = 0\n');
     write('scripts/c.js', "const msg = 'curl is not needed';\nrunQuery('curl');\n");
-    write('scripts/d.py', 'subprocess.run(["node", "build.js"])\n');
-    write('scripts/e.py', 'import os, json\nimport sys\n');
+    write('scripts/d.ts', "spawnSync('node', ['build.ts']);\n");
     write('scripts/f.js', "const dnsName = 'curly';\nconst x = require('node:path');\n");
     assert.deepEqual(errors(), []);
   });

@@ -360,12 +360,31 @@ test('ci runs the package.json test scripts', () => {
   assert.ok(!text.includes("-p 'test_"));
 });
 
-test('ci lints Python with the shared script', () => {
-  const runs = jobSteps(ci, 'workflow-lint').map((step) => step.run ?? '');
-  assert.ok(runs.includes('bash scripts/lint-python.sh'));
+test('no job runs Ruff or a Python test', () => {
+  const python =
+    /\bruff\b|lint-python|lint:py|test:python|test:github|unittest|pytest|python3? |\.py\b/i;
+  for (const { where, step } of allSteps()) {
+    assert.doesNotMatch(`${step.name ?? ''}\n${step.run ?? ''}`, python, where);
+  }
+  const extra = job(ci, 'checks').with?.['additional-checks'];
+  assert.equal(typeof extra, 'string');
+  assert.doesNotMatch(String(extra), python);
   const scripts = packageJsonScripts();
-  assert.equal(scripts['lint:py'], 'bash scripts/lint-python.sh');
-  assert.ok(scripts['ci:verify']?.includes('pnpm run lint:py'));
+  for (const name of ['lint:py', 'format:py', 'test:python', 'test:github']) {
+    assert.ok(!(name in scripts), `package.json has no ${name}`);
+  }
+  assert.ok(!scripts['ci:verify']?.includes('lint:py'));
+});
+
+test('workflow-lint sets up uv only to run zizmor', () => {
+  const steps = jobSteps(ci, 'workflow-lint');
+  const runs = steps.flatMap((step) => (step.run ? [step.run] : []));
+  assert.ok(runs.length > 0);
+  for (const run of runs) assert.ok(run.startsWith('uvx zizmor@'), run);
+  assert.deepEqual(
+    steps.flatMap((step) => (step.uses ? [step.uses.split('@')[0]] : [])),
+    ['actions/checkout', 'Workiva/gha-setup-credentials/python', 'astral-sh/setup-uv']
+  );
 });
 
 test('checkout steps do not persist credentials', () => {

@@ -74,8 +74,8 @@ jobs:
         pnpm run test:node
         pnpm run test:skills
 
-  # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
-  # so the runner cannot bootstrap uv there.
+  # Dedicated job: zizmor ships on PyPI, not npm, so it runs through uvx, and the
+  # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.
   workflow-lint:
     name: checks / workflow-lint
     runs-on: small-al2023
@@ -93,9 +93,6 @@ jobs:
           package-manager: uv
 
       - uses: astral-sh/setup-uv@v10.3.3
-
-      - name: Lint Python (Ruff)
-        run: bash scripts/lint-python.sh
 
       - name: Lint workflows (zizmor)
         run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows

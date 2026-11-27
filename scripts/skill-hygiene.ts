@@ -10,7 +10,7 @@
  *    JavaScript file, or a known library signature in JavaScript or TypeScript. Use an MCP the
  *    host already has (for slide decks, the Google Slides MCP) instead of bundling a library.
  * 3. Scripts that phone home: a network call (`fetch(`, `https` / `http` / `net` imports,
- *    `urllib`, `requests`, `curl`) in `skills/<name>/scripts/`. Do network work through an MCP.
+ *    `curl`) in `skills/<name>/scripts/`. Do network work through an MCP.
  *
  * A line that documents the rule, or a placeholder the scan cannot tell from a real host, carries
  * `hygiene-ignore: <reason>` and is skipped; a bare `hygiene-ignore` with no reason is not. An
@@ -19,9 +19,8 @@
  * `<skill>/<path inside the skill>`).
  *
  * The network rule is a pattern scan, not a sandbox: it catches the common ways a script calls out
- * (`fetch`, HTTP/socket/DNS/`child_process` imports including dynamic ones, Python network
- * modules, and `curl`/`wget` started from code or a shell line), not code that builds a call at
- * run time.
+ * (`fetch`, HTTP/socket/DNS/`child_process` imports including dynamic ones, and `curl`/`wget`
+ * started from code or a shell line), not code that builds a call at run time.
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -43,7 +42,6 @@ const TEXT_SUFFIXES: ReadonlySet<string> = new Set([
   '.cjs',
   '.ts',
   '.mts',
-  '.py',
   '.sh',
   '.json',
   '.html',
@@ -86,9 +84,8 @@ const NETWORK_PATTERNS: readonly RegExp[] = [
   /\bfetch\(/g,
   /\bXMLHttpRequest\b|\bnavigator\.sendBeacon\b|\bnew WebSocket\(/g,
   /(?:require\(\s*|from\s+|import\s*\(\s*|import\s+)['"](?:node:)?(?:https?|net|tls|dgram|http2|dns(?:\/promises)?|child_process)['"]/g,
-  /^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*(?:urllib|requests|httpx|aiohttp|http\.client|socket|ftplib|smtplib|telnetlib)\b/gm,
   /^\s*(?:[\w./-]*\b(?:curl|wget)\b)\s+\S/gm,
-  /\b(?:exec\w*|spawn\w*|system|popen|Popen|run|call|check_call|check_output)\s*\(\s*\[?\s*['"`](?:[\w./-]*\/)?(?:curl|wget)\b/g,
+  /\b(?:exec\w*|spawn\w*)\s*\(\s*\[?\s*['"`](?:[\w./-]*\/)?(?:curl|wget)\b/g,
   /['"`](?:[\w./-]*\/)?(?:curl|wget)(?:\s+(?:-|https?:|\$|['"`])|['"`]\s*,)/g,
 ];
 
@@ -156,10 +153,9 @@ function byParts(a: string, b: string): number {
   return left.length - right.length;
 }
 
-/** Every file in the skill, skipping `__pycache__`, as absolute paths in Python `Path` order. */
+/** Every file in the skill, as absolute paths in Python `Path` order. */
 export function skillFiles(skillPath: string): string[] {
   return readdirSync(skillPath, { recursive: true, encoding: 'utf8' })
-    .filter((rel) => !rel.split(sep).includes('__pycache__'))
     .map((rel) => join(skillPath, rel))
     .filter(isFile)
     .sort(byParts);

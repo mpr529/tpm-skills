@@ -200,12 +200,7 @@ export function installableSkills(skillsRoot: string): string[] {
 export function isPublished(relPath: string): boolean {
   const parts = relPath.split('/');
   if (parts.length < 3 || parts[0] !== 'skills') return false;
-  return !(
-    parts[2] === 'test' ||
-    parts.includes('evals') ||
-    parts.includes('__pycache__') ||
-    relPath.endsWith('.pyc')
-  );
+  return !(parts[2] === 'test' || parts.includes('evals'));
 }
 
 /** Relative paths a Markdown file points at, as links or backticked paths. */

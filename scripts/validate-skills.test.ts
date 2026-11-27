@@ -1253,10 +1253,10 @@ describe('test coverage gate', () => {
 
   test('an untested script fails', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample');
-    write(join(skill, 'scripts', 'build.py'), 'X = 1\n');
+    write(join(skill, 'scripts', 'build.ts'), 'export const X = 1;\n');
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.ok(errors[0]!.includes('scripts/build.py has no test'));
+    assert.ok(errors[0]!.includes('scripts/build.ts has no test'));
   });
 });
 
@@ -1448,9 +1448,8 @@ describe('version bump gate', () => {
     assert.ok(versionBumpErrors(base, head, repo).length);
   });
 
-  test('test only and bytecode changes ignored', () => {
-    edit('skills/tpm-sample/test/test_x.py', 'x = 1\n');
-    edit('skills/tpm-sample/references/__pycache__/x.cpython-314.pyc', 'junk');
+  test('test only changes ignored', () => {
+    edit('skills/tpm-sample/test/x.test.ts', 'export {};\n');
     const head = commit('tests');
     assert.deepEqual(versionBumpErrors(base, head, repo), []);
   });
@@ -1476,13 +1475,13 @@ describe('version bump gate', () => {
     assert.deepEqual(
       shippedSkillChanges([
         'skills/a/SKILL.md',
-        'skills/b/test/test_b.py',
-        'skills/c/references/__pycache__/c.pyc',
-        'skills/d/references/x.pyc',
+        'skills/b/test/b.test.ts',
+        'skills/c/package.json',
+        'skills/d/references/x.md',
         'README.md',
         'skills/e',
       ]),
-      new Set(['a'])
+      new Set(['a', 'd'])
     );
   });
 

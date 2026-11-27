@@ -237,9 +237,7 @@ test('renovate holds every package for 7 days, including the pnpm plugin', () =>
   );
 });
 
-test('pnpm, uv, and Renovate use the same 7 day dependency cooldown', () => {
-  const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
-  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
+test('pnpm and Renovate use the same 7 day dependency cooldown', () => {
   const pnpmfile = readFileSync(join(root, '.pnpmfile.mjs'), 'utf8');
   assert.match(pnpmfile, /MINIMUM_RELEASE_AGE_MINUTES\s*=\s*7 \* 24 \* 60/);
   assert.match(pnpmfile, /config\.minimumReleaseAge\s*=\s*MINIMUM_RELEASE_AGE_MINUTES/);
@@ -255,7 +253,7 @@ test('renovate lock file maintenance runs on the Renovate cron day and rebuilds 
   assert.equal(renovate.timezone, 'UTC');
   assert.deepEqual(renovate.lockFileMaintenance?.schedule, ['* * * * 6']);
   // A lock refresh has no release timestamp, so Renovate's stability-days check would stay
-  // pending forever. pnpm minimumReleaseAge and uv exclude-newer enforce the age instead.
+  // pending forever. pnpm minimumReleaseAge enforces the age instead.
   assert.equal(renovate.lockFileMaintenance?.minimumReleaseAge, null);
 
   const rule = renovate.packageRules.find((candidate) =>
@@ -275,42 +273,6 @@ test('renovate.yaml allowed-commands cover every postUpgradeTasks command', () =
       `renovate.yaml must allow postUpgradeTasks command: ${command}`
     );
   }
-});
-
-function pypiProdUrlFromPyproject(pyproject: string): string {
-  const match = pyproject.match(/name = "pypi-prod"\s*\nurl = "([^"]+)"/);
-  assert.ok(match, 'expected pypi-prod index url in .github/pyproject.toml');
-  return match[1] ?? '';
-}
-
-function requestsPinFromPyproject(pyproject: string): string {
-  const match = pyproject.match(/"requests==(\d+\.\d+\.\d+)"/);
-  assert.ok(match, 'expected a pinned requests==x.y.z dependency in .github/pyproject.toml');
-  return match[1] ?? '';
-}
-
-test('github Python scripts pin requests via pep621 uv project', () => {
-  const pyproject = readFileSync(join(root, '.github/pyproject.toml'), 'utf8');
-  const pypiProdUrl = pypiProdUrlFromPyproject(pyproject);
-  const requestsVersion = requestsPinFromPyproject(pyproject);
-  assert.match(pyproject, /exclude-newer\s*=\s*"7 days"/);
-  assert.match(pyproject, /name\s*=\s*"pypi-prod"/);
-  assert.match(
-    pyproject,
-    new RegExp(`url\\s*=\\s*"${pypiProdUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`)
-  );
-  assert.doesNotMatch(
-    pyproject,
-    /^\s*default\s*=\s*true\s*$/m,
-    'pypi-prod must not be a pyproject default; CI sets UV_DEFAULT_INDEX'
-  );
-
-  const lock = readFileSync(join(root, '.github/uv.lock'), 'utf8');
-  assert.match(lock, /name = "requests"/);
-  assert.match(lock, new RegExp(`version = "${requestsVersion}"`));
-  assert.match(lock, /pypi-prod/);
-
-  assert.equal(existsSync(join(root, '.github/requirements.txt')), false);
 });
 
 test('pnpm-workspace.yaml pins configDependencies as a plain semver (ADR 18)', () => {
@@ -426,16 +388,8 @@ test('every skills/*/references/vendor directory is registered in VENDOR_BUNDLES
   assert.deepEqual(vendored, registered);
 });
 
-test('renovate bumps the Ruff and zizmor pins everywhere they are written', () => {
+test('renovate bumps the zizmor pin everywhere it is written', () => {
   const renovate = readRenovateConfig();
-  const ruff = jsonataManager(renovate, 'RUFF_VERSION');
-  assert.ok(ruff, 'expected a regex manager for RUFF_VERSION');
-  assert.deepEqual(ruff.managerFilePatterns, ['/^scripts/lint-python\\.sh$/']);
-  assert.match(
-    readFileSync(join(root, 'scripts/lint-python.sh'), 'utf8'),
-    /^RUFF_VERSION="\d+\.\d+\.\d+"$/m
-  );
-
   const zizmor = jsonataManager(renovate, 'zizmor@');
   assert.ok(zizmor, 'expected a regex manager for zizmor');
   const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
@@ -453,4 +407,15 @@ test('renovate has no manager for a uv the Cloud Agent install no longer pins', 
   const renovate = readRenovateConfig();
   assert.equal(jsonataManager(renovate, 'UV_VERSION'), undefined);
   assert.ok(!JSON.stringify(renovate).includes('.cursor/install'));
+});
+
+test('renovate has no ruff manager and no uv project to maintain', () => {
+  const renovate = readRenovateConfig();
+  assert.equal(
+    renovate.customManagers?.find((manager) => manager.depNameTemplate === 'ruff'),
+    undefined
+  );
+  assert.doesNotMatch(JSON.stringify(renovate), /ruff|uv\.lock|pyproject|pep621/i);
+  assert.equal(existsSync(join(root, '.github/pyproject.toml')), false);
+  assert.equal(existsSync(join(root, '.github/uv.lock')), false);
 });

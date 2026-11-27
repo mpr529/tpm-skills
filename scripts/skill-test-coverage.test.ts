@@ -152,18 +152,19 @@ describe('script coverage', () => {
     assert.deepEqual(errors(), []);
   });
 
-  test('nested scripts are covered too, python included', () => {
-    write('scripts/lib/parse.py', '');
+  test('nested scripts are covered too', () => {
+    write('scripts/lib/parse.js', '');
     write('test/skill.test.ts', JS_TEST);
     assert.deepEqual(errors(), [
-      '[tpm-sample] scripts/lib/parse.py has no test: name it in a test file under test/ ' +
+      '[tpm-sample] scripts/lib/parse.js has no test: name it in a test file under test/ ' +
         '(for example test/parse.test.ts)',
     ]);
   });
 
-  test('non code files under scripts are ignored', () => {
+  test('non code files under scripts are ignored, python included', () => {
     write('scripts/README.md', 'notes');
     write('scripts/data.json', '{}');
+    write('scripts/build.py', 'X = 1\n');
     write('test/skill.test.ts', JS_TEST);
     assert.deepEqual(errors(), []);
   });

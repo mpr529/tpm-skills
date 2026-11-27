@@ -83,9 +83,9 @@ describe('stage skill', () => {
     write(join(skill, 'references', 'guide.md'));
     write(join(skill, 'references', 'vendor', 'lib.js'));
     write(join(skill, 'references', 'brand', 'font.woff2'), new Uint8Array([0xff, 0xfe, 0, 1]));
-    write(join(skill, 'scripts', 'run.py'));
-    write(join(skill, 'test', 'test_run.py'));
-    write(join(skill, 'tests', 'other.py'));
+    write(join(skill, 'scripts', 'run.ts'));
+    write(join(skill, 'test', 'run.test.ts'));
+    write(join(skill, 'tests', 'other.ts'));
     const staged = stageSkill(skill, join(tmp, 'stage'));
     assert.deepEqual(filesUnder(staged), [
       'SKILL.md',
@@ -156,7 +156,7 @@ describe('gate run', () => {
     const root = tempDir(t);
     for (const name of ['tpm-one', 'tpm-two']) {
       write(join(root, 'skills', name, 'SKILL.md'));
-      write(join(root, 'skills', name, 'scripts', 'run.py'));
+      write(join(root, 'skills', name, 'scripts', 'run.ts'));
       write(join(root, 'skills', name, 'references', 'notes.md'));
     }
     write(join(root, 'skills', 'not-a-skill', 'README.md'));
@@ -199,8 +199,8 @@ describe('gate run', () => {
     const { logs } = runGate(t);
     const checks = lines(join(logs, 'checks-tpm-one'));
     const security = lines(join(logs, 'security-tpm-one'));
-    assert.ok(checks.includes(join('scripts', 'run.py')));
-    assert.ok(!security.includes(join('scripts', 'run.py')));
+    assert.ok(checks.includes(join('scripts', 'run.ts')));
+    assert.ok(!security.includes(join('scripts', 'run.ts')));
     assert.ok(security.includes(join('references', 'notes.md')));
   });
 

@@ -170,9 +170,9 @@ wk_login() {
 
 # Agent shells replay environment captured when the session started, which can
 # predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG and the
-# ARTIFACTORY_PRO_* values may be missing or stale there. pnpm reads ~/.npmrc
-# and uv reads ~/.netrc on every run, so both follow each wk login. A ~/.npmrc
-# or ~/.netrc this function did not create is left alone.
+# ARTIFACTORY_PRO_* values may be missing or stale there. pnpm reads ~/.npmrc,
+# and Artifactory clients that use ~/.netrc read it on every run, so both follow
+# each wk login. A ~/.npmrc or ~/.netrc this function did not create is left alone.
 link_registry_auth() {
   local npmrc="$HOME/.npmrc" netrc="$HOME/.netrc"
   local npm_config="$HOME/.wk/config/npm.toml" managed="$HOME/.config/tpm-skills/netrc"
@@ -193,7 +193,7 @@ link_registry_auth() {
     fi
   )"
   if [ -z "$creds" ]; then
-    echo "$HOME/.wk/profile has no ARTIFACTORY_PRO_USER/PASS; uv installs will 401" >&2
+    echo "$HOME/.wk/profile has no ARTIFACTORY_PRO_USER/PASS; ~/.netrc Artifactory logins will 401" >&2
     return 1
   fi
   mkdir -p "$(dirname "$managed")"
@@ -201,7 +201,7 @@ link_registry_auth() {
   if owned_or_absent "$netrc" "$managed"; then
     ln -sfn "$managed" "$netrc"
   else
-    echo "$netrc is not managed by tpm-skills; leaving it, so uv needs ARTIFACTORY_PRO_*" >&2
+    echo "$netrc is not managed by tpm-skills; leaving it, so ~/.netrc clients need ARTIFACTORY_PRO_*" >&2
   fi
 }
 

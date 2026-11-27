@@ -4,7 +4,7 @@
   "timezone": "UTC",
   "minimumReleaseAge": "7 days",
   "lockFileMaintenance": {
-    "description": "Refresh transitive deps in pnpm-lock.yaml and .github/uv.lock (Renovate cannot remediate non-npm transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) and uv exclude-newer instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
+    "description": "Refresh transitive deps in pnpm-lock.yaml (Renovate cannot remediate transitive CVEs otherwise). Schedule matches the Saturday 00:00 UTC cron in .github/workflows/renovate.yaml; the 7 day cooldown is enforced by pnpm minimumReleaseAge (.pnpmfile.mjs) instead. Renovate's own minimumReleaseAge is off here: a lock refresh has no single release timestamp, so its renovate/stability-days status never leaves pending.",
     "enabled": true,
     "minimumReleaseAge": null,
     "schedule": ["* * * * 6"]
@@ -51,14 +51,6 @@
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/", "/^\\.github/zizmor\\.yml$/"],
       "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
       "depNameTemplate": "zizmor",
-      "datasourceTemplate": "pypi"
-    },
-    {
-      "customType": "regex",
-      "description": "Bump the Ruff version scripts/lint-python.sh runs through uvx",
-      "managerFilePatterns": ["/^scripts/lint-python\\.sh$/"],
-      "matchStrings": ["RUFF_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "ruff",
       "datasourceTemplate": "pypi"
     }
   ],

@@ -14,10 +14,8 @@ run in TPMs' own terminals, chats, and Slack channels.
 
 Logging sinks in this repo:
 
-- Python (`scripts/`, `skills/*/scripts/`, `skills/*/references/*.py`): `print` (stdout or
-  stderr), `logging`, `_die(...)` / `sys.exit(message)`, and raised exception messages.
-- Node (`scripts/*.ts`, `.github/scripts/*.ts`, `skills/*/scripts/*.js`,
-  `skills/*/references/*.mjs`): `console.*`, `process.stdout` / `process.stderr`, and thrown error
+- Node (`scripts/*.ts`, `.github/scripts/*.ts`, `skills/*/scripts/*.ts`,
+  `skills/*/references/*.js`): `console.*`, `process.stdout` / `process.stderr`, and thrown error
   messages.
 - Workflows: any `run:` output, `::warning::` / `::error::` / `::notice::` annotations, and
   `$GITHUB_STEP_SUMMARY`.
@@ -103,7 +101,6 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 | Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md`   |
 | `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak    |
 | Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule        |
-| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`        |
 
 ## Secret inventory
 
@@ -114,8 +111,9 @@ is not listed here):
 - `GITHUB_TOKEN`
 
 Other credentials scripts and skills read from the environment: `ARTIFACTORY_PRO_USER` /
-`ARTIFACTORY_PRO_PASS` (passed to uv as `UV_INDEX_PYPI_PROD_USERNAME` / `UV_INDEX_PYPI_PROD_PASSWORD`),
-`GH_TOKEN`, and the Atlassian, Monday, and Slack MCP credentials skills rely on.
+`ARTIFACTORY_PRO_PASS` (in CI, passed to the uv that runs zizmor as `UV_INDEX_PYPI_PROD_USERNAME`
+/ `UV_INDEX_PYPI_PROD_PASSWORD`), `GH_TOKEN`, and the Atlassian, Monday, and Slack MCP credentials
+skills rely on.
 
 ## Using Bugbot here
 

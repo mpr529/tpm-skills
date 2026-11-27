@@ -55,16 +55,14 @@ function marketplaceSkillNames(): Set<string> {
   );
 }
 
-/** Tarball members that must not ship: skill tests, any evals path, and bytecode. */
+/** Tarball members that must not ship: skill tests and any evals path. */
 function leakedMembers(members: Iterable<string>): string[] {
   const leaked: string[] = [];
   for (const member of members) {
     const parts = member.split('/');
     if (
       (parts.length > 3 && parts[1] === 'skills' && parts[3] === 'test') ||
-      parts.some((part) => part.toLowerCase() === 'evals') ||
-      parts.includes('__pycache__') ||
-      member.endsWith('.pyc')
+      parts.some((part) => part.toLowerCase() === 'evals')
     ) {
       leaked.push(member);
     }
@@ -161,11 +159,12 @@ describe('package files', () => {
     assert.deepEqual(excluded, marked);
   });
 
-  test('files exclude tests evals and bytecode', () => {
+  test('files exclude tests and evals', () => {
     const { files } = readPackageJson();
-    for (const entry of ['!skills/*/test', ...EVALS_NEGATIONS, '!**/__pycache__', '!**/*.pyc']) {
+    for (const entry of ['!skills/*/test', ...EVALS_NEGATIONS]) {
       assert.ok(files.includes(entry), entry);
     }
+    assert.ok(!files.some((entry) => /pycache|\.pyc/.test(entry)), 'no Python bytecode rules');
     assert.ok(!files.includes('templates'));
   });
 
@@ -191,18 +190,14 @@ describe('package files', () => {
       'package/skills/a/references/evals.md',
       'package/skills/a/evals/evals.json',
       'package/skills/b/references/Evals/case.md',
-      'package/skills/c/test/test_c.py',
-      'package/skills/d/references/__pycache__/d.cpython-312.pyc',
+      'package/skills/c/test/c.test.ts',
       'package/assets/EVALS/top.json',
-      'package/assets/x.pyc',
     ]);
     assert.deepEqual(leakedMembers(members), [
       'package/assets/EVALS/top.json',
-      'package/assets/x.pyc',
       'package/skills/a/evals/evals.json',
       'package/skills/b/references/Evals/case.md',
-      'package/skills/c/test/test_c.py',
-      'package/skills/d/references/__pycache__/d.cpython-312.pyc',
+      'package/skills/c/test/c.test.ts',
     ]);
   });
 });
