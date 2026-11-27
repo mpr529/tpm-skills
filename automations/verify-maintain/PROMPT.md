@@ -75,4 +75,4 @@ Always end with: the outcome (`clean`, `changed`, or `blocked`), the pick JSON, 
 
 ## If the run fails
 
-Restore any file you mutated (`git checkout -- skills/<skill>`). Do not commit, do not push, and do not open a pull request. Report `blocked` with the exact command that failed and its output, and what was covered before it did.
+Reset the whole tree, not just the skill: you may have edited the shared harness, CI workflows, `REVIEW.md`, or other skills' `skill_smoke.py` copies, and a dirty tree makes the next `git checkout -B work origin/master` fail. Run exactly `git reset --hard origin/master` and then `git clean -fd` (never `-x`, so `node_modules` stays). That also discards a commit you made on a local branch. Do not commit, do not push, and do not open a pull request. Report `blocked` with the exact command that failed and its output, and what was covered before it did.

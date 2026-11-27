@@ -448,3 +448,82 @@ test('the README describes the shared-harness fixes and the same off-limits file
   assert.ok(readme.includes('every InfoSec-owned file'));
   assert.doesNotMatch(readme, /reported, never fixed/);
 });
+
+test('the fail path resets every path the run may touch, not just the skill', () => {
+  const fail = section(prompt, 'If the run fails');
+  const match = fail.match(
+    /Run exactly `(git reset --hard origin\/master)` and then `(git clean -fd)`/
+  );
+  assert.ok(match, 'the fail path does not give the reset and clean commands');
+  const commands = [match[1], match[2]].map((command) => command.split(' ').slice(1));
+  assert.doesNotMatch(fail, /git checkout -- skills\/<skill>/);
+  assert.ok(fail.includes('never `-x`'));
+  assert.ok(fail.includes('Do not commit, do not push, and do not open a pull request'));
+  assert.ok(fail.includes('`git checkout -B work origin/master`'));
+
+  const git = (cwd, ...args) => {
+    const result = spawnSync(
+      'git',
+      ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args],
+      {
+        cwd,
+        encoding: 'utf8',
+      }
+    );
+    assert.equal(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+    return result.stdout;
+  };
+  const tmp = mkdtempSync(join(tmpdir(), 'failpath-test-'));
+  try {
+    const write = (path, text) => {
+      mkdirSync(dirname(join(tmp, path)), { recursive: true });
+      writeFileSync(join(tmp, path), text);
+    };
+    const tracked = [
+      'skills/a/SKILL.md',
+      'skills/a/test/skill_smoke.py',
+      'skills/b/test/skill_smoke.py',
+      'templates/skill/test/skill_smoke.py',
+      'scripts/validate_skills.py',
+      '.github/workflows/ci.yml',
+      'REVIEW.md',
+    ];
+    for (const path of tracked) write(path, 'original\n');
+    write('.gitignore', 'node_modules/\n');
+    git(tmp, 'init', '-q', '-b', 'master');
+    git(tmp, 'add', '-A');
+    git(tmp, 'commit', '-q', '-m', 'base');
+    git(tmp, 'checkout', '-q', '-b', 'work');
+    git(tmp, 'checkout', '-q', '-b', 'upstream');
+    for (const path of tracked) write(path, 'upstream\n');
+    git(tmp, 'commit', '-q', '-am', 'master moved on');
+    git(tmp, 'update-ref', 'refs/remotes/origin/master', 'HEAD');
+    git(tmp, 'checkout', '-q', 'work');
+    write('node_modules/keep.txt', 'installed\n');
+
+    for (const path of tracked) write(path, 'dirty\n');
+    write('skills/a/test/fixtures/new.json', '{}\n');
+    write('scripts/new_helper.py', 'x\n');
+    git(tmp, 'add', 'scripts/new_helper.py');
+    git(tmp, 'commit', '-q', '-m', 'half-finished work');
+    write('REVIEW.md', 'dirty again\n');
+
+    const blocked = spawnSync('git', ['checkout', '-B', 'work', 'origin/master'], {
+      cwd: tmp,
+      encoding: 'utf8',
+    });
+    assert.notEqual(blocked.status, 0, 'a dirty tree should block the next checkout');
+
+    for (const command of commands) git(tmp, ...command);
+    assert.equal(git(tmp, 'status', '--porcelain'), '');
+    for (const path of tracked) {
+      assert.equal(readFileSync(join(tmp, path), 'utf8'), 'upstream\n', `${path} was not reset`);
+    }
+    assert.ok(!existsSync(join(tmp, 'skills/a/test/fixtures/new.json')));
+    assert.ok(!existsSync(join(tmp, 'scripts/new_helper.py')));
+    assert.ok(existsSync(join(tmp, 'node_modules/keep.txt')), 'node_modules must survive');
+    git(tmp, 'checkout', '-B', 'work', 'origin/master');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
