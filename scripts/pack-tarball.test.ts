@@ -5,17 +5,18 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   accessSync,
   constants,
-  existsSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, relative } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { describe, test, type TestContext } from 'node:test';
 
 import { parseManifest } from './validate-marketplace.ts';
@@ -93,16 +94,35 @@ function pnpmGate(
   return env['REQUIRE_PNPM'] === '1' ? 'fail' : 'skip';
 }
 
-/** The topmost directory of `path` that does not exist yet (`path` itself if its parent does). */
-function firstMissingAncestor(path: string): string {
-  let missing = path;
-  while (!existsSync(dirname(missing))) missing = dirname(missing);
-  return missing;
+// pnpm reads its config and lockfile even to pack; npm always ships README and LICENSE.
+const PACK_INPUTS = [
+  'package.json',
+  'pnpm-workspace.yaml',
+  'pnpm-lock.yaml',
+  '.pnpmfile.mjs',
+  'README.md',
+  'LICENSE',
+] as const;
+
+/**
+ * A copy of what `pnpm pack` reads, in `dest`, so a test can change files without touching the
+ * working tree that other test files read at the same time.
+ */
+function copyPackInputs(dest: string): string {
+  const root = join(dest, 'repo');
+  for (const entry of [
+    ...PACK_INPUTS,
+    ...readPackageJson().files.filter((f) => !f.startsWith('!')),
+  ]) {
+    cpSync(join(REPO_ROOT, entry), join(root, entry), { recursive: true });
+  }
+  symlinkSync(join(REPO_ROOT, 'node_modules'), join(root, 'node_modules'), 'dir');
+  return root;
 }
 
-function pack(destination: string): SpawnSyncReturns<string> {
+function pack(destination: string, cwd: string = REPO_ROOT): SpawnSyncReturns<string> {
   return spawnSync('pnpm', ['pack', '--pack-destination', destination], {
-    cwd: REPO_ROOT,
+    cwd,
     encoding: 'utf8',
   });
 }
@@ -236,33 +256,22 @@ describe('pack tarball', () => {
   test('pack excludes planted evals', (t) => {
     const version = setUp(t);
     if (version === null) return;
-    // A killed run (SIGKILL, CI cancel) skips `finally` and can leave the planted folders
-    // in the working tree; delete them by hand before the next run.
     const skill = [...marketplaceSkillNames()].sort()[0];
     assert.ok(skill !== undefined, 'marketplace.yaml lists no skills');
-    const plantedDirs = [join(SKILLS, skill, 'evals'), join(SKILLS, skill, 'references', 'evals')];
-    for (const planted of plantedDirs) {
-      if (existsSync(planted)) {
-        t.skip(`${relative(REPO_ROOT, planted)} already exists`);
-        return;
-      }
-    }
-    const created = new Set(plantedDirs.map(firstMissingAncestor));
-    let members = new Set<string>();
-    try {
-      for (const planted of plantedDirs) {
+    const members = withTmp((tmp) => {
+      const root = copyPackInputs(tmp);
+      for (const planted of [
+        join(root, 'skills', skill, 'evals'),
+        join(root, 'skills', skill, 'references', 'evals'),
+      ]) {
         mkdirSync(join(planted, 'files'), { recursive: true });
         writeFileSync(join(planted, 'evals.json'), '{}\n');
         writeFileSync(join(planted, 'files', 'input.md'), 'x\n');
       }
-      withTmp((tmp) => {
-        const proc = pack(tmp);
-        assert.equal(proc.status, 0, proc.stderr || proc.stdout);
-        members = tarballMembers(join(tmp, `workiva-tpm-skills-${version}.tgz`));
-      });
-    } finally {
-      for (const path of created) rmSync(path, { recursive: true, force: true });
-    }
+      const proc = pack(tmp, root);
+      assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+      return tarballMembers(join(tmp, `workiva-tpm-skills-${version}.tgz`));
+    });
     assert.ok(members.has(`package/skills/${skill}/SKILL.md`));
     assert.deepEqual(leakedMembers(members), [], 'planted evals must not ship');
   });
