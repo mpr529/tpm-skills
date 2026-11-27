@@ -5,6 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  hasFields,
+  isArrayOf,
+  isRecordOf,
+  isString,
+  parseJson,
+} from '../../../scripts/test-json.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
@@ -12,7 +19,11 @@ const repoRoot = join(dir, '..', '..');
 const read = (path: string): string => readFileSync(join(repoRoot, path), 'utf8');
 const prompt = read('automations/verify-maintain/PROMPT.md');
 const readme = read('automations/verify-maintain/README.md');
-const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+const pkg = parseJson(
+  read('package.json'),
+  hasFields<{ scripts: Record<string, string> }>({ scripts: isRecordOf(isString) }),
+  'package.json'
+);
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -157,7 +168,14 @@ test('the branch the prompt creates is one pick.ts recognizes as an open upkeep 
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout) as { skill: string; skipped: string[] };
+    return parseJson(
+      result.stdout,
+      hasFields<{ skill: string; skipped: string[] }>({
+        skill: isString,
+        skipped: isArrayOf(isString),
+      }),
+      'pick output'
+    );
   };
   const tmp = mkdtempSync(join(tmpdir(), 'prompt-test-'));
   try {

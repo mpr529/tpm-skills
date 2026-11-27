@@ -6,6 +6,16 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import { OXFMT_GLOB } from './oxfmt-glob.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isRecord,
+  isRecordOf,
+  isString,
+  optional,
+  readJson,
+  type Guard,
+} from './test-json.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,8 +30,14 @@ interface RenovateRule {
   postUpgradeTasks?: { fileFilters?: string[] };
 }
 
-function readJson<T>(rel: string): T {
-  return JSON.parse(readFileSync(join(root, rel), 'utf8')) as T;
+const isPackageJson = hasFields<PackageJson>({
+  type: optional(isString),
+  files: isArrayOf(isString),
+  scripts: isRecordOf(isString),
+});
+
+function readRepoJson<T>(rel: string, guard: Guard<T>): T {
+  return readJson(join(root, rel), guard, rel);
 }
 
 function trackedFiles(...patterns: string[]): string[] {
@@ -64,14 +80,14 @@ test('a skill keeps a CommonJS package.json only while it still has CommonJS fil
   );
   for (const marker of markers) {
     const skill = dirname(marker);
-    const parsed = readJson<{ type?: string }>(marker);
+    const parsed = readRepoJson(marker, hasFields<{ type?: string }>({ type: optional(isString) }));
     assert.equal(parsed.type, 'commonjs', `${marker} exists only to keep CommonJS loading`);
     const stillJs = [...JS_ALLOWLIST]
       .filter(([, why]) => why.startsWith('pending'))
       .some(([file]) => file.startsWith(`${skill}/`) && /\.c?js$/.test(file));
     assert.ok(stillJs, `${skill} has no CommonJS file left; delete ${marker}`);
   }
-  const pkg = readJson<PackageJson>('package.json');
+  const pkg = readRepoJson('package.json', isPackageJson);
   assert.ok(pkg.files.includes('!skills/*/package.json'), 'the CommonJS markers never ship');
 });
 
@@ -87,26 +103,29 @@ test('a skill that ships .ts scripts ships scripts/package.json with "type": "mo
     'add skills/<name>/scripts/package.json to every skill with .ts scripts, and only those'
   );
   for (const marker of markers) {
-    assert.deepEqual(readJson(marker), { type: 'module' }, marker);
+    assert.deepEqual(readRepoJson(marker, isRecord), { type: 'module' }, marker);
   }
 });
 
 test('package.json runs TypeScript from source', () => {
-  const pkg = readJson<PackageJson>('package.json');
+  const pkg = readRepoJson('package.json', isPackageJson);
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.scripts['typecheck'], 'tsc -b');
   assert.equal(pkg.scripts['lint'], 'oxlint -c oxlint.config.ts .');
 });
 
 test('format, lint-staged and the Oxfmt Renovate rule share one glob', () => {
-  const pkg = readJson<PackageJson>('package.json');
+  const pkg = readRepoJson('package.json', isPackageJson);
   assert.equal(pkg.scripts['format'], `oxfmt --no-error-on-unmatched-pattern "${OXFMT_GLOB}"`);
 
   const lintStaged = readFileSync(join(root, '.lintstagedrc.ts'), 'utf8');
   assert.match(lintStaged, /import \{ OXFMT_GLOB \} from '\.\/scripts\/oxfmt-glob\.ts';/);
   assert.match(lintStaged, /\[OXFMT_GLOB\]:/);
 
-  const renovate = readJson<{ packageRules: RenovateRule[] }>('renovate.json');
+  const renovate = readRepoJson(
+    'renovate.json',
+    hasFields<{ packageRules: RenovateRule[] }>({ packageRules: isArrayOf(isRecord) })
+  );
   const rule = renovate.packageRules.find((candidate) =>
     candidate.matchPackageNames?.includes('oxfmt')
   );

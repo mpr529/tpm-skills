@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 
 import { STALE_DAYS, chicagoDate, priorityOf, select } from '../scripts/heads_up.ts';
 import type { SheetRow } from '../scripts/heads_up.ts';
+import { hasFields, isArrayOf, isRecord, isUnknown, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'heads_up.ts');
@@ -34,6 +35,9 @@ interface Risk {
   link: string;
   [key: string]: unknown;
 }
+const isOutput = (value: unknown): value is Output =>
+  isRecord(value) && typeof value['enrolled'] === 'boolean' && isRecord(value['counts']);
+
 interface Output {
   enrolled: boolean;
   l1_link: string;
@@ -80,12 +84,16 @@ function run({
     ],
     { encoding: 'utf8' }
   );
-  const data = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Output) : null;
+  const data = existsSync(out) ? readJson(out, isOutput, 'heads_up output') : null;
   return { status: proc.status, stderr: proc.stderr, data: data as Output };
 }
 
 function riskValues(): unknown[][] {
-  return (JSON.parse(readFileSync(RISKS, 'utf8')) as { values: unknown[][] }).values;
+  return readJson(
+    RISKS,
+    hasFields<{ values: unknown[][] }>({ values: isArrayOf(isArrayOf(isUnknown)) }),
+    'risks sheet'
+  ).values;
 }
 
 describe('HeadsUpTest', () => {

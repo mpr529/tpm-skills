@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { hasFields, isArrayOf, isNumber, isString, parseJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'prior_review.ts');
 
@@ -34,7 +35,21 @@ interface Row {
 }
 
 function rowsOf(stdout: string): Row[] {
-  return (JSON.parse(stdout) as { rows: Row[] }).rows;
+  return parseJson(
+    stdout,
+    hasFields<{ rows: Row[] }>({
+      rows: isArrayOf(
+        hasFields<Row>({
+          type: isString,
+          when: isString,
+          focus: isString,
+          who: isString,
+          carried: isNumber,
+        })
+      ),
+    }),
+    'prior_review output'
+  ).rows;
 }
 
 describe('PriorReviewTest', () => {

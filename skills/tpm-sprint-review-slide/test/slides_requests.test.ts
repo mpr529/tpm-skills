@@ -9,14 +9,22 @@ import type { TestContext } from 'node:test';
 import * as generate from '../scripts/slides_requests.ts';
 import type { SlideData } from '../scripts/slides_requests.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
+import { hasFields, isArrayOf, isNumber, isRecord, isString, readJson } from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const EXAMPLE = join(SKILL, 'references/example_slide.json');
 const SCRIPT = join(SKILL, 'scripts/slides_requests.ts');
 const GOLDEN = join(SKILL, 'test/fixtures/golden/slides');
 
+const isSlideData = (value: unknown): value is SlideData =>
+  isRecord(value) &&
+  isString(value['team']) &&
+  isRecord(value['sprint']) &&
+  isRecord(value['anchor']) &&
+  Array.isArray(value['goals']);
+
 function example(): SlideData {
-  return JSON.parse(readFileSync(EXAMPLE, 'utf8')) as SlideData;
+  return readJson(EXAMPLE, isSlideData, 'example_slide.json');
 }
 
 function tmpDir(t: TestContext): string {
@@ -572,10 +580,16 @@ test('CLI treats a blank jira_base as unset instead of failing validation', (t) 
 test('CLI writes plan.json and one batch file that is a bare requests array', (t) => {
   const { result, outDir } = runCli({ t, extraArgs: [], extraEnv: {}, mutate: () => {} });
   assert.equal(result.status, 0, result.stderr);
-  const plan = JSON.parse(readFileSync(join(outDir, 'plan.json'), 'utf8')) as {
-    slideCount: number;
-    slides: { batch: string; requests: number }[];
-  };
+  const plan = readJson(
+    join(outDir, 'plan.json'),
+    hasFields<{ slideCount: number; slides: { batch: string; requests: number }[] }>({
+      slideCount: isNumber,
+      slides: isArrayOf(
+        hasFields<{ batch: string; requests: number }>({ batch: isString, requests: isNumber })
+      ),
+    }),
+    'plan.json'
+  );
   assert.equal(plan.slideCount, 1);
   assert.equal(plan.slides[0]?.batch, 'batch-01.json');
   const batch: unknown = JSON.parse(readFileSync(join(outDir, 'batch-01.json'), 'utf8'));
@@ -629,7 +643,19 @@ interface GoldenRun {
 // Recorded from the JavaScript builder before the TypeScript port; the port must match it byte for
 // byte, including what it prints.
 test('CLI output matches the golden files recorded before the TypeScript port', (t) => {
-  const runs = JSON.parse(readFileSync(join(GOLDEN, 'cli.json'), 'utf8')) as GoldenRun[];
+  const runs = readJson(
+    join(GOLDEN, 'cli.json'),
+    isArrayOf(
+      hasFields<GoldenRun>({
+        name: isString,
+        args: isArrayOf(isString),
+        status: isNumber,
+        stdout: isString,
+        stderr: isString,
+      })
+    ),
+    'cli.json'
+  );
   assert.ok(runs.length >= 5);
   for (const run of runs) {
     const out = join(tmpDir(t), 'out');

@@ -47,6 +47,17 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isBoolean,
+  isNumber,
+  isRecord,
+  isRecordOf,
+  isString,
+  parseJson,
+  readJson,
+} from './test-json.ts';
 
 const SKILL = path.resolve(import.meta.dirname, '..');
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
@@ -60,7 +71,7 @@ function golden(name: string): string {
   return readFileSync(path.join(GOLDEN, name), 'utf8');
 }
 
-const PROBES = JSON.parse(fixture('probes.json')) as Record<string, unknown>;
+const PROBES = parseJson(fixture('probes.json'), isRecord, 'probes.json');
 const DOCTOR = fixture('doctor.json');
 
 /** The intended differences between the Python output and the TypeScript port. */
@@ -86,7 +97,19 @@ function normalizeReel(html: string): string {
 }
 
 function doctorWithoutChrome(): string {
-  const data = JSON.parse(DOCTOR) as { checks: { name: string; ok: boolean; detail: string }[] };
+  const data = parseJson(
+    DOCTOR,
+    hasFields<{ checks: { name: string; ok: boolean; detail: string }[] }>({
+      checks: isArrayOf(
+        hasFields<{ name: string; ok: boolean; detail: string }>({
+          name: isString,
+          ok: isBoolean,
+          detail: isString,
+        })
+      ),
+    }),
+    'doctor.json'
+  );
   for (const check of data.checks) {
     if (check.name === 'Chrome') Object.assign(check, { ok: false, detail: 'not found' });
   }
@@ -128,7 +151,7 @@ function stub(file: string): void {
 }
 
 function project(root: string, overrides: JsonObject = {}): void {
-  const raw = { ...(JSON.parse(fixture('manifest.json')) as JsonObject), ...overrides };
+  const raw = { ...parseJson(fixture('manifest.json'), isRecord, 'manifest.json'), ...overrides };
   for (const clip of raw['clips'] as unknown[]) {
     if (typeof clip !== 'object' || clip === null) continue;
     const file = String((clip as JsonObject)['file']);
@@ -219,7 +242,21 @@ interface CliCase {
   stderr: string;
 }
 
-const CASES = JSON.parse(golden('cli.json')) as CliCase[];
+const CASES = parseJson(
+  golden('cli.json'),
+  isArrayOf(
+    hasFields<CliCase>({
+      name: isString,
+      argv: isArrayOf(isString),
+      env: isRecordOf(isString),
+      platform: (value): value is NodeJS.Platform => isString(value),
+      status: isNumber,
+      stdout: isString,
+      stderr: isString,
+    })
+  ),
+  'cli.json'
+);
 
 describe('command line goldens recorded from the python assembler', () => {
   test('every recorded case is replayed', () => {
@@ -277,7 +314,7 @@ const INFOS: Record<string, ClipInfo> = Object.fromEntries(
 function composition(root: string, overrides: JsonObject = {}) {
   project(root);
   const raw = {
-    ...(JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8')) as JsonObject),
+    ...readJson(path.join(root, 'manifest.json'), isRecord, 'manifest.json'),
     ...overrides,
   };
   const { manifest, errors } = validateManifest(raw, {
@@ -305,7 +342,7 @@ describe('composition goldens recorded from the python assembler', () => {
   test('the segment plan, cues, reel, and chapters match', () => {
     withRoot((root) => {
       const { manifest, plan } = composition(root);
-      const expected = JSON.parse(golden('plan.json')) as JsonObject;
+      const expected = parseJson(golden('plan.json'), isRecord, 'plan.json');
       const scrub = scrubber(root);
       assert.deepEqual(
         plan.map((s) => ({
@@ -383,7 +420,7 @@ describe('composition goldens recorded from the python assembler', () => {
       const log = new BuildLog(path.join(root, 'out', 'build-log.txt'));
       prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps });
 
-      const expected = JSON.parse(ported(golden('prepare.json'))) as JsonObject;
+      const expected = parseJson(ported(golden('prepare.json')), isRecord, 'prepare.json');
       const files = readdirSync(comp, { recursive: true, encoding: 'utf8' })
         .map((file) => file.split(path.sep).join('/'))
         .sort();

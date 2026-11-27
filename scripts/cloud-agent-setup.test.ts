@@ -21,6 +21,8 @@ import { describe, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { hasFields, isString, optional, readJson } from './test-json.ts';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SETUP_SH = join(root, '.cursor/setup.sh');
 const WK_AUTH_SH = join(root, '.cursor/wk-auth.sh');
@@ -1083,10 +1085,10 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
       env: { PATH: '/usr/bin:/bin' },
       encoding: 'utf8',
     });
-    const manager = (
-      JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
-        packageManager: string;
-      }
+    const manager = readJson(
+      join(root, 'package.json'),
+      hasFields<{ packageManager: string }>({ packageManager: isString }),
+      'package.json'
     ).packageManager;
     assert.equal(result.stdout, manager.split('@')[1]?.split('+')[0]);
   });
@@ -1117,9 +1119,14 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
   });
 
   test('environment.json installs with setup.sh and boots with start.sh', () => {
-    const environment = JSON.parse(
-      readFileSync(join(root, '.cursor/environment.json'), 'utf8')
-    ) as { install?: string; start?: string };
+    const environment = readJson(
+      join(root, '.cursor/environment.json'),
+      hasFields<{ install?: string; start?: string }>({
+        install: optional(isString),
+        start: optional(isString),
+      }),
+      '.cursor/environment.json'
+    );
     assert.equal(environment.install, 'bash .cursor/setup.sh');
     assert.equal(environment.start, 'bash .cursor/start.sh');
     for (const retired of ['.cursor/install.sh', '.cursor/lib.sh']) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -13,6 +13,7 @@ import {
   readAsks,
   summarize,
 } from '../scripts/extract_asks.ts';
+import { isRecord, isString, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'extract_asks.ts');
 const TODAY = '2026-11-18';
@@ -381,7 +382,12 @@ describe('Cli', () => {
       const out = join(d, 'out.json');
       const r = cli(['--extract', ex, '--asks', asks, '--out', out]);
       assert.equal(r.status, 0, r.stderr);
-      const data = JSON.parse(readFileSync(out, 'utf8')) as Summary & { pillar: string };
+      const data = readJson(
+        out,
+        (value): value is Summary & { pillar: string } =>
+          isRecord(value) && isString(value['pillar']) && isRecord(value['counts']),
+        'asks summary'
+      );
       assert.deepEqual([data.pillar, data.counts['outbound']], ['Data Foundation', 1]);
     });
   });

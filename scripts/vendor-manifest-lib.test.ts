@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
+import { hasFields, isArrayOf, isString, optional, readJson } from './test-json.ts';
 
 import { createVendorManifestApi, type VendorManifest } from './vendor-manifest-lib.ts';
 
@@ -159,9 +160,22 @@ test('replaceVendorManifest drops stale bundle entries from prior manifests', ()
     { file: firstFile, packages: ['example@1.0.0'], content: 'a\n' },
   ]);
 
-  const manifest = JSON.parse(
-    readFileSync(join(root, 'vendor-manifest.json'), 'utf8')
-  ) as VendorManifest;
+  const manifest = readJson(
+    join(root, 'vendor-manifest.json'),
+    hasFields<VendorManifest>({
+      note: optional(isString),
+      bundles: optional(
+        isArrayOf(
+          hasFields<NonNullable<VendorManifest['bundles']>[number]>({
+            file: isString,
+            packages: isArrayOf(isString),
+            sha256: isString,
+          })
+        )
+      ),
+    }),
+    'vendor-manifest.json'
+  );
   assert.deepEqual(
     manifest.bundles?.map((entry) => entry.file),
     [firstFile]

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 
 import * as api from '../scripts/slides_api.ts';
 import type { SlidesRequest } from '../scripts/slides_api.ts';
+import { hasFields, isString, readJson } from './test-json.ts';
 
 function deck() {
   return api.createDeck({ authorWidth: 13.333, fontFamily: 'Roboto', idPrefix: 'unit' });
@@ -276,7 +277,11 @@ test('writeBatches writes compact bare arrays and a plan', () => {
     const body = readFileSync(join(dir, 'batch-01.json'), 'utf8');
     assert.ok(!body.includes('\n'));
     assert.ok(Array.isArray(JSON.parse(body)));
-    const written = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as { title: string };
+    const written = readJson(
+      join(dir, 'plan.json'),
+      hasFields<{ title: string }>({ title: isString }),
+      'plan.json'
+    );
     assert.equal(written.title, 'Deck');
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -6,6 +6,8 @@ import test from 'node:test';
 
 import { parse } from 'yaml';
 
+import { hasFields, isRecordOf, isString, parseJson } from './test-json.ts';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const workflowsDir = join(root, '.github/workflows');
 const read = (path: string): string => readFileSync(join(root, path), 'utf8');
@@ -105,7 +107,11 @@ function* allSteps(): Generator<{ where: string; step: WorkflowStep }> {
 }
 
 function packageJsonScripts(): Record<string, string> {
-  return (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+  return parseJson(
+    read('package.json'),
+    hasFields<{ scripts: Record<string, string> }>({ scripts: isRecordOf(isString) }),
+    'package.json'
+  ).scripts;
 }
 
 const MARKETPLACE_GUARD_COMMAND =
@@ -438,7 +444,11 @@ test('cloud-agent job runs the real install script on every PR', () => {
   assert.equal(ci.on.pull_request.paths, undefined);
   assert.deepEqual(agent.permissions, { contents: 'read' });
   assert.equal(agent.env?.['CLOUD_AGENT_CI'], '1', 'the CI shim skips only the hostname check');
-  const environment = JSON.parse(read('.cursor/environment.json')) as { install: string };
+  const environment = parseJson(
+    read('.cursor/environment.json'),
+    hasFields<{ install: string }>({ install: isString }),
+    '.cursor/environment.json'
+  );
   assert.equal(environment.install, 'bash .cursor/setup.sh');
   const steps = jobSteps(ci, 'cloud-agent');
   const install = steps.find((step) => step.run?.split('\n').includes(environment.install));

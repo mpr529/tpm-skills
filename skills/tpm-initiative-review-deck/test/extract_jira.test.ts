@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
@@ -26,6 +26,7 @@ import {
 } from '../scripts/extract_jira.ts';
 import type { Capability, Group, Move, Role } from '../scripts/extract_jira.ts';
 import { defined } from './assert-defined.ts';
+import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const HERE = import.meta.dirname;
 const SCRIPT = join(HERE, '..', 'scripts', 'extract_jira.ts');
@@ -70,7 +71,11 @@ function run(args: string[]) {
   return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 }
 
-const loadPayload = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as Payload;
+const isPayload = (value: unknown): value is Payload =>
+  isRecord(value) && isArrayOf(isRecord)(value['results']);
+const isExtract = (value: unknown): value is Extract =>
+  isRecord(value) && isRecord(value['initiative']) && Array.isArray(value['capabilities']);
+const loadPayload = (path: string) => readJson(path, isPayload, path);
 const firstFields = (payload: Payload) => defined(payload.results[0]).data.fields;
 const byKey = (data: Extract) => new Map(data.capabilities.map((c) => [c.key, c]));
 const roleMap = (roles: Role[]) => Object.fromEntries(roles.map((r) => [r.role, r.name]));
@@ -88,7 +93,7 @@ describe('ExtractJiraTest', () => {
   function extract(extra: string[] = [], inputs: string[] = [INITIATIVE, EPICS]): Extract {
     const result = run([...BASE, '--out', out, ...extra, ...inputs]);
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(readFileSync(out, 'utf8')) as Extract;
+    return readJson(out, isExtract, 'extract.json');
   }
 
   function dumpTo(name: string, payload: unknown): string {
@@ -555,7 +560,7 @@ describe('ExtractJiraTest', () => {
     };
     const result = run([...BASE, '--out', out, ...groupedInputs(groupsSection, labels)]);
     assert.equal(result.status, 0, result.stderr);
-    const groups = defined((JSON.parse(readFileSync(out, 'utf8')) as Extract).groups);
+    const groups = defined(readJson(out, isExtract, 'extract.json').groups);
     assert.deepEqual(
       groups.map((g) => [g.jira_label, g.label, g.description, g.keys]),
       [
@@ -668,7 +673,7 @@ describe('Extract dates', () => {
           ])
         );
         assert.equal(r.status, 0, r.stderr);
-        const data = JSON.parse(readFileSync(out, 'utf8')) as Extract;
+        const data = readJson(out, isExtract, 'extract.json');
         assert.equal(data.baseline_date, baseline, generated);
       }
     } finally {

@@ -8,6 +8,16 @@ import type { TestContext } from 'node:test';
 
 import * as tools from '../scripts/sprint_tools.ts';
 import type { Summary, SprintRow } from '../scripts/sprint_tools.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  parseJson,
+  readJson,
+  type Guard,
+} from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const SCRIPT = join(SKILL, 'scripts/sprint_tools.ts');
@@ -85,11 +95,20 @@ function cli(argv: string[]) {
   return spawnSync(process.execPath, [SCRIPT, ...argv], { cwd: SKILL, encoding: 'utf8' });
 }
 
-function run<T>(argv: string[]): T {
+const isSprintRows: Guard<SprintRow[]> = (value): value is SprintRow[] =>
+  Array.isArray(value) && value.every((row) => isRecord(row) && typeof row['issues'] === 'number');
+
+const isSummary = hasFields<Summary>({
+  tickets: isNumber,
+  done: isNumber,
+  epics: (value): value is Summary['epics'] => Array.isArray(value) && value.every(isRecord),
+});
+
+function run<T>(argv: string[], guard: Guard<T>): T {
   const proc = cli(argv);
   assert.equal(proc.status, 0, proc.stderr);
   assert.equal(proc.stderr, '');
-  return JSON.parse(proc.stdout) as T;
+  return parseJson(proc.stdout, guard, `sprint_tools ${argv.join(' ')}`);
 }
 
 describe('parseSprint', () => {
@@ -145,7 +164,7 @@ describe('commands', () => {
         issue({ key: 'A-2', itype: 'Task', cat: 'new', opts: { sprints: [ACTIVE] } }),
       ],
     });
-    const rows = run<SprintRow[]>(['sprints', path]);
+    const rows = run(['sprints', path], isSprintRows);
     assert.deepEqual(
       rows.map((r) => r.id),
       ['49124', '48761']
@@ -156,12 +175,10 @@ describe('commands', () => {
   test('sprints custom field', (t) => {
     const item = issue({ key: 'A-1', itype: 'Task', cat: 'new' });
     item.fields['customfield_1'] = [ACTIVE];
-    const rows = run<SprintRow[]>([
-      'sprints',
-      '--sprint-field',
-      'customfield_1',
-      write({ dir: tmpDir(t), issues: [item] }),
-    ]);
+    const rows = run(
+      ['sprints', '--sprint-field', 'customfield_1', write({ dir: tmpDir(t), issues: [item] })],
+      isSprintRows
+    );
     assert.equal(rows[0]?.board, '23122');
   });
 
@@ -189,7 +206,7 @@ describe('commands', () => {
       ],
       wrap: false,
     });
-    const result = run<Summary>(['summarize', first, second]);
+    const result = run(['summarize', first, second], isSummary);
     assert.deepEqual([result.tickets, result.done], [6, 2]);
     const epics = new Map(result.epics.map((e) => [e.epic, e]));
     assert.deepEqual(new Set(epics.keys()), new Set(['C-100', 'C-50', 'parent:C-999', 'no-epic']));
@@ -211,7 +228,7 @@ describe('commands', () => {
         }),
       ],
     });
-    assert.equal(run<SprintRow[]>(['sprints', path]).length, 2);
+    assert.equal(run(['sprints', path], isSprintRows).length, 2);
   });
 
   test('rows without key or fields fail clearly', (t) => {
@@ -233,13 +250,21 @@ describe('commands', () => {
     const story = issue({ key: 'E-3', itype: 'Story', cat: 'new', opts: { parent: 'E-1' } });
     const subtask = issue({ key: 'E-4', itype: 'Sub-task', cat: 'done', opts: { parent: 'E-3' } });
     story.fields['parent'] = epicParent;
-    const result = run<Summary>([
-      'summarize',
-      write({
-        dir: tmpDir(t),
-        issues: [issue({ key: 'E-1', itype: 'Epic', cat: 'indeterminate' }), child, story, subtask],
-      }),
-    ]);
+    const result = run(
+      [
+        'summarize',
+        write({
+          dir: tmpDir(t),
+          issues: [
+            issue({ key: 'E-1', itype: 'Epic', cat: 'indeterminate' }),
+            child,
+            story,
+            subtask,
+          ],
+        }),
+      ],
+      isSummary
+    );
     assert.deepEqual(
       result.epics.map((e) => [e.epic, e.total, e.done]),
       [['E-1', 4, 2]]
@@ -249,7 +274,7 @@ describe('commands', () => {
   test('summarize epic parent outside the sprint', (t) => {
     const child = issue({ key: 'F-2', itype: 'Task', cat: 'done' });
     child.fields['parent'] = { key: 'F-1', fields: { issuetype: { name: 'Epic' } } };
-    const result = run<Summary>(['summarize', write({ dir: tmpDir(t), issues: [child] })]);
+    const result = run(['summarize', write({ dir: tmpDir(t), issues: [child] })], isSummary);
     assert.equal(result.epics[0]?.epic, 'F-1');
   });
 
@@ -258,7 +283,7 @@ describe('commands', () => {
       dir: tmpDir(t),
       issues: [issue({ key: 'D-1', itype: 'Task', cat: 'done', opts: { epic: 'D-9' } })],
     });
-    const result = run<Summary>(['summarize', page, page]);
+    const result = run(['summarize', page, page], isSummary);
     assert.equal(result.tickets, 1);
   });
 });
@@ -312,10 +337,21 @@ describe('golden output recorded from the Python helper', () => {
     stderr: string;
   }
 
+  const isCliRuns = isArrayOf(
+    hasFields<CliRun>({
+      args: isArrayOf(isString),
+      status: isNumber,
+      stdout: isString,
+      stderr: isString,
+    })
+  );
+
   test('usage, help and error exits', () => {
-    const runs = JSON.parse(
-      readFileSync(join(GOLDEN, 'sprint_tools_cli.json'), 'utf8')
-    ) as CliRun[];
+    const runs = readJson(
+      join(GOLDEN, 'sprint_tools_cli.json'),
+      isCliRuns,
+      'sprint_tools_cli.json'
+    );
     assert.ok(runs.length >= 10);
     const renamed = (text: string) => text.replaceAll('sprint_tools.py', 'sprint_tools.ts');
     for (const expected of runs) {
@@ -368,7 +404,7 @@ describe('command line', () => {
   test('summaries are cut at 90 characters without splitting an emoji', (t) => {
     const item = issue({ key: 'S-1', itype: 'Task', cat: 'done' });
     item.fields['summary'] = `${'🚀'.repeat(89)}🚀🚀 tail`;
-    const result = run<Summary>(['summarize', write({ dir: tmpDir(t), issues: [item] })]);
+    const result = run(['summarize', write({ dir: tmpDir(t), issues: [item] })], isSummary);
     assert.equal(result.epics[0]?.tickets[0]?.summary, '🚀'.repeat(90));
   });
 });

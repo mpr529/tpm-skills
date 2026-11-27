@@ -134,6 +134,7 @@ import {
   type Toolchain,
   type Which,
 } from '../scripts/assemble.ts';
+import { hasFields, isArrayOf, isBoolean, isRecord, isString, parseJson } from './test-json.ts';
 
 const SCRIPT_TEXT = readFileSync(
   path.join(import.meta.dirname, '..', 'scripts', 'assemble.ts'),
@@ -154,7 +155,15 @@ const DOCTOR_OK = JSON.stringify({
 });
 
 function doctorPayload(overrides: Record<string, boolean>): string {
-  const data = JSON.parse(DOCTOR_OK) as { checks: { name: string; ok: boolean }[] };
+  const data = parseJson(
+    DOCTOR_OK,
+    hasFields<{ checks: { name: string; ok: boolean }[] }>({
+      checks: isArrayOf(
+        hasFields<{ name: string; ok: boolean }>({ name: isString, ok: isBoolean })
+      ),
+    }),
+    'doctor payload'
+  );
   for (const check of data.checks) {
     const value = overrides[check.name];
     if (value !== undefined) check.ok = value;
@@ -702,7 +711,13 @@ describe('doctor and argv', () => {
   });
 
   test('a missing required check is reported as failing', () => {
-    const data = JSON.parse(DOCTOR_OK) as { checks: { name: string }[] };
+    const data = parseJson(
+      DOCTOR_OK,
+      hasFields<{ checks: { name: string }[] }>({
+        checks: isArrayOf(hasFields<{ name: string }>({ name: isString })),
+      }),
+      'doctor payload'
+    );
     data.checks = data.checks.filter((c) => c.name !== 'Chrome');
     const rows = new Map(parseDoctor(JSON.stringify(data)).map((r) => [r.name, r.ok]));
     assert.equal(rows.get('Chrome'), false);
@@ -1417,7 +1432,7 @@ describe('manifest validation', () => {
     assert.equal(clips[0]?.['in'], 1.5);
     assert.ok(!('out' in (clips[0] ?? {})));
     assert.ok(!('in' in (clips[1] ?? {})));
-    const again = fx.validate(JSON.parse(JSON.stringify(data)) as JsonObject);
+    const again = fx.validate(parseJson(JSON.stringify(data), isRecord, 'manifest copy'));
     assert.deepEqual(again.errors, []);
     assert.deepEqual(manifestToDict(again.manifest)['clips'], data['clips']);
   });
@@ -2168,7 +2183,14 @@ describe('composition', () => {
     const { plan, html } = build({ title: '</script> tricky' });
     const raw = reelJson(html);
     assert.ok(!raw.includes('</'));
-    const data = JSON.parse(raw) as { id: string; segments: { kind: string }[] };
+    const data = parseJson(
+      raw,
+      hasFields<{ id: string; segments: { kind: string }[] }>({
+        id: isString,
+        segments: isArrayOf(hasFields<{ kind: string }>({ kind: isString })),
+      }),
+      'window.REEL'
+    );
     assert.equal(data.id, 'reel');
     assert.deepEqual(
       data.segments.map((s) => s.kind),
@@ -3160,10 +3182,14 @@ describe('end to end', () => {
           output,
         ]);
         assert.equal(probed.status, 0, probed.stderr);
-        const probe = JSON.parse(probed.stdout) as {
-          format: { duration: string };
-          streams: { codec_type: string }[];
-        };
+        const probe = parseJson(
+          probed.stdout,
+          hasFields<{ format: { duration: string }; streams: { codec_type: string }[] }>({
+            format: hasFields<{ duration: string }>({ duration: isString }),
+            streams: isArrayOf(hasFields<{ codec_type: string }>({ codec_type: isString })),
+          }),
+          'ffprobe output'
+        );
         assert.ok(Math.abs(Number(probe.format.duration) - 21.0) <= 0.3);
         assert.ok(probe.streams.some((s) => s.codec_type === 'audio'));
         assert.ok(!existsSync(path.join(root, 'out', 'build')));

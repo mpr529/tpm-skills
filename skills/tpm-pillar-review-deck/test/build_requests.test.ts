@@ -27,6 +27,15 @@ import type {
   UpdateDeck,
   UpdateOptions,
 } from '../scripts/build_requests.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  isUnknown,
+  readJson,
+} from './test-json.ts';
 
 const SKILL = join(import.meta.dirname, '..');
 const EXAMPLE = join(SKILL, 'references', 'example_review.json');
@@ -42,8 +51,16 @@ type Example = Review & {
 };
 type WithAsks = Example & { asks: { items: Ask[]; not_committed: NotCommitted[] } };
 
+const isExample = (value: unknown): value is Example =>
+  isRecord(value) &&
+  Array.isArray(value['initiatives']) &&
+  Array.isArray(value['key_topics']) &&
+  isRecord(value['board']) &&
+  Array.isArray(value['solutions']) &&
+  Array.isArray(value['groups']);
+
 function example(): Example {
-  return JSON.parse(readFileSync(EXAMPLE, 'utf8')) as Example;
+  return readJson(EXAMPLE, isExample, 'example review.json');
 }
 
 /** Item `i` of a list the test knows is long enough. */
@@ -84,8 +101,18 @@ interface PlanJson {
   preRead: { sendBy: string };
 }
 
+const isPlanJson = (value: unknown): value is PlanJson =>
+  isRecord(value) &&
+  isArrayOf(
+    hasFields<{ file: string; label: string; requests: number }>({
+      file: isString,
+      label: isString,
+      requests: isNumber,
+    })
+  )(value['batches']);
+
 function readPlan(dir: string): PlanJson {
-  return JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')) as PlanJson;
+  return readJson(join(dir, 'plan.json'), isPlanJson, 'plan.json');
 }
 
 type Kind = keyof DeckRequest;
@@ -1069,8 +1096,8 @@ test('CLI writes plan.json and batch files, and exits 1 with readable errors on 
   const plan = readPlan(dir);
   assert.equal(plan.batches.length, 12);
   for (const b of plan.batches) {
-    const reqs: unknown = JSON.parse(readFileSync(join(dir, b.file), 'utf8'));
-    assert.ok(Array.isArray(reqs) && reqs.length === b.requests);
+    const reqs = readJson(join(dir, b.file), isArrayOf(isUnknown), b.file);
+    assert.equal(reqs.length, b.requests);
   }
   const bad = join(dir, 'bad.json');
   writeFileSync(bad, JSON.stringify({ ...example(), initiatives: [] }));
@@ -2809,7 +2836,19 @@ interface GoldenRun {
 }
 
 test('the CLI reproduces every recorded run byte for byte', (t) => {
-  const runs = JSON.parse(readFileSync(join(GOLDEN, 'cli.json'), 'utf8')) as GoldenRun[];
+  const runs = readJson(
+    join(GOLDEN, 'cli.json'),
+    isArrayOf(
+      hasFields<GoldenRun>({
+        name: isString,
+        args: isArrayOf(isString),
+        status: isNumber,
+        stdout: isString,
+        stderr: isString,
+      })
+    ),
+    'cli.json'
+  );
   assert.equal(runs.length, 25);
   for (const run of runs) {
     const out = join(tmpDir(t, 'pillar-golden-'), 'out');

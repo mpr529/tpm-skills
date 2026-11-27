@@ -3,7 +3,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   rmSync,
   statSync,
   truncateSync,
@@ -22,6 +21,7 @@ import {
   skillFiles,
 } from './skill-hygiene.ts';
 import { defined } from './assert-defined.ts';
+import { hasFields, isRecordOf, isString, optional, readJson } from './test-json.ts';
 
 /** Built from parts so the call names never appear whole in this file. */
 const EXEC = ['ex', 'ec'].join('');
@@ -363,9 +363,13 @@ describe('allowlist', () => {
 describe('repo', () => {
   test('every checked in skill is clean', () => {
     const repo = join(import.meta.dirname, '..');
-    const config = JSON.parse(
-      readFileSync(join(repo, 'scripts', 'validate_skills.config.json'), 'utf8')
-    ) as { third_party_bundles_allowed?: Record<string, string> };
+    const config = readJson(
+      join(repo, 'scripts', 'validate_skills.config.json'),
+      hasFields<{ third_party_bundles_allowed?: Record<string, string> }>({
+        third_party_bundles_allowed: optional(isRecordOf(isString)),
+      }),
+      'validate_skills.config.json'
+    );
     const allowed = config.third_party_bundles_allowed ?? {};
     const skills = join(repo, 'skills');
     const problems = readdirSync(skills)

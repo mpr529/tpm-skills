@@ -14,11 +14,17 @@ import {
   skippedByBranches,
   weekdayOrdinal,
 } from '../pick.ts';
+import { hasFields, isArrayOf, isString, optional, parseJson } from '../../../scripts/test-json.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');
 const pickScript = join(here, '..', 'pick.ts');
 const SKILLS = ['tpm-a', 'tpm-b', 'tpm-c', 'tpm-d'];
+const isPick = hasFields<{ reason: string; skill: string; skipped?: string[] }>({
+  reason: isString,
+  skill: isString,
+  skipped: optional(isArrayOf(isString)),
+});
 
 function withTempDir<T>(fn: (dir: string) => T): T {
   const dir = mkdtempSync(join(tmpdir(), 'verify-maintain-'));
@@ -164,15 +170,16 @@ test('the CLI prints one JSON line, combines --skip with the branch file, and ex
   withTempDir((dir) => {
     const ok = runCli(['--date', '2026-11-16']);
     assert.equal(ok.status, 0, ok.stderr);
-    const first = JSON.parse(ok.stdout) as { skill: string };
+    const first = parseJson(ok.stdout, isPick, 'pick output');
     assert.equal(ok.stdout.trim().split('\n').length, 1);
 
     const file = join(dir, 'branches.txt');
     writeFileSync(file, `cursor/test-upkeep-${first.skill}-20261116\n`);
     const skipped = runCli(['--date', '2026-11-16', '--open-branches-file', file]);
     assert.equal(skipped.status, 0, skipped.stderr);
-    assert.notEqual(JSON.parse(skipped.stdout).skill, first.skill);
-    assert.deepEqual(JSON.parse(skipped.stdout).skipped, [first.skill]);
+    const next = parseJson(skipped.stdout, isPick, 'pick output');
+    assert.notEqual(next.skill, first.skill);
+    assert.deepEqual(next.skipped, [first.skill]);
 
     const bad = runCli(['--target', 'tpm-does-not-exist']);
     assert.equal(bad.status, 1);
@@ -187,7 +194,7 @@ test('the CLI runs from the repo root with the relative path PROMPT.md uses', ()
     { cwd: repoRoot, encoding: 'utf8' }
   );
   assert.equal(result.status, 0, result.stderr);
-  const pick = JSON.parse(result.stdout) as { reason: string; skill: string };
+  const pick = parseJson(result.stdout, isPick, 'pick output');
   assert.equal(pick.reason, 'rotation');
   assert.ok(listSkills(repoRoot).includes(pick.skill));
   assert.equal(result.stdout.trim().split('\n').length, 1);
@@ -199,7 +206,7 @@ test('the CLI also runs through a symlinked path', () =>
     symlinkSync(pickScript, link);
     const result = spawnSync('node', [link, '--date', '2026-11-16'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(JSON.parse(result.stdout).reason, 'rotation');
+    assert.equal(parseJson(result.stdout, isPick, 'pick output').reason, 'rotation');
   }));
 
 test('importing pick.ts prints nothing and does not run the CLI', () => {

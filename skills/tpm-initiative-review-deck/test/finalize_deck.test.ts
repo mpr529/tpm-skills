@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { defined } from './assert-defined.ts';
+import { isArrayOf, isRecord, readJson } from './test-json.ts';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'finalize_deck.ts');
 const TODO = { red: 1.0, green: 0.945098039, blue: 0.749019608 };
@@ -14,6 +15,7 @@ const FOOTER =
 
 type Json = { [key: string]: unknown };
 type Request = { [key: string]: Json };
+const isRequests = (value: unknown): value is Request[] => isArrayOf(isRecord)(value);
 
 function text(value: string) {
   return { textElements: [{ textRun: { content: `${value}\n` } }] };
@@ -130,7 +132,7 @@ function run({
     const proc = spawnSync(process.execPath, [SCRIPT, '--deck', path, '--out', out, ...args], {
       encoding: 'utf8',
     });
-    const requests = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Request[]) : null;
+    const requests = existsSync(out) ? readJson(out, isRequests, 'requests.json') : null;
     return { proc, requests: requests as Request[] };
   } finally {
     rmSync(dir, { recursive: true, force: true });

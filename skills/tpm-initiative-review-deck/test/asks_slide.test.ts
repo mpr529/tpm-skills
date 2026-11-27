@@ -9,6 +9,7 @@ import * as sr from '../scripts/slides_requests.ts';
 import { rgbColor } from '../scripts/slides_api.ts';
 import type { RgbColor, Slide } from '../scripts/slides_api.ts';
 import { defined } from './assert-defined.ts';
+import { isRecord, isUnknown, parseJson, readJson } from './test-json.ts';
 
 const AUTHOR_IN_PER_EMU = 13.33 / 9144000;
 
@@ -46,14 +47,11 @@ function extract(): unknown {
     { encoding: 'utf8' }
   );
   assert.equal(run.status, 0, run.stderr);
-  return JSON.parse(fs.readFileSync(out, 'utf8'));
+  return parseJson(fs.readFileSync(out, 'utf8'), isUnknown, 'extract.json');
 }
 
 function authored(): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(path.join(FIXTURES, 'authored.json'), 'utf8')) as Record<
-    string,
-    unknown
-  >;
+  return readJson(path.join(FIXTURES, 'authored.json'), isRecord, 'authored.json');
 }
 
 function ask(id: string, over: Partial<sr.Ask> = {}): sr.Ask {

@@ -18,6 +18,23 @@ import type {
   TextStyle,
 } from '../scripts/slides_api.ts';
 import { defined } from './assert-defined.ts';
+import {
+  hasFields,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  parseJson,
+  readJson,
+} from './test-json.ts';
+
+const isSlidesRequests = (value: unknown): value is SlidesRequest[] => isArrayOf(isRecord)(value);
+const isPlan = (value: unknown): value is Plan =>
+  isRecord(value) &&
+  typeof value['slideCount'] === 'number' &&
+  isArrayOf(isRecord)(value['slides']);
+const isHeadsUp = (value: unknown): value is generate.HeadsUp =>
+  isRecord(value) && isString(value['l1_key']) && typeof value['enrolled'] === 'boolean';
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 const SCRIPT = path.join(import.meta.dirname, '../scripts/slides_requests.ts');
@@ -71,8 +88,17 @@ interface ExtractFile {
   [key: string]: unknown;
 }
 
+const isAuthoredFile = (value: unknown): value is AuthoredFile =>
+  isRecord(value) &&
+  isRecord(value['initiative']) &&
+  isArrayOf(isRecord)(value['themes']) &&
+  isRecord(value['why']);
+
+const isExtractFile = (value: unknown): value is ExtractFile =>
+  isRecord(value) && isRecord(value['initiative']);
+
 function authored(): AuthoredFile {
-  return JSON.parse(fs.readFileSync(path.join(FIXTURES, 'authored.json'), 'utf8')) as AuthoredFile;
+  return readJson(path.join(FIXTURES, 'authored.json'), isAuthoredFile, 'authored.json');
 }
 
 function extract(): { dir: string; out: string; data: ExtractFile } {
@@ -94,7 +120,7 @@ function extract(): { dir: string; out: string; data: ExtractFile } {
     { encoding: 'utf8' }
   );
   assert.equal(run.status, 0, run.stderr);
-  return { dir, out, data: JSON.parse(fs.readFileSync(out, 'utf8')) as ExtractFile };
+  return { dir, out, data: readJson(out, isExtractFile, 'extract.json') };
 }
 
 function merged(patch?: Patch): Data {
@@ -393,13 +419,11 @@ test('CLI writes one batch per slide and a plan, prints the slide list, and refu
   );
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /slide 2: Example Platform Reliability/);
-  const plan = JSON.parse(fs.readFileSync(path.join(outDir, 'plan.json'), 'utf8')) as Plan;
+  const plan = readJson(path.join(outDir, 'plan.json'), isPlan, 'plan.json');
   assert.equal(plan.title, 'TPMO-9001 Initiative Review 2026-11-03');
   assert.equal(plan.slideCount, 8);
   plan.slides.forEach((s) => {
-    const batch = JSON.parse(
-      fs.readFileSync(path.join(outDir, s.batch), 'utf8')
-    ) as SlidesRequest[];
+    const batch = readJson(path.join(outDir, s.batch), isSlidesRequests, s.batch);
     assert.ok(Array.isArray(batch) && batch.length > 10);
     assert.equal(defined(batch[0]).createSlide?.objectId, s.objectId);
   });
@@ -463,10 +487,19 @@ test('the next-2-weeks rows of a built slide read back through prior_review.ts w
   fs.writeFileSync(file, JSON.stringify({ content: { slides: [slide] } }));
   const read = childProcess.spawnSync(process.execPath, [PRIOR, file], { encoding: 'utf8' });
   assert.equal(read.status, 0, read.stderr);
-  const rows = (
-    JSON.parse(read.stdout) as {
-      rows: { type: string; focus: string; who: string; carried: number }[];
-    }
+  const rows = parseJson(
+    read.stdout,
+    hasFields<{ rows: { type: string; focus: string; who: string; carried: number }[] }>({
+      rows: isArrayOf(
+        hasFields<{ type: string; focus: string; who: string; carried: number }>({
+          type: isString,
+          focus: isString,
+          who: isString,
+          carried: isNumber,
+        })
+      ),
+    }),
+    'prior_review output'
   ).rows;
   assert.deepEqual(
     rows.map((r) => [r.type, r.carried]),
@@ -1247,7 +1280,11 @@ test('the intro slide carries a Before you send box and the CLI writes speaker n
     { encoding: 'utf8' }
   );
   assert.equal(run.status, 0, run.stderr);
-  const notes = JSON.parse(fs.readFileSync(path.join(outDir, 'speaker-notes.json'), 'utf8'));
+  const notes = readJson(
+    path.join(outDir, 'speaker-notes.json'),
+    hasFields<{ slide: string; text: string }>({ slide: isString, text: isString }),
+    'speaker-notes.json'
+  );
   assert.equal(notes.slide, 'review01');
   assert.match(notes.text, /Finalize the TPMO-9001 deck/);
 });
@@ -1341,7 +1378,7 @@ function headsUp(l1Key = 'TPMO-9001'): generate.HeadsUp {
     { encoding: 'utf8' }
   );
   assert.equal(run.status, 0, run.stderr);
-  return JSON.parse(fs.readFileSync(out, 'utf8')) as generate.HeadsUp;
+  return readJson(out, isHeadsUp, 'heads_up.json');
 }
 
 function mergedWithHeadsUp({
