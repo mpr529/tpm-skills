@@ -346,7 +346,7 @@ test('a changed process reference bumps its skill with bump:skill, never a trail
     ['bump-skill.mjs', 'bump-skill.ts'].some((name) => existsSync(join(repoRoot, 'scripts', name)))
   );
   const bump =
-    'pnpm run bump:skill -- <name> patch "Edit the process reference wording for clarity; no change to what the skill does."';
+    'pnpm run bump:skill -- <name> patch "Prose pass $(cat /tmp/prose-pass-run.txt): edit the process reference wording for clarity; no change to what the skill does."';
   assert.ok(step4.includes(bump));
   assert.ok(!bump.slice(bump.indexOf('"')).includes('|'), 'bump:skill rejects `|` in the summary');
   assert.ok(step4.includes('^[a-z0-9-]+$'));
@@ -410,19 +410,23 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   const rendered = title[1].replace('<YYYY-MM>', '2026-12');
   assert.match(rendered, /^chore\(cursor-prose\): monthly prose pass \(\d{4}-(0[1-9]|1[0-2])\)$/);
   assert.ok(ship.includes('(no Jira or TPMO key)'));
-  assert.ok(ship.includes('base `master`, head `cursor/prose-pass-<YYYYMM>`, DRAFT'));
+  assert.ok(
+    ship.includes(
+      'base `master`, head the branch from `/tmp/prose-pass-branch.txt` (`cursor/prose-pass-<YYYYMM>`, or with a `-2`-style suffix), DRAFT'
+    )
+  );
   assert.ok(ship.includes('`TZ=America/Chicago date +%Y-%m`'));
   const dates = [...prompt.matchAll(/date [^)`\n]*/g)].map((m) => m[0]);
   assert.ok(dates.length >= 3);
   for (const call of dates) {
     assert.doesNotMatch(call, /-u/, call);
   }
-  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g)?.length, 2);
+  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)\$SUFFIX/g)?.length, 1);
   assert.doesNotMatch(prompt, /chore\(cursor-prose-pass\)|monthly cleanup/);
 });
 
 test('Slack gets a message only for a created pull request or a failed run', () => {
-  const push = prompt.indexOf('git push -u origin cursor/prose-pass-');
+  const push = prompt.indexOf('git push -u origin "$(cat /tmp/prose-pass-branch.txt)"');
   const pr = prompt.indexOf('Open the pull request with the pull request tool');
   const slack = prompt.indexOf('post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
@@ -501,3 +505,161 @@ test(
     assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
   }
 );
+
+const chicagoMonth = (format: '%Y%m' | '%Y-%m'): string =>
+  spawnSync('bash', ['-c', `TZ=America/Chicago date +${format}`], {
+    encoding: 'utf8',
+  }).stdout.trim();
+
+function git(cwd: string, ...args: string[]): string {
+  const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
+  return run.stdout.trim();
+}
+
+function branchPicker(tmp: string): string {
+  const block = bashBlocks(section(prompt, 'Step 1: get ready')).find((b) =>
+    b.includes('/tmp/prose-pass-branch.txt')
+  );
+  assert.ok(block, 'Step 1 has no branch-picking block');
+  return block.replaceAll('/tmp/', `${tmp}/`);
+}
+
+function originWith(tmp: string, leftovers: string[]): { clone: string; master: string } {
+  const origin = join(tmp, 'origin.git');
+  const seed = join(tmp, 'seed');
+  git(tmp, 'init', '-q', '--bare', '-b', 'master', origin);
+  git(tmp, 'init', '-q', '-b', 'master', seed);
+  for (const [key, value] of [
+    ['user.email', 'fixture@example.com'],
+    ['user.name', 'fixture'],
+    ['commit.gpgsign', 'false'],
+  ]) {
+    git(seed, 'config', key, value);
+  }
+  writeFileSync(join(seed, 'README.md'), '# x\n');
+  git(seed, 'add', 'README.md');
+  git(seed, 'commit', '-q', '-m', 'master');
+  const master = git(seed, 'rev-parse', 'HEAD');
+  for (const branch of leftovers) {
+    git(seed, 'checkout', '-q', '-b', branch, master);
+    writeFileSync(join(seed, 'README.md'), `# rejected wording on ${branch}\n`);
+    git(seed, 'commit', '-q', '-am', `leftover ${branch}`);
+  }
+  git(seed, 'push', '-q', origin, '--all');
+  const clone = join(tmp, 'clone');
+  git(tmp, 'clone', '-q', origin, clone);
+  return { clone, master };
+}
+
+test('a leftover branch from a closed run is never reused: the run takes the next free name from master', () => {
+  const month = chicagoMonth('%Y%m');
+  const label = chicagoMonth('%Y-%m');
+  const cases: [string[], string, string][] = [
+    [[], `cursor/prose-pass-${month}`, label],
+    [[`cursor/prose-pass-${month}`], `cursor/prose-pass-${month}-2`, `${label}-2`],
+    [
+      [`cursor/prose-pass-${month}`, `cursor/prose-pass-${month}-2`],
+      `cursor/prose-pass-${month}-3`,
+      `${label}-3`,
+    ],
+  ];
+  for (const [leftovers, branch, run] of cases) {
+    const tmp = mkdtempSync(join(tmpdir(), 'prose-branch-'));
+    try {
+      const { clone, master } = originWith(tmp, leftovers);
+      const picked = spawnSync('bash', ['-c', branchPicker(tmp)], { cwd: clone, encoding: 'utf8' });
+      assert.doesNotMatch(picked.stdout, /git ls-remote failed|no free branch name/);
+      assert.equal(readFileSync(join(tmp, 'prose-pass-branch.txt'), 'utf8').trim(), branch);
+      assert.equal(readFileSync(join(tmp, 'prose-pass-run.txt'), 'utf8').trim(), run);
+      assert.equal(git(clone, 'rev-parse', '--abbrev-ref', 'HEAD'), branch);
+      assert.equal(git(clone, 'rev-parse', 'HEAD'), master, 'the branch starts at origin/master');
+      assert.equal(readFileSync(join(clone, 'README.md'), 'utf8'), '# x\n');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+});
+
+test('the run fails when it cannot list origin branches, and never merges or pushes to a leftover', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'prose-branch-'));
+  try {
+    const clone = join(tmp, 'clone');
+    git(tmp, 'init', '-q', clone);
+    git(clone, 'remote', 'add', 'origin', join(tmp, 'missing.git'));
+    const picked = spawnSync('bash', ['-c', branchPicker(tmp)], { cwd: clone, encoding: 'utf8' });
+    assert.match(picked.stdout, /git ls-remote failed/);
+    assert.match(picked.stdout, /no free branch name/);
+    assert.ok(!existsSync(join(tmp, 'prose-pass-branch.txt')));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const step1 = section(prompt, 'Step 1: get ready');
+  assert.ok(
+    step1.includes(
+      'If it printed `git ls-remote failed` or `no free branch name`, the outcome is `failed`'
+    )
+  );
+  assert.ok(step1.includes('never check it out, merge it, push to it, or delete it'));
+  const ship = section(prompt, 'Step 5: check and ship (only when files changed)');
+  assert.ok(
+    ship.includes('a rejected push means another run took the name: the outcome is `failed`')
+  );
+  assert.ok(ship.includes('Never fetch or merge that branch'));
+  assert.doesNotMatch(prompt, /`git fetch origin` that branch|merge it, and push again/);
+  assert.doesNotMatch(prompt, /git checkout -B cursor\/prose-pass-/);
+});
+
+test('each run gives bump:skill a new summary, so a skill edited again in a later run still bumps', async () => {
+  const step4 = section(prompt, 'Step 4: bump the skills you changed');
+  const template = step4.match(/bump:skill -- <name> patch "([^"]+)"/)?.[1] ?? '';
+  assert.ok(template.includes('$(cat /tmp/prose-pass-run.txt)'));
+  assert.ok(
+    step4.includes(
+      'git diff --quiet origin/master -- skills/<name>/SKILL.md && echo "bump did not happen"'
+    )
+  );
+  assert.ok(
+    step4.includes(
+      'restore its process reference with `git checkout origin/master -- skills/<name>/process-reference.md`'
+    )
+  );
+
+  const release = ['bump-skill-release.ts', 'bump-skill-release.mjs']
+    .map((name) => join(repoRoot, 'scripts', name))
+    .find((path) => existsSync(path));
+  assert.ok(release, 'scripts/bump-skill-release is missing');
+  const { bumpSkillRelease } = (await import(release)) as {
+    bumpSkillRelease: (root: string, summary: string, options: { today: string }) => unknown;
+  };
+  const tmp = mkdtempSync(join(tmpdir(), 'prose-bump-'));
+  const skill = join(tmp, 'tpm-sample');
+  try {
+    mkdirSync(skill);
+    writeFileSync(
+      join(skill, 'SKILL.md'),
+      '---\nname: tpm-sample\nversion: 1.0.0\nupdated: 2026-01-01\n---\n\n# Sample\n'
+    );
+    writeFileSync(
+      join(skill, 'process-reference.md'),
+      '# Sample\n\n**Version:** 1.0.0\n\n## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n| 1.0.0 | 2026-01-01 | TPM Skills Repository | First release. |\n'
+    );
+    const version = (): string =>
+      readFileSync(join(skill, 'SKILL.md'), 'utf8').match(/^version: (\S+)$/m)?.[1] ?? '';
+    for (const [run, expected] of [
+      ['2026-11', '1.0.1'],
+      ['2026-12', '1.0.2'],
+      ['2026-12-2', '1.0.3'],
+    ]) {
+      const summary = template.replace('$(cat /tmp/prose-pass-run.txt)', run);
+      assert.ok(!summary.includes('|'), 'bump:skill rejects `|` in the summary');
+      assert.ok(bumpSkillRelease(skill, summary, { today: '2026-12-25' }));
+      assert.equal(version(), expected, `run ${run} did not bump`);
+    }
+    const repeated = template.replace('$(cat /tmp/prose-pass-run.txt)', '2026-12-2');
+    assert.equal(bumpSkillRelease(skill, repeated, { today: '2026-12-25' }), null);
+    assert.equal(version(), '1.0.3', 'a repeated summary is why the run label is in it');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
