@@ -26,7 +26,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)';
 const CRON = '41 2 11 * *';
-const OTHER_MONTHLY_DAYS = [1, 10, 17, 18];
+const OTHER_MONTHLY_DAYS = [1, 4, 10, 17, 18, 25];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -446,7 +446,7 @@ test('the cron is the 11th, in the night, at an odd minute, on a day no other mo
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
   assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
   const correct = read('automations/correct/README.md');
-  assert.ok(correct.includes('`13 3 18 * *`'));
+  assert.ok(correct.includes('`13 3 4,18 * *`'));
 });
 
 test('the README documents every file in the folder', () => {

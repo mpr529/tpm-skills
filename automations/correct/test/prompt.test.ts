@@ -24,9 +24,9 @@ const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string
 const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
-const TITLE = 'chore(cursor-correct): monthly pass (<YYYY-MM>)';
-const CRON = '13 3 18 * *';
-const OTHER_MONTHLY_DAYS = [1, 10, 11, 17];
+const TITLE = 'chore(cursor-correct): biweekly pass (<YYYY-MM-DD>)';
+const CRON = '13 3 4,18 * *';
+const OTHER_MONTHLY_DAYS = [1, 10, 11, 17, 25];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -526,27 +526,28 @@ test('every repo file the prompt names exists', () => {
 
 test('the pull request is a draft titled without a Jira or TPMO key, in the Chicago calendar', () => {
   const ship = section(prompt, 'Step 5: ship (only when files changed)');
-  const title = ship.match(/title `(chore\([^`]+\): monthly pass \(<YYYY-MM>\))`/);
+  const title = ship.match(/title `(chore\([^`]+\): biweekly pass \(<YYYY-MM-DD>\))`/);
   assert.ok(title, 'no PR title in Step 5');
   const found = title[1] ?? '';
   assert.equal(found, TITLE);
   assert.doesNotMatch(found, /TPMO|[A-Z]{2,}-\d+/);
-  const rendered = found.replace('<YYYY-MM>', '2026-12');
-  assert.match(rendered, /^chore\(cursor-correct\): monthly pass \(\d{4}-(0[1-9]|1[0-2])\)$/);
+  const rendered = found.replace('<YYYY-MM-DD>', '2026-12-04');
+  assert.match(rendered, /^chore\(cursor-correct\): biweekly pass \(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\)$/);
   assert.ok(ship.includes('(no Jira or TPMO key)'));
   assert.ok(
     ship.includes(
-      'base `master`, head the branch in `/tmp/correct-branch.txt` (`cursor/correct-<YYYYMM>`, or `cursor/correct-<YYYYMM>-<n>` when Step 1 found that name taken), DRAFT'
+      'base `master`, head the branch in `/tmp/correct-branch.txt` (`cursor/correct-<YYYYMMDD>`, or `cursor/correct-<YYYYMMDD>-<n>` when Step 1 found that name taken), DRAFT'
     )
   );
-  assert.ok(ship.includes('`TZ=America/Chicago date +%Y-%m`'));
+  assert.ok(ship.includes('`TZ=America/Chicago date +%Y-%m-%d`'));
   const dates = [...prompt.matchAll(/date [^)`\n]*/g)].map((m) => m[0]);
   assert.ok(dates.length >= 3);
   for (const call of dates) {
     assert.doesNotMatch(call, /-u/, call);
   }
-  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)/g)?.length, 1);
+  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m%d\)/g)?.length, 1);
   assert.doesNotMatch(prompt, /chore: correct monthly|monthly cleanup/);
+  assert.doesNotMatch(prompt, /monthly|last month|per month|YYYYMM(?!DD)/i);
 });
 
 test('Slack gets a message only for a created pull request or a failed run', () => {
@@ -556,7 +557,7 @@ test('Slack gets a message only for a created pull request or a failed run', () 
   assert.ok(0 < push && push < pr && pr < slack);
   assert.equal(prompt.split(SLACK_CHANNEL).length - 1, 2);
   assert.equal(prompt.match(/opened a draft PR: <PR URL>/g)?.length, 1);
-  assert.equal(prompt.match(/monthly pass failed: /g)?.length, 1);
+  assert.equal(prompt.match(/biweekly pass failed: /g)?.length, 1);
   const step6 = section(prompt, 'Step 6: tell the team');
   assert.ok(step6.includes('when this run created a pull request, or when it failed'));
   assert.ok(step6.includes('never for `clean` or `skipped`'));
@@ -591,7 +592,7 @@ test('the README stub, schedule, and title match the prompt', () => {
   );
   assert.ok(readme.includes(`cron \`${CRON}\`, time zone \`America/Chicago\``));
   assert.ok(readme.includes(`\`${TITLE}\``));
-  assert.ok(readme.includes('`cursor/correct-<YYYYMM>`'));
+  assert.ok(readme.includes('`cursor/correct-<YYYYMMDD>`'));
   assert.ok(readme.includes('#pmo-app-alerts'));
   assert.ok(readme.includes('`Outcome: <outcome>`'));
   assert.ok(readme.includes('`NOT CLEAN:`'));
@@ -599,16 +600,24 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('Proposed rule table rows'));
 });
 
-test('the cron is the 11th, in the night, at an odd minute, on a day no other monthly run uses', () => {
+test('the cron runs twice a month, 14 days apart, in the night, on days no other run uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
-  assert.equal(day, '18');
+  const days = (day ?? '').split(',').map(Number);
+  assert.deepEqual(days, [4, 18]);
+  assert.ok((days[1] ?? 0) - (days[0] ?? 0) === 14, 'two weeks apart within a month');
+  assert.ok(days.every((d) => d >= 1 && d <= 28), 'a day every month has');
   assert.equal(month, '*');
   assert.equal(weekday, '*');
   assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
-  assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
+  for (const d of days) assert.ok(!OTHER_MONTHLY_DAYS.includes(d), `day ${d} is taken`);
+  assert.ok(readme.includes('cron `13 3 4,18 * *`'));
+  assert.ok(readme.includes('the 4th and 18th of every month at 3:13 AM Central'));
+  assert.ok(readme.includes('the prose pass on the 25th'));
+  assert.ok(readme.includes('weekly Skill Review on Mondays at 4:17 AM'));
   const sibling = read('automations/ts-best-practices/README.md');
   assert.ok(sibling.includes('`41 2 11 * *`'));
+  assert.ok(sibling.includes('Correct on the 4th and 18th'));
 });
 
 test('the README documents every file in the folder', () => {
@@ -660,14 +669,14 @@ function chooseBranch(leftovers: string[]): {
   ahead: string;
   leftover: boolean;
 } {
-  const month = spawnSync('bash', ['-c', 'TZ=America/Chicago date +%Y%m'], {
+  const day = spawnSync('bash', ['-c', 'TZ=America/Chicago date +%Y%m%d'], {
     encoding: 'utf8',
   }).stdout.trim();
   const root = mkdtempSync(join(tmpdir(), 'branch-pick-'));
   try {
     const work = fixtureRepo(
       root,
-      leftovers.map((suffix) => `cursor/correct-${month}${suffix}`)
+      leftovers.map((suffix) => `cursor/correct-${day}${suffix}`)
     );
     const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll(
       '/tmp/',
@@ -679,8 +688,8 @@ function chooseBranch(leftovers: string[]): {
       out: run.stdout,
       chosen: readFileSync(join(root, 'correct-branch.txt'), 'utf8')
         .trim()
-        .replace(month, '<month>'),
-      head: git(work, 'rev-parse', '--abbrev-ref', 'HEAD').replace(month, '<month>'),
+        .replace(day, '<day>'),
+      head: git(work, 'rev-parse', '--abbrev-ref', 'HEAD').replace(day, '<day>'),
       ahead: git(work, 'log', 'origin/master..HEAD', '--oneline'),
       leftover: existsSync(join(work, 'leftover.txt')),
     };
@@ -689,7 +698,7 @@ function chooseBranch(leftovers: string[]): {
   }
 }
 
-test('a same-month rerun never reuses a remote branch left without an open PR', () => {
+test('a same-day rerun never reuses a remote branch left without an open PR', () => {
   const step1 = section(prompt, 'Step 1: get ready');
   assert.ok(step1.includes("git ls-remote --heads origin 'cursor/correct-*'"));
   assert.ok(step1.includes('git ls-remote failed'));
@@ -714,10 +723,10 @@ test('a same-month rerun never reuses a remote branch left without an open PR', 
   assert.doesNotMatch(prompt, /git push (-f|--force)/);
 });
 
-test('the branch picker uses the plain month name when the remote has none', () => {
+test('the branch picker uses the plain date name when the remote has none', () => {
   const picked = chooseBranch([]);
-  assert.equal(picked.chosen, 'cursor/correct-<month>');
-  assert.equal(picked.head, 'cursor/correct-<month>');
+  assert.equal(picked.chosen, 'cursor/correct-<day>');
+  assert.equal(picked.head, 'cursor/correct-<day>');
   assert.equal(picked.ahead, '');
   assert.equal(picked.leftover, false);
   assert.doesNotMatch(picked.out, /failed/);
@@ -725,13 +734,13 @@ test('the branch picker uses the plain month name when the remote has none', () 
 
 test('the branch picker starts fresh with a new suffix and carries no leftover commit', () => {
   const one = chooseBranch(['']);
-  assert.equal(one.chosen, 'cursor/correct-<month>-2');
-  assert.equal(one.head, 'cursor/correct-<month>-2');
+  assert.equal(one.chosen, 'cursor/correct-<day>-2');
+  assert.equal(one.head, 'cursor/correct-<day>-2');
   assert.equal(one.ahead, '');
   assert.equal(one.leftover, false);
 
   const two = chooseBranch(['', '-2']);
-  assert.equal(two.chosen, 'cursor/correct-<month>-3');
+  assert.equal(two.chosen, 'cursor/correct-<day>-3');
   assert.equal(two.ahead, '');
   assert.equal(two.leftover, false);
 });
@@ -822,4 +831,48 @@ test('mined comments are quoted evidence in the PR body and never become code', 
     assert.ok(flatPrompt.includes(required), `prompt lacks: ${required}`);
   }
   assert.doesNotMatch(prompt, /put the mistake back|temporarily put|did not see fail|failed first/);
+});
+
+test('the branch is dated to the day, and other days leftovers do not force a suffix', () => {
+  const picked = chooseBranch([]);
+  assert.equal(picked.chosen, 'cursor/correct-<day>');
+  const today = spawnSync('bash', ['-c', 'TZ=America/Chicago date +%Y%m%d'], {
+    encoding: 'utf8',
+  }).stdout.trim();
+  assert.match(today, /^\d{8}$/);
+
+  const root = mkdtempSync(join(tmpdir(), 'branch-pick-'));
+  try {
+    const work = fixtureRepo(root, ['cursor/correct-20200104', 'cursor/correct-20200118-2']);
+    const block = (bashBlocks(section(prompt, 'Step 1: get ready'))[1] ?? '').replaceAll(
+      '/tmp/',
+      `${root}/`
+    );
+    const run = spawnSync('bash', ['-c', block], { cwd: work, encoding: 'utf8', timeout: 20000 });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readFileSync(join(root, 'correct-branch.txt'), 'utf8').trim(), `cursor/correct-${today}`);
+    assert.equal(git(work, 'log', 'origin/master..HEAD', '--oneline'), '');
+    assert.equal(existsSync(join(work, 'leftover.txt')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the prompt is written for two runs a month and still skips while a pass is open', () => {
+  const step1 = section(prompt, 'Step 1: get ready').replace(/\s+/g, ' ');
+  assert.ok(step1.includes("the previous pass's pull request"));
+  assert.ok(step1.includes("grep '^cursor/correct-' /tmp/correct-open-all.txt"));
+  assert.ok(step1.includes('the outcome is `skipped`'));
+  assert.ok(step1.includes('which happens on a same-day rerun'));
+  assert.ok(step1.includes("(today's America/Chicago date)"));
+  assert.ok(prompt.includes('Correct biweekly pass opened a draft PR: <PR URL>'));
+  assert.ok(prompt.includes('Correct biweekly pass failed: '));
+  assert.ok(
+    prompt.includes("git log origin/master --since='6 months ago'"),
+    'the history window is unchanged'
+  );
+  assert.ok(prompt.includes('promptVersion: correct/4'));
+  assert.ok(readme.includes('A biweekly pass'));
+  assert.ok(readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open"));
+  assert.doesNotMatch(readme, /monthly pass|last month|A monthly/);
 });

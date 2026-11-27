@@ -97,10 +97,11 @@ In order:
 - No tokens, private URLs, or signed links in skill text or references. Env var names go in
   `.github/scripts/.env.example`.
 - `.agents/` planning files are never committed.
-- `automations/ts-best-practices/` and `automations/correct/` hold the monthly pstack automations. A
+- `automations/ts-best-practices/` and `automations/correct/` hold the scheduled pstack automations (monthly,
+  and biweekly for `correct`). A
   change to a `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
   rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
-  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)` or `chore(cursor-correct): ...`, no
+  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)` or `chore(cursor-correct): biweekly pass (<YYYY-MM-DD>)`, no
   Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
   `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. `correct`, which reads
   untrusted PR-comment text, runs no code on the credentialed VM (no `node`, `pnpm`, test, ci,

@@ -46,7 +46,7 @@ Executable skills and how their tests run:
 
 The weekday upkeep automation in `automations/verify-maintain/` re-reads one skill's docs against its tests each run and opens one tests-only PR when it finds a gap. Its prompt, rotation (`pick.mjs`), and tests run in `pnpm run test:node`; change the prompt and bump its `promptVersion` together.
 
-The monthly pstack automations `automations/ts-best-practices/` (`/typescript-best-practices`, the 11th) and `automations/correct/` (`/correct`, the 18th) each open one draft PR from the installed pstack skill, never a vendored copy. Their prompts allow edits only to code under `skills/` and `templates/` (never `.github/`, `scripts/`, `aviary.yaml`, or any credential or permissions change), and their tests (`test/prompt.test.ts`) run in `pnpm run test:node`; change a prompt and bump its `promptVersion` together, and keep the README's paste-in stub and cron in step.
+The scheduled pstack automations `automations/ts-best-practices/` (`/typescript-best-practices`, the 11th) and `automations/correct/` (`/correct`, the 4th and 18th) each open one draft PR from the installed pstack skill, never a vendored copy. Their prompts allow edits only to code under `skills/` and `templates/` (never `.github/`, `scripts/`, `aviary.yaml`, or any credential or permissions change), and their tests (`test/prompt.test.ts`) run in `pnpm run test:node`; change a prompt and bump its `promptVersion` together, and keep the README's paste-in stub and cron in step.
 
 Repo `scripts/` is validation, packaging, scaffolding, release, and vendor tooling. Leave those paths flat.
 
