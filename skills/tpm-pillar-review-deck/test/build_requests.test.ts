@@ -87,7 +87,10 @@ function captureConsole(t: TestContext): string[] {
   const push = (m: unknown) => {
     out.push(String(m));
   };
-  t.mock.method(console, 'log', push);
+  t.mock.method(process.stdout, 'write', (m: unknown) => {
+    out.push(String(m).replace(/\n$/, ''));
+    return true;
+  });
   t.mock.method(console, 'error', push);
   return out;
 }
@@ -2712,7 +2715,7 @@ test('an update rewrites a changed ask verdict and removes a delivered-and-dropp
 
 test('CLI writes the asks summary and the pre-read day into plan.json', (t) => {
   const dir = tmpDir(t, 'pillar-review-asks-');
-  t.mock.method(console, 'log', () => {});
+  t.mock.method(process.stdout, 'write', () => true);
   const data = join(dir, 'review.json');
   writeFileSync(data, JSON.stringify(asksData()));
   assert.equal(build.main(['--data', data, '--out-dir', join(dir, 'new')]), 0);
