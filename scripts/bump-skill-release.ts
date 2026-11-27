@@ -107,7 +107,15 @@ function frontmatterField(text: string, key: FrontmatterKey): string {
   return field[1];
 }
 
-function replaceFrontmatterField(text: string, key: FrontmatterKey, value: string): string {
+function replaceFrontmatterField({
+  text,
+  key,
+  value,
+}: {
+  text: string;
+  key: FrontmatterKey;
+  value: string;
+}): string {
   const { whole, body } = frontmatterBlock(text);
   const write = FRONTMATTER_WRITE[key];
   if (!write.test(body)) {
@@ -128,11 +136,15 @@ function splitTableRow(line: string): string[] | null {
     .map((cell) => cell.trim());
 }
 
-export function bumpSkillRelease(
-  skillRoot: string,
-  summary: string,
-  options: BumpOptions = {}
-): SkillRelease | null {
+export function bumpSkillRelease({
+  skillRoot,
+  summary,
+  options = {},
+}: {
+  skillRoot: string;
+  summary: string;
+  options?: BumpOptions;
+}): SkillRelease | null {
   const skillName = basename(skillRoot);
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
@@ -172,8 +184,8 @@ export function bumpSkillRelease(
   }
   nextProcess = nextProcess.replace(/^\*\*Version:\*\*\s*\S+/m, `**Version:** ${nextVersion}`);
 
-  let nextSkill = replaceFrontmatterField(skillText, 'version', nextVersion);
-  nextSkill = replaceFrontmatterField(nextSkill, 'updated', today);
+  let nextSkill = replaceFrontmatterField({ text: skillText, key: 'version', value: nextVersion });
+  nextSkill = replaceFrontmatterField({ text: nextSkill, key: 'updated', value: today });
   writeFileSync(skillPath, nextSkill);
   writeFileSync(processPath, nextProcess);
   console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
@@ -196,5 +208,5 @@ export function maybeBumpSkillRelease({
   today,
 }: MaybeBumpInput): SkillRelease | null {
   if (fingerprintFiles(watchPaths) === before) return null;
-  return bumpSkillRelease(skillRoot, summary, { today });
+  return bumpSkillRelease({ skillRoot, summary, options: { today } });
 }

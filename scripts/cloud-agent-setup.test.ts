@@ -91,12 +91,17 @@ interface ShellResult {
  * a runner's own `npm`, `curl`, `gh`, `wk` or `sudo` can never stand in for a stub. `env` is the
  * whole environment, so nothing leaks in from the runner.
  */
-function runShell(
-  dir: string,
-  body: string,
-  env: Record<string, string> = {},
-  cwd: string = dir
-): ShellResult {
+function runShell({
+  dir,
+  body,
+  env = {},
+  cwd = dir,
+}: {
+  dir: string;
+  body: string;
+  env?: Record<string, string>;
+  cwd?: string;
+}): ShellResult {
   const calls = join(dir, 'calls');
   const script = `set -euo pipefail\n. "$WK_AUTH_SH"\n${setupFunctions()}\n${body}`;
   const result = spawnSync(BASH, ['-c', script], {
@@ -139,11 +144,13 @@ describe('prepend_cloud_agent_bashrc (CloudAgentBashrcTests)', () => {
       '# stock Ubuntu bashrc\ncase $- in\n    *i*) ;;\n      *) return;;\nesac\n' +
         `echo should_not_run\n${hook}\n`
     );
-    const result = runShell(
+    const result = runShell({
       dir,
-      [PREPEND, PREPEND, `bash -c '. "$RC"; printf %s "hook=$CLOUD_AGENT_HOOK_RAN"'`].join('\n'),
-      { ENV_FILE: envFile, RC: bashrc }
-    );
+      body: [PREPEND, PREPEND, `bash -c '. "$RC"; printf %s "hook=$CLOUD_AGENT_HOOK_RAN"'`].join(
+        '\n'
+      ),
+      env: { ENV_FILE: envFile, RC: bashrc },
+    });
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.equal(result.stdout.trim(), 'hook=1');
     assert.doesNotMatch(result.stdout, /should_not_run/);
@@ -158,7 +165,11 @@ describe('prepend_cloud_agent_bashrc (CloudAgentBashrcTests)', () => {
     const bashrc = join(dir, '.bashrc');
     // A dangling symlink can't be read, so grep exits 2 rather than 1.
     symlinkSync(join(dir, 'missing-target'), bashrc);
-    const result = runShell(dir, PREPEND, { ENV_FILE: join(dir, 'env.sh'), RC: bashrc });
+    const result = runShell({
+      dir,
+      body: PREPEND,
+      env: { ENV_FILE: join(dir, 'env.sh'), RC: bashrc },
+    });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /leaving it unchanged/);
     assert.ok(lstatSync(bashrc).isSymbolicLink());
@@ -171,7 +182,7 @@ describe('prepend_cloud_agent_bashrc (CloudAgentBashrcTests)', () => {
     const hook = `[ -f ${envFile} ] && . ${envFile}`;
     const bashrc = join(dir, '.bashrc');
     writeFileSync(bashrc, `${hook}\n`);
-    const result = runShell(dir, PREPEND, { ENV_FILE: envFile, RC: bashrc });
+    const result = runShell({ dir, body: PREPEND, env: { ENV_FILE: envFile, RC: bashrc } });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(readFileSync(bashrc, 'utf8'), `${hook}\n`);
   });
@@ -181,15 +192,15 @@ describe('prepend_cloud_agent_bashrc (CloudAgentBashrcTests)', () => {
     mkdirSync(join(dir, '.wk'));
     writeFileSync(join(dir, '.wk/profile'), 'echo noisy\nexport WK_PROFILE_LOADED=1\n');
     const envFile = join(dir, 'env.sh');
-    const result = runShell(
+    const result = runShell({
       dir,
-      [
+      body: [
         'sudo() { "$@"; }',
         'CLOUD_ENV_FILE="$ENV_FILE" write_cloud_env_file',
         `bash -c '. "$ENV_FILE"; printf "%s %s" "$WK_PROFILE_LOADED" "$PATH"'`,
       ].join('\n'),
-      { ENV_FILE: envFile }
-    );
+      env: { ENV_FILE: envFile },
+    });
     assert.equal(result.status, 0, result.stderr);
     const [loaded, path] = result.stdout.split(' ');
     assert.equal(loaded, '1');
@@ -212,10 +223,14 @@ describe('link_registry_auth (CloudAgentRegistryAuthTests)', () => {
   }
 
   function link(dir: string, home: string): ShellResult {
-    return runShell(dir, 'link_registry_auth; link_registry_auth', {
-      HOME: home,
-      ARTIFACTORY_PRO_USER: 'inherited-user',
-      ARTIFACTORY_PRO_PASS: 'inherited-pass',
+    return runShell({
+      dir,
+      body: 'link_registry_auth; link_registry_auth',
+      env: {
+        HOME: home,
+        ARTIFACTORY_PRO_USER: 'inherited-user',
+        ARTIFACTORY_PRO_PASS: 'inherited-pass',
+      },
     });
   }
 
@@ -304,18 +319,30 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
     served: string[];
   }
 
-  function login(
-    t: TestContext,
-    tokens: string[],
-    { succeedOn = 1, attempts = 5, inherited = '' } = {}
-  ): Login {
+  function login({
+    t,
+    tokens,
+    succeedOn = 1,
+    attempts = 5,
+    inherited = '',
+  }: {
+    t: TestContext;
+    tokens: string[];
+    succeedOn?: number;
+    attempts?: number;
+    inherited?: string;
+  }): Login {
     const dir = tempDir(t, 'cloud-wk-login-');
     writeFileSync(join(dir, 'tokens'), `${tokens.join('\n')}\n`);
     writeFileSync(join(dir, 'succeed-on'), String(succeedOn));
-    const result = runShell(dir, `${WK_LOGIN_STUBS}\nwk_login`, {
-      WK_LOGIN_ATTEMPTS: String(attempts),
-      WK_LOGIN_INTERVAL_SECONDS: '0',
-      ...(inherited ? { HOMEBREW_GITHUB_API_TOKEN: inherited } : {}),
+    const result = runShell({
+      dir,
+      body: `${WK_LOGIN_STUBS}\nwk_login`,
+      env: {
+        WK_LOGIN_ATTEMPTS: String(attempts),
+        WK_LOGIN_INTERVAL_SECONDS: '0',
+        ...(inherited ? { HOMEBREW_GITHUB_API_TOKEN: inherited } : {}),
+      },
     });
     const seen: string[] = [];
     const args: string[] = [];
@@ -337,7 +364,7 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
   test('waits out expired snapshot installation token', (t) => {
     const expired = ghsToken(now() - 3600);
     const fresh = ghsToken(now() + 3600);
-    const { result, seen, args, served } = login(t, [expired, expired, fresh]);
+    const { result, seen, args, served } = login({ t, tokens: [expired, expired, fresh] });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(served, [expired, expired, fresh]);
     assert.deepEqual(seen, [fresh]);
@@ -348,7 +375,7 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
 
   test('retries when wk exits zero without authentication complete', (t) => {
     const fresh = ghsToken(now() + 3600);
-    const { result, seen } = login(t, [fresh], { succeedOn: 3 });
+    const { result, seen } = login({ t, tokens: [fresh], succeedOn: 3 });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(seen, [fresh, fresh, fresh]);
     assert.match(result.stderr, /retrying/);
@@ -357,7 +384,7 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
 
   test('never sends an expired installation token', (t) => {
     const expired = ghsToken(now() - 60);
-    const { result, seen, served } = login(t, [expired], { attempts: 3 });
+    const { result, seen, served } = login({ t, tokens: [expired], attempts: 3 });
     assert.notEqual(result.status, 0);
     assert.deepEqual(served, [expired, expired, expired]);
     assert.deepEqual(seen, []);
@@ -367,14 +394,14 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
 
   test('retries while gh auth token is not ready', (t) => {
     const fresh = ghsToken(now() + 3600);
-    const { result, seen } = login(t, ['FAIL', 'FAIL', fresh]);
+    const { result, seen } = login({ t, tokens: ['FAIL', 'FAIL', fresh] });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(seen, [fresh]);
   });
 
   test('ignores an inherited token', (t) => {
     const fresh = ghsToken(now() + 3600);
-    const { result, seen } = login(t, [fresh], { inherited: ghsToken(now() - 7200) });
+    const { result, seen } = login({ t, tokens: [fresh], inherited: ghsToken(now() - 7200) });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(seen, [fresh]);
     assert.doesNotMatch(result.stderr, /retrying/);
@@ -382,7 +409,7 @@ describe('wk_login waits out the snapshot expired installation token (CloudAgent
 
   test('sends a non-installation token on the first attempt', (t) => {
     const pat = 'ghp_not-a-real-token';
-    const { result, seen } = login(t, [pat]);
+    const { result, seen } = login({ t, tokens: [pat] });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(seen, [pat]);
     assert.doesNotMatch(result.stderr, /retrying/);
@@ -499,7 +526,15 @@ const OLD_MARKER = 'old-install';
  * Runs `body` from a repo whose package.json pins pnpm $PNPM_VERSION, with `$PNPM_VERSION` set as
  * setup.sh sets it, PATH limited to `$BIN` (the tools above, linked in), and the stubs above.
  */
-function runPnpm(t: TestContext, body: string, options: PnpmOptions = {}): PnpmRun {
+function runPnpm({
+  t,
+  body,
+  options = {},
+}: {
+  t: TestContext;
+  body: string;
+  options?: PnpmOptions;
+}): PnpmRun {
   const dir = tempDir(t, 'cloud-pnpm-');
   const bin = join(dir, 'bin');
   const home = join(dir, 'home');
@@ -533,12 +568,12 @@ function runPnpm(t: TestContext, body: string, options: PnpmOptions = {}): PnpmR
     join(repo, 'package.json'),
     JSON.stringify({ packageManager: `pnpm@${PNPM_VERSION}+sha512.abc` })
   );
-  const result = runShell(
+  const result = runShell({
     dir,
-    `${PNPM_STUBS}\nPNPM_VERSION=${PNPM_VERSION}\n${body}`,
-    { PATH: bin, HOME: home, TMPDIR: tmp, BIN: bin },
-    repo
-  );
+    body: `${PNPM_STUBS}\nPNPM_VERSION=${PNPM_VERSION}\n${body}`,
+    env: { PATH: bin, HOME: home, TMPDIR: tmp, BIN: bin },
+    cwd: repo,
+  });
   const npmArgs: string[] = [];
   const npmDirs: string[] = [];
   for (const line of result.calls.split('\n')) {
@@ -605,9 +640,9 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
 
   test('setup.sh installs pnpm from Artifactory even when a corepack is on PATH', (t) => {
     const dir = tempDir(t, 'cloud-pnpm-corepack-');
-    const result = runShell(
+    const result = runShell({
       dir,
-      [
+      body: [
         // The VM's failure: corepack is visible to `command -v`, but `sudo corepack` is not found.
         'corepack() { echo "corepack $*" >> "$CALLS"; }',
         'sudo() { echo "sudo: $1: command not found" >&2; return 1; }',
@@ -617,15 +652,15 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
         'install_pnpm_from_artifactory() { echo artifactory >> "$CALLS"; echo 9.9.9 > "$STATE/version"; }',
         'ensure_pnpm',
         'echo done',
-      ].join('\n')
-    );
+      ].join('\n'),
+    });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.trim(), 'done');
     assert.equal(result.calls, 'artifactory\n');
   });
 
   test('pnpm comes from the artifactory npm package, not corepack or github', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm\npnpm --version');
+    const run = runPnpm({ t, body: 'ensure_pnpm\npnpm --version' });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.ok(run.result.stdout.trim().endsWith(PNPM_VERSION), run.result.stdout);
     assert.equal(run.packs.length, 1);
@@ -649,17 +684,17 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('setup.sh packs pnpm and its native package from npm, then installs them with sudo', (t) => {
-    const run = runPnpm(
+    const run = runPnpm({
       t,
-      [
+      body: [
         'sudo() { echo "sudo $*" >> "$CALLS"; }',
         setupFunctions(
           ['swap_in_dir', 'install_tree', 'swap_in_link', 'install_pnpm_from_artifactory'],
           null
         ),
         'install_pnpm_from_artifactory',
-      ].join('\n')
-    );
+      ].join('\n'),
+    });
     const calls = run.result.calls;
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.deepEqual(run.packs, ['pack --loglevel=error pnpm@12.17.0 @pnpm/exe.linux-x64@12.17.0']);
@@ -684,9 +719,9 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('setup.sh stops before any sudo when Artifactory will not serve pnpm', (t) => {
-    const run = runPnpm(
+    const run = runPnpm({
       t,
-      [
+      body: [
         'sudo() { echo "sudo $*" >> "$CALLS"; }',
         setupFunctions(
           ['swap_in_dir', 'install_tree', 'swap_in_link', 'install_pnpm_from_artifactory'],
@@ -694,8 +729,8 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
         ),
         'install_pnpm_from_artifactory',
       ].join('\n'),
-      { npm: 'fail' }
-    );
+      options: { npm: 'fail' },
+    });
     assert.notEqual(run.result.status, 0);
     assert.match(run.result.stderr, /could not fetch pnpm 12\.17\.0 .* from Artifactory/);
     assert.doesNotMatch(run.result.calls, /sudo/);
@@ -703,7 +738,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm installs outside the repo so devEngines cannot block npm', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm');
+    const run = runPnpm({ t, body: 'ensure_pnpm' });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.ok(run.npmDirs.length >= 2, 'npm config and npm pack both ran');
     // The pack directory is gone by now, so compare paths as bash printed them.
@@ -716,14 +751,14 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm is left alone when the pinned version is already installed', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { existing: 'managed' });
+    const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'managed' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.doesNotMatch(run.result.calls, /^npm /m);
     assertOldPnpmIsLive(run);
   });
 
   test("pnpm can be exec'd directly by a bare execve", (t) => {
-    const run = runPnpm(t, 'ensure_pnpm');
+    const run = runPnpm({ t, body: 'ensure_pnpm' });
     assert.equal(run.result.status, 0, run.result.stderr);
     const probe = execveProbe(run.link);
     assert.equal(probe.status, 0, probe.stderr);
@@ -731,7 +766,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('a shebang-less placeholder pnpm is replaced at the pinned version', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { existing: 'placeholder' });
+    const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'placeholder' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.equal(run.packs.length, 1);
     assert.equal(realpathSync(run.link), realpathSync(join(run.live, 'pnpm')));
@@ -743,9 +778,9 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm_is_directly_executable accepts only ELF or a shebang', (t) => {
-    const run = runPnpm(
+    const run = runPnpm({
       t,
-      [
+      body: [
         'd="$(mktemp -d)"',
         `printf '\\177ELF\\002\\001' > "$d/elf"`,
         `printf '#!/bin/sh\\n' > "$d/script"`,
@@ -755,8 +790,8 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
         'for f in elf script placeholder link-to-elf dangling missing; do',
         '  if pnpm_is_directly_executable "$d/$f"; then echo "$f yes"; else echo "$f no"; fi',
         'done',
-      ].join('\n')
-    );
+      ].join('\n'),
+    });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.deepEqual(run.result.stdout.trimEnd().split('\n'), [
       'elf yes',
@@ -772,9 +807,13 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   test('a failed install.js stops with an error and cleans up under set -e', (t) => {
     // setup.sh runs with set -e and calls ensure_pnpm as a plain command, so
     // a failing step must return through the cleanup, not exit mid-function.
-    const run = runPnpm(t, 'install_pnpm_from_artifactory\necho after', {
-      existing: 'managed',
-      npm: 'bad-install-js',
+    const run = runPnpm({
+      t,
+      body: 'install_pnpm_from_artifactory\necho after',
+      options: {
+        existing: 'managed',
+        npm: 'bad-install-js',
+      },
     });
     assert.notEqual(run.result.status, 0);
     assert.doesNotMatch(run.result.stdout, /after/);
@@ -786,8 +825,12 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
 
   test('a failed link swap leaves the pnpm link resolving to a working pnpm', (t) => {
     // A directory where swap_in_link builds its new link makes the rename fail.
-    const run = runPnpm(t, `mkdir "$STATE/usr/cargo/bin/pnpm.new"\n${INSTALL_OR_FAIL}`, {
-      existing: 'managed',
+    const run = runPnpm({
+      t,
+      body: `mkdir "$STATE/usr/cargo/bin/pnpm.new"\n${INSTALL_OR_FAIL}`,
+      options: {
+        existing: 'managed',
+      },
     });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.deepEqual(run.result.stdout.split(/\s+/).filter(Boolean), [
@@ -798,25 +841,31 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('setup.sh keeps the working pnpm when copying the new build fails', (t) => {
-    const run = runPnpm(t, installStatus(['cp() { return 1; }']), { existing: 'managed' });
+    const run = runPnpm({
+      t,
+      body: installStatus(['cp() { return 1; }']),
+      options: { existing: 'managed' },
+    });
     assert.match(run.result.stdout, /^status=1$/m, run.result.stderr);
     assertOldPnpmIsLive(run);
     assert.doesNotMatch(run.result.stdout, /\.staging|\.old/, 'no leftovers beside the live dir');
   });
 
   test('setup.sh restores the old pnpm when moving the new build into place fails', (t) => {
-    const run = runPnpm(
+    const run = runPnpm({
       t,
-      installStatus(['mv() { if [[ "$*" == *.staging* ]]; then return 1; fi; command mv "$@"; }']),
-      { existing: 'managed' }
-    );
+      body: installStatus([
+        'mv() { if [[ "$*" == *.staging* ]]; then return 1; fi; command mv "$@"; }',
+      ]),
+      options: { existing: 'managed' },
+    });
     assert.match(run.result.stdout, /^status=1$/m, run.result.stderr);
     assertOldPnpmIsLive(run);
     assert.doesNotMatch(run.result.stdout, /\.staging|\.old/);
   });
 
   test('setup.sh replaces a working pnpm with the new build and leaves no leftovers', (t) => {
-    const run = runPnpm(t, installStatus([]), { existing: 'managed' });
+    const run = runPnpm({ t, body: installStatus([]), options: { existing: 'managed' } });
     assert.match(run.result.stdout, /^status=0$/m, run.result.stderr);
     assert.equal(present(join(run.live, OLD_MARKER)), false);
     assert.ok(statSync(join(run.live, 'dist')).isDirectory());
@@ -825,26 +874,38 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm from another source is replaced even at the pinned version', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { existing: 'foreign' });
+    const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'foreign' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.equal(run.packs.length, 1);
     assert.ok(lstatSync(run.link).isSymbolicLink());
   });
 
   test('a failed pnpm install leaves the previous pnpm working', (t) => {
-    const run = runPnpm(t, INSTALL_OR_FAIL, { existing: 'managed', npm: 'fail' });
+    const run = runPnpm({
+      t,
+      body: INSTALL_OR_FAIL,
+      options: { existing: 'managed', npm: 'fail' },
+    });
     assertPreviousPnpmSurvives(run);
   });
 
   test('a pnpm install without a bin leaves the previous pnpm working', (t) => {
-    const run = runPnpm(t, INSTALL_OR_FAIL, { existing: 'managed', npm: 'no-bin' });
+    const run = runPnpm({
+      t,
+      body: INSTALL_OR_FAIL,
+      options: { existing: 'managed', npm: 'no-bin' },
+    });
     assertPreviousPnpmSurvives(run);
     assert.match(run.result.stderr, /missing a native pnpm or dist\//);
   });
 
   test('a failed pnpm install into an empty /usr/local leaves nothing behind', (t) => {
-    const run = runPnpm(t, 'install_pnpm_from_artifactory || echo install-failed', {
-      npm: 'fail',
+    const run = runPnpm({
+      t,
+      body: 'install_pnpm_from_artifactory || echo install-failed',
+      options: {
+        npm: 'fail',
+      },
     });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.deepEqual(run.result.stdout.split(/\s+/).filter(Boolean), ['install-failed']);
@@ -853,7 +914,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm is installed into staging and swapped in', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { existing: 'foreign' });
+    const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'foreign' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.equal(run.packs.length, 1);
     assert.equal(present(`${run.live}.staging`), false);
@@ -863,7 +924,11 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   });
 
   test('pnpm refuses a registry that is not artifactory', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { registry: 'https://registry.npmjs.org/' });
+    const run = runPnpm({
+      t,
+      body: 'ensure_pnpm',
+      options: { registry: 'https://registry.npmjs.org/' },
+    });
     assert.notEqual(run.result.status, 0);
     assert.match(run.result.stderr, /not Artifactory/);
     assert.deepEqual(run.packs, []);
@@ -872,7 +937,15 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
 
 describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
   /** Runs install_node_from_tarball against the fake root, which starts with a real Node file. */
-  function installNodeOnDisk(t: TestContext, faults: string[], cargoBin: boolean): ShellResult {
+  function installNodeOnDisk({
+    t,
+    faults,
+    cargoBin,
+  }: {
+    t: TestContext;
+    faults: string[];
+    cargoBin: boolean;
+  }): ShellResult {
     const dir = tempDir(t, 'cloud-node-tarball-');
     const tree = join(dir, 'node-v9.9.9-linux-x64');
     mkdirSync(join(tree, 'bin'), { recursive: true });
@@ -884,9 +957,9 @@ describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
     const tarball = join(dir, 'node.tar.xz');
     const packed = spawnSync('tar', ['-cJf', tarball, '-C', dir, 'node-v9.9.9-linux-x64']);
     assert.equal(packed.status, 0, String(packed.stderr));
-    return runShell(
+    return runShell({
       dir,
-      [
+      body: [
         'sudo() { "$@"; }',
         `mkdir -p ${FAKE_ROOT}/bin${cargoBin ? ` ${FAKE_ROOT}/cargo/bin` : ''}`,
         `printf '#!/bin/sh\\necho v1.1.1\\n' > ${FAKE_ROOT}/bin/node; chmod +x ${FAKE_ROOT}/bin/node`,
@@ -898,23 +971,23 @@ describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
         cargoBin ? `echo "cargo=$(${FAKE_ROOT}/cargo/bin/npm)"` : 'true',
         `echo "mode=$(stat -c %a ${FAKE_ROOT}/lib/nodejs-9.9.9 2>/dev/null)"`,
         `ls ${FAKE_ROOT}/lib ${FAKE_ROOT}/bin`,
-      ].join('\n')
-    );
+      ].join('\n'),
+    });
   }
 
   test('setup.sh leaves the current Node alone when installing the new one fails', (t) => {
-    const result = installNodeOnDisk(t, ['cp() { return 1; }'], true);
+    const result = installNodeOnDisk({ t, faults: ['cp() { return 1; }'], cargoBin: true });
     assert.match(result.stdout, /^status=1$/m, result.stderr);
     assert.match(result.stdout, /^node=v1\.1\.1$/m, 'node is still the old build');
     assert.doesNotMatch(result.stdout, /nodejs/, 'nothing half-installed is left behind');
   });
 
   test('setup.sh switches the node link last, so a rerun after a partial switch finishes the job', (t) => {
-    const result = installNodeOnDisk(
+    const result = installNodeOnDisk({
       t,
-      ['mv() { if [[ "$*" == *bin/npx.new* ]]; then return 1; fi; command mv "$@"; }'],
-      true
-    );
+      faults: ['mv() { if [[ "$*" == *bin/npx.new* ]]; then return 1; fi; command mv "$@"; }'],
+      cargoBin: true,
+    });
     assert.match(result.stdout, /^status=1$/m, result.stderr);
     assert.match(
       result.stdout,
@@ -924,7 +997,7 @@ describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
   });
 
   test('setup.sh installs Node beside /usr/local, then switches the links over', (t) => {
-    const result = installNodeOnDisk(t, [], true);
+    const result = installNodeOnDisk({ t, faults: [], cargoBin: true });
     assert.match(result.stdout, /^status=0$/m, result.stderr);
     assert.match(result.stdout, /^node=v9\.9\.9$/m);
     assert.match(result.stdout, /^cargo=new npm$/m);
@@ -934,7 +1007,7 @@ describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
   });
 
   test('setup.sh skips the cargo links when the image has no /usr/local/cargo/bin', (t) => {
-    const result = installNodeOnDisk(t, [], false);
+    const result = installNodeOnDisk({ t, faults: [], cargoBin: false });
     assert.match(result.stdout, /^status=0$/m, result.stderr);
     assert.match(result.stdout, /^node=v9\.9\.9$/m);
   });

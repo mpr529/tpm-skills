@@ -188,7 +188,7 @@ function tmpDir(t: TestContext): string {
 
 test('writeBatches writes plan.json and a batch per slide with the deck title', (t) => {
   const dir = tmpDir(t);
-  const plan = generate.writeBatches(groups, join(dir, 'slides'));
+  const plan = generate.writeBatches({ groups, outDir: join(dir, 'slides') });
   assert.equal(plan.title, generate.deckTitle());
   assert.match(plan.title ?? '', /^TPMO Initiative Report \(/);
   for (const s of plan.slides) {

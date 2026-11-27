@@ -139,17 +139,17 @@ function run(
   return withDir((d) => {
     const parsed = readAsks(dump(tab(...rows), join(d, 'asks.json')));
     const found = jiraIssues([dump({ issues }, join(d, 'jira.json'))]);
-    return summarize(
-      EXTRACT,
-      parsed,
-      found,
+    return summarize({
+      extract: EXTRACT,
+      rows: parsed,
+      issues: found,
       pillar,
       teams,
       label,
-      TODAY,
-      45,
-      null
-    ) as unknown as Summary;
+      today: TODAY,
+      soon: 45,
+      sheetUrl: null,
+    }) as unknown as Summary;
   });
 }
 
@@ -448,17 +448,17 @@ describe('Need-by dates', () => {
             join(d, 'a.json')
           )
         );
-        const out = summarize(
-          EXTRACT,
-          parsed,
-          new Map(),
-          'Data Foundation',
-          [],
-          null,
+        const out = summarize({
+          extract: EXTRACT,
+          rows: parsed,
+          issues: new Map(),
+          pillar: 'Data Foundation',
+          teams: [],
+          label: null,
           today,
-          45,
-          null
-        );
+          soon: 45,
+          sheetUrl: null,
+        });
         return (out as unknown as Summary).outbound[0]?.flags;
       });
     assert.deepEqual(soon('2028-04-14', '2028-02-29'), ['NOT COMMITTED YET']);

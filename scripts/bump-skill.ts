@@ -36,7 +36,7 @@ if (!existsSync(join(skillRoot, 'process-reference.md'))) {
   fail(`skills/${skill} has no process-reference.md (CI-only skills are not versioned this way)`);
 }
 
-const release = bumpSkillRelease(skillRoot, summary, { today, level });
+const release = bumpSkillRelease({ skillRoot, summary, options: { today, level } });
 if (release) {
   formatRepoFiles(repoRoot, release.files);
   console.log('Next: run `pnpm validate:skills`.');

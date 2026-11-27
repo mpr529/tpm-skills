@@ -260,7 +260,7 @@ function rowCell(raw: unknown, i: number): unknown {
 
 export function readAsks(path: string): AskRow[] {
   const payload = loadJson(path, '--asks');
-  const values = isDict(payload) ? get(payload, 'values') : payload;
+  const values = isDict(payload) ? get({ obj: payload, key: 'values' }) : payload;
   const headerRow: unknown = Array.isArray(values) ? values[0] : undefined;
   if (!Array.isArray(values) || !values.length || !Array.isArray(headerRow)) {
     throw new Failure(2, `--asks file ${path} has no header row in \`values\``);
@@ -289,17 +289,17 @@ export function readAsks(path: string): AskRow[] {
 export function parseDate(textValue: unknown): string | null {
   const s = norm(textValue);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (m) return ymd({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) });
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
   if (m) {
     let year = Number(m[3]);
     if (year < 100) year += year < 70 ? 2000 : 1900;
-    return ymd(year, Number(m[1]), Number(m[2]));
+    return ymd({ year, month: Number(m[1]), day: Number(m[2]) });
   }
   m = s.match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
   if (m) {
     const month = MONTHS.get((m[1] ?? '').toLowerCase());
-    if (month) return ymd(Number(m[3]), month, Number(m[2]));
+    if (month) return ymd({ year: Number(m[3]), month, day: Number(m[2]) });
   }
   return null;
 }
@@ -327,30 +327,35 @@ export function jiraIssues(paths: string[]): Map<string, JiraIssue> {
     }
     const items: unknown[] = [];
     if (isDict(payload)) {
-      for (const r of list(orList(get(payload, 'results', [])))) {
-        if (truthy(get(r, 'success')) && truthy(get(r, 'data'))) items.push(item(r, 'data'));
+      for (const r of list(orList(get({ obj: payload, key: 'results', fallback: [] })))) {
+        if (truthy(get({ obj: r, key: 'success' })) && truthy(get({ obj: r, key: 'data' })))
+          items.push(item(r, 'data'));
       }
-      items.push(...list(orList(get(payload, 'issues', []))));
+      items.push(...list(orList(get({ obj: payload, key: 'issues', fallback: [] }))));
     }
     for (const issue of items) {
-      const f = orDict(get(issue, 'fields'));
-      const status = orDict(get(f, 'status'));
-      const cat = get(orDict(get(status, 'statusCategory')), 'key', '');
+      const f = orDict(get({ obj: issue, key: 'fields' }));
+      const status = orDict(get({ obj: f, key: 'status' }));
+      const cat = get({
+        obj: orDict(get({ obj: status, key: 'statusCategory' })),
+        key: 'key',
+        fallback: '',
+      });
       const links: string[] = [];
-      for (const link of list(orList(get(f, 'issuelinks')))) {
-        const outward = get(link, 'outwardIssue');
-        const inward = get(link, 'inwardIssue');
+      for (const link of list(orList(get({ obj: f, key: 'issuelinks' })))) {
+        const outward = get({ obj: link, key: 'outwardIssue' });
+        const inward = get({ obj: link, key: 'inwardIssue' });
         const other = truthy(outward) ? outward : truthy(inward) ? inward : {};
-        if (truthy(get(other, 'key'))) links.push(upper(item(other, 'key')));
+        if (truthy(get({ obj: other, key: 'key' }))) links.push(upper(item(other, 'key')));
       }
-      const summary = get(f, 'summary');
-      const name = get(status, 'name');
+      const summary = get({ obj: f, key: 'summary' });
+      const name = get({ obj: status, key: 'name' });
       out.set(upper(item(issue, 'key')), {
         summary: truthy(summary) ? summary : '',
         status: truthy(name) ? name : '',
         done: cat === 'done',
         todo: cat === 'new',
-        labels: list(orList(get(f, 'labels'))).map(pyStr),
+        labels: list(orList(get({ obj: f, key: 'labels' }))).map(pyStr),
         links,
       });
     }
@@ -370,13 +375,19 @@ function teamParts(textValue: string): Set<string> {
 }
 
 /** Return 'out', 'in' or None, and whether the dependent pillar disagrees with Jira. */
-function classify(
-  row: AskRow,
-  key: string,
-  l2s: Set<string>,
-  pillar: string,
-  teams: Set<string>
-): [string | null, boolean] {
+function classify({
+  row,
+  key,
+  l2s,
+  pillar,
+  teams,
+}: {
+  row: AskRow;
+  key: string;
+  l2s: Set<string>;
+  pillar: string;
+  teams: Set<string>;
+}): [string | null, boolean] {
   const l1 = cell(row, 'l1').toUpperCase();
   const l2 = cell(row, 'l2').toUpperCase();
   const ticket = ticketKey(cell(row, 'ticket'));
@@ -421,14 +432,21 @@ function askRecord(over: Partial<Ask>): Ask {
   };
 }
 
-function flagsFor(
-  row: AskRow,
-  needBy: string | null,
-  ticket: string | null,
-  issue: JiraIssue | null,
-  today: string,
-  soon: number
-): string[] {
+function flagsFor({
+  row,
+  needBy,
+  ticket,
+  issue,
+  today,
+  soon,
+}: {
+  row: AskRow;
+  needBy: string | null;
+  ticket: string | null;
+  issue: JiraIssue | null;
+  today: string;
+  soon: number;
+}): string[] {
   const status = low(cell(row, 'status'));
   const flags: string[] = [];
   const soonDue = needBy !== null && compareText(needBy, addDays(today, soon)) <= 0;
@@ -470,19 +488,31 @@ function compareAsks(a: Ask, b: Ask): number {
   return x[0] - y[0] || x[1] - y[1] || compareText(x[2], y[2]) || x[3] - y[3] || x[4] - y[4];
 }
 
-export function summarize(
-  extract: unknown,
-  rows: AskRow[],
-  issues: Map<string, JiraIssue>,
-  pillar: string,
-  teams: string[],
-  label: string | null,
-  today: string,
-  soon: number,
-  sheetUrl: string | null
-): Dict {
+export function summarize({
+  extract,
+  rows,
+  issues,
+  pillar,
+  teams,
+  label,
+  today,
+  soon,
+  sheetUrl,
+}: {
+  extract: unknown;
+  rows: AskRow[];
+  issues: Map<string, JiraIssue>;
+  pillar: string;
+  teams: string[];
+  label: string | null;
+  today: string;
+  soon: number;
+  sheetUrl: string | null;
+}): Dict {
   const key = upper(item(item(extract, 'initiative'), 'key'));
-  const l2s = new Set(list(get(extract, 'capabilities', [])).map((c) => upper(item(c, 'key'))));
+  const l2s = new Set(
+    list(get({ obj: extract, key: 'capabilities', fallback: [] })).map((c) => upper(item(c, 'key')))
+  );
   const pillarL = low(pillar);
   const teamsL = new Set(teams.map(low));
   const asks: Record<'out' | 'in', Ask[]> = { out: [], in: [] };
@@ -502,7 +532,7 @@ export function summarize(
     ) {
       continue;
     }
-    const [direction, mismatch] = classify(row, key, l2s, pillarL, teamsL);
+    const [direction, mismatch] = classify({ row, key, l2s, pillar: pillarL, teams: teamsL });
     if (direction === null) {
       if (low(cell(row, 'dependent_pillar')) === pillarL && status !== 'completed') {
         otherIn.push(row);
@@ -522,7 +552,7 @@ export function summarize(
     if (!cell(row, 'need')) {
       warnings.push(`row ${row.row} has no Dependency text; the slide shows ${repr(need)}`);
     }
-    const flags = flagsFor(row, needBy, t, issue, today, soon);
+    const flags = flagsFor({ row, needBy, ticket: t, issue, today, soon });
     if (mismatch) flags.push('OWNER UNCLEAR');
     asks[direction === 'out' ? 'out' : 'in'].push(
       askRecord({
@@ -626,7 +656,10 @@ export function main(argv: string[]): number {
       return 0;
     }
     const extract = loadJson(argText(args, '--extract') ?? '', '--extract');
-    if (!isDict(extract) || !truthy(get(orDict(get(extract, 'initiative')), 'key'))) {
+    if (
+      !isDict(extract) ||
+      !truthy(get({ obj: orDict(get({ obj: extract, key: 'initiative' })), key: 'key' }))
+    ) {
       throw new Failure(2, '--extract must be the output of extract_jira.ts');
     }
     const key = upper(item(item(extract, 'initiative'), 'key'));
@@ -645,11 +678,15 @@ export function main(argv: string[]): number {
     }
 
     if (argFlag(args, '--list-tickets')) {
-      const l2s = new Set(list(get(extract, 'capabilities', [])).map((c) => upper(item(c, 'key'))));
+      const l2s = new Set(
+        list(get({ obj: extract, key: 'capabilities', fallback: [] })).map((c) =>
+          upper(item(c, 'key'))
+        )
+      );
       const teamsL = new Set(teams.map(low));
       const keys = new Set<string>();
       for (const r of rows) {
-        const [direction] = classify(r, key, l2s, low(pillar), teamsL);
+        const [direction] = classify({ row: r, key, l2s, pillar: low(pillar), teams: teamsL });
         const t = ticketKey(cell(r, 'ticket'));
         if (direction && t) keys.add(t);
       }
@@ -659,11 +696,11 @@ export function main(argv: string[]): number {
     }
 
     const todayArg = argText(args, '--today');
-    const generated = get(extract, 'generated');
+    const generated = get({ obj: extract, key: 'generated' });
     const rawToday = todayArg || (truthy(generated) ? generated : localToday());
     const today = requireDay(pyStr(rawToday), todayArg ? '--today' : 'generated');
     const issues = jiraIssues(argTexts(args, '--jira'));
-    const out = summarize(
+    const out = summarize({
       extract,
       rows,
       issues,
@@ -671,14 +708,14 @@ export function main(argv: string[]): number {
       teams,
       label,
       today,
-      argInt(args, '--soon-days', 45),
-      argText(args, '--sheet-url') ?? null
-    );
+      soon: argInt({ args, name: '--soon-days', fallback: 45 }),
+      sheetUrl: argText(args, '--sheet-url') ?? null,
+    });
     for (const warning of list(out['warnings'])) {
       process.stderr.write(`extract_asks: warning: ${pyStr(warning)}\n`);
     }
     const outPath = argText(args, '--out') ?? 'asks.json';
-    writeJsonFile(outPath, out);
+    writeJsonFile({ path: outPath, value: out });
     process.stdout.write(`${outPath}\n`);
     return 0;
   });

@@ -2,7 +2,7 @@
 
 > For the agent skill (interview, steps, exit codes, and quality rules), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.4.1
+**Version:** 2.4.2
 
 ## Overview
 
@@ -148,6 +148,7 @@ Unit tests need no FFmpeg, Node packages, or network. `test/golden.test.ts` repl
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.4.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.4.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 2.4.0 | 2026-11-27 | TPM Skills Repository | The assembler and music synth are TypeScript that Node runs directly: assemble.ts and synth.ts replace assemble.py and synth.mjs, and scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime floor is Node 26 or newer, checked by a new Step 0 before any assembler command, and --check names Node.js 26+. On Linux, --install hands the user nvm install 26 for Node instead of a package-manager command. The reel is unchanged: a real render matches the previous assembler frame for frame. |
 | 2.3.4 | 2026-11-17 | TPM Skills Repository | Manifest examples use /path/to/clips instead of a home directory, administrator-rights wording replaces the elevated-command wording in the guardrails, and the preview command carries its pinned version. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

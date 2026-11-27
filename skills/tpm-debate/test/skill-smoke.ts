@@ -168,7 +168,15 @@ export function headings(text: string, level?: number): string[] {
  * Body of the first heading at `level` whose text starts with `title`, up to the next heading of
  * the same or a higher level. Empty string when there is none.
  */
-export function section(text: string, title: string, level = 2): string {
+export function section({
+  text,
+  title,
+  level = 2,
+}: {
+  text: string;
+  title: string;
+  level?: number;
+}): string {
   const lines = text.split('\n');
   let insideFence = false;
   let start: number | undefined;
@@ -321,7 +329,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
       const version = fm['version'] ?? '';
       const process = skill.read('process-reference.md');
       assert.ok(statesVersion(process, version), `no **Version:** ${version} line`);
-      const changelog = tables(section(process, 'Changelog'))[0] ?? [];
+      const changelog = tables(section({ text: process, title: 'Changelog' }))[0] ?? [];
       assert.equal(clean(changelog[0]?.['Version'] ?? ''), version);
       assert.equal(changelog[0]?.['Date'], fm['updated']);
     });
@@ -371,7 +379,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
         t.skip('this skill has no numbered Task headings');
         return;
       }
-      const detection = section(body, 'Task detection');
+      const detection = section({ text: body, title: 'Task detection' });
       const named = new Set([...detection.matchAll(/\bTask (\d+)\b/g)].map((m) => Number(m[1])));
       assert.ok(named.size, 'Task detection does not route to any task');
       assert.ok(
@@ -387,7 +395,7 @@ export function registerPackageSmoke(skill: Skill, options: PackageSmokeOptions 
     });
 
     test('quality rules are a checklist', () => {
-      const rules = section(skill.read(), 'Quality rules');
+      const rules = section({ text: skill.read(), title: 'Quality rules' });
       const items = rules.match(/^(?:\d+\.|-)[ \t]+\S/gm) ?? [];
       assert.ok(items.length >= 3, 'Quality rules needs at least three checkable rules');
     });

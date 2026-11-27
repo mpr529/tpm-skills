@@ -2,7 +2,7 @@
 
 > For the agent skill (steps, quality rules, and what the agent may change), see [SKILL.md](SKILL.md). It runs in Claude Code and Cursor.
 
-**Version:** 2.5.1
+**Version:** 2.5.2
 
 ---
 
@@ -95,6 +95,7 @@ The pass/fail checks for a delivered deck are in [SKILL.md — Quality rules](SK
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 2.5.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 2.5.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 2.5.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts and slides_api.ts replace slides_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 5 command and the test command change to .ts, and the output is unchanged. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
 | 2.4.5 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |

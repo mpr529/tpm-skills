@@ -127,14 +127,21 @@ export function fits(text: string, w: number, h: number, pt: number, bold = fals
   return lines * pt * 1.22 <= h * 72;
 }
 
-export function fitPt(
-  text: string,
-  w: number,
-  h: number,
-  maxPt: number,
-  minPt: number,
-  bold = false
-): number {
+export function fitPt({
+  text,
+  w,
+  h,
+  maxPt,
+  minPt,
+  bold = false,
+}: {
+  text: string;
+  w: number;
+  h: number;
+  maxPt: number;
+  minPt: number;
+  bold?: boolean;
+}): number {
   for (let pt = maxPt; pt >= minPt; pt--) {
     if (fits(text, w, h, pt, bold)) return pt;
   }
@@ -166,26 +173,38 @@ export function baseFromSelf(self: unknown): string | null {
   return m?.[1] ?? null;
 }
 
-export function resolveJiraBase(
-  data: { jira_self?: unknown; jira_base?: unknown } | null | undefined,
-  args: JiraArgs = {},
-  env: Env = process.env
-): string | null {
+export function resolveJiraBase({
+  data,
+  args = {},
+  env = process.env,
+}: {
+  data: { jira_self?: unknown; jira_base?: unknown } | null | undefined;
+  args?: JiraArgs;
+  env?: Env;
+}): string | null {
   const derived = baseFromSelf(data && data.jira_self);
   if (derived) return derived;
   const pick = [data && data.jira_base, args.jiraBase, env[JIRA_BASE_ENV]].find(isText);
   return pick ? pick.trim() : null;
 }
 
-export function prepareData<T extends object>(
-  data: T,
-  args?: JiraArgs,
-  env?: Env
-): T & { jira_base: string | null };
-export function prepareData(data: unknown, args?: JiraArgs, env?: Env): unknown;
-export function prepareData(data: unknown, args: JiraArgs = {}, env: Env = process.env): unknown {
+export function prepareData<T extends object>(input: {
+  data: T;
+  args?: JiraArgs;
+  env?: Env;
+}): T & { jira_base: string | null };
+export function prepareData(input: { data: unknown; args?: JiraArgs; env?: Env }): unknown;
+export function prepareData({
+  data,
+  args = {},
+  env = process.env,
+}: {
+  data: unknown;
+  args?: JiraArgs;
+  env?: Env;
+}): unknown {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
-  return { ...data, jira_base: resolveJiraBase(data, args, env) };
+  return { ...data, jira_base: resolveJiraBase({ data, args, env }) };
 }
 
 export function chipText(
@@ -212,12 +231,17 @@ function cardPadding(goal: Goal, level: Level): { goalTop: number; resultBottom:
   };
 }
 
-export function cardFontSize(
-  goals: Goal[],
-  rowH: number,
-  level: Level,
-  scale: number
-): { pt: number; errors: string[] } {
+export function cardFontSize({
+  goals,
+  rowH,
+  level,
+  scale,
+}: {
+  goals: Goal[];
+  rowH: number;
+  level: Level;
+  scale: number;
+}): { pt: number; errors: string[] } {
   const maxPt = Math.round(16 * scale);
   const w = COL_W - 0.44;
   const sizes: number[] = [];
@@ -232,7 +256,7 @@ export function cardFontSize(
       if (!fits(text, w, h, MIN_PT)) {
         errors.push(`goal ${i + 1}'s ${name} does not fit its card at ${MIN_PT}pt; shorten it`);
       } else {
-        sizes.push(fitPt(text, w, h, maxPt, MIN_PT));
+        sizes.push(fitPt({ text, w, h, maxPt, minPt: MIN_PT }));
       }
     }
   });
@@ -314,7 +338,9 @@ export function validateData(input: unknown): string[] {
   if (errors.length === 0 && isLevel(level)) {
     const { rowH } = rowLayout(goals.length);
     const checked = goals as Goal[];
-    errors.push(...cardFontSize(checked, rowH, level, goals.length === 4 ? 0.9 : 1).errors);
+    errors.push(
+      ...cardFontSize({ goals: checked, rowH, level, scale: goals.length === 4 ? 0.9 : 1 }).errors
+    );
   }
   return errors;
 }
@@ -356,26 +382,51 @@ export function readData(file: string): unknown {
   }
 }
 
-const run = (text: string, fontSize: number, color: string, opts: RunOptions = {}): Run => ({
+const run = ({
+  text,
+  fontSize,
+  color,
+  opts = {},
+}: {
+  text: string;
+  fontSize: number;
+  color: string;
+  opts?: RunOptions;
+}): Run => ({
   text,
   options: { fontSize, color, ...opts },
 });
 
 // A link run only when there is a target. Slides draws links in its theme link colour.
-function keyRun(
-  text: string,
-  fontSize: number,
-  color: string,
-  base: string | null,
-  key: string,
-  opts: RunOptions = {}
-): Run {
+function keyRun({
+  text,
+  fontSize,
+  color,
+  base,
+  key,
+  opts = {},
+}: {
+  text: string;
+  fontSize: number;
+  color: string;
+  base: string | null;
+  key: string;
+  opts?: RunOptions;
+}): Run {
   const url = browse(base, key);
-  if (!url) return run(text, fontSize, color, opts);
-  return run(text, fontSize, color, { ...opts, underline: true, hyperlink: { url } });
+  if (!url) return run({ text, fontSize, color, opts });
+  return run({ text, fontSize, color, opts: { ...opts, underline: true, hyperlink: { url } } });
 }
 
-function addLeftPanel(slide: Slide, d: SlideData, base: string | null): void {
+function addLeftPanel({
+  slide,
+  d,
+  base,
+}: {
+  slide: Slide;
+  d: SlideData;
+  base: string | null;
+}): void {
   slide.shape({
     type: 'round',
     x: -0.7,
@@ -390,17 +441,30 @@ function addLeftPanel(slide: Slide, d: SlideData, base: string | null): void {
 
   slide.text(
     [
-      run(`SPRINT REVIEW  ·  ${d.team.toUpperCase()}`, 10.5, FOGGY, {
-        bold: true,
-        breakLine: true,
+      run({
+        text: `SPRINT REVIEW  ·  ${d.team.toUpperCase()}`,
+        fontSize: 10.5,
+        color: FOGGY,
+        opts: {
+          bold: true,
+          breakLine: true,
+        },
       }),
-      run(sprint.dates || sprint.name, 10.5, FOGGY),
+      run({ text: sprint.dates || sprint.name, fontSize: 10.5, color: FOGGY }),
     ],
     { x: TEXT_X, y: 0.5, w: TEXT_W, h: 0.5, fontSize: 10.5, color: FOGGY }
   );
 
   const runs: Run[] = [];
-  const para = (parts: Run[], spaceBefore: number, lineSpacingMultiple: number) => {
+  const para = ({
+    parts,
+    spaceBefore,
+    lineSpacingMultiple,
+  }: {
+    parts: Run[];
+    spaceBefore: number;
+    lineSpacingMultiple: number;
+  }) => {
     parts.forEach((p, i) => {
       p.options.paraSpaceBefore = spaceBefore;
       p.options.lineSpacingMultiple = lineSpacingMultiple;
@@ -411,31 +475,62 @@ function addLeftPanel(slide: Slide, d: SlideData, base: string | null): void {
 
   const parent = a.parent;
   if (parent) {
-    para(
-      [
-        run(`${parent.level || 'L1'}  ·  ${parent.name}  `, 11, FOGGY, { bold: true }),
-        keyRun(parent.key, 11, FOGGY, base, parent.key, { bold: true }),
+    para({
+      parts: [
+        run({
+          text: `${parent.level || 'L1'}  ·  ${parent.name}  `,
+          fontSize: 11,
+          color: FOGGY,
+          opts: { bold: true },
+        }),
+        keyRun({
+          text: parent.key,
+          fontSize: 11,
+          color: FOGGY,
+          base,
+          key: parent.key,
+          opts: { bold: true },
+        }),
       ],
-      0,
-      0.95
-    );
+      spaceBefore: 0,
+      lineSpacingMultiple: 0.95,
+    });
   }
-  const titlePt = fitPt(a.title, TEXT_W, 2.0, 40, 22, true);
-  para([run(a.title, titlePt, WHITE, { bold: true })], parent ? 8 : 0, 0.95);
+  const titlePt = fitPt({ text: a.title, w: TEXT_W, h: 2.0, maxPt: 40, minPt: 22, bold: true });
+  para({
+    parts: [run({ text: a.title, fontSize: titlePt, color: WHITE, opts: { bold: true } })],
+    spaceBefore: parent ? 8 : 0,
+    lineSpacingMultiple: 0.95,
+  });
   if (a.key) {
-    para(
-      [keyRun(a.key, Math.max(16, Math.round(titlePt * 0.55)), WHITE, base, a.key, { bold: true })],
-      2,
-      0.95
-    );
+    para({
+      parts: [
+        keyRun({
+          text: a.key,
+          fontSize: Math.max(16, Math.round(titlePt * 0.55)),
+          color: WHITE,
+          base,
+          key: a.key,
+          opts: { bold: true },
+        }),
+      ],
+      spaceBefore: 2,
+      lineSpacingMultiple: 0.95,
+    });
   }
   const paras = (a.description || '')
     .split('\n')
     .map((x) => x.trim())
     .filter(Boolean);
   if (paras.length) {
-    const descPt = fitPt(paras.join('\n'), TEXT_W, 3.2, 18, 11);
-    paras.forEach((text, i) => para([run(text, descPt, WHITE)], i === 0 ? 18 : 10, 1.0));
+    const descPt = fitPt({ text: paras.join('\n'), w: TEXT_W, h: 3.2, maxPt: 18, minPt: 11 });
+    paras.forEach((text, i) =>
+      para({
+        parts: [run({ text, fontSize: descPt, color: WHITE })],
+        spaceBefore: i === 0 ? 18 : 10,
+        lineSpacingMultiple: 1.0,
+      })
+    );
   }
   const last = runs.at(-1);
   if (last) last.options.breakLine = false;
@@ -444,22 +539,42 @@ function addLeftPanel(slide: Slide, d: SlideData, base: string | null): void {
 
 const pts = (inches: number): number => inches * 72;
 
-function addGoalRow(slide: Slide, goal: Goal, y: number, h: number, level: Level, pt: number) {
+function addGoalRow({
+  slide,
+  goal,
+  y,
+  h,
+  level,
+  pt,
+}: {
+  slide: Slide;
+  goal: Goal;
+  y: number;
+  h: number;
+  level: Level;
+  pt: number;
+}) {
   const pad = cardPadding(goal, level);
   const inner = 0.22;
 
   slide.shape({ type: 'round', x: GRID_X, y, w: COL_W, h, fill: WHITE, radius: 0.22 });
-  slide.text([run('Sprint Goal: ', pt, INK, { bold: true }), run(goal.goal, pt, INK)], {
-    x: GRID_X,
-    y,
-    w: COL_W,
-    h,
-    fontSize: pt,
-    color: INK,
-    align: 'center',
-    valign: 'middle',
-    margin: [pts(inner), pts(inner), pts(0.22), pts(pad.goalTop)],
-  });
+  slide.text(
+    [
+      run({ text: 'Sprint Goal: ', fontSize: pt, color: INK, opts: { bold: true } }),
+      run({ text: goal.goal, fontSize: pt, color: INK }),
+    ],
+    {
+      x: GRID_X,
+      y,
+      w: COL_W,
+      h,
+      fontSize: pt,
+      color: INK,
+      align: 'center',
+      valign: 'middle',
+      margin: [pts(inner), pts(inner), pts(0.22), pts(pad.goalTop)],
+    }
+  );
   if (level === 'L1' || level === 'team') {
     const chip = chipText(goal, level);
     slide.text(chip.label, {
@@ -488,17 +603,23 @@ function addGoalRow(slide: Slide, goal: Goal, y: number, h: number, level: Level
     valign: 'middle',
   });
 
-  slide.text([run('Result: ', pt, INK, { bold: true }), run(goal.result, pt, INK)], {
-    x: rx,
-    y,
-    w: COL_W,
-    h,
-    fontSize: pt,
-    color: INK,
-    align: 'center',
-    valign: 'middle',
-    margin: [pts(inner), pts(inner), pts(pad.resultBottom), pts(0.42)],
-  });
+  slide.text(
+    [
+      run({ text: 'Result: ', fontSize: pt, color: INK, opts: { bold: true } }),
+      run({ text: goal.result, fontSize: pt, color: INK }),
+    ],
+    {
+      x: rx,
+      y,
+      w: COL_W,
+      h,
+      fontSize: pt,
+      color: INK,
+      align: 'center',
+      valign: 'middle',
+      margin: [pts(inner), pts(inner), pts(pad.resultBottom), pts(0.42)],
+    }
+  );
 
   if (goal.total) {
     const done = goal.done || 0;
@@ -563,11 +684,13 @@ export function buildDeck(d: SlideData): Deck {
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'sprint' });
   const slide = deck.addSlide({ label: `${d.team} sprint review`, background: CREAM });
 
-  addLeftPanel(slide, d, base);
+  addLeftPanel({ slide, d, base });
   const n = d.goals.length;
   const { rowH, top } = rowLayout(n);
-  const { pt } = cardFontSize(d.goals, rowH, level, n === 4 ? 0.9 : 1);
-  d.goals.forEach((g, i) => addGoalRow(slide, g, top + i * (rowH + ROW_GAP), rowH, level, pt));
+  const { pt } = cardFontSize({ goals: d.goals, rowH, level, scale: n === 4 ? 0.9 : 1 });
+  d.goals.forEach((g, i) =>
+    addGoalRow({ slide, goal: g, y: top + i * (rowH + ROW_GAP), h: rowH, level, pt })
+  );
   addFooter(slide, d);
   if (d.notes) slide.setNotes(d.notes);
   return deck;
@@ -576,13 +699,18 @@ export function buildDeck(d: SlideData): Deck {
 /** Thrown by `buildPlan`; `errors` holds one line per problem. */
 export type PlanError = Error & { errors: string[] };
 
-export function buildPlan(
-  rawData: unknown,
-  outDir: string,
-  args: JiraArgs = {},
-  env: Env = process.env
-): Plan & { warnings: string[] } {
-  const data = prepareData(rawData, args, env);
+export function buildPlan({
+  rawData,
+  outDir,
+  args = {},
+  env = process.env,
+}: {
+  rawData: unknown;
+  outDir: string;
+  args?: JiraArgs;
+  env?: Env;
+}): Plan & { warnings: string[] } {
+  const data = prepareData({ data: rawData, args, env });
   const errors = validateData(data);
   if (errors.length) throw Object.assign(new Error('invalid data'), { errors });
   const deck = buildDeck(data as SlideData);
@@ -606,7 +734,7 @@ function main(): void {
   if (args.errors.length || !dataPath || !outDir) return fail(args.errors);
   let data;
   try {
-    data = prepareData(readData(dataPath), args);
+    data = prepareData({ data: readData(dataPath), args });
   } catch (err) {
     return fail([errorMessage(err)]);
   }
@@ -615,7 +743,7 @@ function main(): void {
     return fail(errors.concat('see references/slide_json.md; no batch was written'));
   }
   try {
-    const plan = buildPlan(data, outDir, args);
+    const plan = buildPlan({ rawData: data, outDir, args });
     plan.warnings.forEach((w) => console.warn(`slides_requests: warning — ${w}`));
     console.log(`wrote ${plan.slideCount} batch file(s) and plan.json to ${outDir}`);
     plan.slides.forEach((s) =>

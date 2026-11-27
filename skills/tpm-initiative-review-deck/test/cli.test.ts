@@ -50,8 +50,8 @@ describe('python values', () => {
   });
 
   test('get and item raise the way Python did', () => {
-    assert.equal(get({ a: 1 }, 'b', 'x'), 'x');
-    assert.throws(() => get([], 'a'), /'list' object has no attribute 'get'/);
+    assert.equal(get({ obj: { a: 1 }, key: 'b', fallback: 'x' }), 'x');
+    assert.throws(() => get({ obj: [], key: 'a' }), /'list' object has no attribute 'get'/);
     assert.throws(() => item({}, 'a'), { name: 'KeyError', message: "'a'" });
   });
 

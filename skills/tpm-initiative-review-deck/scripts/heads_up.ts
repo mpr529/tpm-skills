@@ -159,8 +159,8 @@ function readValues(path: string, what: string): unknown[] {
     throw new Failure(2, `cannot read ${what} ${path}: ${errorText(err)}`);
   }
   if (isDict(data)) {
-    data = get(data, 'content', data);
-    data = isDict(data) ? get(data, 'values') : data;
+    data = get({ obj: data, key: 'content', fallback: data });
+    data = isDict(data) ? get({ obj: data, key: 'values' }) : data;
   }
   if (!Array.isArray(data) || !data.length || !Array.isArray(data[0])) {
     throw new Failure(
@@ -205,7 +205,15 @@ export function loadRows(paths: string[], what: string): SheetRow[] {
   return rows;
 }
 
-function requireColumns(rows: SheetRow[], columns: string[], what: string): void {
+function requireColumns({
+  rows,
+  columns,
+  what,
+}: {
+  rows: SheetRow[];
+  columns: string[];
+  what: string;
+}): void {
   const [first] = rows;
   if (!first) return;
   const missing = columns.filter((c) => !first.has(c));
@@ -214,7 +222,15 @@ function requireColumns(rows: SheetRow[], columns: string[], what: string): void
   }
 }
 
-function cell(row: SheetRow, column: string, fallback: unknown = null): unknown {
+function cell({
+  row,
+  column,
+  fallback = null,
+}: {
+  row: SheetRow;
+  column: string;
+  fallback?: unknown;
+}): unknown {
   return row.has(column) ? row.get(column) : fallback;
 }
 
@@ -224,8 +240,8 @@ function required(row: SheetRow, column: string): unknown {
 }
 
 export function priorityOf(risk: SheetRow): string {
-  const severity = hashable(cell(risk, 'severity', ''));
-  const likelihood = hashable(cell(risk, 'likelihood', ''));
+  const severity = hashable(cell({ row: risk, column: 'severity', fallback: '' }));
+  const likelihood = hashable(cell({ row: risk, column: 'likelihood', fallback: '' }));
   const row =
     typeof severity === 'string' && Object.hasOwn(PRIORITY, severity)
       ? PRIORITY[severity]
@@ -261,13 +277,23 @@ function compareRisks(a: ShapedRisk, b: ShapedRisk): number {
   );
 }
 
-function shape(raw: SheetRow, appUrl: string, today: string, l1Key: string): ShapedRisk {
+function shape({
+  raw,
+  appUrl,
+  today,
+  l1Key,
+}: {
+  raw: SheetRow;
+  appUrl: string;
+  today: string;
+  l1Key: string;
+}): ShapedRisk {
   const prio = priorityOf(raw);
-  const updated = chicagoDate(cell(raw, 'last_updated', ''));
+  const updated = chicagoDate(cell({ row: raw, column: 'last_updated', fallback: '' }));
   if (updated === null) {
     throw new Failure(
       2,
-      `${pyStr(required(raw, 'risk_id'))} has last_updated ${repr(cell(raw, 'last_updated'))}, which is not an ` +
+      `${pyStr(required(raw, 'risk_id'))} has last_updated ${repr(cell({ row: raw, column: 'last_updated' }))}, which is not an ` +
         'ISO 8601 timestamp such as 2026-11-17T16:09:25.736Z; read the tab with its ' +
         'values unformatted'
     );
@@ -277,29 +303,37 @@ function shape(raw: SheetRow, appUrl: string, today: string, l1Key: string): Sha
   return {
     id: required(raw, 'risk_id'),
     key: required(raw, 'tracker_key'),
-    title: trim(cell(raw, 'title'), TITLE_MAX),
-    status: cell(raw, 'status', ''),
+    title: trim(cell({ row: raw, column: 'title' }), TITLE_MAX),
+    status: cell({ row: raw, column: 'status', fallback: '' }),
     priority: prio,
-    materialized: cell(raw, 'materialized') === 'TRUE',
-    raised: cell(raw, 'raised_to_l1') === 'TRUE' && !isL1,
-    next_step: trim(cell(raw, 'next_step_or_outcome'), NEXT_STEP_MAX),
+    materialized: cell({ row: raw, column: 'materialized' }) === 'TRUE',
+    raised: cell({ row: raw, column: 'raised_to_l1' }) === 'TRUE' && !isL1,
+    next_step: trim(cell({ row: raw, column: 'next_step_or_outcome' }), NEXT_STEP_MAX),
     update_due: stale,
-    last_updated: cell(raw, 'last_updated', ''),
+    last_updated: cell({ row: raw, column: 'last_updated', fallback: '' }),
     link: `${appUrl}?risk=${pyStr(required(raw, 'risk_id'))}`,
   };
 }
 
-export function select(
-  ledgers: SheetRow[],
-  risks: SheetRow[],
-  l1Key: string,
-  appUrl: string,
-  today: string
-): HeadsUp {
+export function select({
+  ledgers,
+  risks,
+  l1Key,
+  appUrl,
+  today,
+}: {
+  ledgers: SheetRow[];
+  risks: SheetRow[];
+  l1Key: string;
+  appUrl: string;
+  today: string;
+}): HeadsUp {
   const own = ledgers.filter(
-    (r) => cell(r, 'ledger_key') === l1Key && cell(r, 'ledger_type') === 'L1'
+    (r) =>
+      cell({ row: r, column: 'ledger_key' }) === l1Key &&
+      cell({ row: r, column: 'ledger_type' }) === 'L1'
   );
-  const enrolled = own.some((r) => cell(r, 'link_state') !== 'Archived');
+  const enrolled = own.some((r) => cell({ row: r, column: 'link_state' }) !== 'Archived');
   const out: HeadsUp = {
     l1_key: l1Key,
     enrolled,
@@ -313,18 +347,18 @@ export function select(
   if (!enrolled) return out;
   const live = new Set(
     ledgers
-      .filter((r) => cell(r, 'link_state') !== 'Archived')
+      .filter((r) => cell({ row: r, column: 'link_state' }) !== 'Archived')
       .map((r) => hashable(required(r, 'ledger_key')))
   );
   const shaped = risks
     .filter(
       (r) =>
-        cell(r, 'l1_key') === l1Key &&
-        !truthy(cell(r, 'deleted_on')) &&
-        cell(r, 'status') !== 'Closed' &&
-        live.has(hashable(cell(r, 'tracker_key')))
+        cell({ row: r, column: 'l1_key' }) === l1Key &&
+        !truthy(cell({ row: r, column: 'deleted_on' })) &&
+        cell({ row: r, column: 'status' }) !== 'Closed' &&
+        live.has(hashable(cell({ row: r, column: 'tracker_key' })))
     )
-    .map((r) => shape(r, appUrl, today, l1Key));
+    .map((r) => shape({ raw: r, appUrl, today, l1Key }));
   shaped.sort(compareRisks);
   const l1View = shaped.filter((r) => r.key === l1Key || r.raised);
   out.counts = {
@@ -384,10 +418,14 @@ export function main(argv: string[]): number {
 
     const ledgers = loadRows(argTexts(args, '--ledgers'), 'ledgers');
     const risks = loadRows(argTexts(args, '--risks'), 'risks');
-    requireColumns(ledgers, ['ledger_key', 'ledger_type', 'link_state'], 'the Ledgers tab');
-    requireColumns(
-      risks,
-      [
+    requireColumns({
+      rows: ledgers,
+      columns: ['ledger_key', 'ledger_type', 'link_state'],
+      what: 'the Ledgers tab',
+    });
+    requireColumns({
+      rows: risks,
+      columns: [
         'risk_id',
         'tracker_key',
         'l1_key',
@@ -401,11 +439,11 @@ export function main(argv: string[]): number {
         'last_updated',
         'deleted_on',
       ],
-      'the Risks tab'
-    );
-    const result = select(ledgers, risks, l1Key, appUrl, today);
+      what: 'the Risks tab',
+    });
+    const result = select({ ledgers, risks, l1Key, appUrl, today });
     const outPath = argText(args, '--out') ?? '';
-    writeJsonFile(outPath, result, true);
+    writeJsonFile({ path: outPath, value: result, trailingNewline: true });
     const c = result.counts;
     if (!result.enrolled) {
       process.stdout.write(`${l1Key} is not enrolled in Heads Up; no risks selected.\n`);

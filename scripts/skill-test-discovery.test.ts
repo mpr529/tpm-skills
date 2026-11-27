@@ -9,7 +9,7 @@ import { repoRoot as root } from './docs-lib.ts';
 
 const RUN_NODE_TESTS_SCRIPT = join(root, 'scripts/run_skill_node_tests.sh');
 
-function run(script: string, cwd: string, env: Record<string, string>) {
+function run({ script, cwd, env }: { script: string; cwd: string; env: Record<string, string> }) {
   // Without this, a nested `node --test` reports to this runner instead of printing its results.
   const { NODE_TEST_CONTEXT: _context, ...inherited } = process.env;
   return spawnSync('bash', [script], { cwd, env: { ...inherited, ...env }, encoding: 'utf8' });
@@ -28,9 +28,13 @@ function withTempRepo(body: (dir: string) => void): void {
 
 test('run_skill_node_tests with REQUIRE_SUITES fails when no suites exist', () => {
   withTempRepo((dir) => {
-    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
-      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
-      REPO_ROOT: dir,
+    const proc = run({
+      script: RUN_NODE_TESTS_SCRIPT,
+      cwd: dir,
+      env: {
+        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+        REPO_ROOT: dir,
+      },
     });
     assert.equal(proc.status, 1);
     assert.ok(proc.stderr.includes('no skills/*/test/*.test.{js,ts} suites found'), proc.stderr);
@@ -48,9 +52,13 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with .ts scrip
     const scriptsDir = join(dir, 'skills/tpm-untested/scripts');
     mkdirSync(scriptsDir, { recursive: true });
     writeFileSync(join(scriptsDir, 'build.ts'), 'export const x = 1;\n');
-    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
-      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
-      REPO_ROOT: dir,
+    const proc = run({
+      script: RUN_NODE_TESTS_SCRIPT,
+      cwd: dir,
+      env: {
+        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+        REPO_ROOT: dir,
+      },
     });
     assert.equal(proc.status, 1);
     assert.ok(
@@ -73,9 +81,13 @@ test('run_skill_node_tests runs a skill whose only suite is a .test.ts file', ()
         "test('typed suite ran', () => assert.equal(answer, 42));\n"
     );
     writeFileSync(join(dir, 'package.json'), '{"type": "module"}\n');
-    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
-      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
-      REPO_ROOT: dir,
+    const proc = run({
+      script: RUN_NODE_TESTS_SCRIPT,
+      cwd: dir,
+      env: {
+        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+        REPO_ROOT: dir,
+      },
     });
     assert.equal(proc.status, 0, proc.stderr || proc.stdout);
     assert.match(proc.stdout, /==> node --test \(1 file\(s\)\)/);
@@ -94,9 +106,13 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with scripts h
     const scriptsDir = join(dir, 'skills/tpm-untested/scripts');
     mkdirSync(scriptsDir, { recursive: true });
     writeFileSync(join(scriptsDir, 'generate.js'), 'module.exports = {};\n');
-    const proc = run(RUN_NODE_TESTS_SCRIPT, dir, {
-      RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
-      REPO_ROOT: dir,
+    const proc = run({
+      script: RUN_NODE_TESTS_SCRIPT,
+      cwd: dir,
+      env: {
+        RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1',
+        REPO_ROOT: dir,
+      },
     });
     assert.equal(proc.status, 1);
     assert.ok(proc.stderr.includes('required suite missing'), proc.stderr);
@@ -104,7 +120,11 @@ test('run_skill_node_tests with REQUIRE_SUITES fails when a skill with scripts h
 });
 
 test('run_skill_node_tests succeeds on the repo with the require flag', () => {
-  const proc = run(RUN_NODE_TESTS_SCRIPT, root, { RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1' });
+  const proc = run({
+    script: RUN_NODE_TESTS_SCRIPT,
+    cwd: root,
+    env: { RUN_SKILL_NODE_TESTS_REQUIRE_SUITES: '1' },
+  });
   assert.equal(proc.status, 0, proc.stderr || proc.stdout);
   assert.match(proc.stdout, /==> node --test \(\d+ file\(s\)\)/);
   assert.ok(proc.stdout.includes('clean strips Jira wiki markup'));

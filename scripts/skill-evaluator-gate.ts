@@ -85,14 +85,14 @@ export interface Outcome {
   passes: PassResult[];
 }
 
-type RunPass = (
-  name: string,
-  extra: readonly string[],
-  target: string,
-  outDir: string,
-  policy: string,
-  minScore: number
-) => Promise<PassResult>;
+type RunPass = (args: {
+  name: string;
+  extra: readonly string[];
+  target: string;
+  outDir: string;
+  policy: string;
+  minScore: number;
+}) => Promise<PassResult>;
 
 const records = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? value.filter(isRecord) : [];
@@ -211,7 +211,7 @@ function run(command: string, args: string[]): Promise<Completed> {
   });
 }
 
-const runPass: RunPass = async (name, extra, target, outDir, policy, minScore) => {
+const runPass: RunPass = async ({ name, extra, target, outDir, policy, minScore }) => {
   mkdirSync(outDir, { recursive: true });
   const completed = await run('skillevaluator', [
     ...BASE_ARGS,
@@ -237,19 +237,28 @@ const runPass: RunPass = async (name, extra, target, outDir, policy, minScore) =
   };
 };
 
-export async function checkSkill(
-  skill: string,
-  outRoot: string,
-  stageRoot: string,
-  policy: string = POLICY_PATH,
-  minScore: number = MIN_SCORE,
-  runOne: RunPass = runPass
-): Promise<Outcome> {
+export async function checkSkill({
+  skill,
+  outRoot,
+  stageRoot,
+  policy = POLICY_PATH,
+  minScore = MIN_SCORE,
+  runOne = runPass,
+}: {
+  skill: string;
+  outRoot: string;
+  stageRoot: string;
+  policy?: string;
+  minScore?: number;
+  runOne?: RunPass;
+}): Promise<Outcome> {
   const skillOut = join(outRoot, basename(skill));
   const results: PassResult[] = [];
   for (const [name, extra] of PASSES) {
     const target = name === 'security' ? stageSkill(skill, stageRoot) : skill;
-    results.push(await runOne(name, extra, target, join(skillOut, name), policy, minScore));
+    results.push(
+      await runOne({ name, extra, target, outDir: join(skillOut, name), policy, minScore })
+    );
   }
   return { skill: basename(skill), passes: results };
 }
@@ -370,11 +379,15 @@ function onPath(command: string): boolean {
 }
 
 /** Runs `fn` over `items` with at most `limit` in flight, keeping the input order. */
-async function mapBounded<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
+async function mapBounded<T, R>({
+  items,
+  limit,
+  fn,
+}: {
+  items: readonly T[];
+  limit: number;
+  fn: (item: T) => Promise<R>;
+}): Promise<R[]> {
   const results: R[] = [];
   const queue = items.entries();
   const worker = async (): Promise<void> => {
@@ -459,9 +472,18 @@ async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
   const stageDir = mkdtempSync(join(tmpdir(), 'skill-evaluator-stage-'));
   let outcomes: Outcome[];
   try {
-    outcomes = await mapBounded(skills, Math.max(1, args.workers), (skill) =>
-      checkSkill(skill, args.out, stageDir, args.policy, args.minScore)
-    );
+    outcomes = await mapBounded({
+      items: skills,
+      limit: Math.max(1, args.workers),
+      fn: (skill) =>
+        checkSkill({
+          skill,
+          outRoot: args.out,
+          stageRoot: stageDir,
+          policy: args.policy,
+          minScore: args.minScore,
+        }),
+    });
   } finally {
     rmSync(stageDir, { recursive: true, force: true });
   }

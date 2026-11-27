@@ -40,8 +40,6 @@ import {
   validateManifest,
   type ClipAssets,
   type ClipInfo,
-  type Command,
-  type ExecuteOptions,
   type JsonObject,
   type Runner,
   type RunResult,
@@ -322,7 +320,7 @@ describe('composition goldens recorded from the python assembler', () => {
       assert.equal(totalDuration(plan), expected['total']);
       assert.equal(chapterSummary(manifest, plan), expected['chapters']);
       assert.deepEqual(
-        JSON.parse(JSON.stringify(reelPlan(manifest, plan, loadTokens()))),
+        JSON.parse(JSON.stringify(reelPlan({ manifest, plan, tokens: loadTokens() }))),
         expected['reel']
       );
       assert.deepEqual(JSON.parse(JSON.stringify(cueSheet(manifest, plan))), expected['cues']);
@@ -359,7 +357,7 @@ describe('composition goldens recorded from the python assembler', () => {
           if (name === 'b.mov') throw new FrameTimingUnknown('ffprobe exited 1');
           return null;
         },
-        measureLoudness: (_tools, segment) =>
+        measureLoudness: ({ segment }) =>
           path.basename(segment.clip.file) === 'a.mp4'
             ? {
                 input_i: '-21.79',
@@ -369,8 +367,13 @@ describe('composition goldens recorded from the python assembler', () => {
                 target_offset: '-0.02',
               }
             : null,
-        execute: (command: Command, _log: BuildLog, options: ExecuteOptions) => {
-          executed.push({ label: command.label, argv: command.argv.map(scrub), ...options });
+        execute: ({ command, verbose, what }) => {
+          executed.push({
+            label: command.label,
+            argv: command.argv.map(scrub),
+            verbose,
+            ...(what === undefined ? {} : { what }),
+          });
         },
         measureIntegrated: () => -12.5,
         linkOrCopy,
@@ -378,7 +381,7 @@ describe('composition goldens recorded from the python assembler', () => {
       };
       const comp = path.join(root, 'out', 'build', 'composition');
       const log = new BuildLog(path.join(root, 'out', 'build-log.txt'));
-      prepareComposition(tc, manifest, plan, comp, log, { verbose: false, steps });
+      prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps });
 
       const expected = JSON.parse(ported(golden('prepare.json'))) as JsonObject;
       const files = readdirSync(comp, { recursive: true, encoding: 'utf8' })
@@ -409,7 +412,10 @@ describe('composition goldens recorded from the python assembler', () => {
           still: `assets/stills/clip${n}.jpg`,
         };
       });
-      const html = compositionHtml(manifest, plan, assets, {
+      const html = compositionHtml({
+        manifest,
+        plan,
+        assets,
         tokens: loadTokens(),
         faces: fontFaces(),
         score: null,

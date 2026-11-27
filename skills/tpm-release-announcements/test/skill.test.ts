@@ -32,7 +32,7 @@ function resources(message: string): [string, string][] {
 }
 
 function example(heading: string): string {
-  const block = fencedBlocks(section(EXAMPLES, heading))[0];
+  const block = fencedBlocks(section({ text: EXAMPLES, title: heading }))[0];
   assert.ok(block !== undefined, `examples.md has no code block under ${heading}`);
   return block;
 }
@@ -94,7 +94,9 @@ describe('templates', () => {
 
   test('the five product updates channels are listed', () => {
     const channels = [
-      ...section(TEMPLATES, 'Posting channels').matchAll(/`(#[a-z-]+-product-updates)`/g),
+      ...section({ text: TEMPLATES, title: 'Posting channels' }).matchAll(
+        /`(#[a-z-]+-product-updates)`/g
+      ),
     ].map((m) => defined(m[1]));
     assert.equal(new Set(channels).size, 5);
   });

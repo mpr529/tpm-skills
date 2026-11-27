@@ -311,7 +311,15 @@ function statusBucket(fields: Fields): Bucket {
   return 'to_do';
 }
 
-function epicOf(issue: Issue, byKey: Map<unknown, Issue>, epicField: string): unknown {
+function epicOf({
+  issue,
+  byKey,
+  epicField,
+}: {
+  issue: Issue;
+  byKey: Map<unknown, Issue>;
+  epicField: string;
+}): unknown {
   const f = issue.fields;
   if (isEpic(issue)) return issue.key;
   if (f[epicField]) return f[epicField];
@@ -330,11 +338,15 @@ function epicOf(issue: Issue, byKey: Map<unknown, Issue>, epicField: string): un
 }
 
 /** Sprint tickets grouped by epic, largest group first, with status and point tallies. */
-export function summarize(
-  paths: string[],
-  epicField: string = DEFAULT_FIELDS.epic,
-  pointsField: string = DEFAULT_FIELDS.points
-): Summary {
+export function summarize({
+  paths,
+  epicField = DEFAULT_FIELDS.epic,
+  pointsField = DEFAULT_FIELDS.points,
+}: {
+  paths: string[];
+  epicField?: string;
+  pointsField?: string;
+}): Summary {
   const issues = loadIssues(paths);
   const byKey = new Map(issues.map((issue) => [issue.key, issue]));
   const groups = new Map<unknown, EpicGroup>();
@@ -342,7 +354,7 @@ export function summarize(
     const f = issue.fields;
     const issuetype = f.issuetype || {};
     const itype = 'name' in issuetype ? (issuetype.name ?? null) : '';
-    const epic = epicOf(issue, byKey, epicField);
+    const epic = epicOf({ issue, byKey, epicField });
     const g = groups.get(epic) ?? {
       epic,
       total: 0,
@@ -479,7 +491,11 @@ export function main(argv: string[]): number {
     const result =
       args.command === 'sprints'
         ? sprints(args.files, args.sprintField)
-        : summarize(args.files, args.epicField, args.pointsField);
+        : summarize({
+            paths: args.files,
+            epicField: args.epicField,
+            pointsField: args.pointsField,
+          });
     process.stdout.write(`${JSON.stringify(result, null, 1)}\n`);
     return 0;
   } catch (err) {

@@ -31,7 +31,7 @@ if (current === previous) {
 }
 
 const summary = `Vendor hyperframes ${current}.`;
-const release = bumpSkillRelease(skillRoot, summary);
+const release = bumpSkillRelease({ skillRoot, summary });
 if (!release) {
   process.exit(0);
 }

@@ -84,7 +84,11 @@ test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
 
 test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', () => {
   const root = skillFixture();
-  const release = bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-06' });
+  const release = bumpSkillRelease({
+    skillRoot: root,
+    summary: 'Vendor mermaid 12.1.0.',
+    options: { today: '2026-10-06' },
+  });
   assert.equal(release?.version, '1.2.4');
   const skill = readFileSync(join(root, 'SKILL.md'), 'utf8');
   const process = readFileSync(join(root, 'process-reference.md'), 'utf8');
@@ -95,22 +99,36 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
     process,
     /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Vendor mermaid 12\.1\.0\. \|/
   );
-  assert.equal(bumpSkillRelease(root, 'Vendor mermaid 12.1.0.', { today: '2026-10-07' }), null);
+  assert.equal(
+    bumpSkillRelease({
+      skillRoot: root,
+      summary: 'Vendor mermaid 12.1.0.',
+      options: { today: '2026-10-07' },
+    }),
+    null
+  );
   rmSync(root, { recursive: true, force: true });
 });
 
 test('bumpSkillRelease minor-bumps and resets the patch number', () => {
   const root = skillFixture();
-  const release = bumpSkillRelease(root, 'Adds a CSV export.', {
-    today: '2026-10-06',
-    level: 'minor',
+  const release = bumpSkillRelease({
+    skillRoot: root,
+    summary: 'Adds a CSV export.',
+    options: {
+      today: '2026-10-06',
+      level: 'minor',
+    },
   });
   assert.equal(release?.version, '1.3.0');
   assert.match(
     readFileSync(join(root, 'process-reference.md'), 'utf8'),
     /^\*\*Version:\*\* 1\.3\.0$/m
   );
-  assert.throws(() => bumpSkillRelease(root, 'Other.', { level: 'major' }), /patch or minor/);
+  assert.throws(
+    () => bumpSkillRelease({ skillRoot: root, summary: 'Other.', options: { level: 'major' } }),
+    /patch or minor/
+  );
   rmSync(root, { recursive: true, force: true });
 });
 

@@ -46,15 +46,21 @@ test('shapeTypeFor maps corner radius onto the shapes Slides offers', () => {
   // The Slides MCP rejects FLOWCHART_TERMINATOR, so no shape may use it.
   for (const type of ['rect', 'pill', 'round', 'triangle']) {
     for (const r of [0, 0.05, 0.15, 0.5, 2]) {
-      assert.notEqual(api.shapeTypeFor(type, 1, 0.3, r), 'FLOWCHART_TERMINATOR');
+      assert.notEqual(api.shapeTypeFor({ type, w: 1, h: 0.3, radius: r }), 'FLOWCHART_TERMINATOR');
     }
   }
-  assert.equal(api.shapeTypeFor('rect', 1, 1, 0), 'RECTANGLE');
-  assert.equal(api.shapeTypeFor('pill', 1, 0.2, 0), 'ROUND_RECTANGLE');
-  assert.equal(api.shapeTypeFor('round', 3.6, 2.3, 0.22), 'ROUND_RECTANGLE');
-  assert.equal(api.shapeTypeFor('round', 3.6, 0.3, 0.15), 'ROUND_RECTANGLE');
-  assert.equal(api.shapeTypeFor('round', 6, 2.3, 0.08), 'RECTANGLE');
-  assert.equal(api.shapeTypeFor('triangle', 1, 1, 0), 'TRIANGLE');
+  assert.equal(api.shapeTypeFor({ type: 'rect', w: 1, h: 1, radius: 0 }), 'RECTANGLE');
+  assert.equal(api.shapeTypeFor({ type: 'pill', w: 1, h: 0.2, radius: 0 }), 'ROUND_RECTANGLE');
+  assert.equal(
+    api.shapeTypeFor({ type: 'round', w: 3.6, h: 2.3, radius: 0.22 }),
+    'ROUND_RECTANGLE'
+  );
+  assert.equal(
+    api.shapeTypeFor({ type: 'round', w: 3.6, h: 0.3, radius: 0.15 }),
+    'ROUND_RECTANGLE'
+  );
+  assert.equal(api.shapeTypeFor({ type: 'round', w: 6, h: 2.3, radius: 0.08 }), 'RECTANGLE');
+  assert.equal(api.shapeTypeFor({ type: 'triangle', w: 1, h: 1, radius: 0 }), 'TRIANGLE');
 });
 
 test('a slide is created with its own objectId on a blank layout and a solid background', () => {

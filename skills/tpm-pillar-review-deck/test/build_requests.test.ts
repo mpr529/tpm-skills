@@ -115,7 +115,15 @@ function allRequests(deck: { batches: readonly { requests: DeckRequest[] }[] }):
   return deck.batches.flatMap((b) => b.requests);
 }
 
-function insertedText(reqs: readonly DeckRequest[], objectId: string, row?: number): string[] {
+function insertedText({
+  reqs,
+  objectId,
+  row,
+}: {
+  reqs: readonly DeckRequest[];
+  objectId: string;
+  row?: number;
+}): string[] {
   return bodies(reqs, 'insertText')
     .filter((r) => r.objectId === objectId)
     .filter((r) => row === undefined || r.cellLocation?.rowIndex === row)
@@ -123,7 +131,7 @@ function insertedText(reqs: readonly DeckRequest[], objectId: string, row?: numb
 }
 
 /** The text style a table batch sets on one cell. */
-function styleAt(reqs: readonly DeckRequest[], row: number, col: number) {
+function styleAt({ reqs, row, col }: { reqs: readonly DeckRequest[]; row: number; col: number }) {
   return must(
     bodies(reqs, 'updateTextStyle').find(
       (r) => r.cellLocation?.rowIndex === row && r.cellLocation.columnIndex === col
@@ -157,7 +165,8 @@ function manyCaps(n: number, { firstName }: { firstName?: string } = {}): Capabi
 
 function appendixListLineCounts(reqs: readonly DeckRequest[], objectIdPrefix: string): number[] {
   return ['fc', 'ac', 'sc'].map(
-    (suffix) => at(insertedText(reqs, `${objectIdPrefix}_${suffix}`), 0).split('\n').length
+    (suffix) =>
+      at(insertedText({ reqs, objectId: `${objectIdPrefix}_${suffix}` }), 0).split('\n').length
   );
 }
 
@@ -173,7 +182,7 @@ test('example review builds a deck titled by pillar and date', () => {
 
 test('a shared L2 is listed on its pillar slide and the other-pillar slide', () => {
   const reqs = requests(build.buildDeck(example()), 'appendix L2 lists');
-  const text = (id: string) => insertedText(reqs, id).join('');
+  const text = (id: string) => insertedText({ reqs, objectId: id }).join('');
   assert.match(text('l1_01_fc'), /CSRD report builder/);
   assert.match(text('l1_03_fc'), /CSRD report builder/);
   assert.match(text('l1_03_fc'), /Accessibility paydown/);
@@ -356,7 +365,7 @@ test('the board roadmap check copies the product review slide and lands after th
   assert.equal(widths.length, 5);
   const total = widths.reduce((n, w) => n + w, 0);
   assert.equal(total, 8046720, 'the copied table keeps its overall width');
-  assert.deepEqual(insertedText(reqs, 'bd_tb', 0), [
+  assert.deepEqual(insertedText({ reqs, objectId: 'bd_tb', row: 0 }), [
     'Initiative/Use Case (L1)',
     'Current representation',
     'Status',
@@ -375,13 +384,13 @@ test('the board roadmap check copies the product review slide and lands after th
     rowSpan: 1,
     columnSpan: 2,
   });
-  assert.equal(insertedText(reqs, 'bd_tb', 1)[0], 'Regulatory reporting');
-  const [item, said, now, call] = insertedText(reqs, 'bd_tb', 2);
+  assert.equal(insertedText({ reqs, objectId: 'bd_tb', row: 1 })[0], 'Regulatory reporting');
+  const [item, said, now, call] = insertedText({ reqs, objectId: 'bd_tb', row: 2 });
   assert.equal(item, 'ISSB disclosures', 'no Jira key, and the solution prints once');
   assert.equal(said, 'EAP · Jan\nOn Track');
   assert.equal(now, 'Needs a data license by Dec 1');
   assert.equal(call, 'Redirect\nShow At Risk', 'the next board line sits under the call');
-  assert.equal(themeColor(styleAt(reqs, 2, 4).style), 'ACCENT2');
+  assert.equal(themeColor(styleAt({ reqs, row: 2, col: 4 }).style), 'ACCENT2');
   const text = requests(deck, 'shorter slide text')
     .map((r) => must(r.replaceAllText, 'replaceAllText'))
     .filter((r) => r.pageObjectIds?.includes('bd_pg'));
@@ -404,13 +413,13 @@ test('without board or key effort blocks there is no copy slide and the agenda k
     [...rows].sort((a, b) => a - b),
     [1, 2, 3, 4, 5, 6, 7]
   );
-  const appendix = insertedText(agenda, 's02_tb', 7);
+  const appendix = insertedText({ reqs: agenda, objectId: 's02_tb', row: 7 });
   assert.deepEqual(appendix, ['7', 'Appendix: L1/L2 hierarchy', 'Reference', '11–14']);
 });
 
 test('the agenda is rewritten from the slide list, with short names and slide numbers', () => {
   const agenda = requests(build.buildDeck(example()), 'agenda');
-  const row = (n: number) => insertedText(agenda, 's02_tb', n);
+  const row = (n: number) => insertedText({ reqs: agenda, objectId: 's02_tb', row: n });
   assert.deepEqual(row(1), ['1', 'Shipped since last review', '~10 min', '3']);
   assert.deepEqual(row(2), ['2', 'Board roadmap and key efforts', '~10 min', '4–5']);
   assert.deepEqual(row(3), ['3', "Last review's actions", '~5 min', '6']);
@@ -419,11 +428,21 @@ test('the agenda is rewritten from the slide list, with short names and slide nu
   const boardOnly: Review = example();
   delete boardOnly.solutions;
   const only = requests(build.buildDeck(boardOnly), 'agenda');
-  assert.deepEqual(insertedText(only, 's02_tb', 2), ['2', 'Board roadmap check', '~10 min', '4']);
+  assert.deepEqual(insertedText({ reqs: only, objectId: 's02_tb', row: 2 }), [
+    '2',
+    'Board roadmap check',
+    '~10 min',
+    '4',
+  ]);
   const solutionsOnly: Review = example();
   delete solutionsOnly.board;
   const sol = requests(build.buildDeck(solutionsOnly), 'agenda');
-  assert.deepEqual(insertedText(sol, 's02_tb', 2), ['2', 'Key efforts by solution', '~5 min', '4']);
+  assert.deepEqual(insertedText({ reqs: sol, objectId: 's02_tb', row: 2 }), [
+    '2',
+    'Key efforts by solution',
+    '~5 min',
+    '4',
+  ]);
   const cleared = bodies(agenda, 'deleteText').map((r) => r.cellLocation?.rowIndex);
   assert.ok(!cleared.includes(8), 'the inserted row is empty and is not cleared');
 });
@@ -457,8 +476,8 @@ test('Move up and Hold calls are bold green and bold red', () => {
     at(data.board.items, 1).call = call;
     assert.equal(errorsFor(data), '');
     const reqs = requests(build.buildDeck(data), 'board roadmap table');
-    assert.equal(insertedText(reqs, 'bd_tb', 2)[3], `${call}\nShow At Risk`);
-    const style = styleAt(reqs, 2, 4).style;
+    assert.equal(insertedText({ reqs, objectId: 'bd_tb', row: 2 })[3], `${call}\nShow At Risk`);
+    const style = styleAt({ reqs, row: 2, col: 4 }).style;
     assert.equal(themeColor(style), color, call);
     assert.equal(style.bold, true);
   }
@@ -477,33 +496,33 @@ test('key efforts by solution: grouped rows, status colors, and wider gaps betwe
   });
   const deck = build.buildDeck(data);
   const reqs = requests(deck, 'key efforts table');
-  assert.deepEqual(insertedText(reqs, 'sl_tb', 0), [
+  assert.deepEqual(insertedText({ reqs, objectId: 'sl_tb', row: 0 }), [
     'Initiative/Use Case (L1)',
     'Capability (L2)',
     'Status',
     'Now',
     'Next',
   ]);
-  assert.deepEqual(insertedText(reqs, 'sl_tb', 1), [
+  assert.deepEqual(insertedText({ reqs, objectId: 'sl_tb', row: 1 }), [
     'Regulatory reporting',
     'Double materiality rework',
     'Delayed',
     'Sizing under way',
     'Estimate Nov 18',
   ]);
-  assert.deepEqual(insertedText(reqs, 'sl_tb', 2), [
+  assert.deepEqual(insertedText({ reqs, objectId: 'sl_tb', row: 2 }), [
     'Taxonomy refresh',
     'Not started',
     'Waiting on the 2027 taxonomy',
     'Start Q1',
   ]);
-  assert.equal(insertedText(reqs, 'sl_tb', 3)[0], 'Carbon accounting');
+  assert.equal(insertedText({ reqs, objectId: 'sl_tb', row: 3 })[0], 'Carbon accounting');
   const cleared = bodies(reqs, 'deleteText').map((r) => must(r.cellLocation, 'cellLocation'));
   assert.ok(
     cleared.every((c) => c.rowIndex <= 1),
     'only the copied row is cleared'
   );
-  assert.equal(themeColor(styleAt(reqs, 1, 2).style), 'ACCENT5');
+  assert.equal(themeColor(styleAt({ reqs, row: 1, col: 2 }).style), 'ACCENT5');
   const widths = columnWidths(reqs);
   const board = columnWidths(requests(deck, 'board roadmap table'));
   assert.deepEqual(widths, board, 'the two slides share column widths');
@@ -571,7 +590,7 @@ test('key efforts run from at risk to on track to not started, use cases kept to
   ];
   assert.equal(errorsFor(data), '');
   const reqs = requests(build.buildDeck(data), 'key efforts table');
-  const rows = [1, 2, 3, 4].map((r) => insertedText(reqs, 'sl_tb', r));
+  const rows = [1, 2, 3, 4].map((r) => insertedText({ reqs, objectId: 'sl_tb', row: r }));
   assert.deepEqual(
     rows.map((r) => r.slice(0, 3)),
     [
@@ -622,7 +641,11 @@ test('groups hold every key once and set one row order for both slides', () => {
   assert.deepEqual(at(build.buildDeck(wide).groups, 1).notShown, []);
   at(wide.solutions, 0).l2s = ['TPMO-1106'];
   assert.match(errorsFor(wide), /TPMO-1106 is on the board slide already/);
-  const notes = build.buildUpdate(example(), snapshotOf(built(example())), { only: ['notes'] });
+  const notes = build.buildUpdate({
+    input: example(),
+    snapshot: snapshotOf(built(example())),
+    options: { only: ['notes'] },
+  });
   assert.deepEqual(notes.changes, []);
   const model = built(example());
   assert.match(
@@ -717,7 +740,7 @@ test('only the template row is cleared; inserted rows are written into empty cel
   const cleared = bodies(reqs, 'deleteText').map((r) => must(r.cellLocation).rowIndex);
   // The use case column is inserted empty, so its header and first cell are never cleared.
   assert.deepEqual(cleared, [0, 0, 0, 0, 1, 1, 1, 1]);
-  assert.equal(insertedText(reqs, 's03_tb', 2).length, 5);
+  assert.equal(insertedText({ reqs, objectId: 's03_tb', row: 2 }).length, 5);
 });
 
 test('the milestones table leads with the use case, grouped like the board and key efforts', () => {
@@ -738,7 +761,7 @@ test('the milestones table leads with the use case, grouped like the board and k
   const structure = requests(deck, 'structure: table rows and appendix slides');
   assert.ok(structure.some((r) => r.insertTableColumns?.tableObjectId === 's03_tb'));
   const reqs = requests(deck, 'milestones table');
-  assert.deepEqual(insertedText(reqs, 's03_tb', 0), [
+  assert.deepEqual(insertedText({ reqs, objectId: 's03_tb', row: 0 }), [
     'Initiative/Use Case (L1)',
     'Capability (L2)',
     'Stage gate',
@@ -746,7 +769,7 @@ test('the milestones table leads with the use case, grouped like the board and k
     'Remarks + Data/Metrics + Feedback',
   ]);
   assert.deepEqual(
-    [1, 2, 3, 4].map((r) => insertedText(reqs, 's03_tb', r).slice(0, 2)),
+    [1, 2, 3, 4].map((r) => insertedText({ reqs, objectId: 's03_tb', row: r }).slice(0, 2)),
     [
       ['Regulatory reporting', 'Taxonomy pack'],
       ['CSRD report builder', 'GA'],
@@ -768,11 +791,14 @@ test('an update adds the use case column to a deck built without it', () => {
   const milestones = findTable(model, 's03_tb');
   milestones.rows = milestones.rows.map((r) => r.slice(1));
   milestones.widths = milestones.widths.slice(1);
-  const plan = update(model, example());
+  const plan = update({ model, data: example() });
   assert.ok(plan.changes.some((c) => c.ref === 's03_tb:column'));
   assert.ok(at(plan.batches, 0).requests.some((r) => r.insertTableColumns));
   assert.deepEqual(findTable(model, 's03_tb').rows, findTable(built(example()), 's03_tb').rows);
-  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+  assert.deepEqual(
+    build.buildUpdate({ input: example(), snapshot: snapshotOf(model) }).changes,
+    []
+  );
 });
 
 test('gate and status styles follow the template color map', () => {
@@ -792,14 +818,12 @@ test('empty tables get one "none" row instead of the template placeholder', () =
   data.milestones = [];
   data.product_reviews = [];
   const deck = build.buildDeck(data);
-  assert.deepEqual(insertedText(requests(deck, 'milestones table'), 's03_tb', 1), [
-    'No stage gates reached since the previous review',
-    '—',
-    '—',
-    '—',
-  ]);
+  assert.deepEqual(
+    insertedText({ reqs: requests(deck, 'milestones table'), objectId: 's03_tb', row: 1 }),
+    ['No stage gates reached since the previous review', '—', '—', '—']
+  );
   assert.equal(
-    insertedText(requests(deck, 'product review table'), 's10_tb')[0],
+    insertedText({ reqs: requests(deck, 'product review table'), objectId: 's10_tb' })[0],
     'No product reviews since the previous review'
   );
   assert.ok(
@@ -815,8 +839,8 @@ test('long L2 lists stop at the box limit with a "+N more" line', () => {
     firstName: 'A short name that fills column.',
   });
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
-  const fc = at(insertedText(reqs, 'l1_01_fc'), 0);
-  const sc = at(insertedText(reqs, 'l1_01_sc'), 0);
+  const fc = at(insertedText({ reqs, objectId: 'l1_01_fc' }), 0);
+  const sc = at(insertedText({ reqs, objectId: 'l1_01_sc' }), 0);
   const lines = fc.split('\n');
   assert.equal(lines.length, build.MAX_CAPS);
   assert.equal(lines.at(-1), '+4 more L2s in Jira');
@@ -828,8 +852,10 @@ test('an L1 with no L2s says so', () => {
   const data = example();
   at(data.initiatives, 1).capabilities = [];
   const reqs = requests(build.buildDeck(data), 'appendix L2 lists');
-  assert.deepEqual(insertedText(reqs, 'l1_02_fc'), ['No L2 capabilities linked in Jira']);
-  assert.deepEqual(insertedText(reqs, 'l1_02_ac'), ['—']);
+  assert.deepEqual(insertedText({ reqs, objectId: 'l1_02_fc' }), [
+    'No L2 capabilities linked in Jira',
+  ]);
+  assert.deepEqual(insertedText({ reqs, objectId: 'l1_02_ac' }), ['—']);
 });
 
 test('appendix fc, ac, and sc stay line-aligned for empty, normal, and "+N more" lists', () => {
@@ -869,7 +895,7 @@ test('appendix allocation is a blank percent on each L1 and each shown L2', () =
     ]
   );
   const lists = requests(deck, 'appendix L2 lists');
-  const shown = at(insertedText(lists, 'l1_01_ac'), 0);
+  const shown = at(insertedText({ reqs: lists, objectId: 'l1_01_ac' }), 0);
   const lines = shown.split('\n');
   assert.equal(lines.length, build.MAX_CAPS);
   assert.deepEqual(
@@ -1088,26 +1114,41 @@ function shape(objectId: string, text: string): ModelShape {
   return { objectId, text };
 }
 
-function table(objectId: string, header: readonly string[], bodyRows: number): ModelTable {
+function table({
+  objectId,
+  header,
+  bodyRows,
+}: {
+  objectId: string;
+  header: readonly string[];
+  bodyRows: number;
+}): ModelTable {
   const rows = [[...header], ...Array.from({ length: bodyRows }, () => header.map(() => '[Row]'))];
   return { objectId, rows, widths: header.map(() => 1000000) };
 }
 
-function tableSlide(
-  prefix: string,
-  title: string,
-  subtitle: string,
-  note: string,
-  header: readonly string[],
-  bodyRows = 1
-): ModelPage {
+function tableSlide({
+  prefix,
+  title,
+  subtitle,
+  note,
+  header,
+  bodyRows = 1,
+}: {
+  prefix: string;
+  title: string;
+  subtitle: string;
+  note: string;
+  header: readonly string[];
+  bodyRows?: number;
+}): ModelPage {
   return {
     objectId: `${prefix}_pg`,
     elements: [
       shape(`${prefix}_eb`, '{{PILLAR_UPPER}} PILLAR REVIEW'),
       shape(`${prefix}_ti`, title),
       shape(`${prefix}_su`, subtitle),
-      table(`${prefix}_tb`, header, bodyRows),
+      table({ objectId: `${prefix}_tb`, header, bodyRows }),
       shape(`${prefix}_nt`, note),
       shape(`${prefix}_ft`, '{{PILLAR}} Pillar Review  |  {{REVIEW_DATE_SHORT}}'),
     ],
@@ -1161,47 +1202,48 @@ function templateModel(): Model {
       objectId: 's02_pg',
       elements: [
         shape('s02_ti', 'Agenda'),
-        table('s02_tb', ['#', 'Agenda item', 'Time', 'Slides'], 7),
+        table({ objectId: 's02_tb', header: ['#', 'Agenda item', 'Time', 'Slides'], bodyRows: 7 }),
       ],
     },
-    tableSlide('s03', tmpl('s03_ti'), tmpl('s03_su'), note('s03_pg', 's03_nt'), [
-      'L2',
-      'Gate',
-      'Date',
-      'Remarks',
-    ]),
-    tableSlide(
-      's04',
-      tmpl('s04_ti'),
-      tmpl('s04_su'),
-      `${PREFIXES.s04_pg}From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]`,
-      ['Action', 'Owner', 'Due', 'Status']
-    ),
+    tableSlide({
+      prefix: 's03',
+      title: tmpl('s03_ti'),
+      subtitle: tmpl('s03_su'),
+      note: note('s03_pg', 's03_nt'),
+      header: ['L2', 'Gate', 'Date', 'Remarks'],
+    }),
+    tableSlide({
+      prefix: 's04',
+      title: tmpl('s04_ti'),
+      subtitle: tmpl('s04_su'),
+      note: `${PREFIXES.s04_pg}From the Actions slide of the {{PREV_REVIEW_DATE}} review. Each item is Done, In progress, Blocked, or Dropped. Discussion notes: [AI drafts after the meeting, only for topics discussed]`,
+      header: ['Action', 'Owner', 'Due', 'Status'],
+    }),
     kt(1),
     kt(2),
     kt(3),
-    tableSlide('s10', tmpl('s10_ti'), tmpl('s10_su'), note('s10_pg', 's10_nt'), [
-      'L2',
-      'Gate',
-      'Presenter',
-      'Outcome',
-      'Date',
-    ]),
-    tableSlide('dm', tmpl('dm_ti'), tmpl('dm_su'), note('dm_pg', 'dm_nt'), [
-      'L2',
-      'Milestone',
-      'Presenter',
-      'Why',
-      'Ready',
-    ]),
-    tableSlide(
-      's11',
-      tmpl('s11_ti'),
-      tmpl('s11_su'),
-      note('s11_pg', 's11_nt'),
-      ['Action', 'Owner', 'Due', 'Status'],
-      5
-    ),
+    tableSlide({
+      prefix: 's10',
+      title: tmpl('s10_ti'),
+      subtitle: tmpl('s10_su'),
+      note: note('s10_pg', 's10_nt'),
+      header: ['L2', 'Gate', 'Presenter', 'Outcome', 'Date'],
+    }),
+    tableSlide({
+      prefix: 'dm',
+      title: tmpl('dm_ti'),
+      subtitle: tmpl('dm_su'),
+      note: note('dm_pg', 'dm_nt'),
+      header: ['L2', 'Milestone', 'Presenter', 'Why', 'Ready'],
+    }),
+    tableSlide({
+      prefix: 's11',
+      title: tmpl('s11_ti'),
+      subtitle: tmpl('s11_su'),
+      note: note('s11_pg', 's11_nt'),
+      header: ['Action', 'Owner', 'Due', 'Status'],
+      bodyRows: 5,
+    }),
     {
       objectId: 's12_pg',
       elements: [
@@ -1445,7 +1487,15 @@ function snapshotText(t: string): SnapshotText | undefined {
   return t === '' ? undefined : { textElements: [{}, { textRun: { content: `${t}\n` } }] };
 }
 
-function tableCells(el: ModelTable, row: readonly string[], r: number): SnapshotCell[] {
+function tableCells({
+  el,
+  row,
+  r,
+}: {
+  el: ModelTable;
+  row: readonly string[];
+  r: number;
+}): SnapshotCell[] {
   // The API leaves the cells a merge covers out of the row.
   return row.flatMap((t, c) => {
     const span = el.spans?.[`${r}:${c}`];
@@ -1493,7 +1543,7 @@ function snapshotOf(model: Model, revisionId = 'rev-1'): Snapshot {
                 tableColumns: el.widths.map((magnitude) => ({
                   columnWidth: { magnitude, unit: 'EMU' },
                 })),
-                tableRows: el.rows.map((row, r) => ({ tableCells: tableCells(el, row, r) })),
+                tableRows: el.rows.map((row, r) => ({ tableCells: tableCells({ el, row, r }) })),
               },
             }
           : { objectId: el.objectId, shape: el.text ? { text: snapshotText(el.text) } : {} }
@@ -1508,19 +1558,41 @@ function built(data: Review, skip: readonly string[] = []): Model {
   const model = withNotes(templateModel());
   for (const b of deck.batches) if (!skip.includes(b.label)) apply(model, b.requests);
   if (!skip.includes('speaker notes')) {
-    const notes = build.buildUpdate(data, snapshotOf(model), { only: ['notes'] });
+    const notes = build.buildUpdate({
+      input: data,
+      snapshot: snapshotOf(model),
+      options: { only: ['notes'] },
+    });
     for (const b of notes.batches) apply(model, b.requests);
   }
   return model;
 }
 
-function update(model: Model, data: Review, options?: UpdateOptions): UpdateDeck {
-  const plan = build.buildUpdate(data, snapshotOf(model), options);
+function update({
+  model,
+  data,
+  options,
+}: {
+  model: Model;
+  data: Review;
+  options?: UpdateOptions;
+}): UpdateDeck {
+  const plan = build.buildUpdate({ input: data, snapshot: snapshotOf(model), options });
   for (const b of plan.batches) apply(model, b.requests);
   return plan;
 }
 
-function cell(model: Model, tableId: string, row: number, col: number): string {
+function cell({
+  model,
+  tableId,
+  row,
+  col,
+}: {
+  model: Model;
+  tableId: string;
+  row: number;
+  col: number;
+}): string {
   return at(at(findTable(model, tableId).rows, row), col);
 }
 
@@ -1533,7 +1605,7 @@ function changeOf(plan: UpdateDeck, ref: string) {
 
 test('an update against the deck it just built changes nothing', () => {
   const model = built(example());
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(plan.changes, []);
   assert.deepEqual(plan.batches, []);
   assert.equal(plan.requiredRevisionId, 'rev-1');
@@ -1556,7 +1628,7 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
   data.demo_candidates = [];
   data.jira_as_of = '2026-11-04';
   at(at(data.initiatives, 0).capabilities, 1).status = 'EAP Feb 2027';
-  const plan = update(model, data);
+  const plan = update({ model, data });
   const refs = plan.changes.map((c) => c.ref);
   assert.ok(refs.includes('s03_tb:2:4'));
   assert.ok(refs.includes('s10_tb:2:0'));
@@ -1574,13 +1646,13 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
     structure.map((r) => Object.keys(r)[0]),
     ['insertTableRows']
   );
-  assert.equal(cell(model, 'dm_tb', 1, 0), 'No demo candidates this review');
+  assert.equal(cell({ model, tableId: 'dm_tb', row: 1, col: 0 }), 'No demo candidates this review');
   assert.match(findShape(model, 's03_pg_sn').text, /^Reference\nDates from Jira, Nov 4, 2026\./);
   assert.match(findShape(model, 'l1_01_sc').text, /EAP Feb 2027/);
-  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+  assert.deepEqual(build.buildUpdate({ input: data, snapshot: snapshotOf(model) }).changes, []);
 
   data.product_reviews.pop();
-  const shrink = update(model, data);
+  const shrink = update({ model, data });
   assert.deepEqual(at(shrink.batches, 0).requests, [
     { deleteTableRow: { tableObjectId: 's10_tb', cellLocation: { rowIndex: 2, columnIndex: 0 } } },
   ]);
@@ -1591,7 +1663,10 @@ test('an update rewrites only what differs, adds and removes rows, and lands ide
 test('an update keeps each typed allocation percent beside its L2 when the list grows', () => {
   const model = built(example());
   findShape(model, 'l1_01_ac').text = '60%\n40%';
-  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+  assert.deepEqual(
+    build.buildUpdate({ input: example(), snapshot: snapshotOf(model) }).changes,
+    []
+  );
 
   const data = example();
   at(data.initiatives, 0).capabilities.unshift({
@@ -1600,13 +1675,13 @@ test('an update keeps each typed allocation percent beside its L2 when the list 
     status: 'Planned',
     health: 'on_track',
   });
-  const plan = update(model, data, { only: ['appendix'] });
+  const plan = update({ model, data, options: { only: ['appendix'] } });
   const alloc = changeOf(plan, 'l1_01_ac');
   assert.equal(alloc.before, '60%\n40%', 'the change list shows the column it rewrites');
   assert.equal(alloc.after, '—%\n60%\n40%');
   assert.equal(findShape(model, 'l1_01_ac').text, '—%\n60%\n40%');
   assert.equal(findShape(model, 'l1_01_fc').text.split('\n')[0], 'Taxonomy mapping');
-  assert.deepEqual(update(model, data, { only: ['appendix'] }).changes, []);
+  assert.deepEqual(update({ model, data, options: { only: ['appendix'] } }).changes, []);
 });
 
 test('typed allocation percents follow their L2 through a reorder and a swap of the same length', () => {
@@ -1616,7 +1691,7 @@ test('typed allocation percents follow their L2 through a reorder and a swap of 
 
   const reordered = example();
   at(reordered.initiatives, 0).capabilities.reverse();
-  const moved = update(model, reordered, { only: ['appendix'] });
+  const moved = update({ model, data: reordered, options: { only: ['appendix'] } });
   assert.equal(findShape(model, 'l1_01_fc').text, `${second}\n${first}`);
   assert.equal(findShape(model, 'l1_01_ac').text, '40%\n60%');
   assert.equal(changeOf(moved, 'l1_01_ac').before, '60%\n40%');
@@ -1630,7 +1705,7 @@ test('typed allocation percents follow their L2 through a reorder and a swap of 
     status: 'Planned',
     health: 'on_track',
   };
-  update(model, swapped, { only: ['appendix'] });
+  update({ model, data: swapped, options: { only: ['appendix'] } });
   assert.equal(findShape(model, 'l1_01_fc').text, `${second}\nTaxonomy mapping`);
   assert.equal(findShape(model, 'l1_01_ac').text, '40%\n—%');
 });
@@ -1647,10 +1722,10 @@ test('typed allocation percents stay aligned when an L1 lists more L2s than the 
   const model = built(data);
   const typed = Array.from({ length: 10 }, (_, i) => `${i + 1}%`);
   findShape(model, 'l1_01_ac').text = [...typed, ' '].join('\n');
-  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+  assert.deepEqual(build.buildUpdate({ input: data, snapshot: snapshotOf(model) }).changes, []);
 
   at(data.initiatives, 0).capabilities = caps.slice(1);
-  update(model, data, { only: ['appendix'] });
+  update({ model, data, options: { only: ['appendix'] } });
   const names = findShape(model, 'l1_01_fc').text.split('\n');
   const allocs = findShape(model, 'l1_01_ac').text.split('\n');
   assert.equal(names.length, 11);
@@ -1662,12 +1737,12 @@ test('typed allocation percents stay aligned when an L1 lists more L2s than the 
 test('an allocation column that no longer has one line per L2 is reset, and --keep leaves it', () => {
   const model = built(example());
   findShape(model, 'l1_01_ac').text = '60%';
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(
     plan.changes.map((c) => [c.ref, c.before, c.after]),
     [['l1_01_ac', '60%', '—%\n—%']]
   );
-  const kept = update(model, example(), { keep: ['l1_01_ac'] });
+  const kept = update({ model, data: example(), options: { keep: ['l1_01_ac'] } });
   assert.deepEqual(kept.changes, []);
   assert.equal(findShape(model, 'l1_01_ac').text, '60%');
 });
@@ -1677,7 +1752,7 @@ test('an update leaves a deck built from the template without an allocation colu
   for (const page of model) {
     page.elements = page.elements.filter((el) => !/^l1_\d+_(ac|al|h3)$/.test(el.objectId));
   }
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(plan.changes, []);
   assert.ok(!plan.skipped.some((s) => s.ref.endsWith('_ac')));
 });
@@ -1686,7 +1761,7 @@ test('hand edits show as changes with the deck text, and --keep leaves them', ()
   const model = built(example());
   at(findTable(model, 'bd_tb').rows, 1)[3] = 'Report as shipped, with week-1 adoption.';
   findShape(model, 's10_su').text = 'Two reviews since the last session.';
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(
     plan.changes.map((c) => [c.ref, c.before]),
     [
@@ -1694,14 +1769,21 @@ test('hand edits show as changes with the deck text, and --keep leaves them', ()
       ['bd_tb:1:3', 'Report as shipped, with week-1 adoption.'],
     ]
   );
-  const kept = update(model, example(), { keep: ['bd_tb:1:3', 's10_su', 'bd_tb:9:9'] });
+  const kept = update({
+    model,
+    data: example(),
+    options: { keep: ['bd_tb:1:3', 's10_su', 'bd_tb:9:9'] },
+  });
   assert.deepEqual(kept.changes, []);
   assert.deepEqual(
     kept.kept.map((k) => k.ref),
     ['s10_su', 'bd_tb:1:3']
   );
   assert.deepEqual(kept.unusedKeep, ['bd_tb:9:9']);
-  assert.equal(cell(model, 'bd_tb', 1, 3), 'Report as shipped, with week-1 adoption.');
+  assert.equal(
+    cell({ model, tableId: 'bd_tb', row: 1, col: 3 }),
+    'Report as shipped, with week-1 adoption.'
+  );
 });
 
 test('--keep leaves a row the review no longer has, and removes the others', () => {
@@ -1712,7 +1794,7 @@ test('--keep leaves a row the review no longer has, and removes the others', () 
   reviews.rows.push(handRow('Row to drop'), handRow('Row the TPM added'));
   const last = reviews.rows.length - 1;
 
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(
     plan.changes.map((c) => [c.ref, c.before, c.after]),
     [
@@ -1721,7 +1803,7 @@ test('--keep leaves a row the review no longer has, and removes the others', () 
     ]
   );
 
-  const kept = update(model, example(), { keep: [`s10_tb:${last}`] });
+  const kept = update({ model, data: example(), options: { keep: [`s10_tb:${last}`] } });
   assert.deepEqual(
     kept.kept.map((k) => [k.ref, k.deck]),
     [[`s10_tb:${last}`, 'Row the TPM added']]
@@ -1737,7 +1819,10 @@ test('--keep leaves a row the review no longer has, and removes the others', () 
   ]);
   assert.equal(reviews.rows.length, last);
   assert.equal(at(reviews.rows, last - 1)[0], 'Row the TPM added');
-  assert.deepEqual(update(model, example(), { keep: [`s10_tb:${last - 1}`] }).changes, []);
+  assert.deepEqual(
+    update({ model, data: example(), options: { keep: [`s10_tb:${last - 1}`] } }).changes,
+    []
+  );
 });
 
 test('an update adds the board and key effort slides to a deck built without them', () => {
@@ -1746,7 +1831,7 @@ test('an update adds the board and key effort slides to a deck built without the
   delete noBoard.solutions;
   const model = built(noBoard);
   assert.equal(findTable(model, 's02_tb').rows.length, 8);
-  const plan = update(model, example());
+  const plan = update({ model, data: example() });
   const structure = at(plan.batches, 0).requests;
   assert.deepEqual(structure.slice(0, 2), [
     {
@@ -1771,13 +1856,13 @@ test('an update adds the board and key effort slides to a deck built without the
   assert.equal(at(model, 4).objectId, 'sl_pg');
   assert.equal(findShape(model, 'bd_ti').text, 'Board Roadmap Check');
   assert.equal(findShape(model, 'sl_ti').text, 'Key Efforts by Solution');
-  assert.equal(cell(model, 'bd_tb', 0, 4), 'Action');
-  assert.equal(cell(model, 'bd_tb', 0, 1), 'Current representation');
+  assert.equal(cell({ model, tableId: 'bd_tb', row: 0, col: 4 }), 'Action');
+  assert.equal(cell({ model, tableId: 'bd_tb', row: 0, col: 1 }), 'Current representation');
   assert.ok(
     findTable(model, 'bd_tb').spans?.['0:2']?.covered,
     'the header spans item and board says'
   );
-  assert.equal(cell(model, 'bd_tb', 2, 1), 'ISSB disclosures');
+  assert.equal(cell({ model, tableId: 'bd_tb', row: 2, col: 1 }), 'ISSB disclosures');
   assert.equal(findTable(model, 'bd_tb').borders?.[2], 19050, 'same solution: thin border');
   assert.deepEqual(
     findTable(model, 's02_tb')
@@ -1785,7 +1870,7 @@ test('an update adds the board and key effort slides to a deck built without the
       .slice(1, 4),
     ['Shipped since last review', 'Board roadmap and key efforts', "Last review's actions"]
   );
-  assert.equal(cell(model, 's02_tb', 8, 3), '13–16');
+  assert.equal(cell({ model, tableId: 's02_tb', row: 8, col: 3 }), '13–16');
   const fresh = built(example());
   assert.deepEqual(
     model.map((p) => p.objectId),
@@ -1797,13 +1882,16 @@ test('an update adds the board and key effort slides to a deck built without the
     plan.skipped.filter((s) => s.ref.endsWith(':notes')).map((s) => s.ref),
     ['bd_pg:notes', 'sl_pg:notes']
   );
-  const second = update(model, example());
+  const second = update({ model, data: example() });
   assert.deepEqual(
     second.changes.map((c) => c.ref),
     ['bd_pg:notes', 'sl_pg:notes']
   );
   assert.equal(findShape(model, 'bd_pg_sn').text, findShape(fresh, 'bd_pg_sn').text);
-  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+  assert.deepEqual(
+    build.buildUpdate({ input: example(), snapshot: snapshotOf(model) }).changes,
+    []
+  );
 });
 
 test('key topics: an update fills prompts, syncs the title and lines, never rewrites cards', () => {
@@ -1819,7 +1907,7 @@ test('key topics: an update fills prompts, syncs the title and lines, never rewr
     source: 'Written by the TPM',
     ask: 'Fund two engineers in Q1.',
   });
-  const plan = update(model, data);
+  const plan = update({ model, data });
   const change = (ref: string) => plan.changes.find((c) => c.ref === ref);
   assert.ok(change('kt2_pg:title') && change('kt2_pg:ask'));
   const owner = changeOf(plan, 'kt1_pg:owner');
@@ -1843,8 +1931,8 @@ test('key topics: an update fills prompts, syncs the title and lines, never rewr
     findShape(model, 'kt2_c1').text,
     'OPTIONS\n\n[Options considered, recommended option first]'
   );
-  assert.equal(cell(model, 's02_tb', 4, 1), 'Key topics (2)');
-  assert.deepEqual(build.buildUpdate(data, snapshotOf(model)).changes, []);
+  assert.equal(cell({ model, tableId: 's02_tb', row: 4, col: 1 }), 'Key topics (2)');
+  assert.deepEqual(build.buildUpdate({ input: data, snapshot: snapshotOf(model) }).changes, []);
 });
 
 test('a slide the TPM added among the key topics counts as one in the agenda', () => {
@@ -1854,17 +1942,17 @@ test('a slide the TPM added among the key topics counts as one in the agenda', (
     elements: [shape('added_ti', 'Design and research staffing')],
   };
   model.splice(model.findIndex((p) => p.objectId === 'kt1_pg') + 1, 0, added);
-  const plan = update(model, example());
-  assert.equal(cell(model, 's02_tb', 4, 1), 'Key topics (2)');
-  assert.equal(cell(model, 's02_tb', 4, 3), '7–10');
-  assert.equal(cell(model, 's02_tb', 5, 3), '11');
+  const plan = update({ model, data: example() });
+  assert.equal(cell({ model, tableId: 's02_tb', row: 4, col: 1 }), 'Key topics (2)');
+  assert.equal(cell({ model, tableId: 's02_tb', row: 4, col: 3 }), '7–10');
+  assert.equal(cell({ model, tableId: 's02_tb', row: 5, col: 3 }), '11');
   assert.ok(plan.slides.some((s) => s.label === 'Slide added in the deck (added_pg)'));
 });
 
 test('a deck built before the shorter text gets it from an update', () => {
   const model = built(example(), ['shorter slide text']);
   assert.equal(findShape(model, 's03_ti').text, 'Milestones Achieved since Previous Review');
-  const plan = update(model, example(), { only: ['text', 'appendix'] });
+  const plan = update({ model, data: example(), options: { only: ['text', 'appendix'] } });
   assert.deepEqual(
     plan.batches.map((b) => b.label),
     ['shorter slide text', 'appendix']
@@ -1882,7 +1970,10 @@ test('a deck built before the shorter text gets it from an update', () => {
   ]) {
     assert.equal(findShape(model, id).text, findShape(fresh, id).text, id);
   }
-  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+  assert.deepEqual(
+    build.buildUpdate({ input: example(), snapshot: snapshotOf(model) }).changes,
+    []
+  );
 });
 
 test('an update deletes the gray notes an older deck has and drops the key from L1 eyebrows', () => {
@@ -1896,12 +1987,16 @@ test('an update deletes the gray notes an older deck has and drops the key from 
   page('bd_pg').elements.push(shape('bd_nt', 'Board columns from the Oct BoD update.'));
   page('l1_01_pg').elements.push(shape('l1_01_src', 'Health and dates from Jira.'));
   findShape(model, 'l1_02_eb').text = 'SUSTAINABILITY  |  INITIATIVES  |  TPMO-1002';
-  const kept = build.buildUpdate(example(), snapshotOf(model), { keep: ['bd_nt'] });
+  const kept = build.buildUpdate({
+    input: example(),
+    snapshot: snapshotOf(model),
+    options: { keep: ['bd_nt'] },
+  });
   assert.deepEqual(
     kept.kept.map((k) => k.ref),
     ['bd_nt']
   );
-  const plan = update(model, example());
+  const plan = update({ model, data: example() });
   assert.deepEqual(
     plan.changes.map((c) => [c.ref, c.after]),
     [
@@ -1914,7 +2009,10 @@ test('an update deletes the gray notes an older deck has and drops the key from 
   for (const id of ['s03_nt', 'bd_nt', 'l1_01_src']) {
     assert.throws(() => findElement(model, id), /no element/);
   }
-  assert.deepEqual(build.buildUpdate(example(), snapshotOf(model)).changes, []);
+  assert.deepEqual(
+    build.buildUpdate({ input: example(), snapshot: snapshotOf(model) }).changes,
+    []
+  );
 });
 
 test('an L2 another pillar builds is left off the slides and named in its L1 notes', () => {
@@ -1940,7 +2038,7 @@ test('an update merges an older board header, reads merged cells by column, and 
   // An older deck: five separate header cells with the old labels.
   delete bd.spans;
   bd.rows[0] = ['Initiative/Use Case (L1)', 'Board item', 'Board says', 'Now', 'Call'];
-  const plan = update(model, example(), { only: ['board'] });
+  const plan = update({ model, data: example(), options: { only: ['board'] } });
   assert.deepEqual(
     plan.changes.map((c) => c.ref),
     ['bd_tb:0:1', 'bd_tb:0:2', 'bd_tb:0:3', 'bd_tb:0:4', 'bd_tb:merge']
@@ -1953,10 +2051,18 @@ test('an update merges an older board header, reads merged cells by column, and 
     'Action',
   ]);
   assert.ok(findTable(model, 'bd_tb').spans?.['0:2']?.covered);
-  const again = build.buildUpdate(example(), snapshotOf(model), { only: ['board'] });
+  const again = build.buildUpdate({
+    input: example(),
+    snapshot: snapshotOf(model),
+    options: { only: ['board'] },
+  });
   assert.deepEqual(again.changes, [], 'the merged header reads back as the builder wrote it');
   at(bd.rows, 2)[2] = 'GA · Feb';
-  const edit = build.buildUpdate(example(), snapshotOf(model), { only: ['board'] });
+  const edit = build.buildUpdate({
+    input: example(),
+    snapshot: snapshotOf(model),
+    options: { only: ['board'] },
+  });
   assert.deepEqual(
     edit.changes.map((c) => [c.ref, c.where]),
     [['bd_tb:2:2', 'Board roadmap check, row 2, Board says']],
@@ -1976,7 +2082,7 @@ test('deleting an unused key topic slide renumbers the agenda on an --only agend
     );
   const before = { topics: slides('Key topics'), appendix: slides('Appendix') };
   apply(model, [{ deleteObject: { objectId: 'kt3_pg' } }]);
-  update(model, example(), { only: ['agenda'] });
+  update({ model, data: example(), options: { only: ['agenda'] } });
   const [a, b] = before.topics.split('–').map(Number);
   assert.equal(slides('Key topics'), `${a}–${must(b) - 1}`);
   const [x, y] = before.appendix.split('–').map(Number);
@@ -2007,7 +2113,7 @@ test('speaker notes carry every Jira key under a heading and keep the TPM text a
   findShape(model, 's03_pg_sn').text = `Open with the GA numbers.\n${notes('s03_pg')}`;
   const data = example();
   data.milestones.pop();
-  const plan = update(model, data, { only: ['notes'] });
+  const plan = update({ model, data, options: { only: ['notes'] } });
   assert.equal(at(plan.changes, 0).ref, 's03_pg:notes');
   assert.equal(
     notes('s03_pg'),
@@ -2019,7 +2125,7 @@ test('speaker notes carry every Jira key under a heading and keep the TPM text a
     ].join('\n')
   );
   findShape(model, 'dm_pg_sn').text = 'Ask Dana to demo.';
-  update(model, data, { only: ['notes'] });
+  update({ model, data, options: { only: ['notes'] } });
   assert.equal(
     notes('dm_pg'),
     'Ask Dana to demo.\nReference\nLeads confirm each candidate and presenter.'
@@ -2029,7 +2135,11 @@ test('speaker notes carry every Jira key under a heading and keep the TPM text a
     const notesPage = must(slide.slideProperties?.notesPage, 'notesPage');
     delete notesPage.pageElements;
   }
-  const blind = build.buildUpdate(example(), snap, { only: ['notes'] });
+  const blind = build.buildUpdate({
+    input: example(),
+    snapshot: snap,
+    options: { only: ['notes'] },
+  });
   assert.deepEqual(blind.batches, []);
   assert.match(at(blind.skipped, 0).reason, /read left out the speaker notes/);
 });
@@ -2040,14 +2150,19 @@ test('--only limits an update to the named sections', () => {
   at(data.previous_actions, 1).status = 'Done';
   at(data.demo_candidates, 0).ready = 'Nov 20';
   assert.ok(build.UPDATE_SECTIONS.includes('previous_actions'));
-  const plan = update(model, data, { only: ['previous_actions'] });
+  const plan = update({ model, data, options: { only: ['previous_actions'] } });
   assert.deepEqual(
     plan.changes.map((c) => c.ref),
     ['s04_tb:2:3']
   );
-  assert.equal(cell(model, 'dm_tb', 1, 4), 'Now');
+  assert.equal(cell({ model, tableId: 'dm_tb', row: 1, col: 4 }), 'Now');
   assert.throws(
-    () => build.buildUpdate(data, snapshotOf(model), { only: ['tables'] }),
+    () =>
+      build.buildUpdate({
+        input: data,
+        snapshot: snapshotOf(model),
+        options: { only: ['tables'] },
+      }),
     /unknown section tables/
   );
 });
@@ -2057,28 +2172,34 @@ test('an update stops on a deck it did not build, a changed L1 list, or a missin
   const data = example();
   data.initiatives.pop();
   assert.throws(
-    () => build.buildUpdate(data, snapshotOf(model)),
+    () => build.buildUpdate({ input: data, snapshot: snapshotOf(model) }),
     /appendix has 3 L1 slides and review.json has 2/
   );
   const swapped = example();
   swapped.initiatives.reverse();
   assert.throws(
-    () => build.buildUpdate(swapped, snapshotOf(model)),
+    () => build.buildUpdate({ input: swapped, snapshot: snapshotOf(model) }),
     /appendix slide 1 is not TPMO-1003/
   );
   const foreign = snapshotOf(model);
   foreign.slides = foreign.slides.filter((s) => s.objectId !== 's10_pg');
-  assert.throws(() => build.buildUpdate(example(), foreign), /slide s10_pg is missing/);
+  assert.throws(
+    () => build.buildUpdate({ input: example(), snapshot: foreign }),
+    /slide s10_pg is missing/
+  );
   const noRevision = snapshotOf(model);
   delete noRevision.revisionId;
-  assert.throws(() => build.buildUpdate(example(), noRevision), /revisionId is missing/);
+  assert.throws(
+    () => build.buildUpdate({ input: example(), snapshot: noRevision }),
+    /revisionId is missing/
+  );
 });
 
 test('update text swaps skip shapes they cannot rewrite safely', () => {
   const model = built(example());
   findShape(model, 'dm_su').text = 'Demo Candidates';
   findShape(model, 's04_su').text = 'Line one\nLine two';
-  const plan = build.buildUpdate(example(), snapshotOf(model));
+  const plan = build.buildUpdate({ input: example(), snapshot: snapshotOf(model) });
   assert.deepEqual(
     plan.skipped.map((s) => s.ref),
     ['s04_su', 'dm_su']
@@ -2198,7 +2319,7 @@ function asksData(): WithAsks {
 }
 
 function askRows(reqs: readonly DeckRequest[]): string[][] {
-  return [1, 2, 3, 4, 5, 6].map((n) => insertedText(reqs, 'ak_tb', n));
+  return [1, 2, 3, 4, 5, 6].map((n) => insertedText({ reqs, objectId: 'ak_tb', row: n }));
 }
 
 test('asks are optional: a review without them builds the same deck as before', () => {
@@ -2247,7 +2368,7 @@ test('the asks slide copies the product review slide after key efforts and joins
     structure.some((r) => r.deleteObject?.objectId === 'ak_nt'),
     'the gray note is deleted like the other copies'
   );
-  const agenda = insertedText(requests(deck, 'agenda'), 's02_tb');
+  const agenda = insertedText({ reqs: requests(deck, 'agenda'), objectId: 's02_tb' });
   // Board, key efforts, and asks share one row, so the agenda stays at eight rows: one row is
   // inserted into the seven-row template, not two.
   const inserted = bodies(
@@ -2273,14 +2394,14 @@ test('the asks slide copies the product review slide after key efforts and joins
 
 test('asks rows group by the asking pillar, most urgent pillar and ask first', () => {
   const reqs = requests(build.buildDeck(asksData()), 'asks table');
-  assert.deepEqual(insertedText(reqs, 'ak_tb', 0), [
+  assert.deepEqual(insertedText({ reqs, objectId: 'ak_tb', row: 0 }), [
     'Asked by',
     'Ask',
     'Need by',
     'Forecast (cone)',
     'Status',
   ]);
-  const rowsOf = (n: number) => insertedText(reqs, 'ak_tb', n);
+  const rowsOf = (n: number) => insertedText({ reqs, objectId: 'ak_tb', row: n });
   assert.deepEqual(rowsOf(1), [
     'Financial Reporting',
     'Left-nav nesting for Carbon',
@@ -2319,7 +2440,7 @@ test('asks rows group by the asking pillar, most urgent pillar and ask first', (
 
 test('asks colour the status and the need-by day, and link the status to the cone', () => {
   const reqs = requests(build.buildDeck(asksData()), 'asks table');
-  const style = (row: number, col: number) => styleAt(reqs, row, col);
+  const style = (row: number, col: number) => styleAt({ reqs, row, col });
   const colour = (row: number, col: number) => themeColor(style(row, col).style);
   // Beyond the cone: red need-by day and status; the link is on the status.
   assert.equal(colour(1, 2), 'ACCENT5');
@@ -2519,14 +2640,21 @@ test('orderAsks puts the most urgent pillar first and keeps ties in review order
 test('an update adds the asks slide to a deck built without it, then lands idempotent', () => {
   const model = built(example());
   const data = asksData();
-  const plan = update(model, data, { only: ['asks', 'agenda'] });
+  const plan = update({ model, data, options: { only: ['asks', 'agenda'] } });
   assert.ok(
     plan.changes.some((c) => c.ref === 'ak_pg' && /New slide after Key efforts/.test(c.after))
   );
-  assert.equal(cell(model, 'ak_tb', 1, 4), 'At risk · beyond cone');
-  assert.equal(cell(model, 'ak_tb', 6, 1), 'Solution creation for NextGen Carbon');
+  assert.equal(cell({ model, tableId: 'ak_tb', row: 1, col: 4 }), 'At risk · beyond cone');
+  assert.equal(
+    cell({ model, tableId: 'ak_tb', row: 6, col: 1 }),
+    'Solution creation for NextGen Carbon'
+  );
   assert.equal(must(plan.asks, 'asks plan').committed, 6);
-  const again = build.buildUpdate(data, snapshotOf(model), { only: ['asks', 'agenda'] });
+  const again = build.buildUpdate({
+    input: data,
+    snapshot: snapshotOf(model),
+    options: { only: ['asks', 'agenda'] },
+  });
   assert.deepEqual(again.changes, []);
 });
 
@@ -2538,16 +2666,20 @@ test('an update rewrites a changed ask verdict and removes a delivered-and-dropp
   changed.verdict = 'on_track';
   changed.needs_optimistic = false;
   next.asks.items.splice(1, 1);
-  const plan = update(model, next, { only: ['asks'] });
+  const plan = update({ model, data: next, options: { only: ['asks'] } });
   const refs = plan.changes.map((c) => c.ref);
   assert.ok(refs.some((r) => r.startsWith('ak_tb:')));
-  assert.equal(cell(model, 'ak_tb', 5, 4), 'On track');
+  assert.equal(cell({ model, tableId: 'ak_tb', row: 5, col: 4 }), 'On track');
   assert.equal(
     findTable(model, 'ak_tb').rows.length,
     6,
     'five asks and the header remain after one row is removed'
   );
-  const slidesPlan = build.buildUpdate(next, snapshotOf(model), { only: ['asks'] });
+  const slidesPlan = build.buildUpdate({
+    input: next,
+    snapshot: snapshotOf(model),
+    options: { only: ['asks'] },
+  });
   assert.deepEqual(slidesPlan.changes, []);
 });
 
@@ -2593,7 +2725,7 @@ test('an overdue ask reads Overdue whatever its verdict, but a delivered one doe
   assert.equal(row('Solution creation for NextGen Carbon').at(-1), 'Overdue');
   assert.equal(row('Script IAM scopes').at(-1), 'Delivered');
   const overdueAt = rows.findIndex((r) => r.includes('Solution creation for NextGen Carbon')) + 1;
-  const needBy = styleAt(reqs, overdueAt, 2).style;
+  const needBy = styleAt({ reqs, row: overdueAt, col: 2 }).style;
   assert.equal(themeColor(needBy), 'ACCENT5');
   assert.equal(needBy.bold, true);
   // The plan's status counts, which the Step 10 summary and the pre-read message read, agree.
@@ -2618,7 +2750,7 @@ test('a done ticket or a missing one is never Overdue, even with the flag set', 
   const rowOf = (ask: string) => rows.findIndex((r) => r.includes(ask));
   assert.equal(at(rows, rowOf('Script IAM scopes')).at(-1), 'Delivered');
   assert.equal(at(rows, rowOf('Projects-aware DPE/APE')).at(-1), 'Ticket missing');
-  const needBy = (ask: string) => styleAt(reqs, rowOf(ask) + 1, 2).style;
+  const needBy = (ask: string) => styleAt({ reqs, row: rowOf(ask) + 1, col: 2 }).style;
   assert.equal(themeColor(needBy('Projects-aware DPE/APE')), 'DARK2');
   assert.equal(needBy('Script IAM scopes').bold, false);
   const attention = must(deck.asks, 'asks plan').needAttention.map((a) => a.ask);
@@ -2654,7 +2786,7 @@ test('an overdue ask reads Overdue in red, ranks with the asks out of reach, and
   const rows = askRows(reqs);
   assert.deepEqual(at(rows, 0).at(-1), 'Overdue');
   assert.equal(at(rows, 0)[1], 'Solution creation for NextGen Carbon');
-  assert.equal(themeColor(styleAt(reqs, 1, 4).style), 'ACCENT5');
+  assert.equal(themeColor(styleAt({ reqs, row: 1, col: 4 }).style), 'ACCENT5');
   const asks = must(deck.asks, 'asks plan');
   assert.equal(at(asks.needAttention, 0).overdue, true);
   assert.deepEqual(asks.needAttention.map((a) => a.ask).slice(0, 2), [

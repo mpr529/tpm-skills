@@ -303,21 +303,40 @@ describe('Heads Up dates', () => {
       ['link_state', 'Active'],
     ]),
   ];
-  const due = (lastUpdated: string, today: string, severity = 'Critical') =>
-    select(ledgers, [risk({ last_updated: lastUpdated, severity })], 'TPMO-9001', APP, today)
-      .open_risks[0]?.update_due;
+  const due = ({
+    lastUpdated,
+    today,
+    severity = 'Critical',
+  }: {
+    lastUpdated: string;
+    today: string;
+    severity?: string;
+  }) =>
+    select({
+      ledgers,
+      risks: [risk({ last_updated: lastUpdated, severity })],
+      l1Key: 'TPMO-9001',
+      appUrl: APP,
+      today,
+    }).open_risks[0]?.update_due;
 
   test('a High risk is due an update after 7 days, counted across a leap day', () => {
     assert.equal(STALE_DAYS['High'], 7);
-    assert.equal(due('2028-02-23T12:00:00Z', '2028-03-01'), false);
-    assert.equal(due('2028-02-23T12:00:00Z', '2028-03-02'), true);
-    assert.equal(due('2027-02-22T12:00:00Z', '2027-03-01'), false);
-    assert.equal(due('2027-02-22T12:00:00Z', '2027-03-02'), true);
+    assert.equal(due({ lastUpdated: '2028-02-23T12:00:00Z', today: '2028-03-01' }), false);
+    assert.equal(due({ lastUpdated: '2028-02-23T12:00:00Z', today: '2028-03-02' }), true);
+    assert.equal(due({ lastUpdated: '2027-02-22T12:00:00Z', today: '2027-03-01' }), false);
+    assert.equal(due({ lastUpdated: '2027-02-22T12:00:00Z', today: '2027-03-02' }), true);
   });
 
   test('a Low risk is due an update after 30 days, counted across a month end', () => {
     assert.equal(priorityOf(risk({ severity: 'Minor' })), 'Low');
-    assert.equal(due('2026-10-31T12:00:00Z', '2026-11-30', 'Minor'), false);
-    assert.equal(due('2026-10-31T12:00:00Z', '2026-12-01', 'Minor'), true);
+    assert.equal(
+      due({ lastUpdated: '2026-10-31T12:00:00Z', today: '2026-11-30', severity: 'Minor' }),
+      false
+    );
+    assert.equal(
+      due({ lastUpdated: '2026-10-31T12:00:00Z', today: '2026-12-01', severity: 'Minor' }),
+      true
+    );
   });
 });

@@ -792,7 +792,15 @@ function matchesKey(v: unknown): boolean {
 }
 
 // Rows of one solution sit together, so the slide can name each solution once.
-function checkGrouped(rows: readonly unknown[], where: string, need: Need): void {
+function checkGrouped({
+  rows,
+  where,
+  need,
+}: {
+  rows: readonly unknown[];
+  where: string;
+  need: Need;
+}): void {
   const seen = new Set<string>();
   let previous: string | null = null;
   rows.forEach((r, i) => {
@@ -820,7 +828,17 @@ function uncheckedBoardKeys(v: unknown): unknown[] {
   return [...(it && isText(it.key) ? [it.key] : []), ...(it && isList(it.l2s) ? it.l2s : [])];
 }
 
-function checkNoKeys(obj: unknown, keys: readonly string[], where: string, need: Need): void {
+function checkNoKeys({
+  obj,
+  keys,
+  where,
+  need,
+}: {
+  obj: unknown;
+  keys: readonly string[];
+  where: string;
+  need: Need;
+}): void {
   for (const key of keys) {
     const value = field(obj, key);
     if (isText(value)) {
@@ -866,7 +884,7 @@ function validateAsks(
     text(it, 'ask', where, LIMITS.ask);
     text(it, 'from', where, LIMITS.solution);
     optional(it, 'note', where, LIMITS.askNote);
-    checkNoKeys(it, ['ask', 'from', 'note'], where, need);
+    checkNoKeys({ obj: it, keys: ['ask', 'from', 'note'], where, need });
     need(it && matchesKey(it.l2 || ''), `${where}.l2`, 'expected the Jira key of the asking L2');
     need(
       it && (it.ticket == null || it.ticket === '' || matchesKey(it.ticket)),
@@ -936,7 +954,7 @@ function validateAsks(
       const where = `asks.not_committed[${i}]`;
       text(n, 'ask', where, LIMITS.ask);
       text(n, 'from', where, LIMITS.solution);
-      checkNoKeys(n, ['ask', 'from'], where, need);
+      checkNoKeys({ obj: n, keys: ['ask', 'from'], where, need });
       optional(n, 'quarter', where, LIMITS.askQuarter);
       optional(n, 'status', where, LIMITS.askStatus);
     });
@@ -1012,7 +1030,7 @@ export function validate(input: unknown): string[] {
     const where = `milestones[${i}]`;
     text(m, 'l2', where, LIMITS.l2);
     optional(m, 'solution', where, LIMITS.solution);
-    checkNoKeys(m, ['solution'], where, need);
+    checkNoKeys({ obj: m, keys: ['solution'], where, need });
     need(m && matchesKey(m.key || ''), `${where}.key`, 'expected a Jira key such as TPMO-123');
     text(m, 'gate', where, LIMITS.gate);
     inWindow(m, where);
@@ -1128,7 +1146,7 @@ export function validate(input: unknown): string[] {
       const where = `board.items[${i}]`;
       text(it, 'solution', where, LIMITS.solution);
       text(it, 'item', where, LIMITS.boardItem);
-      checkNoKeys(it, ['solution', 'item', 'now', 'next'], where, need);
+      checkNoKeys({ obj: it, keys: ['solution', 'item', 'now', 'next'], where, need });
       need(
         it && (it.key == null || it.key === '' || matchesKey(it.key)),
         `${where}.key`,
@@ -1155,7 +1173,7 @@ export function validate(input: unknown): string[] {
         `one of ${Object.keys(BOARD_CALLS).join(', ')}`
       );
     });
-    checkGrouped(items, 'board.items', need);
+    checkGrouped({ rows: items, where: 'board.items', need });
   }
 
   if (data.solutions != null) {
@@ -1198,7 +1216,7 @@ export function validate(input: unknown): string[] {
         `${where}.health`,
         `one of ${Object.keys(HEALTH).join(', ')}`
       );
-      checkNoKeys(r, ['solution', 'effort', 'now', 'next'], where, need);
+      checkNoKeys({ obj: r, keys: ['solution', 'effort', 'now', 'next'], where, need });
     });
   }
 
@@ -1214,7 +1232,7 @@ export function validate(input: unknown): string[] {
       const g = unchecked<Group>(value);
       const where = `groups[${i}]`;
       text(g, 'name', where, LIMITS.solution);
-      checkNoKeys(g, ['name'], where, need);
+      checkNoKeys({ obj: g, keys: ['name'], where, need });
       if (g && isText(g.name)) {
         need(!at.has(g.name.trim()), `${where}.name`, 'used by another group');
         at.set(g.name.trim(), i);
@@ -1230,12 +1248,17 @@ export function validate(input: unknown): string[] {
         if (!home.has(k)) home.set(k, i);
       }
     });
-    const follow = (
-      rows: readonly unknown[],
-      where: string,
-      keysOf: (r: unknown) => unknown[],
-      ordered: boolean
-    ) => {
+    const follow = ({
+      rows,
+      where,
+      keysOf,
+      ordered,
+    }: {
+      rows: readonly unknown[];
+      where: string;
+      keysOf: (r: unknown) => unknown[];
+      ordered: boolean;
+    }) => {
       let last = -1;
       rows.forEach((r, i) => {
         const solution = field(r, 'solution');
@@ -1257,18 +1280,18 @@ export function validate(input: unknown): string[] {
     };
     const boardItems = field(data.board, 'items');
     if (data.board && isList(boardItems)) {
-      follow(boardItems, 'board.items', uncheckedBoardKeys, true);
+      follow({ rows: boardItems, where: 'board.items', keysOf: uncheckedBoardKeys, ordered: true });
     }
     if (isList(data.solutions)) {
-      follow(
-        data.solutions,
-        'solutions',
-        (r) => {
+      follow({
+        rows: data.solutions,
+        where: 'solutions',
+        keysOf: (r) => {
           const l2s = field(r, 'l2s');
           return isList(l2s) ? l2s : [];
         },
-        false
-      );
+        ordered: false,
+      });
     }
   }
 
@@ -1323,7 +1346,17 @@ function color(themeColor: string): ThemeColor {
   return { opaqueColor: { themeColor } };
 }
 
-function styleReq(target: TextTarget, start: number, end: number, span: Run): DeckRequest {
+function styleReq({
+  target,
+  start,
+  end,
+  span,
+}: {
+  target: TextTarget;
+  start: number;
+  end: number;
+  span: Run;
+}): DeckRequest {
   const style: ThemeTextStyle = {
     fontFamily: FONT,
     bold: span.bold,
@@ -1349,7 +1382,15 @@ function styleReq(target: TextTarget, start: number, end: number, span: Run): De
 
 // Writes styled runs into a shape or table cell. `clear` deletes the existing text first;
 // a cell added by insertTableRows is empty and must not be cleared.
-function writeRuns(target: TextTarget, runs: readonly Run[], clear: boolean): DeckRequest[] {
+function writeRuns({
+  target,
+  runs,
+  clear,
+}: {
+  target: TextTarget;
+  runs: readonly Run[];
+  clear: boolean;
+}): DeckRequest[] {
   const reqs: DeckRequest[] = [];
   if (clear) reqs.push({ deleteText: { ...target, textRange: { type: 'ALL' } } });
   const full = runs.map((r) => r.text).join('');
@@ -1358,7 +1399,7 @@ function writeRuns(target: TextTarget, runs: readonly Run[], clear: boolean): De
   let i = 0;
   for (const span of runs) {
     const j = i + span.text.length;
-    if (j > i) reqs.push(styleReq(target, i, j, span));
+    if (j > i) reqs.push(styleReq({ target, start: i, end: j, span }));
     i = j;
   }
   return reqs;
@@ -1386,7 +1427,15 @@ function relinkRequests(target: TextTarget, runs: readonly Run[]): DeckRequest[]
   return reqs;
 }
 
-function replace(token: string, value: string, pageObjectIds?: string[]): DeckRequest {
+function replace({
+  token,
+  value,
+  pageObjectIds,
+}: {
+  token: string;
+  value: string;
+  pageObjectIds?: string[];
+}): DeckRequest {
   const replaceAllText: ReplaceAllText = {
     containsText: { text: `{{${token}}}`, matchCase: true },
     replaceText: value,
@@ -1395,7 +1444,19 @@ function replace(token: string, value: string, pageObjectIds?: string[]): DeckRe
   return { replaceAllText };
 }
 
-function run(text: string, colorName: string, bold: boolean, size: number, link?: string): Run {
+function run({
+  text,
+  colorName,
+  bold,
+  size,
+  link,
+}: {
+  text: string;
+  colorName: string;
+  bold: boolean;
+  size: number;
+  link?: string;
+}): Run {
   return link
     ? { text, color: colorName, bold, size, link }
     : { text, color: colorName, bold, size };
@@ -1411,45 +1472,47 @@ type AskRow = Ask & { solution: string; at: number };
 function milestoneRow(m: MilestoneRow, i: number, items: readonly MilestoneRow[]): Row {
   const gate = gateStyle(m.gate);
   const body: Cell = [];
-  if (isText(m.remarks)) body.push(run(m.remarks.trim(), 'DARK2', false, 8));
+  if (isText(m.remarks))
+    body.push(run({ text: m.remarks.trim(), colorName: 'DARK2', bold: false, size: 8 }));
   const sep = body.length ? '\n' : '';
-  if (isText(m.evidence)) body.push(run(sep + m.evidence.trim(), 'DARK2', false, 8));
+  if (isText(m.evidence))
+    body.push(run({ text: sep + m.evidence.trim(), colorName: 'DARK2', bold: false, size: 8 }));
   return [
-    solutionCell(items, i, 8),
-    [run(m.l2.trim(), 'DARK2', true, 8)],
-    [run(m.gate.trim(), gate.color, gate.bold, 8)],
-    [run(formatDate(m.date, 'day'), 'DARK2', true, 8)],
+    solutionCell({ items, i, size: 8 }),
+    [run({ text: m.l2.trim(), colorName: 'DARK2', bold: true, size: 8 })],
+    [run({ text: m.gate.trim(), colorName: gate.color, bold: gate.bold, size: 8 })],
+    [run({ text: formatDate(m.date, 'day'), colorName: 'DARK2', bold: true, size: 8 })],
     body,
   ];
 }
 
 function actionRow(a: PreviousAction): Row {
   return [
-    [run(a.action.trim(), 'DARK2', false, 8)],
-    [run(a.owner.trim(), 'DARK2', false, 8)],
-    [run(a.due.trim(), 'DARK2', false, 8)],
-    [run(a.status, ACTION_STATUS[a.status], true, 8)],
+    [run({ text: a.action.trim(), colorName: 'DARK2', bold: false, size: 8 })],
+    [run({ text: a.owner.trim(), colorName: 'DARK2', bold: false, size: 8 })],
+    [run({ text: a.due.trim(), colorName: 'DARK2', bold: false, size: 8 })],
+    [run({ text: a.status, colorName: ACTION_STATUS[a.status], bold: true, size: 8 })],
   ];
 }
 
 function reviewRow(r: ProductReview): Row {
   return [
-    [run(r.l2.trim(), 'DARK2', true, 8.5)],
-    [run(r.gate.trim(), 'DARK2', false, 8.5)],
-    [run(r.presenter.trim(), 'DARK2', false, 8.5)],
-    [run(r.outcome.trim(), 'DARK2', false, 8.5)],
-    [run(formatDate(r.date, 'day'), 'DARK2', false, 8.5)],
+    [run({ text: r.l2.trim(), colorName: 'DARK2', bold: true, size: 8.5 })],
+    [run({ text: r.gate.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: r.presenter.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: r.outcome.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: formatDate(r.date, 'day'), colorName: 'DARK2', bold: false, size: 8.5 })],
   ];
 }
 
 function demoRow(c: DemoCandidate): Row {
   const gate = gateStyle(c.milestone);
   return [
-    [run(c.l2.trim(), 'DARK2', true, 8.5)],
-    [run(c.milestone.trim(), gate.color, gate.bold, 8.5)],
-    [run(c.presenter.trim(), 'DARK2', false, 8.5)],
-    [run(c.why.trim(), 'DARK2', false, 8.5)],
-    [run(c.ready.trim(), 'DARK2', false, 8.5)],
+    [run({ text: c.l2.trim(), colorName: 'DARK2', bold: true, size: 8.5 })],
+    [run({ text: c.milestone.trim(), colorName: gate.color, bold: gate.bold, size: 8.5 })],
+    [run({ text: c.presenter.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: c.why.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: c.ready.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
   ];
 }
 
@@ -1483,9 +1546,19 @@ function startsGroup(items: readonly Grouped[], i: number): boolean {
   return i === 0 || items[i - 1]?.solution.trim() !== items[i]?.solution.trim();
 }
 
-function solutionCell(items: readonly Grouped[], i: number, size = 8.5): Cell {
+function solutionCell({
+  items,
+  i,
+  size = 8.5,
+}: {
+  items: readonly Grouped[];
+  i: number;
+  size?: number;
+}): Cell {
   const name = items[i]?.solution.trim() ?? '';
-  return startsGroup(items, i) && name ? [run(name, 'DARK2', true, size)] : [];
+  return startsGroup(items, i) && name
+    ? [run({ text: name, colorName: 'DARK2', bold: true, size })]
+    : [];
 }
 
 // Each milestone's use case (its own `solution`, else its key's group, else the pillar L1 it is
@@ -1519,10 +1592,12 @@ function milestoneRequests(rows: readonly Row[]): DeckRequest[] {
   const reqs = widthRequests('s03_tb', MILESTONE_COLUMN_WIDTHS);
   // The use case column is inserted empty, so only the template's own cells are cleared.
   headerRuns(MILESTONE_HEADER).forEach((runs, c) =>
-    reqs.push(...writeRuns(target(0, c), runs, c > 0))
+    reqs.push(...writeRuns({ target: target(0, c), runs, clear: c > 0 }))
   );
   rows.forEach((cells, r) => {
-    cells.forEach((runs, c) => reqs.push(...writeRuns(target(r + 1, c), runs, r === 0 && c > 0)));
+    cells.forEach((runs, c) =>
+      reqs.push(...writeRuns({ target: target(r + 1, c), runs, clear: r === 0 && c > 0 }))
+    );
   });
   return reqs;
 }
@@ -1531,28 +1606,42 @@ function milestoneRequests(rows: readonly Row[]): DeckRequest[] {
 function boardRows(items: readonly BoardItem[]): Row[] {
   return items.map((it, i) => {
     const call = BOARD_CALLS[it.call];
-    const said = isText(it.said) ? [run(it.said.trim(), 'DARK2', false, 8.5)] : [];
+    const said = isText(it.said)
+      ? [run({ text: it.said.trim(), colorName: 'DARK2', bold: false, size: 8.5 })]
+      : [];
     if (it.status) {
       const nl = said.length ? '\n' : '';
-      said.push(run(`${nl}${it.status}`, BOARD_STATUS[it.status], true, 8.5));
+      said.push(
+        run({
+          text: `${nl}${it.status}`,
+          colorName: BOARD_STATUS[it.status],
+          bold: true,
+          size: 8.5,
+        })
+      );
     }
     return [
-      solutionCell(items, i),
-      [run(it.item.trim(), 'DARK2', false, 8.5)],
+      solutionCell({ items, i }),
+      [run({ text: it.item.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
       said,
-      [run(it.now.trim(), 'DARK2', false, 8.5)],
-      [run(it.call, call.color, call.bold, 8.5), run(`\n${it.next.trim()}`, 'DARK2', false, 8.5)],
+      [run({ text: it.now.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+      [
+        run({ text: it.call, colorName: call.color, bold: call.bold, size: 8.5 }),
+        run({ text: `\n${it.next.trim()}`, colorName: 'DARK2', bold: false, size: 8.5 }),
+      ],
     ];
   });
 }
 
 function solutionRows(items: readonly Effort[]): Row[] {
   return items.map((it, i) => [
-    solutionCell(items, i),
-    [run(it.effort.trim(), 'DARK2', false, 8.5)],
-    [run(HEALTH_LABELS[it.health], HEALTH[it.health], true, 8.5)],
-    [run(it.now.trim(), 'DARK2', false, 8.5)],
-    isText(it.next) ? [run(it.next.trim(), 'DARK2', false, 8.5)] : [],
+    solutionCell({ items, i }),
+    [run({ text: it.effort.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    [run({ text: HEALTH_LABELS[it.health], colorName: HEALTH[it.health], bold: true, size: 8.5 })],
+    [run({ text: it.now.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
+    isText(it.next)
+      ? [run({ text: it.next.trim(), colorName: 'DARK2', bold: false, size: 8.5 })]
+      : [],
   ]);
 }
 
@@ -1659,11 +1748,19 @@ export function orderAsks(items: readonly Ask[]): AskRow[] {
 // The need-by day stands out in amber when the average day is after it (only the optimistic day
 // reaches it), and in red when even that day misses it.
 function askNeedBy(it: Ask): Cell {
-  if (!isText(it.need_by) || !parseDate(it.need_by)) return [run('—', 'LIGHT2', false, 8.5)];
+  if (!isText(it.need_by) || !parseDate(it.need_by))
+    return [run({ text: '—', colorName: 'LIGHT2', bold: false, size: 8.5 })];
   const overdue = askOverdue(it);
   const late = overdue || it.verdict === 'at_risk' || it.verdict === 'delivered_late';
   const tone = it.beyond_cone || overdue || it.verdict === 'delivered_late' ? 'ACCENT5' : 'ACCENT2';
-  return [run(formatDate(it.need_by, 'day'), late ? tone : 'DARK2', late, 8.5)];
+  return [
+    run({
+      text: formatDate(it.need_by, 'day'),
+      colorName: late ? tone : 'DARK2',
+      bold: late,
+      size: 8.5,
+    }),
+  ];
 }
 
 function askRows(items: readonly AskRow[]): Row[] {
@@ -1671,11 +1768,11 @@ function askRows(items: readonly AskRow[]): Row[] {
     const [label, tone] = askStatus(it);
     const link = isText(it.cone_url) ? it.cone_url.trim() : '';
     return [
-      solutionCell(items, i),
-      [run(it.ask.trim(), 'DARK2', false, 8.5)],
+      solutionCell({ items, i }),
+      [run({ text: it.ask.trim(), colorName: 'DARK2', bold: false, size: 8.5 })],
       askNeedBy(it),
-      [run(askForecast(it), 'DARK2', false, 8.5)],
-      [run(label, tone, true, 8.5, link)],
+      [run({ text: askForecast(it), colorName: 'DARK2', bold: false, size: 8.5 })],
+      [run({ text: label, colorName: tone, bold: true, size: 8.5, link })],
     ];
   });
 }
@@ -1707,7 +1804,9 @@ function widthRequests(tableId: string, widths: readonly number[]): DeckRequest[
 }
 
 function headerRuns(labels: readonly string[]): Cell[] {
-  return labels.map((label) => (label ? [run(label, 'DARK2', true, 8.5)] : []));
+  return labels.map((label) =>
+    label ? [run({ text: label, colorName: 'DARK2', bold: true, size: 8.5 })] : []
+  );
 }
 
 function mergeHeaderRequest(tableId: string, merge: Merge): DeckRequest {
@@ -1725,36 +1824,42 @@ function mergeHeaderRequest(tableId: string, merge: Merge): DeckRequest {
 
 // A table on a copy of the product review slide: new widths, a new header, then the rows. A merged
 // header cell's neighbours are emptied first, because merging keeps the text of every cell.
-function copiedTableRequests(
-  tableId: string,
-  header: readonly string[],
-  widths: readonly number[],
-  body: readonly Row[],
-  merge?: Merge
-): DeckRequest[] {
+function copiedTableRequests({
+  tableId,
+  header,
+  widths,
+  body,
+  merge,
+}: {
+  tableId: string;
+  header: readonly string[];
+  widths: readonly number[];
+  body: readonly Row[];
+  merge?: Merge;
+}): DeckRequest[] {
   const reqs = widthRequests(tableId, widths);
   headerRuns(header).forEach((runs, c) => {
     const target = { objectId: tableId, cellLocation: { rowIndex: 0, columnIndex: c } };
-    reqs.push(...writeRuns(target, runs, true));
+    reqs.push(...writeRuns({ target, runs, clear: true }));
   });
   if (merge) reqs.push(mergeHeaderRequest(tableId, merge));
   body.forEach((cells, r) => {
     cells.forEach((runs, c) => {
       const target = { objectId: tableId, cellLocation: { rowIndex: r + 1, columnIndex: c } };
-      reqs.push(...writeRuns(target, runs, r === 0));
+      reqs.push(...writeRuns({ target, runs, clear: r === 0 }));
     });
   });
   return reqs;
 }
 
 function boardRequests(items: readonly BoardItem[]): DeckRequest[] {
-  return copiedTableRequests(
-    'bd_tb',
-    BOARD_HEADER,
-    BOARD_COLUMN_WIDTHS,
-    boardRows(items),
-    BOARD_HEADER_MERGE
-  );
+  return copiedTableRequests({
+    tableId: 'bd_tb',
+    header: BOARD_HEADER,
+    widths: BOARD_COLUMN_WIDTHS,
+    body: boardRows(items),
+    merge: BOARD_HEADER_MERGE,
+  });
 }
 
 /** One agenda line: what is discussed, how long, and on which slides. */
@@ -1768,10 +1873,10 @@ export interface SlideEntry {
 // The agenda is rewritten from the slide list, so numbering stays right when the board slide is in.
 function agendaCells(rows: readonly AgendaRow[]): Row[] {
   return rows.map(([label, time, slides], r) => [
-    [run(String(r + 1), 'ACCENT1', true, 11)],
-    [run(label, 'DARK2', true, 11)],
-    [run(time, 'DARK2', false, 11)],
-    [run(slides, 'DARK2', false, 11)],
+    [run({ text: String(r + 1), colorName: 'ACCENT1', bold: true, size: 11 })],
+    [run({ text: label, colorName: 'DARK2', bold: true, size: 11 })],
+    [run({ text: time, colorName: 'DARK2', bold: false, size: 11 })],
+    [run({ text: slides, colorName: 'DARK2', bold: false, size: 11 })],
   ]);
 }
 
@@ -1780,18 +1885,22 @@ function agendaRequests(rows: readonly AgendaRow[], templateRows: number): DeckR
   agendaCells(rows).forEach((cells, r) => {
     cells.forEach((runs, c) => {
       const target = { objectId: 's02_tb', cellLocation: { rowIndex: r + 1, columnIndex: c } };
-      reqs.push(...writeRuns(target, runs, r < templateRows));
+      reqs.push(...writeRuns({ target, runs, clear: r < templateRows }));
     });
   });
   return reqs;
 }
 
 // Agenda rows from the slide list: short name, time, and slide numbers.
-function agendaRows(
-  slides: readonly SlideEntry[],
-  keyTopicCount: number,
-  pillar = ''
-): AgendaRow[] {
+function agendaRows({
+  slides,
+  keyTopicCount,
+  pillar = '',
+}: {
+  slides: readonly SlideEntry[];
+  keyTopicCount: number;
+  pillar?: string;
+}): AgendaRow[] {
   const at = (page: string) => {
     const slide = slides.find((sl) => sl.objectId === page);
     return slide ? slide.number : null;
@@ -1857,13 +1966,19 @@ interface OwnedText {
 }
 
 // Every owned text shape with its template text and the text the builder writes there.
-function ownedText(
-  data: Review,
-  hasBoard: boolean,
-  hasSolutions: boolean,
-  hasAsks: boolean,
-  l1Pages: readonly string[]
-): OwnedText[] {
+function ownedText({
+  data,
+  hasBoard,
+  hasSolutions,
+  hasAsks,
+  l1Pages,
+}: {
+  data: Review;
+  hasBoard: boolean;
+  hasSolutions: boolean;
+  hasAsks: boolean;
+  l1Pages: readonly string[];
+}): OwnedText[] {
   const list = SHORT_TEXT.map(([id, template, short]) => ({ id, template, short }));
   if (hasBoard && data.board) {
     list.push(
@@ -1905,7 +2020,9 @@ function ownedText(
   return list.map((t) => ({ ...t, page: pageOf(t.id) }));
 }
 
-function swapReq(page: string, from: string, to: string): { replaceAllText: ReplaceAllText } {
+function swapReq({ page, from, to }: { page: string; from: string; to: string }): {
+  replaceAllText: ReplaceAllText;
+} {
   return {
     replaceAllText: {
       containsText: { text: from, matchCase: true },
@@ -1915,20 +2032,26 @@ function swapReq(page: string, from: string, to: string): { replaceAllText: Repl
   };
 }
 
-function conciseRequests(
-  data: Review,
-  hasBoard: boolean,
-  hasSolutions: boolean,
-  hasAsks: boolean,
-  l1Pages: readonly string[]
-): DeckRequest[] {
+function conciseRequests({
+  data,
+  hasBoard,
+  hasSolutions,
+  hasAsks,
+  l1Pages,
+}: {
+  data: Review;
+  hasBoard: boolean;
+  hasSolutions: boolean;
+  hasAsks: boolean;
+  l1Pages: readonly string[];
+}): DeckRequest[] {
   const reqs: DeckRequest[] = [];
-  for (const t of ownedText(data, hasBoard, hasSolutions, hasAsks, [])) {
-    if (t.template !== t.short) reqs.push(swapReq(t.page, t.template, t.short));
+  for (const t of ownedText({ data, hasBoard, hasSolutions, hasAsks, l1Pages: [] })) {
+    if (t.template !== t.short) reqs.push(swapReq({ page: t.page, from: t.template, to: t.short }));
   }
-  for (const page of l1Pages) reqs.push(swapReq(page, L1_EYEBROW_KEY, ''));
+  for (const page of l1Pages) reqs.push(swapReq({ page, from: L1_EYEBROW_KEY, to: '' }));
   for (let n = 1; n <= KT_COUNT; n++) {
-    for (const [from, to] of KT_SWAPS) reqs.push(swapReq(`kt${n}_pg`, from, to));
+    for (const [from, to] of KT_SWAPS) reqs.push(swapReq({ page: `kt${n}_pg`, from, to }));
   }
   return reqs;
 }
@@ -2066,7 +2189,15 @@ function tableRows<K extends TableKey>(key: K, items: readonly TableRowTypes[K][
     const row: Row = [];
     for (let c = 0; c < cols; c++) {
       if (c < emptyCol) row.push([]);
-      else row.push([run(c === emptyCol ? EMPTY_ROW[key] : '—', 'LIGHT2', false, size)]);
+      else
+        row.push([
+          run({
+            text: c === emptyCol ? EMPTY_ROW[key] : '—',
+            colorName: 'LIGHT2',
+            bold: false,
+            size,
+          }),
+        ]);
     }
     return [row];
   }
@@ -2082,7 +2213,7 @@ function tableRequests<K extends TableKey>(
   tableRows(key, items).forEach((cells, r) => {
     cells.forEach((runs, c) => {
       const target = { objectId: tableObjectId, cellLocation: { rowIndex: r + 1, columnIndex: c } };
-      reqs.push(...writeRuns(target, runs, r === 0));
+      reqs.push(...writeRuns({ target, runs, clear: r === 0 }));
     });
   });
   return reqs;
@@ -2098,9 +2229,16 @@ function l1Ids(index: number): { prefix: string; page: string; ids: Record<strin
 function capabilityLists(caps: readonly Capability[]): { fc: Run[]; sc: Run[]; ac: Run[] } {
   if (caps.length === 0) {
     return {
-      fc: [run('No L2 capabilities linked in Jira', 'LIGHT2', false, 8)],
-      sc: [run('—', 'LIGHT2', false, 8)],
-      ac: [run('—', 'LIGHT2', false, 8)],
+      fc: [
+        run({
+          text: 'No L2 capabilities linked in Jira',
+          colorName: 'LIGHT2',
+          bold: false,
+          size: 8,
+        }),
+      ],
+      sc: [run({ text: '—', colorName: 'LIGHT2', bold: false, size: 8 })],
+      ac: [run({ text: '—', colorName: 'LIGHT2', bold: false, size: 8 })],
     };
   }
   const shown = caps.length > MAX_CAPS ? caps.slice(0, MAX_CAPS - 1) : caps;
@@ -2109,15 +2247,31 @@ function capabilityLists(caps: readonly Capability[]): { fc: Run[]; sc: Run[]; a
   const ac: Run[] = [];
   shown.forEach((c, i) => {
     const nl = i ? '\n' : '';
-    fc.push(run(`${nl}${normalizeInlineText(c.name)}`, 'DARK2', false, 8));
-    sc.push(run(`${nl}● `, HEALTH[c.health], false, 8));
-    sc.push(run(truncate(c.status.trim(), LIMITS.capStatus), 'DARK2', false, 8));
-    ac.push(run(`${nl}—%`, 'DARK2', false, 8));
+    fc.push(
+      run({ text: `${nl}${normalizeInlineText(c.name)}`, colorName: 'DARK2', bold: false, size: 8 })
+    );
+    sc.push(run({ text: `${nl}● `, colorName: HEALTH[c.health], bold: false, size: 8 }));
+    sc.push(
+      run({
+        text: truncate(c.status.trim(), LIMITS.capStatus),
+        colorName: 'DARK2',
+        bold: false,
+        size: 8,
+      })
+    );
+    ac.push(run({ text: `${nl}—%`, colorName: 'DARK2', bold: false, size: 8 }));
   });
   if (caps.length > shown.length) {
-    fc.push(run(`\n+${caps.length - shown.length} more L2s in Jira`, 'LIGHT2', false, 8));
-    sc.push(run('\n ', 'LIGHT2', false, 8));
-    ac.push(run('\n ', 'LIGHT2', false, 8));
+    fc.push(
+      run({
+        text: `\n+${caps.length - shown.length} more L2s in Jira`,
+        colorName: 'LIGHT2',
+        bold: false,
+        size: 8,
+      })
+    );
+    sc.push(run({ text: '\n ', colorName: 'LIGHT2', bold: false, size: 8 }));
+    ac.push(run({ text: '\n ', colorName: 'LIGHT2', bold: false, size: 8 }));
   }
   return { fc, sc, ac };
 }
@@ -2139,17 +2293,27 @@ function typedAllocations(names: string, allocations: string): Map<string, strin
 
 // The allocation column for a name list: each name keeps the text typed beside it, and a
 // name new to the list gets the builder's placeholder.
-function allocationRuns(
-  names: readonly string[],
-  typed: ReadonlyMap<string, string>,
-  builtNames: readonly string[],
-  builtRuns: readonly Run[]
-): Run[] {
+function allocationRuns({
+  names,
+  typed,
+  builtNames,
+  builtRuns,
+}: {
+  names: readonly string[];
+  typed: ReadonlyMap<string, string>;
+  builtNames: readonly string[];
+  builtRuns: readonly Run[];
+}): Run[] {
   const lines = runLines(builtRuns);
   return names.map((n, i) => {
     const built = lines[builtNames.indexOf(n)];
     const text = typed.get(n) ?? (built ? built.text : '—%');
-    return run(`${i ? '\n' : ''}${text}`, built ? built.color : 'DARK2', false, 8);
+    return run({
+      text: `${i ? '\n' : ''}${text}`,
+      colorName: built ? built.color : 'DARK2',
+      bold: false,
+      size: 8,
+    });
   });
 }
 
@@ -2414,7 +2578,7 @@ export function buildDeck(input: unknown): NewDeck {
       : KT_PLACEHOLDERS.list,
     APPENDIX_SLIDES: `${fixedSlides}–${lastSlide}`,
   };
-  const tokens = DECK_TOKENS.map((t) => replace(t, deck[t]));
+  const tokens = DECK_TOKENS.map((t) => replace({ token: t, value: deck[t] }));
   for (let n = 1; n <= KT_COUNT; n++) {
     const topic = topics[n - 1];
     const values: Record<KtToken, string> = { ...KT_PLACEHOLDERS, KT_TITLE: `[Key topic ${n}]` };
@@ -2424,7 +2588,8 @@ export function buildDeck(input: unknown): NewDeck {
         values[token] = or(topic[f.key], KT_PLACEHOLDERS[token]);
       }
     }
-    for (const token of KT_TOKENS) tokens.push(replace(token, values[token], [`kt${n}_pg`]));
+    for (const token of KT_TOKENS)
+      tokens.push(replace({ token, value: values[token], pageObjectIds: [`kt${n}_pg`] }));
   }
   for (const l1 of l1s) {
     const values: Record<L1Token, string> = {
@@ -2439,15 +2604,22 @@ export function buildDeck(input: unknown): NewDeck {
       L1_NORTH_STAR: truncate(or(l1.north_star, 'Not documented in Jira.'), LIMITS.northStar),
       L1_ALLOC: '—%',
     };
-    for (const token of L1_TOKENS) tokens.push(replace(token, values[token], [l1.page]));
+    for (const token of L1_TOKENS)
+      tokens.push(replace({ token, value: values[token], pageObjectIds: [l1.page] }));
   }
 
   const appendix: DeckRequest[] = [];
   for (const l1 of l1s) {
     const lists = capabilityLists(l1.capabilities);
-    appendix.push(...writeRuns({ objectId: `${l1.prefix}_fc` }, lists.fc, true));
-    appendix.push(...writeRuns({ objectId: `${l1.prefix}_ac` }, lists.ac, true));
-    appendix.push(...writeRuns({ objectId: `${l1.prefix}_sc` }, lists.sc, true));
+    appendix.push(
+      ...writeRuns({ target: { objectId: `${l1.prefix}_fc` }, runs: lists.fc, clear: true })
+    );
+    appendix.push(
+      ...writeRuns({ target: { objectId: `${l1.prefix}_ac` }, runs: lists.ac, clear: true })
+    );
+    appendix.push(
+      ...writeRuns({ target: { objectId: `${l1.prefix}_sc` }, runs: lists.sc, clear: true })
+    );
   }
 
   const pages: (readonly [string, string])[] = [
@@ -2475,20 +2647,20 @@ export function buildDeck(input: unknown): NewDeck {
   ];
   const slides = pages.map(([objectId, label], i) => ({ number: i + 1, objectId, label }));
 
-  const agenda = agendaRows(slides, topics.length, data.pillar.trim());
+  const agenda = agendaRows({ slides, keyTopicCount: topics.length, pillar: data.pillar.trim() });
 
   const batches: Batch[] = [
     { label: 'structure: table rows and appendix slides', pages: [], requests: structure },
     {
       label: 'shorter slide text',
       pages: [],
-      requests: conciseRequests(
+      requests: conciseRequests({
         data,
-        Boolean(board),
-        Boolean(solutions),
-        Boolean(asks),
-        l1s.map((l1) => l1.page)
-      ),
+        hasBoard: Boolean(board),
+        hasSolutions: Boolean(solutions),
+        hasAsks: Boolean(asks),
+        l1Pages: l1s.map((l1) => l1.page),
+      }),
     },
     { label: 'tokens on every slide', pages: [], requests: tokens },
     {
@@ -2509,12 +2681,12 @@ export function buildDeck(input: unknown): NewDeck {
           {
             label: 'key efforts table',
             pages: [SOLUTION_PAGE],
-            requests: copiedTableRequests(
-              'sl_tb',
-              SOLUTION_HEADER,
-              SOLUTION_COLUMN_WIDTHS,
-              solutionRows(solutions)
-            ),
+            requests: copiedTableRequests({
+              tableId: 'sl_tb',
+              header: SOLUTION_HEADER,
+              widths: SOLUTION_COLUMN_WIDTHS,
+              body: solutionRows(solutions),
+            }),
           },
         ]
       : []),
@@ -2523,7 +2695,12 @@ export function buildDeck(input: unknown): NewDeck {
           {
             label: 'asks table',
             pages: [ASKS_PAGE],
-            requests: copiedTableRequests('ak_tb', ASK_HEADER, ASK_COLUMN_WIDTHS, askRows(asks)),
+            requests: copiedTableRequests({
+              tableId: 'ak_tb',
+              header: ASK_HEADER,
+              widths: ASK_COLUMN_WIDTHS,
+              body: askRows(asks),
+            }),
           },
         ]
       : []),
@@ -2772,14 +2949,22 @@ function count(haystack: string, needle: string): number {
 }
 
 // Mirrors a replaceAllText on the page so later steps compare against what the deck will hold.
-function applySwap(page: PageModel, from: string, to: string): void {
+function applySwap({ page, from, to }: { page: PageModel; from: string; to: string }): void {
   for (const [id, text] of page.shapes) page.shapes.set(id, text.split(from).join(to));
   for (const table of page.tables.values()) {
     table.rows = table.rows.map((row) => row.map((text) => text.split(from).join(to)));
   }
 }
 
-function moveSlide(pages: PageModel[], slide: PageModel, insertionIndex: number): void {
+function moveSlide({
+  pages,
+  slide,
+  insertionIndex,
+}: {
+  pages: PageModel[];
+  slide: PageModel;
+  insertionIndex: number;
+}): void {
   const from = pages.indexOf(slide);
   pages.splice(from, 1);
   pages.splice(from < insertionIndex ? insertionIndex - 1 : insertionIndex, 0, slide);
@@ -2849,11 +3034,15 @@ interface TableOptions {
   names?: readonly string[] | null;
 }
 
-export function buildUpdate(
-  input: unknown,
-  snapshot: unknown,
-  options: UpdateOptions = {}
-): UpdateDeck {
+export function buildUpdate({
+  input,
+  snapshot,
+  options = {},
+}: {
+  input: unknown;
+  snapshot: unknown;
+  options?: UpdateOptions;
+}): UpdateDeck {
   const errors = validate(input);
   if (errors.length) throw invalid(errors);
   const data = input as Review;
@@ -2914,14 +3103,21 @@ export function buildUpdate(
 
   // A missing board, key efforts, or asks slide is copied from the product review slide and moved
   // after the milestones (and the slides before it, for the later ones).
-  const ensureCopy = (
-    rows: readonly unknown[] | null,
-    pageId: string,
-    copyOf: Readonly<Record<string, string>>,
-    name: string,
-    after: readonly string[],
-    section: Section
-  ) => {
+  const ensureCopy = ({
+    rows,
+    pageId,
+    copyOf,
+    name,
+    after,
+    section,
+  }: {
+    rows: readonly unknown[] | null;
+    pageId: string;
+    copyOf: Readonly<Record<string, string>>;
+    name: string;
+    after: readonly string[];
+    section: Section;
+  }) => {
     const source = page('s10_pg');
     const anchor = after.map((id) => page(id)).find((p) => p !== undefined);
     if (rows && source && anchor && !page(pageId)) {
@@ -2935,7 +3131,7 @@ export function buildUpdate(
       const at = deck.pages.indexOf(anchor) + 1;
       structure.push({ duplicateObject: { objectId: 's10_pg', objectIds } });
       structure.push({ updateSlidesPosition: { slideObjectIds: [pageId], insertionIndex: at } });
-      moveSlide(deck.pages, copy, at);
+      moveSlide({ pages: deck.pages, slide: copy, insertionIndex: at });
       changes.push({
         ref: pageId,
         slide: deck.pages.indexOf(copy) + 1,
@@ -2951,23 +3147,30 @@ export function buildUpdate(
       });
     }
   };
-  ensureCopy(board, BOARD_PAGE, { ...BOARD_IDS }, 'Board roadmap check', ['s03_pg'], 'board');
-  ensureCopy(
-    solutions,
-    SOLUTION_PAGE,
-    { ...SOLUTION_IDS },
-    'Key efforts by solution',
-    [BOARD_PAGE, 's03_pg'],
-    'solutions'
-  );
-  ensureCopy(
-    asks,
-    ASKS_PAGE,
-    { ...ASKS_IDS },
-    `Asks of ${data.pillar.trim()}`,
-    [SOLUTION_PAGE, BOARD_PAGE, 's03_pg'],
-    'asks'
-  );
+  ensureCopy({
+    rows: board,
+    pageId: BOARD_PAGE,
+    copyOf: { ...BOARD_IDS },
+    name: 'Board roadmap check',
+    after: ['s03_pg'],
+    section: 'board',
+  });
+  ensureCopy({
+    rows: solutions,
+    pageId: SOLUTION_PAGE,
+    copyOf: { ...SOLUTION_IDS },
+    name: 'Key efforts by solution',
+    after: [BOARD_PAGE, 's03_pg'],
+    section: 'solutions',
+  });
+  ensureCopy({
+    rows: asks,
+    pageId: ASKS_PAGE,
+    copyOf: { ...ASKS_IDS },
+    name: `Asks of ${data.pillar.trim()}`,
+    after: [SOLUTION_PAGE, BOARD_PAGE, 's03_pg'],
+    section: 'asks',
+  });
 
   const number = (id: string) => deck.pages.findIndex((p) => p.id === id) + 1;
   const label = (id: string) => {
@@ -2991,7 +3194,17 @@ export function buildUpdate(
   };
 
   // A whole text shape, rewritten through replaceAllText so it keeps its style.
-  const syncText = (section: Section, pageId: string, id: string, expected: string) => {
+  const syncText = ({
+    section,
+    pageId,
+    id,
+    expected,
+  }: {
+    section: Section;
+    pageId: string;
+    id: string;
+    expected: string;
+  }) => {
     const p = page(pageId);
     if (!p) return;
     const where = shapeWhere(pageId, id);
@@ -3021,19 +3234,33 @@ export function buildUpdate(
         });
         return;
       }
-      reqs.push(swapReq(pageId, current, expected));
+      reqs.push(swapReq({ page: pageId, from: current, to: expected }));
     }
     if (!reqs.length) return;
     if (isKept(id, { slide: number(pageId), where, deck: before, review: expected })) return;
     changes.push({ ref: id, slide: number(pageId), where, before, after: expected });
     for (const r of reqs) {
       out[section].push(r);
-      applySwap(p, r.replaceAllText.containsText.text, r.replaceAllText.replaceText);
+      applySwap({
+        page: p,
+        from: r.replaceAllText.containsText.text,
+        to: r.replaceAllText.replaceText,
+      });
     }
   };
 
   // A styled shape (the appendix L2 lists), cleared and rewritten.
-  const syncRuns = (section: Section, pageId: string, id: string, runs: readonly Run[]) => {
+  const syncRuns = ({
+    section,
+    pageId,
+    id,
+    runs,
+  }: {
+    section: Section;
+    pageId: string;
+    id: string;
+    runs: readonly Run[];
+  }) => {
     const p = page(pageId);
     const current = p?.shapes.get(id);
     const next = cellText(runs);
@@ -3045,18 +3272,24 @@ export function buildUpdate(
     if (current === next) return;
     if (isKept(id, { slide: number(pageId), where, deck: current, review: next })) return;
     changes.push({ ref: id, slide: number(pageId), where, before: current, after: next });
-    out[section].push(...writeRuns({ objectId: id }, runs, current !== ''));
+    out[section].push(...writeRuns({ target: { objectId: id }, runs, clear: current !== '' }));
     p.shapes.set(id, next);
   };
 
   // A table: rows added or removed at the bottom, then each cell that differs rewritten.
-  const syncTable = (
-    section: Section,
-    pageId: string,
-    tableId: string,
-    body: readonly Row[],
-    opts: TableOptions = {}
-  ) => {
+  const syncTable = ({
+    section,
+    pageId,
+    tableId,
+    body,
+    opts = {},
+  }: {
+    section: Section;
+    pageId: string;
+    tableId: string;
+    body: readonly Row[];
+    opts?: TableOptions;
+  }) => {
     const p = page(pageId);
     const table = p && p.tables.get(tableId);
     if (!table) {
@@ -3121,7 +3354,7 @@ export function buildUpdate(
         table.widths = [...widths];
       }
     }
-    const write = (r: number, c: number, runs: readonly Run[]) => {
+    const write = ({ r, c, runs }: { r: number; c: number; runs: readonly Run[] }) => {
       if (table.covered && table.covered.has(`${r}:${c}`)) return;
       const row = table.rows[r];
       const current = row?.[c];
@@ -3140,10 +3373,10 @@ export function buildUpdate(
       if (isKept(ref, { slide, where, deck: current, review: next })) return;
       changes.push({ ref, slide, where, before: current, after: next });
       const target = { objectId: tableId, cellLocation: { rowIndex: r, columnIndex: c } };
-      out[section].push(...writeRuns(target, runs, current !== ''));
+      out[section].push(...writeRuns({ target, runs, clear: current !== '' }));
       if (row) row[c] = next;
     };
-    if (opts.header) opts.header.forEach((runs, c) => write(0, c, runs));
+    if (opts.header) opts.header.forEach((runs, c) => write({ r: 0, c, runs }));
     const m = opts.merge;
     if (m && !(table.covered && table.covered.has(`0:${m.column + 1}`))) {
       const ref = `${tableId}:merge`;
@@ -3158,7 +3391,7 @@ export function buildUpdate(
         for (let k = 1; k < m.span; k++) table.covered.add(`0:${m.column + k}`);
       }
     }
-    body.forEach((cells, i) => cells.forEach((runs, c) => write(i + 1, c, runs)));
+    body.forEach((cells, i) => cells.forEach((runs, c) => write({ r: i + 1, c, runs })));
   };
 
   const values = tokenValues(data);
@@ -3185,16 +3418,16 @@ export function buildUpdate(
     out[section].push({ deleteObject: { objectId: id } });
     p.shapes.delete(id);
   }
-  for (const t of ownedText(
+  for (const t of ownedText({
     data,
     hasBoard,
     hasSolutions,
     hasAsks,
-    l1Pages.map((p) => p.id)
-  )) {
+    l1Pages: l1Pages.map((p) => p.id),
+  })) {
     const section = t.id === 's12_su' || t.id.startsWith('l1_') ? 'appendix' : 'text';
     if (!want(section)) continue;
-    syncText(section, t.page, t.id, fillTokens(t.short, values));
+    syncText({ section, pageId: t.page, id: t.id, expected: fillTokens(t.short, values) });
   }
 
   for (let n = 1; n <= KT_COUNT; n++) {
@@ -3204,8 +3437,8 @@ export function buildUpdate(
     if (p && want('text')) {
       for (const [from, to] of KT_SWAPS) {
         if (!pageStrings(p).some((t) => t.includes(from))) continue;
-        out.text.push(swapReq(pageId, from, to));
-        applySwap(p, from, to);
+        out.text.push(swapReq({ page: pageId, from, to }));
+        applySwap({ page: p, from, to });
         changes.push({
           ref: pageId,
           slide: number(pageId),
@@ -3274,8 +3507,8 @@ export function buildUpdate(
       if (!from) continue;
       if (isKept(ref, { slide, where, deck: from, review: text })) continue;
       changes.push({ ref, slide, where, before: from, after: text });
-      out.key_topics.push(swapReq(pageId, from, text));
-      applySwap(p, from, text);
+      out.key_topics.push(swapReq({ page: pageId, from, to: text }));
+      applySwap({ page: p, from, to: text });
     }
   }
 
@@ -3292,12 +3525,12 @@ export function buildUpdate(
       const title = page(sl.objectId)?.shapes.get(`kt${kt[1]}_ti`);
       return isText(title) && !title.startsWith('[Key topic');
     }).length;
-    syncTable(
-      'agenda',
-      's02_pg',
-      's02_tb',
-      agendaCells(agendaRows(slides, filled, data.pillar.trim()))
-    );
+    syncTable({
+      section: 'agenda',
+      pageId: 's02_pg',
+      tableId: 's02_tb',
+      body: agendaCells(agendaRows({ slides, keyTopicCount: filled, pillar: data.pillar.trim() })),
+    });
   }
   const reviewTable = (key: Exclude<TableKey, 'milestones'>): Row[] => {
     if (key === 'previous_actions') return tableRows(key, data.previous_actions);
@@ -3307,24 +3540,40 @@ export function buildUpdate(
   for (const key of TABLE_KEYS) {
     const pageId = pageOf(TABLES[key]);
     if (key !== 'milestones' && want(key)) {
-      syncTable(key, pageId, TABLES[key], reviewTable(key));
+      syncTable({ section: key, pageId, tableId: TABLES[key], body: reviewTable(key) });
     }
   }
   // Row group borders are rewritten whenever a table's text or rows change.
   const groups: DeckRequest[] = [];
-  const syncGrouped = (
-    section: Section,
-    pageId: string,
-    tableId: string,
-    rows: readonly Row[],
-    items: readonly Grouped[],
-    header: readonly string[],
-    widths: readonly number[] = COPY_COLUMN_WIDTHS,
-    merge: Merge | null = null,
-    names: readonly string[] | null = null
-  ) => {
+  const syncGrouped = ({
+    section,
+    pageId,
+    tableId,
+    rows,
+    items,
+    header,
+    widths = COPY_COLUMN_WIDTHS,
+    merge = null,
+    names = null,
+  }: {
+    section: Section;
+    pageId: string;
+    tableId: string;
+    rows: readonly Row[];
+    items: readonly Grouped[];
+    header: readonly string[];
+    widths?: readonly number[];
+    merge?: Merge | null;
+    names?: readonly string[] | null;
+  }) => {
     const before = changes.length;
-    syncTable(section, pageId, tableId, rows, { header: headerRuns(header), widths, merge, names });
+    syncTable({
+      section,
+      pageId,
+      tableId,
+      body: rows,
+      opts: { header: headerRuns(header), widths, merge, names },
+    });
     const touched = changes
       .slice(before)
       .some((c) => c.ref.startsWith(`${tableId}:`) && !c.ref.endsWith(':widths'));
@@ -3353,41 +3602,49 @@ export function buildUpdate(
       });
     }
     const milestones = orderMilestones(data);
-    syncGrouped(
-      'milestones',
-      's03_pg',
-      's03_tb',
-      tableRows('milestones', milestones),
-      milestones,
-      MILESTONE_HEADER,
-      MILESTONE_COLUMN_WIDTHS
-    );
+    syncGrouped({
+      section: 'milestones',
+      pageId: 's03_pg',
+      tableId: 's03_tb',
+      rows: tableRows('milestones', milestones),
+      items: milestones,
+      header: MILESTONE_HEADER,
+      widths: MILESTONE_COLUMN_WIDTHS,
+    });
   }
   if (board) {
-    syncGrouped(
-      'board',
-      BOARD_PAGE,
-      'bd_tb',
-      boardRows(board),
-      board,
-      BOARD_HEADER,
-      BOARD_COLUMN_WIDTHS,
-      BOARD_HEADER_MERGE,
-      BOARD_COLUMN_NAMES
-    );
+    syncGrouped({
+      section: 'board',
+      pageId: BOARD_PAGE,
+      tableId: 'bd_tb',
+      rows: boardRows(board),
+      items: board,
+      header: BOARD_HEADER,
+      widths: BOARD_COLUMN_WIDTHS,
+      merge: BOARD_HEADER_MERGE,
+      names: BOARD_COLUMN_NAMES,
+    });
   }
   if (solutions) {
-    syncGrouped(
-      'solutions',
-      SOLUTION_PAGE,
-      'sl_tb',
-      solutionRows(solutions),
-      solutions,
-      SOLUTION_HEADER
-    );
+    syncGrouped({
+      section: 'solutions',
+      pageId: SOLUTION_PAGE,
+      tableId: 'sl_tb',
+      rows: solutionRows(solutions),
+      items: solutions,
+      header: SOLUTION_HEADER,
+    });
   }
   if (asks) {
-    syncGrouped('asks', ASKS_PAGE, 'ak_tb', askRows(asks), asks, ASK_HEADER, ASK_COLUMN_WIDTHS);
+    syncGrouped({
+      section: 'asks',
+      pageId: ASKS_PAGE,
+      tableId: 'ak_tb',
+      rows: askRows(asks),
+      items: asks,
+      header: ASK_HEADER,
+      widths: ASK_COLUMN_WIDTHS,
+    });
   }
   if (want('appendix')) {
     data.initiatives.forEach((l1, i) => {
@@ -3397,18 +3654,23 @@ export function buildUpdate(
       if (!p) return;
       const shapes = p.shapes;
       const namesBefore = shapes.get(`${prefix}_fc`);
-      syncRuns('appendix', pageId, `${prefix}_fc`, lists.fc);
-      syncRuns('appendix', pageId, `${prefix}_sc`, lists.sc);
+      syncRuns({ section: 'appendix', pageId, id: `${prefix}_fc`, runs: lists.fc });
+      syncRuns({ section: 'appendix', pageId, id: `${prefix}_sc`, runs: lists.sc });
       const alloc = shapes.get(`${prefix}_ac`);
       if (alloc !== undefined && namesBefore !== undefined) {
         const typed = typedAllocations(namesBefore, alloc);
         const namesNow = (shapes.get(`${prefix}_fc`) ?? '').split('\n');
-        syncRuns(
-          'appendix',
+        syncRuns({
+          section: 'appendix',
           pageId,
-          `${prefix}_ac`,
-          allocationRuns(namesNow, typed, cellText(lists.fc).split('\n'), lists.ac)
-        );
+          id: `${prefix}_ac`,
+          runs: allocationRuns({
+            names: namesNow,
+            typed,
+            builtNames: cellText(lists.fc).split('\n'),
+            builtRuns: lists.ac,
+          }),
+        });
       }
     });
   }
@@ -3508,7 +3770,7 @@ function writeOutput(deck: NewDeck | UpdateDeck, outDir: string): NewPlan | Upda
   mkdirSync(root, { recursive: true });
   const files = deck.batches.map((b, i) => {
     const file = `batch-${String(i + 1).padStart(2, '0')}.json`;
-    writeOutputFile(root, file, JSON.stringify(b.requests));
+    writeOutputFile({ root, name: file, body: JSON.stringify(b.requests) });
     return { file, label: b.label, pages: b.pages, requests: b.requests.length };
   });
   const plan: NewPlan | UpdatePlan =
@@ -3539,7 +3801,7 @@ function writeOutput(deck: NewDeck | UpdateDeck, outDir: string): NewPlan | Upda
           followUp: deck.followUp,
           batches: files,
         };
-  writeOutputFile(root, 'plan.json', `${JSON.stringify(plan, null, 2)}\n`);
+  writeOutputFile({ root, name: 'plan.json', body: `${JSON.stringify(plan, null, 2)}\n` });
   return plan;
 }
 
@@ -3617,7 +3879,7 @@ export function main(argv: readonly string[]): number {
   let deck: NewDeck | UpdateDeck;
   try {
     deck = snapshot
-      ? buildUpdate(data, snapshot, { keep: args.keep, only: args.only })
+      ? buildUpdate({ input: data, snapshot, options: { keep: args.keep, only: args.only } })
       : buildDeck(data);
   } catch (err) {
     for (const line of errorLines(err)) console.error(`build_requests: ${line}`);

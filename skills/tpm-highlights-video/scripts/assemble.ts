@@ -209,11 +209,15 @@ function pathFor(platform: NodeJS.Platform): PlatformPath {
 }
 
 /** `PATH` lookup like Python's `shutil.which`, with `PATHEXT` on Windows. */
-export function pathWhich(
-  env: Env,
-  platform: NodeJS.Platform = process.platform,
-  executable: (file: string) => boolean = platform === 'win32' ? isFile : isExecutable
-): Which {
+export function pathWhich({
+  env,
+  platform = process.platform,
+  executable = platform === 'win32' ? isFile : isExecutable,
+}: {
+  env: Env;
+  platform?: NodeJS.Platform;
+  executable?: (file: string) => boolean;
+}): Which {
   const p = pathFor(platform);
   const windows = platform === 'win32';
   const dirs = (env['PATH'] ?? env['Path'] ?? '').split(windows ? ';' : ':').filter(Boolean);
@@ -243,7 +247,7 @@ export function system(overrides: Partial<System> = {}): System {
     env,
     platform,
     runner: overrides.runner ?? spawnRunner,
-    which: overrides.which ?? pathWhich(env, platform),
+    which: overrides.which ?? pathWhich({ env, platform }),
     isFile: overrides.isFile ?? isFile,
   };
 }
@@ -269,7 +273,13 @@ export function words(text: string): string[] {
 }
 
 /** Python's `str.splitlines()`. */
-export function splitLines(text: string, keepEnds = false): string[] {
+export function splitLines({
+  text,
+  keepEnds = false,
+}: {
+  text: string;
+  keepEnds?: boolean;
+}): string[] {
   const lines: string[] = [];
   let rest = text;
   while (rest) {
@@ -433,7 +443,7 @@ export function quoteArgv(argv: readonly string[]): string {
 }
 
 function lastLines(text: string, count: number): string[] {
-  return splitLines(strip(text)).slice(-count);
+  return splitLines({ text: strip(text) }).slice(-count);
 }
 
 // --- Paths -----------------------------------------------------------------------------------
@@ -471,7 +481,15 @@ export function resolveReal(file: string): string {
 }
 
 /** True when `candidate` is `root` or below it. Both must be absolute in the same flavour. */
-export function isInside(root: string, candidate: string, p: PlatformPath = path): boolean {
+export function isInside({
+  root,
+  candidate,
+  p = path,
+}: {
+  root: string;
+  candidate: string;
+  p?: PlatformPath;
+}): boolean {
   const relative = p.relative(root, candidate);
   if (relative === '') return true;
   return relative !== '..' && !relative.startsWith(`..${p.sep}`) && !p.isAbsolute(relative);
@@ -570,11 +588,15 @@ export function ffmpegVersion(ffmpeg: string, runner: Runner = spawnRunner): str
 }
 
 /** FFmpeg and ffprobe from the flag, the environment, or PATH. Any build works. */
-export function resolveMediaTools(
-  args: Pick<Args, 'ffmpeg' | 'ffprobe'>,
-  sys: System = system(),
-  versionProbe: (ffmpeg: string) => string = (ffmpeg) => ffmpegVersion(ffmpeg, sys.runner)
-): MediaTools {
+export function resolveMediaTools({
+  args,
+  sys = system(),
+  versionProbe = (ffmpeg) => ffmpegVersion(ffmpeg, sys.runner),
+}: {
+  args: Pick<Args, 'ffmpeg' | 'ffprobe'>;
+  sys?: System;
+  versionProbe?: (ffmpeg: string) => string;
+}): MediaTools {
   const p = pathFor(sys.platform);
   const ffmpeg = firstExisting(
     [args.ffmpeg, sys.env['TPM_HIGHLIGHTS_FFMPEG'], sys.which('ffmpeg')],
@@ -668,7 +690,7 @@ export function resolveNpx(
  */
 export function extractJsonReport(output: string): JsonObject | null {
   let offset = 0;
-  for (const line of splitLines(output, true)) {
+  for (const line of splitLines({ text: output, keepEnds: true })) {
     if (line.startsWith('{')) {
       const end = jsonObjectEnd(output, offset);
       if (end !== null) {
@@ -732,11 +754,15 @@ export function parseDoctor(payload: string): DoctorRow[] {
 }
 
 /** Node 26+, npx, and a HyperFrames install whose doctor passes the required checks. */
-export function resolveRenderTools(
-  args: Pick<Args, 'npmRegistry'>,
-  sys: System = system(),
-  runDoctor = true
-): RenderTools {
+export function resolveRenderTools({
+  args,
+  sys = system(),
+  runDoctor = true,
+}: {
+  args: Pick<Args, 'npmRegistry'>;
+  sys?: System;
+  runDoctor?: boolean;
+}): RenderTools {
   const node = firstExisting([sys.env['TPM_HIGHLIGHTS_NODE'], sys.which('node')], sys);
   if (!node) {
     throw new ToolchainError(
@@ -775,7 +801,11 @@ export function resolveRenderTools(
   };
   if (!runDoctor) return render;
 
-  const proc = runQuiet(sys.runner, hyperframesArgv(render, 'doctor', '--json'), neutralCwd());
+  const proc = runQuiet({
+    runner: sys.runner,
+    argv: hyperframesArgv(render, 'doctor', '--json'),
+    cwd: neutralCwd(),
+  });
   if (proc === null || !strip(proc.stdout)) {
     const tail = proc === null ? '' : lastLines(proc.stderr, 3).join(' ');
     throw new ToolchainError(
@@ -820,7 +850,15 @@ export function neutralCwd(): string {
   return tmpdir();
 }
 
-function runQuiet(runner: Runner, argv: readonly string[], cwd?: string): RunResult | null {
+function runQuiet({
+  runner,
+  argv,
+  cwd,
+}: {
+  runner: Runner;
+  argv: readonly string[];
+  cwd?: string;
+}): RunResult | null {
   try {
     return runner(argv, { cwd });
   } catch (error) {
@@ -833,8 +871,8 @@ export function resolveToolchain(
   args: Pick<Args, 'ffmpeg' | 'ffprobe' | 'npmRegistry'>,
   sys: System = system()
 ): Toolchain {
-  const media = resolveMediaTools(args, sys);
-  const render = resolveRenderTools(args, sys);
+  const media = resolveMediaTools({ args, sys });
+  const render = resolveRenderTools({ args, sys });
   return { media, render };
 }
 
@@ -1048,7 +1086,15 @@ function asBool(
 const TIMING_KEYS = Object.keys(defaultTiming()) as (keyof Timing)[];
 const AUDIO_KEYS = Object.keys(defaultAudio()) as (keyof AudioSettings)[];
 
-function parseTiming(raw: unknown, errors: string[], base: Readonly<Timing> | null): Timing {
+function parseTiming({
+  raw,
+  errors,
+  base,
+}: {
+  raw: unknown;
+  errors: string[];
+  base: Readonly<Timing> | null;
+}): Timing {
   const timing: Timing = base ? { ...base } : defaultTiming();
   if (raw === null || raw === undefined) return timing;
   if (!isObject(raw)) {
@@ -1101,11 +1147,15 @@ function parseAudio(raw: unknown, errors: string[]): AudioSettings {
   return audio;
 }
 
-function parseTrim(
-  entry: JsonObject,
-  label: string,
-  errors: string[]
-): [number | null, number | null] {
+function parseTrim({
+  entry,
+  label,
+  errors,
+}: {
+  entry: JsonObject;
+  label: string;
+  errors: string[];
+}): [number | null, number | null] {
   const trims: { in: number | null; out: number | null } = { in: null, out: null };
   for (const key of ['in', 'out'] as const) {
     if (entry[key] === null || entry[key] === undefined) continue;
@@ -1121,12 +1171,17 @@ function parseTrim(
 
 export type Probe = (file: string) => ClipInfo;
 
-function validateClips(
-  rawClips: unknown,
-  errors: string[],
-  baseDir: string | null,
-  probe: Probe | null
-): [Clip[], ClipInfo[]] {
+function validateClips({
+  rawClips,
+  errors,
+  baseDir,
+  probe,
+}: {
+  rawClips: unknown;
+  errors: string[];
+  baseDir: string | null;
+  probe: Probe | null;
+}): [Clip[], ClipInfo[]] {
   const clips: Clip[] = [];
   const infos: ClipInfo[] = [];
   if (!Array.isArray(rawClips) || !rawClips.length) {
@@ -1144,7 +1199,7 @@ function validateClips(
     const rawFile = clean(entry['file']);
     const createdBy = clean(entry['created_by']);
     const about = clean(entry['about']);
-    const [trimIn, trimOut] = parseTrim(entry, label, errors);
+    const [trimIn, trimOut] = parseTrim({ entry, label, errors });
 
     if (!createdBy) {
       errors.push(`${label}: created_by is required (who made this clip?)`);
@@ -1179,7 +1234,7 @@ function validateClips(
     if (baseDir !== null) {
       const root = resolveReal(baseDir);
       file = resolveReal(path.isAbsolute(file) ? file : path.join(root, file));
-      if (!isInside(root, file)) {
+      if (!isInside({ root, candidate: file })) {
         errors.push(`${label}: file must stay inside the manifest directory (${file})`);
         continue;
       }
@@ -1290,11 +1345,11 @@ export function validateManifest(
   if (!date) errors.push('date is required (YYYY-MM-DD)');
   else if (parseDate(date) === null) errors.push('date must be YYYY-MM-DD');
 
-  const timing = parseTiming(
-    raw['timing'],
+  const timing = parseTiming({
+    raw: raw['timing'],
     errors,
-    schemaVersion === 1 ? SCHEMA_1_TIMING_DEFAULTS : null
-  );
+    base: schemaVersion === 1 ? SCHEMA_1_TIMING_DEFAULTS : null,
+  });
   const audio = parseAudio(raw['audio'], errors);
   const lowerThirds = asBool(raw['lower_thirds'], {
     fallback: true,
@@ -1314,7 +1369,7 @@ export function validateManifest(
   if (lowered === 'light' || lowered === 'dark') theme = lowered;
   else errors.push(`theme must be one of ${THEMES.join(', ')}`);
 
-  const [clips, infos] = validateClips(raw['clips'], errors, baseDir, probe);
+  const [clips, infos] = validateClips({ rawClips: raw['clips'], errors, baseDir, probe });
   const pairs = clips.slice(0, infos.length).map((clip, i) => [clip, infos[i]] as const);
 
   const segmentSeconds = [timing.end_slate_seconds, timing.title_seconds];
@@ -1433,11 +1488,15 @@ export function parseProbePayload(payload: string): ClipInfo {
   return { duration, hasAudio, width, height };
 }
 
-export function probeClip(
-  tools: Pick<MediaTools, 'ffprobe'>,
-  clip: string,
-  runner: Runner = spawnRunner
-): ClipInfo {
+export function probeClip({
+  tools,
+  clip,
+  runner = spawnRunner,
+}: {
+  tools: Pick<MediaTools, 'ffprobe'>;
+  clip: string;
+  runner?: Runner;
+}): ClipInfo {
   const argv = [
     tools.ffprobe,
     '-hide_banner',
@@ -1672,7 +1731,15 @@ function wordSpans(text: string): string {
     .join(' ');
 }
 
-function fit(maxPx: number, minPx: number, heightPx: number): string {
+function fit({
+  maxPx,
+  minPx,
+  heightPx,
+}: {
+  maxPx: number;
+  minPx: number;
+  heightPx: number;
+}): string {
   return `data-fit data-fit-max="${maxPx}" data-fit-min="${minPx}" data-fit-height="${heightPx}"`;
 }
 
@@ -1696,7 +1763,15 @@ function wordmark(cls: string): string {
   );
 }
 
-export function titleMarkup(manifest: Manifest, segment: Segment, tokens: Tokens): string {
+export function titleMarkup({
+  manifest,
+  segment,
+  tokens,
+}: {
+  manifest: Manifest;
+  segment: Segment;
+  tokens: Tokens;
+}): string {
   const geometry = [
     [0, 560],
     [150, 420],
@@ -1723,14 +1798,22 @@ export function titleMarkup(manifest: Manifest, segment: Segment, tokens: Tokens
         <div class="title-copy">
           ${wordmark('wordmark')}
           <span class="title-rule"></span>
-          <h1 class="display title-text" ${fit(104, 56, 360)}>${wordSpans(manifest.title)}</h1>
+          <h1 class="display title-text" ${fit({ maxPx: 104, minPx: 56, heightPx: 360 })}>${wordSpans(manifest.title)}</h1>
           <p class="title-date">${e(displayDate(manifest.date))}</p>
         </div>
         <div class="pills">${pills.join('')}</div>
       </section>`;
 }
 
-export function sectionMarkup(manifest: Manifest, segment: ClipSegment, tokens: Tokens): string {
+export function sectionMarkup({
+  manifest,
+  segment,
+  tokens,
+}: {
+  manifest: Manifest;
+  segment: ClipSegment;
+  tokens: Tokens;
+}): string {
   const index = segment.clipIndex;
   const total = manifest.clips.length;
   const colour = sectionColour(tokens, index);
@@ -1743,7 +1826,7 @@ export function sectionMarkup(manifest: Manifest, segment: ClipSegment, tokens: 
         <span class="section-block" style="background:${colour.fill}"></span>
         <div class="section-copy">
           <p class="section-counter"><span class="section-num">${pad2(index + 1)}</span><span class="section-of">/ ${pad2(total)}</span></p>
-          <h2 class="display section-about" ${fit(76, 44, 260)}>${wordSpans(segment.clip.about)}</h2>
+          <h2 class="display section-about" ${fit({ maxPx: 76, minPx: 44, heightPx: 260 })}>${wordSpans(segment.clip.about)}</h2>
           <p class="section-by">Created by ${e(segment.clip.createdBy)}</p>
           <div class="dots">${dots}</div>
         </div>
@@ -1756,12 +1839,14 @@ export interface ClipMarkupOptions {
   videoStart?: number | null;
 }
 
-export function clipMarkup(
-  manifest: Manifest,
-  segment: ClipSegment,
-  tokens: Tokens,
-  { videoSrc, audioSrc, videoStart = null }: ClipMarkupOptions
-): string {
+export function clipMarkup({
+  manifest,
+  segment,
+  tokens,
+  videoSrc,
+  audioSrc,
+  videoStart = null,
+}: { manifest: Manifest; segment: ClipSegment; tokens: Tokens } & ClipMarkupOptions): string {
   const start = videoStart ?? segment.mediaStart;
   const index = segment.clipIndex;
   const n = index + 1;
@@ -1778,7 +1863,7 @@ export function clipMarkup(
             <span class="lt-bar" style="background:${colour.fill}"></span>
             <div class="lt-body">
               <div class="lt-top">
-                <h3 class="lt-about" ${fit(42, 30, 96)}>${e(segment.clip.about)}</h3>
+                <h3 class="lt-about" ${fit({ maxPx: 42, minPx: 30, heightPx: 96 })}>${e(segment.clip.about)}</h3>
                 <p class="lt-counter">${pad2(n)} / ${pad2(total)}</p>
               </div>
               <p class="lt-by">Created by ${e(segment.clip.createdBy)}</p>
@@ -1803,7 +1888,15 @@ export function clipMarkup(
       </section>`;
 }
 
-export function endMarkup(manifest: Manifest, segment: Segment, stills: readonly string[]): string {
+export function endMarkup({
+  manifest,
+  segment,
+  stills,
+}: {
+  manifest: Manifest;
+  segment: Segment;
+  stills: readonly string[];
+}): string {
   const count = Math.min(manifest.clips.length, stills.length, MAX_WALL_CARDS);
   const cards = manifest.clips.slice(0, count).map((clip, index) => {
     const still = stills[index] ?? '';
@@ -1820,7 +1913,7 @@ export function endMarkup(manifest: Manifest, segment: Segment, stills: readonly
         <div class="end-wall" style="grid-template-columns:repeat(${columns},${cardW}px);justify-content:center">${cards.join('')}</div>
         <div class="end-lockup">
           <div class="end-copy">
-            <h2 class="display end-title" ${fit(72, 44, 170)}>${wordSpans(manifest.title)}</h2>
+            <h2 class="display end-title" ${fit({ maxPx: 72, minPx: 44, heightPx: 170 })}>${wordSpans(manifest.title)}</h2>
             <p class="end-date">${e(displayDate(manifest.date))}</p>
           </div>
           ${wordmark('end-mark')}
@@ -1828,7 +1921,15 @@ export function endMarkup(manifest: Manifest, segment: Segment, stills: readonly
       </section>`;
 }
 
-function wipeColour(segment: Segment, tokens: Tokens, accent: string): string {
+function wipeColour({
+  segment,
+  tokens,
+  accent,
+}: {
+  segment: Segment;
+  tokens: Tokens;
+  accent: string;
+}): string {
   if ((segment.kind === 'section' || segment.kind === 'clip') && segment.clipIndex !== null) {
     return sectionColour(tokens, segment.clipIndex).fill;
   }
@@ -1854,14 +1955,22 @@ export interface ReelPlan {
 }
 
 /** The data `reel.js` builds the GSAP timeline from. */
-export function reelPlan(manifest: Manifest, plan: readonly Segment[], tokens: Tokens): ReelPlan {
+export function reelPlan({
+  manifest,
+  plan,
+  tokens,
+}: {
+  manifest: Manifest;
+  plan: readonly Segment[];
+  tokens: Tokens;
+}): ReelPlan {
   const accent = themeColours(tokens, manifest.theme)['accent'] ?? '';
   const segments = plan.map((segment): ReelSegment => {
     const entry: ReelSegment = {
       kind: segment.kind,
       start: segment.start,
       dur: segment.duration,
-      wipe: wipeColour(segment, tokens, accent),
+      wipe: wipeColour({ segment, tokens, accent }),
       dom: 's-end',
     };
     const n = pad2((segment.clipIndex ?? 0) + 1);
@@ -1923,24 +2032,31 @@ export interface CompositionOptions {
   scoreGain?: number;
 }
 
-export function compositionHtml(
-  manifest: Manifest,
-  plan: readonly Segment[],
-  assets: readonly ClipAssets[],
-  { tokens, faces, score, scoreGain = 1.0 }: CompositionOptions
-): string {
+export function compositionHtml({
+  manifest,
+  plan,
+  assets,
+  tokens,
+  faces,
+  score,
+  scoreGain = 1.0,
+}: {
+  manifest: Manifest;
+  plan: readonly Segment[];
+  assets: readonly ClipAssets[];
+} & CompositionOptions): string {
   let template = readText(path.join(COMPOSITION_SRC, 'index.template.html'));
   const stills = assets.map((asset) => asset.still);
   const scenes: string[] = [];
   for (const segment of plan) {
     if (segment.kind === 'title') {
-      scenes.push(titleMarkup(manifest, segment, tokens));
+      scenes.push(titleMarkup({ manifest, segment, tokens }));
     } else if (segment.kind === 'end') {
-      scenes.push(endMarkup(manifest, segment, stills));
+      scenes.push(endMarkup({ manifest, segment, stills }));
     } else if (!isClipSegment(segment)) {
       throw new AssembleError(`tpm-highlights-video: ${segment.kind} segment has no clip`);
     } else if (segment.kind === 'section') {
-      scenes.push(sectionMarkup(manifest, segment, tokens));
+      scenes.push(sectionMarkup({ manifest, segment, tokens }));
     } else {
       const clipAssets = assets[segment.clipIndex];
       if (!clipAssets) {
@@ -1949,7 +2065,10 @@ export function compositionHtml(
         );
       }
       scenes.push(
-        clipMarkup(manifest, segment, tokens, {
+        clipMarkup({
+          manifest,
+          segment,
+          tokens,
           videoSrc: clipAssets.video,
           audioSrc: clipAssets.audio,
           videoStart: clipAssets.videoStart ?? null,
@@ -1970,7 +2089,7 @@ export function compositionHtml(
     ['@@THEME_VARS@@', themeVars(tokens, manifest.theme)],
     ['@@DURATION@@', fixed(total, 3)],
     ['@@SCENES@@', scenes.join('')],
-    ['@@REEL@@', scriptJson(reelPlan(manifest, plan, tokens))],
+    ['@@REEL@@', scriptJson(reelPlan({ manifest, plan, tokens }))],
   ];
   for (const [marker, value] of replacements) {
     template = template.replaceAll(marker, () => value);
@@ -2030,11 +2149,15 @@ function trimInput(segment: ClipSegment): string[] {
   return ['-ss', secs(segment.mediaStart), '-t', secs(segment.duration), '-i', segment.clip.file];
 }
 
-export function loudnormPass1Argv(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  segment: ClipSegment,
-  audio: AudioSettings
-): string[] {
+export function loudnormPass1Argv({
+  tools,
+  segment,
+  audio,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  segment: ClipSegment;
+  audio: AudioSettings;
+}): string[] {
   return [
     tools.ffmpeg,
     '-hide_banner',
@@ -2085,13 +2208,18 @@ export function parseLoudnormJson(stderr: string): Loudnorm | null {
 const LOUDNORM_KEYS = ['input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset'];
 
 /** Pass 1 of the two-pass loudnorm. Returns `null` so the caller can degrade. */
-export function measureLoudness(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  segment: ClipSegment,
-  audio: AudioSettings,
-  runner: Runner = spawnRunner
-): Loudnorm | null {
-  const proc = runQuiet(runner, loudnormPass1Argv(tools, segment, audio));
+export function measureLoudness({
+  tools,
+  segment,
+  audio,
+  runner = spawnRunner,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  segment: ClipSegment;
+  audio: AudioSettings;
+  runner?: Runner;
+}): Loudnorm | null {
+  const proc = runQuiet({ runner, argv: loudnormPass1Argv({ tools, segment, audio }) });
   if (proc === null || proc.status !== 0) return null;
   const measurements = parseLoudnormJson(proc.stderr);
   if (!measurements || !truthy(measurements)) return null;
@@ -2099,11 +2227,15 @@ export function measureLoudness(
   return measurements;
 }
 
-export function clipAudioFilter(
-  segment: Segment,
-  audio: AudioSettings,
-  loudnorm: Loudnorm | null
-): string {
+export function clipAudioFilter({
+  segment,
+  audio,
+  loudnorm,
+}: {
+  segment: Segment;
+  audio: AudioSettings;
+  loudnorm: Loudnorm | null;
+}): string {
   const duration = segment.duration;
   const fade = Math.min(audio.fade_seconds, duration / 4);
   let chain = `loudnorm=${loudnormTargets(audio)}`;
@@ -2133,13 +2265,19 @@ export interface Command {
   cwd?: string | null;
 }
 
-export function clipAudioCommand(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  segment: ClipSegment,
-  audio: AudioSettings,
-  dest: string,
-  loudnorm: Loudnorm | null = null
-): Command {
+export function clipAudioCommand({
+  tools,
+  segment,
+  audio,
+  dest,
+  loudnorm = null,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  segment: ClipSegment;
+  audio: AudioSettings;
+  dest: string;
+  loudnorm?: Loudnorm | null;
+}): Command {
   const argv = [
     tools.ffmpeg,
     '-y',
@@ -2150,7 +2288,7 @@ export function clipAudioCommand(
     ...trimInput(segment),
     '-vn',
     '-af',
-    clipAudioFilter(segment, audio, loudnorm),
+    clipAudioFilter({ segment, audio, loudnorm }),
     '-c:a',
     'pcm_s16le',
     dest,
@@ -2158,11 +2296,15 @@ export function clipAudioCommand(
   return { label: path.basename(dest), argv };
 }
 
-export function stillCommand(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  segment: ClipSegment,
-  dest: string
-): Command {
+export function stillCommand({
+  tools,
+  segment,
+  dest,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  segment: ClipSegment;
+  dest: string;
+}): Command {
   const at = segment.mediaStart + segment.duration * 0.4;
   const argv = [
     tools.ffmpeg,
@@ -2220,7 +2362,7 @@ export function findFrameOverrun(
   { start = 0.0, end = Infinity }: { start?: number; end?: number } = {}
 ): Overrun | null {
   const frames: Overrun[] = [];
-  for (const line of splitLines(listing)) {
+  for (const line of splitLines({ text: listing })) {
     const parts = strip(line).split(',');
     if (parts.length < 2) continue;
     const pts = parseFloatStrict(parts[0] ?? '');
@@ -2247,11 +2389,15 @@ export class FrameTimingUnknown extends Error {
 }
 
 /** The first overrunning frame in the played span, or `null`. Throws `FrameTimingUnknown`. */
-export function checkFrameTiming(
-  tools: Pick<MediaTools, 'ffprobe'>,
-  segment: ClipSegment,
-  runner: Runner = spawnRunner
-): Overrun | null {
+export function checkFrameTiming({
+  tools,
+  segment,
+  runner = spawnRunner,
+}: {
+  tools: Pick<MediaTools, 'ffprobe'>;
+  segment: ClipSegment;
+  runner?: Runner;
+}): Overrun | null {
   let proc: RunResult;
   try {
     proc = runner(frameTimingArgv(tools, segment.clip.file));
@@ -2272,11 +2418,15 @@ export function checkFrameTiming(
  * Re-encode the played span at a constant frame rate taken from timestamps, not durations. The
  * output starts at the trim point, so the composition plays it from 0.
  */
-export function retimeVideoCommand(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  segment: ClipSegment,
-  dest: string
-): Command {
+export function retimeVideoCommand({
+  tools,
+  segment,
+  dest,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  segment: ClipSegment;
+  dest: string;
+}): Command {
   const argv = [
     tools.ffmpeg,
     '-y',
@@ -2322,7 +2472,15 @@ export function linkOrCopy(source: string, dest: string): void {
   }
 }
 
-export function renderArgv(render: RenderTools, output: string, quality: Quality): string[] {
+export function renderArgv({
+  render,
+  output,
+  quality,
+}: {
+  render: RenderTools;
+  output: string;
+  quality: Quality;
+}): string[] {
   return hyperframesArgv(
     render,
     'render',
@@ -2365,12 +2523,17 @@ export function posterTime(plan: readonly Segment[]): number {
 }
 
 /** Bake a settled title frame in as frame 0, so thumbnails aren't a blank card. */
-export function posterCommand(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  rendered: string,
-  poster: string,
-  output: string
-): Command {
+export function posterCommand({
+  tools,
+  rendered,
+  poster,
+  output,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  rendered: string;
+  poster: string;
+  output: string;
+}): Command {
   const argv = [
     tools.ffmpeg,
     '-y',
@@ -2408,29 +2571,39 @@ export function posterCommand(
 const EBUR128_I_RE = /Integrated loudness:\s*I:\s*(-?[\d.]+) LUFS/g;
 
 /** Integrated loudness (LUFS) of a file, or of one window of it. */
-export function measureIntegrated(
-  tools: Pick<MediaTools, 'ffmpeg'>,
-  file: string,
-  { start = null, duration = null }: { start?: number | null; duration?: number | null } = {},
-  runner: Runner = spawnRunner
-): number | null {
+export function measureIntegrated({
+  tools,
+  file,
+  start = null,
+  duration = null,
+  runner = spawnRunner,
+}: {
+  tools: Pick<MediaTools, 'ffmpeg'>;
+  file: string;
+  start?: number | null;
+  duration?: number | null;
+  runner?: Runner;
+}): number | null {
   const window: string[] = [];
   if (start !== null) window.push('-ss', secs(start));
   if (duration !== null) window.push('-t', secs(duration));
-  const proc = runQuiet(runner, [
-    tools.ffmpeg,
-    '-hide_banner',
-    '-nostdin',
-    ...window,
-    '-i',
-    file,
-    '-vn',
-    '-af',
-    'ebur128',
-    '-f',
-    'null',
-    '-',
-  ]);
+  const proc = runQuiet({
+    runner,
+    argv: [
+      tools.ffmpeg,
+      '-hide_banner',
+      '-nostdin',
+      ...window,
+      '-i',
+      file,
+      '-vn',
+      '-af',
+      'ebur128',
+      '-f',
+      'null',
+      '-',
+    ],
+  });
   if (proc === null || proc.status !== 0) return null;
   const matches = [...proc.stderr.matchAll(EBUR128_I_RE)];
   const last = matches.at(-1)?.[1];
@@ -2699,7 +2872,17 @@ export function installPlan(
   const { platform, which } = sys;
   const steps: InstallStep[] = [];
 
-  const packageStep = (item: string, brew: string, apt: string, winget: string): InstallStep => {
+  const packageStep = ({
+    item,
+    brew,
+    apt,
+    winget,
+  }: {
+    item: string;
+    brew: string;
+    apt: string;
+    winget: string;
+  }): InstallStep => {
     if (platform === 'darwin') {
       const brewBin = which('brew');
       if (!brewBin) {
@@ -2749,21 +2932,23 @@ export function installPlan(
   };
 
   try {
-    resolveMediaTools(args, sys);
+    resolveMediaTools({ args, sys });
   } catch (error) {
     if (!(error instanceof ToolchainError)) throw error;
-    steps.push(packageStep('FFmpeg', 'ffmpeg', 'ffmpeg', 'Gyan.FFmpeg'));
+    steps.push(
+      packageStep({ item: 'FFmpeg', brew: 'ffmpeg', apt: 'ffmpeg', winget: 'Gyan.FFmpeg' })
+    );
   }
 
   let render: RenderTools;
   try {
-    render = resolveRenderTools(args, sys, false);
+    render = resolveRenderTools({ args, sys, runDoctor: false });
   } catch (error) {
     if (!(error instanceof ToolchainError)) throw error;
     // Linux distributions package a Node.js too old for HyperFrames, so Linux gets nvm.
     steps.push(
       platform === 'darwin' || platform === 'win32'
-        ? packageStep('Node.js', 'node', 'nodejs', 'OpenJS.NodeJS.LTS')
+        ? packageStep({ item: 'Node.js', brew: 'node', apt: 'nodejs', winget: 'OpenJS.NodeJS.LTS' })
         : { item: 'Node.js', argv: ['nvm', 'install', String(NODE_MIN_MAJOR)], needsShell: true }
     );
     const registry = npmRegistry(args, sys.env);
@@ -2773,7 +2958,11 @@ export function installPlan(
     return [...steps, { item: 'HyperFrames', argv: hyperframes }];
   }
 
-  const doctor = runQuiet(sys.runner, hyperframesArgv(render, 'doctor', '--json'), neutralCwd());
+  const doctor = runQuiet({
+    runner: sys.runner,
+    argv: hyperframesArgv(render, 'doctor', '--json'),
+    cwd: neutralCwd(),
+  });
   const rows = parseDoctor(doctor ? doctor.stdout : '');
   if (!rows.some((row) => row.name === 'Chrome' && row.ok)) {
     steps.push({ item: 'HyperFrames Chrome', argv: hyperframesArgv(render, 'browser', 'ensure') });
@@ -2927,14 +3116,14 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
   if (args.validateOnly) {
     let media: MediaTools | null = null;
     try {
-      media = resolveMediaTools(args, sys);
+      media = resolveMediaTools({ args, sys });
     } catch (error) {
       if (!(error instanceof ToolchainError)) throw error;
     }
     const tools = media;
     const { manifest, errors } = validateManifest(raw, {
       baseDir,
-      probe: tools ? (file) => probeClip(tools, file, sys.runner) : null,
+      probe: tools ? (file) => probeClip({ tools, clip: file, runner: sys.runner }) : null,
     });
     if (errors.length) throw new ManifestError(formatManifestErrors(errors));
     emit(
@@ -2949,10 +3138,10 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
     return EXIT_OK;
   }
 
-  const media = resolveMediaTools(args, sys);
+  const media = resolveMediaTools({ args, sys });
   const { manifest, errors } = validateManifest(raw, {
     baseDir,
-    probe: (file) => probeClip(media, file, sys.runner),
+    probe: (file) => probeClip({ tools: media, clip: file, runner: sys.runner }),
   });
   if (errors.length) throw new ManifestError(formatManifestErrors(errors));
 
@@ -2964,7 +3153,7 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
   if (args.dryRun) {
     let renderTools: RenderTools;
     try {
-      renderTools = resolveRenderTools(args, sys, false);
+      renderTools = resolveRenderTools({ args, sys, runDoctor: false });
     } catch (error) {
       if (!(error instanceof ToolchainError)) throw error;
       renderTools = {
@@ -2977,20 +3166,24 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
       };
     }
     emit(
-      dryRunReport(
-        { media, render: renderTools },
+      dryRunReport({
+        tc: { media, render: renderTools },
         manifest,
         plan,
-        path.join(outputDir, 'build'),
+        buildDir: path.join(outputDir, 'build'),
         output,
-        args
-      )
+        args,
+      })
     );
     return EXIT_OK;
   }
 
-  const tc: Toolchain = { media, render: resolveRenderTools(args, sys) };
-  return renderReel(tc, manifest, plan, outputDir, {
+  const tc: Toolchain = { media, render: resolveRenderTools({ args, sys }) };
+  return renderReel({
+    tc,
+    manifest,
+    plan,
+    outputDir,
     args,
     emit,
     outputName,
@@ -2998,14 +3191,21 @@ export function run(args: Args, { sys, emit }: { sys: System; emit: Emit }): num
   });
 }
 
-export function dryRunReport(
-  tc: Toolchain,
-  manifest: Manifest,
-  plan: readonly Segment[],
-  buildDir: string,
-  output: string,
-  args: Pick<Args, 'quality'>
-): string {
+export function dryRunReport({
+  tc,
+  manifest,
+  plan,
+  buildDir,
+  output,
+  args,
+}: {
+  tc: Toolchain;
+  manifest: Manifest;
+  plan: readonly Segment[];
+  buildDir: string;
+  output: string;
+  args: Pick<Args, 'quality'>;
+}): string {
   const comp = path.join(buildDir, 'composition');
   const lines = [
     'tpm-highlights-video: dry run — nothing was written.',
@@ -3031,26 +3231,26 @@ export function dryRunReport(
     '',
     '  Chapters'
   );
-  for (const line of splitLines(chapterSummary(manifest, plan).trimEnd()))
+  for (const line of splitLines({ text: chapterSummary(manifest, plan).trimEnd() }))
     lines.push(`    ${line}`);
   lines.push('', `  Commands (composition = ${comp})`);
   for (const segment of plan) {
     if (segment.kind !== 'clip' || !isClipSegment(segment)) continue;
     const n = pad2(segment.clipIndex + 1);
     if (segment.info?.hasAudio) {
-      const cmd = clipAudioCommand(
-        tc.media,
+      const cmd = clipAudioCommand({
+        tools: tc.media,
         segment,
-        manifest.audio,
-        path.join(comp, 'assets', 'audio', `clip${n}.wav`)
-      );
+        audio: manifest.audio,
+        dest: path.join(comp, 'assets', 'audio', `clip${n}.wav`),
+      });
       lines.push(`    [${cmd.label}] ${quoteArgv(cmd.argv)}`);
     }
-    const cmd = stillCommand(
-      tc.media,
+    const cmd = stillCommand({
+      tools: tc.media,
       segment,
-      path.join(comp, 'assets', 'stills', `clip${n}.jpg`)
-    );
+      dest: path.join(comp, 'assets', 'stills', `clip${n}.jpg`),
+    });
     lines.push(`    [${cmd.label}] ${quoteArgv(cmd.argv)}`);
   }
   if (manifest.music) {
@@ -3060,7 +3260,7 @@ export function dryRunReport(
   }
   lines.push(`    [check] ${quoteArgv(checkArgv(tc.render))}`);
   lines.push(
-    `    [render] ${quoteArgv(renderArgv(tc.render, path.join(buildDir, 'render.mp4'), args.quality))}`
+    `    [render] ${quoteArgv(renderArgv({ render: tc.render, output: path.join(buildDir, 'render.mp4'), quality: args.quality }))}`
   );
   return lines.join('\n');
 }
@@ -3087,7 +3287,15 @@ export class BuildLog {
     this.lines.push(text);
   }
 
-  command(command: Command, cwd: string | null | undefined, seconds: number): void {
+  command({
+    command,
+    cwd,
+    seconds,
+  }: {
+    command: Command;
+    cwd: string | null | undefined;
+    seconds: number;
+  }): void {
     this.lines.push(`[${command.label}] ${fixed(seconds, 1)}s  (cwd=${cwd ?? 'None'})`);
     this.lines.push(`  ${quoteArgv(command.argv)}`);
   }
@@ -3115,21 +3323,22 @@ export interface ExecuteOptions {
 }
 
 /** Run one build command; a non-zero exit becomes a `RenderError` with the tail of its output. */
-export function execute(
-  command: Command,
-  log: BuildLog,
-  { verbose, what = 'FFmpeg' }: ExecuteOptions,
-  runner: Runner = spawnRunner
-): RunResult {
+export function execute({
+  command,
+  log,
+  verbose,
+  what = 'FFmpeg',
+  runner = spawnRunner,
+}: { command: Command; log: BuildLog; runner?: Runner } & ExecuteOptions): RunResult {
   const started = performance.now();
   const proc = runner(command.argv, {
     cwd: command.cwd ?? undefined,
     stdout: verbose ? 'inherit' : 'pipe',
   });
   if (verbose && proc.stderr) process.stderr.write(proc.stderr);
-  log.command(command, command.cwd, (performance.now() - started) / 1000);
+  log.command({ command, cwd: command.cwd, seconds: (performance.now() - started) / 1000 });
   if (proc.status !== 0) {
-    const tail = splitLines(strip(`${proc.stderr}\n${proc.stdout}`))
+    const tail = splitLines({ text: strip(`${proc.stderr}\n${proc.stdout}`) })
       .slice(-16)
       .join('\n');
     log.record(`  FAILED (exit ${proc.status})\n${tail}`);
@@ -3187,36 +3396,38 @@ export function summarizeCheck(stdout: string): CheckSummary {
 /** The build steps `renderReel` and `prepareComposition` take, so tests can stand in for them. */
 export interface Steps {
   runner: Runner;
-  execute: (command: Command, log: BuildLog, options: ExecuteOptions) => unknown;
+  execute: (args: { command: Command; log: BuildLog } & ExecuteOptions) => unknown;
   checkFrameTiming: (tools: MediaTools, segment: ClipSegment) => Overrun | null;
-  measureLoudness: (
-    tools: MediaTools,
-    segment: ClipSegment,
-    audio: AudioSettings
-  ) => Loudnorm | null;
-  measureIntegrated: (
-    tools: MediaTools,
-    file: string,
-    window?: { start?: number | null; duration?: number | null }
-  ) => number | null;
+  measureLoudness: (args: {
+    tools: MediaTools;
+    segment: ClipSegment;
+    audio: AudioSettings;
+  }) => Loudnorm | null;
+  measureIntegrated: (args: {
+    tools: MediaTools;
+    file: string;
+    start?: number | null;
+    duration?: number | null;
+  }) => number | null;
   linkOrCopy: (source: string, dest: string) => void;
-  prepareComposition: (
-    tc: Toolchain,
-    manifest: Manifest,
-    plan: readonly Segment[],
-    comp: string,
-    log: BuildLog,
-    options: { verbose: boolean; steps: Steps }
-  ) => void;
+  prepareComposition: (args: {
+    tc: Toolchain;
+    manifest: Manifest;
+    plan: readonly Segment[];
+    comp: string;
+    log: BuildLog;
+    verbose: boolean;
+    steps: Steps;
+  }) => void;
 }
 
 export function defaultSteps(runner: Runner = spawnRunner): Steps {
   return {
     runner,
-    execute: (command, log, options) => execute(command, log, options, runner),
-    checkFrameTiming: (tools, segment) => checkFrameTiming(tools, segment, runner),
-    measureLoudness: (tools, segment, audio) => measureLoudness(tools, segment, audio, runner),
-    measureIntegrated: (tools, file, window) => measureIntegrated(tools, file, window, runner),
+    execute: (args) => execute({ ...args, runner }),
+    checkFrameTiming: (tools, segment) => checkFrameTiming({ tools, segment, runner }),
+    measureLoudness: (args) => measureLoudness({ ...args, runner }),
+    measureIntegrated: (args) => measureIntegrated({ ...args, runner }),
     linkOrCopy,
     prepareComposition,
   };
@@ -3227,14 +3438,23 @@ function writeText(file: string, text: string): void {
 }
 
 /** Write every asset the composition needs, then its index.html. */
-export function prepareComposition(
-  tc: Toolchain,
-  manifest: Manifest,
-  plan: readonly Segment[],
-  comp: string,
-  log: BuildLog,
-  { verbose, steps = defaultSteps() }: { verbose: boolean; steps?: Steps }
-): void {
+export function prepareComposition({
+  tc,
+  manifest,
+  plan,
+  comp,
+  log,
+  verbose,
+  steps = defaultSteps(),
+}: {
+  tc: Toolchain;
+  manifest: Manifest;
+  plan: readonly Segment[];
+  comp: string;
+  log: BuildLog;
+  verbose: boolean;
+  steps?: Steps;
+}): void {
   const assetsDir = path.join(comp, 'assets');
   for (const sub of ['js', 'fonts', 'clips', 'audio', 'stills']) {
     mkdirSync(path.join(assetsDir, sub), { recursive: true });
@@ -3275,25 +3495,37 @@ export function prepareComposition(
         `clip ${n}: the frame at ${fixed(overrun[0], 2)}s claims to last ${fixed(overrun[1], 2)}s but the next ` +
           `frame starts sooner — re-timed the picture to ${FPS} fps so it stays in step with the audio`
       );
-      steps.execute(
-        retimeVideoCommand(tc.media, segment, path.join(assetsDir, 'clips', videoName)),
+      steps.execute({
+        command: retimeVideoCommand({
+          tools: tc.media,
+          segment,
+          dest: path.join(assetsDir, 'clips', videoName),
+        }),
         log,
-        { verbose }
-      );
+        verbose,
+      });
     } else {
       videoName = `clip${pad2(n)}${suffix(segment.clip.file).toLowerCase()}`;
       steps.linkOrCopy(segment.clip.file, path.join(assetsDir, 'clips', videoName));
     }
     let audioRel: string | null = null;
     if (segment.info?.hasAudio) {
-      const measured = steps.measureLoudness(tc.media, segment, manifest.audio);
+      const measured = steps.measureLoudness({ tools: tc.media, segment, audio: manifest.audio });
       if (measured === null) {
         log.warn(
           `clip ${n}: loudness measurement failed — falling back to single-pass dynamic loudnorm`
         );
       }
       const dest = path.join(assetsDir, 'audio', `clip${pad2(n)}.wav`);
-      steps.execute(clipAudioCommand(tc.media, segment, manifest.audio, dest, measured), log, {
+      steps.execute({
+        command: clipAudioCommand({
+          tools: tc.media,
+          segment,
+          audio: manifest.audio,
+          dest,
+          loudnorm: measured,
+        }),
+        log,
         verbose,
       });
       audioRel = `assets/audio/${path.basename(dest)}`;
@@ -3301,7 +3533,11 @@ export function prepareComposition(
       log.warn(`clip ${n} has no audio stream — it plays silent`);
     }
     const still = path.join(assetsDir, 'stills', `clip${pad2(n)}.jpg`);
-    steps.execute(stillCommand(tc.media, segment, still), log, { verbose });
+    steps.execute({
+      command: stillCommand({ tools: tc.media, segment, dest: still }),
+      log,
+      verbose,
+    });
     assets.push({
       video: `assets/clips/${videoName}`,
       audio: audioRel,
@@ -3316,14 +3552,18 @@ export function prepareComposition(
     const cues = path.join(comp, 'cues.json');
     writeText(cues, JSON.stringify(cueSheet(manifest, plan), null, 2));
     const dest = path.join(assetsDir, 'audio', 'score.wav');
-    steps.execute({ label: 'score.wav', argv: [tc.render.node, SYNTH_SCRIPT, cues, dest] }, log, {
+    steps.execute({
+      command: { label: 'score.wav', argv: [tc.render.node, SYNTH_SCRIPT, cues, dest] },
+      log,
       verbose,
       what: 'the music synth',
     });
     score = 'assets/audio/score.wav';
     const title = plan[0];
     scoreGain = scoreVolume(
-      steps.measureIntegrated(tc.media, dest, {
+      steps.measureIntegrated({
+        tools: tc.media,
+        file: dest,
         start: title?.start ?? 0,
         duration: title?.duration ?? null,
       }),
@@ -3334,7 +3574,7 @@ export function prepareComposition(
 
   writeText(
     path.join(comp, 'index.html'),
-    compositionHtml(manifest, plan, assets, { tokens, faces, score, scoreGain })
+    compositionHtml({ manifest, plan, assets, tokens, faces, score, scoreGain })
   );
 }
 
@@ -3367,13 +3607,21 @@ export interface RenderOptions {
   steps?: Steps;
 }
 
-export function renderReel(
-  tc: Toolchain,
-  manifest: Manifest,
-  plan: readonly Segment[],
-  outputDir: string,
-  { args, emit, outputName = DEFAULT_OUTPUT_NAME, steps = defaultSteps() }: RenderOptions
-): number {
+export function renderReel({
+  tc,
+  manifest,
+  plan,
+  outputDir,
+  args,
+  emit,
+  outputName = DEFAULT_OUTPUT_NAME,
+  steps = defaultSteps(),
+}: {
+  tc: Toolchain;
+  manifest: Manifest;
+  plan: readonly Segment[];
+  outputDir: string;
+} & RenderOptions): number {
   mkdirSync(outputDir, { recursive: true });
   const output = path.join(outputDir, outputName);
   guardExistingOutput(outputDir, { force: args.force, outputName });
@@ -3382,15 +3630,15 @@ export function renderReel(
   mkdirSync(buildDir, { recursive: true });
   const log = new BuildLog(path.join(outputDir, 'build-log.txt'));
   try {
-    return renderBody(
+    return renderBody({
       tc,
       manifest,
       plan,
-      { outputDir, output, buildDir, created, log },
+      where: { outputDir, output, buildDir, created, log },
       args,
       emit,
-      steps
-    );
+      steps,
+    });
   } finally {
     log.save();
   }
@@ -3404,15 +3652,23 @@ function pngsIn(dir: string): string[] {
     .sort();
 }
 
-function renderBody(
-  tc: Toolchain,
-  manifest: Manifest,
-  plan: readonly Segment[],
-  where: { outputDir: string; output: string; buildDir: string; created: boolean; log: BuildLog },
-  args: RenderArgs,
-  emit: Emit,
-  steps: Steps
-): number {
+function renderBody({
+  tc,
+  manifest,
+  plan,
+  where,
+  args,
+  emit,
+  steps,
+}: {
+  tc: Toolchain;
+  manifest: Manifest;
+  plan: readonly Segment[];
+  where: { outputDir: string; output: string; buildDir: string; created: boolean; log: BuildLog };
+  args: RenderArgs;
+  emit: Emit;
+  steps: Steps;
+}): number {
   const { outputDir, output, buildDir, created, log } = where;
   const { verbose, quality } = args;
   log.record(`ffmpeg: ${tc.media.ffmpeg} (${tc.media.version})`);
@@ -3425,12 +3681,12 @@ function renderBody(
 
   const comp = path.join(buildDir, 'composition');
   if (existsSync(comp)) rmSync(comp, { recursive: true, force: true });
-  steps.prepareComposition(tc, manifest, plan, comp, log, { verbose, steps });
+  steps.prepareComposition({ tc, manifest, plan, comp, log, verbose, steps });
 
   const check: Command = { label: 'hyperframes check', argv: checkArgv(tc.render), cwd: comp };
   const started = performance.now();
   const proc = steps.runner(check.argv, { cwd: comp });
-  log.command(check, comp, (performance.now() - started) / 1000);
+  log.command({ command: check, cwd: comp, seconds: (performance.now() - started) / 1000 });
   const summary = summarizeCheck(proc.stdout);
   const shown = summary.messages.slice(0, 20);
   for (const message of shown) log.record(`  ${message}`);
@@ -3456,8 +3712,8 @@ function renderBody(
     const snapDir = path.join(outputDir, 'snapshots');
     if (existsSync(snapDir)) rmSync(snapDir, { recursive: true, force: true });
     const times = snapshotTimes(manifest, plan);
-    steps.execute(
-      {
+    steps.execute({
+      command: {
         label: 'snapshots',
         argv: hyperframesArgv(
           tc.render,
@@ -3471,24 +3727,30 @@ function renderBody(
         cwd: comp,
       },
       log,
-      { verbose, what: 'hyperframes snapshot' }
-    );
+      verbose,
+      what: 'hyperframes snapshot',
+    });
     snapshots = pngsIn(snapDir);
   }
 
   const rendered = path.join(buildDir, 'render.mp4');
-  steps.execute(
-    { label: 'render.mp4', argv: renderArgv(tc.render, rendered, quality), cwd: comp },
+  steps.execute({
+    command: {
+      label: 'render.mp4',
+      argv: renderArgv({ render: tc.render, output: rendered, quality }),
+      cwd: comp,
+    },
     log,
-    { verbose, what: 'hyperframes render' }
-  );
+    verbose,
+    what: 'hyperframes render',
+  });
 
   if (quality === 'draft') {
     copyFileSync(rendered, output);
   } else {
     const posterDir = path.join(buildDir, 'poster');
-    steps.execute(
-      {
+    steps.execute({
+      command: {
         label: 'poster',
         argv: hyperframesArgv(
           tc.render,
@@ -3502,18 +3764,23 @@ function renderBody(
         cwd: comp,
       },
       log,
-      { verbose, what: 'hyperframes snapshot' }
-    );
+      verbose,
+      what: 'hyperframes snapshot',
+    });
     const poster = pngsIn(posterDir)[0];
     if (poster) {
-      steps.execute(posterCommand(tc.media, rendered, poster, output), log, { verbose });
+      steps.execute({
+        command: posterCommand({ tools: tc.media, rendered, poster, output }),
+        log,
+        verbose,
+      });
     } else {
       log.warn('poster frame was not captured — frame 0 is the first title frame');
       copyFileSync(rendered, output);
     }
   }
 
-  const info = probeClip(tc.media, output, steps.runner);
+  const info = probeClip({ tools: tc.media, clip: output, runner: steps.runner });
   const planned = totalDuration(plan);
   log.record(`total duration: ${fixed(info.duration, 3)}s (planned ${fixed(planned, 3)}s)`);
   if (Math.abs(info.duration - planned) > 0.25) {
@@ -3524,7 +3791,9 @@ function renderBody(
   const expectsAudio =
     manifest.music || plan.some((s) => s.kind === 'clip' && s.info !== null && s.info.hasAudio);
   if (expectsAudio && !info.hasAudio) log.warn('the rendered reel has no audio stream');
-  const loudness = info.hasAudio ? steps.measureIntegrated(tc.media, output) : null;
+  const loudness = info.hasAudio
+    ? steps.measureIntegrated({ tools: tc.media, file: output })
+    : null;
   if (loudness !== null) {
     log.record(`integrated loudness: ${fixed(loudness, 1)} LUFS`);
     if (Math.abs(loudness - manifest.audio.target_i) > 3) {
@@ -3540,7 +3809,8 @@ function renderBody(
     `tpm-highlights-video: reel complete (${fixed(info.duration, 1)}s, ${manifest.theme} theme, music ${manifest.music ? 'on' : 'off'})`
   );
   emitLogWarnings(log, emit);
-  for (const line of splitLines(chapterSummary(manifest, plan).replace(/\n+$/, ''))) emit(line);
+  for (const line of splitLines({ text: chapterSummary(manifest, plan).replace(/\n+$/, '') }))
+    emit(line);
   for (const snap of snapshots) emit(`snapshot: ${snap}`);
   emit(output);
   return EXIT_OK;

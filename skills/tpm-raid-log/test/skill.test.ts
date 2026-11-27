@@ -19,7 +19,11 @@ const LEVELS = ['Low', 'Medium', 'High'];
 
 /** `probability|impact` -> P1/P2/P3 from the Risk Priority Matrix table, in table order. */
 function priorityMatrix(): Map<string, string> {
-  const rows = tableWith(section(REFERENCE, 'Risk Priority Matrix'), 'Low impact', 'High impact');
+  const rows = tableWith(
+    section({ text: REFERENCE, title: 'Risk Priority Matrix' }),
+    'Low impact',
+    'High impact'
+  );
   const matrix = new Map<string, string>();
   for (const row of rows) {
     const probability = clean(row[''] ?? '').split(/\s+/)[0] ?? '';
@@ -30,14 +34,26 @@ function priorityMatrix(): Map<string, string> {
   return matrix;
 }
 
-function priority(matrix: Map<string, string>, probability: string, impact: string): string {
+function priority({
+  matrix,
+  probability,
+  impact,
+}: {
+  matrix: Map<string, string>;
+  probability: string;
+  impact: string;
+}): string {
   const value = matrix.get(`${probability}|${impact}`);
   assert.ok(value, `no priority for ${probability} probability, ${impact} impact`);
   return value;
 }
 
 function entryFields(heading: string): Map<string, Record<string, string>> {
-  const rows = tableWith(section(REFERENCE, heading, 3), 'Field', 'Required');
+  const rows = tableWith(
+    section({ text: REFERENCE, title: heading, level: 3 }),
+    'Field',
+    'Required'
+  );
   return new Map(rows.map((row) => [clean(row['Field'] ?? ''), row]));
 }
 
@@ -66,7 +82,7 @@ describe('priority matrix', () => {
     const matrix = priorityMatrix();
     const rank: Record<string, number> = { P1: 1, P2: 2, P3: 3 };
     const rankOf = (probability: string, impact: string): number =>
-      rank[priority(matrix, probability, impact)] ?? Number.NaN;
+      rank[priority({ matrix, probability, impact })] ?? Number.NaN;
     for (const [i, level] of LEVELS.slice(0, -1).entries()) {
       const higher = defined(LEVELS[i + 1]);
       for (const other of LEVELS) {
@@ -77,7 +93,7 @@ describe('priority matrix', () => {
   });
 
   test('priority levels are defined with an action', () => {
-    const body = section(REFERENCE, 'Risk Priority Matrix');
+    const body = section({ text: REFERENCE, title: 'Risk Priority Matrix' });
     for (const level of ['P1', 'P2', 'P3']) {
       assert.ok(body.includes(`**${level}** —`), level);
     }
@@ -120,12 +136,12 @@ describe('entry schema', () => {
       ['Assumption entry', 'A-001'],
       ['Decision entry', 'D-001'],
     ] as const) {
-      assert.ok(section(REFERENCE, heading, 3).includes(prefix), heading);
+      assert.ok(section({ text: REFERENCE, title: heading, level: 3 }).includes(prefix), heading);
     }
   });
 
   test('issue entry differs from risk in the documented ways', () => {
-    const body = section(REFERENCE, 'Issue entry', 3);
+    const body = section({ text: REFERENCE, title: 'Issue entry', level: 3 });
     for (const phrase of ['No `Probability` field', 'Resolution plan', 'Date materialized']) {
       assert.ok(body.includes(phrase), phrase);
     }
@@ -149,7 +165,10 @@ describe('entry schema', () => {
 
 describe('escalation', () => {
   test('escalation list has five criteria', () => {
-    assert.deepEqual(numberedItems(section(REFERENCE, 'Escalation Criteria')), [1, 2, 3, 4, 5]);
+    assert.deepEqual(
+      numberedItems(section({ text: REFERENCE, title: 'Escalation Criteria' })),
+      [1, 2, 3, 4, 5]
+    );
   });
 
   test('p1 without a mitigation plan escalates in skill and reference', () => {
@@ -164,13 +183,13 @@ describe('escalation', () => {
 
 describe('write gate', () => {
   test('write gate names google drive and waits for confirmation', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Google Drive'));
     assert.match(gate, /after the user confirms|when the user accepts/);
   });
 
   test('confluence and markdown are never written by the skill', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Confluence and Markdown output are never written by the skill'));
   });
 });

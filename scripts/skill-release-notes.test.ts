@@ -17,7 +17,15 @@ function makeRepo() {
   git('config', 'user.name', 'Test User');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  const writeSkill = (name: string, version: string, { ciOnly = false } = {}): void => {
+  const writeSkill = ({
+    name,
+    version,
+    ciOnly = false,
+  }: {
+    name: string;
+    version: string;
+    ciOnly?: boolean;
+  }): void => {
     const dir = join(repo, 'skills', name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\nversion: ${version}\n---\nBody\n`);
@@ -36,16 +44,16 @@ test('lists version changes, added and removed skills since the previous tag', (
   const { repo, git, writeSkill, commit, notes } = makeRepo();
   t.after(() => rmSync(repo, { recursive: true, force: true }));
 
-  writeSkill('tpm-bumped', '1.0.0');
-  writeSkill('tpm-same', '2.0.0');
-  writeSkill('tpm-gone', '0.1.0');
-  writeSkill('ci-only-example', '1.0.0', { ciOnly: true });
+  writeSkill({ name: 'tpm-bumped', version: '1.0.0' });
+  writeSkill({ name: 'tpm-same', version: '2.0.0' });
+  writeSkill({ name: 'tpm-gone', version: '0.1.0' });
+  writeSkill({ name: 'ci-only-example', version: '1.0.0', ciOnly: true });
   commit('release 0.1.0');
   git('tag', 'v0.1.0');
 
-  writeSkill('tpm-bumped', '1.1.0');
-  writeSkill('tpm-new', '1.0.0');
-  writeSkill('ci-only-example', '1.1.0', { ciOnly: true });
+  writeSkill({ name: 'tpm-bumped', version: '1.1.0' });
+  writeSkill({ name: 'tpm-new', version: '1.0.0' });
+  writeSkill({ name: 'ci-only-example', version: '1.1.0', ciOnly: true });
   rmSync(join(repo, 'skills', 'tpm-gone'), { recursive: true });
   commit('changes');
 
@@ -64,7 +72,7 @@ test('uses the tag before HEAD when HEAD is itself tagged, and reports no change
   const { repo, git, writeSkill, commit, notes } = makeRepo();
   t.after(() => rmSync(repo, { recursive: true, force: true }));
 
-  writeSkill('tpm-a', '1.0.0');
+  writeSkill({ name: 'tpm-a', version: '1.0.0' });
   commit('first');
   git('tag', 'v0.1.0');
   writeFileSync(join(repo, 'README.md'), 'ci only\n');

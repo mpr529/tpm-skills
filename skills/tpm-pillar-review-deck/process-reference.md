@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md).
 
-**Version:** 1.7.1
+**Version:** 1.7.2
 
 ---
 
@@ -135,6 +135,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.7.2 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: functions with three or more parameters, or a boolean flag, take one object argument; no change to the output. |
 | 1.7.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 1.7.0 | 2026-11-27 | TPM Skills Repository | The script is TypeScript that Node runs directly: build_requests.ts and slides_api.ts replace build_requests.js and slides_api.js, and scripts/package.json keeps them ES modules under any host package.json. The only runtime requirement is Node 26 or newer; the Step 10 command and Step 3 of Update an existing deck change to node <skill-dir>/scripts/build_requests.ts, and the batch files and plan.json are unchanged. data_sources.md names the initiative CLI's checkout entry point by its package.json bin instead of a file path. |
 | 1.6.0 | 2026-11-19 | TPM Skills Repository | Asks: read the Asks sheet's need-by dates in M/D/YYYY, M/D/YY, and Nov 20, 2026 forms, and a dependency ticket given as a Jira link, the way the initiative review deck reads the same sheet. An ask past its need-by day reads Overdue whatever the cone's verdict (an epic with no child tickets included) and is in the pre-read's asks that need attention; a delivered ask, or one with no ticket or a ticket Jira did not return, is never Overdue. A delivered-late ask shows its done day in the forecast cell instead of a dash. |

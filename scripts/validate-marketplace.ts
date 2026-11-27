@@ -234,11 +234,15 @@ function normpath(path: string): string {
 }
 
 /** Report `../` paths in published Markdown that the plugin's published files do not cover. */
-export function publishedLinkErrors(
-  root: string,
-  pluginSkills: Record<string, string[]>,
-  dangling: readonly string[] = []
-): string[] {
+export function publishedLinkErrors({
+  root,
+  pluginSkills,
+  dangling = [],
+}: {
+  root: string;
+  pluginSkills: Record<string, string[]>;
+  dangling?: readonly string[];
+}): string[] {
   const errors: string[] = [];
   const matched = new Set<string>();
   for (const [pluginId, skills] of Object.entries(pluginSkills)) {
@@ -309,7 +313,15 @@ function resolveExisting(path: string): string {
   return join(realpathSync(existing), ...rest);
 }
 
-function logoErrors(prefix: string, root: string, logo: string): string[] {
+function logoErrors({
+  prefix,
+  root,
+  logo,
+}: {
+  prefix: string;
+  root: string;
+  logo: string;
+}): string[] {
   try {
     if (logo.includes('\0')) throw new Error('embedded null byte');
     const resolved = resolveExisting(resolve(root, logo));
@@ -323,12 +335,17 @@ function logoErrors(prefix: string, root: string, logo: string): string[] {
   }
 }
 
-export function collectErrors(
-  manifestPath: string = MANIFEST_PATH,
-  repoRoot: string = REPO_ROOT,
-  skillsRoot: string = SKILLS,
-  dangling: readonly string[] = []
-): string[] {
+export function collectErrors({
+  manifestPath = MANIFEST_PATH,
+  repoRoot = REPO_ROOT,
+  skillsRoot = SKILLS,
+  dangling = [],
+}: {
+  manifestPath?: string;
+  repoRoot?: string;
+  skillsRoot?: string;
+  dangling?: readonly string[];
+} = {}): string[] {
   if (!isFile(manifestPath)) return [`Missing marketplace manifest: ${manifestPath}`];
 
   const [parsed, errors] = parseManifest(readFileSync(manifestPath, 'utf8'));
@@ -350,7 +367,7 @@ export function collectErrors(
     const prefix = `[${pluginId}]`;
     if (!plugin.name) errors.push(`${prefix} Plugin must declare a non-empty name`);
     if (!plugin.description) errors.push(`${prefix} Plugin must declare a non-empty description`);
-    if (plugin.logo) errors.push(...logoErrors(prefix, repoRoot, plugin.logo));
+    if (plugin.logo) errors.push(...logoErrors({ prefix, root: repoRoot, logo: plugin.logo }));
     if (!plugin.skills.length) errors.push(`${prefix} Plugin must list at least one skill`);
 
     for (const entry of plugin.skills) {
@@ -382,7 +399,7 @@ export function collectErrors(
     }
   }
 
-  errors.push(...publishedLinkErrors(repoRoot, pluginSkills, dangling));
+  errors.push(...publishedLinkErrors({ root: repoRoot, pluginSkills, dangling }));
   return errors;
 }
 
@@ -403,7 +420,7 @@ export function main({
   stdout = console.log,
   stderr = console.error,
 }: MainOptions = {}): number {
-  const errors = collectErrors(manifestPath, repoRoot, skillsRoot, dangling);
+  const errors = collectErrors({ manifestPath, repoRoot, skillsRoot, dangling });
   for (const error of errors) stderr(`ERROR: ${error}`);
   if (errors.length) {
     stderr(`\nvalidate_marketplace: ${errors.length} error(s)`);

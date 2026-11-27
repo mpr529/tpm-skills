@@ -18,9 +18,9 @@ import {
 
 const SKILL = new Skill(import.meta.filename);
 const BODY = SKILL.read();
-const ALGORITHM = section(BODY, 'Instructions');
-const RULES = section(BODY, 'Quality rules');
-const SCHEDULED = section(BODY, 'Scheduled mode');
+const ALGORITHM = section({ text: BODY, title: 'Instructions' });
+const RULES = section({ text: BODY, title: 'Quality rules' });
+const SCHEDULED = section({ text: BODY, title: 'Scheduled mode' });
 const STEP_IDS = ['0', '1', '2', '3', '3b', '4', '5'];
 
 function flat(text: string): string {
@@ -61,14 +61,16 @@ describe('algorithm', () => {
   });
 
   test('posts are sequential top level messages', () => {
-    const step = section(ALGORITHM, 'Step 4', 3);
+    const step = section({ text: ALGORITHM, title: 'Step 4', level: 3 });
     assert.ok(step.includes('no thread/reply parameter set'));
     assert.ok(step.includes('separate sequential calls (not parallel)'));
     assert.ok(rule(10).includes('Sequential posts, not parallel'));
   });
 
   test('every run reads the channel back', () => {
-    assert.ok(section(ALGORITHM, 'Step 5', 3).includes('get_channel_history'));
+    assert.ok(
+      section({ text: ALGORITHM, title: 'Step 5', level: 3 }).includes('get_channel_history')
+    );
     assert.ok(rule(15).includes('Read back after posting'));
   });
 });
@@ -129,7 +131,7 @@ describe('quality rules', () => {
 
 describe('write gate', () => {
   test('slack post needs channel confirmation and an explicit go', () => {
-    const gate = section(BODY, 'Write gate');
+    const gate = section({ text: BODY, title: 'Write gate' });
     assert.ok(gate.includes('**Slack**'));
     assert.ok(gate.includes('confirm the'));
     assert.ok(gate.includes('explicit go'));
@@ -181,6 +183,6 @@ describe('description', () => {
   });
 
   test('not this skill points ticket lists elsewhere', () => {
-    assert.ok(section(BODY, 'Task detection').includes('use tpm-status-report'));
+    assert.ok(section({ text: BODY, title: 'Task detection' }).includes('use tpm-status-report'));
   });
 });

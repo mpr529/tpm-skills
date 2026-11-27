@@ -17,7 +17,7 @@ import {
 
 const SKILL = new Skill(import.meta.filename);
 const SCHEMA = SKILL.read('references/program_plan_schema.md');
-const IMPORT = section(SCHEMA, '6a.');
+const IMPORT = section({ text: SCHEMA, title: '6a.' });
 const STATUS_LABELS = ['Not started', 'On track', 'At risk', 'Done', 'Missed'];
 const M_ID = /^M\d{2,}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -147,7 +147,11 @@ describe('schema', () => {
   });
 
   test('milestone table carries the columns the csv needs', () => {
-    const header = tableHeader(section(SCHEMA, '6. Milestone plan'), 'M-ID', 'Milestone');
+    const header = tableHeader(
+      section({ text: SCHEMA, title: '6. Milestone plan' }),
+      'M-ID',
+      'Milestone'
+    );
     for (const column of ['Target date', 'Owner', 'Depends on (M-IDs)', 'Critical path? (Y/N)']) {
       assert.ok(header.includes(column), column);
     }
@@ -155,7 +159,7 @@ describe('schema', () => {
 
   test('workstream table maps to jira epics', () => {
     const header = tableHeader(
-      section(SCHEMA, '5. Workstreams'),
+      section({ text: SCHEMA, title: '5. Workstreams' }),
       'Workstream',
       'Proposed Epic name'
     );
@@ -163,7 +167,7 @@ describe('schema', () => {
   });
 
   test('dependency register types are a closed list', () => {
-    const register = tableHeader(section(SCHEMA, '7. Dependency register'), 'ID');
+    const register = tableHeader(section({ text: SCHEMA, title: '7. Dependency register' }), 'ID');
     const column = register.find((c) => c.startsWith('Type'));
     assert.ok(column, 'the dependency register has no Type column');
     for (const kind of ['Internal', 'Vendor', 'Infra', 'Compliance', 'Data', 'Other']) {
@@ -236,7 +240,7 @@ describe('monday import', () => {
   });
 
   test('task seven points at the single definition', () => {
-    const task = section(SKILL.read(), 'Task 7');
+    const task = section({ text: SKILL.read(), title: 'Task 7' });
     assert.ok(task.includes('references/program_plan_schema.md'));
     assert.ok(task.includes('§6a'));
   });
@@ -244,7 +248,7 @@ describe('monday import', () => {
 
 describe('write gate', () => {
   test('write gate names jira and waits for approval', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('Jira'));
     assert.match(gate, /confirm|approv|explicit/i);
   });

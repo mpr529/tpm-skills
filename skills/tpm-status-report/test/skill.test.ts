@@ -38,19 +38,19 @@ function deriveOverall(statuses: string[]): string {
 }
 
 function criteriaTable(dimension: string): Record<string, string>[] {
-  const spec = section(REFERENCE, 'RAG Criteria');
-  return tableWith(section(spec, dimension, 3), 'Status', 'Criteria');
+  const spec = section({ text: REFERENCE, title: 'RAG Criteria' });
+  return tableWith(section({ text: spec, title: dimension, level: 3 }), 'Status', 'Criteria');
 }
 
 function headerFields(): Record<string, string>[] {
-  return tableWith(section(REFERENCE, 'Header fields', 3), 'Field');
+  return tableWith(section({ text: REFERENCE, title: 'Header fields', level: 3 }), 'Field');
 }
 
 registerPackageSmoke(SKILL);
 
 describe('rag criteria', () => {
   test('six dimensions each define green amber and red', () => {
-    const spec = section(REFERENCE, 'RAG Criteria');
+    const spec = section({ text: REFERENCE, title: 'RAG Criteria' });
     assert.deepEqual(headings(spec, 3), [...DIMENSIONS, 'Overall RAG Derivation Rule']);
     for (const dimension of DIMENSIONS) {
       assert.deepEqual(
@@ -82,7 +82,7 @@ describe('overall rag', () => {
   });
 
   test('rule text states the same derivation', () => {
-    const rule = section(REFERENCE, 'Overall RAG Derivation Rule', 3);
+    const rule = section({ text: REFERENCE, title: 'Overall RAG Derivation Rule', level: 3 });
     assert.ok(rule.includes('worst of all six dimension RAGs'));
     assert.match(rule, /any dimension is Red.*Overall is Red/);
     assert.match(rule, /at least one is Amber.*Overall is Amber/);
@@ -90,7 +90,11 @@ describe('overall rag', () => {
   });
 
   test('dashboard example covers the same dimensions', () => {
-    const example = tableWith(section(REFERENCE, 'RAG dashboard', 3), 'Dimension', 'Status');
+    const example = tableWith(
+      section({ text: REFERENCE, title: 'RAG dashboard', level: 3 }),
+      'Dimension',
+      'Status'
+    );
     assert.deepEqual(
       example.map((r) => r['Dimension']),
       DIMENSIONS
@@ -108,7 +112,7 @@ describe('overall rag', () => {
 
 describe('report schema', () => {
   test('report sections are numbered and start with the header and dashboard', () => {
-    const sections = section(REFERENCE, 'Report sections', 3);
+    const sections = section({ text: REFERENCE, title: 'Report sections', level: 3 });
     assert.deepEqual(numberedItems(sections), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.match(sections, /1\. \*\*Header\*\*/);
     assert.match(sections, /2\. \*\*RAG dashboard\*\*/);
@@ -121,7 +125,11 @@ describe('report schema', () => {
   });
 
   test('milestone statuses are a closed set', () => {
-    const rows = tableWith(section(REFERENCE, 'Milestone tracker fields', 3), 'Field', 'Values');
+    const rows = tableWith(
+      section({ text: REFERENCE, title: 'Milestone tracker fields', level: 3 }),
+      'Field',
+      'Values'
+    );
     const status = rows.find((r) => r['Field'] === 'Status');
     assert.ok(status, 'Milestone tracker fields has no Status row');
     assert.deepEqual(
@@ -131,7 +139,10 @@ describe('report schema', () => {
   });
 
   test('milestone example only uses documented statuses', () => {
-    const example = tableWith(section(REFERENCE, 'Milestone tracker (example)', 3), 'Milestone');
+    const example = tableWith(
+      section({ text: REFERENCE, title: 'Milestone tracker (example)', level: 3 }),
+      'Milestone'
+    );
     for (const row of example) {
       assert.ok(MILESTONE_STATUSES.includes(row['Status'] ?? ''), row['Status'] ?? '');
     }
@@ -148,7 +159,7 @@ describe('report schema', () => {
 
 describe('escalation and tasks', () => {
   test('escalation criteria have five numbered items', () => {
-    const body = section(REFERENCE, 'RAID escalation criteria');
+    const body = section({ text: REFERENCE, title: 'RAID escalation criteria' });
     assert.deepEqual(numberedItems(body), [1, 2, 3, 4, 5]);
     assert.ok(body.includes('tpm-raid-log'));
   });

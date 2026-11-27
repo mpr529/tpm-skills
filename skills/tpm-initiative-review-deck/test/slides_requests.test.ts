@@ -99,7 +99,7 @@ function extract(): { dir: string; out: string; data: ExtractFile } {
 
 function merged(patch?: Patch): Data {
   const { data } = extract();
-  const base = generate.mergeInputs(data, authored());
+  const base = generate.mergeInputs({ extract: data, authored: authored() });
   return patch ? patch(base) || base : base;
 }
 
@@ -741,13 +741,13 @@ test('built theme slide shows names in the reference line', () => {
 const BASE = 'https://jira.example.com';
 
 test('Jira keys become their own linked runs, and a paragraph break stays on the last piece', () => {
-  const runs = generate.linkRuns(
-    [
+  const runs = generate.linkRuns({
+    runs: [
       { text: 'TPMO-9101 waits on TPMO-9102 and', options: { italic: true, breakLine: true } },
       { text: 'no key here', options: {} },
     ],
-    BASE
-  );
+    jiraBase: BASE,
+  });
   assert.deepEqual(
     runs.map((r) => [
       r.text,
@@ -767,7 +767,7 @@ test('Jira keys become their own linked runs, and a paragraph break stays on the
 
 test('without a Jira base URL keys stay plain text', () => {
   const runs = [{ text: 'TPMO-9101 is late', options: {} }];
-  assert.equal(generate.linkRuns(runs, null), runs);
+  assert.equal(generate.linkRuns({ runs, jiraBase: null }), runs);
   const { deck } = build(merged());
   const links = deck.slides
     .flatMap((s) => s.requests)
@@ -801,7 +801,10 @@ test('every Jira key on a built slide links to its issue, in text boxes and tabl
 });
 
 test('the extractor passes the Jira base URL through to the builder', () => {
-  const data = generate.mergeInputs({ jira_base_url: 'https://jira.example.com/' }, authored());
+  const data = generate.mergeInputs({
+    extract: { jira_base_url: 'https://jira.example.com/' },
+    authored: authored(),
+  });
   assert.equal(data.jira_base_url, BASE);
 });
 
@@ -825,30 +828,38 @@ test('a status bullet can hold up to three lines, each on its own line under the
 
 test('key tokens expand in next-two-weeks rows', () => {
   const base = authored();
-  const data = generate.mergeInputs(extract().data, {
-    ...base,
-    next: [{ type: 'Decision', when: 'This week', text: 'Pick a date for {TPMO-9103}.', who: '–' }],
+  const data = generate.mergeInputs({
+    extract: extract().data,
+    authored: {
+      ...base,
+      next: [
+        { type: 'Decision', when: 'This week', text: 'Pick a date for {TPMO-9103}.', who: '–' },
+      ],
+    },
   });
   assert.match(defined(data.next[0]).text, /\(TPMO-9103\)/);
   assert.doesNotMatch(defined(data.next[0]).text, /[{}]/);
 });
 
 test('key tokens expand inside list-style status bullets and theme mitigations', () => {
-  const data = generate.mergeInputs(extract().data, {
-    ...authored(),
-    status_bullets: [
-      { label: 'Slipped', text: ['{TPMO-9103} moved.', '{TPMO-9103} again.'] },
-      { label: 'Landing', text: 'Fine.' },
-      { label: 'Watch', text: 'Fine.' },
-    ],
-    themes: [
-      {
-        refs: ['TPMO-9103'],
-        title: 'Capacity',
-        evidence: 'Short on people.',
-        mitigation: 'Backfill {TPMO-9103} in Q1.',
-      },
-    ],
+  const data = generate.mergeInputs({
+    extract: extract().data,
+    authored: {
+      ...authored(),
+      status_bullets: [
+        { label: 'Slipped', text: ['{TPMO-9103} moved.', '{TPMO-9103} again.'] },
+        { label: 'Landing', text: 'Fine.' },
+        { label: 'Watch', text: 'Fine.' },
+      ],
+      themes: [
+        {
+          refs: ['TPMO-9103'],
+          title: 'Capacity',
+          evidence: 'Short on people.',
+          mitigation: 'Backfill {TPMO-9103} in Q1.',
+        },
+      ],
+    },
   });
   (defined(data.status_bullets[0]).text as string[]).forEach((line) =>
     assert.match(line, /\(TPMO-9103\)/)
@@ -878,7 +889,7 @@ test('groups put a label row above each group and follow the group order', () =>
     ];
   });
   assert.deepEqual(generate.validate(data), []);
-  const pages = generate.restRows(data.capabilities, data.groups, 7);
+  const pages = generate.restRows({ caps: data.capabilities, groups: data.groups, size: 7 });
   const flat = pages.flat().map((r) => (r.kind === 'label' ? r.label : r.cap.key));
   assert.deepEqual(flat.slice(0, 5), [
     'Platform work',
@@ -898,7 +909,7 @@ test('groups put a label row above each group and follow the group order', () =>
 test('a page that starts inside a group repeats its label as continued', () => {
   const caps = merged().capabilities;
   const groups = [{ label: 'Everything', keys: caps.map((c) => c.key) }];
-  const pages = generate.restRows(caps, groups, 3);
+  const pages = generate.restRows({ caps, groups, size: 3 });
   assert.ok(pages.length > 1);
   assert.deepEqual(pages[1]?.[0], { kind: 'label', label: 'Everything (continued)' });
 });
@@ -940,7 +951,11 @@ function groupedData(patch?: Patch) {
 test('L1 review groups give each group its own slides and a group table on the status slide', () => {
   const data = groupedData();
   assert.deepEqual(generate.validate(data), []);
-  const pages = generate.groupPages(data.capabilities, defined(data.review_groups), 5);
+  const pages = generate.groupPages({
+    caps: data.capabilities,
+    reviewGroups: defined(data.review_groups),
+    size: 5,
+  });
   assert.equal(defined(pages[0]).label, 'Platform work');
   assert.equal(defined(pages[0]).description, 'Our teams own it.');
   pages.forEach((p) => p.rows.forEach((c) => assert.ok(!('label' in c))));
@@ -1038,11 +1053,11 @@ test('capability tables stripe every other row gray and keep health fills', () =
 });
 
 test('a key followed by bare numbers links each number', () => {
-  const runs = generate.linkRuns(
-    [{ text: 'See TPMO-1322, 1323 and 1419, then TPMO-1807/1808 by 2027.', options: {} }],
-    'https://jira.example.com',
-    new Set(['TPMO-1322', 'TPMO-1323', 'TPMO-1419', 'TPMO-1807', 'TPMO-1808'])
-  );
+  const runs = generate.linkRuns({
+    runs: [{ text: 'See TPMO-1322, 1323 and 1419, then TPMO-1807/1808 by 2027.', options: {} }],
+    jiraBase: 'https://jira.example.com',
+    known: new Set(['TPMO-1322', 'TPMO-1323', 'TPMO-1419', 'TPMO-1807', 'TPMO-1808']),
+  });
   const links = runs
     .filter((r) => r.options?.hyperlink)
     .map((r) => [r.text, defined(defined(r.options).hyperlink).url]);
@@ -1070,7 +1085,7 @@ test('a bare number after a key links only when it is a ticket the deck knows', 
   ]);
   const linked = (text: string) =>
     generate
-      .linkRuns([{ text, options: {} }], 'https://jira.example.com', known)
+      .linkRuns({ runs: [{ text, options: {} }], jiraBase: 'https://jira.example.com', known })
       .filter((r) => r.options?.hyperlink)
       .map((r) => r.text);
   assert.deepEqual(linked('TPMO-1500, 2026 planning starts'), ['TPMO-1500']);
@@ -1149,7 +1164,7 @@ test('theme reference lines link to their tickets', () => {
 test('a long L1 review group continues on another slide', () => {
   const caps = merged().capabilities;
   const groups = [{ label: 'Everything', description: '', keys: caps.map((c) => c.key) }];
-  const pages = generate.groupPages(caps, groups, 2);
+  const pages = generate.groupPages({ caps, reviewGroups: groups, size: 2 });
   assert.ok(pages.length > 1);
   assert.equal(defined(pages[0]).continued, false);
   assert.equal(defined(pages[1]).continued, true);
@@ -1238,7 +1253,10 @@ test('the intro slide carries a Before you send box and the CLI writes speaker n
 });
 
 test('standards that look like keys are not linked', () => {
-  const runs = generate.linkRuns([{ text: 'IFRS-17 and TPMO-5', options: {} }], BASE);
+  const runs = generate.linkRuns({
+    runs: [{ text: 'IFRS-17 and TPMO-5', options: {} }],
+    jiraBase: BASE,
+  });
   assert.deepEqual(
     runs.map((r) => r.text),
     ['IFRS-17 and ', 'TPMO-5']
@@ -1273,7 +1291,7 @@ test('the initiative key, title and health come from Jira, not the authored file
   const { data } = extract();
   const au = authored();
   au.initiative = { ...au.initiative, key: 'TPMO-1', title: 'Wrong', rag: 'Red' };
-  const out = generate.mergeInputs(data, au);
+  const out = generate.mergeInputs({ extract: data, authored: au });
   assert.equal(out.initiative.key, data.initiative.key);
   assert.equal(out.initiative.title, data.initiative.title);
   assert.equal(out.initiative.rag, data.initiative.rag);
@@ -1326,11 +1344,15 @@ function headsUp(l1Key = 'TPMO-9001'): generate.HeadsUp {
   return JSON.parse(fs.readFileSync(out, 'utf8')) as generate.HeadsUp;
 }
 
-function mergedWithHeadsUp(
-  hu: generate.HeadsUp,
-  themeMatches: string[][] = [['R-0102'], []],
-  whyMatches: string[][] = [[], ['R-0102']]
-) {
+function mergedWithHeadsUp({
+  hu,
+  themeMatches = [['R-0102'], []],
+  whyMatches = [[], ['R-0102']],
+}: {
+  hu: generate.HeadsUp;
+  themeMatches?: string[][];
+  whyMatches?: string[][];
+}) {
   const au = authored();
   au.themes.forEach((t, i) => {
     t.heads_up = themeMatches[i] || [];
@@ -1338,7 +1360,7 @@ function mergedWithHeadsUp(
   Object.keys(au.why).forEach((k, i) => {
     defined(au.why[k]).heads_up = whyMatches[i] || [];
   });
-  return generate.mergeInputs(extract().data, au, hu);
+  return generate.mergeInputs({ extract: extract().data, authored: au, headsUp: hu });
 }
 
 const linksIn = (deck: Deck) => {
@@ -1361,7 +1383,7 @@ test('without Heads Up data the deck is unchanged and says the risk tool is not 
 });
 
 test('an enrolled initiative gets a Heads Up slide after the cross-capability slide', () => {
-  const withHu = build(mergedWithHeadsUp(headsUp()));
+  const withHu = build(mergedWithHeadsUp({ hu: headsUp() }));
   const base = build(merged());
   assert.equal(withHu.slideTitles.length, base.slideTitles.length + 1);
   const at = withHu.slideTitles.indexOf('Risks in Heads Up');
@@ -1381,7 +1403,7 @@ test('an enrolled initiative gets a Heads Up slide after the cross-capability sl
 });
 
 test('capabilities with Heads Up risks show a linked count line', () => {
-  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const { slides, deck } = build(mergedWithHeadsUp({ hu: headsUp() }));
   const all = slides.map((s) => s.text).join('\n');
   assert.match(all, /Heads Up: 4 open · 1 High · 1 raised/);
   assert.match(all, /Heads Up: 1 open · 1 High/);
@@ -1389,13 +1411,13 @@ test('capabilities with Heads Up risks show a linked count line', () => {
 });
 
 test('the Heads Up slide stays on the page and in the palette', () => {
-  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const { slides, deck } = build(mergedWithHeadsUp({ hu: headsUp() }));
   assert.deepEqual(deck.lint().errors, []);
   slides.forEach((s) => s.colors.forEach((c) => assert.ok(PALETTE.has(c), `off-palette ${c}`)));
 });
 
 test('an initiative not in Heads Up gets no slide and the cross-capability slide says so', () => {
-  const data = mergedWithHeadsUp({ ...headsUp('TPMO-1'), l1_key: 'TPMO-9001' });
+  const data = mergedWithHeadsUp({ hu: { ...headsUp('TPMO-1'), l1_key: 'TPMO-9001' } });
   const { slideTitles, slides } = build(data);
   assert.ok(!slideTitles.includes('Risks in Heads Up'));
   assert.match(slides.map((s) => s.text).join('\n'), /not enrolled in Heads Up/);
@@ -1405,18 +1427,20 @@ test('an initiative not in Heads Up gets no slide and the cross-capability slide
 
 test('validate accepts authored heads_up arrays when the initiative is not enrolled', () => {
   const data = mergedWithHeadsUp({
-    ...headsUp(),
-    enrolled: false,
-    l1_view: [],
-    by_l2: {},
-    open_risks: [],
+    hu: {
+      ...headsUp(),
+      enrolled: false,
+      l1_view: [],
+      by_l2: {},
+      open_risks: [],
+    },
   });
   defined(data.themes[0]).heads_up = [];
   assert.deepEqual(generate.validate(data), []);
 });
 
 test('validate refuses Heads Up data for another initiative', () => {
-  const data = mergedWithHeadsUp({ ...headsUp(), l1_key: 'TPMO-1' });
+  const data = mergedWithHeadsUp({ hu: { ...headsUp(), l1_key: 'TPMO-1' } });
   assert.ok(generate.validate(data).some((e) => e.includes('heads_up.l1_key TPMO-1')));
 });
 
@@ -1424,14 +1448,14 @@ test('an enrolled initiative with no raised or own risks still gets a slide that
   const hu = headsUp();
   hu.l1_view = [];
   hu.l1_more = 0;
-  const { slideTitles, slides } = build(mergedWithHeadsUp(hu));
+  const { slideTitles, slides } = build(mergedWithHeadsUp({ hu }));
   const at = slideTitles.indexOf('Risks in Heads Up');
   assert.ok(at > 0);
   assert.match(defined(slides[at]).text, /No open risk is raised to L1/);
 });
 
 test('the Heads Up link and the Jira key are separate links with plain text between them', () => {
-  const data = mergedWithHeadsUp(headsUp());
+  const data = mergedWithHeadsUp({ hu: headsUp() });
   data.jira_base_url = 'https://jira.example.com';
   const { deck, slides } = build(data);
   const at = slides.findIndex((s) => /Open in Heads Up/.test(s.text));
@@ -1456,7 +1480,7 @@ test('the Heads Up link and the Jira key are separate links with plain text betw
 });
 
 test('a theme matching a Heads Up risk says so; one with no match is a yellow gap', () => {
-  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const { slides, deck } = build(mergedWithHeadsUp({ hu: headsUp() }));
   const at = slides.findIndex((s) => /Themes are read across/.test(s.text));
   const text = defined(slides[at]).text;
   assert.match(text, /In Heads Up: R-0102/);
@@ -1466,7 +1490,7 @@ test('a theme matching a Heads Up risk says so; one with no match is a yellow ga
 });
 
 test('themes with Heads Up data must say which ledger risks they match', () => {
-  const data = mergedWithHeadsUp(headsUp());
+  const data = mergedWithHeadsUp({ hu: headsUp() });
   delete defined(data.themes[0]).heads_up;
   defined(data.themes[1]).heads_up = ['R-9999'];
   const errors = generate.validate(data);
@@ -1481,7 +1505,7 @@ test('themes carry no Heads Up matches when there is no Heads Up data', () => {
 });
 
 test('a Critical or At Risk reason shows its Heads Up risk, or is a yellow gap cell', () => {
-  const { slides, deck } = build(mergedWithHeadsUp(headsUp()));
+  const { slides, deck } = build(mergedWithHeadsUp({ hu: headsUp() }));
   const text = slides.map((s) => s.text).join('\n');
   assert.match(text, /In Heads Up: R-0102/);
   assert.match(text, /\[Not in Heads Up yet: log it there, or delete this reason\]/);
@@ -1496,14 +1520,14 @@ test('a Critical or At Risk reason shows its Heads Up risk, or is a yellow gap c
 });
 
 test('every Critical or At Risk reason must say which ledger risks it matches', () => {
-  const data = mergedWithHeadsUp(headsUp());
+  const data = mergedWithHeadsUp({ hu: headsUp() });
   const [first] = Object.keys(data.why);
   delete defined(data.why[defined(first)]).heads_up;
   assert.ok(generate.validate(data).some((e) => e.includes(`why.${first}.heads_up is required`)));
 });
 
 test('with Heads Up data the needs-attention table holds at most five capabilities a slide', () => {
-  assert.ok(generate.buildDeck(mergedWithHeadsUp(headsUp())).deck.slides.length > 0);
+  assert.ok(generate.buildDeck(mergedWithHeadsUp({ hu: headsUp() })).deck.slides.length > 0);
   const src = fs.readFileSync(SCRIPT, 'utf8');
   assert.match(src, /MAX_ATTENTION_WITH_HEADS_UP = 5/);
 });

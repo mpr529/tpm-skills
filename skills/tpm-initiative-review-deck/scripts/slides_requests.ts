@@ -429,11 +429,15 @@ export type RestRow =
   | { kind: 'label'; label: string }
   | { kind: 'cap'; cap: Capability; group?: string };
 
-function restRows(
-  caps: Capability[],
-  groups: { label: string; keys: string[] }[] | null | undefined,
-  size: number
-): RestRow[][] {
+function restRows({
+  caps,
+  groups,
+  size,
+}: {
+  caps: Capability[];
+  groups: { label: string; keys: string[] }[] | null | undefined;
+  size: number;
+}): RestRow[][] {
   const rest = restCapabilities(caps);
   let rows: RestRow[];
   if (!Array.isArray(groups) || !groups.length)
@@ -510,7 +514,15 @@ export interface GroupPage {
   rows: Capability[];
 }
 
-function groupPages(caps: Capability[], reviewGroups: ReviewGroup[], size: number): GroupPage[] {
+function groupPages({
+  caps,
+  reviewGroups,
+  size,
+}: {
+  caps: Capability[];
+  reviewGroups: ReviewGroup[];
+  size: number;
+}): GroupPage[] {
   const rest = new Set(restCapabilities(caps).map((c) => c.key));
   const order = restCapabilities(caps).map((c) => c.key);
   const pages: GroupPage[] = [];
@@ -1048,7 +1060,15 @@ function mergeInitiative(fromJira: unknown, authored: unknown): Dict {
  * Merge the extract, the authored file and the Heads Up selection into the data `validate` checks.
  * The inputs are unchecked JSON; anything `validate` would reject is passed through as it came.
  */
-function mergeInputs(extract: unknown, authored: unknown, headsUp?: unknown): ReviewData {
+function mergeInputs({
+  extract,
+  authored,
+  headsUp,
+}: {
+  extract: unknown;
+  authored: unknown;
+  headsUp?: unknown;
+}): ReviewData {
   const ex: Dict = isDict(extract) ? extract : {};
   const au: Dict = isDict(authored) ? authored : {};
   const keep = [
@@ -1262,11 +1282,15 @@ const ptOf = (magnitude: number): Dimension => ({
  * only when TPMO-<number> is a ticket this deck knows (`known`: the L2s and `short_names`), so a
  * year or a count after a key stays plain text.
  */
-function linkRuns(
-  runs: Run[],
-  jiraBase: string | null | undefined,
-  known: Set<string> = new Set()
-): Run[] {
+function linkRuns({
+  runs,
+  jiraBase,
+  known = new Set(),
+}: {
+  runs: Run[];
+  jiraBase: string | null | undefined;
+  known?: Set<string>;
+}): Run[] {
   if (!jiraBase) return runs;
   const out: Run[] = [];
   runs.forEach((run) => {
@@ -1303,7 +1327,15 @@ function linkRuns(
   return out;
 }
 
-function slideAdapter(deck: Deck, jiraBase: string | null, known: Set<string> = new Set()) {
+function slideAdapter({
+  deck,
+  jiraBase,
+  known = new Set(),
+}: {
+  deck: Deck;
+  jiraBase: string | null;
+  known?: Set<string>;
+}) {
   const asRuns = (content: Content): SizedRun[] =>
     typeof content === 'string'
       ? [{ text: content, options: {} }]
@@ -1357,7 +1389,7 @@ function slideAdapter(deck: Deck, jiraBase: string | null, known: Set<string> = 
           }
           const { fontFace, charSpacing, shape, fill, rectRadius, ...rest } = o;
           void [fontFace, charSpacing, shape, fill, rectRadius];
-          const runs = linkRuns(withBullets(content), jiraBase, known) as SizedRun[];
+          const runs = linkRuns({ runs: withBullets(content), jiraBase, known }) as SizedRun[];
           if (rest.fontSize === undefined) {
             const sized = runs.find((r) => r.options.fontSize !== undefined);
             rest.fontSize = sized ? sized.options.fontSize : 11;
@@ -1538,7 +1570,7 @@ function slideAdapter(deck: Deck, jiraBase: string | null, known: Set<string> = 
                 bold: Boolean(opt.bold),
                 italic: Boolean(opt.italic),
               };
-              const runs = linkRuns(asRuns(cell.text), jiraBase, known) as SizedRun[];
+              const runs = linkRuns({ runs: asRuns(cell.text), jiraBase, known }) as SizedRun[];
               let text = '';
               const spans: { start: number; end: number; o: RunOpts }[] = [];
               runs.forEach((run, i) => {
@@ -1636,7 +1668,11 @@ function buildDeck(data: ReviewData): {
 } {
   const key = data.initiative.key;
   const deck = createDeck({ authorWidth: SW, fontFamily: FONT, idPrefix: 'review' });
-  const slides = slideAdapter(deck, data.jira_base_url, new Set(Object.keys(data.key_names || {})));
+  const slides = slideAdapter({
+    deck,
+    jiraBase: data.jira_base_url,
+    known: new Set(Object.keys(data.key_names || {})),
+  });
   const deckTitle = fileBaseName(data.initiative, data.generated);
   const slideTitles: string[] = [];
   const warnings: string[] = [];
@@ -1679,11 +1715,15 @@ function buildDeck(data: ReviewData): {
     done: [C.done, C.paper],
   };
 
-  function addSlide(
-    kicker: string,
-    title: string,
-    pill: { text: string; tone: Tone } | null
-  ): SlideApi {
+  function addSlide({
+    kicker,
+    title,
+    pill,
+  }: {
+    kicker: string;
+    title: string;
+    pill: { text: string; tone: Tone } | null;
+  }): SlideApi {
     const s = slides.addSlide(title);
     slideTitles.push(title);
     s.addImage({ flag: true, x: MX, y: 0.22, w: 0.29, h: 0.24 });
@@ -1745,7 +1785,21 @@ function buildDeck(data: ReviewData): {
   }
 
   const kicker = (label: string) => `L1 INITIATIVE · ${key} · ${label}`;
-  const card = (s: SlideApi, x: number, y: number, w: number, h: number, head: string | null) => {
+  const card = ({
+    s,
+    x,
+    y,
+    w,
+    h,
+    head,
+  }: {
+    s: SlideApi;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    head: string | null;
+  }) => {
     s.addShape('roundRect', {
       x,
       y,
@@ -1768,15 +1822,23 @@ function buildDeck(data: ReviewData): {
         margin: 0,
       });
   };
-  const placeholder = (
-    s: SlideApi,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    text: string,
-    size = 11
-  ) => {
+  const placeholder = ({
+    s,
+    x,
+    y,
+    w,
+    h,
+    text,
+    size = 11,
+  }: {
+    s: SlideApi;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    text: string;
+    size?: number;
+  }) => {
     s.addText(
       [
         {
@@ -1800,7 +1862,7 @@ function buildDeck(data: ReviewData): {
       }
     );
   };
-  const note = (s: SlideApi, text: Content, y: number) =>
+  const note = ({ s, text, y }: { s: SlideApi; text: Content; y: number }) =>
     s.addText(text, {
       x: MX,
       y,
@@ -1860,22 +1922,36 @@ function buildDeck(data: ReviewData): {
   const capByKey = Object.fromEntries(caps.map((c) => [c.key, c]));
 
   {
-    const s = addSlide(kicker('HOW TO USE THIS DECK'), 'How to use this deck', null);
+    const s = addSlide({
+      kicker: kicker('HOW TO USE THIS DECK'),
+      title: 'How to use this deck',
+      pill: null,
+    });
     s.addText(
       'The review is a conversation. The deck exists so everyone arrives with the same picture of the initiative, and the time goes to decisions and questions instead of catching up.',
       { x: MX, y: 1.22, w: 12.13, h: 0.5, fontFace: FONT, fontSize: 12, color: C.steel, margin: 0 }
     );
-    const entry = (name: string, text: string, last: boolean): Run[] => [
+    const entry = ({ name, text, last }: { name: string; text: string; last: boolean }): Run[] => [
       { text: name, options: { bold: true, color: C.steel, fontSize: 11, paraSpaceAfter: 5 } },
       {
         text: ` · ${text}`,
         options: { color: C.steel, fontSize: 11, breakLine: !last, paraSpaceAfter: 5 },
       },
     ];
-    const column = (x: number, head: string, entries: [string, string][], foot: string) => {
-      card(s, x, 1.85, 5.95, 3.1, head);
+    const column = ({
+      x,
+      head,
+      entries,
+      foot,
+    }: {
+      x: number;
+      head: string;
+      entries: [string, string][];
+      foot: string;
+    }) => {
+      card({ s, x, y: 1.85, w: 5.95, h: 3.1, head });
       const runs = entries.flatMap(([name, text], i) =>
-        entry(name, text, i === entries.length - 1)
+        entry({ name, text, last: i === entries.length - 1 })
       );
       s.addText(runs, {
         x: x + 0.2,
@@ -1899,10 +1975,10 @@ function buildDeck(data: ReviewData): {
         margin: 0,
       });
     };
-    column(
-      MX,
-      'Read before the review · pre-read, about 5 min',
-      [
+    column({
+      x: MX,
+      head: 'Read before the review · pre-read, about 5 min',
+      entries: [
         [
           'Status in 60 seconds',
           'health, what slipped, what is landing, what to watch, what moved since last review',
@@ -1919,12 +1995,12 @@ function buildDeck(data: ReviewData): {
             ][])
           : []),
       ],
-      'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.'
-    );
-    column(
-      6.78,
-      'Discuss in the review · about 30 min',
-      [
+      foot: 'Everyone reads these ahead, so we do not present them slide by slide. Questions, updates and new action items on any of them are welcome and get discussed in the meeting.',
+    });
+    column({
+      x: 6.78,
+      head: 'Discuss in the review · about 30 min',
+      entries: [
         [
           "In the leads' words",
           'biggest concerns, questions we cannot answer yet, what we need from pillar leads',
@@ -1938,10 +2014,10 @@ function buildDeck(data: ReviewData): {
         ['Next 2 weeks', 'where the leads will focus'],
         ['Coming up', 'milestones, demos and product decisions'],
       ],
-      'This is the point of the meeting. Expect to spend most of the time here.'
-    );
-    const block = (x: number, head: string, text: string) => {
-      card(s, x, 5.1, 5.95, 1.35, head);
+      foot: 'This is the point of the meeting. Expect to spend most of the time here.',
+    });
+    const block = ({ x, head, text }: { x: number; head: string; text: string }) => {
+      card({ s, x, y: 5.1, w: 5.95, h: 1.35, head });
       s.addText(text, {
         x: x + 0.2,
         y: 5.5,
@@ -1954,30 +2030,34 @@ function buildDeck(data: ReviewData): {
         margin: 0,
       });
     };
-    block(
-      MX,
-      'Initiative leads, before the review',
-      data.asks
+    block({
+      x: MX,
+      head: 'Initiative leads, before the review',
+      text: data.asks
         ? 'Fill every bracketed box. Review each draft on the "Cross-team asks", "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira and the asks list; they are a starting point, not a finding.'
-        : 'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.'
-    );
-    block(
-      6.78,
-      'Pillar leads, before the review',
-      data.asks
+        : 'Fill every bracketed box. Review each draft on the "In the leads\' words" and "Next 2 weeks" slides, and edit or delete what you do not want. The drafts come from Jira; they are a starting point, not a finding.',
+    });
+    block({
+      x: 6.78,
+      head: 'Pillar leads, before the review',
+      text: data.asks
         ? 'Read the four pre-read sections: Status in 60 seconds, Capability health, Risks that span capabilities, and Cross-team asks. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
-        : 'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.'
-    );
+        : 'Read the three pre-read sections: Status in 60 seconds, Capability health, and Risks that span capabilities. Capability health can run several slides on a large initiative. Come with questions or decisions, not a request for a walkthrough.',
+    });
     s.addText(
       'If a pre-read section cannot be understood without a walkthrough, fix the slide or the Jira data.',
       { x: MX, y: 6.62, w: 6.2, h: 0.4, fontFace: FONT, fontSize: 9, color: C.steel, margin: 0 }
     );
-    placeholder(s, 6.9, 6.5, 3.3, 0.52, `${INTRO_TODO}`, 8);
+    placeholder({ s, x: 6.9, y: 6.5, w: 3.3, h: 0.52, text: `${INTRO_TODO}`, size: 8 });
   }
 
   {
     const pill = pillFor(data.initiative, caps);
-    const s = addSlide(kicker('STATUS IN 60 SECONDS · PRE-READ'), data.initiative.title, pill);
+    const s = addSlide({
+      kicker: kicker('STATUS IN 60 SECONDS · PRE-READ'),
+      title: data.initiative.title,
+      pill,
+    });
     preReadTag(s);
     s.addText(data.initiative.subtitle, {
       x: MX,
@@ -2022,7 +2102,7 @@ function buildDeck(data: ReviewData): {
             options: { fontSize: 9, italic: true, breakLine: i < all.length - 1 },
           }))
         );
-      const countCell = (count: number, fill: string, ink: string) =>
+      const countCell = ({ count, fill, ink }: { count: number; fill: string; ink: string }) =>
         tc(String(count), {
           bold: true,
           align: 'center',
@@ -2057,7 +2137,7 @@ function buildDeck(data: ReviewData): {
             { text: g.label, options: { fontSize: 9.5, bold: true, breakLine: true } },
             { text: `${g.total} L2${g.total === 1 ? '' : 's'}`, options: { fontSize: 8 } },
           ]),
-          ...counts.map(([, pick, fill, ink]) => countCell(pick(g.counts), fill, ink)),
+          ...counts.map(([, pick, fill, ink]) => countCell({ count: pick(g.counts), fill, ink })),
           textCell(st.landing),
           textCell(st.watch),
         ];
@@ -2093,7 +2173,7 @@ function buildDeck(data: ReviewData): {
       });
       movesShift = Math.max(0, 2.02 + headH + rowHs.reduce((a, b) => a + b, 0) + 0.12 - 4.55);
     } else {
-      card(s, MX, 1.65, 7.4, 2.75, 'In 60 seconds');
+      card({ s, x: MX, y: 1.65, w: 7.4, h: 2.75, head: 'In 60 seconds' });
       const runs: Run[] = [];
       data.status_bullets.forEach((b) => {
         const items = Array.isArray(b.text) ? b.text : [b.text];
@@ -2147,7 +2227,14 @@ function buildDeck(data: ReviewData): {
         );
       });
       s.addText(runs, { x: 0.8, y: 2.1, w: 7.0, h: 2.2, valign: 'top', margin: 0 });
-      card(s, 8.2, 1.65, 4.53, 2.75, `L2 health · ${caps.length} capabilities`);
+      card({
+        s,
+        x: 8.2,
+        y: 1.65,
+        w: 4.53,
+        h: 2.75,
+        head: `L2 health · ${caps.length} capabilities`,
+      });
       const countRows: [string, number, string][] = [
         [C.green, n.green, 'On Track (in progress)'],
         [C.orange, n.yellow, 'At Risk (in progress)'],
@@ -2333,12 +2420,14 @@ function buildDeck(data: ReviewData): {
   const restPages = !rest.length
     ? []
     : data.review_groups
-      ? groupPages(caps, data.review_groups, MAX_REST_PER_SLIDE).map((g) => ({
-          title: g.continued ? `${g.label} (continued)` : g.label,
-          description: g.description,
-          rows: g.rows.map((cap): RestRow => ({ kind: 'cap', cap })),
-        }))
-      : restRows(caps, data.groups, MAX_REST_PER_SLIDE).map((rows) => ({
+      ? groupPages({ caps, reviewGroups: data.review_groups, size: MAX_REST_PER_SLIDE }).map(
+          (g) => ({
+            title: g.continued ? `${g.label} (continued)` : g.label,
+            description: g.description,
+            rows: g.rows.map((cap): RestRow => ({ kind: 'cap', cap })),
+          })
+        )
+      : restRows({ caps, groups: data.groups, size: MAX_REST_PER_SLIDE }).map((rows) => ({
           title: 'On track, not started, on hold and done',
           description: '',
           rows,
@@ -2390,14 +2479,14 @@ function buildDeck(data: ReviewData): {
     return tc(runs);
   };
   attentionPages.forEach((page, p) => {
-    const s = addSlide(
-      kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages} · PRE-READ`),
-      attnTitle,
-      null
-    );
+    const s = addSlide({
+      kicker: kicker(`CAPABILITY HEALTH · ${p + 1} OF ${totalPages} · PRE-READ`),
+      title: attnTitle,
+      pill: null,
+    });
     preReadTag(s);
     if (!page.length) {
-      card(s, MX, 1.3, 12.13, 1.0, null);
+      card({ s, x: MX, y: 1.3, w: 12.13, h: 1.0, head: null });
       s.addText('No capability is Critical or At Risk in Jira.', {
         x: 0.85,
         y: 1.3,
@@ -2439,18 +2528,20 @@ function buildDeck(data: ReviewData): {
       rowH: [0.34].concat(page.map(() => rh)),
       h: 0.34 + page.length * rh,
     });
-    note(
+    note({
       s,
-      `Reason tags: CAPACITY (engineering availability), DATE SLIP (committed date moved), DEPENDENCY (waiting on other work), DECISION (decision or owner not in place), EXTERNAL (customer or partner), SCOPE (requirements open). Why text is drawn from the Jira status update and blockers; the leads can edit. CO is the Customer Zero date.`,
-      6.55
-    );
+      text: `Reason tags: CAPACITY (engineering availability), DATE SLIP (committed date moved), DEPENDENCY (waiting on other work), DECISION (decision or owner not in place), EXTERNAL (customer or partner), SCOPE (requirements open). Why text is drawn from the Jira status update and blockers; the leads can edit. CO is the Customer Zero date.`,
+      y: 6.55,
+    });
   });
   restPages.forEach((restPage, p) => {
-    const s = addSlide(
-      kicker(`CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages} · PRE-READ`),
-      restPage.title,
-      null
-    );
+    const s = addSlide({
+      kicker: kicker(
+        `CAPABILITY HEALTH · ${attentionPages.length + p + 1} OF ${totalPages} · PRE-READ`
+      ),
+      title: restPage.title,
+      pill: null,
+    });
     preReadTag(s);
     const page = restPage.rows;
     const tableY = restPage.description ? 1.6 : TBL.y;
@@ -2509,11 +2600,11 @@ function buildDeck(data: ReviewData): {
       rowH: [0.34].concat(page.map(() => rh)),
       h: 0.34 + page.length * rh,
     });
-    note(
+    note({
       s,
-      'CO is the Customer Zero date. Status notes are drawn from the latest Jira status update; the leads can edit.',
-      6.55
-    );
+      text: 'CO is the Customer Zero date. Status notes are drawn from the latest Jira status update; the leads can edit.',
+      y: 6.55,
+    });
   });
 
   const gapNote =
@@ -2526,11 +2617,11 @@ function buildDeck(data: ReviewData): {
       ? 'Risk tool: this initiative is not enrolled in Heads Up.'
       : 'Risk tool: not connected.';
   {
-    const s = addSlide(
-      kicker('ACROSS THE CAPABILITIES · PRE-READ'),
-      'Risks that span capabilities',
-      null
-    );
+    const s = addSlide({
+      kicker: kicker('ACROSS THE CAPABILITIES · PRE-READ'),
+      title: 'Risks that span capabilities',
+      pill: null,
+    });
     preReadTag(s);
     s.addText('Theme', {
       x: 0.85,
@@ -2625,15 +2716,15 @@ function buildDeck(data: ReviewData): {
         answer.push({ text: t.question, options: {} });
       }
       if (headsUpIds && headsUpIds.length === 0) {
-        placeholder(
+        placeholder({
           s,
-          3.3,
-          y + 0.66,
-          5.7,
-          0.26,
-          '[Not in Heads Up yet: log it there, or delete this theme]',
-          9
-        );
+          x: 3.3,
+          y: y + 0.66,
+          w: 5.7,
+          h: 0.26,
+          text: '[Not in Heads Up yet: log it there, or delete this theme]',
+          size: 9,
+        });
       } else if (headsUpIds) {
         const byId = risksById(headsUp);
         const runs: Run[] = [
@@ -2674,22 +2765,26 @@ function buildDeck(data: ReviewData): {
         margin: 0,
       });
     });
-    note(
+    note({
       s,
-      `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}${gapNote}`,
-      6.82
-    );
+      text: `Themes are read across epics and the L1 description, not from any single Jira field. ${riskToolNote}${gapNote}`,
+      y: 6.82,
+    });
   }
 
   if (headsUp) {
-    const s = addSlide(kicker('RISKS IN HEADS UP · PRE-READ'), 'Risks in Heads Up', null);
+    const s = addSlide({
+      kicker: kicker('RISKS IN HEADS UP · PRE-READ'),
+      title: 'Risks in Heads Up',
+      pill: null,
+    });
     preReadTag(s);
     const c = headsUp.counts || {};
     const rows = headsUp.l1_view || [];
     const rh = rows.length ? Math.min(0.86, 4.4 / rows.length) : 0;
     const summary = `${c.open || 0} open · ${c.raised || 0} raised to L1 · ${c.materialized || 0} materialized · ${c.high || 0} High priority`;
     if (!rows.length) {
-      card(s, MX, 1.3, 12.13, 1.0, null);
+      card({ s, x: MX, y: 1.3, w: 12.13, h: 1.0, head: null });
       s.addText('No open risk is raised to L1 or logged on this initiative in Heads Up.', {
         x: 0.85,
         y: 1.3,
@@ -2795,11 +2890,11 @@ function buildDeck(data: ReviewData): {
       ],
       { x: MX, y: linkY, w: 12.13, h: 0.34, fontFace: FONT, valign: 'middle', margin: 0 }
     );
-    note(
+    note({
       s,
-      `Source: Heads Up, read ${data.generated}. Shows the initiative's own risks and capability risks raised to L1, most urgent first. Other capability risks are counted under each capability on the health slides. Edit risks in Heads Up, not here.`,
-      6.55
-    );
+      text: `Source: Heads Up, read ${data.generated}. Shows the initiative's own risks and capability risks raised to L1, most urgent first. Other capability risks are counted under each capability on the health slides. Edit risks in Heads Up, not here.`,
+      y: 6.55,
+    });
   } else if (data.heads_up) {
     warnings.push(
       `${key} is not enrolled in Heads Up, so the deck has no risk slide; the cross-capability slide says so.`
@@ -2809,7 +2904,11 @@ function buildDeck(data: ReviewData): {
   if (data.asks) {
     const a = data.asks;
     const { shown, hidden } = shownAsks(a);
-    const s = addSlide(kicker('CROSS-TEAM ASKS · PRE-READ'), 'Cross-team asks', null);
+    const s = addSlide({
+      kicker: kicker('CROSS-TEAM ASKS · PRE-READ'),
+      title: 'Cross-team asks',
+      pill: null,
+    });
     preReadTag(s);
     const base = data.jira_base_url;
     const short = data.ask_short || {};
@@ -2934,7 +3033,7 @@ function buildDeck(data: ReviewData): {
         }
       );
     } else {
-      card(s, MX, 1.3, 12.13, 1.0, null);
+      card({ s, x: MX, y: 1.3, w: 12.13, h: 1.0, head: null });
       const none = `No open asks on the ${a.source || 'asks list'} touch ${key} or its capabilities.`;
       s.addText(none, {
         x: MX + 0.3,
@@ -2949,15 +3048,15 @@ function buildDeck(data: ReviewData): {
       });
     }
     if (shown.some((x) => x.needs_point)) {
-      placeholder(
+      placeholder({
         s,
-        MX,
-        6.02,
-        12.13,
-        0.38,
-        '[Leads: for each red or orange ask, bring what slips if it is not delivered and the decision you need from pillar leads]',
-        10.5
-      );
+        x: MX,
+        y: 6.02,
+        w: 12.13,
+        h: 0.38,
+        text: '[Leads: for each red or orange ask, bring what slips if it is not delivered and the decision you need from pillar leads]',
+        size: 10.5,
+      });
     }
     const more = [];
     const hiddenFlagged = hidden.filter((x) => x.needs_point).length;
@@ -2982,9 +3081,9 @@ function buildDeck(data: ReviewData): {
         }.`
       );
     }
-    note(
+    note({
       s,
-      [
+      text: [
         { text: 'From the ', options: {} },
         {
           text: a.source || 'asks list',
@@ -2999,12 +3098,16 @@ function buildDeck(data: ReviewData): {
           options: {},
         },
       ],
-      6.62
-    );
+      y: 6.62,
+    });
   }
 
   {
-    const s = addSlide(kicker("IN THE LEADS' WORDS"), 'Concerns, asks and FYIs', null);
+    const s = addSlide({
+      kicker: kicker("IN THE LEADS' WORDS"),
+      title: 'Concerns, asks and FYIs',
+      pill: null,
+    });
     s.addText('Your answer', {
       x: 3.2,
       y: 1.3,
@@ -3051,7 +3154,7 @@ function buildDeck(data: ReviewData): {
         valign: 'middle',
         margin: 0,
       });
-      placeholder(s, 3.2, y + 0.1, 4.3, 1.0, r.placeholder, 10);
+      placeholder({ s, x: 3.2, y: y + 0.1, w: 4.3, h: 1.0, text: r.placeholder, size: 10 });
       if (drafts.length) {
         s.addText(
           [
@@ -3108,7 +3211,11 @@ function buildDeck(data: ReviewData): {
   }
 
   if (hasPrior) {
-    const s = addSlide(kicker("LAST REVIEW'S FOCUS"), "Did last review's focus happen?", null);
+    const s = addSlide({
+      kicker: kicker("LAST REVIEW'S FOCUS"),
+      title: "Did last review's focus happen?",
+      pill: null,
+    });
     const outFill: Record<string, [string, string]> = {
       Done: [C.green, C.steel],
       Partial: [C.orange, C.steel],
@@ -3153,28 +3260,28 @@ function buildDeck(data: ReviewData): {
         valign: 'middle',
       }
     );
-    note(
+    note({
       s,
-      'Outcomes are pre-filled from Jira where it shows evidence. Leads confirm or change them before the meeting. Not done rows carry into the next slide marked [Carried over].',
-      6.3
-    );
+      text: 'Outcomes are pre-filled from Jira where it shows evidence. Leads confirm or change them before the meeting. Not done rows carry into the next slide marked [Carried over].',
+      y: 6.3,
+    });
   }
 
   {
-    const s = addSlide(
-      kicker('NEXT 2 WEEKS'),
-      'Where will your focus be in the next 2 weeks?',
-      null
-    );
-    placeholder(
+    const s = addSlide({
+      kicker: kicker('NEXT 2 WEEKS'),
+      title: 'Where will your focus be in the next 2 weeks?',
+      pill: null,
+    });
+    placeholder({
       s,
-      MX,
-      1.3,
-      12.13,
-      0.62,
-      '[Leads: where will your focus be? Confirm or replace the draft rows below. A decision, check-in point, ticket, customer call or delivery all count.]',
-      12
-    );
+      x: MX,
+      y: 1.3,
+      w: 12.13,
+      h: 0.62,
+      text: '[Leads: where will your focus be? Confirm or replace the draft rows below. A decision, check-in point, ticket, customer call or delivery all count.]',
+      size: 12,
+    });
     const rh = data.next.length <= 5 ? 0.7 : 0.58;
     const body = data.next.map((r) => [
       typeChip(r.type),
@@ -3200,18 +3307,22 @@ function buildDeck(data: ReviewData): {
         valign: 'middle',
       }
     );
-    note(
+    note({
       s,
-      (data.notes || {}).next || 'Rows are drafted from the latest Jira status updates.',
-      6.55
-    );
+      text: (data.notes || {}).next || 'Rows are drafted from the latest Jira status updates.',
+      y: 6.55,
+    });
   }
 
   {
-    const s = addSlide(kicker('COMING UP'), data.coming_title || 'Milestones ahead', null);
+    const s = addSlide({
+      kicker: kicker('COMING UP'),
+      title: data.coming_title || 'Milestones ahead',
+      pill: null,
+    });
     data.coming.forEach((col, i) => {
       const x = MX + i * 4.1;
-      card(s, x, 1.35, 3.93, 5.1, col.month);
+      card({ s, x, y: 1.35, w: 3.93, h: 5.1, head: col.month });
       const runs: Run[] = [];
       col.items.forEach((it) => {
         const tags = it.tags || [];
@@ -3246,12 +3357,13 @@ function buildDeck(data: ReviewData): {
         margin: 0,
       });
     });
-    note(
+    note({
       s,
-      (data.notes || {}).coming ||
+      text:
+        (data.notes || {}).coming ||
         'AT RISK marks capabilities that are At Risk in Jira. [Leads: flag demos and Product Review decisions]',
-      6.55
-    );
+      y: 6.55,
+    });
   }
 
   caps.forEach((c) => {
@@ -3313,11 +3425,11 @@ function main(): void {
     console.error(USAGE);
     process.exit(2);
   }
-  const data = mergeInputs(
-    readJson(args.extract),
-    readJson(args.authored),
-    args.headsUp ? readJson(args.headsUp) : null
-  );
+  const data = mergeInputs({
+    extract: readJson(args.extract),
+    authored: readJson(args.authored),
+    headsUp: args.headsUp ? readJson(args.headsUp) : null,
+  });
   if (!data.jira_base_url) data.jira_base_url = normalizeBase(process.env['JIRA_BASE_URL']);
   if (args.asks) data.asks = readJson(args.asks) as Asks;
   const errors = validate(data);

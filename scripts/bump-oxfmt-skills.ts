@@ -45,7 +45,7 @@ for (const skill of changed) {
     console.log(`${skill} version already changed; not bumping`);
     continue;
   }
-  const release = bumpSkillRelease(skillRoot, summary);
+  const release = bumpSkillRelease({ skillRoot, summary });
   if (release) files.push(...release.files);
 }
 formatRepoFiles(repoRoot, files);

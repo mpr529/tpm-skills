@@ -27,14 +27,18 @@ const DRAFT_ID = /^D-(\d{8})-[a-z0-9]{4}$/;
 const PROTECTED = ['feedback', 'resolved_on', 'resolved_by', 'result'];
 
 function headers(): string[] {
-  const line = section(COLUMNS, 'Headers');
+  const line = section({ text: COLUMNS, title: 'Headers' });
   const listed = line.match(/`(draft_id ·[^`]+)`/)?.[1];
   assert.ok(listed, 'Headers has no `draft_id · …` line');
   return listed.split('·').map((h) => h.replace(/^[ `]+|[ `]+$/g, ''));
 }
 
 function allowedValues(): Map<string, string[]> {
-  const rows = tableWith(section(COLUMNS, 'Allowed values'), 'Column', 'Write exactly');
+  const rows = tableWith(
+    section({ text: COLUMNS, title: 'Allowed values' }),
+    'Column',
+    'Write exactly'
+  );
   const values = new Map<string, string[]>();
   for (const row of rows) {
     const names = [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => defined(m[1]));
@@ -88,7 +92,7 @@ function length(text: string): number {
 }
 
 /** Days since the epoch for a real calendar date; fails on a date such as February 30. */
-function dayNumber(year: number, month: number, day: number): number {
+function dayNumber({ year, month, day }: { year: number; month: number; day: number }): number {
   const time = Date.UTC(year, month - 1, day);
   const date = new Date(time);
   assert.ok(
@@ -101,7 +105,7 @@ function dayNumber(year: number, month: number, day: number): number {
 function isoDay(text: string): number {
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   assert.ok(match, `${text} is not YYYY-MM-DD`);
-  return dayNumber(Number(match[1]), Number(match[2]), Number(match[3]));
+  return dayNumber({ year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) });
 }
 
 /** Check one draft row against references/draft_columns.md. */
@@ -213,7 +217,11 @@ describe('headers', () => {
   });
 
   test('the column table describes every header', () => {
-    const rows = tableWith(section(COLUMNS, 'The 19 columns'), 'Column', 'New risk');
+    const rows = tableWith(
+      section({ text: COLUMNS, title: 'The 19 columns' }),
+      'Column',
+      'New risk'
+    );
     const described = new Set(
       rows.flatMap((row) =>
         [...(row['Column'] ?? '').matchAll(/`(\w+)`/g)].map((m) => defined(m[1]))
@@ -235,7 +243,11 @@ describe('draft id', () => {
     assert.ok(example, 'draft_columns.md has no "for example `D-…`"');
     const date = example.match(DRAFT_ID)?.[1];
     assert.ok(date, `${example} does not match the draft_id format`);
-    dayNumber(Number(date.slice(0, 4)), Number(date.slice(4, 6)), Number(date.slice(6, 8)));
+    dayNumber({
+      year: Number(date.slice(0, 4)),
+      month: Number(date.slice(4, 6)),
+      day: Number(date.slice(6, 8)),
+    });
   });
 });
 
@@ -265,7 +277,11 @@ describe('allowed values', () => {
   });
 
   test('a new risk needs its four fields and the doc says so', () => {
-    const rows = tableWith(section(COLUMNS, 'The 19 columns'), 'Column', 'New risk');
+    const rows = tableWith(
+      section({ text: COLUMNS, title: 'The 19 columns' }),
+      'Column',
+      'New risk'
+    );
     const four = rows.find((r) => (r['Column'] ?? '').includes('`title`'));
     assert.ok(four, 'The 19 columns has no `title` row');
     assert.ok((four['New risk'] ?? '').includes('all four required'));
@@ -377,7 +393,7 @@ describe('allowed values', () => {
 });
 
 describe('draft state', () => {
-  const TODAY = dayNumber(2026, 11, 16);
+  const TODAY = dayNumber({ year: 2026, month: 11, day: 16 });
   const row = (changes: Row = {}): Row => newRisk({ proposed_at: '2026-11-10', ...changes });
 
   test('order matches the documented precedence', () => {
@@ -395,7 +411,7 @@ describe('draft state', () => {
   });
 
   test('reference lists the states in that order', () => {
-    const body = section(AFTER, 'Check the result');
+    const body = section({ text: AFTER, title: 'Check the result' });
     const positions = ['accepted', 'rejected', 'withdrawn', 'expired', 'pending'].map((w) => {
       const at = body.indexOf(w);
       assert.ok(at >= 0, `Check the result does not name ${w}`);
@@ -411,7 +427,7 @@ describe('draft state', () => {
 
 describe('write gate', () => {
   test('only the inbox drafts tab is written', () => {
-    const gate = section(SKILL.read(), 'Write gate');
+    const gate = section({ text: SKILL.read(), title: 'Write gate' });
     assert.ok(gate.includes('`Drafts` tab'));
     assert.ok(gate.includes('never writes to the Heads Up ledger'));
     assert.ok(gate.includes('explicit yes'));
@@ -430,7 +446,7 @@ describe('write gate', () => {
   });
 
   test('rules protect other tabs other people and the ledger', () => {
-    const rules = section(SKILL.read(), 'Rules');
+    const rules = section({ text: SKILL.read(), title: 'Rules' });
     for (const phrase of [
       'columns A to S',
       'Never write to columns T to W',
@@ -444,7 +460,7 @@ describe('write gate', () => {
 
   test('batches are offered by ledger', () => {
     assert.ok(
-      section(SKILL.read(), 'Write gate').includes(
+      section({ text: SKILL.read(), title: 'Write gate' }).includes(
         'offer batches by ledger only when the drafts go to several ledgers'
       )
     );
@@ -466,19 +482,21 @@ describe('write gate', () => {
       assert.doesNotMatch(text, EMOJI);
     }
     assert.ok(
-      section(SKILL.read(), 'Quality rules').includes('inbox rows use plain stored values only')
+      section({ text: SKILL.read(), title: 'Quality rules' }).includes(
+        'inbox rows use plain stored values only'
+      )
     );
   });
 
   test('drafts expire after fourteen days in the write gate', () => {
-    assert.ok(section(SKILL.read(), 'Write gate').includes('14 days'));
+    assert.ok(section({ text: SKILL.read(), title: 'Write gate' }).includes('14 days'));
   });
 });
 
 describe('cross-file', () => {
   test('writing guide lists the same impacts and sources as the columns', () => {
     const bullets = (title: string): string[] =>
-      [...section(WRITING, title).matchAll(/^- `([^`]+)`:/gm)].map((m) => defined(m[1]));
+      [...section({ text: WRITING, title }).matchAll(/^- `([^`]+)`:/gm)].map((m) => defined(m[1]));
     assert.deepEqual(bullets('Impact'), choices('impact'));
     assert.deepEqual(bullets('Source'), choices('source'));
   });
@@ -494,7 +512,11 @@ describe('cross-file', () => {
   });
 
   test('writing guide severity table matches the columns', () => {
-    const rows = tableWith(section(WRITING, 'Severity and likelihood'), 'Severity', 'Timeline');
+    const rows = tableWith(
+      section({ text: WRITING, title: 'Severity and likelihood' }),
+      'Severity',
+      'Timeline'
+    );
     assert.deepEqual(
       rows.map((row) => row['Severity']),
       choices('severity')
@@ -515,7 +537,7 @@ describe('cross-file', () => {
   });
 
   test('config builds the three link forms from the app url', () => {
-    const links = section(CONFIG, 'Links');
+    const links = section({ text: CONFIG, title: 'Links' });
     for (const query of ['?l2=', '?l1=', '?risk=']) {
       assert.ok(links.includes(`APP_URL${query}`), query);
     }

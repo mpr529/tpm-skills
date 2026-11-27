@@ -119,7 +119,6 @@ import {
   type ClipInfo,
   type ClipSegment,
   type Command,
-  type ExecuteOptions,
   type JsonObject,
   type Manifest,
   type MediaTools,
@@ -167,7 +166,15 @@ function tempDir(prefix = 'hv-test-'): string {
   return realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
 }
 
-function makeExe(directory: string, name: string, body = 'exit 0'): string {
+function makeExe({
+  directory,
+  name,
+  body = 'exit 0',
+}: {
+  directory: string;
+  name: string;
+  body?: string;
+}): string {
   mkdirSync(directory, { recursive: true });
   const file = path.join(directory, name);
   writeFileSync(file, `#!/bin/sh\n${body}\n`, 'utf8');
@@ -177,18 +184,26 @@ function makeExe(directory: string, name: string, body = 'exit 0'): string {
 
 /** A fake `ffmpeg` that answers `-version`, plus a sibling `ffprobe`. */
 function stubFfmpeg(directory: string, version = '9.0.2'): string {
-  const ffmpeg = makeExe(
+  const ffmpeg = makeExe({
     directory,
-    'ffmpeg',
-    `echo 'ffmpeg version ${version} Copyright (c) 2000-2026 the FFmpeg developers'`
-  );
-  makeExe(directory, 'ffprobe');
+    name: 'ffmpeg',
+    body: `echo 'ffmpeg version ${version} Copyright (c) 2000-2026 the FFmpeg developers'`,
+  });
+  makeExe({ directory, name: 'ffprobe' });
   return ffmpeg;
 }
 
 const noWhich: Which = () => null;
 
-function result(status: number, stdout = '', stderr = ''): RunResult {
+function result({
+  status,
+  stdout = '',
+  stderr = '',
+}: {
+  status: number;
+  stdout?: string;
+  stderr?: string;
+}): RunResult {
   return { status, stdout, stderr };
 }
 
@@ -205,9 +220,10 @@ class FakeRunner {
   readonly run: Runner = (argv, options) => {
     this.calls.push([...argv]);
     this.options.push(options);
-    if (argv.at(-1) === '-v') return result(0, `${this.answers.nodeVersion}\n`);
-    if (argv.includes('doctor')) return result(0, this.answers.doctor, this.answers.doctorStderr);
-    return result(0);
+    if (argv.at(-1) === '-v') return result({ status: 0, stdout: `${this.answers.nodeVersion}\n` });
+    if (argv.includes('doctor'))
+      return result({ status: 0, stdout: this.answers.doctor, stderr: this.answers.doctorStderr });
+    return result({ status: 0 });
   };
 }
 
@@ -261,7 +277,12 @@ function renderTools(registry: string | null = null): RenderTools {
   };
 }
 
-function info(duration = 6.0, hasAudio = true, width = 1920, height = 1080): ClipInfo {
+function info({
+  duration = 6.0,
+  hasAudio = true,
+  width = 1920,
+  height = 1080,
+}: { duration?: number; hasAudio?: boolean; width?: number; height?: number } = {}): ClipInfo {
   return { duration, hasAudio, width, height };
 }
 
@@ -340,7 +361,10 @@ describe('media tools', () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   test('missing ffmpeg exits 2 with the install block', () => {
-    const error = thrown(() => resolveMediaTools(cliArgs(), sysWith()), ToolchainError);
+    const error = thrown(
+      () => resolveMediaTools({ args: cliArgs(), sys: sysWith() }),
+      ToolchainError
+    );
     assert.equal(error.exitCode, EXIT_TOOLCHAIN);
     assert.match(error.message, /FFmpeg is missing/);
     assert.ok(error.message.includes('brew install ffmpeg'));
@@ -350,10 +374,10 @@ describe('media tools', () => {
 
   test('path ffmpeg and sibling ffprobe are found', () => {
     const ffmpeg = stubFfmpeg(path.join(root, 'bin'));
-    const tools = resolveMediaTools(
-      cliArgs(),
-      system({ env: {}, which: (name) => (name === 'ffmpeg' ? ffmpeg : null) })
-    );
+    const tools = resolveMediaTools({
+      args: cliArgs(),
+      sys: system({ env: {}, which: (name) => (name === 'ffmpeg' ? ffmpeg : null) }),
+    });
     assert.equal(tools.ffmpeg, ffmpeg);
     assert.equal(tools.ffprobe, path.join(path.dirname(ffmpeg), 'ffprobe'));
     assert.equal(tools.version, '9.0.2');
@@ -363,22 +387,22 @@ describe('media tools', () => {
     const flag = stubFfmpeg(path.join(root, 'flag'));
     const envBin = stubFfmpeg(path.join(root, 'env'));
     const pathBin = stubFfmpeg(path.join(root, 'path'));
-    const tools = resolveMediaTools(
-      cliArgs({ ffmpeg: flag }),
-      sysWith({ env: { TPM_HIGHLIGHTS_FFMPEG: envBin }, which: () => pathBin }),
-      () => 'x'
-    );
+    const tools = resolveMediaTools({
+      args: cliArgs({ ffmpeg: flag }),
+      sys: sysWith({ env: { TPM_HIGHLIGHTS_FFMPEG: envBin }, which: () => pathBin }),
+      versionProbe: () => 'x',
+    });
     assert.equal(tools.ffmpeg, flag);
   });
 
   test('environment outranks path', () => {
     const envBin = stubFfmpeg(path.join(root, 'env'));
     const pathBin = stubFfmpeg(path.join(root, 'path'));
-    const tools = resolveMediaTools(
-      cliArgs(),
-      sysWith({ env: { TPM_HIGHLIGHTS_FFMPEG: envBin }, which: () => pathBin }),
-      () => 'x'
-    );
+    const tools = resolveMediaTools({
+      args: cliArgs(),
+      sys: sysWith({ env: { TPM_HIGHLIGHTS_FFMPEG: envBin }, which: () => pathBin }),
+      versionProbe: () => 'x',
+    });
     assert.equal(tools.ffmpeg, envBin);
   });
 
@@ -387,7 +411,11 @@ describe('media tools', () => {
     const cwd = process.cwd();
     process.chdir(root);
     try {
-      const tools = resolveMediaTools(cliArgs({ ffmpeg: 'bin/ffmpeg' }), sysWith(), () => 'x');
+      const tools = resolveMediaTools({
+        args: cliArgs({ ffmpeg: 'bin/ffmpeg' }),
+        sys: sysWith(),
+        versionProbe: () => 'x',
+      });
       assert.ok(path.isAbsolute(tools.ffmpeg));
     } finally {
       process.chdir(cwd);
@@ -395,16 +423,17 @@ describe('media tools', () => {
   });
 
   test('missing ffprobe exits 2', () => {
-    const ffmpeg = makeExe(path.join(root, 'lonely'), 'ffmpeg');
+    const ffmpeg = makeExe({ directory: path.join(root, 'lonely'), name: 'ffmpeg' });
     const error = thrown(
-      () => resolveMediaTools(cliArgs({ ffmpeg }), sysWith(), () => 'x'),
+      () =>
+        resolveMediaTools({ args: cliArgs({ ffmpeg }), sys: sysWith(), versionProbe: () => 'x' }),
       ToolchainError
     );
     assert.ok(error.message.includes('ffprobe'));
   });
 
   test('ffmpeg version parses the banner', () => {
-    const runner: Runner = () => result(0, 'ffmpeg version 7.1.1 Copyright');
+    const runner: Runner = () => result({ status: 0, stdout: 'ffmpeg version 7.1.1 Copyright' });
     assert.equal(ffmpegVersion('/x/ffmpeg', runner), '7.1.1');
   });
 });
@@ -416,8 +445,8 @@ describe('render tools', () => {
   let env: Record<string, string>;
   beforeEach(() => {
     root = tempDir();
-    node = makeExe(path.join(root, 'bin'), 'node');
-    npx = makeExe(path.join(root, 'bin'), 'npx');
+    node = makeExe({ directory: path.join(root, 'bin'), name: 'node' });
+    npx = makeExe({ directory: path.join(root, 'bin'), name: 'npx' });
     env = { TPM_HIGHLIGHTS_NODE: node };
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -431,7 +460,7 @@ describe('render tools', () => {
   });
 
   test('current node and a passing doctor resolve', () => {
-    const render = resolveRenderTools(cliArgs(), sysWith({ env }));
+    const render = resolveRenderTools({ args: cliArgs(), sys: sysWith({ env }) });
     assert.equal(render.node, node);
     assert.equal(render.npx, npx);
     assert.deepEqual(render.npxCommand, [npx]);
@@ -446,10 +475,10 @@ describe('render tools', () => {
   test('old node exits 2', () => {
     const error = thrown(
       () =>
-        resolveRenderTools(
-          cliArgs(),
-          sysWith({ env, runner: new FakeRunner({ nodeVersion: 'v20.11.0' }).run })
-        ),
+        resolveRenderTools({
+          args: cliArgs(),
+          sys: sysWith({ env, runner: new FakeRunner({ nodeVersion: 'v20.11.0' }).run }),
+        }),
       ToolchainError
     );
     assert.equal(error.exitCode, EXIT_TOOLCHAIN);
@@ -457,13 +486,20 @@ describe('render tools', () => {
   });
 
   test('missing node exits 2', () => {
-    const error = thrown(() => resolveRenderTools(cliArgs(), sysWith()), ToolchainError);
+    const error = thrown(
+      () => resolveRenderTools({ args: cliArgs(), sys: sysWith() }),
+      ToolchainError
+    );
     assert.ok(error.message.includes('Node.js is missing'));
   });
 
   test('doctor is skipped on request', () => {
     const runner = new FakeRunner();
-    const render = resolveRenderTools(cliArgs(), sysWith({ env, runner: runner.run }), false);
+    const render = resolveRenderTools({
+      args: cliArgs(),
+      sys: sysWith({ env, runner: runner.run }),
+      runDoctor: false,
+    });
     assert.deepEqual(render.doctor, []);
     assert.ok(!runner.calls.some((call) => call.includes('doctor')));
   });
@@ -471,7 +507,7 @@ describe('render tools', () => {
   test('missing chrome in doctor exits 2', () => {
     const runner = new FakeRunner({ doctor: doctorPayload({ Chrome: false }) });
     const error = thrown(
-      () => resolveRenderTools(cliArgs(), sysWith({ env, runner: runner.run })),
+      () => resolveRenderTools({ args: cliArgs(), sys: sysWith({ env, runner: runner.run }) }),
       ToolchainError
     );
     assert.ok(error.message.includes('Chrome'));
@@ -483,7 +519,7 @@ describe('render tools', () => {
       doctorStderr: 'npm error code E401\nnpm error Incorrect or missing password.',
     });
     const error = thrown(
-      () => resolveRenderTools(cliArgs(), sysWith({ env, runner: runner.run })),
+      () => resolveRenderTools({ args: cliArgs(), sys: sysWith({ env, runner: runner.run }) }),
       ToolchainError
     );
     assert.ok(error.message.includes('--npm-registry https://registry.npmjs.org'));
@@ -491,10 +527,10 @@ describe('render tools', () => {
 
   test('registry flag and env reach npx', () => {
     const runner = new FakeRunner();
-    const render = resolveRenderTools(
-      cliArgs({ npmRegistry: 'https://registry.npmjs.org' }),
-      sysWith({ env, runner: runner.run })
-    );
+    const render = resolveRenderTools({
+      args: cliArgs({ npmRegistry: 'https://registry.npmjs.org' }),
+      sys: sysWith({ env, runner: runner.run }),
+    });
     assert.equal(render.registry, 'https://registry.npmjs.org');
     const doctorCall = runner.calls.find((call) => call.includes('doctor'));
     assert.deepEqual(doctorCall?.slice(1, 4), ['-y', '--registry', 'https://registry.npmjs.org']);
@@ -511,9 +547,16 @@ describe('render tools', () => {
       ['v26.0.0', true],
     ] as const) {
       const sys = sysWith({ env, runner: new FakeRunner({ nodeVersion: version }).run });
-      if (ok) assert.equal(resolveRenderTools(cliArgs(), sys, false).nodeVersion, '26.0.0');
+      if (ok)
+        assert.equal(
+          resolveRenderTools({ args: cliArgs(), sys, runDoctor: false }).nodeVersion,
+          '26.0.0'
+        );
       else {
-        const error = thrown(() => resolveRenderTools(cliArgs(), sys, false), ToolchainError);
+        const error = thrown(
+          () => resolveRenderTools({ args: cliArgs(), sys, runDoctor: false }),
+          ToolchainError
+        );
         assert.ok(error.message.includes(`Needed:  Node.js ${NODE_MIN_MAJOR}+`));
         assert.ok(error.message.includes('Node.js 26+:'));
       }
@@ -522,7 +565,7 @@ describe('render tools', () => {
 
   test('the doctor call runs from the temp dir with the pinned package', () => {
     const runner = new FakeRunner();
-    resolveRenderTools(cliArgs(), sysWith({ env, runner: runner.run }));
+    resolveRenderTools({ args: cliArgs(), sys: sysWith({ env, runner: runner.run }) });
     const index = runner.calls.findIndex((call) => call.includes('doctor'));
     assert.deepEqual(runner.calls[index], [
       npx,
@@ -553,7 +596,10 @@ describe('windows toolchain', () => {
 
   test('npx cmd is run through the npx cli script with the same node', () => {
     const runner = new FakeRunner();
-    const render = resolveRenderTools(cliArgs(), windows([nodeExe, npxCmd, npxCli], runner));
+    const render = resolveRenderTools({
+      args: cliArgs(),
+      sys: windows([nodeExe, npxCmd, npxCli], runner),
+    });
     assert.equal(render.node, nodeExe);
     assert.equal(render.npx, npxCmd);
     assert.deepEqual(render.npxCommand, [nodeExe, npxCli]);
@@ -571,7 +617,7 @@ describe('windows toolchain', () => {
 
   test('npx cmd without its cli script is reported as missing npx', () => {
     const error = thrown(
-      () => resolveRenderTools(cliArgs(), windows([nodeExe, npxCmd])),
+      () => resolveRenderTools({ args: cliArgs(), sys: windows([nodeExe, npxCmd]) }),
       ToolchainError
     );
     assert.ok(error.message.includes('`npx` is missing.'));
@@ -584,7 +630,7 @@ describe('windows toolchain', () => {
       ...windows([nodeExe, shim]),
       which: (name: string) => (name === 'npx' ? shim : null),
     };
-    const render = resolveRenderTools(cliArgs(), sys, false);
+    const render = resolveRenderTools({ args: cliArgs(), sys, runDoctor: false });
     assert.deepEqual(render.npxCommand, [shim]);
   });
 
@@ -592,16 +638,17 @@ describe('windows toolchain', () => {
     const ffmpeg = 'C:\\ffmpeg\\bin\\ffmpeg.exe';
     const ffprobe = 'C:\\ffmpeg\\bin\\ffprobe.exe';
     const sys = { ...windows([ffmpeg, ffprobe]), env: { TPM_HIGHLIGHTS_FFMPEG: ffmpeg } };
-    const tools = resolveMediaTools(cliArgs(), sys, () => 'x');
+    const tools = resolveMediaTools({ args: cliArgs(), sys, versionProbe: () => 'x' });
     assert.deepEqual([tools.ffmpeg, tools.ffprobe], [ffmpeg, ffprobe]);
   });
 
   test('path lookup on windows uses pathext and semicolons', () => {
-    const which = pathWhich(
-      { Path: 'C:\\Windows;C:\\Program Files\\nodejs', PATHEXT: '.COM;.EXE;.BAT;.CMD' },
-      'win32',
-      (file) => [nodeExe, npxCmd].some((known) => known.toLowerCase() === file.toLowerCase())
-    );
+    const which = pathWhich({
+      env: { Path: 'C:\\Windows;C:\\Program Files\\nodejs', PATHEXT: '.COM;.EXE;.BAT;.CMD' },
+      platform: 'win32',
+      executable: (file) =>
+        [nodeExe, npxCmd].some((known) => known.toLowerCase() === file.toLowerCase()),
+    });
     assert.equal(which('node'), `${nodeDir}\\node.EXE`);
     assert.equal(which('npx'), `${nodeDir}\\npx.CMD`);
     assert.equal(which('npx.cmd'), npxCmd);
@@ -609,24 +656,24 @@ describe('windows toolchain', () => {
   });
 
   test('path lookup on posix uses colons and no extensions', () => {
-    const which = pathWhich(
-      { PATH: '/usr/bin:/opt/bin' },
-      'linux',
-      (file) => file === '/opt/bin/node'
-    );
+    const which = pathWhich({
+      env: { PATH: '/usr/bin:/opt/bin' },
+      platform: 'linux',
+      executable: (file) => file === '/opt/bin/node',
+    });
     assert.equal(which('node'), '/opt/bin/node');
     assert.equal(which('npx'), null);
   });
 
   test('windows paths stay inside a root case insensitively and never cross drives', () => {
     const p = path.win32;
-    assert.ok(isInside('C:\\Clips', 'c:\\clips\\a.mp4', p));
-    assert.ok(isInside('C:\\Clips', 'C:\\Clips', p));
-    assert.ok(!isInside('C:\\Clips', 'C:\\Clips-outside\\a.mp4', p));
-    assert.ok(!isInside('C:\\Clips', 'C:\\a.mp4', p));
-    assert.ok(!isInside('C:\\Clips', 'D:\\Clips\\a.mp4', p));
-    assert.ok(!isInside('/clips', '/clips-outside/a.mp4', path.posix));
-    assert.ok(isInside('/clips', '/clips/..a.mp4', path.posix));
+    assert.ok(isInside({ root: 'C:\\Clips', candidate: 'c:\\clips\\a.mp4', p }));
+    assert.ok(isInside({ root: 'C:\\Clips', candidate: 'C:\\Clips', p }));
+    assert.ok(!isInside({ root: 'C:\\Clips', candidate: 'C:\\Clips-outside\\a.mp4', p }));
+    assert.ok(!isInside({ root: 'C:\\Clips', candidate: 'C:\\a.mp4', p }));
+    assert.ok(!isInside({ root: 'C:\\Clips', candidate: 'D:\\Clips\\a.mp4', p }));
+    assert.ok(!isInside({ root: '/clips', candidate: '/clips-outside/a.mp4', p: path.posix }));
+    assert.ok(isInside({ root: '/clips', candidate: '/clips/..a.mp4', p: path.posix }));
   });
 
   test('the winget install plan quotes a windows path', () => {
@@ -687,8 +734,12 @@ describe('doctor and argv', () => {
   });
 
   test('render argv draft vs delivery', () => {
-    const draft = renderArgv(renderTools(), '/out/r.mp4', 'draft');
-    const delivery = renderArgv(renderTools(), '/out/r.mp4', 'delivery');
+    const draft = renderArgv({ render: renderTools(), output: '/out/r.mp4', quality: 'draft' });
+    const delivery = renderArgv({
+      render: renderTools(),
+      output: '/out/r.mp4',
+      quality: 'delivery',
+    });
     const after = (argv: string[], flag: string): string | undefined =>
       argv[argv.indexOf(flag) + 1];
     assert.equal(after(draft, '--quality'), 'draft');
@@ -724,8 +775,8 @@ describe('install', () => {
 
   function readyEnv(): Record<string, string> {
     const ffmpeg = stubFfmpeg(bin);
-    const node = makeExe(bin, 'node');
-    makeExe(bin, 'npx');
+    const node = makeExe({ directory: bin, name: 'node' });
+    makeExe({ directory: bin, name: 'npx' });
     return { TPM_HIGHLIGHTS_FFMPEG: ffmpeg, TPM_HIGHLIGHTS_NODE: node };
   }
 
@@ -914,9 +965,9 @@ describe('install', () => {
         installed = true;
         assert.equal(options?.cwd, tmpdir());
         assert.equal(options?.stdout, 'inherit');
-        return result(0);
+        return result({ status: 0 });
       }
-      if (argv.includes('doctor') && installed) return result(0, DOCTOR_OK);
+      if (argv.includes('doctor') && installed) return result({ status: 0, stdout: DOCTOR_OK });
       return doctorRunner.run(argv, options);
     };
     const out: string[] = [];
@@ -933,7 +984,8 @@ describe('install', () => {
     const brewSys = (runner: Runner): System =>
       sysWith({ which: brew, runner, platform: 'darwin' });
     const failing = thrown(
-      () => runInstall(cliArgs(), { emit: () => undefined, sys: brewSys(() => result(1)) }),
+      () =>
+        runInstall(cliArgs(), { emit: () => undefined, sys: brewSys(() => result({ status: 1 })) }),
       ToolchainError
     );
     assert.ok(failing.message.includes('installing FFmpeg exited 1'));
@@ -967,8 +1019,8 @@ describe('cli', () => {
     const root = tempDir();
     try {
       const ffmpeg = stubFfmpeg(path.join(root, 'bin'));
-      const node = makeExe(path.join(root, 'bin'), 'node');
-      makeExe(path.join(root, 'bin'), 'npx');
+      const node = makeExe({ directory: path.join(root, 'bin'), name: 'node' });
+      makeExe({ directory: path.join(root, 'bin'), name: 'npx' });
       const out: string[] = [];
       const code = main(['--check'], {
         env: { TPM_HIGHLIGHTS_FFMPEG: ffmpeg, TPM_HIGHLIGHTS_NODE: node },
@@ -1230,7 +1282,9 @@ describe('manifest validation', () => {
   });
 
   test('a short clip cannot fit the lower third', () => {
-    const { errors } = fx.validate(goodManifest(fx.clips), { infos: [info(1.2), info()] });
+    const { errors } = fx.validate(goodManifest(fx.clips), {
+      infos: [info({ duration: 1.2 }), info()],
+    });
     assert.ok(errors.some((e) => e.includes('too short for the lower third')));
   });
 
@@ -1308,7 +1362,9 @@ describe('manifest validation', () => {
   });
 
   test('probed short clip is rejected', () => {
-    const { errors } = fx.validate(goodManifest(fx.clips), { infos: [info(0.5), info()] });
+    const { errors } = fx.validate(goodManifest(fx.clips), {
+      infos: [info({ duration: 0.5 }), info()],
+    });
     assert.ok(errors.some((e) => e.includes('too short')));
   });
 
@@ -1321,7 +1377,7 @@ describe('manifest validation', () => {
   });
 
   test('probe results are kept on the manifest', () => {
-    const manifest = fx.manifest([info(4.0), info(7.0)]);
+    const manifest = fx.manifest([info({ duration: 4.0 }), info({ duration: 7.0 })]);
     assert.deepEqual(
       manifest.clipInfos.map((i) => i.duration),
       [4.0, 7.0]
@@ -1506,21 +1562,21 @@ describe('trim', () => {
   test('in past the end is rejected after probing', () => {
     const raw = goodManifest(fx.clips);
     clipAt(raw, 0)['in'] = 9;
-    const { errors } = fx.validate(raw, { infos: [info(6.0), info()] });
+    const { errors } = fx.validate(raw, { infos: [info({ duration: 6.0 }), info()] });
     assert.ok(errors.some((e) => e.includes('in (9s) is past the end of the recording (6s)')));
   });
 
   test('out past the end is rejected after probing', () => {
     const raw = goodManifest(fx.clips);
     clipAt(raw, 1)['out'] = 8;
-    const { errors } = fx.validate(raw, { infos: [info(), info(6.0)] });
+    const { errors } = fx.validate(raw, { infos: [info(), info({ duration: 6.0 })] });
     assert.ok(errors.some((e) => e.includes('out (8s) is past the end')));
   });
 
   test('out a hair past the end is tolerated', () => {
     const raw = goodManifest(fx.clips);
     clipAt(raw, 1)['out'] = 6.04;
-    assert.deepEqual(fx.validate(raw, { infos: [info(), info(6.0)] }).errors, []);
+    assert.deepEqual(fx.validate(raw, { infos: [info(), info({ duration: 6.0 })] }).errors, []);
   });
 
   test('a trimmed clip under a second is too short', () => {
@@ -1539,12 +1595,12 @@ describe('trim', () => {
       trimOut: 10.0 as number | null,
       pill: '',
     };
-    assert.deepEqual(clipSpan(clip, info(12.0)), [2.0, 8.0]);
+    assert.deepEqual(clipSpan(clip, info({ duration: 12.0 })), [2.0, 8.0]);
     clip.trimOut = null;
-    assert.deepEqual(clipSpan(clip, info(12.0)), [2.0, 10.0]);
+    assert.deepEqual(clipSpan(clip, info({ duration: 12.0 })), [2.0, 10.0]);
     clip.trimIn = null;
     clip.trimOut = 20.0;
-    assert.deepEqual(clipSpan(clip, info(12.0)), [0.0, 12.0]);
+    assert.deepEqual(clipSpan(clip, info({ duration: 12.0 })), [0.0, 12.0]);
   });
 });
 
@@ -1608,7 +1664,11 @@ describe('build log', () => {
 
   test('log records commands with quoted argv', () => {
     const log = new BuildLog(path.join(root, 'log.txt'));
-    log.command({ label: 'x', argv: ['ffmpeg', '-i', 'a b.mp4'] }, root, 1.25);
+    log.command({
+      command: { label: 'x', argv: ['ffmpeg', '-i', 'a b.mp4'] },
+      cwd: root,
+      seconds: 1.25,
+    });
     const joined = log.lines.join('\n');
     assert.ok(joined.includes("'a b.mp4'"));
     assert.ok(joined.includes('[x] 1.2s'));
@@ -1649,9 +1709,13 @@ describe('build log', () => {
 
   test('execute raises a render error with the log tail', () => {
     const log = new BuildLog(path.join(root, 'log.txt'));
-    const failing = makeExe(path.join(root, 'bin'), 'boom', "echo 'kaboom detail' >&2; exit 3");
+    const failing = makeExe({
+      directory: path.join(root, 'bin'),
+      name: 'boom',
+      body: "echo 'kaboom detail' >&2; exit 3",
+    });
     const error = thrown(
-      () => execute({ label: 'x.wav', argv: [failing] }, log, { verbose: false }),
+      () => execute({ command: { label: 'x.wav', argv: [failing] }, log, verbose: false }),
       RenderError
     );
     assert.ok(error.message.includes('kaboom detail'));
@@ -1725,13 +1789,16 @@ describe('probe and plan', () => {
   });
 
   test('probe clip reports ffprobe failures', () => {
-    const runner: Runner = () => result(1, '', 'bad\nworse');
-    const error = thrown(() => probeClip(mediaTools(), '/x.mp4', runner), RenderError);
+    const runner: Runner = () => result({ status: 1, stdout: '', stderr: 'bad\nworse' });
+    const error = thrown(
+      () => probeClip({ tools: mediaTools(), clip: '/x.mp4', runner }),
+      RenderError
+    );
     assert.ok(error.message.includes('worse'));
   });
 
   test('plan is title then section clip pairs then end', () => {
-    const manifest = fx.manifest([info(8.0), info(5.0)]);
+    const manifest = fx.manifest([info({ duration: 8.0 }), info({ duration: 5.0 })]);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
     assert.deepEqual(
       plan.map((s) => s.kind),
@@ -1740,7 +1807,7 @@ describe('probe and plan', () => {
   });
 
   test('starts are cumulative with no overlap', () => {
-    const manifest = fx.manifest([info(8.0), info(5.0)]);
+    const manifest = fx.manifest([info({ duration: 8.0 }), info({ duration: 5.0 })]);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
     assert.equal(plan[0]?.start, 0.0);
     for (let i = 1; i < plan.length; i += 1) {
@@ -1756,7 +1823,7 @@ describe('probe and plan', () => {
   test('trimmed clip carries its media start', () => {
     const raw = goodManifest(fx.clips);
     Object.assign(clipAt(raw, 0), { in: 2.0, out: 7.0 });
-    const { manifest, errors } = fx.validate(raw, { infos: [info(12.0), info()] });
+    const { manifest, errors } = fx.validate(raw, { infos: [info({ duration: 12.0 }), info()] });
     assert.deepEqual(errors, []);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
     const firstClip = plan.find((s) => s.kind === 'clip');
@@ -1773,7 +1840,7 @@ describe('probe and plan', () => {
   });
 
   test('music snaps cards to whole beats but not clips', () => {
-    const manifest = fx.manifest([info(3.3), info(6.0)], {
+    const manifest = fx.manifest([info({ duration: 3.3 }), info({ duration: 6.0 })], {
       music: true,
       timing: { title_seconds: 4.2, section_seconds: 2.2, end_slate_seconds: 3.0 },
     });
@@ -1808,9 +1875,9 @@ describe('probe and plan', () => {
   });
 
   test('chapter summary lists title each clip once and end', () => {
-    const manifest = fx.manifest([info(8.0), info(5.0)]);
+    const manifest = fx.manifest([info({ duration: 8.0 }), info({ duration: 5.0 })]);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
-    assert.deepEqual(splitLines(chapterSummary(manifest, plan)), [
+    assert.deepEqual(splitLines({ text: chapterSummary(manifest, plan) }), [
       'Q3 Platform Highlights — 0:28',
       '0:00  Title',
       '0:05  Clip 0 walkthrough — Dana Reyes 0',
@@ -1820,7 +1887,7 @@ describe('probe and plan', () => {
   });
 
   test('segment times round half to even like python', () => {
-    const manifest = fx.manifest([info(6.125), info(2.0625)]);
+    const manifest = fx.manifest([info({ duration: 6.125 }), info({ duration: 2.0625 })]);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
     assert.deepEqual(
       plan.map((s) => [s.start, s.duration]),
@@ -2010,7 +2077,11 @@ describe('composition', () => {
     if (about !== undefined) clipAt(raw, 0)['about'] = about;
     if (pill !== undefined) clipAt(raw, 0)['pill'] = pill;
     Object.assign(clipAt(raw, 2), { in: 1.0, out: 4.0 });
-    const infos = [info(6.0), info(5.0, false, 1440), info(8.0)];
+    const infos = [
+      info({ duration: 6.0 }),
+      info({ duration: 5.0, hasAudio: false, width: 1440 }),
+      info({ duration: 8.0 }),
+    ];
     const { manifest, errors } = fx.validate(raw, { infos });
     assert.deepEqual(errors, []);
     const plan = buildSegmentPlan(manifest, manifest.clipInfos);
@@ -2019,7 +2090,10 @@ describe('composition', () => {
       audio: inf.hasAudio ? `assets/audio/clip${String(i + 1).padStart(2, '0')}.wav` : null,
       still: `assets/stills/clip${String(i + 1).padStart(2, '0')}.jpg`,
     }));
-    const html = compositionHtml(manifest, plan, assets, {
+    const html = compositionHtml({
+      manifest,
+      plan,
+      assets,
       tokens: loadTokens(),
       faces: fontFaces(),
       score: music ? 'assets/audio/score.wav' : null,
@@ -2145,7 +2219,7 @@ describe('composition', () => {
 
   test('reel plan wipe colours', () => {
     const { manifest, plan } = build();
-    const reel = reelPlan(manifest, plan, loadTokens());
+    const reel = reelPlan({ manifest, plan, tokens: loadTokens() });
     const wipes = reel.segments.map((s) => [s.kind, s.wipe]);
     assert.deepEqual(wipes[0], ['title', '#66CC66']);
     assert.deepEqual(wipes[1], ['section', '#0074E8']);
@@ -2331,10 +2405,10 @@ describe('score and check', () => {
     const calls: string[][] = [];
     const runner: Runner = (argv) => {
       calls.push([...argv]);
-      return result(0, '', stderr);
+      return result({ status: 0, stdout: '', stderr });
     };
     assert.equal(
-      measureIntegrated(mediaTools(), '/x.wav', { start: 1.0, duration: 5.0 }, runner),
+      measureIntegrated({ tools: mediaTools(), file: '/x.wav', start: 1.0, duration: 5.0, runner }),
       -16.3
     );
     assert.deepEqual(calls[0]?.slice(3, 7), ['-ss', '1.000', '-t', '5.000']);
@@ -2342,7 +2416,11 @@ describe('score and check', () => {
 
   test('measure integrated returns none on failure', () => {
     assert.equal(
-      measureIntegrated(mediaTools(), '/x.wav', {}, () => result(1)),
+      measureIntegrated({
+        tools: mediaTools(),
+        file: '/x.wav',
+        runner: () => result({ status: 1 }),
+      }),
       null
     );
   });
@@ -2364,7 +2442,11 @@ describe('score and check', () => {
     const stderr =
       '[Parsed_ebur128_0] Summary:\r\n\r\n  Integrated loudness:\r\n    I:         -16.3 LUFS\r\n';
     assert.equal(
-      measureIntegrated(mediaTools(), '/x.wav', {}, () => result(0, '', stderr)),
+      measureIntegrated({
+        tools: mediaTools(),
+        file: '/x.wav',
+        runner: () => result({ status: 0, stdout: '', stderr }),
+      }),
       -16.3
     );
   });
@@ -2385,13 +2467,17 @@ describe('media prep', () => {
         trimOut: null,
         pill: '',
       },
-      info: info(12.0),
+      info: info({ duration: 12.0 }),
       mediaStart,
     };
   }
 
   test('pass one argv is trimmed and asks for json', () => {
-    const argv = loudnormPass1Argv(mediaTools(), segment(), defaultAudio());
+    const argv = loudnormPass1Argv({
+      tools: mediaTools(),
+      segment: segment(),
+      audio: defaultAudio(),
+    });
     assert.deepEqual(argv.slice(3, 9), ['-ss', '2.000', '-t', '8.000', '-i', '/clips/a b.mp4']);
     assert.ok(argv.includes('loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json'));
   });
@@ -2412,7 +2498,12 @@ describe('media prep', () => {
 
   test('measure loudness returns none when the pass fails', () => {
     assert.equal(
-      measureLoudness(mediaTools(), segment(), defaultAudio(), () => result(1)),
+      measureLoudness({
+        tools: mediaTools(),
+        segment: segment(),
+        audio: defaultAudio(),
+        runner: () => result({ status: 1 }),
+      }),
       null
     );
   });
@@ -2421,16 +2512,24 @@ describe('media prep', () => {
     const stderr =
       '{"input_i": "-21", "input_tp": "-16", "input_lra": "1", ' +
       '"input_thresh": "-31", "target_offset": "0.1"}';
-    const measured = measureLoudness(mediaTools(), segment(), defaultAudio(), () =>
-      result(0, '', stderr)
-    );
+    const measured = measureLoudness({
+      tools: mediaTools(),
+      segment: segment(),
+      audio: defaultAudio(),
+      runner: () => result({ status: 0, stdout: '', stderr }),
+    });
     assert.equal(measured?.['input_i'], '-21');
   });
 
   test('partial measurements are discarded', () => {
     const stderr = '{"input_i": "-20", "input_tp": "-3"}';
     assert.equal(
-      measureLoudness(mediaTools(), segment(), defaultAudio(), () => result(0, '', stderr)),
+      measureLoudness({
+        tools: mediaTools(),
+        segment: segment(),
+        audio: defaultAudio(),
+        runner: () => result({ status: 0, stdout: '', stderr }),
+      }),
       null
     );
   });
@@ -2443,40 +2542,54 @@ describe('media prep', () => {
       input_thresh: '-31',
       target_offset: '0.1',
     };
-    const chain = clipAudioFilter(segment(), defaultAudio(), measured);
+    const chain = clipAudioFilter({
+      segment: segment(),
+      audio: defaultAudio(),
+      loudnorm: measured,
+    });
     assert.ok(chain.includes('measured_I=-21'));
     assert.ok(chain.includes('linear=true'));
     assert.ok(chain.indexOf('loudnorm') < chain.indexOf('aresample=48000'));
   });
 
   test('unmeasured clip falls back to single pass', () => {
-    const chain = clipAudioFilter(segment(), defaultAudio(), null);
+    const chain = clipAudioFilter({ segment: segment(), audio: defaultAudio(), loudnorm: null });
     assert.ok(!chain.includes('measured_I'));
     assert.ok(chain.startsWith('loudnorm=I=-16'));
   });
 
   test('fade out never starts before zero on a short clip', () => {
-    const chain = clipAudioFilter(
-      segment(2.0, 0.4),
-      { ...defaultAudio(), fade_seconds: 0.5 },
-      null
-    );
+    const chain = clipAudioFilter({
+      segment: segment(2.0, 0.4),
+      audio: { ...defaultAudio(), fade_seconds: 0.5 },
+      loudnorm: null,
+    });
     assert.ok(chain.includes('afade=t=out:st=0.300:d=0.100'));
   });
 
   test('clip audio command writes 16 bit wav', () => {
-    const cmd = clipAudioCommand(mediaTools(), segment(), defaultAudio(), '/out/clip01.wav');
+    const cmd = clipAudioCommand({
+      tools: mediaTools(),
+      segment: segment(),
+      audio: defaultAudio(),
+      dest: '/out/clip01.wav',
+    });
     assert.equal(cmd.label, 'clip01.wav');
     assert.deepEqual(cmd.argv.slice(-3), ['-c:a', 'pcm_s16le', '/out/clip01.wav']);
   });
 
   test('still is taken forty percent into the played span', () => {
-    const cmd = stillCommand(mediaTools(), segment(), '/out/clip01.jpg');
+    const cmd = stillCommand({ tools: mediaTools(), segment: segment(), dest: '/out/clip01.jpg' });
     assert.equal(cmd.argv[cmd.argv.indexOf('-ss') + 1], '5.200');
   });
 
   test('poster command replaces only frame zero', () => {
-    const cmd = posterCommand(mediaTools(), '/b/render.mp4', '/b/poster.png', '/o/h.mp4');
+    const cmd = posterCommand({
+      tools: mediaTools(),
+      rendered: '/b/render.mp4',
+      poster: '/b/poster.png',
+      output: '/o/h.mp4',
+    });
     const graph = cmd.argv[cmd.argv.indexOf('-filter_complex') + 1] ?? '';
     assert.ok(graph.includes("enable='eq(n,0)'"));
     assert.ok(cmd.argv.includes('0:a?'));
@@ -2517,9 +2630,12 @@ describe('media prep', () => {
     const calls: string[][] = [];
     const runner: Runner = (argv) => {
       calls.push([...argv]);
-      return result(0, '11.0,9.0\n11.033,0.033\n5.0,9.0\n5.033,0.033\n');
+      return result({ status: 0, stdout: '11.0,9.0\n11.033,0.033\n5.0,9.0\n5.033,0.033\n' });
     };
-    assert.deepEqual(checkFrameTiming(mediaTools(), segment(), runner), [5.0, 9.0]);
+    assert.deepEqual(
+      checkFrameTiming({ tools: mediaTools(), segment: segment(), runner }),
+      [5.0, 9.0]
+    );
     assert.equal(calls[0]?.[0], '/fake/bin/ffprobe');
     assert.ok(calls[0]?.includes('packet=pts_time,duration_time'));
     assert.equal(calls[0]?.at(-1), '/clips/a b.mp4');
@@ -2527,7 +2643,12 @@ describe('media prep', () => {
 
   test('check frame timing raises when ffprobe fails', () => {
     const error = thrown(
-      () => checkFrameTiming(mediaTools(), segment(), () => result(1, '', 'moov atom not found')),
+      () =>
+        checkFrameTiming({
+          tools: mediaTools(),
+          segment: segment(),
+          runner: () => result({ status: 1, stdout: '', stderr: 'moov atom not found' }),
+        }),
       FrameTimingUnknown
     );
     assert.match(error.message, /moov atom not found/);
@@ -2536,15 +2657,23 @@ describe('media prep', () => {
   test('check frame timing raises when ffprobe cannot start', () => {
     thrown(
       () =>
-        checkFrameTiming(mediaTools(), segment(), () => {
-          throw new SpawnError('ffprobe');
+        checkFrameTiming({
+          tools: mediaTools(),
+          segment: segment(),
+          runner: () => {
+            throw new SpawnError('ffprobe');
+          },
         }),
       FrameTimingUnknown
     );
   });
 
   test('retime command resamples only the played span at the reel frame rate', () => {
-    const cmd = retimeVideoCommand(mediaTools(), segment(), '/out/clip01.mp4');
+    const cmd = retimeVideoCommand({
+      tools: mediaTools(),
+      segment: segment(),
+      dest: '/out/clip01.mp4',
+    });
     assert.equal(cmd.label, 'clip01.mp4');
     assert.deepEqual(cmd.argv.slice(6, 10), ['-t', '10.000', '-i', '/clips/a b.mp4']);
     assert.ok(!cmd.argv.includes('-ss'));
@@ -2615,14 +2744,14 @@ describe('prepare composition', () => {
     const steps: Steps = {
       runner: new FakeRunner().run,
       checkFrameTiming: (_tools, segment) => timing(path.basename(segment.clip.file)),
-      execute: (command) => executed.push(command),
+      execute: ({ command }) => executed.push(command),
       linkOrCopy: (src, dest) => linked.push([path.basename(src), path.basename(dest)]),
       measureLoudness: () => null,
       measureIntegrated: () => null,
       prepareComposition,
     };
     const comp = path.join(fx.root, 'comp');
-    prepareComposition(tc, manifest, plan, comp, log, { verbose: false, steps });
+    prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps });
     return {
       html: readFileSync(path.join(comp, 'index.html'), 'utf8'),
       warnings: log.warnings(),
@@ -2684,9 +2813,9 @@ describe('check report', () => {
     mkdirSync(path.join(out, 'build'), { recursive: true });
     const rendered: string[] = [];
     const steps: Steps = {
-      runner: () => result(status, stdout),
+      runner: () => result({ status, stdout }),
       prepareComposition: () => undefined,
-      execute: (command: Command, _log: BuildLog, _options: ExecuteOptions) => {
+      execute: ({ command }: { command: Command }) => {
         rendered.push(command.label);
         if (command.label === 'render.mp4') throw new RenderError('stop after check');
       },
@@ -2696,7 +2825,11 @@ describe('check report', () => {
       linkOrCopy: () => undefined,
     };
     try {
-      renderReel(tc, manifest, plan, out, {
+      renderReel({
+        tc,
+        manifest,
+        plan,
+        outputDir: out,
         args: {
           force: false,
           verbose: false,
@@ -2750,7 +2883,9 @@ describe('dry run', () => {
     format: { duration: '6.0' },
   });
   const probeRunner: Runner = (argv, options) =>
-    argv.includes('-show_streams') ? result(0, payload) : new FakeRunner().run(argv, options);
+    argv.includes('-show_streams')
+      ? result({ status: 0, stdout: payload })
+      : new FakeRunner().run(argv, options);
 
   beforeEach(() => {
     fx = new ClipFixture();
@@ -2828,7 +2963,7 @@ describe('dry run', () => {
   test('validate only accepts a good manifest', () => {
     const [code, report] = runMain('--validate-only');
     assert.equal(code, EXIT_OK);
-    assert.deepEqual(splitLines(report), [
+    assert.deepEqual(splitLines({ text: report }), [
       'manifest OK',
       'title-card pills:',
       '  01  Clip 0 walkthrough',
@@ -2932,9 +3067,9 @@ describe('python compatible formatting', () => {
     assert.equal(strip('\u00a0\u2003 title\t\n'), 'title');
     assert.equal(strip('\ufefftitle'), '\ufefftitle');
     assert.deepEqual(words(' a\u3000b\r\nc '), ['a', 'b', 'c']);
-    assert.deepEqual(splitLines('a\r\nb\rc\n\nd'), ['a', 'b', 'c', '', 'd']);
-    assert.deepEqual(splitLines('a\r\nb\n', true), ['a\r\n', 'b\n']);
-    assert.deepEqual(splitLines(''), []);
+    assert.deepEqual(splitLines({ text: 'a\r\nb\rc\n\nd' }), ['a', 'b', 'c', '', 'd']);
+    assert.deepEqual(splitLines({ text: 'a\r\nb\n', keepEnds: true }), ['a\r\n', 'b\n']);
+    assert.deepEqual(splitLines({ text: '' }), []);
     assert.equal(charCount('café 🎬'), 6);
   });
 
@@ -2959,7 +3094,7 @@ describe('end to end', () => {
         'set TPM_HIGHLIGHTS_E2E=1 to render a real reel',
     },
     () => {
-      const which = pathWhich(process.env);
+      const which = pathWhich({ env: process.env });
       const ffmpeg = which('ffmpeg');
       const ffprobe = which('ffprobe');
       assert.ok(ffmpeg && ffprobe, 'FFmpeg is required for the end-to-end test');

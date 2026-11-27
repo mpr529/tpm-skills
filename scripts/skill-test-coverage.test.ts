@@ -34,7 +34,11 @@ function write(rel: string, text: string): string {
 }
 
 function errors(): string[] {
-  return coverageErrors('tpm-sample', skill, tsTemplate);
+  return coverageErrors({
+    skillDir: 'tpm-sample',
+    skillPath: skill,
+    tsHarnessTemplate: tsTemplate,
+  });
 }
 
 function setUp(): void {
@@ -236,7 +240,9 @@ describe('repo skills', () => {
 
   test('every skill ships tests', () => {
     assert.ok(skillPaths.length >= 15, `${skillPaths.length} skills`);
-    const problems = skillPaths.flatMap((path) => coverageErrors(basename(path), path));
+    const problems = skillPaths.flatMap((path) =>
+      coverageErrors({ skillDir: basename(path), skillPath: path })
+    );
     assert.deepEqual(problems, []);
   });
 

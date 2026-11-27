@@ -107,11 +107,15 @@ function sameBytes(a: string, b: string): boolean {
   return readFileSync(a).equals(readFileSync(b));
 }
 
-export function coverageErrors(
-  skillDir: string,
-  skillPath: string,
-  tsHarnessTemplate: string = TS_HARNESS_TEMPLATE
-): string[] {
+export function coverageErrors({
+  skillDir,
+  skillPath,
+  tsHarnessTemplate = TS_HARNESS_TEMPLATE,
+}: {
+  skillDir: string;
+  skillPath: string;
+  tsHarnessTemplate?: string;
+}): string[] {
   const prefix = `[${skillDir}]`;
   const files = findTestFiles(skillPath);
   if (!files.length) {

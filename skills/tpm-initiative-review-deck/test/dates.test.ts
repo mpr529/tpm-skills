@@ -32,11 +32,11 @@ describe('calendar', () => {
   });
 
   test('ymd refuses a day past the end of the month', () => {
-    assert.equal(ymd(2028, 2, 29), '2028-02-29');
-    assert.equal(ymd(2027, 2, 29), null);
-    assert.equal(ymd(2026, 4, 31), null);
-    assert.equal(ymd(2026, 13, 1), null);
-    assert.equal(ymd(0, 1, 1), null);
+    assert.equal(ymd({ year: 2028, month: 2, day: 29 }), '2028-02-29');
+    assert.equal(ymd({ year: 2027, month: 2, day: 29 }), null);
+    assert.equal(ymd({ year: 2026, month: 4, day: 31 }), null);
+    assert.equal(ymd({ year: 2026, month: 13, day: 1 }), null);
+    assert.equal(ymd({ year: 0, month: 1, day: 1 }), null);
   });
 
   test('ordinals match Python date.toordinal', () => {

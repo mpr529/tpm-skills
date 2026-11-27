@@ -104,12 +104,19 @@ describe('check skill', () => {
     write(join(skill, 'references', 'guide.md'));
     const stageRoot = join(root, 'stage');
     const targets = new Map<string, string>();
-    const fakeRunPass = (name: string, _extra: readonly string[], target: string) => {
+    const fakeRunPass = ({ name, target }: { name: string; target: string }) => {
       targets.set(name, target);
       return Promise.resolve({ pass: name, ok: true } as PassResult);
     };
 
-    await checkSkill(skill, join(root, 'out'), stageRoot, undefined, undefined, fakeRunPass);
+    await checkSkill({
+      skill,
+      outRoot: join(root, 'out'),
+      stageRoot,
+      policy: undefined,
+      minScore: undefined,
+      runOne: fakeRunPass,
+    });
 
     assert.equal(targets.get('checks'), skill);
     assert.equal(targets.get('security'), join(stageRoot, 'tpm-demo'));

@@ -47,7 +47,7 @@ function write(rel: string, text: string | Uint8Array): string {
 }
 
 function errors(allowed: Record<string, string> = {}): string[] {
-  return hygieneErrors('tpm-sample', skill, allowed);
+  return hygieneErrors({ skillDir: 'tpm-sample', skillPath: skill, allowedBundles: allowed });
 }
 
 /** The `path` part of `[tpm-sample] path:line ...`. */
@@ -164,8 +164,8 @@ describe('bundles', () => {
     write('scripts/imp.js', "const P = require('pptxgenjs');\nconst z = new JSZip();\n");
     write('scripts/long.js', `var a = [${Array(1500).fill('1').join(',')}];\n`);
     const flagged = new Set(
-      bundleErrors('tpm-sample', skill, skillFiles(skill)).map((error) =>
-        defined(defined(error.split('] ')[1]).split(' looks')[0])
+      bundleErrors({ skillDir: 'tpm-sample', skillPath: skill, files: skillFiles(skill) }).map(
+        (error) => defined(defined(error.split('] ')[1]).split(' looks')[0])
       )
     );
     assert.deepEqual(
@@ -187,15 +187,21 @@ describe('bundles', () => {
     write('scripts/wp.mts', 'const m = __webpack_require__(1);\n');
     write('scripts/long.ts', `export const a = [${Array(1500).fill('1').join(',')}];\n`);
     write('scripts/ok.ts', "import { readFileSync } from 'node:fs';\nreadFileSync(0);\n");
-    const flagged = bundleErrors('tpm-sample', skill, skillFiles(skill)).map((error) =>
-      defined(defined(error.split('] ')[1]).split(' looks')[0])
-    );
+    const flagged = bundleErrors({
+      skillDir: 'tpm-sample',
+      skillPath: skill,
+      files: skillFiles(skill),
+    }).map((error) => defined(defined(error.split('] ')[1]).split(' looks')[0]));
     assert.deepEqual(flagged, ['scripts/banner.ts', 'scripts/long.ts', 'scripts/wp.mts']);
   });
 
   test('large javascript file is flagged', () => {
     write('scripts/big.js', 'var a = 1;\n'.repeat(30000));
-    const found = bundleErrors('tpm-sample', skill, skillFiles(skill));
+    const found = bundleErrors({
+      skillDir: 'tpm-sample',
+      skillPath: skill,
+      files: skillFiles(skill),
+    });
     assert.equal(found.length, 1);
     assert.ok(defined(found[0]).includes('KB of JavaScript'));
   });
@@ -228,7 +234,11 @@ describe('bundles', () => {
     const path = write('scripts/huge.js', '');
     truncateSync(path, MAX_SCAN_BYTES + 1);
     assert.equal(statSync(path).size, MAX_SCAN_BYTES + 1);
-    const found = bundleErrors('tpm-sample', skill, skillFiles(skill));
+    const found = bundleErrors({
+      skillDir: 'tpm-sample',
+      skillPath: skill,
+      files: skillFiles(skill),
+    });
     assert.equal(found.length, 1, found.join('\n'));
     assert.ok(defined(found[0]).includes('KB of JavaScript'));
   });
@@ -253,7 +263,11 @@ describe('network', () => {
     write('scripts/q.js', `${EXEC}('curl -s https://example.com');\n`);
     write('scripts/r.js', "const argv = ['wget', '-q', url];\n");
     write('scripts/s.ts', "const args = ['curl', url];\n");
-    const found = networkErrors('tpm-sample', skill, skillFiles(skill));
+    const found = networkErrors({
+      skillDir: 'tpm-sample',
+      skillPath: skill,
+      files: skillFiles(skill),
+    });
     const files = new Set(
       found.map((error) => defined(defined(error.split('] ')[1]).split(':')[0]))
     );
@@ -285,7 +299,11 @@ describe('network', () => {
     write('scripts/a.ts', "const r = await fetch('x');\n");
     write('scripts/lib/b.mts', "import { request } from 'node:https';\n");
     write('scripts/c.ts', "import { spawnSync } from 'node:child_process';\n");
-    const found = networkErrors('tpm-sample', skill, skillFiles(skill));
+    const found = networkErrors({
+      skillDir: 'tpm-sample',
+      skillPath: skill,
+      files: skillFiles(skill),
+    });
     assert.deepEqual(
       found.map((error) => defined(defined(error.split('] ')[1]).split(' makes')[0])),
       ['scripts/a.ts:1', 'scripts/c.ts:1', 'scripts/lib/b.mts:1']
@@ -353,7 +371,9 @@ describe('repo', () => {
     const problems = readdirSync(skills)
       .sort()
       .filter((name) => statSync(join(skills, name)).isDirectory())
-      .flatMap((name) => hygieneErrors(name, join(skills, name), allowed));
+      .flatMap((name) =>
+        hygieneErrors({ skillDir: name, skillPath: join(skills, name), allowedBundles: allowed })
+      );
     assert.deepEqual(problems, []);
   });
 });

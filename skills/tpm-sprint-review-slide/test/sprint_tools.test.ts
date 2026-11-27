@@ -37,7 +37,17 @@ function status(cat: string) {
   return { name: cat.charAt(0).toUpperCase() + cat.slice(1), statusCategory: { key: cat } };
 }
 
-function issue(key: string, itype: string, cat: string, opts: IssueOptions = {}) {
+function issue({
+  key,
+  itype,
+  cat,
+  opts = {},
+}: {
+  key: string;
+  itype: string;
+  cat: string;
+  opts?: IssueOptions;
+}) {
   const fields: Record<string, unknown> = {
     issuetype: { name: itype },
     status: status(cat),
@@ -57,7 +67,15 @@ function tmpDir(t: TestContext): string {
 }
 
 /** Save `issues` as a search result (or a bare list) in `dir`, like the MCP does. */
-function write(dir: string, issues: unknown[], wrap = true): string {
+function write({
+  dir,
+  issues,
+  wrap = true,
+}: {
+  dir: string;
+  issues: unknown[];
+  wrap?: boolean;
+}): string {
   const path = join(dir, `r${readdirSync(dir).length}.json`);
   writeFileSync(path, JSON.stringify(wrap ? { issues } : issues));
   return path;
@@ -120,10 +138,13 @@ describe('parseSprint', () => {
 
 describe('commands', () => {
   test('sprints dedupes and puts active first', (t) => {
-    const path = write(tmpDir(t), [
-      issue('A-1', 'Task', 'done', { sprints: [CLOSED, ACTIVE] }),
-      issue('A-2', 'Task', 'new', { sprints: [ACTIVE] }),
-    ]);
+    const path = write({
+      dir: tmpDir(t),
+      issues: [
+        issue({ key: 'A-1', itype: 'Task', cat: 'done', opts: { sprints: [CLOSED, ACTIVE] } }),
+        issue({ key: 'A-2', itype: 'Task', cat: 'new', opts: { sprints: [ACTIVE] } }),
+      ],
+    });
     const rows = run<SprintRow[]>(['sprints', path]);
     assert.deepEqual(
       rows.map((r) => r.id),
@@ -133,30 +154,41 @@ describe('commands', () => {
   });
 
   test('sprints custom field', (t) => {
-    const item = issue('A-1', 'Task', 'new');
+    const item = issue({ key: 'A-1', itype: 'Task', cat: 'new' });
     item.fields['customfield_1'] = [ACTIVE];
     const rows = run<SprintRow[]>([
       'sprints',
       '--sprint-field',
       'customfield_1',
-      write(tmpDir(t), [item]),
+      write({ dir: tmpDir(t), issues: [item] }),
     ]);
     assert.equal(rows[0]?.board, '23122');
   });
 
   test('summarize groups by epic', (t) => {
     const dir = tmpDir(t);
-    const first = write(dir, [
-      issue('C-1', 'Task', 'done', { epic: 'C-100', points: 3 }),
-      issue('C-2', 'Task', 'indeterminate', { epic: 'C-100', points: 2 }),
-      issue('C-3', 'Sub-task', 'done', { parent: 'C-1', points: 1 }),
-      issue('C-50', 'Epic', 'indeterminate'),
-    ]);
-    const second = write(
+    const first = write({
       dir,
-      [issue('C-4', 'Sub-task', 'new', { parent: 'C-999' }), issue('C-5', 'Bug', 'new')],
-      false
-    );
+      issues: [
+        issue({ key: 'C-1', itype: 'Task', cat: 'done', opts: { epic: 'C-100', points: 3 } }),
+        issue({
+          key: 'C-2',
+          itype: 'Task',
+          cat: 'indeterminate',
+          opts: { epic: 'C-100', points: 2 },
+        }),
+        issue({ key: 'C-3', itype: 'Sub-task', cat: 'done', opts: { parent: 'C-1', points: 1 } }),
+        issue({ key: 'C-50', itype: 'Epic', cat: 'indeterminate' }),
+      ],
+    });
+    const second = write({
+      dir,
+      issues: [
+        issue({ key: 'C-4', itype: 'Sub-task', cat: 'new', opts: { parent: 'C-999' } }),
+        issue({ key: 'C-5', itype: 'Bug', cat: 'new' }),
+      ],
+      wrap: false,
+    });
     const result = run<Summary>(['summarize', first, second]);
     assert.deepEqual([result.tickets, result.done], [6, 2]);
     const epics = new Map(result.epics.map((e) => [e.epic, e]));
@@ -168,16 +200,24 @@ describe('commands', () => {
   });
 
   test('sprints tolerates a sprint without id', (t) => {
-    const path = write(tmpDir(t), [
-      issue('A-1', 'Task', 'new', { sprints: [{ name: 'No id', state: 'active' }, ACTIVE] }),
-    ]);
+    const path = write({
+      dir: tmpDir(t),
+      issues: [
+        issue({
+          key: 'A-1',
+          itype: 'Task',
+          cat: 'new',
+          opts: { sprints: [{ name: 'No id', state: 'active' }, ACTIVE] },
+        }),
+      ],
+    });
     assert.equal(run<SprintRow[]>(['sprints', path]).length, 2);
   });
 
   test('rows without key or fields fail clearly', (t) => {
     const dir = tmpDir(t);
     for (const row of [{ fields: {} }, { key: 'A-1' }]) {
-      const path = write(dir, [row]);
+      const path = write({ dir, issues: [row] });
       assert.throws(() => tools.loadIssues([path]), /has no key or fields/);
       const proc = cli(['summarize', path]);
       assert.equal(proc.status, 1);
@@ -188,14 +228,17 @@ describe('commands', () => {
 
   test('summarize groups children of an epic parent', (t) => {
     const epicParent = { key: 'E-1', fields: { issuetype: { name: 'Epic' } } };
-    const child = issue('E-2', 'Task', 'done');
+    const child = issue({ key: 'E-2', itype: 'Task', cat: 'done' });
     child.fields['parent'] = epicParent;
-    const story = issue('E-3', 'Story', 'new', { parent: 'E-1' });
-    const subtask = issue('E-4', 'Sub-task', 'done', { parent: 'E-3' });
+    const story = issue({ key: 'E-3', itype: 'Story', cat: 'new', opts: { parent: 'E-1' } });
+    const subtask = issue({ key: 'E-4', itype: 'Sub-task', cat: 'done', opts: { parent: 'E-3' } });
     story.fields['parent'] = epicParent;
     const result = run<Summary>([
       'summarize',
-      write(tmpDir(t), [issue('E-1', 'Epic', 'indeterminate'), child, story, subtask]),
+      write({
+        dir: tmpDir(t),
+        issues: [issue({ key: 'E-1', itype: 'Epic', cat: 'indeterminate' }), child, story, subtask],
+      }),
     ]);
     assert.deepEqual(
       result.epics.map((e) => [e.epic, e.total, e.done]),
@@ -204,14 +247,17 @@ describe('commands', () => {
   });
 
   test('summarize epic parent outside the sprint', (t) => {
-    const child = issue('F-2', 'Task', 'done');
+    const child = issue({ key: 'F-2', itype: 'Task', cat: 'done' });
     child.fields['parent'] = { key: 'F-1', fields: { issuetype: { name: 'Epic' } } };
-    const result = run<Summary>(['summarize', write(tmpDir(t), [child])]);
+    const result = run<Summary>(['summarize', write({ dir: tmpDir(t), issues: [child] })]);
     assert.equal(result.epics[0]?.epic, 'F-1');
   });
 
   test('summarize dedupes across pages', (t) => {
-    const page = write(tmpDir(t), [issue('D-1', 'Task', 'done', { epic: 'D-9' })]);
+    const page = write({
+      dir: tmpDir(t),
+      issues: [issue({ key: 'D-1', itype: 'Task', cat: 'done', opts: { epic: 'D-9' } })],
+    });
     const result = run<Summary>(['summarize', page, page]);
     assert.equal(result.tickets, 1);
   });
@@ -314,15 +360,15 @@ describe('command line', () => {
     const malformed = cli(['summarize', bad]);
     assert.equal(malformed.status, 1);
     assert.match(malformed.stderr, /^sprint_tools: .*bad\.json is not valid JSON: .+\n$/);
-    const notList = write(dir, [], false);
+    const notList = write({ dir, issues: [], wrap: false });
     writeFileSync(notList, JSON.stringify({ issues: 'none' }));
     assert.match(cli(['summarize', notList]).stderr, /no issues list/);
   });
 
   test('summaries are cut at 90 characters without splitting an emoji', (t) => {
-    const item = issue('S-1', 'Task', 'done');
+    const item = issue({ key: 'S-1', itype: 'Task', cat: 'done' });
     item.fields['summary'] = `${'🚀'.repeat(89)}🚀🚀 tail`;
-    const result = run<Summary>(['summarize', write(tmpDir(t), [item])]);
+    const result = run<Summary>(['summarize', write({ dir: tmpDir(t), issues: [item] })]);
     assert.equal(result.epics[0]?.tickets[0]?.summary, '🚀'.repeat(90));
   });
 });

@@ -82,7 +82,15 @@ interface SkillOptions {
 }
 
 /** Write a minimal (optionally defective) skill package for tests. */
-function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}): string {
+function writeSkill({
+  skillsRoot,
+  name,
+  options = {},
+}: {
+  skillsRoot: string;
+  name: string;
+  options?: SkillOptions;
+}): string {
   const {
     dirName,
     includeName = true,
@@ -336,7 +344,7 @@ describe('markdown link validation', () => {
 
   function linkErrors(): string[] {
     const errors: string[] = [];
-    validateRelativeMarkdownLinks('sample', errors, skillsRoot, repoRoot);
+    validateRelativeMarkdownLinks({ skillDir: 'sample', errors, skillsDir: skillsRoot, repoRoot });
     return errors;
   }
 
@@ -392,14 +400,14 @@ describe('discover skills with process', () => {
   afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
   test('skill with process reference is included', () => {
-    writeSkill(skillsRoot, 'sample-skill');
+    writeSkill({ skillsRoot, name: 'sample-skill' });
     const errors: string[] = [];
     assert.deepEqual(discoverSkillsWithProcess(errors, skillsRoot), new Set(['sample-skill']));
     assert.deepEqual(errors, []);
   });
 
   test('skill without process reference errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { withProcessReference: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { withProcessReference: false } });
     const errors: string[] = [];
     assert.deepEqual(discoverSkillsWithProcess(errors, skillsRoot), new Set());
     assert.equal(errors.length, 1);
@@ -408,9 +416,13 @@ describe('discover skills with process', () => {
   });
 
   test('skill with no process reference marker is exempt', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      withProcessReference: false,
-      noProcessReferenceMarker: true,
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        withProcessReference: false,
+        noProcessReferenceMarker: true,
+      },
     });
     const errors: string[] = [];
     assert.deepEqual(discoverSkillsWithProcess(errors, skillsRoot), new Set());
@@ -436,7 +448,7 @@ describe('collect errors and warnings', () => {
   }
 
   test('minimal valid skill has no errors or warnings', () => {
-    writeSkill(skillsRoot, 'sample-skill');
+    writeSkill({ skillsRoot, name: 'sample-skill' });
     assert.deepEqual(collect(), { errors: [], warnings: [] });
   });
 
@@ -448,7 +460,7 @@ describe('collect errors and warnings', () => {
   });
 
   test('broken relative markdown link is collected', () => {
-    writeSkill(skillsRoot, 'sample-skill', { bodyExtra: '[x](nope.md)' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { bodyExtra: '[x](nope.md)' } });
     assert.ok(hasError('Broken Markdown link'));
   });
 
@@ -461,35 +473,39 @@ describe('collect errors and warnings', () => {
   });
 
   test('name missing', () => {
-    writeSkill(skillsRoot, 'sample-skill', { includeName: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { includeName: false } });
     assert.ok(hasError('missing required key: name'));
   });
 
   test('name mismatched with directory', () => {
-    writeSkill(skillsRoot, 'sample-skill', { nameOverride: 'other-name' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { nameOverride: 'other-name' } });
     assert.ok(hasError('must match directory'));
   });
 
   test('description missing', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: null });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { description: null } });
     assert.ok(hasError('missing required key: description'));
   });
 
   test('missing author errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { includeAuthor: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { includeAuthor: false } });
     assert.ok(hasError('missing required key: metadata.author'));
   });
 
   test('missing tags errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { includeTags: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { includeTags: false } });
     assert.ok(hasError('missing required key: metadata.tags'));
   });
 
   test('top level author and tags error', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      includeAuthor: false,
-      includeTags: false,
-      extraFrontmatter: 'author: TPM Skills Repository\ntags: [tpm]',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        includeAuthor: false,
+        includeTags: false,
+        extraFrontmatter: 'author: TPM Skills Repository\ntags: [tpm]',
+      },
     });
     const { errors } = collect();
     assert.ok(errors.some((e) => e.includes('author must sit under the metadata: mapping')));
@@ -497,11 +513,15 @@ describe('collect errors and warnings', () => {
   });
 
   test('ci only skill skips author tags', () => {
-    writeSkill(skillsRoot, 'ci-only', {
-      includeAuthor: false,
-      includeTags: false,
-      noProcessReferenceMarker: true,
-      withProcessReference: false,
+    writeSkill({
+      skillsRoot,
+      name: 'ci-only',
+      options: {
+        includeAuthor: false,
+        includeTags: false,
+        noProcessReferenceMarker: true,
+        withProcessReference: false,
+      },
     });
     const { errors } = collect();
     assert.ok(!errors.some((e) => e.includes('missing required key: author')));
@@ -509,85 +529,97 @@ describe('collect errors and warnings', () => {
   });
 
   test('empty author errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      includeAuthor: false,
-      includeTags: false,
-      extraFrontmatter: 'metadata:\n  author:\n  tags: [tpm]',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        includeAuthor: false,
+        includeTags: false,
+        extraFrontmatter: 'metadata:\n  author:\n  tags: [tpm]',
+      },
     });
     assert.ok(hasError('metadata.author must be a non-empty string'));
   });
 
   test('empty tags errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      includeAuthor: false,
-      includeTags: false,
-      extraFrontmatter: 'metadata:\n  author: TPM Skills Repository\n  tags: []',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        includeAuthor: false,
+        includeTags: false,
+        extraFrontmatter: 'metadata:\n  author: TPM Skills Repository\n  tags: []',
+      },
     });
     assert.ok(hasError('metadata.tags must include at least one keyword'));
   });
 
   test('strict duplicate triggers promotes only duplicate phrase', () => {
-    writeSkill(skillsRoot, 'skill-a', { description: SHARED_A });
-    writeSkill(skillsRoot, 'skill-b', { description: SHARED_B });
+    writeSkill({ skillsRoot, name: 'skill-a', options: { description: SHARED_A } });
+    writeSkill({ skillsRoot, name: 'skill-b', options: { description: SHARED_B } });
     const { errors, warnings } = collect({ strictDuplicateTriggers: true });
     assert.ok(errors.some((e) => e.includes('Duplicate trigger phrase')));
     assert.deepEqual(warnings, []);
   });
 
   test('description empty string', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: '' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { description: '' } });
     assert.ok(hasError('must be a non-empty string'));
   });
 
   test('description exceeds configured max length', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: 'x'.repeat(1025) });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { description: 'x'.repeat(1025) } });
     assert.ok(hasError('exceeds'));
   });
 
   test('duplicate quoted phrase across two skills warns', () => {
-    writeSkill(skillsRoot, 'skill-a', { description: SHARED_A });
-    writeSkill(skillsRoot, 'skill-b', { description: SHARED_B });
+    writeSkill({ skillsRoot, name: 'skill-a', options: { description: SHARED_A } });
+    writeSkill({ skillsRoot, name: 'skill-b', options: { description: SHARED_B } });
     const { errors, warnings } = collect();
     assert.deepEqual(errors, []);
     assert.ok(warnings.some((w) => w.includes('Duplicate trigger phrase')));
   });
 
   test('strict duplicate triggers promotes duplicate phrase to error', () => {
-    writeSkill(skillsRoot, 'skill-a', { description: SHARED_A });
-    writeSkill(skillsRoot, 'skill-b', { description: SHARED_B });
+    writeSkill({ skillsRoot, name: 'skill-a', options: { description: SHARED_A } });
+    writeSkill({ skillsRoot, name: 'skill-b', options: { description: SHARED_B } });
     const { errors, warnings } = collect({ strictDuplicateTriggers: true });
     assert.deepEqual(warnings, []);
     assert.ok(errors.some((e) => e.includes('Duplicate trigger phrase')));
   });
 
   test('non semver version errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { version: '1.0' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { version: '1.0' } });
     const { errors, warnings } = collect();
     assert.deepEqual(warnings, []);
     assert.ok(errors.some((e) => e.includes('does not match semver')));
   });
 
   test('missing version errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { version: null });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { version: null } });
     assert.ok(hasError('missing required key: version'));
   });
 
   test('missing updated errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { updated: null });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { updated: null } });
     assert.ok(hasError('missing required key: updated'));
   });
 
   test('invalid updated format errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { updated: '09/22/2026' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { updated: '09/22/2026' } });
     assert.ok(hasError('updated should use YYYY-MM-DD'));
   });
 
   test('ci only skill skips updated and changelog', () => {
-    writeSkill(skillsRoot, 'ci-only', {
-      updated: null,
-      includeChangelog: false,
-      noProcessReferenceMarker: true,
-      withProcessReference: false,
+    writeSkill({
+      skillsRoot,
+      name: 'ci-only',
+      options: {
+        updated: null,
+        includeChangelog: false,
+        noProcessReferenceMarker: true,
+        withProcessReference: false,
+      },
     });
     const { errors } = collect();
     assert.ok(!errors.some((e) => e.includes('missing required key: updated')));
@@ -595,43 +627,63 @@ describe('collect errors and warnings', () => {
   });
 
   test('missing changelog section errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { includeChangelog: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { includeChangelog: false } });
     assert.ok(collect().errors.some((e) => e.includes('Changelog') && e.includes('1.0.0')));
   });
 
   test('changelog without current version errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      version: '1.0.1',
-      includeChangelog: false,
-      processExtra:
-        '## Changelog\n\n| Version | Changes |\n| ------- | ------- |\n| 1.0.0   | Initial |\n',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        version: '1.0.1',
+        includeChangelog: false,
+        processExtra:
+          '## Changelog\n\n| Version | Changes |\n| ------- | ------- |\n| 1.0.0   | Initial |\n',
+      },
     });
     assert.ok(collect().errors.some((e) => e.includes('Changelog') && e.includes('1.0.1')));
   });
 
   test('reference markdown filename not snake case errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { references: { 'BadName.md': 'content' } });
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: { references: { 'BadName.md': 'content' } },
+    });
     assert.ok(hasError('lowercase_snake_case'));
   });
 
   test('references dir present but body omits references pointer errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      references: { 'good_name.md': 'content' },
-      mentionReferences: false,
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        references: { 'good_name.md': 'content' },
+        mentionReferences: false,
+      },
     });
     assert.ok(hasError('must point to its references/ material'));
   });
 
   test('valid reference link in body no error', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      references: { 'good_file.md': 'content' },
-      referenceLinkInBody: 'references/good_file.md',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        references: { 'good_file.md': 'content' },
+        referenceLinkInBody: 'references/good_file.md',
+      },
     });
     assert.deepEqual(collect(), { errors: [], warnings: [] });
   });
 
   test('dangling reference link in body errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { referenceLinkInBody: 'references/missing_file.md' });
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: { referenceLinkInBody: 'references/missing_file.md' },
+    });
     assert.ok(hasError('Broken reference link'));
   });
 
@@ -641,36 +693,44 @@ describe('collect errors and warnings', () => {
   });
 
   test('no process reference marker skips all process checks', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      withProcessReference: false,
-      noProcessReferenceMarker: true,
-      bodyLinksProcess: false,
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        withProcessReference: false,
+        noProcessReferenceMarker: true,
+        bodyLinksProcess: false,
+      },
     });
     assert.deepEqual(collect().errors, []);
   });
 
   test('process reference missing version line errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { processVersion: null });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { processVersion: null } });
     assert.ok(hasError('must declare **Version:**'));
   });
 
   test('version mismatch between skill and process reference errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { version: '1.0.0', processVersion: '2.0.0' });
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: { version: '1.0.0', processVersion: '2.0.0' },
+    });
     assert.ok(hasError('Version mismatch'));
   });
 
   test('matching skill and process reference versions no error', () => {
-    writeSkill(skillsRoot, 'sample-skill', { version: '1.0.0' });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { version: '1.0.0' } });
     assert.deepEqual(collect(), { errors: [], warnings: [] });
   });
 
   test('process reference not linking back to skill errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { processLinksBack: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { processLinksBack: false } });
     assert.ok(hasError('process-reference.md must link to'));
   });
 
   test('skill body not linking to process reference errors', () => {
-    writeSkill(skillsRoot, 'sample-skill', { bodyLinksProcess: false });
+    writeSkill({ skillsRoot, name: 'sample-skill', options: { bodyLinksProcess: false } });
     assert.ok(hasError('SKILL.md must point to process-reference.md'));
   });
 });
@@ -681,7 +741,11 @@ describe('evals exclusion', () => {
   let skill = '';
   beforeEach(() => {
     repo = patchedRepo();
-    skill = writeSkill(repo.skills, 'sample-skill', { references: { 'notes.md': 'x\n' } });
+    skill = writeSkill({
+      skillsRoot: repo.skills,
+      name: 'sample-skill',
+      options: { references: { 'notes.md': 'x\n' } },
+    });
   });
   afterEach(() => rmSync(repo.root, { recursive: true, force: true }));
 
@@ -712,7 +776,12 @@ describe('evals exclusion', () => {
   test('each validator skips evals on its own', () => {
     plant('references/evals');
     const linkErrors: string[] = [];
-    validateRelativeMarkdownLinks('sample-skill', linkErrors, repo.skills, repo.root);
+    validateRelativeMarkdownLinks({
+      skillDir: 'sample-skill',
+      errors: linkErrors,
+      skillsDir: repo.skills,
+      repoRoot: repo.root,
+    });
     assert.deepEqual(linkErrors, []);
     assert.deepEqual(collect().errors, []);
   });
@@ -827,7 +896,11 @@ describe('python parity', () => {
     const repo = patchedRepo();
     try {
       const lead = ' Triggers: "sample rocket phrase".';
-      writeSkill(repo.skills, 'sample-skill', { description: `${'\u{1F680}'.repeat(900)}${lead}` });
+      writeSkill({
+        skillsRoot: repo.skills,
+        name: 'sample-skill',
+        options: { description: `${'\u{1F680}'.repeat(900)}${lead}` },
+      });
       assert.deepEqual(collectErrorsAndWarnings({ repoRoot: repo.root }).errors, []);
     } finally {
       rmSync(repo.root, { recursive: true, force: true });
@@ -837,7 +910,7 @@ describe('python parity', () => {
   test('a CRLF SKILL.md and process-reference.md validate like LF files', () => {
     const repo = patchedRepo();
     try {
-      const skill = writeSkill(repo.skills, 'sample-skill');
+      const skill = writeSkill({ skillsRoot: repo.skills, name: 'sample-skill' });
       for (const name of ['SKILL.md', 'process-reference.md']) {
         const path = join(skill, name);
         write(path, readFileSync(path, 'utf8').replace(/\n/g, '\r\n'));
@@ -972,7 +1045,7 @@ describe('new catalog rule', () => {
   }
 
   test('invalid yaml frontmatter is an error', () => {
-    const path = join(writeSkill(skillsRoot, 'sample-skill'), 'SKILL.md');
+    const path = join(writeSkill({ skillsRoot, name: 'sample-skill' }), 'SKILL.md');
     const text = readFileSync(path, 'utf8');
     const start = text.indexOf('description:');
     const end = text.indexOf('\n', start);
@@ -984,95 +1057,143 @@ describe('new catalog rule', () => {
   });
 
   test('name pattern enforced', () => {
-    writeSkill(skillsRoot, 'Sample_Skill');
+    writeSkill({ skillsRoot, name: 'Sample_Skill' });
     assert.ok(errors().some((e) => e.includes('must match ^[a-z0-9-]{1,64}$')));
   });
 
   test('name too long', () => {
-    writeSkill(skillsRoot, 'a'.repeat(65));
+    writeSkill({ skillsRoot, name: 'a'.repeat(65) });
     assert.ok(errors().some((e) => e.includes('must match ^[a-z0-9-]{1,64}$')));
   });
 
   test('angle brackets in description', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      description: 'Use for <thing>. Triggers: "sample angle phrase".',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        description: 'Use for <thing>. Triggers: "sample angle phrase".',
+      },
     });
     assert.ok(errors().some((e) => e.includes('`<` or `>`')));
   });
 
   test('description at limit passes', () => {
     const lead = 'Triggers: "sample limit phrase".';
-    writeSkill(skillsRoot, 'sample-skill', {
-      description: `${'x'.repeat(1024 - lead.length - 1)} ${lead}`,
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        description: `${'x'.repeat(1024 - lead.length - 1)} ${lead}`,
+      },
     });
     assert.deepEqual(errors(), []);
   });
 
   test('installable skill requires triggers', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: 'No trigger list here.' });
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: { description: 'No trigger list here.' },
+    });
     assert.ok(errors().some((e) => e.includes('must include a `Triggers:')));
   });
 
   test('unquoted triggers rejected', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: 'Lead. Triggers: plan it, kick it.' });
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: { description: 'Lead. Triggers: plan it, kick it.' },
+    });
     assert.ok(errors().some((e) => e.includes('double-quoted')));
   });
 
   test('ci only skill needs no triggers', () => {
-    writeSkill(skillsRoot, 'ci-only', {
-      description: 'CI-only reviewer.',
-      withProcessReference: false,
-      noProcessReferenceMarker: true,
+    writeSkill({
+      skillsRoot,
+      name: 'ci-only',
+      options: {
+        description: 'CI-only reviewer.',
+        withProcessReference: false,
+        noProcessReferenceMarker: true,
+      },
     });
     assert.deepEqual(errors(), []);
   });
 
   test('duplicate trigger within one skill', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      description: 'Lead. Triggers: "same phrase", "Same Phrase".',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        description: 'Lead. Triggers: "same phrase", "Same Phrase".',
+      },
     });
     assert.ok(errors().some((e) => e.includes('listed twice')));
   });
 
   test('duplicate short unquoted era trigger is caught', () => {
-    writeSkill(skillsRoot, 'skill-a', { description: 'A. Triggers: "kickoff".' });
-    writeSkill(skillsRoot, 'skill-b', { description: 'B. Triggers: "Kickoff".' });
+    writeSkill({
+      skillsRoot,
+      name: 'skill-a',
+      options: { description: 'A. Triggers: "kickoff".' },
+    });
+    writeSkill({
+      skillsRoot,
+      name: 'skill-b',
+      options: { description: 'B. Triggers: "Kickoff".' },
+    });
     assert.ok(
       errors().some((e) => e.includes('Duplicate trigger phrase') && e.includes("'kickoff'"))
     );
   });
 
   test('current version row date must equal updated', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      includeChangelog: false,
-      processExtra:
-        '## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n' +
-        '| 1.0.0 | 2025-12-31 | TPM Skills Repository | Initial |\n',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        includeChangelog: false,
+        processExtra:
+          '## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n' +
+          '| 1.0.0 | 2025-12-31 | TPM Skills Repository | Initial |\n',
+      },
     });
     assert.ok(errors().some((e) => e.includes('must equal frontmatter updated 2026-01-01')));
   });
 
   test('top row must be current version', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      includeChangelog: false,
-      processExtra:
-        '## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n' +
-        '| 1.1.0 | 2026-02-01 | TPM Skills Repository | Unreleased |\n' +
-        '| 1.0.0 | 2026-01-01 | TPM Skills Repository | Initial |\n',
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        includeChangelog: false,
+        processExtra:
+          '## Changelog\n\n| Version | Date | Author | Changes |\n| --- | --- | --- | --- |\n' +
+          '| 1.1.0 | 2026-02-01 | TPM Skills Repository | Unreleased |\n' +
+          '| 1.0.0 | 2026-01-01 | TPM Skills Repository | Initial |\n',
+      },
     });
     assert.ok(errors().some((e) => e.includes('newest row must be the current version')));
   });
 
   test('second changelog in references rejected', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      references: { 'extra_notes.md': '# Notes\n\n## Changelog\n\n- old\n' },
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        references: { 'extra_notes.md': '# Notes\n\n## Changelog\n\n- old\n' },
+      },
     });
     assert.ok(errors().some((e) => e.includes('2 `## Changelog` sections')));
   });
 
   test('changelog heading inside code fence ignored', () => {
-    writeSkill(skillsRoot, 'sample-skill', {
-      references: { 'template_notes.md': '# Template\n\n```markdown\n## Changelog\n```\n' },
+    writeSkill({
+      skillsRoot,
+      name: 'sample-skill',
+      options: {
+        references: { 'template_notes.md': '# Template\n\n```markdown\n## Changelog\n```\n' },
+      },
     });
     assert.deepEqual(errors(), []);
   });
@@ -1101,13 +1222,13 @@ describe('write gate', () => {
 
   test('listed skill with gate passes', () => {
     configure({ 'tpm-sample': ['jira'] });
-    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: GATE });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { bodyExtra: GATE } });
     assert.deepEqual(runValidator(), { errors: [], warnings: [] });
   });
 
   test('listed skill without gate fails', () => {
     configure({ 'tpm-sample': ['jira'] });
-    writeSkill(skillsRoot, 'tpm-sample');
+    writeSkill({ skillsRoot, name: 'tpm-sample' });
     const { errors } = runValidator();
     assert.ok(
       errors.some((e) => e.includes('needs a `## Write gate` section')),
@@ -1117,7 +1238,11 @@ describe('write gate', () => {
 
   test('gate must name target and approval', () => {
     configure({ 'tpm-sample': ['slack'] });
-    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: '## Write gate\n\nWrites to Jira.\n' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { bodyExtra: '## Write gate\n\nWrites to Jira.\n' },
+    });
     const { errors } = runValidator();
     assert.ok(
       errors.some((e) => e.includes('does not name slack')),
@@ -1131,9 +1256,13 @@ describe('write gate', () => {
 
   test('gate text in another section does not count', () => {
     configure({ 'tpm-sample': ['jira'] });
-    writeSkill(skillsRoot, 'tpm-sample', {
-      bodyExtra:
-        '## Write gate\n\nSee below.\n\n## Steps\n\nPost to Jira after the user approves.\n',
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        bodyExtra:
+          '## Write gate\n\nSee below.\n\n## Steps\n\nPost to Jira after the user approves.\n',
+      },
     });
     const { errors } = runValidator();
     assert.ok(
@@ -1144,7 +1273,7 @@ describe('write gate', () => {
 
   test('unknown target fails', () => {
     configure({ 'tpm-sample': ['email'] });
-    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: GATE });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { bodyExtra: GATE } });
     const { errors } = runValidator();
     assert.ok(
       errors.some((e) => e.includes("unknown target 'email'")),
@@ -1154,7 +1283,7 @@ describe('write gate', () => {
 
   test('entry for missing skill fails', () => {
     configure({ 'tpm-retired': ['jira'] });
-    writeSkill(skillsRoot, 'tpm-sample');
+    writeSkill({ skillsRoot, name: 'tpm-sample' });
     const { errors } = runValidator();
     assert.ok(
       errors.some((e) => e.includes("lists 'tpm-retired', which is not a skill folder")),
@@ -1163,7 +1292,7 @@ describe('write gate', () => {
   });
 
   test('unlisted gate section fails', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: GATE });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { bodyExtra: GATE } });
     const { errors } = runValidator();
     assert.ok(
       errors.some((e) => e.includes('is not listed in')),
@@ -1172,8 +1301,12 @@ describe('write gate', () => {
   });
 
   test('unlisted skill that posts warns', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      bodyExtra: '3. Post the summary to the Slack channel.\n',
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        bodyExtra: '3. Post the summary to the Slack channel.\n',
+      },
     });
     const { errors, warnings } = runValidator();
     assert.deepEqual(errors, []);
@@ -1184,8 +1317,12 @@ describe('write gate', () => {
   });
 
   test('post step in process reference warns', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      processExtra: '## Steps\n\n4. Post the summary to the Slack channel the user named.\n',
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        processExtra: '## Steps\n\n4. Post the summary to the Slack channel the user named.\n',
+      },
     });
     const { errors, warnings } = runValidator();
     assert.deepEqual(errors, []);
@@ -1196,8 +1333,12 @@ describe('write gate', () => {
   });
 
   test('create step in references file warns', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      references: { 'jira_steps.md': '# Jira steps\n\n1. Create the epics in Jira.\n' },
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        references: { 'jira_steps.md': '# Jira steps\n\n1. Create the epics in Jira.\n' },
+      },
     });
     const { errors, warnings } = runValidator();
     assert.deepEqual(errors, []);
@@ -1208,8 +1349,12 @@ describe('write gate', () => {
   });
 
   test('changelog rows and separate sentences do not warn', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample', {
-      bodyExtra: 'Reads Jira epic status. The report creates an auditable record over time.\n',
+    const skill = writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        bodyExtra: 'Reads Jira epic status. The report creates an auditable record over time.\n',
+      },
     });
     const proc = join(skill, 'process-reference.md');
     write(proc, readFileSync(proc, 'utf8').replace('Test fixture', 'Posts the summary to Slack'));
@@ -1217,10 +1362,14 @@ describe('write gate', () => {
   });
 
   test('negated or related mentions do not warn', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      bodyExtra:
-        'This skill is draft-only. Never post to Slack.\n\n' +
-        '## Related skills\n\n- tpm-other: posts to Jira.\n',
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        bodyExtra:
+          'This skill is draft-only. Never post to Slack.\n\n' +
+          '## Related skills\n\n- tpm-other: posts to Jira.\n',
+      },
     });
     assert.deepEqual(runValidator(), { errors: [], warnings: [] });
   });
@@ -1240,28 +1389,32 @@ describe('test coverage gate', () => {
   }
 
   test('a skill without tests fails and names the fix', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { withTests: false });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { withTests: false } });
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
     assert.ok(defined(errors[0]).includes('[tpm-sample] ships no tests'));
   });
 
   test('a skill with a test passes', () => {
-    writeSkill(skillsRoot, 'tpm-sample');
+    writeSkill({ skillsRoot, name: 'tpm-sample' });
     assert.deepEqual(runValidator(), []);
   });
 
   test('the rule applies to single format skills too', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      withProcessReference: false,
-      noProcessReferenceMarker: true,
-      withTests: false,
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        withProcessReference: false,
+        noProcessReferenceMarker: true,
+        withTests: false,
+      },
     });
     assert.ok(runValidator().some((e) => e.includes('ships no tests')));
   });
 
   test('an untested script fails', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const skill = writeSkill({ skillsRoot, name: 'tpm-sample' });
     write(join(skill, 'scripts', 'build.ts'), 'export const X = 1;\n');
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
@@ -1287,13 +1440,21 @@ describe('hygiene gate', () => {
   }
 
   test('clean skill passes', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: 'Use https://jira.example.com.' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { bodyExtra: 'Use https://jira.example.com.' },
+    });
     assert.deepEqual(runValidator(), []);
   });
 
   test('internal hostname in a reference fails with file and fix', () => {
-    writeSkill(skillsRoot, 'tpm-sample', {
-      references: { 'notes.md': 'Open https://jira.atl.workiva.net/browse/X-1\n' },
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: {
+        references: { 'notes.md': 'Open https://jira.atl.workiva.net/browse/X-1\n' },
+      },
     });
     const errors = runValidator();
     assert.equal(errors.length, 1, errors.join('\n'));
@@ -1303,7 +1464,7 @@ describe('hygiene gate', () => {
   });
 
   test('vendored bundle fails unless the file is allowed', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const skill = writeSkill({ skillsRoot, name: 'tpm-sample' });
     write(
       join(skill, 'references', 'vendor', 'lib.min.js'),
       '/*! lib v1.2.3 */\n!function(){}();\n'
@@ -1318,7 +1479,7 @@ describe('hygiene gate', () => {
   });
 
   test('allowlist entries must name a file and give a reason', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const skill = writeSkill({ skillsRoot, name: 'tpm-sample' });
     write(join(skill, 'references', 'vendor', 'lib.min.js'), 'x\n');
     configure({ 'tpm-gone/a.js': 'reason', 'tpm-sample/references/vendor/lib.min.js': ' ' });
     const errors = runValidator();
@@ -1333,7 +1494,7 @@ describe('hygiene gate', () => {
   });
 
   test('script network call fails', () => {
-    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const skill = writeSkill({ skillsRoot, name: 'tpm-sample' });
     write(join(skill, 'scripts', 'run.js'), 'const r = await fetch(url);\n');
     const errors = runValidator();
     assert.ok(
@@ -1355,7 +1516,15 @@ describe('version bump gate', () => {
   }
 
   /** Commit the index with a fixed committer date and UTC offset, built as a raw commit object. */
-  function commitAt(message: string, timestamp: number, offset: string): string {
+  function commitAt({
+    message,
+    timestamp,
+    offset,
+  }: {
+    message: string;
+    timestamp: number;
+    offset: string;
+  }): string {
     git(repo, 'add', '-A');
     const tree = git(repo, 'write-tree');
     const parent = git(repo, 'rev-parse', 'HEAD');
@@ -1379,10 +1548,18 @@ describe('version bump gate', () => {
     repo = makeTmp('validate-skills-bump-');
     skillsRoot = join(repo, 'skills');
     git(repo, 'init', '-q', '-b', 'master');
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.0', updated: '2026-01-01' });
-    writeSkill(skillsRoot, 'ci-only', {
-      withProcessReference: false,
-      noProcessReferenceMarker: true,
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.0', updated: '2026-01-01' },
+    });
+    writeSkill({
+      skillsRoot,
+      name: 'ci-only',
+      options: {
+        withProcessReference: false,
+        noProcessReferenceMarker: true,
+      },
     });
     commit('base');
     base = git(repo, 'rev-parse', 'HEAD');
@@ -1392,7 +1569,7 @@ describe('version bump gate', () => {
   test('changed skill without bump fails', () => {
     edit('skills/tpm-sample/process-reference.md');
     const head = commit('edit');
-    const errors = versionBumpErrors(base, head, repo);
+    const errors = versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo });
     assert.ok(errors.some((e) => e.includes('version did not increase (1.0.0 → 1.0.0)')));
     assert.ok(errors.some((e) => e.includes('`updated` is still 2026-01-01')));
     assert.ok(errors.every((e) => e.includes('Skill-Version-Skip: tpm-sample')));
@@ -1400,46 +1577,78 @@ describe('version bump gate', () => {
 
   test('same day second bump passes', () => {
     const today = new Date().toISOString().slice(0, 10);
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: today });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { version: '1.0.1', updated: today } });
     const first = commit('first bump, merged today');
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.2', updated: today });
+    writeSkill({ skillsRoot, name: 'tpm-sample', options: { version: '1.0.2', updated: today } });
     const head = commit('second bump the same day');
-    assert.deepEqual(versionBumpErrors(first, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: first, headSha: head, repoRoot: repo }), []);
   });
 
   test('same day check uses the utc day bump skill writes', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: '2026-10-22' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.1', updated: '2026-10-22' },
+    });
     const first = commit('first bump, merged after UTC midnight');
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.2', updated: '2026-10-22' });
-    const head = commitAt('second bump, US evening', 1792632600, '-0500');
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.2', updated: '2026-10-22' },
+    });
+    const head = commitAt({
+      message: 'second bump, US evening',
+      timestamp: 1792632600,
+      offset: '-0500',
+    });
     assert.equal(git(repo, 'log', '-1', '--format=%cs', head), '2026-10-21');
-    assert.deepEqual(versionBumpErrors(first, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: first, headSha: head, repoRoot: repo }), []);
   });
 
   test('updated moving backwards fails', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: '2025-12-31' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.1', updated: '2025-12-31' },
+    });
     const head = commit('backdated bump');
-    const errors = versionBumpErrors(base, head, repo);
+    const errors = versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo });
     assert.equal(errors.length, 1);
     assert.ok(defined(errors[0]).includes('moved backwards (2026-01-01 → 2025-12-31)'));
   });
 
   test('bumped skill passes', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: '2026-02-01' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.1', updated: '2026-02-01' },
+    });
     const head = commit('bump');
-    assert.deepEqual(versionBumpErrors(base, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
   });
 
   test('version decrease fails', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { version: '0.9.0', updated: '2026-02-01' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '0.9.0', updated: '2026-02-01' },
+    });
     const head = commit('downgrade');
-    assert.ok(versionBumpErrors(base, head, repo).some((e) => e.includes('1.0.0 → 0.9.0')));
+    assert.ok(
+      versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }).some((e) =>
+        e.includes('1.0.0 → 0.9.0')
+      )
+    );
   });
 
   test('bump without updated change fails', () => {
-    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: '2026-01-01' });
+    writeSkill({
+      skillsRoot,
+      name: 'tpm-sample',
+      options: { version: '1.0.1', updated: '2026-01-01' },
+    });
     const head = commit('bump only version');
-    const errors = versionBumpErrors(base, head, repo);
+    const errors = versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo });
     assert.equal(errors.length, 1);
     assert.ok(defined(errors[0]).includes('`updated` is still'));
   });
@@ -1448,36 +1657,36 @@ describe('version bump gate', () => {
     edit('skills/tpm-sample/SKILL.md');
     commit('fix typo\n\nSkill-Version-Skip: tpm-sample');
     const head = commit('unrelated follow-up');
-    assert.deepEqual(versionBumpErrors(base, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
   });
 
   test('skip trailer for other skill does not waive', () => {
     edit('skills/tpm-sample/SKILL.md');
     const head = commit('fix typo\n\nSkill-Version-Skip: tpm-other');
-    assert.ok(versionBumpErrors(base, head, repo).length);
+    assert.ok(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }).length);
   });
 
   test('test only changes ignored', () => {
     edit('skills/tpm-sample/test/x.test.ts', 'export {};\n');
     const head = commit('tests');
-    assert.deepEqual(versionBumpErrors(base, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
   });
 
   test('new and ci only skills ignored', () => {
-    writeSkill(skillsRoot, 'tpm-new');
+    writeSkill({ skillsRoot, name: 'tpm-new' });
     edit('skills/ci-only/SKILL.md');
     const head = commit('add');
-    assert.deepEqual(versionBumpErrors(base, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
   });
 
   test('base branch commits after branch point are ignored', () => {
     git(repo, 'checkout', '-q', '-b', 'feature');
-    writeSkill(skillsRoot, 'tpm-other');
+    writeSkill({ skillsRoot, name: 'tpm-other' });
     const head = commit('feature adds a skill');
     git(repo, 'checkout', '-q', 'master');
     edit('skills/tpm-sample/SKILL.md');
     const masterTip = commit('master edits a skill without bump');
-    assert.deepEqual(versionBumpErrors(masterTip, head, repo), []);
+    assert.deepEqual(versionBumpErrors({ baseSha: masterTip, headSha: head, repoRoot: repo }), []);
   });
 
   test('shipped skill changes filters paths', () => {
@@ -1525,7 +1734,7 @@ describe('version bump gate', () => {
   });
 
   test('non ascii skill path still requires a bump', () => {
-    writeSkill(skillsRoot, 'tpm-é', { version: '1.0.0', updated: '2026-01-01' });
+    writeSkill({ skillsRoot, name: 'tpm-é', options: { version: '1.0.0', updated: '2026-01-01' } });
     const nonAsciiBase = commit('add non-ascii skill');
     edit('skills/tpm-é/process-reference.md');
     const head = commit('edit without bump');
@@ -1534,7 +1743,7 @@ describe('version bump gate', () => {
     for (const [key] of saved) delete process.env[key];
     try {
       assert.ok(git(repo, 'diff', '--name-only', nonAsciiBase, head).startsWith('"skills/'));
-      const errors = versionBumpErrors(nonAsciiBase, head, repo);
+      const errors = versionBumpErrors({ baseSha: nonAsciiBase, headSha: head, repoRoot: repo });
       assert.ok(
         errors.some((e) => e.includes('[tpm-é]') && e.includes('version did not increase'))
       );
@@ -1577,11 +1786,11 @@ describe('readme new skill check', () => {
 
   test('readme references new skill no error', () => {
     write(join(repo, 'README.md'), '# Repo\n\nSee skills/new-skill/SKILL.md for details.\n');
-    assert.deepEqual(readmeErrorsForNewSkills(baseSha, headSha, repo), []);
+    assert.deepEqual(readmeErrorsForNewSkills({ baseSha, headSha, repoRoot: repo }), []);
   });
 
   test('readme omits new skill errors with expected needle', () => {
-    const errors = readmeErrorsForNewSkills(baseSha, headSha, repo);
+    const errors = readmeErrorsForNewSkills({ baseSha, headSha, repoRoot: repo });
     assert.equal(errors.length, 1);
     assert.ok(defined(errors[0]).includes('skills/new-skill/SKILL.md'));
   });
@@ -1592,7 +1801,7 @@ describe('readme new skill check', () => {
     const path = process.env['PATH'];
     process.env['PATH'] = '';
     try {
-      assert.deepEqual(readmeErrorsForNewSkills(baseSha, headSha, repo), [
+      assert.deepEqual(readmeErrorsForNewSkills({ baseSha, headSha, repoRoot: repo }), [
         'README.md is missing — cannot verify new skills are listed.',
       ]);
     } finally {
@@ -1601,7 +1810,11 @@ describe('readme new skill check', () => {
   });
 
   test('invalid shas reports git diff failure with exit code', () => {
-    const errors = readmeErrorsForNewSkills('bad-sha-1', 'bad-sha-2', repo);
+    const errors = readmeErrorsForNewSkills({
+      baseSha: 'bad-sha-1',
+      headSha: 'bad-sha-2',
+      repoRoot: repo,
+    });
     assert.equal(errors.length, 1);
     assert.ok(defined(errors[0]).includes('git diff` failed'));
     assert.ok(defined(errors[0]).includes('bad-sha-1'));
@@ -1644,8 +1857,12 @@ describe('structure', () => {
   });
 
   test('reading another skills files is an error', () => {
-    const errors = crossSkillFileErrors('tpm-a', 'Use `../tpm-b/references/criteria.md`.', {
-      'references/x.md': 'Run ../tpm-c/scripts/run.py',
+    const errors = crossSkillFileErrors({
+      skillDir: 'tpm-a',
+      body: 'Use `../tpm-b/references/criteria.md`.',
+      referenceTexts: {
+        'references/x.md': 'Run ../tpm-c/scripts/run.py',
+      },
     });
     assert.equal(errors.length, 2);
     assert.ok(defined(errors[0]).includes('../tpm-b/references/'));
@@ -1654,7 +1871,7 @@ describe('structure', () => {
 
   test('linking a sibling skill md is fine', () => {
     const body = 'See [tpm-b](../tpm-b/SKILL.md) and our own ../tpm-a/references/x.md.';
-    assert.deepEqual(crossSkillFileErrors('tpm-a', body, {}), []);
+    assert.deepEqual(crossSkillFileErrors({ skillDir: 'tpm-a', body, referenceTexts: {} }), []);
   });
 });
 
@@ -1683,22 +1900,34 @@ describe('main cli', () => {
   }
 
   test('clean repo returns zero and prints ok', () => {
-    writeSkill(join(tmp, 'skills'), 'sample-skill');
+    writeSkill({ skillsRoot: join(tmp, 'skills'), name: 'sample-skill' });
     const { rc, out } = runMain([]);
     assert.equal(rc, 0);
     assert.ok(out.includes('OK'));
   });
 
   test('defect returns one and prints error to stderr', () => {
-    writeSkill(join(tmp, 'skills'), 'sample-skill', { description: null });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'sample-skill',
+      options: { description: null },
+    });
     const { rc, err } = runMain([]);
     assert.equal(rc, 1);
     assert.ok(err.includes('ERROR:'));
   });
 
   test('strict duplicate triggers flag turns duplicate warning nonzero', () => {
-    writeSkill(join(tmp, 'skills'), 'skill-a', { description: SHARED_A });
-    writeSkill(join(tmp, 'skills'), 'skill-b', { description: SHARED_B });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-a',
+      options: { description: SHARED_A },
+    });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-b',
+      options: { description: SHARED_B },
+    });
     const lenient = runMain([]);
     const strict = runMain(['--strict-duplicate-triggers']);
     assert.equal(lenient.rc, 0);
@@ -1707,8 +1936,16 @@ describe('main cli', () => {
   });
 
   test('strict duplicate triggers cli flag turns duplicate warning nonzero', () => {
-    writeSkill(join(tmp, 'skills'), 'skill-a', { description: SHARED_A });
-    writeSkill(join(tmp, 'skills'), 'skill-b', { description: SHARED_B });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-a',
+      options: { description: SHARED_A },
+    });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-b',
+      options: { description: SHARED_B },
+    });
     const { rc, err } = runMain(['--strict-duplicate-triggers']);
     assert.equal(rc, 1);
     assert.ok(err.includes('Duplicate trigger phrase'));
@@ -1721,8 +1958,16 @@ describe('main cli', () => {
   });
 
   test('a unique prefix of --strict-duplicate-triggers is accepted, like argparse', () => {
-    writeSkill(join(tmp, 'skills'), 'skill-a', { description: SHARED_A });
-    writeSkill(join(tmp, 'skills'), 'skill-b', { description: SHARED_B });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-a',
+      options: { description: SHARED_A },
+    });
+    writeSkill({
+      skillsRoot: join(tmp, 'skills'),
+      name: 'skill-b',
+      options: { description: SHARED_B },
+    });
     assert.equal(runMain(['--strict']).rc, 1);
     assert.equal(runMain(['-h']).rc, 0);
   });
@@ -1742,7 +1987,7 @@ describe('main cli', () => {
     git(tmp, 'add', 'README.md');
     git(tmp, 'commit', '-q', '-m', 'base');
     const baseSha = git(tmp, 'rev-parse', 'HEAD');
-    writeSkill(join(tmp, 'skills'), 'new-skill');
+    writeSkill({ skillsRoot: join(tmp, 'skills'), name: 'new-skill' });
     git(tmp, 'add', 'skills');
     git(tmp, 'commit', '-q', '-m', 'add skill');
     const headSha = git(tmp, 'rev-parse', 'HEAD');

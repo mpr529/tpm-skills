@@ -119,7 +119,10 @@ function data(asks?: sr.Asks, patch: Record<string, unknown> = {}): sr.ReviewDat
     asks ? [...asks.outbound, ...asks.inbound].map((x) => x.id) : Object.keys(POINTS)
   );
   const points = Object.fromEntries(Object.entries(POINTS).filter(([id]) => ids.has(id)));
-  const merged = sr.mergeInputs(extract(), { ...authored(), ask_points: points, ...patch });
+  const merged = sr.mergeInputs({
+    extract: extract(),
+    authored: { ...authored(), ask_points: points, ...patch },
+  });
   if (asks !== undefined) merged.asks = asks;
   merged.jira_base_url = merged.jira_base_url || 'https://jira.example.com';
   return merged;

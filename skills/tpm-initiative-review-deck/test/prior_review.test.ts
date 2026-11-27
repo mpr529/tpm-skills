@@ -46,7 +46,7 @@ describe('PriorReviewTest', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const write = (slides: unknown[], wrap = true) =>
+  const write = ({ slides, wrap = true }: { slides: unknown[]; wrap?: boolean }) =>
     writeFileSync(path, JSON.stringify(wrap ? { content: { slides } } : { slides }));
 
   test('reads the edited rows and carried counts', () => {
@@ -59,7 +59,7 @@ describe('PriorReviewTest', () => {
       ['Customer', '', '', ''],
     ];
     const other = slide('Concerns, asks and FYIs', [['Type', 'x', 'y', 'z']]);
-    write([other, slide('Where will your focus be in the next 2 weeks?', rows)]);
+    write({ slides: [other, slide('Where will your focus be in the next 2 weeks?', rows)] });
     const result = run(path);
     assert.equal(result.status, 0, result.stderr);
     const got = rowsOf(result.stdout);
@@ -82,7 +82,7 @@ describe('PriorReviewTest', () => {
       ['Type', 'When', 'Focus', 'Who'],
       ['Decision', 'Now', 'Review A & B', 'Sam'],
     ];
-    write([slide('Where will your focus be in the next 2 weeks?', rows)], false);
+    write({ slides: [slide('Where will your focus be in the next 2 weeks?', rows)], wrap: false });
     assert.equal(rowsOf(run(path).stdout)[0]?.focus, 'Review A & B');
   });
 
@@ -91,12 +91,12 @@ describe('PriorReviewTest', () => {
       ['Type', 'When', 'Focus', 'Who'],
       ['Decision', 'Now', 'Pick a pilot', 'Sam'],
     ];
-    write([slide('Focus for the next 2 weeks', rows)]);
+    write({ slides: [slide('Focus for the next 2 weeks', rows)] });
     assert.equal(rowsOf(run(path).stdout)[0]?.focus, 'Pick a pilot');
   });
 
   test('deck without the focus slide exits 4', () => {
-    write([slide('Concerns, asks and FYIs', [['Type', 'x', 'y', 'z']])]);
+    write({ slides: [slide('Concerns, asks and FYIs', [['Type', 'x', 'y', 'z']])] });
     const result = run(path);
     assert.equal(result.status, 4);
     assert.ok(result.stderr.includes('no slide titled'));
@@ -114,7 +114,7 @@ describe('PriorReviewTest', () => {
       ['When', 'Type', 'Focus', 'Who'],
       ['Now', 'Decision', 'Pick a pilot', 'Sam'],
     ];
-    write([slide('Focus for the next 2 weeks', rows)]);
+    write({ slides: [slide('Focus for the next 2 weeks', rows)] });
     assert.equal(run(path).status, 4);
   });
 
@@ -123,7 +123,7 @@ describe('PriorReviewTest', () => {
       ['Type', 'When', 'Focus', 'Who'],
       ['Decision', 'Now', 'Pick a pilot', 'Zoë'],
     ];
-    write([slide('Focus for the next 2 weeks', rows)]);
+    write({ slides: [slide('Focus for the next 2 weeks', rows)] });
     assert.equal(
       run(path).stdout,
       '{"rows": [{"type": "Decision", "when": "Now", "focus": "Pick a pilot", "who": "Zo\\u00eb", "carried": 0}]}\n'

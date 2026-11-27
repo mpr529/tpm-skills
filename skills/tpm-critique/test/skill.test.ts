@@ -43,7 +43,7 @@ interface Band {
 }
 
 function scale(): Band[] {
-  const rows = tableWith(section(REFERENCE, 'Rating Scale'), 'Score', 'Letter');
+  const rows = tableWith(section({ text: REFERENCE, title: 'Rating Scale' }), 'Score', 'Letter');
   return rows.map((row) => {
     const score = clean(row['Score'] ?? '');
     const letter = clean(row['Letter'] ?? '');
@@ -76,11 +76,15 @@ function synthesisPriority(flags: Record<string, string>): string {
 }
 
 function personaPrompt(name: string): string {
-  return section(section(REFERENCE, 'Persona Prompt Templates'), `${name} Prompt`, 3);
+  return section({
+    text: section({ text: REFERENCE, title: 'Persona Prompt Templates' }),
+    title: `${name} Prompt`,
+    level: 3,
+  });
 }
 
 function detectedTypes(): string[] {
-  const step = section(BODY, 'Task 1')
+  const step = section({ text: BODY, title: 'Task 1' })
     .split('3. Classify the artifact type')[1]
     ?.split('Output the detected type')[0];
   assert.ok(step !== undefined, 'Task 1 has no "3. Classify the artifact type" step');
@@ -189,7 +193,9 @@ describe('personas', () => {
 
   test('scores are independent per persona', () => {
     assert.ok(
-      section(BODY, 'Quality rules').includes('Each persona assigns their own rating independently')
+      section({ text: BODY, title: 'Quality rules' }).includes(
+        'Each persona assigns their own rating independently'
+      )
     );
     for (const name of PERSONAS) {
       assert.ok(personaPrompt(name).toLowerCase().includes('independent'), name);
@@ -199,7 +205,10 @@ describe('personas', () => {
 
 describe('calibration', () => {
   test('every type the skill can detect has a calibration block', () => {
-    const calibrations = headings(section(REFERENCE, 'Artifact Type Calibrations'), 3);
+    const calibrations = headings(
+      section({ text: REFERENCE, title: 'Artifact Type Calibrations' }),
+      3
+    );
     const detected = detectedTypes();
     assert.equal(detected.length, 14);
     for (const artifactType of detected) {
@@ -211,19 +220,27 @@ describe('calibration', () => {
   });
 
   test('there is no calibration the skill cannot reach', () => {
-    const calibrations = headings(section(REFERENCE, 'Artifact Type Calibrations'), 3);
+    const calibrations = headings(
+      section({ text: REFERENCE, title: 'Artifact Type Calibrations' }),
+      3
+    );
     assert.equal(calibrations.length, detectedTypes().length);
   });
 
   test('general is the default and calibrates nothing', () => {
-    const general = section(section(REFERENCE, 'Artifact Type Calibrations'), 'General', 3);
+    const general = section({
+      text: section({ text: REFERENCE, title: 'Artifact Type Calibrations' }),
+      title: 'General',
+      level: 3,
+    });
     assert.ok(general.includes('No artifact-type-specific calibration applies'));
   });
 });
 
 describe('synthesis', () => {
   test('synthesis table has one column per persona plus priority', () => {
-    const block = fencedBlocks(section(REFERENCE, 'Cross-Persona Synthesis Format'))[0] ?? '';
+    const block =
+      fencedBlocks(section({ text: REFERENCE, title: 'Cross-Persona Synthesis Format' }))[0] ?? '';
     const header = tableHeader(block, 'Theme', 'Priority');
     assert.deepEqual(header, ['Theme', 'EM', 'PM', 'UX', 'VP', 'TPM', 'Priority']);
   });
@@ -238,7 +255,7 @@ describe('synthesis', () => {
   });
 
   test('priority rules text matches the function', () => {
-    const rules = section(REFERENCE, 'Cross-Persona Synthesis Format');
+    const rules = section({ text: REFERENCE, title: 'Cross-Persona Synthesis Format' });
     assert.ok(
       rules.includes('flagged 🔴 by 2 or more personas, OR flagged 🔴 by the VP/Sponsor alone')
     );
@@ -249,16 +266,18 @@ describe('synthesis', () => {
   });
 
   test('action list is ordered by priority then persona count', () => {
-    const text = section(REFERENCE, 'Prioritized Action List Format');
+    const text = section({ text: REFERENCE, title: 'Prioritized Action List Format' });
     assert.ok(text.includes('ordered strictly by priority'));
     assert.ok(text.includes('number of personas that flagged the issue'));
     assert.ok(
-      section(BODY, 'Quality rules').includes('The action list is ordered by impact and urgency')
+      section({ text: BODY, title: 'Quality rules' }).includes(
+        'The action list is ordered by impact and urgency'
+      )
     );
   });
 
   test('action list names every persona in bold', () => {
-    const text = section(REFERENCE, 'Prioritized Action List Format');
+    const text = section({ text: REFERENCE, title: 'Prioritized Action List Format' });
     for (const name of PERSONAS) {
       assert.ok(text.includes(`- **${name}**`), name);
     }
@@ -271,7 +290,9 @@ describe('task routing', () => {
   });
 
   test('a missing artifact is asked for never invented', () => {
-    assert.ok(section(BODY, 'Quality rules').includes('never review a placeholder'));
+    assert.ok(
+      section({ text: BODY, title: 'Quality rules' }).includes('never review a placeholder')
+    );
     assert.ok(BODY.includes('Please share the artifact to review'));
   });
 });

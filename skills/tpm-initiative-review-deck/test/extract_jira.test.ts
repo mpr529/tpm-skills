@@ -267,7 +267,7 @@ describe('ExtractJiraTest', () => {
     assert.equal(personSection(desc, 'TPM Lead'), 'Ashley Guttormson');
     assert.deepEqual(personNames(desc, 'Product Lead'), ['Pete Marzullo']);
     const old = 'h2. PMO Lead\r\n\r\nJenna Smith\r\nh2. UX Lead\r\n\r\nOld Ux\r\n';
-    assert.deepEqual(buildRoles({ assignee: null }, DEFAULT_FIELDS, old), []);
+    assert.deepEqual(buildRoles({ f: { assignee: null }, ids: DEFAULT_FIELDS, desc: old }), []);
   });
 
   test('the initiative leads ignore retired headings', () => {
@@ -328,7 +328,7 @@ describe('ExtractJiraTest', () => {
 
   test('the assignee is the tpm and the tpm lead section is the fallback', () => {
     const desc = 'h2. TPM Lead\nStale Name\nh2. Product Manager\nPat\n';
-    const roles = (f: unknown) => roleMap(buildRoles(f, DEFAULT_FIELDS, desc));
+    const roles = (f: unknown) => roleMap(buildRoles({ f, ids: DEFAULT_FIELDS, desc }));
     assert.equal(roles({ assignee: { displayName: 'Riley Park' } })['TPM'], 'Riley Park');
     assert.equal(roles({ assignee: null })['TPM'], 'Stale Name');
     assert.equal(roles({ assignee: { displayName: 'Riley Park' } })['PM'], 'Pat');
@@ -353,7 +353,7 @@ describe('ExtractJiraTest', () => {
   test('the uxr lead section fills ux when the ux fields are empty', () => {
     const desc = 'h2. UXD Lead\nDana Cho\nh2. UXR Lead\nRu Researcher\nh2. UX Lead\nOld Name\n';
     const names = (f: unknown) =>
-      buildRoles(f, DEFAULT_FIELDS, desc).find((r) => r.role === 'UX')?.name;
+      buildRoles({ f, ids: DEFAULT_FIELDS, desc }).find((r) => r.role === 'UX')?.name;
     assert.equal(names({}), 'Dana Cho / Ru Researcher');
     assert.equal(names({ customfield_39722: { displayName: 'Field Person' } }), 'Field Person');
   });
@@ -446,8 +446,8 @@ describe('ExtractJiraTest', () => {
     const ids = DEFAULT_FIELDS;
     const desc = 'h2. EAP Date\n2026-09-01\nh2. GA Date\n2026-10-01\n';
     const build = (eap: unknown, ga: unknown) =>
-      buildCapability(
-        {
+      buildCapability({
+        issue: {
           key: 'TPMO-1',
           fields: {
             summary: 'x',
@@ -458,8 +458,8 @@ describe('ExtractJiraTest', () => {
           },
         },
         ids,
-        '2026-10-20'
-      );
+        baseline: '2026-10-20',
+      });
     let cap = build('2026-08-03', { value: '2026-12-01' });
     assert.deepEqual([cap.eap, cap.ga], ['2026-08-03', '2026-12-01']);
     cap = build('2026-08-03T10:00:00.000+0000', '');
@@ -498,10 +498,10 @@ describe('ExtractJiraTest', () => {
       },
     };
     const seen = { items: 0, matched: 0, suspect: 0 };
-    assert.deepEqual(movesSince(issue, '2026-10-26', null, seen), []);
+    assert.deepEqual(movesSince({ issue, baseline: '2026-10-26', namesIn: null, seen }), []);
     assert.deepEqual([seen.items, seen.matched], [1, 0]);
     const names = { ...DEFAULT_CHANGELOG_NAMES, ga_name: 'GA Target' };
-    const moves: Move[] = movesSince(issue, '2026-10-26', names);
+    const moves: Move[] = movesSince({ issue, baseline: '2026-10-26', namesIn: names });
     assert.deepEqual(
       moves.map((m) => m.field),
       ['GA Target']

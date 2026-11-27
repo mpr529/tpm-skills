@@ -631,11 +631,15 @@ export function underEvals(relParts: readonly string[]): boolean {
 }
 
 /** Reject `Evals/`, `EVALS/`, and other mixed-case `evals` directories in a skill folder. */
-export function evalsCaseErrors(
-  skillDir: string,
-  skillsDir: string = SKILLS,
-  repoRoot: string = REPO_ROOT
-): string[] {
+export function evalsCaseErrors({
+  skillDir,
+  skillsDir = SKILLS,
+  repoRoot = REPO_ROOT,
+}: {
+  skillDir: string;
+  skillsDir?: string;
+  repoRoot?: string;
+}): string[] {
   return rglob(join(skillsDir, skillDir))
     .filter((path) => {
       const name = basename(path);
@@ -649,12 +653,17 @@ export function evalsCaseErrors(
 }
 
 /** Require relative Markdown links in a skill package to resolve in the repository. */
-export function validateRelativeMarkdownLinks(
-  skillDir: string,
-  errors: string[],
-  skillsDir: string = SKILLS,
-  repoRoot: string = REPO_ROOT
-): void {
+export function validateRelativeMarkdownLinks({
+  skillDir,
+  errors,
+  skillsDir = SKILLS,
+  repoRoot = REPO_ROOT,
+}: {
+  skillDir: string;
+  errors: string[];
+  skillsDir?: string;
+  repoRoot?: string;
+}): void {
   const pkg = join(skillsDir, skillDir);
   for (const source of markdownFiles(pkg)) {
     if (underEvals(relative(pkg, source).split(sep))) continue;
@@ -750,11 +759,15 @@ export function structureErrors(skillBody: string, procText: string): string[] {
 }
 
 /** A skill ships alone, so it may link a sibling's SKILL.md but never read its files. */
-export function crossSkillFileErrors(
-  skillDir: string,
-  body: string,
-  referenceTexts: Record<string, string>
-): string[] {
+export function crossSkillFileErrors({
+  skillDir,
+  body,
+  referenceTexts,
+}: {
+  skillDir: string;
+  body: string;
+  referenceTexts: Record<string, string>;
+}): string[] {
   const errors: string[] = [];
   for (const [rel, text] of Object.entries({ 'SKILL.md': body, ...referenceTexts })) {
     for (const match of text.matchAll(CROSS_SKILL_FILE)) {
@@ -770,12 +783,17 @@ export function crossSkillFileErrors(
 }
 
 /** Errors for a declared writer without a `## Write gate`; warnings for an undeclared one. */
-export function writeGateFindings(
-  prefix: string,
-  body: string,
-  targets: readonly string[] | null | undefined,
-  referenceTexts: Record<string, string> = {}
-): [string[], string[]] {
+export function writeGateFindings({
+  prefix,
+  body,
+  targets,
+  referenceTexts = {},
+}: {
+  prefix: string;
+  body: string;
+  targets: readonly string[] | null | undefined;
+  referenceTexts?: Record<string, string>;
+}): [string[], string[]] {
   const errors: string[] = [];
   const warnings: string[] = [];
   const section = h2Section(body, WRITE_GATE_HEADING_RE);
@@ -858,13 +876,19 @@ export function discoverSkillsWithProcess(
 }
 
 /** Check description rules; return its trigger phrases. */
-function validateDescription(
-  prefix: string,
-  desc: unknown,
-  descMax: number,
-  requireTriggers: boolean,
-  errors: string[]
-): string[] {
+function validateDescription({
+  prefix,
+  desc,
+  descMax,
+  requireTriggers,
+  errors,
+}: {
+  prefix: string;
+  desc: unknown;
+  descMax: number;
+  requireTriggers: boolean;
+  errors: string[];
+}): string[] {
   if (typeof desc !== 'string' || !pyStrip(desc)) {
     errors.push(`${prefix} description must be a non-empty string`);
     return [];
@@ -893,14 +917,21 @@ function validateDescription(
   return phrases;
 }
 
-function validateChangelog(
-  prefix: string,
-  pkg: string,
-  procText: string,
-  skillVersion: string | null,
-  updated: string | null,
-  errors: string[]
-): void {
+function validateChangelog({
+  prefix,
+  pkg,
+  procText,
+  skillVersion,
+  updated,
+  errors,
+}: {
+  prefix: string;
+  pkg: string;
+  procText: string;
+  skillVersion: string | null;
+  updated: string | null;
+  errors: string[];
+}): void {
   const headingFiles: string[] = [];
   for (const path of markdownFiles(pkg)) {
     const parts = relative(pkg, path).split(sep);
@@ -1037,10 +1068,10 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     const text = readText(join(pkg, 'SKILL.md'));
     const prefix = `[${skillDir}]`;
     const exempt = dualFormatExempt(skillDir, skillsDir);
-    validateRelativeMarkdownLinks(skillDir, errors, skillsDir, repoRoot);
-    errors.push(...evalsCaseErrors(skillDir, skillsDir, repoRoot));
-    errors.push(...hygieneErrors(skillDir, pkg, allowedBundles));
-    errors.push(...coverageErrors(skillDir, pkg));
+    validateRelativeMarkdownLinks({ skillDir, errors, skillsDir, repoRoot });
+    errors.push(...evalsCaseErrors({ skillDir, skillsDir, repoRoot }));
+    errors.push(...hygieneErrors({ skillDir, skillPath: pkg, allowedBundles }));
+    errors.push(...coverageErrors({ skillDir, skillPath: pkg }));
 
     const [fmText, body] = splitFrontmatterRaw(text);
     if (fmText === null) {
@@ -1069,13 +1100,13 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     if (!Object.hasOwn(fm, 'description')) {
       errors.push(`${prefix} Frontmatter missing required key: description`);
     } else {
-      for (const phrase of validateDescription(
+      for (const phrase of validateDescription({
         prefix,
-        fm['description'],
+        desc: fm['description'],
         descMax,
-        !exempt,
-        errors
-      )) {
+        requireTriggers: !exempt,
+        errors,
+      })) {
         const key = phrase.toLowerCase();
         triggerToSkills.set(key, [...(triggerToSkills.get(key) ?? []), skillDir]);
       }
@@ -1134,12 +1165,12 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     if (exempt) continue;
 
     const writeGates = cfg.write_gates;
-    const [gateErrors, gateWarnings] = writeGateFindings(
+    const [gateErrors, gateWarnings] = writeGateFindings({
       prefix,
       body,
-      Object.hasOwn(writeGates, skillDir) ? writeGates[skillDir] : undefined,
-      skillReferenceTexts(pkg)
-    );
+      targets: Object.hasOwn(writeGates, skillDir) ? writeGates[skillDir] : undefined,
+      referenceTexts: skillReferenceTexts(pkg),
+    });
     errors.push(...gateErrors);
     warnings.push(...gateWarnings);
 
@@ -1172,12 +1203,12 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
 
     errors.push(...structureErrors(body, procText).map((err) => `${prefix} ${err}`));
     errors.push(
-      ...crossSkillFileErrors(skillDir, body, skillReferenceTexts(pkg)).map(
+      ...crossSkillFileErrors({ skillDir, body, referenceTexts: skillReferenceTexts(pkg) }).map(
         (err) => `${prefix} ${err}`
       )
     );
 
-    validateChangelog(prefix, pkg, procText, skillVersion, updated, errors);
+    validateChangelog({ prefix, pkg, procText, skillVersion, updated, errors });
   }
 
   for (const [phrase, owners] of [...triggerToSkills].sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -1206,7 +1237,15 @@ interface GitResult {
   stderr: string;
 }
 
-function git(repoRoot: string, args: string[], env?: Record<string, string>): GitResult {
+function git({
+  repoRoot,
+  args,
+  env,
+}: {
+  repoRoot: string;
+  args: string[];
+  env?: Record<string, string>;
+}): GitResult {
   const result = spawnSync('git', args, {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -1227,23 +1266,30 @@ function gitFailure(result: GitResult): string {
 }
 
 /** Fail CI when the PR adds a new SKILL.md but README omits that skill folder. */
-export function readmeErrorsForNewSkills(
-  baseSha: string,
-  headSha: string,
-  repoRoot: string = REPO_ROOT
-): string[] {
+export function readmeErrorsForNewSkills({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
   const readme = join(repoRoot, 'README.md');
   if (!isFile(readme)) return ['README.md is missing — cannot verify new skills are listed.'];
 
-  const proc = git(repoRoot, [
-    '-c',
-    'core.quotePath=false',
-    'diff',
-    '--name-only',
-    '--diff-filter=A',
-    baseSha,
-    headSha,
-  ]);
+  const proc = git({
+    repoRoot,
+    args: [
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      '--name-only',
+      '--diff-filter=A',
+      baseSha,
+      headSha,
+    ],
+  });
   if (proc.status !== 0) {
     return [
       'README new-skill check: `git diff` failed ' +
@@ -1269,8 +1315,12 @@ export function readmeErrorsForNewSkills(
 
 /** UTC calendar days of the commits in `revRange`, the calendar `bump:skill` writes `updated` in. */
 function commitDatesUtc(revRange: string, repoRoot: string): Set<string> {
-  const log = git(repoRoot, ['log', '--date=format-local:%Y-%m-%d', '--format=%cd', revRange], {
-    TZ: 'UTC',
+  const log = git({
+    repoRoot,
+    args: ['log', '--date=format-local:%Y-%m-%d', '--format=%cd', revRange],
+    env: {
+      TZ: 'UTC',
+    },
   });
   return new Set(log.stdout.split(/\s+/).filter(Boolean));
 }
@@ -1311,23 +1361,21 @@ export function versionSkipTrailers(messages: string): Set<string> {
  * after the PR branched do not count as PR changes. New, deleted, and CI-only
  * (`.no-process-reference`) skills are skipped.
  */
-export function versionBumpErrors(
-  baseSha: string,
-  headSha: string,
-  repoRoot: string = REPO_ROOT
-): string[] {
-  const mergeBase = git(repoRoot, ['merge-base', baseSha, headSha]);
+export function versionBumpErrors({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
+  const mergeBase = git({ repoRoot, args: ['merge-base', baseSha, headSha] });
   const base = mergeBase.status === 0 ? pyStrip(mergeBase.stdout) : baseSha;
-  const diff = git(repoRoot, [
-    '-c',
-    'core.quotePath=false',
-    'diff',
-    '--name-only',
-    base,
-    headSha,
-    '--',
-    'skills/',
-  ]);
+  const diff = git({
+    repoRoot,
+    args: ['-c', 'core.quotePath=false', 'diff', '--name-only', base, headSha, '--', 'skills/'],
+  });
   if (diff.status !== 0) {
     return [
       'Version-bump check: `git diff` failed ' +
@@ -1336,7 +1384,7 @@ export function versionBumpErrors(
   }
   const changed = shippedSkillChanges(splitlines(diff.stdout));
   const skips = versionSkipTrailers(
-    git(repoRoot, ['log', '--format=%B', `${base}..${headSha}`]).stdout
+    git({ repoRoot, args: ['log', '--format=%B', `${base}..${headSha}`] }).stdout
   );
   const prDates = commitDatesUtc(`${base}..${headSha}`, repoRoot);
 
@@ -1344,9 +1392,9 @@ export function versionBumpErrors(
   for (const skill of [...changed].sort()) {
     if (skips.has(skill)) continue;
     const marker = `${headSha}:skills/${skill}/.no-process-reference`;
-    if (git(repoRoot, ['cat-file', '-e', marker]).status === 0) continue;
-    const old = git(repoRoot, ['show', `${base}:skills/${skill}/SKILL.md`]);
-    const now = git(repoRoot, ['show', `${headSha}:skills/${skill}/SKILL.md`]);
+    if (git({ repoRoot, args: ['cat-file', '-e', marker] }).status === 0) continue;
+    const old = git({ repoRoot, args: ['show', `${base}:skills/${skill}/SKILL.md`] });
+    const now = git({ repoRoot, args: ['show', `${headSha}:skills/${skill}/SKILL.md`] });
     if (old.status !== 0 || now.status !== 0) continue;
     const [oldValue] = loadYaml(splitFrontmatterRaw(old.stdout)[0] || '');
     const [newValue] = loadYaml(splitFrontmatterRaw(now.stdout)[0] || '');
@@ -1458,8 +1506,8 @@ export function main({
   const head = pyStrip(env['PR_HEAD_SHA'] ?? '');
   if (base && head) {
     const repoRoot = roots.repoRoot ?? REPO_ROOT;
-    errors.push(...readmeErrorsForNewSkills(base, head, repoRoot));
-    errors.push(...versionBumpErrors(base, head, repoRoot));
+    errors.push(...readmeErrorsForNewSkills({ baseSha: base, headSha: head, repoRoot }));
+    errors.push(...versionBumpErrors({ baseSha: base, headSha: head, repoRoot }));
   }
 
   for (const warning of warnings) stderr(`WARNING: ${warning}`);

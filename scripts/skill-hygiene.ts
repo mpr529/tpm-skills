@@ -161,7 +161,15 @@ export function skillFiles(skillPath: string): string[] {
     .sort(byParts);
 }
 
-function hostnameErrors(skillDir: string, skillPath: string, files: string[]): string[] {
+function hostnameErrors({
+  skillDir,
+  skillPath,
+  files,
+}: {
+  skillDir: string;
+  skillPath: string;
+  files: string[];
+}): string[] {
   const errors: string[] = [];
   for (const path of files) {
     if (!isText(path)) continue;
@@ -215,12 +223,17 @@ function bundleReasons(path: string, parts: string[]): string[] {
   return reasons;
 }
 
-export function bundleErrors(
-  skillDir: string,
-  skillPath: string,
-  files: string[],
-  allowedFiles: Record<string, string> = {}
-): string[] {
+export function bundleErrors({
+  skillDir,
+  skillPath,
+  files,
+  allowedFiles = {},
+}: {
+  skillDir: string;
+  skillPath: string;
+  files: string[];
+  allowedFiles?: Record<string, string>;
+}): string[] {
   const errors: string[] = [];
   for (const path of files) {
     const parts = relParts(skillPath, path);
@@ -242,7 +255,15 @@ export function bundleErrors(
   return errors;
 }
 
-export function networkErrors(skillDir: string, skillPath: string, files: string[]): string[] {
+export function networkErrors({
+  skillDir,
+  skillPath,
+  files,
+}: {
+  skillDir: string;
+  skillPath: string;
+  files: string[];
+}): string[] {
   const errors: string[] = [];
   for (const path of files) {
     const parts = relParts(skillPath, path);
@@ -267,16 +288,20 @@ export function networkErrors(skillDir: string, skillPath: string, files: string
   return errors;
 }
 
-export function hygieneErrors(
-  skillDir: string,
-  skillPath: string,
-  allowedBundles: Record<string, string>
-): string[] {
+export function hygieneErrors({
+  skillDir,
+  skillPath,
+  allowedBundles,
+}: {
+  skillDir: string;
+  skillPath: string;
+  allowedBundles: Record<string, string>;
+}): string[] {
   const files = skillFiles(skillPath);
   return [
-    ...hostnameErrors(skillDir, skillPath, files),
-    ...networkErrors(skillDir, skillPath, files),
-    ...bundleErrors(skillDir, skillPath, files, allowedBundles),
+    ...hostnameErrors({ skillDir, skillPath, files }),
+    ...networkErrors({ skillDir, skillPath, files }),
+    ...bundleErrors({ skillDir, skillPath, files, allowedFiles: allowedBundles }),
   ];
 }
 

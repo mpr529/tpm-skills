@@ -36,7 +36,15 @@ function typeName(value: unknown): string {
 }
 
 /** Python `obj.get(key, fallback)`: a non-object is an error, as it was in Python. */
-export function get(obj: unknown, key: string, fallback: unknown = null): unknown {
+export function get({
+  obj,
+  key,
+  fallback = null,
+}: {
+  obj: unknown;
+  key: string;
+  fallback?: unknown;
+}): unknown {
   if (!isDict(obj)) throw new TypeError(`'${typeName(obj)}' object has no attribute 'get'`);
   return Object.hasOwn(obj, key) ? obj[key] : fallback;
 }
@@ -263,7 +271,15 @@ export function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-export function writeJsonFile(path: string, value: unknown, trailingNewline = false): void {
+export function writeJsonFile({
+  path,
+  value,
+  trailingNewline = false,
+}: {
+  path: string;
+  value: unknown;
+  trailingNewline?: boolean;
+}): void {
   writeFileSync(path, pyJson(value, 2) + (trailingNewline ? '\n' : ''), 'utf8');
 }
 
@@ -468,7 +484,15 @@ export function argFlag(args: Args, name: string): boolean {
   return args.get(name) === true;
 }
 
-export function argInt(args: Args, name: string, fallback: number): number {
+export function argInt({
+  args,
+  name,
+  fallback,
+}: {
+  args: Args;
+  name: string;
+  fallback: number;
+}): number {
   const value = args.get(name);
   return typeof value === 'number' ? value : fallback;
 }
