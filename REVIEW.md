@@ -80,7 +80,7 @@ In order:
   not a test.
 - Eval content lives only in lowercase `evals/` directories (no `Evals/`, no root-level
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
-  `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
+  `test:node` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
   `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
@@ -165,7 +165,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   download there unless the PR says Artifactory has no route for it.
 - `checks / skill-evaluator` in `ci.yml` is blocking. It installs SkillEvaluator (a pinned git
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
-  github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
+  github.com with no credentials, then runs `scripts/skill-evaluator-gate.ts`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
   as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
@@ -219,7 +219,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
   `scripts/vendor-bundles.ts` entry and the two vendor `packageRules` in `renovate.json`.
 - The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
-  (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
+  (a skill never reads another skill's scripts); `scripts/skill-packages.test.ts` fails when they drift, so edit
   all three together.
 
 ## Repo-specific gotchas
@@ -229,8 +229,8 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   metrics, or ticket keys when they run.
   [`scripts/sample-data.test.ts`](scripts/sample-data.test.ts) fails on a person-shaped
   `first.last@workiva.com` address; names without an email are checked by hand.
-- **Retired names stay retired.** `LeftoverReferenceTests` in
-  [`scripts/test_skill_packages.py`](scripts/test_skill_packages.py) fails when shipped skills,
+- **Retired names stay retired.** The leftover-reference tests in
+  [`scripts/skill-packages.test.ts`](scripts/skill-packages.test.ts) fail when shipped skills,
   top-level docs, Bugbot rules, or tool configs mention a retired installer or bot, or any `tpm-*`
   name that has no `skills/<name>/` folder. The README Skills table and the routing clusters below
   are checked against the skill folders in both directions.

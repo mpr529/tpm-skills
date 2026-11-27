@@ -1,4 +1,4 @@
-# SkillEvaluator policy overlay for `scripts/skill_evaluator_gate.py`, layered on the
+# SkillEvaluator policy overlay for `scripts/skill-evaluator-gate.ts`, layered on the
 # bundled `default` profile. It promotes the SkillSpector rules that name a real risk
 # class to HIGH, which fails `checks / skill-evaluator`. Keys are
 # `SECURITY.<SkillSpector check name>`; the rule id sits in the parentheses.

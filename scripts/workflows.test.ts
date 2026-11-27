@@ -198,13 +198,21 @@ test('skill-evaluator job blocks and holds no credentials', () => {
   }
   const runs = steps.map((step) => step.run ?? '');
   const install = runs.indexOf('bash scripts/install-skill-evaluator.sh');
-  const gate = runs.findIndex((run) => run.includes('scripts/skill_evaluator_gate.py'));
-  assert.ok(install !== -1 && gate !== -1);
+  const gate = runs.indexOf('node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports');
+  assert.ok(install !== -1 && gate !== -1, runs.join(' | '));
   assert.ok(install < gate, 'the installer runs before the gate');
+  const setupNode = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+  assert.ok(setupNode !== -1 && setupNode < gate, 'setup-node runs before the gate');
+  assert.deepEqual(steps[setupNode]?.with, {
+    'node-version-file': '.nvmrc',
+    'package-manager-cache': false,
+  });
+  for (const run of runs) {
+    assert.doesNotMatch(run, /\b(pnpm|npm) (install|ci)\b/, 'the job installs no dependencies');
+  }
   const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
   assert.equal(upload?.with?.['path'], 'skill-evaluator-reports');
   assert.ok(upload.if?.includes('cancelled()'));
-  assert.ok(runs[gate]?.includes('--out skill-evaluator-reports'));
 });
 
 test('skill-evaluator installer pins every download', () => {

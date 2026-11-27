@@ -123,11 +123,16 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.3.3
 
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
 
       - name: Validate skills (SkillEvaluator Tier 1, no LLM)
-        run: python3 scripts/skill_evaluator_gate.py --out skill-evaluator-reports
+        run: node scripts/skill-evaluator-gate.ts --out skill-evaluator-reports
 
       - name: Upload SkillEvaluator reports
         if: ${{ !cancelled() }}

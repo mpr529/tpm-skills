@@ -8,7 +8,6 @@
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.ts",
     "scripts/check-vendor-manifest.ts",
-    "scripts/yaml-to-json.ts",
     "scripts/*.test.ts",
   ],
   "project": [
