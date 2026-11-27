@@ -35,7 +35,7 @@ tpm-skills/
 ├── scripts/                 # Validation, packaging, scaffolding, release, and vendor tooling
 │   ├── validate_skills.py        # Pre-PR validation
 │   ├── validate_skills.config.json
-│   └── validate_marketplace.py
+│   └── validate-marketplace.ts
 ├── marketplace.yaml         # Workiva AI Marketplace plugin manifest
 ├── .cursor/
 │   ├── BUGBOT.md                 # Cursor Bugbot PR review rules

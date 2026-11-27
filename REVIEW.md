@@ -256,7 +256,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
   bumps, changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
   in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
-  green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
+  green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate-marketplace.ts`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, `tsc -b`, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
   zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill

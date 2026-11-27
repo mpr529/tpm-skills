@@ -26,7 +26,7 @@
     "format:py": "bash scripts/lint-python.sh --fix",
     "typecheck": "tsc -b",
     "depcheck": "knip",
-    "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
+    "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && node scripts/validate-marketplace.ts",
     "test": "pnpm run test:python && pnpm run test:node && pnpm run test:skills && pnpm run test:generate && pnpm run test:github",
     "test:python": "REQUIRE_PNPM=1 python3 -m unittest discover -s scripts -p 'test_*.py' -v",
     "test:node": "node --test scripts/*.test.ts automations/*/test/*.test.ts",
