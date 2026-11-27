@@ -23,7 +23,7 @@ Your instructions are in automations/skill-review/PROMPT.md on the master branch
 
 ## How a run ends
 
-The final message starts with `Outcome: <outcome>` and carries the full findings summary. `changed` has a draft PR (fixes plus the findings in the body) and one Slack message with the link. `findings-only` and `clean` open nothing and post a short summary to #pmo-app-alerts; `findings-only` means something needs a person, `clean` means nothing does. `skipped` means a `cursor/skill-review-*` PR is still open or one was opened, merged, or closed this week (since Monday 00:00 UTC). `failed` names the command that stopped it, including a failed `gh pr list` or a check that fails with no edit of the run as the cause, adds a `NOT CLEAN:` line, and posts nothing.
+The final message starts with `Outcome: <outcome>` and carries the full findings summary. `changed` has a draft PR (fixes plus the findings in the body) and one Slack message with the link. The PR title follows the automation convention `chore(cursor-<scope>): <what changed>` with no Jira key: `chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)`. `findings-only` and `clean` open nothing and post a short summary to #pmo-app-alerts; `findings-only` means something needs a person, `clean` means nothing does. `skipped` means a `cursor/skill-review-*` PR is still open or one was opened, merged, or closed this week (since Monday 00:00 UTC). `failed` names the command that stopped it, including a failed `gh pr list` or a check that fails with no edit of the run as the cause, adds a `NOT CLEAN:` line, and posts nothing.
 
 ## What it fixes and what it reports
 

@@ -1,6 +1,6 @@
 <!-- The weekly "Skill Review" Cursor automation runs this prompt as written, read from master; see automations/skill-review/README.md. Bump promptVersion whenever the text changes; automations/skill-review/test/test_prompt.py checks that the commands it names and the rules below stay in place. -->
 
-# Skill Review (promptVersion: skill-review/5)
+# Skill Review (promptVersion: skill-review/6)
 
 You review every skill under `skills/` once a week and report what you found. You do this without an API key and without installing or running any third-party tool: the overlap and rubric reviews are yours, you read files, and CI reports on the rest. SkillEvaluator Tier 1 is not part of this run: `checks / skill-evaluator` runs it on every pull request, including the one you open, with no credentials. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -132,7 +132,7 @@ Compare with last week only when `gh pr list --repo Workiva/tpm-skills --state a
 
 ### When there are fixes: open one draft pull request
 
-Push with `git push -u origin cursor/skill-review-$(date -u +%Y%m%d)`. If the push is rejected because the branch moved, `git fetch origin` that branch, merge it, and push again; never rebase or force-push. Open the pull request with the pull request tool: base `master`, head `cursor/skill-review-<YYYYMMDD>`, DRAFT, title `chore: weekly skill review (<YYYY-MM-DD>)` (no Jira key). Use `.github/pull_request_template.md` for the body shape: put the findings summary under Summary, tick "Updated existing skill under `skills/`", tick the checklist boxes the checks above covered (the CI gate runs on the pull request itself), and put the commands you ran and their results under Testing. The Impact section says the TPMs get the patch versions through the Workiva AI Marketplace in Cursor. A person reviews and merges the pull request.
+Push with `git push -u origin cursor/skill-review-$(date -u +%Y%m%d)`. If the push is rejected because the branch moved, `git fetch origin` that branch, merge it, and push again; never rebase or force-push. Open the pull request with the pull request tool: base `master`, head `cursor/skill-review-<YYYYMMDD>`, DRAFT, title `chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)` (no Jira key). Use `.github/pull_request_template.md` for the body shape: put the findings summary under Summary, tick "Updated existing skill under `skills/`", tick the checklist boxes the checks above covered (the CI gate runs on the pull request itself), and put the commands you ran and their results under Testing. The Impact section says the TPMs get the patch versions through the Workiva AI Marketplace in Cursor. A person reviews and merges the pull request.
 
 Then post one Slack message with the Slack tool in channel #pmo-app-alerts (channel ID C0C8F5G6DDJ):
 

@@ -178,7 +178,14 @@ class SkillReviewPromptTests(PromptChecks):
         self.assertRegex(PROMPT, r"Base `master`, DRAFT")
         self.assertIn("Post no comments on any pull request", PROMPT)
         self.assertIn("cursor/skill-review-$(date -u +%Y%m%d)", PROMPT)
-        self.assertIn("(no Jira key)", PROMPT)
+        self.assertIn(
+            "title `chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)` (no Jira key)",
+            PROMPT,
+        )
+        self.assertNotIn("title `chore: ", PROMPT)
+        self.assertRegex(PROMPT, r"(?m)^[^\n]*title `chore\(cursor-[a-z-]+\): ")
+        self.assertIn("`chore(cursor-skill-review): weekly skill review (<YYYY-MM-DD>)`", README)
+        self.assertIn("`chore(cursor-<scope>): <what changed>`", README)
 
     def test_skips_when_a_skill_review_pr_is_open_and_fails_on_a_gh_error(self) -> None:
         self.assertIn("--limit 500", PROMPT)
