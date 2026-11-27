@@ -532,7 +532,10 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
   assert.equal(found, TITLE);
   assert.doesNotMatch(found, /TPMO|[A-Z]{2,}-\d+/);
   const rendered = found.replace('<YYYY-MM-DD>', '2026-12-04');
-  assert.match(rendered, /^chore\(cursor-correct\): biweekly pass \(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\)$/);
+  assert.match(
+    rendered,
+    /^chore\(cursor-correct\): biweekly pass \(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\)$/
+  );
   assert.ok(ship.includes('(no Jira or TPMO key)'));
   assert.ok(
     ship.includes(
@@ -605,7 +608,10 @@ test('the cron runs twice a month, 14 days apart, in the night, on days no other
   const days = (day ?? '').split(',').map(Number);
   assert.deepEqual(days, [4, 18]);
   assert.ok((days[1] ?? 0) - (days[0] ?? 0) === 14, 'two weeks apart within a month');
-  assert.ok(days.every((d) => d >= 1 && d <= 28), 'a day every month has');
+  assert.ok(
+    days.every((d) => d >= 1 && d <= 28),
+    'a day every month has'
+  );
   assert.equal(month, '*');
   assert.equal(weekday, '*');
   assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
@@ -686,9 +692,7 @@ function chooseBranch(leftovers: string[]): {
     assert.equal(run.status, 0, run.stderr);
     return {
       out: run.stdout,
-      chosen: readFileSync(join(root, 'correct-branch.txt'), 'utf8')
-        .trim()
-        .replace(day, '<day>'),
+      chosen: readFileSync(join(root, 'correct-branch.txt'), 'utf8').trim().replace(day, '<day>'),
       head: git(work, 'rev-parse', '--abbrev-ref', 'HEAD').replace(day, '<day>'),
       ahead: git(work, 'log', 'origin/master..HEAD', '--oneline'),
       leftover: existsSync(join(work, 'leftover.txt')),
@@ -850,7 +854,10 @@ test('the branch is dated to the day, and other days leftovers do not force a su
     );
     const run = spawnSync('bash', ['-c', block], { cwd: work, encoding: 'utf8', timeout: 20000 });
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(readFileSync(join(root, 'correct-branch.txt'), 'utf8').trim(), `cursor/correct-${today}`);
+    assert.equal(
+      readFileSync(join(root, 'correct-branch.txt'), 'utf8').trim(),
+      `cursor/correct-${today}`
+    );
     assert.equal(git(work, 'log', 'origin/master..HEAD', '--oneline'), '');
     assert.equal(existsSync(join(work, 'leftover.txt')), false);
   } finally {
@@ -873,6 +880,8 @@ test('the prompt is written for two runs a month and still skips while a pass is
   );
   assert.ok(prompt.includes('promptVersion: correct/4'));
   assert.ok(readme.includes('A biweekly pass'));
-  assert.ok(readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open"));
+  assert.ok(
+    readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open")
+  );
   assert.doesNotMatch(readme, /monthly pass|last month|A monthly/);
 });
