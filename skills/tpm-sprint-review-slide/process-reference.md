@@ -83,7 +83,7 @@ The steps, the approval before upload, and the pass/fail checks are defined once
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.3.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. |
+| 1.3.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: slides_requests.ts, slides_api.ts and sprint_tools.ts replace slides_requests.js, slides_api.js and sprint_tools.py. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 2, 3 and 8 change to node $SK/scripts/<name>.ts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
 | 1.2.4 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.2.3 | 2026-11-14 | TPM Skills Repository | Removes narrating comments from scripts; `buildPlan` now resolves the Jira base itself, so callers no longer run `prepareData` first. |
 | 1.2.2 | 2026-11-11 | TPM Skills Repository | Export resolveOutDir and writeOutputFile from shared slides_api.js |

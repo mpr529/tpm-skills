@@ -151,23 +151,20 @@ test('.github/workflows/README.md lists every job in ci.yml and jira.yml', () =>
 // A skill whose scripts are TypeScript states the Node it needs as the `engines.node` major
 // ("Node 26 or newer") and names only scripts it ships. A skill not converted yet keeps its old
 // wording; it is listed here with the migration phase that converts it and leaves the list then.
-// The changelog and `<!-- shared-block -->` text are history and shared copies, so they are skipped.
+// The changelog is history, so it is skipped.
 // ---------------------------------------------------------------------------
 
 const NODE_FLOOR_PENDING: ReadonlyMap<string, string> = new Map([]);
 const SCRIPT_CODE = /\.(?:js|mjs|ts|mts|py)$/;
 
-/** Skill Markdown a reader acts on: no changelog, no shared blocks, no ignored lines. */
+/** Skill Markdown a reader acts on: no changelog, no ignored lines. */
 function currentSkillText(markdown: string): string {
   const lines: string[] = [];
   let skipping = false;
-  let shared = false;
   for (const line of markdown.split('\n')) {
     const heading = line.match(/^#{1,6}\s+(.*)$/);
     if (heading) skipping = /changelog/i.test(heading[1] ?? '');
-    if (/^<!-- shared-block:/.test(line)) shared = true;
-    if (!skipping && !shared && !lineIgnored(line)) lines.push(line);
-    if (/^<!-- \/shared-block:/.test(line)) shared = false;
+    if (!skipping && !lineIgnored(line)) lines.push(line);
   }
   return lines.join('\n');
 }
