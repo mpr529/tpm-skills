@@ -2,7 +2,7 @@
 
 > For the agent skill, see [SKILL.md](SKILL.md). Slide order, naming and brand rules: [references/deck_contract.md](references/deck_contract.md). Builder input: [references/review_data_format.md](references/review_data_format.md). Writing guidance for each judgment field: [references/authoring_guide.md](references/authoring_guide.md).
 
-**Version:** 1.5.0
+**Version:** 1.5.1
 
 ---
 
@@ -83,6 +83,7 @@ Pass/fail rules for a finished deck are in [SKILL.md — Quality rules](SKILL.md
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.5.1 | 2026-11-27 | TPM Skills Repository | Internal TypeScript cleanup in the skill scripts: narrowing and type guards replace casts and non-null assertions; no change to the output. |
 | 1.5.0 | 2026-11-27 | TPM Skills Repository | The scripts are TypeScript that Node runs directly: extract_jira.ts, extract_asks.ts, heads_up.ts, prior_review.ts and finalize_deck.ts replace the Python helpers, and slides_requests.ts and slides_api.ts replace slides_requests.js and slides_api.js. scripts/package.json keeps them ES modules under any host package.json. Python is no longer needed; the only runtime requirement is Node 26 or newer, and the commands in Steps 5, 6, 8 and Finalize change to node <skill-dir>/scripts/<name>.ts. Flags, exit codes and output files are unchanged, and tests replay outputs recorded from the old scripts; validation messages now name the .ts scripts. The shared Slides flow in references/slides_flow.md now says "the request builder" instead of naming slides_requests.js. |
 | 1.4.0 | 2026-11-25 | TPM Skills Repository | Grouping is opt-in per initiative from the L1: a `Review Deck Groups` section lists a Jira label, a heading and a one-line description per group, and each L2 joins the group whose label it carries. With it, each group gets its own capability health slides under its heading, and the status slide replaces the three bullets and the health card with a Slipped line and a group table: health counts per group in fixed columns plus a Landing and a Watch for each group (`group_status`). Capability health and group tables stripe every other row gray. The extractor reads the heading at any level or as a panel; caps headings at 40 characters and descriptions at 120; and skips repeated headings and "Other". It warns once when the fetch has no `labels`. The group table adds a No health column when needed, and the grouped Slipped line is length-checked. The bare numbers in a key list (`TPMO-1322, 1323 and 1419`) and the theme reference lines now link to their issues; a number links only when TPMO-<number> is an L2 in the review or a `short_names` key, so years and counts stay plain. The extractor reads `labels` and warns about unreadable lines, repeated labels, L2s in two groups and empty groups. Without the section the deck is unchanged, and authored `groups` still work. |
 | 1.3.1 | 2026-11-20 | TPM Skills Repository | Show a blank Dependency cell as the ticket's Jira summary, or a yellow `[Dependency not written on the list]` box the leads resolve, so one blank row no longer stops the whole deck. Step 8 says an `asks` validation line means rerunning `extract_asks.py` or building without `--asks`, not editing `review.json`. |
