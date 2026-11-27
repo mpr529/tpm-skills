@@ -8,12 +8,15 @@
     "scripts/vendor-*.mjs",
     "scripts/check-vendor-manifest.mjs",
     "scripts/yaml-to-json.mjs",
+    "scripts/*.test.ts",
   ],
   "project": [
     "automations/*/pick.mjs",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
     "scripts/*.mjs",
+    "scripts/*.ts",
+    "*.ts",
   ],
 
 }

@@ -131,7 +131,7 @@
           "pnpm run format",
           "pnpm run bump:oxfmt-skills"
         ],
-        "fileFilters": ["**/*.{js,mjs,md,yml,yaml}"],
+        "fileFilters": ["**/*.{js,mjs,ts,md,yml,yaml}"],
         "executionMode": "update"
       }
     },

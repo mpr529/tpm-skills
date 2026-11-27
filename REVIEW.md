@@ -73,7 +73,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.ts`, `scripts/*.test.mjs`, `skills/*/test/`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -132,6 +132,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 ### CI & workflows
 
+- Repo tooling and its tests are strict TypeScript run from source (`node scripts/x.ts`).
+  `pnpm run typecheck` is `tsc -b` over the projects `tsconfig.json` references, and each one sets
+  `strict: true` in its own tsconfig (`scripts/strict-projects.test.ts`; there is no strict-off
+  list). Oxlint's `ban-ts-comment` rejects `@ts-ignore`, `@ts-nocheck`, and an `@ts-expect-error`
+  without a reason. `scripts/typescript-tooling.test.ts` fails on a `.js`, `.mjs`, or `.cjs` file
+  outside its `JS_ALLOWLIST`; push back on a new row for anything Node or a browser does not have
+  to load as JavaScript. A skill whose scripts are still CommonJS carries a `package.json` with
+  `"type": "commonjs"` that `files` leaves out of the tarball.
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
@@ -249,7 +257,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
   in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
-- What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
+- What oxlint, `tsc -b`, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),
   zizmor, `check:vendor`, and the repo tests already enforce. That includes the required skill
   sections, no cross-skill file reads, and identical `<!-- shared-block:NAME -->` copies.
 

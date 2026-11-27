@@ -93,6 +93,7 @@ A line that documents one of these rules, or a placeholder the scan cannot tell 
 
 ## Working rules
 
+- Repo tooling and tests are TypeScript, run from source by Node type stripping (`node scripts/x.ts`): `.ts` import specifiers, erasable syntax only (no enums, namespaces, or parameter properties), and `strict: true` in every project with no suppression comments. `pnpm run typecheck` is `tsc -b`. A new `.js` or `.mjs` file fails `scripts/typescript-tooling.test.ts` unless it is on its allowlist with a reason; skill scripts that are still CommonJS are listed there as pending.
 - Keep edits inside the skill or file the task names. Mention unrelated stale content instead of fixing it in the same PR.
 - Keep [REVIEW.md](REVIEW.md) current in the same PR when you add, remove, or rename a skill, change a CI gate, validator rule, or test suite, or change a convention a reviewer checks (skill structure, versioning, the PR template, vendoring, confirm-first writes).
 - A skill change is not done until `pnpm validate:skills` passes. Every run checks the changelog row against `version`; the version-bump check runs only in PR CI, which sets `PR_BASE_SHA` and `PR_HEAD_SHA`, so a local pass does not prove the bump.

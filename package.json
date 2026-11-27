@@ -2,6 +2,7 @@
   "name": "@workiva/tpm-skills",
   "version": "0.2.166",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
+  "type": "module",
   "packageManager": "pnpm@12.22.0",
   "engines": {
     "node": "^26.0.0"
@@ -11,6 +12,7 @@
     "marketplace.yaml",
     "skills",
     "!skills/*/test",
+    "!skills/*/package.json",
     "!**/evals",
     "!**/evals/**",
     "!**/__pycache__",
@@ -18,16 +20,16 @@
   ],
   "scripts": {
     "prepare": "husky",
-    "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,md,yml,yaml}\"",
-    "lint": "oxlint -c oxlint.config.mjs .",
+    "format": "oxfmt --no-error-on-unmatched-pattern \"**/*.{js,mjs,ts,md,yml,yaml}\"",
+    "lint": "oxlint -c oxlint.config.ts .",
     "lint:py": "bash scripts/lint-python.sh",
     "format:py": "bash scripts/lint-python.sh --fix",
-    "typecheck": "echo 'typecheck: no TypeScript here; gha-ts checks.yaml requires this script'",
+    "typecheck": "tsc -b",
     "depcheck": "knip",
     "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
     "test": "pnpm run test:python && pnpm run test:node && pnpm run test:skills && pnpm run test:generate && pnpm run test:github",
     "test:python": "REQUIRE_PNPM=1 python3 -m unittest discover -s scripts -p 'test_*.py' -v",
-    "test:node": "node --test scripts/*.test.mjs automations/*/test/*.test.mjs",
+    "test:node": "node --test scripts/*.test.mjs scripts/*.test.ts automations/*/test/*.test.mjs",
     "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
     "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",
@@ -45,13 +47,16 @@
   },
   "devDependencies": {
     "@fontsource/source-sans-3": "5.3.1",
+    "@types/node": "^26.6.6",
     "@workiva/oxlint-config": "^0.2.1",
+    "@workiva/tsconfig": "^2.0.21",
     "gsap": "3.15.1",
     "husky": "^9.1.7",
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.83.0",
+    "typescript": "^6.0.3",
     "yaml": "^2.9.1"
   },
   "devEngines": {

@@ -336,7 +336,7 @@ test('renovate reformats and patch-bumps touched skills after Oxfmt bumps', () =
     'pnpm run format',
     'pnpm run bump:oxfmt-skills',
   ]);
-  assert.ok(rule.postUpgradeTasks.fileFilters.includes('**/*.{js,mjs,md,yml,yaml}'));
+  assert.ok(rule.postUpgradeTasks.fileFilters.includes('**/*.{js,mjs,ts,md,yml,yaml}'));
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['bump:oxfmt-skills'], 'node scripts/bump-oxfmt-skills.mjs');
 });

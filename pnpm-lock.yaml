@@ -188,9 +188,15 @@ importers:
       '@fontsource/source-sans-3':
         specifier: 5.3.1
         version: 5.3.1
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
       '@workiva/oxlint-config':
         specifier: ^0.2.1
         version: 0.2.19(oxlint@1.94.0)
+      '@workiva/tsconfig':
+        specifier: ^2.0.21
+        version: 2.0.21
       gsap:
         specifier: 3.15.1
         version: 3.15.1
@@ -209,6 +215,9 @@ importers:
       oxlint:
         specifier: ^1.83.0
         version: 1.94.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -709,6 +718,9 @@ packages:
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
+  '@types/node@26.6.6':
+    resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
+
   '@workiva/oxlint-config@0.2.19':
     resolution: {integrity: sha512-6oPX6IxJ/ROeXsoFoe1Re0Xa62fXLx0q+TSComTeCftdwWNHJMBMg2Qqpo7NQlH9H9/YjbyVc2F1q0G5gFr6yg==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/oxlint-config/-/@workiva/oxlint-config-0.2.19.tgz}
     engines: {node: ^26.0.0}
@@ -721,6 +733,9 @@ packages:
         optional: true
       eslint-plugin-testing-library:
         optional: true
+
+  '@workiva/tsconfig@2.0.21':
+    resolution: {integrity: sha512-1zBSySpSC1gpgu0jynBnbnoJgKivsLuiFiPvMqGPD11W5HseJsYY0g2Ypvc/KTBIVf3Hz0y68pL7w5k56Sc3vw==, tarball: https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/@workiva/tsconfig/-/@workiva/tsconfig-2.0.21.tgz}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -870,12 +885,20 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
   unbash@6.0.4:
     resolution: {integrity: sha512-t3OptUArewg9OpYGDskTSlxhyLDahfmZ4d36hE44Efb1y3HRLLpzsVqwH+AwBVymP4t7pP71xN+nnduudn2awA==}
     engines: {node: '>=14'}
+
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   walk-up-path@4.0.0:
     resolution: {integrity: sha512-3hu+tD8YzSLGuFYtPRb48vdhKMi0KQV5sn+uWr8+7dMEq/2G/dtLrdDinkLjqq5TIbIBjYJ4Ax/n3YiaW7QM8A==}
@@ -1152,11 +1175,17 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
+  '@types/node@26.6.6':
+    dependencies:
+      undici-types: 8.9.0
+
   '@workiva/oxlint-config@0.2.19(oxlint@1.94.0)':
     dependencies:
       local-pkg: 2.0.0
       oxlint: 1.94.0
       yaml: 2.9.1
+
+  '@workiva/tsconfig@2.0.21': {}
 
   acorn@8.19.0: {}
 
@@ -1356,9 +1385,13 @@ snapshots:
   tslib@2.9.1:
     optional: true
 
+  typescript@6.0.3: {}
+
   ufo@1.6.4: {}
 
   unbash@6.0.4: {}
+
+  undici-types@8.9.0: {}
 
   walk-up-path@4.0.0: {}
 
