@@ -35,9 +35,9 @@ test('textOn returns white on dark brand colors', () => {
 });
 
 test('coverMonthYear names the current month and year', () => {
-  const months =
-    'January|February|March|April|May|June|July|August|September|October|November|December';
-  assert.match(generate.coverMonthYear(), new RegExp(`^(${months}) ${new Date().getFullYear()}$`));
+  const now = new Date();
+  const month = now.toLocaleString('en-US', { month: 'long' });
+  assert.equal(generate.coverMonthYear(), `${month} ${now.getFullYear()}`);
 });
 
 test('longestEpicName and computeSectionEpicFont stay bounded', () => {
@@ -172,9 +172,9 @@ test('the cover slide is dated for the current month and year', () => {
 
 const DRIVE_PAGE_SCALE = 0.75;
 function fontSizeOf(slide, text) {
-  const { objectId } = slide.requests.find(
-    (r) => r.insertText && r.insertText.text === text
-  ).insertText;
+  const insert = slide.requests.find((r) => r.insertText && r.insertText.text === text);
+  assert.ok(insert, `${slide.label} has no text box holding ${JSON.stringify(text.slice(0, 40))}`);
+  const { objectId } = insert.insertText;
   const style = slide.requests.find(
     (r) =>
       r.updateTextStyle &&
@@ -182,6 +182,7 @@ function fontSizeOf(slide, text) {
       r.updateTextStyle.textRange &&
       r.updateTextStyle.textRange.type === 'ALL'
   );
+  assert.ok(style, `${slide.label} sets no whole-box text style on ${objectId}`);
   return style.updateTextStyle.style.fontSize.magnitude;
 }
 
@@ -190,11 +191,15 @@ test('overview and status update text are 10 pt, scaled to the 10-inch Drive pag
   const withUpdate = groups
     .flatMap((g) => g.initiatives)
     .find((i) => generate.clean(i.statusUpdate));
+  assert.ok(withUpdate, 'the sample data has no initiative with a Status Update');
   const slide = deck.slides.find((s) => s.label === `Detail: ${withUpdate.name}`);
+  assert.ok(slide, `no detail slide for ${withUpdate.name}`);
   assert.equal(fontSizeOf(slide, generate.clean(withUpdate.overview)), 10 * DRIVE_PAGE_SCALE);
   assert.equal(fontSizeOf(slide, generate.clean(withUpdate.statusUpdate)), 10 * DRIVE_PAGE_SCALE);
 });
 
+const SLIDE_WIDTH_EMU = 9144000;
+const HALF_INCH_EMU = 457200;
 const hexOf = ({ rgbColor: c }) =>
   ['red', 'green', 'blue']
     .map((k) =>
@@ -211,18 +216,26 @@ test('summary and detail slides use the cream background and a full-width blue t
   assert.equal(pages.length, groups.length + groups.reduce((n, g) => n + g.initiatives.length, 0));
   for (const slide of pages) {
     const background = slide.requests.find((r) => r.updatePageProperties);
+    assert.ok(background, `${slide.label} sets no page background`);
     const bgColor =
       background.updatePageProperties.pageProperties.pageBackgroundFill.solidFill.color;
     assert.equal(hexOf(bgColor), 'FCF4E8', slide.label);
 
-    const bar = slide.requests.find(
-      (r) => r.createShape && r.createShape.elementProperties.transform.translateY === 0
+    // The top bar: a shape at the top edge that spans the 10-inch page and is under half an inch tall.
+    const bars = slide.requests.filter(
+      (r) =>
+        r.createShape &&
+        r.createShape.elementProperties.transform.translateY === 0 &&
+        r.createShape.elementProperties.size.width.magnitude === SLIDE_WIDTH_EMU &&
+        r.createShape.elementProperties.size.height.magnitude < HALF_INCH_EMU
     );
-    assert.equal(bar.createShape.elementProperties.size.width.magnitude, 9144000, slide.label);
+    assert.equal(bars.length, 1, `${slide.label} should have exactly one full-width top bar`);
+    const [bar] = bars;
     const fill = slide.requests.find(
       (r) =>
         r.updateShapeProperties && r.updateShapeProperties.objectId === bar.createShape.objectId
     );
+    assert.ok(fill, `${slide.label} never fills its top bar`);
     assert.equal(
       hexOf(fill.updateShapeProperties.shapeProperties.shapeBackgroundFill.solidFill.color),
       '0074E8',
