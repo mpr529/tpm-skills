@@ -296,11 +296,7 @@ function batchesOf(files: Record<string, number>): string[][] {
     names.forEach((name, index) =>
       assert.equal(name, `prose-pass-batch-${String(index).padStart(3, '0')}`)
     );
-    return names.map((name) =>
-      readFileSync(join(tmp, name), 'utf8')
-        .split('\n')
-        .filter(Boolean)
-    );
+    return names.map((name) => readFileSync(join(tmp, name), 'utf8').split('\n').filter(Boolean));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
