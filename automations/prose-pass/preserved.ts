@@ -63,28 +63,122 @@ function frontmatter(lines: string[]): string[] {
   return end === -1 ? [] : lines.slice(0, end + 1);
 }
 
+const INLINE_CODE = /(`+)[^\n]*?[^`\n]\1(?!`)/g;
+const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
+const LIST_ITEM = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
+
+function indentOf(line: string): number {
+  let width = 0;
+  for (const char of line) {
+    if (char === ' ') width += 1;
+    else if (char === '\t') width += 4 - (width % 4);
+    else break;
+  }
+  return width;
+}
+
+function dedent(line: string, width: number): string {
+  let columns = 0;
+  let index = 0;
+  while (index < line.length && columns < width) {
+    const char = line[index];
+    if (char === ' ') columns += 1;
+    else if (char === '\t') columns += 4 - (columns % 4);
+    else break;
+    index += 1;
+  }
+  return line.slice(index);
+}
+
+interface Fence {
+  indent: number;
+  marker: string;
+  info: string;
+}
+
+function fenceOf(line: string): Fence | null {
+  const match = FENCE.exec(line);
+  if (!match) return null;
+  const marker = match[1] ?? '';
+  const info = match[2] ?? '';
+  if (marker.startsWith('`') && info.includes('`')) return null;
+  return { indent: indentOf(line), marker, info };
+}
+
+function closes(open: Fence, line: string): boolean {
+  const fence = fenceOf(line);
+  return (
+    fence !== null &&
+    fence.marker[0] === open.marker[0] &&
+    fence.marker.length >= open.marker.length &&
+    fence.info.trim() === '' &&
+    fence.indent <= open.indent + 3
+  );
+}
+
+/**
+ * Split code from prose. A fence opens at 0 to 3 spaces, or at any indent inside a list item; a
+ * backtick fence's info string cannot hold a backtick, so a line of ```inline``` code is prose; a
+ * closing fence needs the same character, at least the same length, and no info string, so a fence
+ * line inside an open block is content. A 4-space indented block outside a list is code too, but an
+ * indented line that continues a paragraph is prose. Blocks are stored without their opening indent,
+ * so re-indenting a list item does not change them, and list lines lose their indent so a nested
+ * heading reads like a top-level one.
+ */
 function fencedBlocks(lines: string[]): { blocks: string[]; prose: string[] } {
   const blocks: string[] = [];
   const prose: string[] = [];
-  let fence: string | null = null;
-  let current: string[] = [];
-  for (const line of lines) {
-    const opener = line.match(/^\s*(```|~~~)/);
-    if (fence) {
-      current.push(line);
-      if (opener && opener[1] === fence) {
-        blocks.push(current.join('\n'));
-        fence = null;
-        current = [];
-      }
-    } else if (opener) {
-      fence = opener[1] ?? null;
-      current = [line];
-    } else {
-      prose.push(line);
+  let fence: (Fence & { lines: string[] }) | null = null;
+  let indented: string[] | null = null;
+  let inList = false;
+  let afterBlank = true;
+  const closeIndented = (): void => {
+    if (!indented) return;
+    let blankTail = 0;
+    while (indented.at(-1) === '') {
+      indented.pop();
+      blankTail += 1;
     }
+    blocks.push(indented.join('\n'));
+    for (let i = 0; i < blankTail; i += 1) prose.push('');
+    indented = null;
+  };
+  for (const line of lines) {
+    if (fence) {
+      fence.lines.push(dedent(line, fence.indent));
+      if (closes(fence, line)) {
+        blocks.push(fence.lines.join('\n'));
+        fence = null;
+        afterBlank = false;
+      }
+      continue;
+    }
+    const blank = line.trim() === '';
+    const indent = indentOf(line);
+    if (indented) {
+      if (blank || indent >= 4) {
+        indented.push(blank ? '' : dedent(line, 4));
+        afterBlank = blank;
+        continue;
+      }
+      closeIndented();
+    }
+    if (!blank && LIST_ITEM.test(line)) inList = true;
+    else if (!blank && indent === 0 && afterBlank) inList = false;
+    const opened = indent <= 3 || inList ? fenceOf(line) : null;
+    if (opened) {
+      fence = { ...opened, lines: [dedent(line, opened.indent)] };
+      continue;
+    }
+    if (!blank && indent >= 4 && !inList && afterBlank) {
+      indented = [dedent(line, 4)];
+      continue;
+    }
+    prose.push(inList ? line.trimStart() : line);
+    afterBlank = blank;
   }
-  if (fence) blocks.push(current.join('\n'));
+  if (fence) blocks.push(fence.lines.join('\n'));
+  closeIndented();
   return { blocks, prose };
 }
 
@@ -146,8 +240,8 @@ function facts(text: string): Facts {
   const { body, changelog } = splitChangelog(lines);
   const { blocks, prose } = fencedBlocks(body);
   const proseText = prose.join('\n');
-  const codeSpans = [...proseText.matchAll(/`[^`\n]+`/g)].map((m) => m[0]);
-  const withoutCode = proseText.replace(/`[^`\n]+`/g, ' ');
+  const codeSpans = [...proseText.matchAll(INLINE_CODE)].map((m) => m[0]);
+  const withoutCode = proseText.replace(INLINE_CODE, ' ');
   const linkTargets = [...withoutCode.matchAll(/\]\(([^)\s]+)/g)].map((m) => m[1] ?? '');
   const refDefs = [...withoutCode.matchAll(/^\s*\[[^\]]+\]:\s*(\S+)/gm)].map((m) => m[1] ?? '');
   const urls = [...withoutCode.matchAll(/https?:\/\/[^\s)>\]`|]+/g)].map((m) => m[0]);
@@ -161,7 +255,7 @@ function facts(text: string): Facts {
   const guards = words.filter((word) => GUARD_WORDS.includes(word));
   return {
     frontmatter: frontmatter(lines).join('\n'),
-    headings: prose.filter((line) => /^#{1,6} /.test(line)),
+    headings: prose.filter((line) => /^ {0,3}#{1,6} /.test(line)).map((line) => line.trim()),
     blocks,
     tableShape: prose.filter((line) => /^\s*\|/.test(line)).map((line) => line.split('|').length),
     codeSpans,

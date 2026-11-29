@@ -93,6 +93,69 @@ test('each kind of meaning change is rejected', () => {
   }
 });
 
+const QUERY = 'issue in linkedIssues("TPMO-1329", "depends upon")';
+const CODE_CHANGED = /fenced code block changed/;
+
+function flagged(before: string, after: string, expected: RegExp): void {
+  const problems = compare(before, after);
+  assert.ok(
+    problems.some((problem) => expected.test(problem)),
+    `not caught: ${JSON.stringify(problems)}`
+  );
+}
+
+test('a fence nested in a list item is code: a changed command is caught, a re-indent is not', () => {
+  const before = `1. Run the query:\n\n    \`\`\`\n    ${QUERY}\n    \`\`\`\n`;
+  flagged(before, before.replace('depends upon', 'blocks'), CODE_CHANGED);
+  assert.deepEqual(compare(before, before.replace(/^ {4}/gm, '   ')), []);
+  assert.deepEqual(compare(before, before.replace('Run the query', 'Run this query')), []);
+});
+
+test('a nested heading is a heading, so renaming it is caught', () => {
+  const before = '- Item\n\n    ## Sub\n';
+  flagged(before, before.replace('Sub', 'Part'), /headings changed/);
+});
+
+test('an indented fence inside an open fence stays content', () => {
+  const before = `Example:\n\n\`\`\`md\n1. Run:\n\n    \`\`\`\n    ${QUERY}\n    \`\`\`\n\`\`\`\n\nAfter 3.\n`;
+  flagged(before, before.replace('depends upon', 'blocks'), CODE_CHANGED);
+  flagged(before, before.replace('After 3.', 'After 4.'), /numbers changed/);
+});
+
+test('a fence line with an info string inside an open fence stays content', () => {
+  const longer = '````md\n```bash\necho hi\n```\n````\n';
+  flagged(longer, longer.replace('echo hi', 'echo bye'), CODE_CHANGED);
+  const infoLine = '```\nrun this\n```bash\necho hi\n```\n';
+  flagged(infoLine, infoLine.replace('echo hi', 'echo bye'), CODE_CHANGED);
+});
+
+test('triple-backtick inline code at the start of a line is inline code, not a fence', () => {
+  const before = `- Use\n\n    \`\`\`npm ci\`\`\` first.\n\n## Next\n\nWait 30 seconds.\n\n\`\`\`\n${QUERY}\n\`\`\`\n`;
+  flagged(before, before.replace('depends upon', 'blocks'), CODE_CHANGED);
+  flagged(before, before.replace('Wait 30', 'Wait 31'), /numbers changed/);
+  flagged(before, before.replace('## Next', '## Then'), /headings changed/);
+  assert.deepEqual(
+    compare(before, before.replace('Wait 30 seconds.', 'Wait 30 seconds, then go on.')),
+    []
+  );
+});
+
+test('a 4-space indented block outside a list is code, not headings or prose', () => {
+  const before = 'Install:\n\n    # install deps\n    npm ci 2\n\nAfter 3.\n';
+  flagged(before, before.replace('npm ci', 'npm install'), CODE_CHANGED);
+  const problems = compare(before, before.replace('install deps', 'get deps'));
+  assert.ok(problems.some((problem) => CODE_CHANGED.test(problem)));
+  assert.ok(!problems.some((problem) => /headings changed/.test(problem)), 'not a heading');
+  assert.deepEqual(compare(before, before.replace('Install:', 'To install:')), []);
+});
+
+test('an indented line that continues a paragraph is prose', () => {
+  const before = 'Wait 30\n    seconds, then 2 more.\n';
+  assert.deepEqual(compare(before, before.replace('then 2 more', 'then 2 more times')), []);
+  flagged(before, before.replace('Wait 30', 'Wait 31'), /numbers changed/);
+  flagged(before, before.replace('then 2', 'then 3'), /numbers changed/);
+});
+
 test('frontmatter and shared blocks must stay exactly the same', () => {
   const withMeta = `---\nname: x\nversion: 1.0.0\nupdated: 2026-11-01\n---\n${DOC}`;
   assert.deepEqual(
