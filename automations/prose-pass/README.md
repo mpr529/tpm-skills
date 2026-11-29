@@ -21,7 +21,7 @@ Your instructions are in automations/prose-pass/PROMPT.md on the master branch o
 
 ## How a run ends
 
-The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and one Slack message. `clean` means every file was covered and nothing needed changing, so nothing is opened or posted. `partial` means some files were not reached or were dropped and there is no PR to carry that, so nothing is opened or posted, but the final message says so plainly with a `NOT CLEAN:` line. `skipped` means last month's `cursor/prose-pass-*` PR is still open. `failed` names the command or skill step that stopped it, including a missing skill and a failed `gh pr list`, adds a `NOT CLEAN:` line, and posts one failure message to #pmo-app-alerts. Slack gets a message for `changed` and `failed` only.
+The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and one Slack message. `clean` means every file was covered and nothing needed changing, so nothing is opened or posted. `partial` means some files were not reached or were dropped and there is no PR to carry that, so nothing is opened or posted, but the final message says so plainly with a `NOT CLEAN:` line. `skipped` means last month's `cursor/prose-pass-*` PR is still open. `failed` names the command or skill step that stopped it, including a missing skill and a failed `gh pr list`, adds a `NOT CLEAN:` line, and posts one failure message to #pmo-app-alerts. Slack gets a message for `changed` and `failed` only. A run keeps starting files until its context is close to full; time and a long next file are not reasons to stop, and the final message says why it stopped. (The first tpm-utility-apps run, Workiva/tpm-utility-apps#943, stopped after 3 of 11 batches on its own estimate of its "working budget", with nothing actually exhausted.)
 
 ## Scope and write set
 
@@ -48,6 +48,8 @@ A `partial` run opens no PR, so it has nowhere to put the line. The next run the
 ## Keeping meaning fixed
 
 The skills' structural advice (Diátaxis mode splits, sentence-case headings) is off for this run: headings are link anchors and sections are what readers and tests look for. The run changes sentences, not structure, and lists any heading or structure change it would make under "Left open" in the PR.
+
+When it replaces an em dash, it keeps the sentence whole: a colon before an explanation or list, commas or parentheses for an aside, and a period only between two full sentences. `preserved.ts` cannot catch a fragment, and the first tpm-utility-apps prose pass (Workiva/tpm-utility-apps#943) turned dashes into periods and left fragments such as "Spot-check the **menu drawer**. Opens from the right" that a person fixed by hand.
 
 [`preserved.ts`](preserved.ts) checks each edited file against `origin/master` and fails when the edit changed a fenced code block, an inline code span, a link target or URL, a number, a heading, a table's rows or columns, the frontmatter, a `hygiene-ignore:` or `shared-block:` marker, an existing changelog row, or the count of guard words (`not`, `never`, `no`, `only`, `must`, `always`, `cannot`, `without`, `unless`, `except`, `every`, `all`, `each`, and a few more; `don't` counts as `not`). It ignores the version lines and the new changelog row that `bump:skill` writes. The run fixes its edit until the check passes or leaves the file alone, then runs the tests that read that file; a test that pins the old wording wins, and the file is skipped.
 

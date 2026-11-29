@@ -538,6 +538,9 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.ok(step3.indexOf(check) < step3.indexOf('chore: prose pass, <path>'));
   assert.ok(step3.includes('Do not rename a heading, even to sentence case'));
   assert.ok(step3.includes('Do not apply the Diátaxis mode split'));
+  assert.ok(step3.includes('Use a colon when what follows explains or lists what came before'));
+  assert.ok(step3.includes('a period only when both sides are full sentences'));
+  assert.ok(step3.includes('Never leave a fragment'));
   assert.ok(step3.includes('Never edit a test.'));
   assert.ok(
     step3.includes(
@@ -547,6 +550,16 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.doesNotMatch(prompt, /test:python|unittest|\.test\.js\b/);
   assert.ok(step3.includes('never edit either skill'));
   assert.ok(existsSync(join(dir, 'preserved.ts')));
+});
+
+test('the run stops only when context is close to full, never for time or a long next file', () => {
+  const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
+  assert.ok(step3.includes('until every file is done or your context is close to full'));
+  assert.ok(step3.includes('Time is not a limit'));
+  assert.ok(step3.includes('neither is a long next file'));
+  assert.ok(step3.includes('report it as not covered'));
+  assert.ok(step3.includes('Say in the final message why you stopped.'));
+  assert.doesNotMatch(prompt, /running low on time/);
 });
 
 test('the git and pull request rules are in place', () => {
