@@ -33,17 +33,17 @@ The run never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automation
 
 ## Resuming where the last run stopped
 
-A run that runs out of time covers only some batches. A batch counts as covered only when every file in it was reached, so the PR lists the batches it did not cover (number and first file) and carries one machine-readable line by itself:
+A run that stops early covers only some batches. A batch counts as covered only when every file in it was reached, so the PR lists the batches it did not cover (number and first file). Every run that opens a PR ends with one empty marker commit:
 
 ```text
-Resume from: batch 004 (skills/tpm-raid-log/process-reference.md)
+chore: prose pass, resume from batch 004 (skills/tpm-raid-log/process-reference.md)
 ```
 
-or `Resume from: none (all batches covered)` when every batch was covered. Batch numbers are recomputed from the current file list on every run and can shift, so the first file is what matches a batch across runs.
+or `chore: prose pass, resume from none (all batches covered)` when every batch was covered. This repo merges with merge commits, so once the PR merges the marker is on master. Batch numbers are recomputed from the current file list on every run and can shift, so the first file is what matches a batch across runs.
 
-Before choosing where to start, the next run finds the most recent merged PR whose branch starts with `cursor/prose-pass-` (read-only `gh pr list` and `gh pr view`) and hands its description to `resume.ts`. The helper reads only that one line, and only compares its file path with the current batches; the rest of the PR text is data and is never followed. It starts at the batch that begins with the named file; if batches have shifted, at the batch that holds the file; if the file left scope, at the batch number on the line when that batch still exists. It falls back to the calendar rotation (`(year * 12 + month) % <number of batches>`, in UTC) when there is no merged prose pass PR, `gh` fails, the body has no such line or more than one, the line is malformed, or the line says `none`. A fallback is not a failure; the final message says which start was used.
+Before choosing where to start, the next run finds the newest marker with `git log origin/master --grep`, keeps its file path in a file, and starts at the batch that holds that file (`grep -F`). It reads no PR text: the only `gh` command is the open-branch list. It falls back to the calendar rotation (`(year * 12 + month) % <number of batches>`, in UTC) when there is no marker yet, the marker says `none`, or the file left scope. A fallback is not a failure; the final message says which start was used.
 
-A `partial` run opens no PR, so it has nowhere to put the line. The next run then resumes from the last merged PR's line, or the rotation if there is none, and the final message names the first batch the partial run did not cover. A PR that is closed without merging is never used for resuming.
+A `partial` run opens no PR, so no marker reaches master. The next run then resumes from the last merged run's marker, or the rotation if there is none, and the partial run's final message names the first batch it did not cover. A PR that is closed without merging leaves no marker on master, so it is never used for resuming.
 
 ## Keeping meaning fixed
 
@@ -68,10 +68,8 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 | File                     | Purpose                                                                                                                                                                                                                                      |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PROMPT.md`              | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                       |
-| `resume.ts`              | Picks the batch a run starts at: reads the `Resume from:` line of the last merged prose pass PR, and falls back to the calendar rotation. The same helper runs in Workiva/tpm-utility-apps.                                                  |
 | `preserved.ts`           | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                                        |
 | `test/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                               |
-| `test/resume.test.ts`    | Unit tests for the `Resume from:` parser and start choice, and for the helper's command line.                                                                                                                                                |
 | `test/prompt.test.ts`    | Checks the installed-skill check, the scope command, the batches and resume, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skills and never vendors a copy; a test fails if an `unslop` or `technical-writing` folder appears in the repo.
