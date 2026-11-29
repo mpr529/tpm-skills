@@ -90,7 +90,13 @@ test('it runs the installed pstack skill and the repo holds no copy of it', () =
     tracked.filter((p) => p.startsWith('.claude/')),
     []
   );
-  assert.deepEqual(readdirSync(dir).sort(), ['PROMPT.md', 'README.md', 'preserved.ts', 'resume.ts', 'test']);
+  assert.deepEqual(readdirSync(dir).sort(), [
+    'PROMPT.md',
+    'README.md',
+    'preserved.ts',
+    'resume.ts',
+    'test',
+  ]);
 });
 
 test('a missing skill fails the run before any git command', () => {
@@ -271,7 +277,9 @@ test('the batches are 5 consecutive scope lines, named from 000', () => {
       ['000', '001', '002', '003', '004'].map((n) => `prose-pass-batch-${n}`)
     );
     const batch = (n: string): string[] =>
-      readFileSync(join(tmp, `prose-pass-batch-${n}`), 'utf8').split('\n').filter(Boolean);
+      readFileSync(join(tmp, `prose-pass-batch-${n}`), 'utf8')
+        .split('\n')
+        .filter(Boolean);
     assert.deepEqual(batch('000'), SCOPE_FILES.slice(0, 5));
     assert.deepEqual(batch('004'), SCOPE_FILES.slice(20));
   } finally {
@@ -395,9 +403,7 @@ test('a hostile PR body never runs anything, and a scope path with a space is ne
 
 test('the resume rule: strict line, read-only gh, merged PRs only, partial runs documented', () => {
   const step2 = section(prompt, 'Step 2: choose the scope');
-  assert.ok(
-    step2.includes('(three digits, from `000`) holds lines `5*NNN+1` to `5*NNN+5`')
-  );
+  assert.ok(step2.includes('(three digits, from `000`) holds lines `5*NNN+1` to `5*NNN+5`'));
   assert.ok(step2.includes('the first file is what identifies a batch across runs'));
   assert.ok(step2.includes('--state merged'));
   assert.ok(step2.includes("--search 'cursor-prose in:title'"));
@@ -419,7 +425,11 @@ test('the resume rule: strict line, read-only gh, merged PRs only, partial runs 
   assert.ok(ship.includes('`Resume from: batch <NNN> (<first file>)`'));
   assert.ok(ship.includes('which is batch `(START + B) mod T`'));
   assert.ok(ship.includes('`head -n 1 /tmp/prose-pass-batch-<NNN>`'));
-  assert.ok(ship.includes('When `<B>` equals `<T>`, write exactly `Resume from: none (all batches covered)`'));
+  assert.ok(
+    ship.includes(
+      'When `<B>` equals `<T>`, write exactly `Resume from: none (all batches covered)`'
+    )
+  );
   assert.ok(ship.includes('Never repeat the line in prose or quote it as an example'));
   assert.ok(ship.includes('which batches it did not cover (batch number and first file)'));
   const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
