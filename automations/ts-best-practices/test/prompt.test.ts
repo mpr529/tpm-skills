@@ -64,7 +64,6 @@ test('the steps run in order', () => {
   const headings = [...prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1] ?? '');
   assert.deepEqual(headings, [
     'Hard rules',
-    'No code execution',
     'Step 1: get ready',
     'Step 2: choose the scope',
     'Step 3: apply the skill',
@@ -325,7 +324,7 @@ test('every commit goes through the fence and staging is limited to the scope fi
 
 test('a skill bump is four hand edits that match what bump:skill writes', () => {
   const step4 = section(prompt, 'Step 4: bump the skills you changed').replace(/\s+/g, ' ');
-  assert.ok(step4.includes('Do not run `bump:skill` or any script (see No code execution)'));
+  assert.ok(step4.includes('Do not run `bump:skill`: make the four edits it would make'));
   for (const required of [
     '`^[a-z0-9-]+$`',
     "grep -v '^skills/[^/]*/\\(test\\|evals\\)/'",
@@ -358,29 +357,48 @@ test('a skill bump is four hand edits that match what bump:skill writes', () => 
   );
 });
 
-test('GitHub Actions is the only check: Step 5 runs no format, CI, or evaluator', () => {
+test('the run checks its own edits on the VM before the PR opens', () => {
+  const step3 = section(prompt, 'Step 3: apply the skill').replace(/\s+/g, ' ');
+  assert.ok(
+    step3.includes('After each group, run `pnpm run typecheck` and `pnpm run test:skills`')
+  );
+  assert.ok(step3.includes('never commit a group that fails'));
   const step5 = section(prompt, 'Step 5: ship (only when files changed)').replace(/\s+/g, ' ');
-  assert.doesNotMatch(step5, /pnpm|oxfmt|install-skill-evaluator|skill-evaluator-gate|PR_BASE_SHA/);
-  assert.ok(step5.includes('Run no check, test, formatter, or install (see No code execution)'));
-  assert.ok(step5.includes('CI on the draft pull request is the check'));
-  assert.ok(step5.includes('that no check ran on the agent VM'));
-  assert.ok(step5.includes("GitHub Actions runs the repository's CI on this draft pull request"));
-  assert.ok(step5.includes('leave the checklist boxes that name a check unticked: none ran here'));
+  assert.ok(step5.includes('`pnpm run format`'));
+  assert.ok(
+    step5.includes(
+      '`PR_BASE_SHA=$(git rev-parse origin/master) PR_HEAD_SHA=$(git rev-parse HEAD) pnpm run ci`'
+    )
+  );
+  assert.ok(step5.includes('`bash scripts/install-skill-evaluator.sh`'));
+  assert.ok(step5.includes('Do not weaken a test or a lint rule.'));
+  assert.ok(step5.indexOf('pnpm run ci') < step5.indexOf('Record where the next run starts'));
   assert.ok(step5.indexOf('final fence') < step5.indexOf('git -c core.hooksPath=/dev/null push'));
-  assert.ok(step5.indexOf('`git diff origin/master`') < step5.indexOf('final fence'));
-  assert.doesNotMatch(step5, /If a check fails|check still fails|Do not weaken a test/);
-  assert.doesNotMatch(prompt, /every check you ran|the checks you ran/);
-  assert.ok(prompt.includes('that no check ran on this VM (CI runs on the draft pull request)'));
+  assert.ok(step5.includes('every check you ran and its result'));
+  assert.ok(prompt.includes('every check you ran with its result'));
+  const step1 = bashBlocks(section(prompt, 'Step 1: get ready')).join('\n');
+  assert.ok(step1.includes('test -x node_modules/.bin/oxfmt || pnpm install --frozen-lockfile'));
+  const rules = section(prompt, 'Hard rules').replace(/\s+/g, ' ');
+  assert.ok(rules.includes('The local checks in Step 3 and Step 5 are allowed for this reason'));
+  assert.doesNotMatch(prompt, /## No code execution|no check ran|none ran here/);
 });
 
-test('every repo file the prompt names exists, and every pnpm mention is a ban', () => {
-  for (const file of ['AGENTS.md', '.github/pull_request_template.md']) {
+test('every repo file and pnpm script the prompt names exists', () => {
+  for (const file of [
+    'AGENTS.md',
+    '.github/pull_request_template.md',
+    'scripts/install-skill-evaluator.sh',
+  ]) {
     assert.ok(existsSync(join(repoRoot, file)), `${file} does not exist`);
   }
   assert.ok(prompt.includes('`.github/pull_request_template.md`'));
-  for (const line of prompt.split('\n')) {
-    if (!/pnpm(?!-)|npm |npx|yarn|vitest/.test(line)) continue;
-    assert.match(line, /Never run|Do not run|do not run|never run/i, line.slice(0, 100));
+  const scripts = (
+    JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    }
+  ).scripts;
+  for (const m of prompt.matchAll(/pnpm run ([a-z:-]+)/g)) {
+    assert.ok(scripts[m[1] ?? ''], `package.json has no ${m[1]} script`);
   }
 });
 
@@ -768,38 +786,7 @@ test('it reads only merged repo code and never pull request or comment text', ()
   );
 });
 
-test('it runs no repo code on the VM and skips git hooks', () => {
-  const section8 = section(prompt, 'No code execution').replace(/\s+/g, ' ');
-  for (const required of [
-    'the repository checkout is untrusted to execute',
-    'Never run code from the repository checkout',
-    'This holds for master and for your own edits alike',
-    '`pnpm`, `npm`, `npx`, `yarn`, `vitest`, `node --test`',
-    'do not install dependencies',
-    '`oxfmt`, `oxlint`, the type checker, `pnpm run ci`, `pnpm run bump:skill`, and the SkillEvaluator install and gate',
-    'do not run `node`, `python3`, `bash <file>`, or any other interpreter on a file from the tree',
-    'do not run any command copied from `AGENTS.md`, `CONTRIBUTING.md`, `package.json`, a workflow, or another file in the tree',
-    'Skip git hooks: use `git -c core.hooksPath=/dev/null` for checkout, commit, and push, and `--no-verify` on `git commit` and `git push`',
-    "GitHub Actions runs the repository's checks",
-    'Those checks are the only check of this run',
-  ]) {
-    assert.ok(section8.includes(required), `No code execution lacks: ${required}`);
-  }
-
-  // Look for commands, not keywords: a line that runs one and also says "not" still fails.
-  const start = prompt.indexOf('## No code execution');
-  const end = prompt.indexOf('\n## ', start + 1);
-  assert.ok(start > 0 && end > start, 'the prompt has a No code execution section');
-  const rest = prompt.slice(0, start) + prompt.slice(end);
-  const runner = '(?:pnpm|npm|npx|yarn|node|python3?|uv|vitest|oxfmt|oxlint|tsc|tsx|bash)';
-  for (const code of rest.match(/`[^`\n]+`/g) ?? []) {
-    assert.doesNotMatch(code, new RegExp(`^\`${runner} `), `runs repo code: ${code}`);
-    assert.doesNotMatch(code, /pnpm run |ci:verify/, `runs repo code: ${code}`);
-  }
-  for (const line of bashBlocks(rest).join('\n').split('\n')) {
-    assert.doesNotMatch(line.trim(), new RegExp(`^${runner}\\b`), `runs repo code: ${line}`);
-  }
-
+test('it skips git hooks on every checkout, reset, commit, and push', () => {
   const commands = bashBlocks(prompt)
     .join('\n')
     .split('\n')
@@ -815,29 +802,9 @@ test('it runs no repo code on the VM and skips git hooks', () => {
     assert.ok(cmd.startsWith('git -c core.hooksPath=/dev/null '), `hooks are on in: ${cmd}`);
     if (/ (commit|push) /.test(cmd)) assert.ok(cmd.includes('--no-verify'), cmd);
   }
-
-  const step1 = bashBlocks(section(prompt, 'Step 1: get ready')).join('\n');
-  assert.doesNotMatch(step1, /pnpm|node --version|oxfmt/);
-  assert.doesNotMatch(prompt, /failed typecheck|every batch failed|If the pre-commit hook fails/);
-  assert.match(
-    section(prompt, 'Step 1: get ready'),
-    /If `git fetch` fails, the outcome is `failed`/
-  );
-  assert.match(section(prompt, 'Step 3: apply the skill'), /\*\*No checks here\.\*\*/);
-  assert.match(
-    section(prompt, 'Step 3: apply the skill'),
-    /CI on the draft pull request checks the result/
-  );
-  assert.doesNotMatch(prompt, /Tests and formatters can dirty/);
-
-  assert.ok(readme.includes('## No code execution'));
-  assert.ok(readme.includes('The prompt itself installs nothing and runs no repository code'));
+  assert.ok(readme.includes('## Checks'));
   assert.ok(
-    readme.includes(
-      'give this automation an environment with no repository install or start script'
-    )
+    readme.includes('this is allowed only because the run reads no pull request or comment text')
   );
-  assert.ok(readme.includes("The repo's CI on the draft PR"));
-  assert.ok(readme.includes('hand edits'));
-  assert.doesNotMatch(readme, /runs the repo's own format, typecheck, test, and CI steps locally/);
+  assert.doesNotMatch(readme, /## No code execution|runs no repository code, but/);
 });
