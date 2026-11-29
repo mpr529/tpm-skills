@@ -538,6 +538,9 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.ok(step3.indexOf(check) < step3.indexOf('chore: prose pass, <path>'));
   assert.ok(step3.includes('Do not rename a heading, even to sentence case'));
   assert.ok(step3.includes('Do not apply the Diátaxis mode split'));
+  assert.ok(step3.includes('Use a colon when what follows explains or lists what came before'));
+  assert.ok(step3.includes('a period only when both sides are full sentences'));
+  assert.ok(step3.includes('Never leave a fragment'));
   assert.ok(step3.includes('Never edit a test.'));
   assert.ok(
     step3.includes(

@@ -1,6 +1,6 @@
 <!-- The scheduled "Prose Pass" Cursor automation runs this prompt as written, read from master; see automations/prose-pass/README.md. Bump promptVersion whenever the text changes; automations/prose-pass/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# Prose Pass (promptVersion: prose-pass/3)
+# Prose Pass (promptVersion: prose-pass/4)
 
 You run the pstack `/unslop` and `/technical-writing` skills over the repository's human-facing prose on master, and open one draft pull request with the edits. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -87,6 +87,7 @@ Read the installed `unslop` skill in full, then the installed `technical-writing
 1. Read the whole file. Apply `unslop`'s patterns, then `technical-writing`'s sentence rules (the three rules above the layers, Google developer style, STE, and Global English), with these overrides:
    - **No restructuring.** Do not apply the Diátaxis mode split: do not move, merge, split, add, or remove sections or documents. Do not rename a heading, even to sentence case; headings are link anchors. Report a heading or structure change you would make as open instead.
    - **Wording only.** Hard rule 5 applies. Leave tables' cells alone unless the cell is plain prose, and then keep its numbers, code, and links. Never edit the changelog table or the `**Version:**` line.
+   - **Dashes.** `unslop` removes em dashes; when you replace one, keep the sentence whole. Use a colon when what follows explains or lists what came before (`Check the **owner field**: it names the DRI`), commas or parentheses for an aside, and a period only when both sides are full sentences. Never leave a fragment, and never start a sentence with "And" or "But" to make the split. Capitalize the first word after a new period, bold text included; keep it lowercase after a colon. In a table cell, prefer a colon. A bold lead-in that starts a bullet follows the skills' bold lead-in rule instead.
    - **Unattended.** Never ask the user anything. Where a skill would wait for an answer or approval, take its default; where it has none, leave that sentence unchanged and report it. `technical-writing` asks you to propose additions to `unslop`'s rules: list those in the pull request; never edit either skill.
 2. Check the file: `node automations/prose-pass/preserved.ts --base origin/master <path>`. It prints one JSON line and exits 0 when the file keeps every command, number, link, heading, table shape, code block, marker, and guard word. If it exits 1, fix the edit the problems name and check again; if you cannot make it pass, restore the file with `git checkout -- <path>` and list it as skipped.
 3. Run the tests that read the file. For `skills/<name>/process-reference.md`: `pnpm run test:skills`. For a root file or the template: `pnpm test`. A failure caused by your edit means the test pins that wording: restore the file with `git checkout -- <path>` and list it as skipped. Never edit a test.
