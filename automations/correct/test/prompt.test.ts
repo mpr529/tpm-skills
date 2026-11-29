@@ -351,7 +351,7 @@ test('every commit goes through the fence and staging is limited to the scope fi
   const step3 = section(prompt, 'Step 3: run the skill');
   const scope = '/tmp/correct-scope.txt';
   const commands = [
-    `git diff --name-only | grep -vxFf ${scope} | xargs -r git checkout --`,
+    `git diff --name-only | grep -vxFf ${scope} | xargs -r git -c core.hooksPath=/dev/null checkout --`,
     `git ls-files --others --exclude-standard | grep -vxFf ${scope}`,
     'git diff --name-only | xargs -r git add --',
     'git ls-files --others --exclude-standard | xargs -r git add --',
@@ -784,7 +784,9 @@ test('a dropped file that master lacks is removed with git rm, not restored', ()
     prompt.indexOf('## Step 4')
   );
   assert.ok(dropping.includes('`git cat-file -e origin/master:<path>`'));
-  assert.ok(dropping.includes('`git checkout origin/master -- <path>`'));
+  assert.ok(
+    dropping.includes('`git -c core.hooksPath=/dev/null checkout origin/master -- <path>`')
+  );
   assert.ok(dropping.includes('`git rm -f -- <path>`'));
   assert.ok(dropping.includes('`rm -- <path>`'));
   assert.ok(dropping.includes('a fix without its test does not ship'));
@@ -891,7 +893,7 @@ test('the prompt is written for two runs a month and still skips while a pass is
     prompt.includes("git log origin/master --since='6 months ago'"),
     'the history window is unchanged'
   );
-  assert.ok(prompt.includes('promptVersion: correct/5'));
+  assert.ok(prompt.includes('promptVersion: correct/6'));
   assert.ok(readme.includes('A biweekly pass'));
   assert.ok(
     readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open")
@@ -912,17 +914,13 @@ test('git hooks are skipped for every checkout, commit, and push', () => {
   const commands = bashBlocks(prompt)
     .join('\n')
     .split('\n')
-    .filter((line) => /^git (-c \S+ )?(checkout|commit|push)\b/.test(line));
+    .filter((line) => /^git (-c \S+ )?(checkout|reset|commit|push)\b/.test(line));
   assert.ok(commands.length >= 1);
   for (const line of commands) assert.ok(line.startsWith('git -c core.hooksPath=/dev/null '), line);
-  const inline = [...prompt.matchAll(/`(git (?:-c \S+ )?(?:checkout|commit|push)[^`]*)`/g)]
+  // A path checkout (`git checkout -- <path>`) fires post-checkout too, so it is not exempt.
+  const inline = [...prompt.matchAll(/`(git (?:-c \S+ )?(?:checkout|reset|commit|push)[^`]*)`/g)]
     .map((m) => m[1] ?? '')
-    .filter(
-      (cmd) =>
-        !/^git checkout (--|origin\/master --)/.test(cmd) &&
-        !/ -a$/.test(cmd) &&
-        !/^git (commit|push)$/.test(cmd)
-    );
+    .filter((cmd) => !/ -a$/.test(cmd) && !/^git (commit|push)$/.test(cmd));
   assert.ok(inline.length >= 3);
   for (const cmd of inline) {
     assert.ok(cmd.startsWith('git -c core.hooksPath=/dev/null '), `hooks are on in: ${cmd}`);

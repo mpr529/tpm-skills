@@ -296,7 +296,7 @@ test('every commit goes through the fence and staging is limited to the scope fi
   const step3 = section(prompt, 'Step 3: apply the skill');
   const scope = '/tmp/ts-best-practices-scope.txt';
   const commands = [
-    `git diff --name-only | grep -vxFf ${scope} | xargs -r git checkout --`,
+    `git diff --name-only | grep -vxFf ${scope} | xargs -r git -c core.hooksPath=/dev/null checkout --`,
     'git ls-files --others --exclude-standard',
     'git diff --name-only | xargs -r git add --',
     `git diff --cached --name-only | grep -vxFf ${scope}`,
@@ -677,34 +677,30 @@ test('it runs no repo code on the VM and skips git hooks', () => {
     assert.ok(section8.includes(required), `No code execution lacks: ${required}`);
   }
 
-  for (const line of prompt.split('\n')) {
-    if (
-      !/pnpm |oxfmt|ci:verify|typecheck|node --test|bump:skill|skill_evaluator|skill-evaluator/.test(
-        line
-      )
-    )
-      continue;
-    if (
-      /never|do not|don't|not run|Run no|GitHub Actions|No checks here|CI on the draft/i.test(line)
-    )
-      continue;
-    assert.fail(`a line runs repo code: ${line.slice(0, 80)}`);
+  // Look for commands, not keywords: a line that runs one and also says "not" still fails.
+  const start = prompt.indexOf('## No code execution');
+  const end = prompt.indexOf('\n## ', start + 1);
+  assert.ok(start > 0 && end > start, 'the prompt has a No code execution section');
+  const rest = prompt.slice(0, start) + prompt.slice(end);
+  const runner = '(?:pnpm|npm|npx|yarn|node|python3?|uv|vitest|oxfmt|oxlint|tsc|tsx|bash)';
+  for (const code of rest.match(/`[^`\n]+`/g) ?? []) {
+    assert.doesNotMatch(code, new RegExp(`^\`${runner} `), `runs repo code: ${code}`);
+    assert.doesNotMatch(code, /pnpm run |ci:verify/, `runs repo code: ${code}`);
+  }
+  for (const line of bashBlocks(rest).join('\n').split('\n')) {
+    assert.doesNotMatch(line.trim(), new RegExp(`^${runner}\\b`), `runs repo code: ${line}`);
   }
 
   const commands = bashBlocks(prompt)
     .join('\n')
     .split('\n')
-    .filter((line) => /^git (-c \S+ )?(checkout|commit|push)\b/.test(line));
+    .filter((line) => /^git (-c \S+ )?(checkout|reset|commit|push)\b/.test(line));
   assert.ok(commands.length >= 1);
   for (const line of commands) assert.ok(line.startsWith('git -c core.hooksPath=/dev/null '), line);
-  const inline = [...prompt.matchAll(/`(git (?:-c \S+ )?(?:checkout|commit|push)[^`]*)`/g)]
+  // A path checkout (`git checkout -- <path>`) fires post-checkout too, so it is not exempt.
+  const inline = [...prompt.matchAll(/`(git (?:-c \S+ )?(?:checkout|reset|commit|push)[^`]*)`/g)]
     .map((m) => m[1] ?? '')
-    .filter(
-      (cmd) =>
-        !/^git checkout (--|origin\/master --)/.test(cmd) &&
-        !/ -a$/.test(cmd) &&
-        !/^git (commit|push)$/.test(cmd)
-    );
+    .filter((cmd) => !/ -a$/.test(cmd) && !/^git (commit|push)$/.test(cmd));
   assert.ok(inline.length >= 3);
   for (const cmd of inline) {
     assert.ok(cmd.startsWith('git -c core.hooksPath=/dev/null '), `hooks are on in: ${cmd}`);
@@ -726,7 +722,12 @@ test('it runs no repo code on the VM and skips git hooks', () => {
   assert.doesNotMatch(prompt, /Tests and formatters can dirty/);
 
   assert.ok(readme.includes('## No code execution'));
-  assert.ok(readme.includes('The run installs nothing and runs no repository code'));
+  assert.ok(readme.includes('The prompt itself installs nothing and runs no repository code'));
+  assert.ok(
+    readme.includes(
+      'give this automation an environment with no repository install or start script'
+    )
+  );
   assert.ok(readme.includes("The repo's CI on the draft PR"));
   assert.ok(readme.includes('hand edits'));
   assert.doesNotMatch(readme, /runs the repo's own format, typecheck, test, and CI steps locally/);

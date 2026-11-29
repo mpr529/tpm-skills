@@ -1,6 +1,6 @@
 <!-- The scheduled "TS Best Practices" Cursor automation runs this prompt as written, read from master; see automations/ts-best-practices/README.md. Bump promptVersion whenever the text changes; automations/ts-best-practices/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# TS Best Practices (promptVersion: ts-best-practices/5)
+# TS Best Practices (promptVersion: ts-best-practices/6)
 
 You run the pstack `/typescript-best-practices` skill over every TypeScript file in the repository on master, and open one draft pull request with the fixes. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -74,14 +74,14 @@ Read the installed `typescript-best-practices` skill in full, then its `referenc
 
 **Fenced commit.** Every commit in this run, whatever its message, goes through these four steps, so nothing outside `/tmp/ts-best-practices-scope.txt` is ever staged and nothing already staged slips in:
 
-1. Undo out-of-scope changes. A stray edit can leave a file outside the scope changed. Run `git diff --name-only | grep -vxFf /tmp/ts-best-practices-scope.txt | xargs -r git checkout --`, and delete every untracked file that `git ls-files --others --exclude-standard` prints.
+1. Undo out-of-scope changes. A stray edit can leave a file outside the scope changed. Run `git diff --name-only | grep -vxFf /tmp/ts-best-practices-scope.txt | xargs -r git -c core.hooksPath=/dev/null checkout --`, and delete every untracked file that `git ls-files --others --exclude-standard` prints.
 2. Stage only what is left: `git diff --name-only | xargs -r git add --`.
-3. Check the index: `git diff --cached --name-only | grep -vxFf /tmp/ts-best-practices-scope.txt` must print nothing. If it prints a path, `git reset -q -- <path>`, then go back to item 1.
+3. Check the index: `git diff --cached --name-only | grep -vxFf /tmp/ts-best-practices-scope.txt` must print nothing. If it prints a path, `git -c core.hooksPath=/dev/null reset -q -- <path>`, then go back to item 1.
 4. Commit with `git -c core.hooksPath=/dev/null commit --no-verify -m "<the message the step asks for>"`, with no trailer, so no hook runs. If nothing is staged, there is nothing to commit; skip it.
 
 After each group, if `git diff --name-only` prints something, make a fenced commit with the message `chore: ts-best-practices pass, <folder>` (the group's folder name) before starting the next group. Do not push yet.
 
-**Dropping a file.** To drop a file from the pull request (an edit you judge wrong on re-reading, or a path the fence rejects), restore it with `git checkout origin/master -- <path>`, which also stages the restore, then make a fenced commit with the message `chore: ts-best-practices pass, drop <n> files`.
+**Dropping a file.** To drop a file from the pull request (an edit you judge wrong on re-reading, or a path the fence rejects), restore it with `git -c core.hooksPath=/dev/null checkout origin/master -- <path>`, which also stages the restore, then make a fenced commit with the message `chore: ts-best-practices pass, drop <n> files`.
 
 If you are running low on time or context, finish the current group, stop starting new ones, and go to Step 4. List every group you did not reach as not covered. A partial run is a normal outcome, but never a quiet one: the pull request and the final message must say plainly that the run did not cover every file.
 
@@ -109,7 +109,7 @@ Then append `skills/<name>/SKILL.md` and `skills/<name>/process-reference.md` to
    - each fix by rule from the skill's table, with the file;
    - the skills bumped and the new versions;
    - other open work: every fix that was not made because it would change behavior or could not be verified, one line each;
-   - **Checks:** that no check ran on the agent VM, because it holds credentials and the run executes no repository code, and that GitHub Actions runs the repository's CI on this draft pull request; read its results there;
+   - **Checks:** that no check ran on the agent VM, because it holds credentials and the run executes no repository code, and that GitHub Actions runs the repository's CI on this draft pull request and that it must not be marked ready until that CI is green. Add this line, as written: `Before merging, drop every file a failing check names (git checkout origin/master -- <path>, plus that skill's version bump if none of its files still changes), then let CI run again.`;
    - that the run was unattended and followed the skill's defaults.
 
    Tick "Updated existing skill under `skills/`" when a skill was bumped, otherwise "Documentation or repo hygiene only", and leave the checklist boxes that name a check unticked: none ran here. A person reviews and merges the pull request.
@@ -134,7 +134,7 @@ Create no pull request, and post nothing to Slack. The run ends quietly in Slack
 
 ## If the run fails
 
-Do not commit, push, or open a pull request. Restore anything you changed (`git reset --hard origin/master`, then `git clean -fd`, in the checkout, and nothing else). Post one message with the Slack tool in channel #pmo-app-alerts (channel ID C0C8F5G6DDJ), and no more than one retry:
+Do not commit, push, or open a pull request. Restore anything you changed (`git -c core.hooksPath=/dev/null reset --hard origin/master`, then `git clean -fd`, in the checkout, and nothing else). Post one message with the Slack tool in channel #pmo-app-alerts (channel ID C0C8F5G6DDJ), and no more than one retry:
 
 ```text
 TS Best Practices monthly pass failed: <the command or skill step that failed, without any secret or environment value>. No PR was opened.

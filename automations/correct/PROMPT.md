@@ -1,6 +1,6 @@
 <!-- The scheduled "Correct" Cursor automation runs this prompt as written, read from master; see automations/correct/README.md. Bump promptVersion whenever the text changes; automations/correct/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# Correct (promptVersion: correct/5)
+# Correct (promptVersion: correct/6)
 
 You run the pstack `/correct` skill over the whole repository on master, and open one draft pull request with the fixes it can make inside this run's write set. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -74,16 +74,16 @@ Before each fenced commit, add the new test files the class needs to the scope: 
 
 **Fenced commit.** Every commit in this run, whatever its message, goes through these four steps, so nothing outside `/tmp/correct-scope.txt` is ever staged and nothing already staged slips in:
 
-1. Undo out-of-scope changes. Tools and stray edits can dirty other files. Run `git diff --name-only | grep -vxFf /tmp/correct-scope.txt | xargs -r git checkout --`, and delete every untracked file that `git ls-files --others --exclude-standard | grep -vxFf /tmp/correct-scope.txt` prints.
+1. Undo out-of-scope changes. Tools and stray edits can dirty other files. Run `git diff --name-only | grep -vxFf /tmp/correct-scope.txt | xargs -r git -c core.hooksPath=/dev/null checkout --`, and delete every untracked file that `git ls-files --others --exclude-standard | grep -vxFf /tmp/correct-scope.txt` prints.
 2. Stage only what is left: `git diff --name-only | xargs -r git add --`, then `git ls-files --others --exclude-standard | xargs -r git add --` (the untracked files left are in the scope file).
-3. Check the index: `git diff --cached --name-only | grep -vxFf /tmp/correct-scope.txt` must print nothing. If it prints a path, `git reset -q -- <path>`, then go back to item 1.
+3. Check the index: `git diff --cached --name-only | grep -vxFf /tmp/correct-scope.txt` must print nothing. If it prints a path, `git -c core.hooksPath=/dev/null reset -q -- <path>`, then go back to item 1.
 4. Commit with `git -c core.hooksPath=/dev/null commit --no-verify -m "<the message the step asks for>"`, with no trailer. Skipping the hook is required: it runs code from the checkout (Hard rule 8). If nothing is staged, there is nothing to commit; skip it.
 
 Commit each class with the message `chore: correct, <the class in a few words>`. Do not push yet.
 
 **Dropping a file.** To drop a file from the pull request (a change Step 5 found wrong or unconfirmed), first ask whether master has it: `git cat-file -e origin/master:<path>`.
 
-- It does (exit 0): restore it with `git checkout origin/master -- <path>`, which also stages the restore.
+- It does (exit 0): restore it with `git -c core.hooksPath=/dev/null checkout origin/master -- <path>`, which also stages the restore.
 - It does not (a test file this run added, so there is nothing to restore): remove it with `git rm -f -- <path>`, which stages the deletion. If git says the path is untracked (not yet committed), delete it with `rm -- <path>`. Also drop the fix that test proves, the same way, because a fix without its test does not ship.
 
 Then make a fenced commit with the message `chore: correct, drop <n> files`.
@@ -114,7 +114,7 @@ Then append `skills/<name>/SKILL.md` and `skills/<name>/process-reference.md` to
    - **Found, not fixed:** every class left open, with the check, error text, and host file for any lint or CI check that would be the right level, because this run may not edit `scripts/` or `.github/`;
    - **Proposed rule table rows:** each rule and what enforces it, for a person to add to the agent instruction file;
    - the skills bumped and the new versions;
-   - that no check, test, formatter, or install was run on this VM, that GitHub Actions runs the repository's CI on this draft, and that it must not be marked ready until that CI is green, and whether the review lookup worked;
+   - that no check, test, formatter, or install was run on this VM, that GitHub Actions runs the repository's CI on this draft, and that it must not be marked ready until that CI is green, and whether the review lookup worked. Add this line, as written: `Before merging, drop every file a failing check names (git checkout origin/master -- <path>, or git rm for a test this run added), then let CI run again.`;
    - that the run was unattended and followed the skill's defaults.
 
    Tick "Updated existing skill under `skills/`" when a skill was bumped, otherwise "Documentation or repo hygiene only", and leave the checklist boxes that name a check unticked: none ran here. A person reviews and merges the pull request.
@@ -136,7 +136,7 @@ Create no pull request, and post nothing to Slack. The run ends quietly in Slack
 
 ## If the run fails
 
-Do not commit, push, or open a pull request. Restore anything you changed (`git reset --hard origin/master`, then `git clean -fd`, in the checkout, and nothing else). Post one message with the Slack tool in channel #pmo-app-alerts (channel ID C0C8F5G6DDJ), and no more than one retry:
+Do not commit, push, or open a pull request. Restore anything you changed (`git -c core.hooksPath=/dev/null reset --hard origin/master`, then `git clean -fd`, in the checkout, and nothing else). Post one message with the Slack tool in channel #pmo-app-alerts (channel ID C0C8F5G6DDJ), and no more than one retry:
 
 ```text
 Correct biweekly pass failed: <the command or skill step that failed, without any secret or environment value>. No PR was opened.
