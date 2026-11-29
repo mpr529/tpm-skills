@@ -726,3 +726,38 @@ test('the pasted stub reads the prompt from origin/master only and carries the g
     assert.ok(stub.includes(required), `stub lacks: ${required}`);
   }
 });
+
+test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', () => {
+  const agents = read('AGENTS.md');
+  const paragraph = agents
+    .split('\n')
+    .find((line) =>
+      line.startsWith('The weekday upkeep automation in `automations/verify-maintain/`')
+    );
+  assert.ok(paragraph, 'AGENTS.md lost the upkeep paragraph');
+  assert.doesNotMatch(paragraph, /tests-only/i);
+  for (const required of [
+    'opens one PR when it finds a gap',
+    'fixes drift, harness bugs',
+    '`templates/skill/test/`',
+    "skill bugs in that skill's docs and scripts",
+    'a change under the skill outside `test/` bumps its version',
+    'never edits the repo `scripts/`, anything under `.github/`, or InfoSec-owned files',
+    'change the prompt and bump its `promptVersion` together',
+  ]) {
+    assert.ok(paragraph.includes(required), `AGENTS.md upkeep paragraph lacks: ${required}`);
+  }
+  const why = section(readme, 'Why one skill per run');
+  const bullet = why.split('\n').find((line) => line.startsWith('- **At most one PR per run'));
+  assert.ok(bullet, 'README lost the one-PR bullet');
+  assert.doesNotMatch(bullet, /one `test\/` folder edited/);
+  for (const required of [
+    'one `skills/<skill>/` folder edited',
+    'the shared template `templates/skill/test/`',
+    'propagated `skill_smoke.py` copies',
+    '`REVIEW.md`',
+  ]) {
+    assert.ok(bullet.includes(required), `README one-PR bullet lacks: ${required}`);
+  }
+  assert.doesNotMatch(read('REVIEW.md'), /tests-only PR/i);
+});
