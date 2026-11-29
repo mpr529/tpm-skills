@@ -454,7 +454,11 @@ test('commits skip the repo hook and the platform still signs them', () => {
   assert.ok(uses.filter((use) => use.hooked).length >= 2);
   for (const use of uses) {
     if (use.hooked) assert.equal(use.flag, '--no-verify');
-    else assert.ok(use.flag === '-a' || !use.flag.startsWith('-'), `hooks are on in: git commit ${use.flag}`);
+    else
+      assert.ok(
+        use.flag === '-a' || !use.flag.startsWith('-'),
+        `hooks are on in: git commit ${use.flag}`
+      );
   }
   assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails/);
   assert.ok(section(prompt, 'Step 3: run the skill').includes('Skipping the hook is required'));
@@ -507,7 +511,10 @@ test('CI on the draft pull request is the only check, and the PR says so', () =>
   assert.ok(ship.includes("GitHub Actions runs the repository's CI on this draft"));
   assert.ok(ship.includes('must not be marked ready until that CI is green'));
   assert.ok(ship.includes('leave the checklist boxes that name a check unticked: none ran here'));
-  assert.ok(ship.indexOf('final fence') < ship.indexOf('git -c core.hooksPath=/dev/null push --no-verify -u origin'));
+  assert.ok(
+    ship.indexOf('final fence') <
+      ship.indexOf('git -c core.hooksPath=/dev/null push --no-verify -u origin')
+  );
   assert.ok(ship.indexOf('`git diff origin/master`') < ship.indexOf('final fence'));
   assert.doesNotMatch(ship, /If a check fails|check still fails|Do not weaken a test/);
   assert.doesNotMatch(prompt, /every check you ran/);
@@ -712,13 +719,16 @@ test('a same-day rerun never reuses a remote branch left without an open PR', ()
   assert.doesNotMatch(step1, /git checkout -B cursor\//);
   assert.ok(step1.indexOf('previous pass PR still open') < step1.indexOf('git ls-remote'));
   assert.ok(
-    step1.indexOf('git ls-remote') < step1.indexOf('git -c core.hooksPath=/dev/null checkout -B "$branch" origin/master')
+    step1.indexOf('git ls-remote') <
+      step1.indexOf('git -c core.hooksPath=/dev/null checkout -B "$branch" origin/master')
   );
   assert.doesNotMatch(prompt, /merge it, and push again/);
   const ship = section(prompt, 'Step 5: ship (only when files changed)');
-  assert.ok(ship.includes(
+  assert.ok(
+    ship.includes(
       'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/correct-branch.txt)"'
-    ));
+    )
+  );
   assert.ok(
     ship.includes(
       'a rejected push means something else pushed that branch since: the outcome is `failed`'
@@ -909,7 +919,9 @@ test('git hooks are skipped for every checkout, commit, and push', () => {
     .map((m) => m[1] ?? '')
     .filter(
       (cmd) =>
-        !/^git checkout (--|origin\/master --)/.test(cmd) && !/ -a$/.test(cmd) && !/^git (commit|push)$/.test(cmd)
+        !/^git checkout (--|origin\/master --)/.test(cmd) &&
+        !/ -a$/.test(cmd) &&
+        !/^git (commit|push)$/.test(cmd)
     );
   assert.ok(inline.length >= 3);
   for (const cmd of inline) {

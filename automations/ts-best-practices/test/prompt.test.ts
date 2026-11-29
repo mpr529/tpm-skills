@@ -252,7 +252,9 @@ test('the git and pull request rules are in place', () => {
   assert.ok(
     rules
       .replace(/\s+/g, ' ')
-      .includes('Commit with `git -c core.hooksPath=/dev/null commit --no-verify -m "<message>"` (no hook runs)')
+      .includes(
+        'Commit with `git -c core.hooksPath=/dev/null commit --no-verify -m "<message>"` (no hook runs)'
+      )
   );
   assert.doesNotMatch(prompt, /gh pr (create|comment|review|merge|edit|close)/);
 });
@@ -411,7 +413,9 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
 });
 
 test('Slack gets a message only for a created pull request or a failed run', () => {
-  const push = prompt.indexOf('git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/ts-best-practices-branch.txt)"');
+  const push = prompt.indexOf(
+    'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/ts-best-practices-branch.txt)"'
+  );
   const pr = prompt.indexOf('Open the pull request with the pull request tool');
   const slack = prompt.indexOf('post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
@@ -557,11 +561,16 @@ test('a same-month rerun never reuses a remote branch left without an open PR', 
   assert.doesNotMatch(step1, /git checkout -B cursor\//);
   assert.ok(step1.indexOf('previous pass PR still open') < step1.indexOf('git ls-remote'));
   assert.ok(
-    step1.indexOf('git ls-remote') < step1.indexOf('git -c core.hooksPath=/dev/null checkout -B "$branch" origin/master')
+    step1.indexOf('git ls-remote') <
+      step1.indexOf('git -c core.hooksPath=/dev/null checkout -B "$branch" origin/master')
   );
   assert.doesNotMatch(prompt, /merge it, and push again/);
   const ship = section(prompt, 'Step 5: ship (only when files changed)');
-  assert.ok(ship.includes('git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/ts-best-practices-branch.txt)"'));
+  assert.ok(
+    ship.includes(
+      'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/ts-best-practices-branch.txt)"'
+    )
+  );
   assert.ok(
     ship.includes(
       'a rejected push means something else pushed that branch since: the outcome is `failed`'
@@ -669,9 +678,15 @@ test('it runs no repo code on the VM and skips git hooks', () => {
   }
 
   for (const line of prompt.split('\n')) {
-    if (!/pnpm |oxfmt|ci:verify|typecheck|node --test|bump:skill|skill_evaluator|skill-evaluator/.test(line))
+    if (
+      !/pnpm |oxfmt|ci:verify|typecheck|node --test|bump:skill|skill_evaluator|skill-evaluator/.test(
+        line
+      )
+    )
       continue;
-    if (/never|do not|don't|not run|Run no|GitHub Actions|No checks here|CI on the draft/i.test(line))
+    if (
+      /never|do not|don't|not run|Run no|GitHub Actions|No checks here|CI on the draft/i.test(line)
+    )
       continue;
     assert.fail(`a line runs repo code: ${line.slice(0, 80)}`);
   }
@@ -699,7 +714,10 @@ test('it runs no repo code on the VM and skips git hooks', () => {
   const step1 = bashBlocks(section(prompt, 'Step 1: get ready')).join('\n');
   assert.doesNotMatch(step1, /pnpm|node --version|oxfmt/);
   assert.doesNotMatch(prompt, /failed typecheck|every batch failed|If the pre-commit hook fails/);
-  assert.match(section(prompt, 'Step 1: get ready'), /If `git fetch` fails, the outcome is `failed`/);
+  assert.match(
+    section(prompt, 'Step 1: get ready'),
+    /If `git fetch` fails, the outcome is `failed`/
+  );
   assert.match(section(prompt, 'Step 3: apply the skill'), /\*\*No checks here\.\*\*/);
   assert.match(
     section(prompt, 'Step 3: apply the skill'),
