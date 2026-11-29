@@ -26,8 +26,8 @@ const flat = prompt.replace(/\s+/g, ' ');
 
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
-const CRON = '53 2 9,25 * *';
-const OTHER_MONTHLY_DAYS = [1, 4, 8, 10, 11, 17, 18, 24];
+const CRON = '53 2 25 * *';
+const OTHER_MONTHLY_DAYS = [1, 4, 10, 11, 17, 18];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -776,15 +776,14 @@ test('the README stub, schedule, and title match the prompt', () => {
   assert.ok(readme.includes('`NOT CLEAN:`'));
 });
 
-test('the cron is the 9th and 25th, in the night, at an odd minute, on days no other monthly run uses', () => {
+test('the cron is the 25th, in the night, at an odd minute, on a day no other monthly run uses', () => {
   const [minute, hour, day, month, weekday] = CRON.split(' ').map((field) => field);
-  assert.equal(day, '9,25');
+  assert.equal(day, '25');
   assert.equal(month, '*');
   assert.equal(weekday, '*');
   assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
-  for (const d of day.split(','))
-    assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(d)), `day ${d} is taken`);
+  assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
   assert.ok(readme.includes('the pstack Correct pass on the 4th and 18th'));
 });
 
