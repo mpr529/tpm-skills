@@ -620,6 +620,115 @@ test('the branch picker reports an unreadable remote as a failed lookup', () => 
   }
 });
 
+test('it resumes from the last merged marker commit and stops only when context is nearly full', () => {
+  const step2 = section(prompt, 'Step 2: choose the scope').replace(/\s+/g, ' ');
+  const step3 = section(prompt, 'Step 3: apply the skill').replace(/\s+/g, ' ');
+  const step5 = section(prompt, 'Step 5: ship (only when files changed)').replace(/\s+/g, ' ');
+  assert.ok(
+    step2.includes(
+      "git log origin/master -n 1 --format=%s -E --grep='^chore: ts-best-practices pass, resume from '"
+    )
+  );
+  assert.ok(step2.includes('grep -nxFf /tmp/ts-best-practices-resume-group.txt'));
+  assert.ok(step3.includes('from line `START` (Step 2) on, wrapping from the last line to line 1'));
+  assert.ok(step3.includes('until every group is done or your context is close to full'));
+  assert.ok(step3.includes('Time is not a limit'));
+  assert.ok(step3.includes('Say in the final message why you stopped.'));
+  assert.doesNotMatch(prompt, /running low on time/);
+  assert.ok(
+    step5.includes(
+      'git -c core.hooksPath=/dev/null commit --no-verify --allow-empty -F /tmp/ts-best-practices-marker.txt'
+    )
+  );
+  assert.ok(
+    step5.indexOf('Record where the next run starts') < step5.indexOf('Run the final fence')
+  );
+  assert.ok(step5.includes('resume from none (all groups covered)'));
+  assert.ok(prompt.includes('Every commit in this run except the Step 5 marker'));
+  assert.ok(readme.includes('resume from group <folder>'));
+});
+
+test('the resume block picks the marked group, falls back to the rotation, and runs no marker text', () => {
+  const block = bashBlocks(section(prompt, 'Step 2: choose the scope')).find((b) =>
+    b.includes('resume-group.txt')
+  );
+  assert.ok(block, 'no resume block in Step 2');
+  const [year, month] = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(new Date())
+    .split('-')
+    .map(Number) as [number, number];
+  const rotation = (g: number): number => ((year * 12 + month) % g) + 1;
+  const scope = [
+    'skills/a/x.ts',
+    'skills/a/y.ts',
+    'skills/b/z.ts',
+    'skills/c/w.ts',
+    'templates/t.ts',
+  ];
+  const run = (subjects: string[]): { out: string; tmp: string } => {
+    const tmp = mkdtempSync(join(tmpdir(), 'tsbp-resume-'));
+    const repo = join(tmp, 'repo');
+    mkdirSync(repo);
+    const git = (...args: string[]): void => {
+      const r = spawnSync(
+        'git',
+        [
+          '-c',
+          'core.hooksPath=/dev/null',
+          '-c',
+          'commit.gpgsign=false',
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          ...args,
+        ],
+        { cwd: repo, encoding: 'utf8' }
+      );
+      assert.equal(r.status, 0, r.stderr);
+    };
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'root');
+    for (const subject of subjects) git('commit', '-q', '--allow-empty', '-m', subject);
+    git('update-ref', 'refs/remotes/origin/master', 'HEAD');
+    writeFileSync(join(tmp, 'ts-best-practices-scope.txt'), scope.join('\n') + '\n');
+    const script = block.split('/tmp/ts-best-practices-').join(`${tmp}/ts-best-practices-`);
+    const r = spawnSync('sh', ['-c', script], { cwd: repo, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return { out: r.stdout.trim().split('\n').pop() ?? '', tmp };
+  };
+  const cases: [string[], string][] = [
+    [[], `4 ${rotation(4)}`],
+    [['chore: ts-best-practices pass, resume from group skills/b'], '4 2'],
+    [['chore: ts-best-practices pass, resume from group templates'], '4 4'],
+    [
+      [
+        'chore: ts-best-practices pass, resume from group skills/b',
+        'chore: ts-best-practices pass, resume from none (all groups covered)',
+      ],
+      `4 ${rotation(4)}`,
+    ],
+    [['chore: ts-best-practices pass, resume from group skills/gone'], `4 ${rotation(4)}`],
+    [['chore: ts-best-practices pass, resume from group skills/'], `4 ${rotation(4)}`],
+  ];
+  for (const [subjects, want] of cases) {
+    const { out, tmp } = run(subjects);
+    rmSync(tmp, { recursive: true, force: true });
+    assert.equal(out, want, subjects.join(' | ') || 'no marker');
+  }
+  const { out, tmp } = run(['chore: ts-best-practices pass, resume from group $(touch pwned)']);
+  try {
+    assert.equal(out, `4 ${rotation(4)}`);
+    assert.ok(!existsSync(join(tmp, 'repo', 'pwned')), 'the marker text ran as a command');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('it reads only merged repo code and never pull request or comment text', () => {
   const rules = section(prompt, 'Hard rules').replace(/\s+/g, ' ');
   for (const required of [
