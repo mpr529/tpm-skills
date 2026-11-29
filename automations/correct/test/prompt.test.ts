@@ -444,18 +444,17 @@ test('no code from the checkout or written by the run executes on the VM', () =>
 
 test('commits skip the repo hook and the platform still signs them', () => {
   const rules = section(prompt, 'Hard rules').replace(/\s+/g, ' ');
-  assert.ok(rules.includes('`git commit --no-verify -m "<message>"`'));
-  assert.ok(
-    rules.includes("the repo's pre-commit hook, which runs code from the checkout, does not run")
-  );
+  assert.ok(rules.includes('`git -c core.hooksPath=/dev/null commit --no-verify -m "<message>"`'));
+  assert.ok(rules.includes('no repo git hook, which would run code from the checkout, runs'));
   assert.ok(rules.includes('the platform signs it'));
   assert.ok(rules.includes('`--author`, `--no-gpg-sign`, or `-c user.*`'));
-  const uses = [...prompt.matchAll(/git commit( \S+)?/g)].map((m) =>
-    (m[1] ?? '').trim().replace(/[^-\w]+$/, '')
+  const uses = [...prompt.matchAll(/git (-c core\.hooksPath=\/dev\/null )?commit( \S+)?/g)].map(
+    (m) => ({ hooked: Boolean(m[1]), flag: (m[2] ?? '').trim().replace(/[^-\w]+$/, '') })
   );
-  assert.ok(uses.length >= 2);
-  for (const flag of uses) {
-    assert.ok(flag === '--no-verify' || flag === '-a', `git commit ${flag} is not --no-verify`);
+  assert.ok(uses.filter((use) => use.hooked).length >= 2);
+  for (const use of uses) {
+    if (use.hooked) assert.equal(use.flag, '--no-verify');
+    else assert.ok(use.flag === '-a' || !use.flag.startsWith('-'), `hooks are on in: git commit ${use.flag}`);
   }
   assert.doesNotMatch(prompt, /never bypass it|If the pre-commit hook fails/);
   assert.ok(section(prompt, 'Step 3: run the skill').includes('Skipping the hook is required'));
@@ -508,7 +507,7 @@ test('CI on the draft pull request is the only check, and the PR says so', () =>
   assert.ok(ship.includes("GitHub Actions runs the repository's CI on this draft"));
   assert.ok(ship.includes('must not be marked ready until that CI is green'));
   assert.ok(ship.includes('leave the checklist boxes that name a check unticked: none ran here'));
-  assert.ok(ship.indexOf('final fence') < ship.indexOf('git push -u origin'));
+  assert.ok(ship.indexOf('final fence') < ship.indexOf('git -c core.hooksPath=/dev/null push --no-verify -u origin'));
   assert.ok(ship.indexOf('`git diff origin/master`') < ship.indexOf('final fence'));
   assert.doesNotMatch(ship, /If a check fails|check still fails|Do not weaken a test/);
   assert.doesNotMatch(prompt, /every check you ran/);
@@ -554,7 +553,9 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
 });
 
 test('Slack gets a message only for a created pull request or a failed run', () => {
-  const push = prompt.indexOf('git push -u origin "$(cat /tmp/correct-branch.txt)"');
+  const push = prompt.indexOf(
+    'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/correct-branch.txt)"'
+  );
   const pr = prompt.indexOf('Open the pull request with the pull request tool');
   const slack = prompt.indexOf('post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
@@ -711,11 +712,13 @@ test('a same-day rerun never reuses a remote branch left without an open PR', ()
   assert.doesNotMatch(step1, /git checkout -B cursor\//);
   assert.ok(step1.indexOf('previous pass PR still open') < step1.indexOf('git ls-remote'));
   assert.ok(
-    step1.indexOf('git ls-remote') < step1.indexOf('git checkout -B "$branch" origin/master')
+    step1.indexOf('git ls-remote') < step1.indexOf('git -c core.hooksPath=/dev/null checkout -B "$branch" origin/master')
   );
   assert.doesNotMatch(prompt, /merge it, and push again/);
   const ship = section(prompt, 'Step 5: ship (only when files changed)');
-  assert.ok(ship.includes('git push -u origin "$(cat /tmp/correct-branch.txt)"'));
+  assert.ok(ship.includes(
+      'git -c core.hooksPath=/dev/null push --no-verify -u origin "$(cat /tmp/correct-branch.txt)"'
+    ));
   assert.ok(
     ship.includes(
       'a rejected push means something else pushed that branch since: the outcome is `failed`'
@@ -878,10 +881,39 @@ test('the prompt is written for two runs a month and still skips while a pass is
     prompt.includes("git log origin/master --since='6 months ago'"),
     'the history window is unchanged'
   );
-  assert.ok(prompt.includes('promptVersion: correct/4'));
+  assert.ok(prompt.includes('promptVersion: correct/5'));
   assert.ok(readme.includes('A biweekly pass'));
   assert.ok(
     readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open")
   );
   assert.doesNotMatch(readme, /monthly pass|last month|A monthly/);
+});
+
+test('git hooks are skipped for every checkout, commit, and push', () => {
+  const rule8 = section(prompt, 'Hard rules')
+    .split('\n')
+    .find((line) => line.startsWith('8. '))
+    ?.replace(/\s+/g, ' ');
+  assert.ok(
+    rule8?.includes(
+      'Skip git hooks: use `git -c core.hooksPath=/dev/null` for checkout, commit, and push, and `--no-verify` on `git commit` and `git push`'
+    )
+  );
+  const commands = bashBlocks(prompt)
+    .join('\n')
+    .split('\n')
+    .filter((line) => /^git (-c \S+ )?(checkout|commit|push)\b/.test(line));
+  assert.ok(commands.length >= 1);
+  for (const line of commands) assert.ok(line.startsWith('git -c core.hooksPath=/dev/null '), line);
+  const inline = [...prompt.matchAll(/`(git (?:-c \S+ )?(?:checkout|commit|push)[^`]*)`/g)]
+    .map((m) => m[1] ?? '')
+    .filter(
+      (cmd) =>
+        !/^git checkout (--|origin\/master --)/.test(cmd) && !/ -a$/.test(cmd) && !/^git (commit|push)$/.test(cmd)
+    );
+  assert.ok(inline.length >= 3);
+  for (const cmd of inline) {
+    assert.ok(cmd.startsWith('git -c core.hooksPath=/dev/null '), `hooks are on in: ${cmd}`);
+    if (/ (commit|push) /.test(cmd)) assert.ok(cmd.includes('--no-verify'), cmd);
+  }
 });

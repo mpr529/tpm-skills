@@ -103,11 +103,11 @@ In order:
   rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
   (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)` or `chore(cursor-correct): biweekly pass (<YYYY-MM-DD>)`, no
   Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
-  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. `correct`, which reads
-  untrusted PR-comment text, runs no code on the credentialed VM (no `node`, `pnpm`, test, ci,
-  formatter, install, or hook; commits use `--no-verify`) and lets CI on the draft PR run the
-  checks; `ts-best-practices` reads only merged repo code, never PR or comment text, and runs its
-  checks locally. Slack posts only
+  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. Neither runs
+  repo code on the credentialed VM (no `node`, `pnpm`, test, ci, formatter, install, `bump:skill`, or git hook;
+  checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`, and version bumps are hand
+  edits) and both let CI on the draft PR run the checks. `correct` also reads untrusted PR-comment
+  text; `ts-best-practices` reads only merged repo code, never PR or comment text. Slack posts only
   for a created PR or a failed run. The README's stub and cron match the prompt and the test.
 
 ### External APIs & side effects

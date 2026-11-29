@@ -39,7 +39,7 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Nothing runs on the VM
 
-The VM holds credentials, and the run has no human review before it opens the PR, so it executes no code from the checkout and none it wrote: no `node`, `pnpm`, `npm`, `tsc`, `python`, `uv`, test, formatter, install, or pre-commit hook (it commits with `git commit --no-verify`; the platform still signs). It uses `git`, read-only `gh`, and the shell tools the prompt names. GitHub Actions runs the repo's CI on the draft PR, after a person can see the diff, and the PR says the draft is not ready until that CI is green. Review comments the run mines stay quoted evidence in the PR body; none is copied into code, a test, or a commit message. This follows the Agentic Security Review on the tpm-utility-apps twin ([#938](https://github.com/Workiva/tpm-utility-apps/pull/938)).
+The VM holds credentials, and the run has no human review before it opens the PR, so it executes no code from the checkout and none it wrote: no `node`, `pnpm`, `npm`, `tsc`, `python`, `uv`, test, formatter, install, or git hook (checkout, commit, and push use `git -c core.hooksPath=/dev/null` and `--no-verify`; the platform still signs). It uses `git`, read-only `gh`, and the shell tools the prompt names. GitHub Actions runs the repo's CI on the draft PR, after a person can see the diff, and the PR says the draft is not ready until that CI is green. Review comments the run mines stay quoted evidence in the PR body; none is copied into code, a test, or a commit message. This follows the Agentic Security Review on the tpm-utility-apps twin ([#938](https://github.com/Workiva/tpm-utility-apps/pull/938)).
 
 ## Files
 
