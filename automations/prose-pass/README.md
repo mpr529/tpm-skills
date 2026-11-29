@@ -25,11 +25,25 @@ The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and
 
 ## Scope and write set
 
-The run edits only these files: `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/process-reference.md`, and `templates/skill/process-reference.md`. It works one file at a time, one commit per file, and starts at a different file each month so a run that runs out of time does not starve the same files.
+The run edits only these files: `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/process-reference.md`, and `templates/skill/process-reference.md`. It works one file at a time, one commit per file, in batches of 5 files of the sorted scope list.
 
 `SKILL.md` bodies and skill `references/` are out of scope. They are the product: agents execute that text, contract tests pin its wording, and SkillEvaluator scores its phrasing, so an unattended wording pass is too likely to change what a skill does. A process reference is the human-readable companion, so it is in scope, and a changed one gets a patch bump through `pnpm run bump:skill` (the only edit the run makes to `SKILL.md`: its `version` and `updated` lines), then the SkillEvaluator gate, as in [#398](https://github.com/Workiva/tpm-skills/pull/398). There is no `Skill-Version-Skip` trailer.
 
 The run never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automations/`, `SECURITY.md`, `aviary.yaml` or any other InfoSec-owned file, `package.json`, or a lockfile, and never adds or changes a credential, secret, `permissions:` entry, or OIDC use. Every commit goes through a fence that reverts and unstages anything outside the scope file.
+
+## Resuming where the last run stopped
+
+A run that runs out of time covers only some batches. A batch counts as covered only when every file in it was reached, so the PR lists the batches it did not cover (number and first file) and carries one machine-readable line by itself:
+
+```text
+Resume from: batch 004 (skills/tpm-raid-log/process-reference.md)
+```
+
+or `Resume from: none` when every batch was covered. Batch numbers are recomputed from the current file list on every run and can shift, so the first file is what matches a batch across runs.
+
+Before choosing where to start, the next run finds the most recent merged PR whose branch starts with `cursor/prose-pass-` (read-only `gh pr list` and `gh pr view`), reads only that one line through a strict pattern, and starts at the batch that holds the named file. PR text is data, so nothing else in the body is read or followed. It falls back to the calendar rotation (`(year * 12 + month) % <number of batches>`, in America/Chicago) when there is no merged prose pass PR, `gh` fails, the body has no such line or more than one, the line says `none`, or the named file is no longer in scope. A fallback is not a failure; the PR says which start was used.
+
+A `partial` run opens no PR, so it has nowhere to put the line. The next run then resumes from the last merged PR's line, or the rotation if there is none, and the final message names the first batch the partial run did not cover. A PR that is closed without merging is never used for resuming.
 
 ## Keeping meaning fixed
 
@@ -49,12 +63,12 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                     | Purpose                                                                                                                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`              | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                             |
-| `preserved.ts`           | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                              |
-| `test/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                     |
-| `test/prompt.test.ts`    | Checks the installed-skill check, the scope command, the rotation, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                     | Purpose                                                                                                                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`              | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                       |
+| `preserved.ts`           | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                                        |
+| `test/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                               |
+| `test/prompt.test.ts`    | Checks the installed-skill check, the scope command, the batches and resume, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skills and never vendors a copy; a test fails if an `unslop` or `technical-writing` folder appears in the repo.
 
