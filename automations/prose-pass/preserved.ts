@@ -164,7 +164,7 @@ function fencedBlocks(lines: string[]): { blocks: string[]; prose: string[] } {
       closeIndented();
     }
     if (!blank && LIST_ITEM.test(line)) inList = true;
-    else if (!blank && indent === 0 && afterBlank) inList = false;
+    else if (!blank && indent === 0) inList = false;
     const opened = indent <= 3 || inList ? fenceOf(line) : null;
     if (opened) {
       fence = { ...opened, lines: [dedent(line, opened.indent)] };

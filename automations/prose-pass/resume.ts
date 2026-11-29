@@ -68,7 +68,7 @@ function readBatches(prefix: string): string[][] {
   const stem = basename(prefix);
   return readdirSync(dir)
     .filter((name) => name.startsWith(stem) && /^\d{3}$/.test(name.slice(stem.length)))
-    .sort()
+    .sort((a, b) => Number(a.slice(stem.length)) - Number(b.slice(stem.length)))
     .map((name) =>
       readFileSync(`${dir}/${name}`, 'utf8')
         .split('\n')

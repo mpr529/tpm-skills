@@ -169,6 +169,38 @@ describe('resume.ts command line', () => {
     }
   });
 
+  it('reads batches 000 through 010 in numeric order, so the printed start is the batch number', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'prose-pass-eleven-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const name = (index: number): string => String(index).padStart(3, '0');
+    for (let index = 10; index >= 0; index -= 1) {
+      writeFileSync(join(dir, `batch-${name(index)}`), `docs/file-${name(index)}.md\n`);
+    }
+    writeFileSync(join(dir, 'batch-extra'), 'docs/extra.md\n');
+    writeFileSync(join(dir, 'batch-0011'), 'docs/long.md\n');
+    const prefix = join(dir, 'batch-');
+    for (const index of [0, 1, 2, 9, 10]) {
+      const body = join(dir, `body-${index}.txt`);
+      writeFileSync(body, `Resume from: batch ${name(index)} (docs/file-${name(index)}.md)\n`);
+      const result = run({ body, prefix }, '3');
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), String(index), `resume at ${name(index)}`);
+    }
+    const gone = join(dir, 'body-gone.txt');
+    writeFileSync(gone, 'Resume from: batch 010 (docs/gone.md)\n');
+    assert.equal(
+      run({ body: gone, prefix }, '3').stdout.trim(),
+      '10',
+      'the batch number is an index'
+    );
+    const late = join(dir, 'body-late.txt');
+    writeFileSync(late, 'Resume from: batch 009 (docs/gone.md)\n');
+    assert.equal(run({ body: late, prefix }, '3').stdout.trim(), '9');
+    const none = join(dir, 'body-none.txt');
+    writeFileSync(none, 'Resume from: none (all batches covered)\n');
+    assert.equal(run({ body: none, prefix }, '10').stdout.trim(), '10', 'rotation 10 is in range');
+  });
+
   it('exits 2 with usage when an option is missing', () => {
     const result = spawnSync('node', [HELPER, '--body', '/tmp/none'], { encoding: 'utf8' });
     assert.equal(result.status, 2);

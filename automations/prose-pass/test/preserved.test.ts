@@ -149,6 +149,15 @@ test('a 4-space indented block outside a list is code, not headings or prose', (
   assert.deepEqual(compare(before, before.replace('Install:', 'To install:')), []);
 });
 
+test('a column-0 paragraph right after a list fence ends the list', () => {
+  const before = '- Step\n\n  ```sh\n  npm ci\n  ```\nThen run the check:\n    ## Sub\n    text\n';
+  assert.deepEqual(compare(before, before.replace('## Sub', '## Other')), []);
+  flagged(before, before.replace('npm ci', 'npm install'), CODE_CHANGED);
+  assert.deepEqual(compare(before, before.replace('Then run', 'Next, run')), []);
+  const later = `${before}\nAfter that:\n\n    ${QUERY}\n`;
+  flagged(later, later.replace('depends upon', 'blocks'), CODE_CHANGED);
+});
+
 test('an indented line that continues a paragraph is prose', () => {
   const before = 'Wait 30\n    seconds, then 2 more.\n';
   assert.deepEqual(compare(before, before.replace('then 2 more', 'then 2 more times')), []);
