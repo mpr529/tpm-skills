@@ -19,7 +19,7 @@ jobs:
       cancel-in-progress: false
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
-      && !contains(fromJSON('["dependabot[bot]","btr-renovate[bot]","github-actions[bot]"]'), github.event.pull_request.user.login)
+      && !contains(fromJSON('["dependabot[bot]","btr-renovate[bot]","github-actions[bot]","cursor[bot]"]'), github.event.pull_request.user.login)
     runs-on: small-al2023
     timeout-minutes: 10
     permissions:
@@ -35,7 +35,7 @@ jobs:
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.0
 
       - name: Assign PR; create TPMO ticket and prepend key when not draft
         env:
