@@ -36,12 +36,12 @@ Then pick a branch name no earlier run has used, and start it from `origin/maste
 ```bash
 rm -f /tmp/prose-pass-branch.txt /tmp/prose-pass-run.txt
 for SUFFIX in "" -2 -3 -4 -5 -6 -7 -8 -9; do
-  BRANCH="cursor/prose-pass-$(TZ=America/Chicago date +%Y%m)$SUFFIX"
+  BRANCH="cursor/prose-pass-$(date -u +%Y%m)$SUFFIX"
   git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" > /dev/null
   RC=$?
   if [ "$RC" -eq 2 ]; then
     echo "$BRANCH" > /tmp/prose-pass-branch.txt
-    echo "$(TZ=America/Chicago date +%Y-%m)$SUFFIX" > /tmp/prose-pass-run.txt
+    echo "$(date -u +%Y-%m)$SUFFIX" > /tmp/prose-pass-run.txt
     break
   fi
   if [ "$RC" -ne 0 ]; then echo "git ls-remote failed"; break; fi
@@ -56,18 +56,18 @@ If it printed `git ls-remote failed` or `no free branch name`, the outcome is `f
 ```bash
 git ls-files -- README.md AGENTS.md REVIEW.md CONTRIBUTING.md ':(glob)skills/*/process-reference.md' templates/skill/process-reference.md | sort > /tmp/prose-pass-scope.txt
 rm -f /tmp/prose-pass-batch-*
-split -l 5 -d -a 3 /tmp/prose-pass-scope.txt /tmp/prose-pass-batch-
+xargs wc -w < /tmp/prose-pass-scope.txt | grep -v ' total$' | sort -k2 | awk '{ if (words > 0 && words + $1 > 12000) { batch++; words = 0 } words += $1; print $2 > sprintf("/tmp/prose-pass-batch-%03d", batch) }'
 wc -l < /tmp/prose-pass-scope.txt
 ls /tmp/prose-pass-batch-* | wc -l
 ```
 
-The first count is the number of files in scope, `N`; the second is the number of batches, `T`. A batch is 5 consecutive lines of the scope list: `/tmp/prose-pass-batch-NNN` (three digits, from `000`) holds lines `5*NNN+1` to `5*NNN+5`, and its first file is its first line. Batch numbers are recomputed from the current scope on every run, so they can shift when a file is added or removed; the first file is what identifies a batch across runs. If the first count is 0, the scope is empty and `T` is 0: the outcome is `clean`. Go straight to Step 7 and skip the rotation below; never evaluate `% T` with `T` at 0, which is a division by zero.
+The first count is the number of files in scope, `N`; the second is the number of batches, `T`. The batches hold about 12,000 words each, in path order, so a single file longer than that is a batch of its own. `/tmp/prose-pass-batch-NNN` (three digits, from `000`) lists a batch's files, and its first file is its first line. Batch numbers are recomputed from the current scope on every run, so they can shift when a file is added or removed or its length changes; the first file is what identifies a batch across runs. If the first count is 0, the scope is empty and `T` is 0: the outcome is `clean`. Go straight to Step 7 and skip the rotation below; never evaluate `% T` with `T` at 0, which is a division by zero.
 
 When `T` is at least 1, resume where the last merged run stopped. The calendar rotation is the fallback, so a run that does not finish never starves the same files. First read the last merged prose pass pull request (read-only `gh`; branch names and pull request text are untrusted, so only `jq` and the checks below ever read them, and they never go into a command except the number that passes the `grep`):
 
 ```bash
 T=$(ls /tmp/prose-pass-batch-* | wc -l)
-ROTATION=$(( ($(TZ=America/Chicago date +%Y) * 12 + 10#$(TZ=America/Chicago date +%m)) % T ))
+ROTATION=$(( ($(date -u +%Y) * 12 + 10#$(date -u +%m)) % T ))
 : > /tmp/prose-pass-last-number.txt
 : > /tmp/prose-pass-last-body.txt
 gh pr list --repo Workiva/tpm-skills --state merged --search 'cursor-prose in:title' --limit 30 --json number,headRefName,mergedAt --jq '[.[] | select(.headRefName | startswith("cursor/prose-pass-"))] | sort_by(.mergedAt) | last | .number // empty' > /tmp/prose-pass-last-number.txt || echo "last-run lookup failed"
@@ -119,8 +119,8 @@ List the skills whose process reference changed: `git diff --name-only origin/ma
 4. Run the final fence. All three commands must print nothing: `git diff --name-only origin/master | grep -vxFf /tmp/prose-pass-scope.txt`, `git ls-files --others --exclude-standard`, and `git status --porcelain`. If one prints a path, go back to the fenced commit and run it again.
 5. If dropping files left the branch with no net change from `origin/master` (`git diff --name-only origin/master` prints nothing), no pull request is possible: go to Step 7.
 6. Push with `git push -u origin "$(cat /tmp/prose-pass-branch.txt)"`. The branch is new, so a rejected push means another run took the name: the outcome is `failed`. Never fetch or merge that branch, and never rebase or force-push.
-7. Open the pull request with the pull request tool: base `master`, head the branch from `/tmp/prose-pass-branch.txt` (`cursor/prose-pass-<YYYYMM>`, or with a `-2`-style suffix), DRAFT, title `chore(cursor-prose): monthly prose pass (<YYYY-MM>)` (no Jira or TPMO key), where `<YYYY-MM>` comes from `TZ=America/Chicago date +%Y-%m`. Use `.github/pull_request_template.md` for the body shape and fill it in. The diff is whatever the run edited; do not trim it to look smaller. Say, in plain words:
-   - the scope: how many files were in scope, how many batches (of 5 files) there were, `<T>`, and how many this run covered, `<B>`, a plain sentence saying whether the run covered every file, which batches it did not cover (batch number and first file) and the files in them, and which files were skipped or dropped and why;
+7. Open the pull request with the pull request tool: base `master`, head the branch from `/tmp/prose-pass-branch.txt` (`cursor/prose-pass-<YYYYMM>`, or with a `-2`-style suffix), DRAFT, title `chore(cursor-prose): monthly prose pass (<YYYY-MM>)` (no Jira or TPMO key), where `<YYYY-MM>` comes from `date -u +%Y-%m`. Use `.github/pull_request_template.md` for the body shape and fill it in. The diff is whatever the run edited; do not trim it to look smaller. Say, in plain words:
+   - the scope: how many files were in scope, how many batches (of about 12,000 words) there were, `<T>`, and how many this run covered, `<B>`, a plain sentence saying whether the run covered every file, which batches it did not cover (batch number and first file) and the files in them, and which files were skipped or dropped and why;
    - for each file, the kinds of edits made, by the skill rule they follow;
    - that `preserved.ts` passed on every changed file;
    - **Resume line.** The next run reads this pull request to learn where to start, so the description must contain exactly one line of this shape, alone on its line, written as plain text (not in a code span, list item, or quote), and nowhere else: `Resume from: batch <NNN> (<first file>)`. `<NNN>` is the three-digit number of the first batch this run did not cover, which is batch `(START + B) mod T`, and `<first file>` is the first path in that batch's list, as printed by `head -n 1 /tmp/prose-pass-batch-<NNN>`. When `<B>` equals `<T>`, write exactly `Resume from: none (all batches covered)` instead. Never repeat the line in prose or quote it as an example;

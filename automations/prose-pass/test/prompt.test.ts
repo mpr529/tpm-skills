@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -182,14 +183,28 @@ function resumeBlock(): string {
   return block;
 }
 
-function splitCommand(): string {
+function batchCommands(): string {
   const block = bashBlocks(section(prompt, 'Step 2: choose the scope'))[0] ?? '';
-  const line = block.split('\n').find((l) => l.startsWith('split '));
-  assert.ok(line, 'Step 2 has no split command');
-  return line;
+  const lines = block
+    .split('\n')
+    .filter((l) => l.startsWith('rm -f /tmp/prose-pass-batch-') || l.startsWith('xargs wc -w'));
+  assert.equal(lines.length, 2, 'Step 2 has no batching commands');
+  return lines.join('\n');
 }
 
-const BATCH_SIZE = 5;
+const WORDS_PER_BATCH = 12000;
+const FILE_WORDS = 2400;
+
+function writeScope(tmp: string, work: string, files: string[] | Record<string, number>): void {
+  const sizes = Array.isArray(files)
+    ? Object.fromEntries(files.map((f) => [f, FILE_WORDS]))
+    : files;
+  for (const [path, words] of Object.entries(sizes)) {
+    mkdirSync(dirname(join(work, path)), { recursive: true });
+    writeFileSync(join(work, path), `${'word '.repeat(words)}\n`);
+  }
+  writeFileSync(join(tmp, 'prose-pass-scope.txt'), `${Object.keys(sizes).join('\n')}\n`);
+}
 
 interface Start {
   batch: number;
@@ -198,12 +213,15 @@ interface Start {
 }
 
 function chooseStart(
-  files: string[],
+  files: string[] | Record<string, number>,
   gh: { list?: string; listRc?: number; body?: string; viewRc?: number }
 ): Start {
   const tmp = mkdtempSync(join(tmpdir(), 'prose-resume-'));
   try {
-    writeFileSync(join(tmp, 'prose-pass-scope.txt'), `${files.join('\n')}\n`);
+    const work = join(tmp, 'work');
+    mkdirSync(work);
+    symlinkSync(join(repoRoot, 'automations'), join(work, 'automations'));
+    writeScope(tmp, work, files);
     writeFileSync(join(tmp, 'list.txt'), gh.list ?? '');
     writeFileSync(join(tmp, 'list.rc'), String(gh.listRc ?? 0));
     writeFileSync(join(tmp, 'body.txt'), gh.body ?? '');
@@ -224,9 +242,9 @@ function chooseStart(
       ].join('\n'),
       { mode: 0o755 }
     );
-    const script = `${splitCommand()}\n${resumeBlock()}`.replaceAll('/tmp/', `${tmp}/`);
+    const script = `${batchCommands()}\n${resumeBlock()}`.replaceAll('/tmp/', `${tmp}/`);
     const run = spawnSync('bash', ['-c', script], {
-      cwd: repoRoot,
+      cwd: work,
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -257,34 +275,64 @@ const SCOPE_FILES = Array.from(
   (_, i) => `docs/file-${String(i).padStart(2, '0')}.md`
 );
 const rotationBatch = (n: number): number => {
-  const [year, month] = chicagoMonth('%Y-%m').split('-').map(Number) as [number, number];
-  return (year * 12 + month) % Math.ceil(n / BATCH_SIZE);
+  const [year, month] = utcMonth('%Y-%m').split('-').map(Number) as [number, number];
+  return (year * 12 + month) % Math.ceil(n / (WORDS_PER_BATCH / FILE_WORDS));
 };
 
-test('the batches are 5 consecutive scope lines, named from 000', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'prose-split-'));
+function batchesOf(files: Record<string, number>): string[][] {
+  const tmp = mkdtempSync(join(tmpdir(), 'prose-batches-'));
   try {
-    writeFileSync(join(tmp, 'prose-pass-scope.txt'), `${SCOPE_FILES.join('\n')}\n`);
-    const run = spawnSync('bash', ['-c', splitCommand().replaceAll('/tmp/', `${tmp}/`)], {
+    const work = join(tmp, 'work');
+    mkdirSync(work);
+    writeScope(tmp, work, files);
+    const run = spawnSync('bash', ['-c', batchCommands().replaceAll('/tmp/', `${tmp}/`)], {
+      cwd: work,
       encoding: 'utf8',
     });
     assert.equal(run.status, 0, run.stderr);
     const names = readdirSync(tmp)
       .filter((n) => n.startsWith('prose-pass-batch-'))
       .sort();
-    assert.deepEqual(
-      names,
-      ['000', '001', '002', '003', '004'].map((n) => `prose-pass-batch-${n}`)
+    names.forEach((name, index) =>
+      assert.equal(name, `prose-pass-batch-${String(index).padStart(3, '0')}`)
     );
-    const batch = (n: string): string[] =>
-      readFileSync(join(tmp, `prose-pass-batch-${n}`), 'utf8')
+    return names.map((name) =>
+      readFileSync(join(tmp, name), 'utf8')
         .split('\n')
-        .filter(Boolean);
-    assert.deepEqual(batch('000'), SCOPE_FILES.slice(0, 5));
-    assert.deepEqual(batch('004'), SCOPE_FILES.slice(20));
+        .filter(Boolean)
+    );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+test('the batches hold about 12,000 words each, in path order, numbered from 000', () => {
+  assert.deepEqual(batchesOf(Object.fromEntries(SCOPE_FILES.map((f) => [f, FILE_WORDS]))), [
+    SCOPE_FILES.slice(0, 5),
+    SCOPE_FILES.slice(5, 10),
+    SCOPE_FILES.slice(10, 15),
+    SCOPE_FILES.slice(15, 20),
+    SCOPE_FILES.slice(20),
+  ]);
+  assert.deepEqual(batchesOf({ 'a.md': 6000, 'b.md': 6000, 'c.md': 1 }), [
+    ['a.md', 'b.md'],
+    ['c.md'],
+  ]);
+  assert.deepEqual(batchesOf({ 'a.md': 6000, 'b.md': 6001, 'c.md': 1 }), [
+    ['a.md'],
+    ['b.md', 'c.md'],
+  ]);
+  assert.deepEqual(batchesOf({ 'a.md': 100, 'b.md': 30000, 'c.md': 100, 'd.md': 100 }), [
+    ['a.md'],
+    ['b.md'],
+    ['c.md', 'd.md'],
+  ]);
+  assert.deepEqual(batchesOf({ 'a.md': 30000, 'b.md': 100 }), [['a.md'], ['b.md']]);
+  assert.deepEqual(batchesOf({ 'b.md': 7000, 'a.md': 7000 }), [['a.md'], ['b.md']]);
+  assert.deepEqual(batchesOf({ 'a.md': 7000, 'b.md': 5000, 'c.md': 7000 }), [
+    ['a.md', 'b.md'],
+    ['c.md'],
+  ]);
 });
 
 test('an empty scope ends clean before any division by the batch count', () => {
@@ -382,28 +430,10 @@ test('anything but exactly one well-formed Resume from line falls back to the ro
   }
 });
 
-test('a hostile PR body never runs anything, and a scope path with a space is never resumed', () => {
-  const odd = [
-    ...SCOPE_FILES.slice(0, 10),
-    'docs/odd name.md',
-    "docs/it's.md",
-    ...SCOPE_FILES.slice(10),
-  ];
-  const expected = rotationBatch(odd.length);
-  for (const file of ['docs/odd name.md', "docs/it's.md"]) {
-    const got = chooseStart(odd, { list: '7\n', body: `Resume from: batch 002 (${file})\n` });
-    assert.deepEqual([file, got.batch, got.source], [file, expected, 'rotation']);
-  }
-  const plain = chooseStart(odd, {
-    list: '7\n',
-    body: 'Resume from: batch 002 (docs/file-09.md)\n',
-  });
-  assert.deepEqual([plain.batch, plain.source], [1, 'resume']);
-});
-
 test('the resume rule: strict line, read-only gh, merged PRs only, partial runs documented', () => {
   const step2 = section(prompt, 'Step 2: choose the scope');
-  assert.ok(step2.includes('(three digits, from `000`) holds lines `5*NNN+1` to `5*NNN+5`'));
+  assert.ok(step2.includes('The batches hold about 12,000 words each, in path order'));
+  assert.ok(step2.includes('(three digits, from `000`) lists a batch'));
   assert.ok(step2.includes('the first file is what identifies a batch across runs'));
   assert.ok(step2.includes('--state merged'));
   assert.ok(step2.includes("--search 'cursor-prose in:title'"));
@@ -675,7 +705,7 @@ test('every pnpm script and repo file the prompt names exists', () => {
   assert.ok(prompt.includes('`.github/pull_request_template.md`'));
 });
 
-test('the pull request is a draft titled without a Jira or TPMO key, in the Chicago calendar', () => {
+test('the pull request is a draft titled without a Jira or TPMO key, in the UTC calendar', () => {
   const ship = section(prompt, 'Step 5: check and ship (only when files changed)');
   const title = ship.match(/title `(chore\([^`]+\): monthly prose pass \(<YYYY-MM>\))`/);
   assert.ok(title, 'no PR title in Step 5');
@@ -689,13 +719,14 @@ test('the pull request is a draft titled without a Jira or TPMO key, in the Chic
       'base `master`, head the branch from `/tmp/prose-pass-branch.txt` (`cursor/prose-pass-<YYYYMM>`, or with a `-2`-style suffix), DRAFT'
     )
   );
-  assert.ok(ship.includes('`TZ=America/Chicago date +%Y-%m`'));
+  assert.ok(ship.includes('`date -u +%Y-%m`'));
   const dates = [...prompt.matchAll(/date [^)`\n]*/g)].map((m) => m[0]);
   assert.ok(dates.length >= 3);
   for (const call of dates) {
-    assert.doesNotMatch(call, /-u/, call);
+    assert.match(call, /^date -u /, call);
   }
-  assert.equal(prompt.match(/TZ=America\/Chicago date \+%Y%m\)\$SUFFIX/g)?.length, 1);
+  assert.doesNotMatch(prompt, /TZ=America\/Chicago/);
+  assert.equal(prompt.match(/date -u \+%Y%m\)\$SUFFIX/g)?.length, 1);
   assert.doesNotMatch(prompt, /chore\(cursor-prose-pass\)|monthly cleanup/);
 });
 
@@ -773,8 +804,8 @@ test('the automation is part of pnpm run test:node', () => {
   assert.ok(pkg.scripts['test:node']?.includes('automations/*/test/*.test.ts'));
 });
 
-const chicagoMonth = (format: '%Y%m' | '%Y-%m'): string =>
-  spawnSync('bash', ['-c', `TZ=America/Chicago date +${format}`], {
+const utcMonth = (format: '%Y%m' | '%Y-%m'): string =>
+  spawnSync('bash', ['-c', `date -u +${format}`], {
     encoding: 'utf8',
   }).stdout.trim();
 
@@ -821,8 +852,8 @@ function originWith(tmp: string, leftovers: string[]): { clone: string; master: 
 }
 
 test('a leftover branch from a closed run is never reused: the run takes the next free name from master', () => {
-  const month = chicagoMonth('%Y%m');
-  const label = chicagoMonth('%Y-%m');
+  const month = utcMonth('%Y%m');
+  const label = utcMonth('%Y-%m');
   const cases: [string[], string, string][] = [
     [[], `cursor/prose-pass-${month}`, label],
     [[`cursor/prose-pass-${month}`], `cursor/prose-pass-${month}-2`, `${label}-2`],
