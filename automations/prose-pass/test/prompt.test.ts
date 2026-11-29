@@ -552,6 +552,16 @@ test('meaning never changes, and preserved.ts checks every file before it is com
   assert.ok(existsSync(join(dir, 'preserved.ts')));
 });
 
+test('the run stops only when context is close to full, never for time or a long next file', () => {
+  const step3 = section(prompt, 'Step 3: edit the prose, one file at a time');
+  assert.ok(step3.includes('until every file is done or your context is close to full'));
+  assert.ok(step3.includes('Time is not a limit'));
+  assert.ok(step3.includes('neither is a long next file'));
+  assert.ok(step3.includes('report it as not covered'));
+  assert.ok(step3.includes('Say in the final message why you stopped.'));
+  assert.doesNotMatch(prompt, /running low on time/);
+});
+
 test('the git and pull request rules are in place', () => {
   const rules = section(prompt, 'Hard rules');
   for (const required of [

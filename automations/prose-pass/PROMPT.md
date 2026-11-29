@@ -1,6 +1,6 @@
 <!-- The scheduled "Prose Pass" Cursor automation runs this prompt as written, read from master; see automations/prose-pass/README.md. Bump promptVersion whenever the text changes; automations/prose-pass/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# Prose Pass (promptVersion: prose-pass/4)
+# Prose Pass (promptVersion: prose-pass/5)
 
 You run the pstack `/unslop` and `/technical-writing` skills over the repository's human-facing prose on master, and open one draft pull request with the edits. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -104,7 +104,7 @@ Do not push yet.
 
 **Dropping a file.** To drop a file from the pull request (a failed check), restore it with `git checkout origin/master -- <path>`, which also stages the restore, then make a fenced commit with the message `chore: prose pass, drop <n> files`.
 
-If you are running low on time or context, finish the current file, stop starting new ones, and go to Step 4. List every file you did not reach as not covered. A batch is covered only when every file in it was reached (edited, found unchanged, skipped, or dropped); a batch the run reached only in part is not covered. A partial run is a normal outcome, but never a quiet one: the pull request and the final message must say plainly that the run did not cover every file, and which batches and files it missed. The next run starts at the first batch this run did not cover, as long as this run's pull request is merged (see the resume line in Step 5).
+Keep starting files until every file is done or your context is close to full. Time is not a limit: having finished several files is not a reason to stop, and neither is a long next file. When your context is close to full, finish the current file, stop starting new ones, and go to Step 4. If you started a file you cannot finish, restore it with `git checkout -- <path>` and report it as not covered. Say in the final message why you stopped. List every file you did not reach as not covered. A batch is covered only when every file in it was reached (edited, found unchanged, skipped, or dropped); a batch the run reached only in part is not covered. A partial run is a normal outcome, but never a quiet one: the pull request and the final message must say plainly that the run did not cover every file, and which batches and files it missed. The next run starts at the first batch this run did not cover, as long as this run's pull request is merged (see the resume line in Step 5).
 
 ## Step 4: bump the skills you changed
 
