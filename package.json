@@ -13,6 +13,7 @@
     "skills",
     "!skills/*/test",
     "!skills/*/package.json",
+    "!skills/*/scripts/tsconfig.json",
     "!**/evals",
     "!**/evals/**"
   ],

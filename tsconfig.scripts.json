@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": { "strict": true },
+  "include": [
+    "scripts/**/*.ts",
+    "automations/**/*.ts",
+    ".github/scripts/**/*.ts",
+    "oxlint.config.ts",
+    ".lintstagedrc.ts"
+  ]
+}

@@ -1,6 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": ["@workiva/tsconfig/node", "./tsconfig.base.json"],
+  // Shared options only; each project that extends this picks its own files.
+  "files": [],
   "compilerOptions": {
     "noEmit": true,
     "types": ["node"]
