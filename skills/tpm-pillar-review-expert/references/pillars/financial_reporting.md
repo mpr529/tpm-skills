@@ -61,3 +61,14 @@ TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Grou
   - TPMO-375 Benchmarking Insights Agent (GA Nov 16); TPMO-316 Report Gen Agent 8-K (GA Dec 7); TPMO-925 Tie-Outs Agent (EAP Dec 31); TPMO-382 Roll-Forward & Prep 10Q/K (In progress); TPMO-417 Audit Disclosure Checklist Agent (EAP Dec 7); TPMO-1365 FASB Data for Benchmarking (EAP Mar 31 2027).
 - **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell.
   - TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027)
+  - TPMO-33 Fin Statement Orchestration
+  - TPMO-157 Entity 360 for MER
+  - TPMO-1023 Reporting Obligations for MER (API release Nov 16)
+  - TPMO-564 Managed Links Sust & ETB Facts
+  - TPMO-1455 Bulk Task Edits
+  - TPMO-1433 Project Assistant V2
+  - TPMO-1503 Projects-aware DPE/APE
+  - TPMO-1511 MER Project Rollforward (EAP Mar 31 2027)
+  - TPMO-1456 Adv Process Workflow Config; +8 more.
+- **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte.
+  - TPMO-412 Finland 2026 (GA Oct 1)
