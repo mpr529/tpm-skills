@@ -97,17 +97,14 @@ In order:
 - No tokens, private URLs, or signed links in skill text or references. Env var names go in
   `.github/scripts/.env.example`.
 - `.agents/` planning files are never committed.
-- `automations/ts-best-practices/` and `automations/correct/` hold the scheduled pstack automations (monthly,
-  and biweekly for `correct`). A
-  change to a `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
+- `automations/ts-best-practices/` holds the scheduled pstack automation (monthly). A
+  change to its `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans, the one-PR
   rule, the installed-skill check (a vendored copy of the skill is a finding), the PR title
-  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)` or `chore(cursor-correct): biweekly pass (<YYYY-MM-DD>)`, no
+  (`chore(cursor-ts-best-practices): monthly pass (<YYYY-MM>)`, no
   Jira or TPMO key), and a write set of code under `skills/` and `templates/` that excludes
-  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. Both skip git hooks
-  (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and make version bumps
-  as hand edits. `correct` reads untrusted PR-comment text, so it runs no repo code on the credentialed VM
-  (no `node`, `pnpm`, test, ci, formatter, install, or `bump:skill`) and lets CI on the draft PR run the
-  checks. `ts-best-practices` reads only merged repo code, never PR or comment text, so it runs the repo's
+  `.github/`, `scripts/`, `aviary.yaml`, and any credential or permissions change. It skips git hooks
+  (checkout, commit, and push use `-c core.hooksPath=/dev/null` and `--no-verify`) and makes version bumps
+  as hand edits. It reads only merged repo code, never PR or comment text, so it runs the repo's
   checks on the VM (typecheck and skill tests per group, `pnpm run ci`, the SkillEvaluator gate); a change
   that makes it read PR text while it still runs code is a finding. Slack posts only
   for a created PR or a failed run. The README's stub and cron match the prompt and the test.
