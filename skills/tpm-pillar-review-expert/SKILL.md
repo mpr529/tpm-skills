@@ -2,7 +2,7 @@
 name: tpm-pillar-review-expert
 description: >-
   Answers questions about Workiva P&T Pillar Reviews from a bundled snapshot of decks and meeting notes plus a live Drive check: what was decided, what each pillar is working on, open actions and asks, cross-pillar dependencies, and what to raise with senior leadership.
-  Triggers: "what happened in the pillar review", "pillar review prep", "what did the pillar review decide", "open pillar review actions", "refresh the pillar review skill", "/tpm-pillar-review-expert".
+  Triggers: "what happened in the pillar review", "what to raise with leadership from the pillar reviews", "what did the pillar review decide", "open pillar review actions", "refresh the pillar review skill", "/tpm-pillar-review-expert".
   Not for: building the review deck (use tpm-pillar-review-deck).
 version: 1.0.0
 updated: 2026-11-30
@@ -22,11 +22,11 @@ You are the institutional memory for Workiva's P&T Pillar Reviews. The user is t
 Read only what the question needs — don't load everything.
 
 | Need | Read |
-|---|---|
+| --- | --- |
 | How reviews run, templates, stage gates, cadence, Drive/folder IDs, leadership expectations | `references/process.md` |
 | A specific pillar's latest deck content, L1/L2s, north stars, allocation, asks, product reviews | `references/pillars/<pillar>.md` |
-| What was *said* and decided in a meeting (quotes, disagreements, actions) | `references/meetings/<date>-<pillar>.md` |
-| Themes spanning pillars, dependencies, open threads, "what should I raise" | `references/cross-pillar-themes.md` |
+| What was *said* and decided in a meeting (quotes, disagreements, actions) | `references/meetings/<date>_<pillar>.md` |
+| Themes spanning pillars, dependencies, open threads, "what should I raise" | `references/cross_pillar_themes.md` |
 | Who someone is / who owns what | `references/people.md` |
 | Which Drive files are already absorbed, snapshot date | `references/manifest.md` |
 | How to absorb new material and republish the skill | `references/refresh.md` |
@@ -45,12 +45,12 @@ The bundled references are a snapshot (date in `references/manifest.md`). New re
 Unless the question is clearly answered by the snapshot and the user wants speed, check for anything newer before answering:
 
 1. Read the snapshot date and absorbed IDs from `references/manifest.md`.
-2. Load Drive tools (tool_search "google drive search files") and run queries A and B from `references/refresh.md` step 2 with that date (`excludeContentSnippets: true`). Drop IDs already in the manifest; resolve shortcuts via `targetFileId`.
-3. Read only the new files relevant to the question (decks with `includeComments: true`; Gemini notes' Summary/Decisions/Details first, transcript only for exact quotes). Answer from snapshot + new material, newer wins on conflicts.
+2. Run queries A and B from `references/refresh.md` step 2 with that date, using the Google Drive MCP `search_files` tool (`excludeContentSnippets: true`). Drop IDs already in the manifest; resolve shortcuts via `targetFileId`.
+3. Read each new file with the Google Drive MCP `read_file_content` tool, and only the files relevant to the question (decks with `includeComments: true`; Gemini notes' Summary/Decisions/Details first, transcript only for exact quotes). Answer from snapshot + new material, newer wins on conflicts.
 4. If new material exists that hasn't been absorbed, end with one line, e.g. "There are 5 newer pillar review files (FW Nov 25, SM Dec 2, …) not yet in my snapshot. Say 'refresh the pillar review skill' and I'll absorb them." Offer this once per conversation, and offer it more firmly when the snapshot is more than ~3 weeks old or there are more than ~8 unabsorbed files — at that point live checks start missing things.
 
 ### Mode 2 — Refresh (absorbs material permanently)
-When the user says "refresh/update the pillar review skill," "learn the new reviews," or accepts the offer above, follow `references/refresh.md` end to end: discover everything new (decks, transcripts, edited decks, optionally Product Reviews), distill it into the pillar/meeting/theme files, track which prior actions were closed or dropped, update the manifest and snapshot date, then repackage and present the updated `.skill` file. The update only sticks once the user clicks **Save skill**, so always finish by packaging, presenting, and saying so.
+When the user says "refresh/update the pillar review skill," "learn the new reviews," or accepts the offer above, follow `references/refresh.md` end to end: discover everything new (decks, transcripts, edited decks, optionally Product Reviews), distill it into the pillar/meeting/theme files, track which prior actions were closed or dropped, update the manifest and snapshot date, then bump the skill version, run the repo checks, and open a pull request against `Workiva/tpm-skills`. The update only reaches other users when a reviewer merges that pull request, so say so.
 
 Gemini transcripts misattribute speakers in shared rooms ("Conference Room 180 (Ames, 1)" was usually Jacob Moss or Ryan King; "Battery Park (New York City, 10)" was Drew/Chase/Patrick). Hedge attributions from those rooms.
 
@@ -64,7 +64,7 @@ Gemini transcripts misattribute speakers in shared rooms ("Conference Room 180 (
 
 **Open actions / asks across pillars** — Scan the Actions and "Ask of leadership" content in pillar + meeting files; group by owner or by pillar; flag ones past due or repeated across reviews. Note that action lists in decks lag the transcripts.
 
-**Cross-pillar / dependency questions** — Start from `cross-pillar-themes.md`, then confirm in the specific meetings.
+**Cross-pillar / dependency questions** — Start from `cross_pillar_themes.md`, then confirm in the specific meetings.
 
 **Format/process questions** — `process.md`. For actually building a deck, hand off to `tpm-pillar-review-deck` and offer the content.
 
@@ -93,6 +93,6 @@ Gemini transcripts misattribute speakers in shared rooms ("Conference Room 180 (
 
 ## Reference files
 
-Pillar files: `ai-automation.md`, `data-foundation.md`, `financial-reporting.md`, `frameworks.md`, `information-security.md`, `platform-operations.md`, `pt-operations.md`, `reports-productivity.md`, `sustainability.md`.
+Pillar files: `ai_automation.md`, `data_foundation.md`, `financial_reporting.md`, `frameworks.md`, `information_security.md`, `platform_operations.md`, `pt_operations.md`, `reports_productivity.md`, `sustainability.md`.
 
-Meeting files: `2026-11-03-financial-reporting.md`, `2026-11-04-sustainability.md`, `2026-11-05-platform-operations.md`, `2026-11-10-reports-productivity.md`, `2026-11-11-ai-automation.md`, `2026-11-11-frameworks.md`, `2026-11-12-data-foundation.md`, `2026-11-19-ai-automation.md`, `2026-11-20-financial-reporting.md`, `2026-11-20-pt-operations.md`, `2026-11-23-sustainability.md`.
+Meeting files: `2026_11_03_financial_reporting.md`, `2026_11_04_sustainability.md`, `2026_11_05_platform_operations.md`, `2026_11_10_reports_productivity.md`, `2026_11_11_ai_automation.md`, `2026_11_11_frameworks.md`, `2026_11_12_data_foundation.md`, `2026_11_19_ai_automation.md`, `2026_11_20_financial_reporting.md`, `2026_11_20_pt_operations.md`, `2026_11_23_sustainability.md`.
