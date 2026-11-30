@@ -81,4 +81,8 @@ TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Grou
   - TPMO-1380 Scheduled Filing (Cap Markets)
   - TPMO-1047 Japan TDNET
   - TPMO-88 Automated Tables Sched of Inv; +12 more.
-- **TPMO-230 Agentic Management/Performance Reporting** — TPM Ashley Guttormson. L2s: TPMO-1506 Variance Analysis (GA Jun 30 2027), TPMO-402 Earnings Script Drafting Agent, TPMO-401 Earnings Q&A Prep Agent, TPMO-400 Quarter End Flash Close Agent (all GA Mar 31 2027).
+- **TPMO-230 Agentic Management/Performance Reporting** — TPM Ashley Guttormson. Four L2s, all GA Mar 31 2027 except the first:
+  - TPMO-1506 Variance Analysis (GA Jun 30 2027)
+  - TPMO-402 Earnings Script Drafting
+  - TPMO-401 Earnings Q and A Prep
+  - TPMO-400 Quarter End Flash Close
