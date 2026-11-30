@@ -1722,6 +1722,17 @@ describe('version bump gate', () => {
     );
   });
 
+  test('shipped skill changes ignores the repo-only scripts tsconfig', () => {
+    assert.deepEqual(
+      shippedSkillChanges([
+        'skills/a/scripts/tsconfig.json',
+        'skills/b/tsconfig.json',
+        'skills/c/scripts/lib/tsconfig.json',
+      ]),
+      new Set(['b', 'c'])
+    );
+  });
+
   test('shipped skill changes does not skip mixed case evals', () => {
     assert.deepEqual(
       shippedSkillChanges([

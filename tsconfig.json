@@ -1,4 +1,26 @@
 {
   "files": [],
-  "references": [{ "path": "scripts" }, { "path": "tsconfig.skills.json" }]
+  "references": [
+    {
+      "path": "tsconfig.scripts.json"
+    },
+    {
+      "path": "tsconfig.skills.json"
+    },
+    {
+      "path": "skills/tpm-highlights-video/scripts"
+    },
+    {
+      "path": "skills/tpm-initiative-report/scripts"
+    },
+    {
+      "path": "skills/tpm-initiative-review-deck/scripts"
+    },
+    {
+      "path": "skills/tpm-pillar-review-deck/scripts"
+    },
+    {
+      "path": "skills/tpm-sprint-review-slide/scripts"
+    }
+  ]
 }

@@ -312,6 +312,11 @@ describe('pack tarball', () => {
       [],
       'a skill-root package.json is a repo-only CommonJS marker'
     );
+    assert.deepEqual(
+      [...members].filter((member) => member.endsWith('/tsconfig.json')),
+      [],
+      'skills/*/scripts/tsconfig.json only tells tsc and type-integrity validate about the scripts'
+    );
 
     const packedManifest = spawnSync('tar', ['xOf', tarball, 'package/package.json'], {
       encoding: 'utf8',

@@ -29,6 +29,35 @@ const WK_AUTH_SH = join(root, '.cursor/wk-auth.sh');
 const START_SH = join(root, '.cursor/start.sh');
 const setupSource = readFileSync(SETUP_SH, 'utf8');
 const BASH = spawnSync('bash', ['-c', 'printf %s "$BASH"'], { encoding: 'utf8' }).stdout;
+/** The PATH every shell in this file runs with: this Node, then the system tools. */
+const SHELL_PATH = `${dirname(process.execPath)}:/usr/bin:/bin`;
+
+/**
+ * Some on-disk tests run setup.sh's real `cp -a --no-preserve=ownership`, `mv -fT`, and
+ * `stat -c`, which are GNU options because the Cloud Agent VM is Linux. macOS ships BSD tools,
+ * so those tests skip there instead of failing. Under CI they never skip: a runner without GNU
+ * tools must fail loudly, not hide the only coverage of the install path.
+ */
+function skipReasonWithoutGnu(hasGnuTools: boolean, ci: boolean): string | false {
+  return hasGnuTools || ci ? false : 'needs GNU cp, mv, and stat, as on the Linux Cloud Agent VM';
+}
+
+const SKIP_WITHOUT_GNU = {
+  skip: skipReasonWithoutGnu(
+    spawnSync(BASH, ['-c', 'cp --version && mv --version && stat --version'], {
+      env: { PATH: SHELL_PATH },
+      stdio: 'ignore',
+    }).status === 0,
+    Boolean(process.env['CI'])
+  ),
+};
+
+test('the GNU tool probe skips off CI only, so a non-GNU CI runner fails instead of skipping', () => {
+  assert.equal(skipReasonWithoutGnu(true, false), false);
+  assert.equal(skipReasonWithoutGnu(true, true), false);
+  assert.equal(skipReasonWithoutGnu(false, true), false);
+  assert.match(String(skipReasonWithoutGnu(false, false)), /GNU cp, mv, and stat/);
+});
 
 /** The shell body of `name() { ... }` in setup.sh, up to the closing brace at column 0. */
 function shellFunction(name: string): string {
@@ -109,7 +138,7 @@ function runShell({
   const result = spawnSync(BASH, ['-c', script], {
     cwd,
     env: {
-      PATH: `${dirname(process.execPath)}:/usr/bin:/bin`,
+      PATH: SHELL_PATH,
       HOME: dir,
       CALLS: calls,
       STATE: dir,
@@ -661,29 +690,33 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.equal(result.calls, 'artifactory\n');
   });
 
-  test('pnpm comes from the artifactory npm package, not corepack or github', (t) => {
-    const run = runPnpm({ t, body: 'ensure_pnpm\npnpm --version' });
-    assert.equal(run.result.status, 0, run.result.stderr);
-    assert.ok(run.result.stdout.trim().endsWith(PNPM_VERSION), run.result.stdout);
-    assert.equal(run.packs.length, 1);
-    assert.match(run.packs[0] ?? '', /(^| )pnpm@12\.17\.0( |$)/);
-    assert.match(run.packs[0] ?? '', / @pnpm\/exe\.linux-x64@12\.17\.0( |$)/);
-    assert.deepEqual(
-      run.npmArgs.filter((args) => args.includes('install')),
-      []
-    );
-    assert.doesNotMatch(run.result.calls, /^(corepack|curl|gh) /m, 'no download outside npm');
-    assert.ok(lstatSync(run.link).isSymbolicLink());
-    assert.ok(realpathSync(run.link).startsWith(`${realpathSync(run.live)}/`));
-    for (const name of ['ensure_pnpm', 'install_pnpm_from_artifactory']) {
-      const code = shellFunction(name).replace(/^\s*#.*$/gm, '');
-      assert.doesNotMatch(
-        code,
-        /\b(corepack|curl|gh)\b|github\.com/,
-        `${name} downloads only via npm`
+  test(
+    'pnpm comes from the artifactory npm package, not corepack or github',
+    SKIP_WITHOUT_GNU,
+    (t) => {
+      const run = runPnpm({ t, body: 'ensure_pnpm\npnpm --version' });
+      assert.equal(run.result.status, 0, run.result.stderr);
+      assert.ok(run.result.stdout.trim().endsWith(PNPM_VERSION), run.result.stdout);
+      assert.equal(run.packs.length, 1);
+      assert.match(run.packs[0] ?? '', /(^| )pnpm@12\.17\.0( |$)/);
+      assert.match(run.packs[0] ?? '', / @pnpm\/exe\.linux-x64@12\.17\.0( |$)/);
+      assert.deepEqual(
+        run.npmArgs.filter((args) => args.includes('install')),
+        []
       );
+      assert.doesNotMatch(run.result.calls, /^(corepack|curl|gh) /m, 'no download outside npm');
+      assert.ok(lstatSync(run.link).isSymbolicLink());
+      assert.ok(realpathSync(run.link).startsWith(`${realpathSync(run.live)}/`));
+      for (const name of ['ensure_pnpm', 'install_pnpm_from_artifactory']) {
+        const code = shellFunction(name).replace(/^\s*#.*$/gm, '');
+        assert.doesNotMatch(
+          code,
+          /\b(corepack|curl|gh)\b|github\.com/,
+          `${name} downloads only via npm`
+        );
+      }
     }
-  });
+  );
 
   test('setup.sh packs pnpm and its native package from npm, then installs them with sudo', (t) => {
     const run = runPnpm({
@@ -739,7 +772,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.doesNotMatch(run.result.calls, /^(curl|gh) /m);
   });
 
-  test('pnpm installs outside the repo so devEngines cannot block npm', (t) => {
+  test('pnpm installs outside the repo so devEngines cannot block npm', SKIP_WITHOUT_GNU, (t) => {
     const run = runPnpm({ t, body: 'ensure_pnpm' });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.ok(run.npmDirs.length >= 2, 'npm config and npm pack both ran');
@@ -759,7 +792,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assertOldPnpmIsLive(run);
   });
 
-  test("pnpm can be exec'd directly by a bare execve", (t) => {
+  test("pnpm can be exec'd directly by a bare execve", SKIP_WITHOUT_GNU, (t) => {
     const run = runPnpm({ t, body: 'ensure_pnpm' });
     assert.equal(run.result.status, 0, run.result.stderr);
     const probe = execveProbe(run.link);
@@ -767,17 +800,21 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.ok(probe.stdout.trim().endsWith(PNPM_VERSION), probe.stdout);
   });
 
-  test('a shebang-less placeholder pnpm is replaced at the pinned version', (t) => {
-    const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'placeholder' } });
-    assert.equal(run.result.status, 0, run.result.stderr);
-    assert.equal(run.packs.length, 1);
-    assert.equal(realpathSync(run.link), realpathSync(join(run.live, 'pnpm')));
-    assert.ok(readFileSync(join(run.live, 'pnpm'), 'utf8').startsWith('#!'));
-    assert.ok(statSync(join(run.live, 'dist')).isDirectory());
-    const probe = execveProbe(run.link);
-    assert.equal(probe.status, 0, probe.stderr);
-    assert.ok(probe.stdout.trim().endsWith(PNPM_VERSION), probe.stdout);
-  });
+  test(
+    'a shebang-less placeholder pnpm is replaced at the pinned version',
+    SKIP_WITHOUT_GNU,
+    (t) => {
+      const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'placeholder' } });
+      assert.equal(run.result.status, 0, run.result.stderr);
+      assert.equal(run.packs.length, 1);
+      assert.equal(realpathSync(run.link), realpathSync(join(run.live, 'pnpm')));
+      assert.ok(readFileSync(join(run.live, 'pnpm'), 'utf8').startsWith('#!'));
+      assert.ok(statSync(join(run.live, 'dist')).isDirectory());
+      const probe = execveProbe(run.link);
+      assert.equal(probe.status, 0, probe.stderr);
+      assert.ok(probe.stdout.trim().endsWith(PNPM_VERSION), probe.stdout);
+    }
+  );
 
   test('pnpm_is_directly_executable accepts only ELF or a shebang', (t) => {
     const run = runPnpm({
@@ -866,16 +903,20 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.doesNotMatch(run.result.stdout, /\.staging|\.old/);
   });
 
-  test('setup.sh replaces a working pnpm with the new build and leaves no leftovers', (t) => {
-    const run = runPnpm({ t, body: installStatus([]), options: { existing: 'managed' } });
-    assert.match(run.result.stdout, /^status=0$/m, run.result.stderr);
-    assert.equal(present(join(run.live, OLD_MARKER)), false);
-    assert.ok(statSync(join(run.live, 'dist')).isDirectory());
-    assert.equal(realpathSync(run.link), realpathSync(join(run.live, 'pnpm')));
-    assert.doesNotMatch(run.result.stdout, /\.staging|\.old|\.new/);
-  });
+  test(
+    'setup.sh replaces a working pnpm with the new build and leaves no leftovers',
+    SKIP_WITHOUT_GNU,
+    (t) => {
+      const run = runPnpm({ t, body: installStatus([]), options: { existing: 'managed' } });
+      assert.match(run.result.stdout, /^status=0$/m, run.result.stderr);
+      assert.equal(present(join(run.live, OLD_MARKER)), false);
+      assert.ok(statSync(join(run.live, 'dist')).isDirectory());
+      assert.equal(realpathSync(run.link), realpathSync(join(run.live, 'pnpm')));
+      assert.doesNotMatch(run.result.stdout, /\.staging|\.old|\.new/);
+    }
+  );
 
-  test('pnpm from another source is replaced even at the pinned version', (t) => {
+  test('pnpm from another source is replaced even at the pinned version', SKIP_WITHOUT_GNU, (t) => {
     const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'foreign' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.equal(run.packs.length, 1);
@@ -915,7 +956,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.equal(present(run.link), false);
   });
 
-  test('pnpm is installed into staging and swapped in', (t) => {
+  test('pnpm is installed into staging and swapped in', SKIP_WITHOUT_GNU, (t) => {
     const run = runPnpm({ t, body: 'ensure_pnpm', options: { existing: 'foreign' } });
     assert.equal(run.result.status, 0, run.result.stderr);
     assert.equal(run.packs.length, 1);
@@ -998,21 +1039,29 @@ describe('ensure_node installs the .nvmrc major from nodejs.org', () => {
     );
   });
 
-  test('setup.sh installs Node beside /usr/local, then switches the links over', (t) => {
-    const result = installNodeOnDisk({ t, faults: [], cargoBin: true });
-    assert.match(result.stdout, /^status=0$/m, result.stderr);
-    assert.match(result.stdout, /^node=v9\.9\.9$/m);
-    assert.match(result.stdout, /^cargo=new npm$/m);
-    assert.match(result.stdout, /^nodejs-9\.9\.9$/m);
-    assert.match(result.stdout, /^mode=755$/m, 'the install dir is traversable by every user');
-    assert.doesNotMatch(result.stdout, /\.staging|\.old|\.new/);
-  });
+  test(
+    'setup.sh installs Node beside /usr/local, then switches the links over',
+    SKIP_WITHOUT_GNU,
+    (t) => {
+      const result = installNodeOnDisk({ t, faults: [], cargoBin: true });
+      assert.match(result.stdout, /^status=0$/m, result.stderr);
+      assert.match(result.stdout, /^node=v9\.9\.9$/m);
+      assert.match(result.stdout, /^cargo=new npm$/m);
+      assert.match(result.stdout, /^nodejs-9\.9\.9$/m);
+      assert.match(result.stdout, /^mode=755$/m, 'the install dir is traversable by every user');
+      assert.doesNotMatch(result.stdout, /\.staging|\.old|\.new/);
+    }
+  );
 
-  test('setup.sh skips the cargo links when the image has no /usr/local/cargo/bin', (t) => {
-    const result = installNodeOnDisk({ t, faults: [], cargoBin: false });
-    assert.match(result.stdout, /^status=0$/m, result.stderr);
-    assert.match(result.stdout, /^node=v9\.9\.9$/m);
-  });
+  test(
+    'setup.sh skips the cargo links when the image has no /usr/local/cargo/bin',
+    SKIP_WITHOUT_GNU,
+    (t) => {
+      const result = installNodeOnDisk({ t, faults: [], cargoBin: false });
+      assert.match(result.stdout, /^status=0$/m, result.stderr);
+      assert.match(result.stdout, /^node=v9\.9\.9$/m);
+    }
+  );
 
   test('setup.sh checks the Node tarball against the release SHASUMS256.txt', () => {
     const body = shellFunction('ensure_node');

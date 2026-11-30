@@ -148,11 +148,22 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   outside its `JS_ALLOWLIST`; push back on a new row for anything Node or a browser does not have
   to load as JavaScript. A skill whose scripts are still CommonJS carries a `package.json` with
   `"type": "commonjs"` that `files` leaves out of the tarball. A skill whose scripts are
-  TypeScript (`tsconfig.skills.json` type-checks them) instead ships `scripts/package.json` holding
+  TypeScript instead ships `scripts/package.json` holding
   only `{"type": "module"}`, so a host project's `package.json` above the installed skill cannot
   make Node warn on stderr or load the scripts as CommonJS (`scripts/typescript-tooling.test.ts`).
-  Its SKILL.md and process-reference.md say "Node 26 or newer" and run `node $SK/scripts/<name>.ts`;
-  `scripts/docs-drift.test.ts` lists the skills not converted yet with their migration phase.
+  It also keeps a `scripts/tsconfig.json` that `tsconfig.json` references and `files` leaves out
+  of the tarball. Its SKILL.md and process-reference.md say "Node 26 or newer" and run
+  `node $SK/scripts/<name>.ts`; `scripts/docs-drift.test.ts` lists the skills not converted yet
+  with their migration phase.
+- gha-ts runs `checks / check-project-references` (`@workiva/eslint-plugin-type-integrity
+  validate`) only on `master` pushes, with `continue-on-error`, and reports it only to Splunk, so
+  it can be red behind a green run. `scripts/type-integrity.test.ts` runs the same rules on every
+  PR: each tracked `.ts` file is in the `include` of a `tsconfig*.json` beside its nearest
+  `package.json` (a config in a subfolder, or one reached only through `references`, does not
+  count), every `tsconfig*.json` sets `files` or `include` (`"files": []` for a base config), and
+  `typecheck` is `tsc -b`. That is why the repo tooling's project is `tsconfig.scripts.json` at the
+  root, not `scripts/tsconfig.json`. Push back on a fix that weakens that test instead of the
+  tsconfig.
 - Workflow changes follow BUGBOT's workflow secret rules: tag pins (never commit SHAs), top-level
   `contents: read` in every workflow with wider grants on the job that needs them,
   `persist-credentials: false`, no `secrets: inherit`, and `timeout-minutes` on every job that
@@ -171,7 +182,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   of the install steps, a path filter, a cache, a step that skips `wk login`, `ensure_node`, or
   `ensure_pnpm`, and any new secret, `id-token`, or write permission on the job. The install runs
   lifecycle scripts on PR code as the VM does; that is deliberate. A red run on a Node or pnpm
-  bump is the check working: fix `.cursor/setup.sh`, not the job.
+  bump is the check working: fix `.cursor/setup.sh`, not the job. In
+  `scripts/cloud-agent-setup.test.ts`, the tests that run setup.sh's real GNU `cp`, `mv`, and
+  `stat` take `SKIP_WITHOUT_GNU`, so they skip on macOS but never when `CI` is set; push back on a
+  skip that also applies under CI.
 - `setup.sh` installs Node from nodejs.org, checked against the release's `SHASUMS256.txt`, beside
   the live copy under `/usr/local/lib` and swapped in only once complete (`swap_in_dir`), switching
   the `node` link last; pnpm comes from Artifactory (`npm pack` of `pnpm` and

@@ -378,11 +378,10 @@ test('the automation is part of pnpm run test:node', () => {
 });
 
 test('InfoSec-owned files and the automation itself stay off limits', () => {
-  const rule3 = defined(
+  const rule3 =
     section(prompt, 'Hard rules')
       .split('\n')
-      .find((line) => line.startsWith('3. '))
-  );
+      .find((line) => line.startsWith('3. ')) ?? '';
   const never = rule3.slice(rule3.indexOf('Never edit any other skill'));
   for (const off of [
     '`aviary.yaml`',
@@ -403,16 +402,15 @@ test('InfoSec-owned files and the automation itself stay off limits', () => {
 
 test('shared-harness bugs are fixed in the same pull request, not just reported', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule5 = defined(rules.split('\n').find((line) => line.startsWith('5. ')));
+  const rule5 = rules.split('\n').find((line) => line.startsWith('5. ')) ?? '';
   assert.ok(rule5.includes('is fixed too, in the same pull request'));
   assert.ok(rule5.includes('a test that fails first (Hard rule 4)'));
   assert.ok(rule5.includes('List every template fix under `Harness bugs`'));
   assert.doesNotMatch(prompt, /reported, not fixed|report it as a harness gap/);
-  const harness = defined(
+  const harness =
     section(prompt, 'Step 3: run the pass')
       .split('\n')
-      .find((line) => line.includes('**Harness bugs:**'))
-  );
+      .find((line) => line.includes('**Harness bugs:**')) ?? '';
   assert.ok(harness.includes('shared harness template (`templates/skill/test/`)'));
   assert.ok(harness.includes('A bug in the repo `scripts/` or a CI workflow is not yours to fix'));
   assert.ok(harness.includes('a failing test first'));
@@ -454,7 +452,7 @@ test('the template propagation command copies the template over every skill copy
 
 test('shared-harness paths the run may edit are the ones Step 5 allows and that exist', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
-  const status = defined(ship.split('\n').find((line) => line.includes('git status --porcelain')));
+  const status = ship.split('\n').find((line) => line.includes('git status --porcelain')) ?? '';
   for (const allowed of [
     '`skills/<skill>/`',
     '`skills/*/test/skill-smoke.ts`',
@@ -480,11 +478,11 @@ test('the run finishes with the full ci:verify, which covers lint, every suite, 
   assert.ok(pass.includes('`pnpm run ci:verify`'));
   assert.ok(ship.includes('the full `pnpm run ci:verify`'));
   assert.ok(ship.includes('Do not skip a suite or run a subset in its place'));
-  const verify = defined(pkg.scripts['ci:verify']);
-  for (const part of ['pnpm run lint', 'pnpm test', 'pnpm validate:skills']) {
+  const verify = pkg.scripts['ci:verify'] ?? '';
+  for (const part of ['pnpm run lint', 'pnpm run typecheck', 'pnpm test', 'pnpm validate:skills']) {
     assert.ok(verify.includes(part), `ci:verify does not run ${part}`);
   }
-  const suites = defined(pkg.scripts['test']);
+  const suites = pkg.scripts['test'] ?? '';
   for (const part of ['test:node', 'test:skills']) {
     assert.ok(suites.includes(part), `pnpm test does not run ${part}`);
   }
@@ -508,7 +506,7 @@ test('the fail path resets every path the run may touch, not just the skill', ()
     /Run exactly `(git reset --hard origin\/master)` and then `(git clean -fd)`/
   );
   assert.ok(match, 'the fail path does not give the reset and clean commands');
-  const commands = [match[1] ?? '', match[2] ?? ''].map((command) => command.split(' ').slice(1));
+  const commands = [match[1], match[2]].map((command) => (command ?? '').split(' ').slice(1));
   assert.doesNotMatch(fail, /git checkout -- skills\/<skill>/);
   assert.ok(fail.includes('never `-x`'));
   assert.ok(fail.includes('Do not commit, do not push, and do not open a pull request'));
@@ -583,10 +581,10 @@ test('the fail path resets every path the run may touch, not just the skill', ()
 
 test('the repo scripts/, CI workflows, and everything under .github/ are not in the write set', () => {
   const rules = section(prompt, 'Hard rules');
-  const rule3 = defined(rules.split('\n').find((line) => line.startsWith('3. ')));
-  const rule5 = defined(rules.split('\n').find((line) => line.startsWith('5. ')));
+  const rule3 = rules.split('\n').find((line) => line.startsWith('3. ')) ?? '';
+  const rule5 = rules.split('\n').find((line) => line.startsWith('5. ')) ?? '';
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
-  const status = defined(ship.split('\n').find((line) => line.includes('git status --porcelain')));
+  const status = ship.split('\n').find((line) => line.includes('git status --porcelain')) ?? '';
 
   const mayEdit = rule3.slice(0, rule3.indexOf('Never edit any other skill'));
   const paths = [...mayEdit.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
@@ -631,13 +629,14 @@ test('the repo scripts/, CI workflows, and everything under .github/ are not in 
   assert.ok(rule3.includes('anything under `.github/`'));
   assert.doesNotMatch(prompt, /\.github\/workflows/);
 
-  const reviewBullet = defined(
-    read('REVIEW.md').split('automations/verify-maintain/` holds')[1]
+  const reviewBullet = (
+    read('REVIEW.md').split('automations/verify-maintain/` holds')[1] ?? ''
   ).slice(0, 1200);
-  for (const [name, text] of [
+  const docs: [string, string][] = [
     ['README', readme],
     ['REVIEW.md', reviewBullet],
-  ] as const) {
+  ];
+  for (const [name, text] of docs) {
     assert.doesNotMatch(text, /\.github\/workflows/, `${name} lists workflows as editable`);
   }
   assert.ok(readme.includes('It never edits the repo `scripts/` or anything under `.github/`'));
@@ -645,11 +644,10 @@ test('the repo scripts/, CI workflows, and everything under .github/ are not in 
 });
 
 test('rule 2 bans every other tool and allows only the Slack posting tool, for the Slack section', () => {
-  const rule2 = defined(
+  const rule2 =
     section(prompt, 'Hard rules')
       .split('\n')
-      .find((line) => line.startsWith('2. '))
-  );
+      .find((line) => line.startsWith('2. ')) ?? '';
   assert.doesNotMatch(rule2, /Google, Slack, Monday/);
   assert.ok(rule2.includes('The one other tool you may use is the Slack posting tool'));
   assert.ok(rule2.includes('the Slack MCP in Cursor, the Slack connector in Claude Code'));
@@ -662,9 +660,8 @@ test('Slack: one short message when a PR opens, one with the reason on failure, 
   assert.ok(slack.includes('#pmo-app-alerts'));
   assert.ok(slack.includes('Look the channel up by name with the Slack tool'));
 
-  const opened = defined(
-    slack.split('\n').find((line) => line.startsWith('- **A pull request opened:**'))
-  );
+  const opened =
+    slack.split('\n').find((line) => line.startsWith('- **A pull request opened:**')) ?? '';
   assert.ok(opened, 'no pull-request-opened rule');
   assert.ok(opened.includes('exactly one message'));
   const order = [
@@ -684,13 +681,13 @@ test('Slack: one short message when a PR opens, one with the reason on failure, 
     [...order].sort((a, b) => a - b)
   );
 
-  const failed = defined(slack.split('\n').find((line) => line.startsWith('- **The run failed')));
+  const failed = slack.split('\n').find((line) => line.startsWith('- **The run failed')) ?? '';
   assert.ok(failed, 'no failure rule');
   assert.ok(failed.includes('exactly one message'));
   assert.ok(failed.includes('<one-line reason>'));
   assert.ok(failed.includes('never paste command output or logs'));
 
-  const clean = defined(slack.split('\n').find((line) => line.startsWith('- **Nothing to change')));
+  const clean = slack.split('\n').find((line) => line.startsWith('- **Nothing to change')) ?? '';
   assert.ok(clean, 'no clean rule');
   assert.ok(clean.includes('post nothing'));
   assert.ok(clean.includes('Never post an "all clear" or "passed" message'));
@@ -699,7 +696,7 @@ test('Slack: one short message when a PR opens, one with the reason on failure, 
 
 test('Slack messages carry no @-mentions, secrets, or log output', () => {
   const slack = section(prompt, 'Slack (#pmo-app-alerts)');
-  const mentions = defined(slack.split('\n').find((line) => line.startsWith('- Never @-mention')));
+  const mentions = slack.split('\n').find((line) => line.startsWith('- Never @-mention')) ?? '';
   assert.ok(mentions, 'no mention rule');
   for (const banned of ['`@name`', '`@here`', '`@channel`', 'no user group']) {
     assert.ok(mentions.includes(banned), `mention rule lacks ${banned}`);
@@ -717,9 +714,8 @@ test('Slack messages carry no @-mentions, secrets, or log output', () => {
 
 test('a missing or failing Slack tool never changes the outcome', () => {
   const slack = section(prompt, 'Slack (#pmo-app-alerts)');
-  const rule = defined(
-    slack.split('\n').find((line) => line.startsWith('- A missing or failing Slack tool'))
-  );
+  const rule =
+    slack.split('\n').find((line) => line.startsWith('- A missing or failing Slack tool')) ?? '';
   assert.ok(rule, 'no Slack-failure rule');
   assert.ok(rule.includes('never changes the outcome'));
   assert.ok(rule.includes('Do not retry more than once'));
@@ -738,7 +734,7 @@ test('a missing or failing Slack tool never changes the outcome', () => {
 
 test('Slack is posted from the places the run ends: after the PR opens and after the failure reset', () => {
   const ship = section(prompt, 'Step 5: ship (only for `changed`)');
-  const last = defined(ship.trimEnd().split('\n').at(-1));
+  const last = ship.trimEnd().split('\n').at(-1) ?? '';
   assert.match(last, /^7\. Once the pull request is open, post the one Slack message/);
   const fail = section(prompt, 'If the run fails');
   assert.ok(fail.indexOf('git clean -fd') < fail.indexOf('Post the one failure message'));
@@ -785,13 +781,12 @@ test('the pasted stub reads the prompt from origin/master only and carries the g
 
 test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', () => {
   const agents = read('AGENTS.md');
-  const paragraph = defined(
+  const paragraph =
     agents
       .split('\n')
       .find((line) =>
         line.startsWith('The weekday upkeep automation in `automations/verify-maintain/`')
-      )
-  );
+      ) ?? '';
   assert.ok(paragraph, 'AGENTS.md lost the upkeep paragraph');
   assert.doesNotMatch(paragraph, /tests-only/i);
   for (const required of [
@@ -806,9 +801,8 @@ test('AGENTS.md and the README describe the v3 write set, not a tests-only PR', 
     assert.ok(paragraph.includes(required), `AGENTS.md upkeep paragraph lacks: ${required}`);
   }
   const why = section(readme, 'Why one skill per run');
-  const bullet = defined(
-    why.split('\n').find((line) => line.startsWith('- **At most one PR per run'))
-  );
+  const bullet =
+    why.split('\n').find((line) => line.startsWith('- **At most one PR per run')) ?? '';
   assert.ok(bullet, 'README lost the one-PR bullet');
   assert.doesNotMatch(bullet, /one `test\/` folder edited/);
   for (const required of [
