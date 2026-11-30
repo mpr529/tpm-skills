@@ -89,7 +89,14 @@ In order:
   `pnpm run test:skills` runs every `skills/*/test/*.test.{js,ts}`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/test/*.test.ts`).
+  (`automations/*/test/*.test.ts`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
+  fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/test/`);
+  a diff that touches the repo `scripts/`, `.github/`, `aviary.yaml`, or other InfoSec-owned files is
+  🔴, because CI and validator bugs stay report-only; a template fix must
+  reach every skill's identical `skill-smoke.ts` copy, any change under a skill outside `test/`
+  needs a version bump, every fix needs a test that failed first, and the body lists fixes under
+  Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
+  opens or a run fails (no @-mentions), and a Slack failure never changes the outcome.
 
 ### Security, secrets & logging
 

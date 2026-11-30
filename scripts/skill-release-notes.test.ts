@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -81,4 +81,23 @@ test('uses the tag before HEAD when HEAD is itself tagged, and reports no change
 
   assert.equal(notes(), 'Skill changes v0.1.0..HEAD:\n- none');
   assert.equal(notes('--', 'v0.1.0', 'v0.1.1'), 'Skill changes v0.1.0..v0.1.1:\n- none');
+});
+
+test('fails on a ref that does not exist instead of reporting every skill as removed', (t) => {
+  const { repo, git, writeSkill, commit } = makeRepo();
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+
+  writeSkill({ name: 'tpm-a', version: '1.0.0' });
+  commit('first');
+  git('tag', 'v0.1.0');
+
+  for (const refs of [
+    ['v0.1.0', 'v9.9.9'],
+    ['v9.9.9', 'HEAD'],
+  ]) {
+    const result = spawnSync('node', [script, ...refs], { cwd: repo, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Unknown ref v9\.9\.9.*git fetch --tags/);
+  }
 });
