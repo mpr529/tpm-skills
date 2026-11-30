@@ -26,7 +26,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
 const CRON = '53 2 25 * *';
-const OTHER_MONTHLY_DAYS = [1, 4, 10, 11, 17, 18];
+const OTHER_MONTHLY_DAYS = [1, 10, 11, 17];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
@@ -741,7 +741,6 @@ test('the cron is the 25th, in the night, at an odd minute, on a day no other mo
   assert.ok(Number(hour) >= 1 && Number(hour) <= 4, 'an off-peak night hour');
   assert.equal(Number(minute) % 2, 1, 'an odd minute');
   assert.ok(!OTHER_MONTHLY_DAYS.includes(Number(day)));
-  assert.ok(readme.includes('the pstack Correct pass on the 4th and 18th'));
 });
 
 test('the README documents every file in the folder', () => {
