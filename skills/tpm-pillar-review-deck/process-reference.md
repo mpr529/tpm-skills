@@ -130,6 +130,7 @@ Pass/fail rules for a finished output are in [SKILL.md — Quality rules](SKILL.
 - `tpm-initiative-report`: the curated TPMO portfolio deck.
 - `tpm-status-report`: a written program status report with RAG health.
 - `tpm-sprint-review-slide`: one slide for a team's sprint review.
+- `tpm-pillar-review-expert`: answers questions about past pillar reviews and open actions.
 
 ## Changelog
 

@@ -20,6 +20,7 @@ plugins:
       - skills/tpm-initiative-review-deck
       - skills/tpm-monday-board-launch-report
       - skills/tpm-pillar-review-deck
+      - skills/tpm-pillar-review-expert
       - skills/tpm-program-plan
       - skills/tpm-raid-log
       - skills/tpm-release-announcements
