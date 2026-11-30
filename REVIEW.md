@@ -86,6 +86,7 @@ In order:
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
   that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
   `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+- `automations/pillar-review-refresh/` holds the weekday automation that absorbs new Pillar Review decks and Gemini transcripts into `skills/tpm-pillar-review-expert/`. A change to its `PROMPT.md` bumps `promptVersion`; the prompt keeps Drive read-only, the one-PR rule, and the skill-folder-only edit scope. Its PRs (`chore(cursor-refresh): absorb new Pillar Review material`) touch only that skill folder and carry a version bump; check the absorbed content for private personal details.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
   (`automations/*/test/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
