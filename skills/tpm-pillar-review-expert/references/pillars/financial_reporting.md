@@ -40,3 +40,24 @@ Agenda: Milestones since previous (~10m) · Key topics: Rollforward & Tie-Out (~
 - Agentic 8-K Tagging — EAP→GA — Dave Winn — Approved Nov 10
 - Auto 8-K Report Gen — EAP→GA — Kaylen — Dec 1
 - Bring Your Own Checklist — C0→EAP — Kaylen — Dec 1
+- Performance Reporting — EAP→Launch — Hana Garfing — Dec 8
+- Projects Rollforward — Solution Discovery→Development — Mollie Brien — Dec 15
+
+### Demo candidates (All P&T Product Reveals)
+
+Benchmarking GA (Kaylen/AMS, ready now); Audit Disclosure Checklist C0 (12/7); 8K Tagging GA (David Winn/SPEED, 11/23); Multi-Entity Reporting GA (Mollie Brien, now); 8K Report Generation GA (Kaylen, now).
+
+### Actions
+
+- Agentic Tagging decision → Product Council — Pete — 12/1/26 — In progress
+
+### Resource allocation (work days by initiative, last 30d, P&T KPIs dashboard)
+
+TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Group Reporting 20.8% · Agentic Reg Compliance & Intelligence 7.4% · Enterprise Grade Security & Authz 5.2% · Non-initiative 2.7%. _All MER work occurs outside the FR pillar._
+
+### L1 initiatives (Jira as of Nov 17–19)
+
+- **TPMO-1259 Agentic Group Reporting (SEC, ESEF, A&I, CM)** — TPM Ashley Guttormson.
+  - TPMO-375 Benchmarking Insights Agent (GA Nov 16); TPMO-316 Report Gen Agent 8-K (GA Dec 7); TPMO-925 Tie-Outs Agent (EAP Dec 31); TPMO-382 Roll-Forward & Prep 10Q/K (In progress); TPMO-417 Audit Disclosure Checklist Agent (EAP Dec 7); TPMO-1365 FASB Data for Benchmarking (EAP Mar 31 2027).
+- **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell.
+  - TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027)
