@@ -722,7 +722,7 @@ test('the resume block picks the marked group, falls back to the rotation, and r
     markerGit('update-ref', 'refs/remotes/origin/master', 'HEAD');
     writeFileSync(join(tmp, 'ts-best-practices-scope.txt'), scope.join('\n') + '\n');
     const script = block.split('/tmp/ts-best-practices-').join(`${tmp}/ts-best-practices-`);
-    const r = spawnSync('sh', ['-c', script], { cwd: repo, encoding: 'utf8' });
+    const r = spawnSync('bash', ['-c', script], { cwd: repo, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return { out: r.stdout.trim().split('\n').pop() ?? '', tmp };
   };
