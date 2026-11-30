@@ -72,3 +72,8 @@ TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Grou
   - TPMO-1456 Adv Process Workflow Config; +8 more.
 - **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte.
   - TPMO-412 Finland 2026 (GA Oct 1)
+  - TPMO-388 AI XBRL Tagging 8-K Cover (GA Nov 23)
+  - TPMO-156 2026 Annual Reg Content Updates (GA Dec 31)
+  - TPMO-1371 ParsePort V2→V4
+  - TPMO-1373 ParsePort PDF Table Conversion
+  - TPMO-833 AI XBRL Review Quality Agent
