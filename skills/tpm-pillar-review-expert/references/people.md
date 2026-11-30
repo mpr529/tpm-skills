@@ -2,7 +2,7 @@
 Senior P&T leadership: **Deepak Bharadwaj** (product/P&T leader; asks "what's the trade-off," "what's the value prop," pushes speed and Fuse GA), **Drew Morrell** (engineering leader; approves resourcing, "keep moving with what's on the truck," "get to GA ASAP," cautious on scope creep), **Chase Klassen** (Chief of Staff to CEO Julie Iskow; asks about capacity, risk escalation timing, Q4 commitments, board requests, "why wait for quarterly planning?"), **Lynn Nagel** (P&T Ops/Product Ops/Outbound PM; timekeeper; metering reqs, AI PDLC, VoC, BoA calls), **Julie Mathers** (UX/design leader; staffing discipline, accessibility patterns, human-in-the-loop), **Clay Stanley** (on rosters; Product for Customer Trust & Assurance).
 
 | Pillar | PM | Eng | UX | TPM / PMO | Others |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | Financial Reporting | Pete Marzullo | Amit Sethi | Mike Vessella | Ashley Guttormson | Brock Bell (MER TPM), Chad Conte (Reg Compliance TPM), Kaylen Williams-Henry, Dave Winn, Mollie Brien, Hana Garfing, Dave Palazu (tie-out research), Ken Mai (resourcing requester), Jake Jackson |
 | Sustainability | Jindrich Liska | Chris Wells | Mike Vessella (Danielle Aron, Emma Grimm, Julie Mathers by L1) | Jason Erickson (Oren Gaville, Jessie Knowles, Dana Washington by L1) | Annalee Bloomfield (Solution Owner), Jasmine Zhuang (Carbon PM), Ellie Hogan, Lucy Alexander, Talia/Hossam/Matt (NGC), Hillary (FR SO), Esther Toth, Diana, Sherry (PMM), Selin |
 | AI & Automation | Deepak Bharadwaj (Ian Craddock, Kevin Walker, Dorette Vermeulen by L1) | Amit Sethi (Dheeraj Kumar, Nate Woods, Edward Turner) | Daniel Sunden (Danni Engel, Lauren Hilton) | Rob Carroll (Preston Scott-Hall, Sarah Palumbo) | Eric Anders (InfoSec), Tarun Singh, Aaron Robles (MCP), Matt Bowling (CPX Accelerator) |
@@ -11,5 +11,5 @@ Senior P&T leadership: **Deepak Bharadwaj** (product/P&T leader; asks "what's th
 | Frameworks | Mike Salem | Charles Abbott, Steven Myers | Brad Neal (Lisa Agustin) | Jacob Moss (Briana Buendia, Michael Liss) | Jess Meister (PAR), Brady Becker (R&P eng), Trent Grover |
 | Platform Operations | Dave Eickelberg | Nick van der Merwe | — | Rick Maples (Zach Cullen PMO for Trust & Assurance) | Eric Anders, Colby Natale (FedRAMP), Jordi Polo Carres, Jason Bennett, Steven Osborne, Tyler Rinnan, Matthew Schlue, Teresa Revious, Jenny Gibbs (Mythos) |
 | P&T Operations | Lynn Nagel | Tim Rash, Thian-Peng Ter | Julie Mathers | Mike Robbins | Levi Nichols (Builder OS), Jenny Gibbs (MCPs/Marketplace), Kevin Machos, Laura Ward, Charles & Shankar (bets) |
-| Information Security | — | Eric Anders (CISO org), AJ Handy (Sr Dir Customer Trust), Randy, Jesus | | | |
+| Information Security | — | Eric Anders (CISO org), AJ Handy (Sr Dir Customer Trust), Randy, Jesus |  |  |  |
 Other names: Julie Iskow (CEO), Yaser (ELT/marketing), Louisa/Louise & Max (EMEA sales), Matt Pruett (VP Pub Sec Sales), Julian (pricing & packaging), Bon (PMM), Kim Huffman, Stephen Whinston, Dylan (sales), Olivia (CPX program mgr), Penny (CPX), Dimitra/Demetra (sales leader), Jerk/York (SR leader), Benjamin (UX budget).

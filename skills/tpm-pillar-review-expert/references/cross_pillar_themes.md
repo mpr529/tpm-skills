@@ -8,20 +8,20 @@ Use this to answer "what's connected to what," "what should I raise with Julie/D
 - Cohort held at 25 free EAP; goal 3–5 customers live w/ 3–5 agents. Templates 3 → 17. North star: 50% IB EAP customers willing to pay by Dec 31.
 - MCP: 5 returning orgs vs 12 goal by 12/31 (cap 11 without more sign-ups).
 - Open: R&P trade-off conversation (Tuesday after Nov 19); GRC not on agent service (Drew write-up); AI-managed scripts write path (InfoSec threat model).
-- See: meetings/2026-11-11-ai-automation.md, 2026-11-19-ai-automation.md, pillars/ai-automation.md, pillars/reports-productivity.md
+- See: meetings/2026_11_11_ai_automation.md, 2026_11_19_ai_automation.md, pillars/ai_automation.md, pillars/reports_productivity.md
 
 ## 2. Unstructured data → Fact Repo (the structural fix behind many problems)
 - FR tie-outs (failing UMUX-Lite; "we have it on our website"), roll-forward (non-tagged data), Sustainability SMF setup (~40% of SR implementation), CRR facts, FSO — all bottleneck on unstructured spreadsheet/document data.
 - Deepak: two paths — push AI on unstructured data AND model SEC reporting in Fact Repo (solves tagging, tie-out, roll-forward). Decision: do both concurrently.
 - Jams: Dec 3 Fact Repo / roll-forward (FR + DF + Projects — "it's all the same roll forward"); Dec 8–10 tie-out MVP; early-Dec sustainability data journey workshop.
 - DF needs fast data journey mapping ("weeks, not months") and UX staffing (Jeremy Murray, UXR) — Julie wants pillar-mapped staffing, not moving designers.
-- See: meetings/2026-11-03 & 11-20 FR, 2026-11-12 DF, 2026-11-23 SM; pillars/data-foundation.md
+- See: meetings/2026-11-03 & 11-20 FR, 2026-11-12 DF, 2026-11-23 SM; pillars/data_foundation.md
 
 ## 3. Bank of America (top account, ~$5M ARR) — Do-Not-Use status
 - Two reasons: **IP restrictions** (delivered Sep–Oct by Frameworks/Nick vdM; waiting on BoA 3rd-party cyber assessment) and **accessibility** (473 issues; Sust + Processes ≈ 50%; one-shot line-by-line retest; March renewal).
 - Deepak/Chase: build one holistic plan of all BoA commitments across pillars — "murky." Lynn combined BoA calls; Behdad monthly escalation.
 - By Nov 17: "BofA might not be a renewal risk any longer," but DOJ Title II (Apr 2027) and EAA (in force) still drive a11y. Q1 external retest → refreshed, solution-scoped ACRs (~$100–200K; Matt Pruett sponsor).
-- See: meetings/2026-11-10-reports-productivity.md, 2026-11-11-frameworks.md; pillars/reports-productivity.md, frameworks.md
+- See: meetings/2026_11_10_reports_productivity.md, 2026_11_11_frameworks.md; pillars/reports_productivity.md, frameworks.md
 
 ## 4. EMEA / Integrated Reporting / implementation speed
 - EMEA SR down 25% YoY; DACH the only growth; corporate win rate 6.7%; Lucanet integrated FR+SR; competitors quote 3–4 wk implementations vs 8–12 wk (FR) / 3–4 mo (SR).

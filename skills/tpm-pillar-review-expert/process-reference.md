@@ -19,7 +19,7 @@ Institutional memory for the biweekly P&T Pillar Reviews. It answers what was de
 
 ## Knowledge base
 
-The snapshot (as of 2026-11-23) lives in `references/`: [process.md](references/process.md), [people.md](references/people.md), [cross-pillar-themes.md](references/cross-pillar-themes.md), [manifest.md](references/manifest.md), [refresh.md](references/refresh.md), plus one file per pillar under `references/pillars/` and one per meeting under `references/meetings/`. It contains meeting-derived content, so keep the repo private.
+The snapshot (as of 2026-11-23) lives in `references/`: [process.md](references/process.md), [people.md](references/people.md), [cross_pillar_themes.md](references/cross_pillar_themes.md), [manifest.md](references/manifest.md), [refresh.md](references/refresh.md), plus one file per pillar under `references/pillars/` and one per meeting under `references/meetings/`. It contains meeting-derived content, so keep the repo private.
 
 ## Quality standards
 
@@ -37,6 +37,6 @@ Pass/fail rules for a finished output are in [SKILL.md — Style](SKILL.md). Sta
 
 ## Changelog
 
-| Version | Date       | Author                | Changes          |
-| ------- | ---------- | --------------------- | ---------------- |
-| 1.0.0   | 2026-11-30 | TPM Skills Repository | Initial release. |
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0.0 | 2026-11-30 | TPM Skills Repository | Initial release. |

@@ -50,7 +50,28 @@ Benchmarking GA (Kaylen/AMS, ready now); Audit Disclosure Checklist C0 (12/7); 8
 TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Group Reporting 20.8% · Agentic Reg Compliance & Intelligence 7.4% · Enterprise Grade Security & Authz 5.2% · Non-initiative 2.7%. *All MER work occurs outside the FR pillar.*
 
 ### L1 initiatives (Jira as of Nov 17–19)
-- **TPMO-1259 Agentic Group Reporting (SEC, ESEF, A&I, CM)** — TPM Ashley Guttormson. L2s: TPMO-375 Benchmarking Insights Agent (GA Nov 16); TPMO-316 Report Gen Agent 8-K (GA Dec 7); TPMO-925 Tie-Outs Agent (EAP Dec 31); TPMO-382 Roll-Forward & Prep 10Q/K (In progress); TPMO-417 Audit Disclosure Checklist Agent (EAP Dec 7); TPMO-1365 FASB Data for Benchmarking (EAP Mar 31 2027).
-- **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell. L2s incl. TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027), TPMO-33 Fin Statement Orchestration, TPMO-157 Entity 360 for MER, TPMO-1023 Reporting Obligations for MER (API release Nov 16), TPMO-564 Managed Links Sust & ETB Facts, TPMO-1455 Bulk Task Edits, TPMO-1433 Project Assistant V2, TPMO-1503 Projects-aware DPE/APE, TPMO-1511 MER Project Rollforward (EAP Mar 31 2027), TPMO-1456 Adv Process Workflow Config; +8 more.
-- **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte. L2s incl. TPMO-412 Finland 2026 (GA Oct 1), TPMO-388 AI XBRL Tagging 8-K Cover (GA Nov 23), TPMO-156 2026 Annual Reg Content Updates (GA Dec 31), TPMO-1371 ParsePort V2→V4, TPMO-1373 ParsePort PDF Table Conversion, TPMO-833 AI XBRL Review Quality Agent, TPMO-1378 SEC XBRL Virtual Fact Support, TPMO-1380 Scheduled Filing (Cap Markets), TPMO-1047 Japan TDNET, TPMO-88 Automated Tables Sched of Inv; +12 more.
+- **TPMO-1259 Agentic Group Reporting (SEC, ESEF, A&I, CM)** — TPM Ashley Guttormson.
+  - TPMO-375 Benchmarking Insights Agent (GA Nov 16); TPMO-316 Report Gen Agent 8-K (GA Dec 7); TPMO-925 Tie-Outs Agent (EAP Dec 31); TPMO-382 Roll-Forward & Prep 10Q/K (In progress); TPMO-417 Audit Disclosure Checklist Agent (EAP Dec 7); TPMO-1365 FASB Data for Benchmarking (EAP Mar 31 2027).
+- **TPMO-28 Agentic Multi-Entity Reporting** — TPM Brock Bell.
+  - TPMO-1600 Agentic Reporting Foundation (EAP Jun 30 2027)
+  - TPMO-33 Fin Statement Orchestration
+  - TPMO-157 Entity 360 for MER
+  - TPMO-1023 Reporting Obligations for MER (API release Nov 16)
+  - TPMO-564 Managed Links Sust & ETB Facts
+  - TPMO-1455 Bulk Task Edits
+  - TPMO-1433 Project Assistant V2
+  - TPMO-1503 Projects-aware DPE/APE
+  - TPMO-1511 MER Project Rollforward (EAP Mar 31 2027)
+  - TPMO-1456 Adv Process Workflow Config; +8 more.
+- **TPMO-80 Agentic Regulatory Compliance & Intelligence** — TPM Chad Conte.
+  - TPMO-412 Finland 2026 (GA Oct 1)
+  - TPMO-388 AI XBRL Tagging 8-K Cover (GA Nov 23)
+  - TPMO-156 2026 Annual Reg Content Updates (GA Dec 31)
+  - TPMO-1371 ParsePort V2→V4
+  - TPMO-1373 ParsePort PDF Table Conversion
+  - TPMO-833 AI XBRL Review Quality Agent
+  - TPMO-1378 SEC XBRL Virtual Fact Support
+  - TPMO-1380 Scheduled Filing (Cap Markets)
+  - TPMO-1047 Japan TDNET
+  - TPMO-88 Automated Tables Sched of Inv; +12 more.
 - **TPMO-230 Agentic Management/Performance Reporting** — TPM Ashley Guttormson. L2s: TPMO-1506 Variance Analysis (GA Jun 30 2027), TPMO-402 Earnings Script Drafting Agent, TPMO-401 Earnings Q&A Prep Agent, TPMO-400 Quarter End Flash Close Agent (all GA Mar 31 2027).

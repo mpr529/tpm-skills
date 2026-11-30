@@ -1,6 +1,6 @@
 # Pillar Review - FR — Nov 20, 2026 (~60 min)
 Notes: https://docs.google.com/document/d/1R4LU5X_JnYp5XaVKmlJBzG8Pp6DH7LSvzP4n7lyMVGw · Recording: https://drive.google.com/file/d/1uxI8OtZHlMOWUzJi1JDScp8WuJQZAXwO
-Attendees: Ashley Guttormson (ran it), Pete Marzullo, Amit Sethi, Mike Vessella, Deepak, Drew, Chase, Lynn, Julie Mathers. Deck = new standard template (see pillars/financial-reporting.md).
+Attendees: Ashley Guttormson (ran it), Pete Marzullo, Amit Sethi, Mike Vessella, Deepak, Drew, Chase, Lynn, Julie Mathers. Deck = new standard template (see pillars/financial_reporting.md).
 
 ## Discussion
 - **Benchmarking GA** live US/EU/APAC; Canada after SageMaker stood up (~week after Thanksgiving). Deepak: what about non-SEC filings (ESEF etc.)? Pete: pipeline serves foreign private issuers; no EDGAR equivalent in EU — customers can load PDFs (xbrl.org) into Knowledge; **ESMA electronic filing ~2028**; 8-K and S-1 before YE. Deepak asked for UMUX-Lite after 1.5 weeks — **none received yet**; Mike V to chase Jillian & Eileen.

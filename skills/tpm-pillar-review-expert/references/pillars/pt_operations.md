@@ -45,7 +45,7 @@ North stars: 100% priority products w/ standard instrumentation, adoption dashbo
 
 ### Additional P&T Ops projects
 Done: Initiative Dashboard Jira L1/L2 template rollout (PMO Ops); TPM → EM transition update dashboard. In progress: UX Optimization effort (UX Ops; cross-functional team, plan Dec 3 — problem: UX items cut to hit ship dates never return); Standard Capacity Tool (Eng Ops, Q4; Thian-Peng demo); Technology Modernization Compliance Tracker (Eng Ops, Q4); Bets Process Updates (Sankar Narayanan); **Heads Up risk tracking tool (PMO Ops, Q1 '27)**; LINK '27 planning. Future: PMO Ops tools into BOS; alerting/change log; Capability ticket type / Jira Plans (on hold).
-Ops roadmap Now (Q4): Jira L1/L2 template updates, TS migration of PMO tools, tpm-ai-audit-access skill, Heads Up, capacity tool reqs, UX ticket process, etc. Next (Q1 2027): 14 items incl. cross-pillar retros, cone of probability, kanban velocity, TPM personal assistant framework, training videos/office hours. Backlog intake: agent adds row to Backlog tab; priority = row position.
+Ops roadmap Now (Q4): Jira L1/L2 template updates, TS migration of PMO tools, AI audit access skill, Heads Up, capacity tool reqs, UX ticket process, etc. Next (Q1 2027): 14 items incl. cross-pillar retros, cone of probability, kanban velocity, TPM personal assistant framework, training videos/office hours. Backlog intake: agent adds row to Backlog tab; priority = row position.
 
 ### VoC customer reactions (Nov 18)
 Appreciative replies (Swiss RE, KPERS, EDEKA) to Speaker Notes etc.; follow-ups: hide speaker notes by default; PDF export incl. speaker notes.

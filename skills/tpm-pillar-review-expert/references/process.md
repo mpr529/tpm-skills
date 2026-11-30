@@ -8,7 +8,7 @@ Deepak Bharadwaj (CPO/leader; PM side), Drew Morrell (engineering leader), Chase
 
 ## First round (all "first pancakes", Nov 2026)
 | Pillar | Date | Ran it |
-|---|---|---|
+| --- | --- | --- |
 | Financial Reporting (FR) | Nov 3, Nov 20 | Pete Marzullo / Ashley Guttormson |
 | Sustainability (SM) | Nov 4, Nov 23 | Jason Erickson / Annalee Bloomfield |
 | Platform Operations | Nov 5 | Nick van der Merwe (Rick Maples PMO) |
