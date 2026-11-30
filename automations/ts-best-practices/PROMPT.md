@@ -1,6 +1,6 @@
 <!-- The scheduled "TS Best Practices" Cursor automation runs this prompt as written, read from master; see automations/ts-best-practices/README.md. Bump promptVersion whenever the text changes; automations/ts-best-practices/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# TS Best Practices (promptVersion: ts-best-practices/8)
+# TS Best Practices (promptVersion: ts-best-practices/9)
 
 You run the pstack `/typescript-best-practices` skill over every TypeScript file in the repository on master, and open one draft pull request with the fixes. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -133,6 +133,8 @@ Post to Slack when this run created a pull request, or when it failed (see "If t
 TS Best Practices monthly pass opened a draft PR: <PR URL>
 Scope: <F> TypeScript files; <G> of <T> groups covered. <X> files changed; <Y> fixes reported open. Needs review before merge.
 ```
+
+`<PR URL>` is the full link to the pull request this run opened, `https://github.com/Workiva/tpm-skills/pull/<number>`, with `<number>` the plain integer the pull request tool returned. Write that link on the first line, in place of `<PR URL>`. Never write "link below" or "link attached", never attach the link, and never post it in a second message.
 
 If posting fails, say so in the final message; do not retry more than once.
 

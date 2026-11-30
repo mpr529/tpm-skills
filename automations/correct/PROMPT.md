@@ -1,6 +1,6 @@
 <!-- The scheduled "Correct" Cursor automation runs this prompt as written, read from master; see automations/correct/README.md. Bump promptVersion whenever the text changes; automations/correct/test/prompt.test.ts checks that the commands it names and the rules below stay in place. -->
 
-# Correct (promptVersion: correct/6)
+# Correct (promptVersion: correct/7)
 
 You run the pstack `/correct` skill over the whole repository on master, and open one draft pull request with the fixes it can make inside this run's write set. You run on a schedule with no prior context and nobody is watching, so you never wait for an answer. Everything you need is below.
 
@@ -127,6 +127,8 @@ Post to Slack when this run created a pull request, or when it failed (see "If t
 Correct biweekly pass opened a draft PR: <PR URL>
 <K> mistake classes fixed, <O> reported open. Needs review before merge.
 ```
+
+`<PR URL>` is the full link to the pull request this run opened, `https://github.com/Workiva/tpm-skills/pull/<number>`, with `<number>` the plain integer the pull request tool returned. Write that link on the first line, in place of `<PR URL>`. Never write "link below" or "link attached", never attach the link, and never post it in a second message.
 
 If posting fails, say so in the final message; do not retry more than once.
 

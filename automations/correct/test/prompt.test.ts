@@ -530,6 +530,15 @@ test('every repo file the prompt names exists', () => {
   assert.ok(prompt.includes('`.github/pull_request_template.md`'));
 });
 
+test('puts the full PR link on the first line of the Slack post', () => {
+  const slack = section(prompt, 'Step 6: tell the team').replace(/\s+/g, ' ');
+  assert.ok(slack.includes('opened a draft PR: <PR URL>'));
+  assert.ok(slack.includes('`https://github.com/Workiva/tpm-skills/pull/<number>`'));
+  assert.ok(slack.includes('the plain integer the pull request tool returned'));
+  assert.ok(slack.includes('Write that link on the first line, in place of `<PR URL>`'));
+  assert.ok(slack.includes('never post it in a second message'));
+});
+
 test('the pull request is a draft titled without a Jira or TPMO key, in the Chicago calendar', () => {
   const ship = section(prompt, 'Step 5: ship (only when files changed)');
   const title = ship.match(/title `(chore\([^`]+\): biweekly pass \(<YYYY-MM-DD>\))`/);
@@ -893,7 +902,7 @@ test('the prompt is written for two runs a month and still skips while a pass is
     prompt.includes("git log origin/master --since='6 months ago'"),
     'the history window is unchanged'
   );
-  assert.ok(prompt.includes('promptVersion: correct/6'));
+  assert.ok(prompt.includes('promptVersion: correct/7'));
   assert.ok(readme.includes('A biweekly pass'));
   assert.ok(
     readme.includes("`skipped` means the previous pass's `cursor/correct-*` PR is still open")
