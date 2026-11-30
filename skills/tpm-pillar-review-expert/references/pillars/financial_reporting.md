@@ -80,3 +80,4 @@ TypeScript Migration (Optimize & Elevate UX) 27.2% · KTLO 25.6% · Agentic Grou
   - TPMO-1378 SEC XBRL Virtual Fact Support
   - TPMO-1380 Scheduled Filing (Cap Markets)
   - TPMO-1047 Japan TDNET
+  - TPMO-88 Automated Tables Sched of Inv; +12 more.
