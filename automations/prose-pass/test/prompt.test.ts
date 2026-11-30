@@ -652,6 +652,15 @@ test('every pnpm script and repo file the prompt names exists', () => {
   assert.ok(prompt.includes('`.github/pull_request_template.md`'));
 });
 
+test('puts the full PR link on the first line of the Slack post', () => {
+  const slack = section(prompt, 'Step 6: tell the team').replace(/\s+/g, ' ');
+  assert.ok(slack.includes('opened a draft PR: <PR URL>'));
+  assert.ok(slack.includes('`https://github.com/Workiva/tpm-skills/pull/<number>`'));
+  assert.ok(slack.includes('the plain integer the pull request tool returned'));
+  assert.ok(slack.includes('Write that link on the first line, in place of `<PR URL>`'));
+  assert.ok(slack.includes('never post it in a second message'));
+});
+
 test('the pull request is a draft titled without a Jira or TPMO key, in the UTC calendar', () => {
   const ship = section(prompt, 'Step 5: check and ship (only when files changed)');
   const title = ship.match(/title `(chore\([^`]+\): monthly prose pass \(<YYYY-MM>\))`/);
