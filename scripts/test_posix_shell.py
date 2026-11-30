@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -61,7 +62,7 @@ NONPORTABLE: list[Rule] = [
 BASH_DECLARATION = re.compile(
     r"\A#!\s*/usr/bin/env bash\b|^#\s*shellcheck\s+shell=bash\b", re.MULTILINE
 )
-FENCE = re.compile(r"^```(?:sh|bash|shell)\n(.*?)^```", re.MULTILINE | re.DOTALL)
+FENCE = re.compile(r"^[ \t]*```(?:sh|bash|shell)[ \t]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
 IGNORE = re.compile(r"portable-ok: \S")
 
 
@@ -102,11 +103,15 @@ def read(path: str) -> str:
     return (REPO_ROOT / path).read_text(encoding="utf-8")
 
 
+def shell_blocks(markdown: str) -> list[str]:
+    return [textwrap.dedent(block) for block in FENCE.findall(markdown)]
+
+
 def shell_sources() -> list[tuple[str, str]]:
     """Every tracked shell script plus the fenced shell blocks in skill docs."""
     sources = [(path, read(path)) for path in tracked("*.sh")]
     for path in tracked("skills/**/*.md"):
-        for index, block in enumerate(FENCE.findall(read(path)), start=1):
+        for index, block in enumerate(shell_blocks(read(path)), start=1):
             sources.append((f"{path} block {index}", block))
     return sources
 
@@ -206,12 +211,30 @@ class PosixShellRuleTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(lint(line, NONPORTABLE), [])
 
+    def test_fence_pattern_finds_blocks_at_any_indent(self) -> None:
+        doc = "```bash\ntop\n```\n\n1. Step\n\n   ```sh\n   nested\n   ```\n\n```python\nnot shell\n```\n"
+        self.assertEqual(shell_blocks(doc), ["top\n", "nested\n"])
+
+    def test_gnu_flag_in_indented_block_is_flagged(self) -> None:
+        doc = "1. Run it\n\n   ```bash\n   sed -i 's/a/b/' f\n   ```\n"
+        (block,) = shell_blocks(doc)
+        self.assertEqual(len(lint(block, NONPORTABLE)), 1)
+
 
 class PosixShellRepoTests(unittest.TestCase):
     def test_finds_shell_scripts_and_skill_blocks_to_scan(self) -> None:
         names = [name for name, _ in shell_sources()]
         self.assertIn("scripts/run_skill_tests.sh", names)
         self.assertIn(".cursor/lib.sh", names)
+        self.assertTrue(any(name.startswith("skills/") for name in names), "no skill shell blocks")
+        indented = [
+            path
+            for path in tracked("skills/**/*.md")
+            if re.search(r"^[ \t]+```(?:sh|bash|shell)", read(path), re.MULTILINE)
+        ]
+        self.assertTrue(indented, "no indented skill shell block to prove the scan covers them")
+        for path in indented:
+            self.assertTrue(any(n.startswith(f"{path} block") for n in names), path)
 
     def test_every_tracked_sh_file_declares_bash_or_has_no_bashisms(self) -> None:
         findings = [
