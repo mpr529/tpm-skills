@@ -1,4 +1,5 @@
 # Who's Who in Pillar Reviews
+
 Senior P&T leadership: **Deepak Bharadwaj** (product/P&T leader; asks "what's the trade-off," "what's the value prop," pushes speed and Fuse GA), **Drew Morrell** (engineering leader; approves resourcing, "keep moving with what's on the truck," "get to GA ASAP," cautious on scope creep), **Chase Klassen** (Chief of Staff to CEO Julie Iskow; asks about capacity, risk escalation timing, Q4 commitments, board requests, "why wait for quarterly planning?"), **Lynn Nagel** (P&T Ops/Product Ops/Outbound PM; timekeeper; metering reqs, AI PDLC, VoC, BoA calls), **Julie Mathers** (UX/design leader; staffing discipline, accessibility patterns, human-in-the-loop), **Clay Stanley** (on rosters; Product for Customer Trust & Assurance).
 
 | Pillar | PM | Eng | UX | TPM / PMO | Others |
@@ -12,4 +13,4 @@ Senior P&T leadership: **Deepak Bharadwaj** (product/P&T leader; asks "what's th
 | Platform Operations | Dave Eickelberg | Nick van der Merwe | — | Rick Maples (Zach Cullen PMO for Trust & Assurance) | Eric Anders, Colby Natale (FedRAMP), Jordi Polo Carres, Jason Bennett, Steven Osborne, Tyler Rinnan, Matthew Schlue, Teresa Revious, Jenny Gibbs (Mythos) |
 | P&T Operations | Lynn Nagel | Tim Rash, Thian-Peng Ter | Julie Mathers | Mike Robbins | Levi Nichols (Builder OS), Jenny Gibbs (MCPs/Marketplace), Kevin Machos, Laura Ward, Charles & Shankar (bets) |
 | Information Security | — | Eric Anders (CISO org), AJ Handy (Sr Dir Customer Trust), Randy, Jesus |  |  |  |
-Other names: Julie Iskow (CEO), Yaser (ELT/marketing), Louisa/Louise & Max (EMEA sales), Matt Pruett (VP Pub Sec Sales), Julian (pricing & packaging), Bon (PMM), Kim Huffman, Stephen Whinston, Dylan (sales), Olivia (CPX program mgr), Penny (CPX), Dimitra/Demetra (sales leader), Jerk/York (SR leader), Benjamin (UX budget).
+| Other names: Julie Iskow (CEO), Yaser (ELT/marketing), Louisa/Louise & Max (EMEA sales), Matt Pruett (VP Pub Sec Sales), Julian (pricing & packaging), Bon (PMM), Kim Huffman, Stephen Whinston, Dylan (sales), Olivia (CPX program mgr), Penny (CPX), Dimitra/Demetra (sales leader), Jerk/York (SR leader), Benjamin (UX budget). |

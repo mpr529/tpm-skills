@@ -1,8 +1,9 @@
 # Pillar Review - AI & Automation — Nov 11, 2026 (first A&A review; ~62 min)
-Notes: https://docs.google.com/document/d/1AJuhORm5YLECLoqQYv8-ckFlg27NfevcxzXBZSf7560 · Recording: https://drive.google.com/file/d/1oTHa2bDbzSKHZel7GYBZ3LkCyFUAK8xU · Attachment: "Deep Agents Migration initiative" sheet https://docs.google.com/spreadsheets/d/1it8vSDjPpgM-YGIJixgylO9N_b2J0RSHQzx8pr05jns
-Attendees: Rob Carroll (ran it), Amit Sethi, Daniel Sunden, Eric Anders (InfoSec), Matt Keefer, Tarun Singh, Deepak, Drew, Chase, Julie Mathers. Absent: Lynn, Sarah Palumbo. Deepak & Chase joined late (same prior meeting).
+
+Notes: https://docs.google.com/document/d/1AJuhORm5YLECLoqQYv8-ckFlg27NfevcxzXBZSf7560 · Recording: https://drive.google.com/file/d/1oTHa2bDbzSKHZel7GYBZ3LkCyFUAK8xU · Attachment: "Deep Agents Migration initiative" sheet https://docs.google.com/spreadsheets/d/1it8vSDjPpgM-YGIJixgylO9N_b2J0RSHQzx8pr05jns Attendees: Rob Carroll (ran it), Amit Sethi, Daniel Sunden, Eric Anders (InfoSec), Matt Keefer, Tarun Singh, Deepak, Drew, Chase, Julie Mathers. Absent: Lynn, Sarah Palumbo. Deepak & Chase joined late (same prior meeting).
 
 ## Discussion
+
 - **Intelligent Builder free EAP: 23 spots filled of 25** (1 reserved for EMEA; a Canadian customer backed out for legal reasons). Structured 3-call onboarding via **CPX Accelerator (Matt Bowling's team)** + SCs + CSMs. No one has signed a SKU contract yet; sales flagged **2 strategic accounts** for zero-dollar/paid SKU. 16 signed paperwork, 9 not (Rob: "little to no confidence" in the 9).
 - **Decision: hold cohort at 25 (not 50 by Dec 23)** — Deepak: 50 "explodes the amount of handholding." Sales (Dylan) aligned. Chase probed cohort quality ("my favorite account" selection?).
 - AI Feature Registry: prod gate **warns** (caught growth team's variance analysis feature).

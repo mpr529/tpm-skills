@@ -1,9 +1,9 @@
 # Pillar Review - Plat Ops — Nov 5, 2026 (first PlatOps review; ~52 min)
-Notes: https://docs.google.com/document/d/19ZDkj78m7Dt0xpGGtEwIfPmSQ-MQM1ct7at5tUQq_VY · Recording: https://drive.google.com/file/d/1c6Jz56baXpA-k7lfvXGpTARlusao0fyp
-Attendees: Nick van der Merwe (presented; "first pancake"), Rick Maples, Dave Eickelberg, Eric Anders (InfoSec), Mike Salem, Drew, Chase, Lynn. Absent: Deepak, Julie.
-Customer Trust & Assurance initiative spans Office of CIO + Office of CISO (Nick's org + Eric's org). Supply chain security deferred (FedRAMP priority) — will appear as an L2 later.
+
+Notes: https://docs.google.com/document/d/19ZDkj78m7Dt0xpGGtEwIfPmSQ-MQM1ct7at5tUQq_VY · Recording: https://drive.google.com/file/d/1c6Jz56baXpA-k7lfvXGpTARlusao0fyp Attendees: Nick van der Merwe (presented; "first pancake"), Rick Maples, Dave Eickelberg, Eric Anders (InfoSec), Mike Salem, Drew, Chase, Lynn. Absent: Deepak, Julie. Customer Trust & Assurance initiative spans Office of CIO + Office of CISO (Nick's org + Eric's org). Supply chain security deferred (FedRAMP priority) — will appear as an L2 later.
 
 ## Discussion
+
 - **FedRAMP Vulnerability Mgmt — at risk.** Right Scale (vendor) unsure it can meet deadlines; escalated to **Amit Shah at Right Scale**. Eric: **Dec 7 firm target; grace period to March 7** but using it requires a **corrective action plan** sent to all federal customers + federal PMO (fuzzy line between CAP and "open items tracked as tickets"). Work = rebuild vulnerability detection/reporting on **Defect Dojo** with connectors to every scanner + new FedRAMP "pain scale" adjustment. Original scope had Right Scale doing architecture/process design — didn't happen consistently; new blockers keep appearing; InfoSec now **taking work back in-house**. **Chase: "we've been stuck in this place for many weeks… I'd rather know now than on December 1."** "Can we look ourselves in the mirror and say we're clear on expectations?" Eric: "No… we're not blame free." Nick to lend EMs/senior devs. **Decision: Dec 7 target to avoid CAP.**
 - **Disaster recovery** — from a **board finding** last year (internal audit of data-loss readiness). SOPs per datastore from AWS backups; crisis comms/activation by Dec 31; **customer data restoration standard → Principal+ Nov 18 → Technology Advisory Council ratification** (same path as customer data deletion standard); AI skills to generate compliant procedures. **Scope: data loss in existing environments — not multi-region failover** (assumes AWS stays in business). "As boring as it sounds… necessary operational discipline."
 - **Least privilege** — driven by industry ransomware threats + **Capital One audit** (default AWS admin role) — done in June. AWS/K8s prod human access: **2-hour time-based credentials behind two-party break-glass approval**; DBA read-only vs read-write roles; thousands of unused roles cleaned. **CrowdStrike entitlement management** acquired to continuously audit/auto-scale back; extend to non-prod, GCP, Azure, Snowflake (incl. corporate, with BT). Mike Salem: need customer-facing proof (e.g., who can access KMS keys for BYOK) → Nick: treat **security package as a product** (Trust Center).
@@ -15,4 +15,5 @@ Customer Trust & Assurance initiative spans Office of CIO + Office of CISO (Nick
 - Chase: "do you need anything from us?" Nick: feedback; idea of a **customer CISO/CIO advisory (CAB-like)** body.
 
 ## Actions
+
 Nick + Eric — Right Scale partnership/unblock. Nick + Mike Salem — customer-facing least-privilege package. Nick — Mythos ownership/reporting; DoD/FedRAMP High business case; CISO/CIO advisory.

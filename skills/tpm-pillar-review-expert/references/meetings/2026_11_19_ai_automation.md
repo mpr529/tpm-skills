@@ -1,8 +1,9 @@
 # Pillar Review - AI & Automation — Nov 19, 2026 (~58 min)
-Notes: https://docs.google.com/document/d/1BQJ1c9Zf73oyB0pLr-6ozPIfUNNZEGDARqWzfN6J5oo · Recording: https://drive.google.com/file/d/18ehCj1-hcLu_zWYVJhH4cVlTW46eXW0f
-Attendees: Rob Carroll (ran it; "still putting data in this deck right now… this is your pre-read"), Amit Sethi, Daniel Sunden, Matt Keefer, Tarun Singh, Deepak, Drew, Chase (on phone/in car), **Joel Barbour pulled in mid-meeting**. Absent: Lynn, Julie, Sarah Palumbo.
+
+Notes: https://docs.google.com/document/d/1BQJ1c9Zf73oyB0pLr-6ozPIfUNNZEGDARqWzfN6J5oo · Recording: https://drive.google.com/file/d/18ehCj1-hcLu_zWYVJhH4cVlTW46eXW0f Attendees: Rob Carroll (ran it; "still putting data in this deck right now… this is your pre-read"), Amit Sethi, Daniel Sunden, Matt Keefer, Tarun Singh, Deepak, Drew, Chase (on phone/in car), **Joel Barbour pulled in mid-meeting**. Absent: Lynn, Julie, Sarah Palumbo.
 
 ## Discussion
+
 - **Agent Studio GA capabilities** — 6 live; catalog from internal/external feedback. **P0:** create new Workiva text docs (sections, paragraphs, tables); edit existing docs/spreadsheets/presentations; tasking. **P1:** find/read/build/maintain scripts; processes tools & assistant. Operationalize via Q1 planning + cross-pillar dependency process.
   - Keefer: are you seeing signals it won't happen? Deepak: PMs believe "the only way stuff gets done is a back-channel conversation" — haven't internalized the **new operating model**; Ian must get items on the list + create tickets. Four weeks ago the stance was "teams publish whatever capabilities"; now it's a prioritized P0/P1/P2 list from CPX/SC feedback.
   - **Drew: ownership must sit in the pillars**, not A&A engineers building other pillars' code bases. Presentations = biggest lift (no agentic capabilities). Spreadsheets work in chat but not for agents at runtime.
@@ -19,4 +20,5 @@ Attendees: Rob Carroll (ran it; "still putting data in this deck right now… th
 - Deepak: drive usage — "if they never come into Global Companion, everything else is downhill." Daniel: users must copy-paste to address something in a doc; need deeper integration.
 
 ## Actions
+
 Drew + Amit — scripting service gaps. Rob + Amit — InfoSec path for scripting. Joel + Ian — map capabilities/use cases, sizing, for Tuesday R&P review. Rob — fix catalog descriptions; CRR roadmap-risk list; identify 4 MCP customers; sentiment w/ Ian; Monday weekly report w/ Olivia. Drew — GRC integration summary. Daniel — summarize a year of UX research.

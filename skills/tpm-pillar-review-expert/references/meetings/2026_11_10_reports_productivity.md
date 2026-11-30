@@ -1,9 +1,9 @@
 # Pillar Review - R&P — Nov 10, 2026 (first R&P review; ~66 min, ran over)
-Notes: https://docs.google.com/document/d/1avms0oweiaS1nAJP8zSViWqAujH5Y_CAE_r_VyttdIY · Recordings: https://drive.google.com/file/d/14zRqZT2DCa5_VafYDiDYZJvZFvXFqTex (main, "Recording 2") and https://drive.google.com/file/d/113KK1sUvMUSw4wLzZFOO8CYhkafTD0eD (49-sec false start)
-Attendees: Joel Barbour (opened), Ryan King (in Ames Conf Rm 180; presented status), Behdad Shayegan (guest — accessibility), Chih Hsiao, Bryon Marks, Deepak, Drew, Chase, Lynn, Julie Mathers.
-Joel wants accessibility brought back to **Product Council** — asked if this altitude is right.
+
+Notes: https://docs.google.com/document/d/1avms0oweiaS1nAJP8zSViWqAujH5Y_CAE_r_VyttdIY · Recordings: https://drive.google.com/file/d/14zRqZT2DCa5_VafYDiDYZJvZFvXFqTex (main, "Recording 2") and https://drive.google.com/file/d/113KK1sUvMUSw4wLzZFOO8CYhkafTD0eD (49-sec false start) Attendees: Joel Barbour (opened), Ryan King (in Ames Conf Rm 180; presented status), Behdad Shayegan (guest — accessibility), Chih Hsiao, Bryon Marks, Deepak, Drew, Chase, Lynn, Julie Mathers. Joel wants accessibility brought back to **Product Council** — asked if this altitude is right.
 
 ## Discussion
+
 - 4 R&P L1s this quarter (2 AI, BYOF, VoC) + dependency support for others. **Chase asked for capacity allocation across initiatives** → Joel: can give it "scientifically" next time; Ryan already talked to Jason about adding capacity to the template; Chase: "we'll probably want to do this standardized across the board." (This drove the 30-day allocation bars in later decks.)
 - All green / execution mode. Agentic doc creation & editing in parallel: Comments AI, Spreadsheets ("from new" build-in agent), Skreams; renderer so agents visually validate documents. **Decision: retire code name "WARP"** — "inflated term… people think WARP will save the world"; use "agentic document creation/drafting/editing." (Component still exists.)
 - L2s for others: FR tie-outs at risk (feedback churn); TS migration at risk, GA end of next year.
@@ -18,4 +18,5 @@ Joel wants accessibility brought back to **Product Council** — asked if this a
   - Chase: pulse from other FIs? RBC, Desjardins (Ontario strict), TD, Wells Fargo (visually impaired leader) unhappy. Accessible **outputs** (PDF tagging) is a potential differentiator. Competitive: losses to **Optro** in GRC (Colorado, Washington) partly on accessibility; **ClearGov** in government entity reporting says "we're better than Workiva." Deepak: GTM runs through line of business, so we've "flown under the radar" of IT RFP a11y scrutiny.
 
 ## Actions
+
 Joel — overlay capacity on planning slides. Ryan — update template with capacity. Group — formal mandatory a11y training. Behdad — LOE estimates w/ Processes & Sustainability; customer dissatisfaction list to Chase; competitor a11y research; ACR proposal w/ Matt Pruett by EOM. Drew — top-down eng alignment. Group — Q1 retest.
