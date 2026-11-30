@@ -934,28 +934,44 @@ test('capability tables stripe every other row gray and keep health fills', () =
   assert.ok(status.colors.has('EEEEEE'));
 });
 
-test('the everything-else slides hold five capabilities a page, as the deck contract says', () => {
+test('the everything-else slides hold up to five rows a page, spread evenly, as the deck contract says', () => {
   const base = merged();
-  const caps = Array.from({ length: 11 }, (_, i) => ({
-    ...base.capabilities[0],
-    key: `TPMO-${5001 + i}`,
-    name: `Capability ${i + 1}`,
-    status: 'In Progress',
-    rag: null,
-    status_update: null,
-    roles: [],
-  }));
-  const { slideTitles, slides } = build({ ...base, capabilities: caps, groups: null });
-  const pages = slides.filter(
-    (_, i) => slideTitles[i] === 'On track, not started, on hold and done'
-  );
-  assert.equal(pages.length, Math.ceil(caps.length / 5));
-  pages.forEach((page) => {
-    const rows = caps.filter((c) => page.text.includes(c.key)).length;
-    assert.ok(rows <= 5, `a page holds ${rows} capabilities`);
-  });
+  const capsOf = (count) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...base.capabilities[0],
+      key: `TPMO-${5001 + i}`,
+      name: `Capability ${i + 1}`,
+      status: 'In Progress',
+      rag: null,
+      status_update: null,
+      roles: [],
+    }));
+  const perPage = (caps, groups) => {
+    const { slideTitles, slides } = build({ ...base, capabilities: caps, groups });
+    const pages = slides.filter((_, i) =>
+      slideTitles[i].startsWith('On track, not started, on hold and done')
+    );
+    caps.forEach((c) => {
+      const shown = pages.filter((page) => page.text.includes(c.key)).length;
+      assert.equal(shown, 1, `${c.key} is on ${shown} pages`);
+    });
+    return pages.map((page) => caps.filter((c) => page.text.includes(c.key)).length);
+  };
+  // 10 fills two pages; 11 spreads over three. A size of 4, 6 or 7 changes one of these.
+  assert.deepEqual(perPage(capsOf(10), null), [5, 5]);
+  assert.deepEqual(perPage(capsOf(11), null), [4, 4, 3]);
+  // With authored groups, each group label row counts toward the five.
+  const eleven = capsOf(11);
+  const groups = [
+    { label: 'Alpha', keys: eleven.slice(0, 6).map((c) => c.key) },
+    { label: 'Beta', keys: eleven.slice(6).map((c) => c.key) },
+  ];
+  assert.deepEqual(perPage(eleven, groups), [3, 3, 4, 1]);
   const contract = fs.readFileSync(path.join(__dirname, '../references/deck_contract.md'), 'utf8');
-  assert.match(contract, /Five rows per slide; more rows continue on another slide\./);
+  assert.match(
+    contract,
+    /Up to five rows per slide, spread evenly across the slides; a group label row counts toward the five\./
+  );
 });
 
 test('a key followed by bare numbers links each number', () => {
