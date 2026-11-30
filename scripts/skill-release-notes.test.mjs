@@ -88,3 +88,27 @@ test('uses the tag before HEAD when HEAD is itself tagged, and reports no change
   assert.equal(notes(), 'Skill changes v0.1.0..HEAD:\n- none');
   assert.equal(notes('--', 'v0.1.0', 'v0.1.1'), 'Skill changes v0.1.0..v0.1.1:\n- none');
 });
+
+test('fails on a ref that does not exist instead of reporting every skill as removed', (t) => {
+  const { repo, git, writeSkill, commit } = makeRepo();
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+
+  writeSkill('tpm-a', '1.0.0');
+  commit('first');
+  git('tag', 'v0.1.0');
+
+  for (const refs of [
+    ['v0.1.0', 'v9.9.9'],
+    ['v9.9.9', 'HEAD'],
+  ]) {
+    assert.throws(
+      () => execFileSync('node', [script, ...refs], { cwd: repo, encoding: 'utf8', stdio: 'pipe' }),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.equal(error.stdout, '');
+        assert.match(error.stderr, /Unknown ref v9\.9\.9.*git fetch --tags/);
+        return true;
+      }
+    );
+  }
+});
