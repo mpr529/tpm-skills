@@ -1,4 +1,4 @@
-# Locally: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
+# Locally: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
 rules:
   unpinned-uses:
     config:
