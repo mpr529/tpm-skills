@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.9.2
+      - uses: Workiva/gha-ts/setup-node@v1.9.3
         with:
           run-install: true
 
@@ -58,7 +58,7 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.2
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.3
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
@@ -101,7 +101,7 @@ jobs:
         run: bash scripts/lint-python.sh
 
       - name: Lint workflows (zizmor)
-        run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
+        run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
 
   # Blocking. Installs pinned scanners straight from pypi.org and github.com (checksum-verified
   # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
