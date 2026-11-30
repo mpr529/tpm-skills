@@ -65,10 +65,9 @@ jobs:
       id-token: write
     with:
       additional-checks: |
-        test ! -f package-lock.json && pnpm run check:vendor
         pnpm run test:node
         pnpm run test:python
-        pnpm run test:skills
+        test ! -f package-lock.json && pnpm run check:vendor && pnpm run test:skills
         pnpm run test:generate
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),

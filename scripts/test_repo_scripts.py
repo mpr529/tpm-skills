@@ -256,6 +256,14 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
 
+    def test_ci_runs_check_vendor_in_the_test_skills_leg(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        legs = [line.strip() for line in text.splitlines() if "pnpm run check:vendor" in line]
+        self.assertEqual(
+            legs,
+            ["test ! -f package-lock.json && pnpm run check:vendor && pnpm run test:skills"],
+        )
+
     def test_ci_lints_python_with_the_shared_script(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
         self.assertIn("bash scripts/lint-python.sh", [s.get("run", "") for s in steps])
