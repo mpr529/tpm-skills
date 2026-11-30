@@ -26,7 +26,7 @@ const flat = prompt.replace(/\s+/g, ' ');
 const SLACK_CHANNEL = 'C0C8F5G6DDJ';
 const TITLE = 'chore(cursor-prose): monthly prose pass (<YYYY-MM>)';
 const CRON = '53 2 25 * *';
-const OTHER_MONTHLY_DAYS = [1, 10, 11, 17];
+const OTHER_MONTHLY_DAYS = [1, 10, 11];
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}`);
