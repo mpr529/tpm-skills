@@ -700,7 +700,7 @@ test('the resume block picks the marked group, falls back to the rotation, and r
     const tmp = mkdtempSync(join(tmpdir(), 'tsbp-resume-'));
     const repo = join(tmp, 'repo');
     mkdirSync(repo);
-    const git = (...args: string[]): void => {
+    const markerGit = (...args: string[]): void => {
       const r = spawnSync(
         'git',
         [
@@ -718,10 +718,10 @@ test('the resume block picks the marked group, falls back to the rotation, and r
       );
       assert.equal(r.status, 0, r.stderr);
     };
-    git('init', '-q');
-    git('commit', '-q', '--allow-empty', '-m', 'root');
-    for (const subject of subjects) git('commit', '-q', '--allow-empty', '-m', subject);
-    git('update-ref', 'refs/remotes/origin/master', 'HEAD');
+    markerGit('init', '-q');
+    markerGit('commit', '-q', '--allow-empty', '-m', 'root');
+    for (const subject of subjects) markerGit('commit', '-q', '--allow-empty', '-m', subject);
+    markerGit('update-ref', 'refs/remotes/origin/master', 'HEAD');
     writeFileSync(join(tmp, 'ts-best-practices-scope.txt'), scope.join('\n') + '\n');
     const script = block.split('/tmp/ts-best-practices-').join(`${tmp}/ts-best-practices-`);
     const r = spawnSync('sh', ['-c', script], { cwd: repo, encoding: 'utf8' });
