@@ -182,7 +182,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   of the install steps, a path filter, a cache, a step that skips `wk login`, `ensure_node`, or
   `ensure_pnpm`, and any new secret, `id-token`, or write permission on the job. The install runs
   lifecycle scripts on PR code as the VM does; that is deliberate. A red run on a Node or pnpm
-  bump is the check working: fix `.cursor/setup.sh`, not the job.
+  bump is the check working: fix `.cursor/setup.sh`, not the job. In
+  `scripts/cloud-agent-setup.test.ts`, the tests that run setup.sh's real GNU `cp`, `mv`, and
+  `stat` take `SKIP_WITHOUT_GNU`, so they skip on macOS but never when `CI` is set; push back on a
+  skip that also applies under CI.
 - `setup.sh` installs Node from nodejs.org, checked against the release's `SHASUMS256.txt`, beside
   the live copy under `/usr/local/lib` and swapped in only once complete (`swap_in_dir`), switching
   the `node` link last; pnpm comes from Artifactory (`npm pack` of `pnpm` and
