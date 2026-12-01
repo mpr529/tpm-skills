@@ -132,3 +132,41 @@ test('encodeWav rejects mismatched channel lengths', async () => {
     /channels differ/
   );
 });
+
+test('the bed under a clip is at least 18 dB quieter than on a card, in both themes', async () => {
+  // The pad alone drops by BED_GAIN (0.125, about 18 dB) and the drums, bass and plucks stop,
+  // so the whole bed drops by more; how much more depends on the window, so this is a floor.
+  const { renderScore } = await import(SYNTH);
+  const rms = (channels, from, to) => {
+    let sum = 0;
+    let count = 0;
+    for (const channel of channels) {
+      for (let i = Math.round(from * SR); i < Math.round(to * SR); i++) {
+        sum += channel[i] * channel[i];
+        count++;
+      }
+    }
+    return Math.sqrt(sum / count);
+  };
+  for (const theme of ['light', 'dark']) {
+    const { left, right } = renderScore(
+      {
+        bpm: 120,
+        theme,
+        total: 12,
+        segments: [
+          { kind: 'title', start: 0, dur: 4, index: null },
+          { kind: 'clip', start: 4, dur: 4, index: 0 },
+          { kind: 'end', start: 8, dur: 4, index: null },
+        ],
+        hits: [],
+      },
+      { sampleRate: SR }
+    );
+    // Windows sit inside each section, clear of the transitions and the reverb tail.
+    const card = rms([left, right], 1, 3);
+    const clip = rms([left, right], 5, 7.5);
+    const dropDb = 20 * Math.log10(card / clip);
+    assert.ok(dropDb >= 18, `${theme}: the bed drops only ${dropDb.toFixed(1)} dB under the clip`);
+  }
+});

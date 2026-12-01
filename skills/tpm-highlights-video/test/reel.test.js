@@ -210,7 +210,59 @@ test('theme.css and the template leave every transform to GSAP', () => {
   }
 });
 
-test('reel.js stays deterministic: no randomness, clocks, or infinite repeats', () => {
-  const found = stripJsComments(composition('reel.js')).match(NONDETERMINISTIC);
-  assert.equal(found, null, `reel.js uses ${found && found[0]}`);
+test('reel.js and the template stay deterministic: no randomness, clocks, or infinite repeats', () => {
+  for (const file of ['reel.js', 'index.template.html']) {
+    const found = stripJsComments(composition(file)).match(NONDETERMINISTIC);
+    assert.equal(found, null, `${file} uses ${found && found[0]}`);
+  }
+});
+
+// A colour literal: #hex in a CSS value or a JS string, or rgb()/hsl(). Transparent black, as in
+// a drop shadow, is not a brand colour and is allowed.
+const COLOUR_LITERAL =
+  /(?:[:\s,(]|['"`])#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?)\((?!\s*0\s*,\s*0\s*,\s*0\s*,)/;
+// A URL the page would fetch: src or href attributes, CSS url() and @import, and JS fetch or import.
+const REMOTE_LOAD =
+  /(?:\b(?:src|href)\s*=\s*['"]?|\burl\(\s*['"]?|@import\s+['"]?|\bfetch\(\s*['"`]|\bimport\s*\(?\s*['"`])https?:\/\//;
+
+function stripComments(source) {
+  return stripJsComments(source.replace(/<!--[\s\S]*?-->/g, ''));
+}
+
+test('composition sources hard-code no colours and load nothing remote', () => {
+  for (const file of ['theme.css', 'index.template.html', 'reel.js']) {
+    const source = stripComments(composition(file));
+    assert.equal(source.match(COLOUR_LITERAL), null, `${file} hard-codes a colour`);
+    assert.equal(source.match(REMOTE_LOAD), null, `${file} loads a remote URL`);
+  }
+});
+
+test('the colour and remote-load checks catch what they should and nothing else', () => {
+  for (const bad of [
+    'color: #333333;',
+    "fill: '#66cc66'",
+    'color: rgb(1, 2, 3);',
+    'hsl(120 50% 50%)',
+  ])
+    assert.match(stripComments(bad), COLOUR_LITERAL, bad);
+  for (const ok of [
+    '#fade { }',
+    '&#8212;',
+    'box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);',
+    'a { color: var(--text); }',
+  ])
+    assert.doesNotMatch(stripComments(ok), COLOUR_LITERAL, ok);
+  for (const bad of [
+    '<script src="https://cdn.example.com/x.js">',
+    "@import 'https://fonts.example.com/a.css';",
+    "url('https://x.example.com/a.png')",
+    "fetch('https://x.example.com')",
+  ])
+    assert.match(bad, REMOTE_LOAD, bad);
+  for (const ok of [
+    '<svg xmlns="http://www.w3.org/2000/svg">',
+    '<!-- see https://gsap.com -->',
+    '// docs: https://example.com',
+  ])
+    assert.doesNotMatch(stripComments(ok), REMOTE_LOAD, ok);
 });
