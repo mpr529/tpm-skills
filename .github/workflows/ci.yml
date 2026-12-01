@@ -301,7 +301,7 @@ jobs:
           [ "$(pnpm --version)" = "$want_pnpm" ] || { echo "pnpm is $(pnpm --version), not ${want_pnpm}" >&2; exit 1; }
           readlink -f "$(command -v pnpm)" | grep -q "/pnpm-${want_pnpm}/pnpm$" || { echo "pnpm did not come from the Artifactory install" >&2; exit 1; }
           [ "$(uv --version | awk '{ print $2 }')" = "$want_uv" ] || { echo "uv is $(uv --version), not ${want_uv}" >&2; exit 1; }
-          readlink -f "$(command -v uv)" | grep -q "/uv-${want_uv}/bin/uv$" || { echo "uv did not come from the Artifactory install" >&2; exit 1; }
+          readlink -f "$(command -v uv)" | grep -q "/uv-${want_uv}/bin/uv$" || { echo "uv is not under the managed /usr/local/lib/uv-${want_uv} install dir" >&2; exit 1; }
           # The hook must put wk on PATH for a shell that has not seen this job's PATH.
           hook=/etc/profile.d/tpm-skills-cloud-agent.sh
           test -r "$hook" || { echo "setup.sh left no readable $hook" >&2; exit 1; }

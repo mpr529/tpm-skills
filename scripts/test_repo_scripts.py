@@ -1953,6 +1953,41 @@ class CloudAgentSetupScriptTests(CloudScriptHarness):
         manager = json.loads(shell_source(REPO_ROOT / "package.json"))["packageManager"]
         self.assertEqual(proc.stdout, manager.split("@")[1].split("+")[0])
 
+    def test_setup_rejects_a_malformed_node_major_or_pnpm_version(self) -> None:
+        setup = shell_source(SETUP_SH)
+        rows = [
+            row
+            for row in setup.splitlines()
+            if row.startswith("[[ ") and ("${NODE_MAJOR}" in row or "${PNPM_VERSION}" in row)
+        ]
+        self.assertEqual(len(rows), 2, rows)
+        cases = (
+            ("NODE_MAJOR", "22", True),
+            ("NODE_MAJOR", "22.1", False),
+            ("NODE_MAJOR", "lts/*", False),
+            ("NODE_MAJOR", "22/../x", False),
+            ("PNPM_VERSION", "10.33.0", True),
+            ("PNPM_VERSION", "10.33", False),
+            ("PNPM_VERSION", "1.0.0/../../../tmp/victim", False),
+            ("PNPM_VERSION", "github:evil/repo", False),
+            ("PNPM_VERSION", "10.33.0-rc.1", False),
+        )
+        for name, value, ok in cases:
+            with self.subTest(name=name, value=value):
+                row = next(r for r in rows if f"${{{name}}}" in r)
+                proc = subprocess.run(
+                    ["bash", "-c", f"{name}={shlex.quote(value)}\n{row}\necho passed"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if ok:
+                    self.assertEqual(proc.stdout.strip(), "passed", proc.stderr)
+                else:
+                    self.assertEqual(proc.returncode, 1)
+                    self.assertNotIn("passed", proc.stdout)
+                    self.assertIn(value, proc.stderr)
+
     def test_setup_runs_from_any_directory(self) -> None:
         for path in (SETUP_SH, START_SH):
             with self.subTest(script=path.name):
@@ -2646,6 +2681,7 @@ class CloudAgentPythonToolingTests(CloudScriptHarness):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("lists no uv 0.13.1 manylinux wheel", proc.stderr)
         self.assertIn("falling back", proc.stderr)
+        self.assertNotIn("::warning::", proc.stderr)
         self.assertTrue(
             any("releases/download/0.13.1/" in line for line in self._github_curls(root))
         )
@@ -2659,6 +2695,10 @@ class CloudAgentPythonToolingTests(CloudScriptHarness):
         self.assertIn("uv 0.13.0 (github)", proc.stdout)
         self.assertIn("HTTP 404", proc.stderr)
         self.assertIn("falling back to the SHA-256-pinned astral-sh/uv GitHub release", proc.stderr)
+        self.assertIn(
+            "::warning::uv 0.13.0 came from the pinned GitHub release; Artifactory has no wheel",
+            proc.stderr,
+        )
         github = self._github_curls(root)
         self.assertEqual(len(github), 1)
         self.assertIn("https://github.com/astral-sh/uv/releases/download/0.13.0/uv-", github[0])
