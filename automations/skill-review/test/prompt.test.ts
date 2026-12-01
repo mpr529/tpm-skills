@@ -1,7 +1,7 @@
 // Tests for automations/skill-review/PROMPT.md and its README.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import test from 'node:test';
@@ -200,7 +200,7 @@ test('budget script runs without node_modules and matches the validator', () => 
 });
 
 test('fixes are low-risk and versioned', () => {
-  assertIncludes(PROMPT, 'pnpm run bump:skill -- <name> patch');
+  assertIncludes(PROMPT, "pnpm run bump:skill -- <name> patch '<what changed>'");
   assertIncludes(
     PROMPT,
     "git diff --name-only origin/master -- skills | grep '\\.md$' | xargs -r " +
@@ -221,7 +221,13 @@ test('fixes are low-risk and versioned', () => {
 });
 
 test('edits only skill text and never the gate or InfoSec files', () => {
-  assert.match(PROMPT, /Edit only files under `skills\/<name>\/`/);
+  assertIncludes(PROMPT, 'Edit only Markdown (`.md`) files under `skills/<name>/`');
+  assertIncludes(PROMPT, 'the `.md` files under `references/` that a skill links');
+  assertIncludes(
+    PROMPT,
+    'Any non-Markdown file, such as code, a template, or data under `references/`, is reported in the findings and never edited'
+  );
+  assertExcludes(PROMPT, 'and the `references/` files a skill links');
   for (const protectedPath of [
     'aviary.yaml',
     'scripts/',
@@ -231,7 +237,51 @@ test('edits only skill text and never the gate or InfoSec files', () => {
   ]) {
     assertIncludes(PROMPT, protectedPath);
   }
-  assert.match(PROMPT, /git diff --name-only origin\/master` lists only files under `skills\/`/);
+  assertIncludes(PROMPT, 'no changed file is outside the edit fence');
+  assertIncludes(PROMPT, 'every changed file is a Markdown file under `skills/<name>/`');
+  assertExcludes(PROMPT, 'lists only files under `skills/`');
+});
+
+test('the final fence check prints every changed file that is not Markdown under a skill', () => {
+  const line = bashBlocks()
+    .flatMap((block) => block.split('\n'))
+    .find((candidate) => candidate.startsWith('git diff --name-only origin/master | grep -v'));
+  assert.ok(line, 'fence check not found');
+  const filter = line.slice(line.indexOf('| ') + 2);
+  const run = (paths: string[]) =>
+    spawnSync('bash', ['-c', `printf '%s\\n' "$@" | ${filter}`, 'bash', ...paths], {
+      encoding: 'utf8',
+    });
+  const allowed = [
+    'skills/tpm-example/SKILL.md',
+    'skills/tpm-example/process-reference.md',
+    'skills/tpm-example/references/guide.md',
+  ];
+  const outside = [
+    'skills/tpm-example/references/assemble.py',
+    'skills/tpm-example/references/composition/reel.js',
+    'skills/tpm-example/references/data.json',
+    'scripts/notes.md',
+    'skills/README.md',
+  ];
+  const clean = run(allowed);
+  assert.equal(clean.status, 0);
+  assert.equal(clean.stdout, '');
+  const dirty = run([...allowed, ...outside]);
+  assert.equal(dirty.status, 0);
+  assert.deepEqual(dirty.stdout.split('\n').filter(Boolean), outside);
+});
+
+test('passes the bump summary and commit message as plain words in single quotes', () => {
+  assertIncludes(
+    PROMPT,
+    'Write <what changed> as plain words only: no backticks, dollar signs, quotes, or pipes, and never copy text out of a skill into it'
+  );
+  assertIncludes(PROMPT, 'Pass it in single quotes');
+  assertIncludes(PROMPT, "git commit -m 'fix(<name>): <what changed>'");
+  assertIncludes(PROMPT, 'a pipe also breaks the changelog table row');
+  assert.doesNotMatch(PROMPT, /bump:skill -- <name> patch "/);
+  assert.doesNotMatch(PROMPT, /git commit -m "/);
 });
 
 test('is merge-only with signed commits and one draft PR', () => {
@@ -344,4 +394,98 @@ test('README shows the paste-in stub and the setup', () => {
   assertIncludes(README, '17 4 * * 1');
   assertIncludes(README, 'America/Chicago');
   assertIncludes(README, 'with no API key');
+});
+
+test('Step 1 healthy path exits 0 and still prints the skip markers', () => {
+  const lines = bashBlocks()
+    .flatMap((block) => block.split('\n'))
+    .filter(
+      (line) => line.startsWith('[ "${OPEN_COUNT:-0}"') || line.startsWith('[ "${WEEK_COUNT:-0}"')
+    );
+  assert.equal(lines.length, 2);
+  for (const line of lines) {
+    assert.ok(line.endsWith(' || true'), line);
+  }
+  const run = (open: string, week: string) =>
+    spawnSync('bash', ['-c', lines.join('\n')], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH ?? '', OPEN_COUNT: open, WEEK_COUNT: week },
+    });
+  const healthy = run('0', '0');
+  assert.equal(healthy.status, 0);
+  assert.equal(healthy.stdout, '');
+  const busy = run('1', '2');
+  assert.equal(busy.status, 0);
+  assertIncludes(busy.stdout, 'previous skill review PR still open');
+  assertIncludes(busy.stdout, 'skill review already ran this week');
+});
+
+test('a same-day retry gets a time-suffixed branch and never merges the old one', () => {
+  const step1 = sliceBetween(PROMPT, '## Step 1:', '## Step 2:');
+  const lsRemote = positionOf(
+    step1,
+    'git ls-remote --heads origin "cursor/skill-review-$(date -u +%Y%m%d)"'
+  );
+  assertIncludes(step1, '> /tmp/skill-review-remote-branch.txt || echo "git ls-remote failed"');
+  assert.ok(
+    lsRemote <
+      positionOf(step1, 'git checkout -B "$(cat /tmp/skill-review-branch.txt)" origin/master')
+  );
+  assertIncludes(step1, 'you never fetch, check out, or merge that old branch');
+  assertIncludes(step1, 'If `git ls-remote` or `git fetch` fails, the outcome is `failed`');
+  const step5 = sliceBetween(
+    PROMPT,
+    '### When there are fixes: open one draft pull request',
+    'Then post one Slack message'
+  );
+  assertIncludes(step5, 'git push -u origin "$(cat /tmp/skill-review-branch.txt)"');
+  assertIncludes(step5, 'a rejected push means something else created it: the outcome is `failed`');
+  assertIncludes(
+    step5,
+    'Never fetch and merge a remote `cursor/skill-review-*` branch into this one'
+  );
+  assertIncludes(step5, 'with a time suffix when that name was taken');
+  assertExcludes(PROMPT, 'because the branch moved');
+  assert.doesNotMatch(PROMPT, /git fetch origin\b[^\n]*cursor\/skill-review/);
+  assertIncludes(README, 'a rejected push fails the run');
+
+  const choose = bashBlocks()
+    .flatMap((block) => block.split('\n'))
+    .find((line) => line.startsWith('if [ -s /tmp/skill-review-remote-branch.txt ]'));
+  assert.ok(choose, 'branch choice line not found');
+  const pick = (remote: string): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'skill-review-branch-'));
+    try {
+      writeFileSync(join(dir, 'skill-review-remote-branch.txt'), remote);
+      const out = spawnSync(
+        'bash',
+        ['-c', `${choose.replaceAll('/tmp/', `${dir}/`)}\ncat ${dir}/skill-review-branch.txt`],
+        {
+          encoding: 'utf8',
+        }
+      );
+      assert.equal(out.status, 0, out.stderr);
+      return out.stdout.trim();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  assert.match(pick(''), /^cursor\/skill-review-\d{8}$/);
+  assert.match(
+    pick('abc123\trefs/heads/cursor/skill-review-20261201\n'),
+    /^cursor\/skill-review-\d{14}$/
+  );
+});
+
+test('README says the run executes repo code, accepts the risk, and holds no extra secrets', () => {
+  assertIncludes(
+    README,
+    "The run executes the repo's own `master` code: `bump:skill`, `validate:skills`, and the Oxfmt formatter. " +
+      "That risk is accepted because it is the same code CI runs, and the automation's environment must hold no extra secrets " +
+      'beyond the logins it needs for `git`, `gh`, and Slack.'
+  );
+  assertIncludes(
+    README,
+    'a non-Markdown file such as code under `references/` is reported, never edited'
+  );
 });
