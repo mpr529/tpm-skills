@@ -55,7 +55,7 @@ REQUIRED_FILES = (
 
 
 def redact_urls(text: str) -> str:
-    """`text` with the userinfo of every URL masked: `//user:token@` becomes `//***@`."""
+    """`text` with the user and token part of every URL masked as `***`, ahead of the host."""
     return USERINFO.sub(r"\1***@", text)
 
 
