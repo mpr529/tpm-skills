@@ -155,6 +155,23 @@ test('CLI writes the batches from valid live data', () => {
   assert.match(res.stdout, /wrote \d+ batch files/);
 });
 
+test('CLI builds the deck and names an initiative with no Status Update', () => {
+  const live = generate.readJson(SAMPLE, 'live data');
+  live.issues['TPMO-161'].statusUpdate = null;
+  const res = run(['--data', writeTemp('no-status-update.json', JSON.stringify(live))]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.wrote, true);
+  assert.match(res.stderr, /slides_requests: warning — TPMO-161 has no Status Update/);
+});
+
+test('only the BYOF initiative reads its details and epics from different keys', () => {
+  const split = initiatives.filter((i) => i.detailsKey || i.epicsKey);
+  assert.deepEqual(
+    split.map((i) => [i.key, i.detailsKey, i.epicsKey]),
+    [['PRG-165 / TPMO-47', 'PRG-165', 'TPMO-47']]
+  );
+});
+
 test('CLI exits 1 when the batches cannot be written', () => {
   const blocker = writeTemp('blocker', 'a file, not a directory');
   const res = spawnSync(
