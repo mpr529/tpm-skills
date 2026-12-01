@@ -25,7 +25,7 @@ The final message starts with `Outcome: <outcome>`. `changed` has a draft PR and
 
 ## Scope and write set
 
-The run edits only these files: `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/process-reference.md`, and `templates/skill/process-reference.md`. It works one file at a time, one commit per file, in batches of about 12,000 words, cut from the scope list in path order (a file longer than that is a batch of its own).
+The run edits only these files: `README.md`, `AGENTS.md`, `REVIEW.md`, `CONTRIBUTING.md`, each `skills/<name>/references/process-reference.md`, and `templates/skill/references/process-reference.md`. It works one file at a time, one commit per file, in batches of about 12,000 words, cut from the scope list in path order (a file longer than that is a batch of its own).
 
 `SKILL.md` bodies and skill `references/` are out of scope. They are the product: agents execute that text, contract tests pin its wording, and SkillEvaluator scores its phrasing, so an unattended wording pass is too likely to change what a skill does. A process reference is the human-readable companion, so it is in scope, and a changed one gets a patch bump through `pnpm run bump:skill` (the only edit the run makes to `SKILL.md`: its `version` and `updated` lines), then the SkillEvaluator gate, as in [#398](https://github.com/Workiva/tpm-skills/pull/398). There is no `Skill-Version-Skip` trailer.
 
@@ -36,7 +36,7 @@ The run never touches `.github/`, `scripts/`, `.cursor/`, `.husky/`, `automation
 A run that stops early covers only some batches. A batch counts as covered only when every file in it was reached, so the PR lists the batches it did not cover (number and first file). Every run that opens a PR ends with one empty marker commit:
 
 ```text
-chore: prose pass, resume from batch 004 (skills/tpm-raid-log/process-reference.md)
+chore: prose pass, resume from batch 004 (skills/tpm-raid-log/references/process-reference.md)
 ```
 
 or `chore: prose pass, resume from none (all batches covered)` when every batch was covered. This repo merges with merge commits, so once the PR merges the marker is on master. Batch numbers are recomputed from the current file list on every run and can shift, so the first file is what matches a batch across runs.
@@ -54,7 +54,7 @@ When it replaces an em dash, it keeps the sentence whole: a colon before an expl
 [`preserved.ts`](preserved.ts) checks each edited file against `origin/master` and fails when the edit changed a fenced code block, an inline code span, a link target or URL, a number, a heading, a table's rows or columns, the frontmatter, a `hygiene-ignore:` or `shared-block:` marker, an existing changelog row, or the count of guard words (`not`, `never`, `no`, `only`, `must`, `always`, `cannot`, `without`, `unless`, `except`, `every`, `all`, `each`, and a few more; `don't` counts as `not`). It ignores the version lines and the new changelog row that `bump:skill` writes. The run fixes its edit until the check passes or leaves the file alone, then runs the tests that read that file; a test that pins the old wording wins, and the file is skipped.
 
 ```bash
-node automations/prose-pass/preserved.ts --base origin/master AGENTS.md skills/tpm-raid-log/process-reference.md
+node automations/prose-pass/preserved.ts --base origin/master AGENTS.md skills/tpm-raid-log/references/process-reference.md
 ```
 
 It prints one JSON line per file and exits 0 when every file passes, 1 when one does not, and 2 for a path outside the scope or a bad argument. It reads only git and the working tree.
@@ -65,17 +65,17 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                     | Purpose                                                                                                                                                                                                                                      |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`              | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                       |
-| `preserved.ts`           | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                                        |
-| `test/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                               |
-| `test/prompt.test.ts`    | Checks the installed-skill check, the scope command, the batches and resume, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
+| File                      | Purpose                                                                                                                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`               | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                       |
+| `preserved.ts`            | `node automations/prose-pass/preserved.ts --base <ref> <path>...`: fails an edit that changed meaning-bearing tokens.                                                                                                                        |
+| `tests/preserved.test.ts` | Checks that wording edits and `bump:skill` releases pass and that each kind of meaning change fails, plus the CLI's scope and argument checks.                                                                                               |
+| `tests/prompt.test.ts`    | Checks the installed-skill check, the scope command, the batches and resume, the write set and what it forbids, the fence, the version bump, the PR title format, the Slack rules, the credential bans, and this README's stub and schedule. |
 
 The prompt invokes the installed pstack skills and never vendors a copy; a test fails if an `unslop` or `technical-writing` folder appears in the repo.
 
 ## Tests
 
 ```bash
-node --test automations/prose-pass/test/*.test.ts   # also part of pnpm run test:node
+node --test automations/prose-pass/tests/*.test.ts   # also part of pnpm run test:node
 ```

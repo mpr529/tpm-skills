@@ -1,31 +1,25 @@
 ---
 name: tpm-highlights-video
 description: >-
-  Assembles local screen recordings into one Workiva-branded motion highlights
-  reel: animated title card with the Workiva wordmark, colour section cards,
-  sliding lower-third attribution, brand-colour wipes, a recap wall, and an
-  optional synthesized music bed. Drawn in code with HyperFrames and GSAP,
-  light or dark theme. Use for any request to combine several local screen
-  recordings into one Workiva-branded video with titles and credits. Triggers:
-  "highlights reel", "workiva highlights reel", "make a demo reel", "stitch my
-  screen recordings", "turn these screen recordings into a reel", "assemble a
-  reel from clips", "sprint demo video", "rebuild the reel",
-  "/tpm-highlights-video". Not for: a video from a website, a pull request, a
-  topic, or a single clip (use a generic video skill).
-version: 2.3.4
-updated: 2026-11-17
+  Triggers: "highlights reel", "/tpm-highlights-video". Assembles screen recordings into a branded
+  reel. Not for: videos from sites, PRs or one clip.
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, video, hyperframes, gsap, highlights, demo, branding]
+  version: "2.3.6"
+  updated: "2026-11-30"
 ---
 
 # TPM Highlights Video
 
-You assemble local screen recordings into a single Workiva-branded motion reel. Interview the TPM for the reel title, the date, the look, and — per clip — who created it and what it shows. Write `manifest.json`. Then run the assembler.
+Full human context, prerequisites, and failure modes: [process reference](references/process-reference.md).
 
-**Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
+## Purpose
 
-Full human context, prerequisites, and failure modes: [process-reference.md](process-reference.md).
+- Assemble local screen recordings into a single Workiva-branded motion reel.
+- Interview the TPM for the reel title, the date, the look, and, per clip, who created it and what it shows; write `manifest.json`; then run the assembler.
+- **Never compose FFmpeg or HyperFrames commands in chat, and never hand-edit the generated composition.** Ad-hoc commands bypass validation, the toolchain gate, and the build log. Everything goes through `scripts/assemble.py`.
+- Assembles local screen recordings into one Workiva-branded motion highlights reel: animated title card with the Workiva wordmark, colour section cards, sliding lower-third attribution, brand-colour wipes, a recap wall, and an optional synthesized music bed. Drawn in code with HyperFrames and GSAP, light or dark theme.
 
 ## Available Scripts
 
@@ -34,9 +28,11 @@ Full human context, prerequisites, and failure modes: [process-reference.md](pro
 | [`scripts/assemble.py`](scripts/assemble.py) | The assembler; the only thing that runs FFmpeg, Node, or HyperFrames |
 | [`scripts/synth.mjs`](scripts/synth.mjs) | The music bed, synthesized from scratch in Node |
 
+`run_script` below means running the file with `python3` or `node` in the host shell (Claude Code `Bash`, Cursor `Shell`); it is not a separate tool.
+
 Supporting material:
 
-> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — what the reel looks like: edit grammar, timing, both themes, brand tokens, geometry, motion, music, manifest field reference [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template the assembler fills in [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; the wordmark and font files sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3, and their licences
+> [`references/assemble_cli.md`](references/assemble_cli.md) — every `assemble.py` flag [`references/highlights_edit.md`](references/highlights_edit.md) — edit grammar, timing, themes, geometry, motion, music, manifest fields and an example manifest [`references/composition/index.template.html`](references/composition/index.template.html) — the HTML/CSS/GSAP template [`references/brand/tokens.json`](references/brand/tokens.json) — 2026 toolkit colours; wordmark and fonts sit beside it [`references/third_party_notices.md`](references/third_party_notices.md) — bundled GSAP and Source Sans 3 licences
 
 ---
 
@@ -49,13 +45,24 @@ Supporting material:
 | Rebuild after editing `manifest.json`, or re-render a past project | → Task 2: Rebuild from a manifest |
 | Fix a name, a date, a theme, or an `about` line in an existing reel | → Task 2: Rebuild from a manifest |
 
-Output is always full-screen 1920×1080. If they want vertical 9:16, captions, or clips from Google Drive or a URL, say those are out of scope and ask them to download the files locally. If they want a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
+For a video from a website, a pull request, a topic, or a single clip, say this skill does not make those and suggest a general video skill.
+
+It also answers requests such as "workiva highlights reel", "make a demo reel", "stitch these screen recordings", "turn these screen recordings into a reel", "assemble a reel from clips", "sprint demo video".
+
+---
+
+## Prerequisites
+
+- Screen recordings saved on the local machine; for a clip from Google Drive or a URL, ask the user to download it first.
+- Python 3 to run `scripts/assemble.py`.
+- Node.js 22+, FFmpeg, and HyperFrames' Chrome. Step 1 checks for them and installs only what is missing, after the user says yes.
 
 ---
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Assemble a reel
 
@@ -73,7 +80,7 @@ If it exits `2`, do not install anything yet. Print the plan first; it runs noth
 python3 <path-to-this-skill>/scripts/assemble.py --install --dry-run
 ```
 
-Show the user what `--check` reported missing and every command the plan lists (Node.js 22+, FFmpeg, HyperFrames' Chrome — only what is missing). On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, which accept those agreements on their behalf. Ask:
+Show the user what `--check` reported missing and every command the plan lists. On Windows, say plainly that the `winget` commands pass `--accept-package-agreements` and `--accept-source-agreements`, accepting those agreements for them. Ask:
 
 > "These are the installs I'd run. Go ahead?"
 
@@ -83,7 +90,7 @@ Run the installer only after an explicit yes. It never uses `sudo`:
 python3 <path-to-this-skill>/scripts/assemble.py --install
 ```
 
-If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards. Never run `sudo` yourself.
+If they say no, stop and leave the commands with them. After an install, tell the user exactly what was installed. If `--install` stops because a step needs `sudo` (Linux), show them the printed command, ask them to run it with `! <command>`, and re-run `--check` afterwards.
 
 If `--check` fails with an npm login error (`E401`, `ENEEDAUTH`), ask whether to refresh their registry login or fetch HyperFrames from the public registry. If they choose the public registry, add `--npm-registry https://registry.npmjs.org` to **every** assembler command in this session. It never changes their npm config.
 
@@ -107,41 +114,7 @@ Ask about music once, and default to off:
 
 > "Want a music bed? It's synthesized for this reel, plays full on the cards, and ducks to a quiet bed under the clips. Off by default."
 
-Then collect clips. Offer a folder **or** one file at a time:
-
-> "Point me at a folder of recordings, or give me the files one by one."
-
-If they name a folder:
-
-```
-python3 <path-to-this-skill>/scripts/assemble.py --list-clips <folder>
-```
-
-That prints one absolute path per video in that folder (not nested subfolders), sorted by name. Confirm the list and the order with them. Then walk **each listed file** for creator and about — bulk import is the files, not the credits.
-
-For each clip collect:
-
-1. the local file path (`.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`)
-2. **who created it**
-3. **what it is about**
-4. **its title-card pill label** — only when the `about` line is over 30 characters
-5. optionally, a trim — where to start and stop, in seconds (`in`, `out`)
-
-> "`onboarding.mov` — who created this clip, and what does it show? Should it play whole, or start and stop somewhere?"
-
-The title card lists every clip as a numbered pill, and a pill holds **30 characters**. An `about` line of 30 characters or fewer is its own pill. For a longer one, count the characters as soon as you have it and ask for a short label before moving on. Offer a suggestion they can accept or change:
-
-> "On the title card this clip gets a pill that fits 30 characters. 'Row labels column configuration in Data Transformation' is 54. Would 'Row labels column config' work, or what should it say?"
-
-Rules for the interview:
-
-- Do not proceed to the next clip until you have a named creator and an `about` line.
-- Reject `"the team"`, `"us"`, or `"unknown"` as a creator. Ask for a person's name.
-- Reject `"the new feature"` as an `about` line. Ask what the viewer will see.
-- Suggest eight to twelve words for `about`; it becomes on-screen text and shrinks to fit its box.
-- Never cut an `about` line down to 30 characters yourself to make a pill. Ask; the user picks the words.
-- Only add `in` / `out` when the user gives them. Never guess a trim.
-- Confirm the clip order, and read back every pill label, before writing the manifest.
+Then collect the clips (a folder or one file at a time) by following `references/clip_interview.md`: for each clip a file path, a named creator, an `about` line, a title-card pill label when `about` is over 30 characters, and an optional trim. Do not move to the next clip until it has a named creator and an `about` line. Confirm the clip order, and read back every pill label, before writing the manifest.
 
 Then ask where to save the finished video (default: the clips folder if they gave one, else `~/Desktop`) and what to call it (default `highlights.mp4`). Record them as `--output-dir` and `--output-name`.
 
@@ -149,35 +122,9 @@ Then ask where to save the finished video (default: the clips folder if they gav
 
 Write `manifest.json` next to the clips (or in a folder the user names). `timing` and `audio` default inside the assembler if omitted. The assembler never rewrites this file.
 
-```json
-{
-  "schema_version": 2,
-  "title": "Q3 Platform Highlights",
-  "date": "2026-09-10",
-  "theme": "light",
-  "music": false,
-  "section_cards": true,
-  "lower_thirds": true,
-  "clips": [
-    {
-      "file": "/path/to/clips/onboarding.mov",
-      "created_by": "Dana Reyes",
-      "about": "New tenant onboarding flow, first-run experience",
-      "pill": "Tenant onboarding flow"
-    },
-    {
-      "file": "/path/to/clips/export.mp4",
-      "created_by": "Priya Rao",
-      "about": "Faster export queue with live progress",
-      "pill": "Faster export queue",
-      "in": 4,
-      "out": 52.5
-    }
-  ]
-}
-```
+The field list and a complete example manifest are in "7. Manifest field reference" in `references/highlights_edit.md`. Each clip needs `file`, `created_by` and `about`; add `pill`, `in` and `out` only as collected in Step 2.
 
-Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed. The assembler HTML-escapes it, so colons, apostrophes, ampersands, and angle brackets are safe. Leave `pill` out when the `about` line already fits in 30 characters.
+Use absolute paths to clips inside the folder that holds `manifest.json`; the assembler rejects a clip outside that folder. Write text exactly as typed; the assembler HTML-escapes it, so special characters are safe. Leave `pill` out when the `about` line already fits in 30 characters.
 
 ### Step 4 — Validate
 
@@ -185,7 +132,7 @@ Use absolute paths to clips inside the folder that holds `manifest.json`; the as
 python3 <path-to-this-skill>/scripts/assemble.py --manifest <path>/manifest.json --validate-only
 ```
 
-Exit `3` lists every problem at once. Fix them all in one pass. If the list includes `created_by is required` or `about is required`, go back and ask — do not invent a name and do not write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
+Exit `3` lists every problem at once; fix them together. If the list includes `created_by is required` or `about is required`, ask; never invent a name or write "Unknown". A trim past the end of a recording is reported here too. `too long for its title-card pill` or `the title-card pill holds 30` means a clip needs a shorter `pill` label: ask the user for it.
 
 On success, the run prints the text each title-card pill will show. Show that list to the user before rendering.
 
@@ -231,14 +178,16 @@ Offer to open the file, and open it only after the user says yes.
 No interview. The manifest already carries every answer.
 
 1. Locate `manifest.json` next to the clips (or wherever the user points).
-2. If the user described a change — a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim — edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
+2. If the user described a change (a corrected name, a new date, a reordered clip, a different `about` line, a theme or music switch, a trim), edit that field in place. Leave `timing` and `audio` alone unless they asked for a timing change. A `schema_version: 1` manifest from the FFmpeg-era skill loads as is (light theme, no music); set it to `2` only if you add a v2 field.
 3. Validate with `--validate-only`. A manifest from before 2.2.0 can fail with `too long for its title-card pill`; ask the user for a `pill` label for each clip it names.
 4. Render a draft with `--quality draft --snapshots --force`, review the snapshots, then render the final with `--force`. `--force` is required because the assembler never silently overwrites an existing reel.
 5. Report the new path, the rundown, and what changed.
 
 ---
 
-## Exit codes
+## Troubleshooting
+
+Match the exit code `assemble.py` returned.
 
 | Exit | Meaning | What to do |
 | --- | --- | --- |
@@ -250,7 +199,32 @@ No interview. The manifest already carries every answer.
 
 Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/assemble_cli.md).
 
+- **An npm login error (`E401`, `ENEEDAUTH`) from `--check`:** see Step 1.
+- **`too long for its title-card pill`:** ask the user for a shorter `pill` label (Step 4).
+- **An older manifest that fails validation:** see Task 2 step 3.
+- **A clip is invalid or the assembly step fails:** report the failing clip or script error, validate the clip list before assembling, and stop rather than render a reel with a missing section.
+
 ---
+
+## Limitations
+
+- Output is always full-screen 1920×1080; vertical 9:16 and captions are out of scope.
+- Clips must be local files inside the folder that holds `manifest.json`.
+- It makes reels from several local screen recordings, nothing else.
+
+---
+
+## Examples
+
+**Example 1: Assemble a reel**
+
+- Request: "Turn these five screen recordings into a sprint demo reel."
+- Result: Checks the toolchain and installs only what is missing, interviews the user for clip names, dates and theme, writes and validates the manifest, then renders a draft for review and the final 1920x1080 reel.
+
+**Example 2: Rebuild**
+
+- Request: "Fix the date on the title card and rebuild the reel."
+- Result: Skips the interview, edits the date in `manifest.json`, validates, renders a draft to review, then renders the final reel with `--force` and reports what changed.
 
 ## Quality rules
 
@@ -259,11 +233,9 @@ Every flag `assemble.py` accepts: [`references/assemble_cli.md`](references/asse
 - Never guess a trim, a theme, or music — ask, then default (whole clip, light, off).
 - Always review the draft snapshots before the final render.
 - Never run `--install` without showing the `--install --dry-run` plan and getting an explicit yes.
-- Never escalate privileges. Hand any command that needs administrator rights to the user.
 - Never build an FFmpeg or HyperFrames command by hand, even to "just check something".
 - Never edit `build/composition/index.html`; change the manifest, or the template and its tests.
 - Never pass `--force` over a reel the user made unless they asked to replace it.
-- Always read the output path from the last line of stdout.
 - Always report `warning:` lines from stdout.
 
 ---

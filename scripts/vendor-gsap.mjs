@@ -35,12 +35,12 @@ const copies = [
     packages: [gsap],
   },
   ...FONT_WEIGHTS.map((weight) => ({
-    file: `references/brand/fonts/source-sans-3-latin-${weight}-normal.woff2`,
+    file: `references/vendor/fonts/source-sans-3-latin-${weight}-normal.woff2`,
     source: join(dirname(fontPkgPath), 'files', `source-sans-3-latin-${weight}-normal.woff2`),
     packages: [font],
   })),
   {
-    file: 'references/brand/fonts/OFL.txt',
+    file: 'references/vendor/fonts/OFL.txt',
     source: join(dirname(fontPkgPath), 'LICENSE'),
     packages: [font],
   },
@@ -76,7 +76,7 @@ const notice = `# Third-party notices
 | Bundled file | Upstream | Version | Licence |
 | --- | --- | --- | --- |
 | \`references/vendor/gsap.min.js\` | [\`gsap\`](https://gsap.com) on npm | ${gsapPkg.version} | GSAP Standard License ([gsap.com/standard-license](https://gsap.com/standard-license)) |
-| \`references/brand/fonts/source-sans-3-latin-{${FONT_WEIGHTS.join(',')}}-normal.woff2\` | [\`@fontsource/source-sans-3\`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | ${fontPkg.version} | SIL Open Font License 1.1 ([\`brand/fonts/OFL.txt\`](brand/fonts/OFL.txt)) |
+| \`references/vendor/fonts/source-sans-3-latin-{${FONT_WEIGHTS.join(',')}}-normal.woff2\` | [\`@fontsource/source-sans-3\`](https://fontsource.org/fonts/source-sans-3) on npm (Source Sans 3 by Adobe) | ${fontPkg.version} | SIL Open Font License 1.1 (\`references/vendor/fonts/OFL.txt\`) |
 
 HyperFrames itself is not bundled. The assembler runs a pinned version through
 \`npx\` (\`HYPERFRAMES_VERSION\` in [\`scripts/assemble.py\`](../scripts/assemble.py)).

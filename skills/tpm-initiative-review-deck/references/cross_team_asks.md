@@ -1,6 +1,6 @@
 # Cross-team asks
 
-The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in [deck_contract.md](deck_contract.md); how to write the talking points is in [authoring_guide.md](authoring_guide.md#ask_points-and-ask_short).
+The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in `deck_contract.md`; how to write the talking points is in `authoring_guide.md#ask_points-and-ask_short`.
 
 ## Sources
 
@@ -23,7 +23,7 @@ The dependency ticket is the first Jira key in the cell, so a browse link or a n
 
 ## Flags
 
-Each flag is a fixed rule. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
+Each flag is a fixed rule, and an ask shows every flag whose rule it meets: a committed ask past its need-by date whose ticket is still in To Do shows both PAST NEED-BY and NOT STARTED. The red and orange flags mark an ask as slipping or no longer committed (`needs_point`), so the slide needs a talking point for it. The rest are list hygiene for the delivery note.
 
 | Flag | Color | Rule |
 | --- | --- | --- |

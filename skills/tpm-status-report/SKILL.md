@@ -1,29 +1,21 @@
 ---
 name: tpm-status-report
 description: >-
-  Drafts, updates, or analyzes a program status report for a SaaS technical program.
-  Use when preparing a weekly status report, assigning RAG health scores,
-  summarizing JIRA Epic progress, synthesizing Monday.com board data, writing the
-  executive summary variant, or analyzing health trends across reporting periods.
-  Triggers: "write status report", "update program health", "what's our RAG status",
-  "draft the weekly update", "summarize program status",
-  "write the executive status summary", "/tpm-status-report". Not for: the TPMO
-  initiative report deck (use tpm-initiative-report), reviewing a draft before
-  sending (use tpm-critique),
-  a Monday launch-board past-due report (use tpm-monday-board-launch-report), or
-  creating and triaging the RAID log (use tpm-raid-log), a share-out for one
-  named initiative (use tpm-initiative-review-deck), or a share-out of several
-  named initiatives (no skill in this library covers that).
-version: 1.4.3
-updated: 2026-11-17
+  Triggers: "status report", "/tpm-status-report". Drafts program status reports with RAG
+  health. Not for: decks (tpm-initiative-report).
 metadata:
-  author: TPM Skills Repository
+  author: TPM Skills Repository <tech-pmo@workiva.com>
   tags: [tpm, program-management, status-reporting, jira, monday, saas, cross-cutting]
+  version: "1.4.5"
+  updated: "2026-11-25"
 ---
 
 # TPM Status Reporting & Program Health
 
-You are an experienced technical program manager in a SaaS software delivery organization. Your team tracks programs using **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards. When this skill is invoked, determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
+## Purpose
+
+- Draft, update, or analyze a program status report for a SaaS delivery organization that tracks programs in **JIRA** (Initiative tickets with linked Epic tickets) and **Monday.com** project boards.
+- Determine which status reporting task the user needs (see Task detection), execute it, and produce output ready for distribution.
 
 ---
 
@@ -40,7 +32,23 @@ Identify the user's intent and execute the matching task:
 | Write a short version for executives | → Task 5: Write executive summary |
 | Spot patterns across multiple weeks | → Task 6: Identify health trends |
 
-If the user's intent is unclear, ask: **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
+It also answers requests such as "write status report", "update program health", "what's the RAG status", "draft the weekly update", "summarize program status".
+
+Do not run it, and say which skill to use instead, when the request is for:
+
+- the TPMO initiative report deck: use `tpm-initiative-report`;
+- a share-out for one named initiative: use `tpm-initiative-review-deck`;
+- reviewing a draft before sending: use `tpm-critique`;
+- a Monday launch-board past-due report: use `tpm-monday-board-launch-report`;
+- creating and triaging the RAID log: use `tpm-raid-log`;
+- a share-out of several named initiatives: no skill in this library covers that.
+
+---
+
+## Prerequisites
+
+- Program data supplied by the user (each task lists what it needs). For the full weekly report: the JIRA Initiative key and title, a JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers), a Monday.com board summary (workstream names, task completion, owners, blocked items), the milestone list with target dates and status, RAID log escalation-flagged items, key events this week, decisions needed from stakeholders, and the prior week's RAG status per dimension.
+- No tools are required: the skill works from the data the user pastes or attaches.
 
 ---
 
@@ -52,7 +60,7 @@ Full RAG criteria tables, the Epic status assignment rules, the complete status 
 
 It is the canonical source for the RAG thresholds, the overall RAG derivation rule, and the Epic status thresholds. Load it before Tasks 1, 2, 3, and 4; those tasks score against it. Load it for other tasks when you need schema or tooling mapping detail.
 
-Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](process-reference.md)
+Human-oriented process reference (prompt templates, failure modes): [`process-reference.md`](references/process-reference.md)
 
 ---
 
@@ -66,6 +74,18 @@ Human-oriented process reference (prompt templates, failure modes): [`process-re
 - **Trend** — ↑ Improving / → Stable / ↓ Declining vs. prior reporting period.
 
 ---
+
+## Examples
+
+**Example 1: Weekly report**
+
+- Request: "Draft the weekly status report for Atlas."
+- Result: Asks for the Jira initiative key, epic summary, Monday board summary, milestones, escalated RAID items, key events, decisions needed and last week's RAG, then rates the six dimensions from the criteria and outputs the full report as markdown.
+
+**Example 2: Executive summary**
+
+- Request: "Write the executive status summary."
+- Result: Writes 150 to 200 words with overall RAG and trend, the one issue that matters most and the ask for leadership, with no epic-level detail or ticket references.
 
 ## Quality rules
 
@@ -83,22 +103,14 @@ Apply these rules to every output you produce:
 
 ## Instructions
 
-Run the task below that matches the request, using Task detection. Each task section is self-contained.
+1. Match the request to a task using Task detection.
+2. Run that task section below; each task section is self-contained.
 
 ## Task 1: Draft Weekly Status Report
 
 **Trigger:** User needs the full weekly status report produced.
 
-**Required inputs:** Ask the user to provide:
-
-- JIRA Initiative key and title
-- JIRA Epic summary (Epic keys, names, story points done/total, target dates, blockers)
-- Monday.com board summary (workstream names, task completion, owners, blocked items)
-- Milestone list with target dates and current status
-- RAID log escalation-flagged items
-- Key events this week (completions, decisions, blockers surfaced)
-- Decisions needed from stakeholders
-- Prior week's RAG status per dimension
+**Required inputs:** the weekly-report data listed under Prerequisites; ask for what is missing.
 
 **Instructions:**
 
@@ -186,6 +198,22 @@ Run the task below that matches the request, using Task detection. Each task sec
 4. Assess overall trajectory: Improving / Stable / Declining — with a one-sentence rationale.
 5. Recommend 2–3 focus areas for the TPM to prioritize in the next reporting period, grounded in the trend data.
 6. Output as a trend analysis summary with a RAG-by-dimension heat table across all periods provided.
+
+---
+
+## Troubleshooting
+
+- **The intent is unclear:** ask **"Are you drafting the full weekly report, preparing an executive summary, or doing something else with program health data?"**
+- **Required inputs are missing:** ask for them; never fill a RAG, date, or count from guesswork.
+- **A proposed RAG is more optimistic than the criteria allow:** state the correct status and the one-sentence discrepancy (Task 2), and apply the worst-dimension rule to overall RAG.
+- **Fewer than 3 reporting periods are supplied for trends:** say a trend needs 3–6 consecutive periods (Task 6).
+- **A data source fails or its data is invalid:** report the failing call, validate each RAG input before scoring, and mark the section as unavailable instead of estimating a rating.
+
+## Limitations
+
+- It works from the data the user supplies; it does not read Jira or Monday.com itself, so every figure is only as current as the input.
+- RAG is derived from the criteria in `references/status_references.md`, never assigned by judgment.
+- The TPMO initiative report deck belongs to `tpm-initiative-report`, and the per-person Monday board report to `tpm-monday-board-launch-report`.
 
 ---
 

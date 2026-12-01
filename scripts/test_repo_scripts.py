@@ -64,7 +64,7 @@ class RepoShellScriptTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/test_*.py suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/test_*.py suites found", proc.stderr)
 
     def test_run_skill_tests_succeeds_on_repo_with_require_flag(self) -> None:
         env = {**os.environ, "RUN_SKILL_TESTS_REQUIRE_SUITES": "1"}
@@ -98,12 +98,12 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/*.test.js suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/*.test.js suites found", proc.stderr)
 
     def test_run_skill_node_tests_require_suites_fails_when_required_suite_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            test_dir = root / "skills" / "tpm-other" / "test"
+            test_dir = root / "skills" / "tpm-other" / "tests"
             test_dir.mkdir(parents=True)
             (test_dir / "other.test.js").write_text(
                 "const test = require('node:test');\ntest('ok', () => {});\n",
@@ -228,6 +228,63 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("ARTIFACTORY", text)
         self.assertNotIn("npmrc", text)
 
+    def test_skill_evaluator_installer_retries_every_network_step(self) -> None:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        curl = re.search(r"(?m)^CURL=\((.*)\)$", text)
+        self.assertIsNotNone(curl, "no CURL array")
+        for flag in ("-fsSL", "--retry-all-errors", "--connect-timeout", "--max-time"):
+            self.assertIn(flag, curl.group(1).split())
+        self.assertNotRegex(text, r"(?m)^\s*(retry\s+)?curl\s", "download without the CURL array")
+        self.assertEqual(len(re.findall(r'(?m)^"\$\{CURL\[@\]\}" -o ', text)), 2)
+        self.assertEqual(
+            len(re.findall(r"(?m)^\s*uv pip install", text)), 0, "uv pip install without retry"
+        )
+        self.assertEqual(len(re.findall(r"(?m)^retry uv pip install ", text)), 2)
+        python = text.index('retry uv python install "$TOOL_PYTHON"')
+        self.assertLess(python, text.index("uv venv "))
+
+    def run_installer_retry(
+        self, script: str, env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        text = (REPO_ROOT / "scripts" / "install-skill-evaluator.sh").read_text(encoding="utf-8")
+        retry = re.search(r"(?ms)^retry\(\) \{\n.*?^\}\n", text)
+        self.assertIsNotNone(retry, "no retry() function")
+        with tempfile.TemporaryDirectory() as tmp:
+            body = f"set -euo pipefail\n{retry.group(0)}\nCOUNT={tmp}/count\n{script}\n"
+            return subprocess.run(
+                ["bash", "-c", body],
+                env={**os.environ, "RETRY_DELAY_SECONDS": "0", **env},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def test_installer_retry_succeeds_once_a_flaky_step_passes(self) -> None:
+        proc = self.run_installer_retry(
+            'flaky() { echo x >>"$COUNT"; [[ $(wc -l <"$COUNT") -ge 3 ]]; }\n'
+            "retry flaky https://example.com/asset\n"
+            'echo "calls=$(wc -l <"$COUNT" | tr -d " ")"',
+            {},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("calls=3", proc.stdout)
+        self.assertIn("attempt 1 of 3 failed (exit 1)", proc.stderr)
+        self.assertIn("attempt 2 of 3 failed", proc.stderr)
+        self.assertIn("https://example.com/asset", proc.stderr)
+
+    def test_installer_retry_stops_after_the_last_attempt_with_its_status(self) -> None:
+        proc = self.run_installer_retry(
+            'broken() { echo x >>"$COUNT"; return 7; }\n'
+            "retry broken pkg-name || status=$?\n"
+            'echo "status=${status:-0} calls=$(wc -l <"$COUNT" | tr -d " ")"',
+            {"RETRY_ATTEMPTS": "2"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("status=7 calls=2", proc.stdout)
+        self.assertIn("attempt 1 of 2 failed (exit 7)", proc.stderr)
+        self.assertIn("failed after 2 attempts (exit 7): pkg-name", proc.stderr)
+        self.assertNotIn("attempt 2 of 2 failed", proc.stderr)
+
     def test_ci_grants_id_token_per_job_only(self) -> None:
         workflow = load_workflow(CI_WORKFLOW)
         for name in ("validate", "checks", "github-python-tests", "ci-extras"):
@@ -252,9 +309,48 @@ class CiWorkflowTests(unittest.TestCase):
         for name in ("test:node", "test:python", "test:skills", "test:generate"):
             with self.subTest(script=name):
                 self.assertIn(name, scripts)
-                self.assertIn(f"pnpm run {name}\n", text)
+                self.assertRegex(text, rf"pnpm run {re.escape(name)}(\s|$)")
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
+
+    def _test_skills_leg(self) -> str:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        legs = [line.strip() for line in text.splitlines() if "pnpm run check:vendor" in line]
+        self.assertEqual(len(legs), 1)
+        self.assertIn("pnpm run test:skills", legs[0])
+        return legs[0]
+
+    def test_ci_runs_check_vendor_in_the_test_skills_leg(self) -> None:
+        self._test_skills_leg()
+
+    def test_test_skills_leg_runs_the_skill_tests_when_check_vendor_fails(self) -> None:
+        leg = self._test_skills_leg()
+        for lockfile, vendor_status in ((True, 0), (False, 1), (False, 0)):
+            with self.subTest(lockfile=lockfile, vendor_status=vendor_status):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    (root / "calls.log").write_text("", encoding="utf-8")
+                    shim = root / "pnpm"
+                    shim.write_text(
+                        "#!/bin/sh\n"
+                        'echo "$*" >> calls.log\n'
+                        f'[ "$2" = check:vendor ] && exit {vendor_status}\n'
+                        "exit 0\n",
+                        encoding="utf-8",
+                    )
+                    shim.chmod(0o755)
+                    if lockfile:
+                        (root / "package-lock.json").write_text("{}", encoding="utf-8")
+                    result = subprocess.run(
+                        ["bash", "-e", "-c", leg],
+                        cwd=root,
+                        env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
+                        check=False,
+                    )
+                    calls = (root / "calls.log").read_text(encoding="utf-8").splitlines()
+                    self.assertIn("run test:skills", calls)
+                    self.assertEqual("run check:vendor" in calls, not lockfile)
+                    self.assertEqual(result.returncode == 0, not lockfile and vendor_status == 0)
 
     def test_ci_lints_python_with_the_shared_script(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
@@ -1192,6 +1288,65 @@ class ReviewGuideTests(unittest.TestCase):
         self.assertEqual(stale, [], 'remove these from "Routing clusters" in REVIEW.md')
 
 
+AGENTS_GUIDE = REPO_ROOT / "AGENTS.md"
+EXECUTABLE_SKILLS_LEAD_IN = "Executable skills and how their tests run:"
+FILE_OR_DIR_SPAN = re.compile(r"^[A-Za-z0-9_./-]+(?:\.(?:js|mjs|py)|/)$")
+
+
+def executable_skill_rows(guide: str) -> dict[str, str]:
+    """Rows of the AGENTS.md "Executable skills" table, keyed by skill name."""
+    after = guide.split(EXECUTABLE_SKILLS_LEAD_IN, 1)[1]
+    rows: dict[str, str] = {}
+    for line in after.strip().split("\n"):
+        if not line.startswith("|"):
+            break
+        match = re.match(r"^\|\s*`(tpm-[a-z0-9-]+)`\s*\|", line)
+        if match:
+            rows[match.group(1)] = line
+    return rows
+
+
+class AgentsGuideTests(unittest.TestCase):
+    """The AGENTS.md "Executable skills" table is hand-kept, so it must match `skills/*/scripts/`."""
+
+    def setUp(self) -> None:
+        self.guide = AGENTS_GUIDE.read_text(encoding="utf-8")
+        self.rows = executable_skill_rows(self.guide)
+        self.skills = REPO_ROOT / "skills"
+
+    def test_table_lists_every_skill_that_ships_scripts(self) -> None:
+        shipping = {
+            path.parent.parent.name for path in self.skills.glob("*/scripts/*") if path.is_file()
+        }
+        self.assertTrue(shipping)
+        self.assertEqual(
+            sorted(set(self.rows) ^ shipping),
+            [],
+            'add or remove these skills in the AGENTS.md "Executable skills" table',
+        )
+
+    def test_every_file_and_folder_the_table_names_exists(self) -> None:
+        for skill, row in self.rows.items():
+            for span in re.findall(r"`([^`]+)`", row):
+                if not FILE_OR_DIR_SPAN.match(span):
+                    continue
+                with self.subTest(skill=skill, path=span):
+                    if span.startswith("skills/"):
+                        candidates = [REPO_ROOT / span]
+                    else:
+                        base = self.skills / skill
+                        candidates = [base / span, base / "scripts" / span, base / "test" / span]
+                    self.assertTrue(
+                        any(path.exists() for path in candidates),
+                        f"AGENTS.md names `{span}` for {skill}, but it does not exist",
+                    )
+
+    def test_table_names_slides_api_for_exactly_the_skills_that_ship_it(self) -> None:
+        named = {skill for skill, row in self.rows.items() if "slides_api.js" in row}
+        shipped = {path.parent.parent.name for path in self.skills.glob("*/scripts/slides_api.js")}
+        self.assertEqual(sorted(named ^ shipped), [], "slides_api.js rows drifted from skills/")
+
+
 SAMPLE_DATA_GLOBS = (
     "skills/**/*",
     "templates/**/*",
@@ -1286,14 +1441,14 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         skill = self.root / "skills" / self.NAME
         self.assertTrue((skill / "SKILL.md").is_file())
-        self.assertTrue((skill / "process-reference.md").is_file())
+        self.assertTrue((skill / "references" / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
-        harness = Path("test") / "skill_smoke.py"
+        harness = Path("tests") / "skill_smoke.py"
         self.assertEqual(
             (skill / harness).read_bytes(),
             (REPO_ROOT / "templates" / "skill" / harness).read_bytes(),
         )
-        starter = (skill / "test" / "test_skill.py").read_text(encoding="utf-8")
+        starter = (skill / "tests" / "test_skill.py").read_text(encoding="utf-8")
         self.assertIn(f"Tests for the {self.NAME} skill", starter)
         self.assertNotIn("{{", starter)
 

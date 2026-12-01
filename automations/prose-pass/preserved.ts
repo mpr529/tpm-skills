@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const repoRoot = join(import.meta.dirname, '..', '..');
 
 export const SCOPE_RE =
-  /^(?:README\.md|AGENTS\.md|REVIEW\.md|CONTRIBUTING\.md|skills\/[a-z0-9-]+\/process-reference\.md|templates\/skill\/process-reference\.md)$/;
+  /^(?:README\.md|AGENTS\.md|REVIEW\.md|CONTRIBUTING\.md|skills\/[a-z0-9-]+\/references\/process-reference\.md|templates\/skill\/references\/process-reference\.md)$/;
 const BASE_RE = /^[A-Za-z0-9][\w./-]*$/;
 
 const GUARD_WORDS = [
