@@ -315,6 +315,76 @@ test('skill-evaluator installer pins every download', () => {
   assert.ok(!text.includes('npmrc'));
 });
 
+function countMatches(text: string, pattern: RegExp): number {
+  return [...text.matchAll(pattern)].length;
+}
+
+test('skill-evaluator installer retries every network step', () => {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const curl = text.match(/^CURL=\((.*)\)$/m)?.[1];
+  assert.ok(curl, 'no CURL array');
+  const flags = curl.split(/\s+/);
+  for (const flag of ['-fsSL', '--retry-all-errors', '--connect-timeout', '--max-time']) {
+    assert.ok(flags.includes(flag), flag);
+  }
+  assert.doesNotMatch(text, /^\s*(retry\s+)?curl\s/m, 'download without the CURL array');
+  assert.equal(countMatches(text, /^"\$\{CURL\[@\]\}" -o /gm), 2);
+  assert.equal(countMatches(text, /^\s*uv pip install/gm), 0, 'uv pip install without retry');
+  assert.equal(countMatches(text, /^retry uv pip install /gm), 2);
+  const python = text.indexOf('retry uv python install "$TOOL_PYTHON"');
+  assert.ok(python >= 0, 'no retried uv python install');
+  assert.ok(python < text.indexOf('uv venv '), 'uv python install runs before the first venv');
+});
+
+/** Runs `script` under bash after the installer's own retry() definition, with no sleep. */
+function runInstallerRetry(script: string, env: Record<string, string>) {
+  const text = read('scripts/install-skill-evaluator.sh');
+  const retry = text.match(/^retry\(\) \{\n[\s\S]*?^\}\n/m)?.[0];
+  assert.ok(retry, 'no retry() function');
+  const dir = mkdtempSync(join(tmpdir(), 'installer-retry-'));
+  try {
+    const body = `set -euo pipefail\n${retry}\nCOUNT=${dir}/count\n${script}\n`;
+    return spawnSync('bash', ['-c', body], {
+      env: { ...process.env, RETRY_DELAY_SECONDS: '0', ...env },
+      encoding: 'utf8',
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('installer retry succeeds once a flaky step passes', () => {
+  const proc = runInstallerRetry(
+    [
+      'flaky() { echo x >>"$COUNT"; [[ $(wc -l <"$COUNT") -ge 3 ]]; }',
+      'retry flaky https://example.com/asset',
+      'echo "calls=$(wc -l <"$COUNT" | tr -d " ")"',
+    ].join('\n'),
+    {}
+  );
+  assert.equal(proc.status, 0, proc.stderr);
+  assert.ok(proc.stdout.includes('calls=3'));
+  assert.ok(proc.stderr.includes('attempt 1 of 3 failed (exit 1)'));
+  assert.ok(proc.stderr.includes('attempt 2 of 3 failed'));
+  assert.ok(proc.stderr.includes('https://example.com/asset'));
+});
+
+test('installer retry stops after the last attempt with its status', () => {
+  const proc = runInstallerRetry(
+    [
+      'broken() { echo x >>"$COUNT"; return 7; }',
+      'retry broken pkg-name || status=$?',
+      'echo "status=${status:-0} calls=$(wc -l <"$COUNT" | tr -d " ")"',
+    ].join('\n'),
+    { RETRY_ATTEMPTS: '2' }
+  );
+  assert.equal(proc.status, 0, proc.stderr);
+  assert.ok(proc.stdout.includes('status=7 calls=2'));
+  assert.ok(proc.stderr.includes('attempt 1 of 2 failed (exit 7)'));
+  assert.ok(proc.stderr.includes('failed after 2 attempts (exit 7): pkg-name'));
+  assert.ok(!proc.stderr.includes('attempt 2 of 2 failed'));
+});
+
 test('ci grants id-token per job only', () => {
   for (const name of ['validate', 'checks', 'workflow-lint', 'ci-extras']) {
     assert.equal(job(ci, name).permissions?.['id-token'], 'write', name);

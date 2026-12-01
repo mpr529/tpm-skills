@@ -3,12 +3,12 @@ name: tpm-monday-board-launch-report
 description: >-
   Produces a grouped Monday.com board status report via the Monday MCP: fuzzy board
   lookup; In progress, Past due (deduped), and Upcoming sections by assignee with links.
-  Handles parent/subitem hierarchy (containers, Done parents). Triggers: "launch board report",
+  Handles parent/subitem hierarchy (containers, terminal parents). Triggers: "launch board report",
   "board health report", "Monday board status", "backlog by owner", "overdue vs upcoming",
   "scan Monday board", "what's past due on Monday", "/tpm-monday-board-launch-report".
   Not for: a program-level status report, RAG score, or executive summary (use tpm-status-report).
-version: 1.1.1
-updated: 2026-11-17
+version: 1.2.0
+updated: 2026-12-01
 metadata:
   author: TPM Skills Repository
   tags: [tpm, program-management, monday, launch, reporting]
@@ -88,8 +88,8 @@ Use **`get_board_items_page`** with **`includeColumns: true`**:
 
 Apply in this order:
 
-1. **Done parent** (board’s “done” / `is_done` status for the **parent** row): **Ignore the parent and all its subitems** — do not list any of them in any section.
-2. **Parent has one or more subitems** and parent is **not** Done: **Do not evaluate the parent row** as work; evaluate **only subitems** for assignees and dates/status.
+1. **Terminal parent** (the **parent** row has the board’s “done” / `is_done` status, **Abandoned**, **Duplicate**, or another terminal parent label from **Section definitions**): **Ignore the parent and all its subitems** — do not list any of them in any section, even subitems that are still open.
+2. **Parent has one or more subitems** and parent is **not** terminal: **Do not evaluate the parent row** as work; evaluate **only subitems** for assignees and dates/status.
 3. **Parent has zero subitems**: evaluate the **parent row** normally.
 
 ---
@@ -157,7 +157,7 @@ Prefer **`url`** returned by the API for pulse links.
 
 1. **Board identity** — the report header names the board the user asked for, or records how a tie between several search hits was resolved.
 2. **No orphan links** — every bullet links a Monday pulse URL returned by the API or built from the board and pulse IDs.
-3. **Hierarchy respected** — no subitem of a Done parent appears; no container parent row appears when it has subitems.
+3. **Hierarchy respected** — no subitem of a terminal parent (Done, Abandoned, Duplicate, or the board's equivalent) appears; no container parent row appears when it has subitems.
 4. **No double-listing** — no item appears under both **In progress** and **Past due**; an overdue in-progress item appears only under **In progress**, with an overdue note.
 5. **Terminal exclusion** — terminal statuses (Done, Abandoned, Duplicate on parents; Done, Won't do on subitems, or the board's equivalents) do not appear in any section unless the user changed the policy for this run.
 6. **Date discipline** — the report states "today" and the week window (Monday–Sunday) once, as ISO dates, and every comparison uses them.
