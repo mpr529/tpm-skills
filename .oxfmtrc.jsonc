@@ -12,6 +12,7 @@
     }
   ],
   "ignorePatterns": [
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    "automations/*/PROMPT.md"
   ]
 }
