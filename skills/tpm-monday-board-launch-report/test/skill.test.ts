@@ -14,6 +14,7 @@ import {
   section,
   Skill,
   tableWith,
+  withoutFences,
 } from './skill-smoke.ts';
 
 const SKILL = new Skill(import.meta.filename);
@@ -32,6 +33,31 @@ function inOrder(text: string, words: string[]): boolean {
     return at;
   });
   return positions.every((at, i) => i === 0 || defined(positions[i - 1]) <= at);
+}
+
+function numberedItem(body: string, number: number): string {
+  for (const line of withoutFences(body).split('\n')) {
+    const match = line.match(/^(\d+)\.[ \t](.*)$/);
+    if (match && Number(match[1]) === number) return match[2] ?? '';
+  }
+  return assert.fail(`no numbered item ${number}`);
+}
+
+/** The first capture group of `pattern` in `text`; fails with `message` when nothing matches. */
+function lineMatching({
+  text,
+  pattern,
+  message,
+}: {
+  text: string;
+  pattern: RegExp;
+  message: string;
+}): string {
+  return text.match(pattern)?.[1] ?? assert.fail(message);
+}
+
+function straightQuotes(text: string): string {
+  return text.replaceAll('\u2019', "'");
 }
 
 registerPackageSmoke(SKILL);
@@ -101,25 +127,117 @@ describe('section definitions', () => {
     );
   });
 
-  test('hierarchy rules cover done container and leaf parents', () => {
+  test('subitem past due uses the timeline end, then the date column', () => {
+    const pastDue = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Past due',
+      level: 3,
+    });
+    const subitems = lineMatching({
+      text: pastDue,
+      pattern: /^\*\*Subitems:\*\* (.*)$/m,
+      message: 'no Subitems past-due rule',
+    });
+    assert.ok(subitems.includes('use **timeline end** if present'));
+    assert.ok(subitems.includes('otherwise use **`Date`**'));
+    assert.ok(subitems.includes('**< today**'));
+  });
+
+  test('upcoming excludes active rows and needs a start in this week', () => {
+    const upcoming = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Upcoming',
+      level: 3,
+    });
+    assert.deepEqual(numberedItems(upcoming), [1, 2, 3]);
+    assert.ok(numberedItem(upcoming, 1).includes('**Not** In progress'));
+    assert.ok(numberedItem(upcoming, 2).includes('≥ today'));
+    assert.ok(numberedItem(upcoming, 3).includes('calendar week that contains today'));
+    assert.ok(numberedItem(upcoming, 3).includes('including today'));
+  });
+
+  test('the date-only upcoming fallback keeps the week window and skips in progress', () => {
+    const upcoming = section({
+      text: section({ text: BODY, title: 'Section definitions' }),
+      title: 'Upcoming',
+      level: 3,
+    });
+    const fallback = lineMatching({
+      text: upcoming,
+      pattern: /^If \*\*no parent timeline\*\* exists(.*)$/m,
+      message: 'no date-only Upcoming fallback',
+    });
+    assert.ok(fallback.includes('same **week window**'));
+    assert.ok(fallback.includes('excluding rows already counted as In progress'));
+  });
+
+  test('hierarchy rules say what to do with each parent kind', () => {
     const rules = section({ text: BODY, title: 'Hierarchy rules' });
     assert.deepEqual(numberedItems(rules), [1, 2, 3]);
-    assert.ok(rules.includes('Done parent'));
-    assert.ok(rules.includes('one or more subitems'));
-    assert.ok(rules.includes('zero subitems'));
-    const terms = tableWith(
+    const [done, container, leaf] = [1, 2, 3].map((n) => numberedItem(rules, n));
+    assert.ok(done?.includes('**Terminal parent**'));
+    for (const label of ['`is_done`', '**Abandoned**', '**Duplicate**']) {
+      assert.ok(done?.includes(label), label);
+    }
+    assert.ok(done?.includes('Ignore the parent and all its subitems'));
+    assert.ok(done?.includes('do not list any of them'));
+    assert.ok(done?.includes('even subitems that are still open'));
+    assert.ok(container?.includes('one or more subitems'));
+    assert.ok(container?.includes('parent is **not** terminal'));
+    assert.ok(container?.includes('Do not evaluate the parent row'));
+    assert.ok(container?.includes('evaluate **only subitems**'));
+    assert.ok(leaf?.includes('zero subitems'));
+    assert.ok(leaf?.includes('evaluate the **parent row** normally'));
+    const hierarchy = numberedItem(section({ text: BODY, title: 'Quality rules' }), 3);
+    assert.ok(hierarchy.includes('no subitem of a terminal parent (Done, Abandoned, Duplicate'));
+  });
+
+  test('the reference defines container, leaf and terminal terms', () => {
+    const rows = tableWith(
       section({ text: REFERENCE, title: 'Definitions' }),
       'Term',
       'Definition'
     );
-    const names = new Set(terms.map((t) => (t['Term'] ?? '').replace(/^\*+|\*+$/g, '')));
+    const terms = new Map(
+      rows.map((row) => [(row['Term'] ?? '').replace(/^\*+|\*+$/g, ''), row['Definition'] ?? ''])
+    );
     for (const name of ['Container parent', 'Leaf parent', 'Terminal status']) {
-      assert.ok(names.has(name), name);
+      assert.ok(terms.has(name), name);
     }
+    assert.ok(terms.get('Container parent')?.includes('**one or more subitems**'));
+    assert.ok(terms.get('Leaf parent')?.includes('**zero** subitems'));
+    assert.ok(terms.get('Container parent')?.includes('unless the parent has a terminal status'));
+    assert.ok(
+      terms
+        .get('Terminal status')
+        ?.includes('A terminal **parent** also removes all of its subitems')
+    );
   });
 
   test('terminal statuses are excluded by default', () => {
+    const definitions = section({ text: BODY, title: 'Section definitions' });
     assert.ok(BODY.includes('Terminal / excluded-from-actionable'));
+    const parent = lineMatching({
+      text: definitions,
+      pattern: /^- Parent: (.*)$/m,
+      message: 'no Parent terminal list',
+    });
+    const subitem = lineMatching({
+      text: definitions,
+      pattern: /^- Subitem: (.*)$/m,
+      message: 'no Subitem terminal list',
+    });
+    const exclusion = straightQuotes(
+      numberedItem(section({ text: BODY, title: 'Quality rules' }), 5)
+    );
+    for (const label of ['Done', 'Abandoned', 'Duplicate']) {
+      assert.ok(parent.includes(`**${label}**`), label);
+    }
+    assert.ok(exclusion.includes('Done, Abandoned, Duplicate on parents'));
+    for (const label of ['Done', "Won't do"]) {
+      assert.ok(straightQuotes(subitem).includes(`**${label}**`), label);
+    }
+    assert.ok(exclusion.includes("Done, Won't do on subitems"));
     assert.ok(REFERENCE.includes('Terminal status'));
   });
 });
@@ -142,9 +260,34 @@ describe('intro', () => {
   });
 
   test('each item is a markdown link to a pulse url', () => {
-    assert.ok(section({ text: BODY, title: 'Quality rules' }).includes('No orphan links'));
+    assert.ok(
+      numberedItem(section({ text: BODY, title: 'Quality rules' }), 2).includes(
+        'every bullet links a Monday pulse URL'
+      )
+    );
     assert.ok(BODY.includes('canonical pulse URL'));
     assert.ok(REFERENCE.includes('…/pulses/{id}'));
+  });
+
+  test('output groups by assignee and omits empty blocks', () => {
+    const output = section({ text: BODY, title: 'Output format' });
+    assert.ok(output.includes('Group by **assignee**'));
+    assert.ok(
+      output.includes(
+        '**Omit** an assignee block entirely if they have **no** rows in ' +
+          '**In progress**, **Past due**, or **Upcoming**'
+      )
+    );
+  });
+
+  test('task detection routes a past due only request to that slice', () => {
+    const routes = tableWith(section({ text: BODY, title: 'Task detection' }), 'Do this');
+    const pastDueOnly = routes.filter((row) =>
+      (row['If the user wants…'] ?? '').toLowerCase().includes('only what is past due')
+    );
+    assert.equal(pastDueOnly.length, 1);
+    assert.ok(pastDueOnly[0]?.['Do this']?.includes('output only the **Past due**'));
+    assert.ok(pastDueOnly[0]?.['Do this']?.includes('or only the **Upcoming** subsection'));
   });
 });
 
