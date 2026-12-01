@@ -5,7 +5,7 @@ Every pass applies `skill_evaluator_policy.yaml` (security rules promoted to hig
 whose quality score is under `--min-score` (80).
 
 Each skill is checked in two passes because SkillSpector's bounded static parser cannot finish
-`scripts/` or `test/`, and SkillEvaluator treats an unfinished scan as
+`scripts/` or `tests/`, and SkillEvaluator treats an unfinished scan as
 INCOMPLETE:
 
 1. `checks`: every Tier 1 check except `security`, on the skill as shipped. This covers schema,
@@ -29,7 +29,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-STAGE_EXCLUDED_DIRS = frozenset({"scripts", "test", "tests", "__pycache__", "node_modules"})
+STAGE_EXCLUDED_DIRS = frozenset({"scripts", "tests", "__pycache__", "node_modules"})
 POLICY_PATH = Path(__file__).resolve().parent / "skill_evaluator_policy.yaml"
 MIN_SCORE = 80
 PASSES = (
@@ -185,7 +185,7 @@ def render_summary(outcomes: list) -> str:
         "A skill fails below the minimum quality score or on any high or critical finding, "
         "including the rules `scripts/skill_evaluator_policy.yaml` promotes to high. "
         "Other medium and low findings are advisory and do not fail the job. "
-        "The `security` pass scans a staged copy without `scripts/`, `test/` and "
+        "The `security` pass scans a staged copy without `scripts/`, `tests/` and "
         "binary files; code is covered by the `checks` pass (Bandit, Gitleaks, PII).",
         "",
     ]

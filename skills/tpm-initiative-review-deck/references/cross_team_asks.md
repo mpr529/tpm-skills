@@ -1,6 +1,6 @@
 # Cross-team asks
 
-The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in [deck_contract.md](deck_contract.md); how to write the talking points is in [authoring_guide.md](authoring_guide.md#ask_points-and-ask_short).
+The optional Cross-team asks slide is a pre-read: the asks between pillars that touch this initiative, and the ones that are slipping or no longer committed. The agent instructions are in [SKILL.md](../SKILL.md); the slide layout is in `deck_contract.md`; how to write the talking points is in `authoring_guide.md#ask_points-and-ask_short`.
 
 ## Sources
 

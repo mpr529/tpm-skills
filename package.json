@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.187",
+  "version": "0.2.188",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -10,7 +10,7 @@
     "assets",
     "marketplace.yaml",
     "skills",
-    "!skills/*/test",
+    "!skills/*/tests",
     "!**/evals",
     "!**/evals/**",
     "!**/__pycache__",
@@ -27,7 +27,7 @@
     "validate:skills": "python3 scripts/validate_skills.py --strict-duplicate-triggers && python3 scripts/validate_marketplace.py",
     "test": "pnpm run test:python && pnpm run test:node && pnpm run test:skills && pnpm run test:generate && pnpm run test:github",
     "test:python": "REQUIRE_PNPM=1 python3 -m unittest discover -s scripts -p 'test_*.py' -v",
-    "test:node": "node --test scripts/*.test.mjs automations/*/test/*.test.mjs",
+    "test:node": "node --test scripts/*.test.mjs automations/*/tests/*.test.mjs",
     "test:skills": "RUN_SKILL_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_tests.sh",
     "test:generate": "RUN_SKILL_NODE_TESTS_REQUIRE_SUITES=1 bash scripts/run_skill_node_tests.sh",
     "test:github": "bash scripts/run-github-python-tests.sh",

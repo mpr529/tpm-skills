@@ -1,7 +1,7 @@
 # Bugbot rules — tpm-skills
 
 The Workiva TPM skills library: one folder per skill under `skills/<name>/` (`SKILL.md`,
-`process-reference.md`, optional `references/`, `scripts/`, and `test/`), repo tooling under
+`references/process-reference.md`, optional other `references/` files, `scripts/`, and `tests/`), repo tooling under
 `scripts/` (validators, packaging, release), and GitHub helpers under `.github/scripts/` (Python:
 the Jira PR ticket job). Authors are mostly Technical Program Managers.
 Explain each finding in one or two plain sentences and suggest the fix.
@@ -79,7 +79,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 ## Non-blocking
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` with no test in the matching
-  suite (`scripts/test_*.py`, `skills/*/test/`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `skills/*/tests/`, `.github/scripts/test_*.py`).
 - A vague `description` or `Triggers:` list that another skill could claim, even when the validator
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the
@@ -87,21 +87,21 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 
 ## Do not flag
 
-| Pattern                                                                  | Why                                         |
-| ------------------------------------------------------------------------ | ------------------------------------------- |
-| Format-only Oxfmt churn                                                  | CI format gate                              |
-| Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                      |
-| `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                      |
-| Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                      |
-| A root `package.json` `version` change in a feature PR                   | `pnpm validate:skills` in PR CI             |
-| Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                      |
-| Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                        |
-| Knip “unused” husky/oxfmt without reading `knip.jsonc`                   | Intentional ignores                         |
-| `hygiene-ignore: <reason>` on a line that documents a hygiene rule       | `pnpm validate:skills` skips it by design   |
-| Absence of `CLAUDE.md`                                                   | This repo’s only agent guide is `AGENTS.md` |
-| `.github/scripts/.env.example`                                           | Documentation of env var names, not a leak  |
-| Executable code under `skills/tpm-highlights-video/references/`          | Known exception to the `scripts/` rule      |
-| Parenthesized `with (...)` in Python                                     | CPython 3.9 parses it; see `ruff.toml`      |
+| Pattern                                                                                            | Why                                         |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Format-only Oxfmt churn                                                                            | CI format gate                              |
+| Validator pairing / README-row / changelog-table / marketplace listing                             | `pnpm validate:skills`                      |
+| `Triggers:` format (first in the description, quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                      |
+| Missing version bump or `updated` date on a changed skill                                          | `pnpm validate:skills`                      |
+| A root `package.json` `version` change in a feature PR                                             | `pnpm validate:skills` in PR CI             |
+| Changelog header, row order, dates, or author values                                               | `pnpm validate:skills`                      |
+| Unsigned commits or Rosie “all commits reviewed”                                                   | Other bots own those                        |
+| Knip “unused” husky/oxfmt without reading `knip.jsonc`                                             | Intentional ignores                         |
+| `hygiene-ignore: <reason>` on a line that documents a hygiene rule                                 | `pnpm validate:skills` skips it by design   |
+| Absence of `CLAUDE.md`                                                                             | This repo’s only agent guide is `AGENTS.md` |
+| `.github/scripts/.env.example`                                                                     | Documentation of env var names, not a leak  |
+| Executable code under `skills/tpm-highlights-video/references/`                                    | Known exception to the `scripts/` rule      |
+| Parenthesized `with (...)` in Python                                                               | CPython 3.9 parses it; see `ruff.toml`      |
 
 ## Secret inventory
 

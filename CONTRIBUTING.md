@@ -8,25 +8,28 @@ Every user-facing skill ships as a self-contained folder under `skills/`:
 
 ```
 skills/<skill-name>/
-├── SKILL.md              # Agent-executable instructions (imperative; length as needed)
-├── process-reference.md  # Human-readable companion doc
-└── references/           # Optional: supplementary material loaded on demand
+├── SKILL.md                         # Agent-executable instructions (imperative; at most 15,000 characters)
+├── references/
+│   ├── process-reference.md         # Human-readable companion doc (context, failure modes, changelog)
+│   └── ...                          # Optional: supplementary material loaded on demand
+├── scripts/                         # Optional: the skill's code
+└── tests/                           # Required: the skill's tests
 ```
 
-Do not merge a skill that is missing either `SKILL.md` or `process-reference.md`.
+Do not merge a skill that is missing either `SKILL.md` or `references/process-reference.md`. The companion doc lives in `references/` because SkillEvaluator rejects any file other than `SKILL.md` in the skill root.
 
-**Exception — CI-only / single-format:** A skill may ship **without** a `process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
+**Exception — CI-only / single-format:** A skill may ship **without** a `references/process-reference.md` only when it is not an end-user TPM workflow. That folder must include an empty marker file **`skills/<skill-name>/.no-process-reference`** so `scripts/validate_skills.py` can enforce the exception automatically. Do **not** use this for product skills.
 
-Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` should point at `process-reference.md` for the canonical human doc and at `references/` for on-demand detail.
+Place **supplementary reference material** (definitions, quality standards, prompt templates, lookup tables) under `references/` within the skill folder so marketplace installs work without the full repo. `SKILL.md` links `references/process-reference.md` for the canonical human doc and names every other file under `references/` for on-demand detail.
 
 ## Naming conventions
 
-| Item              | Convention                    | Example                |
-| ----------------- | ----------------------------- | ---------------------- |
-| Skill folder      | `lowercase-kebab-case/`       | `tpm-raid-log/`        |
-| Skill file        | Always `SKILL.md`             | `SKILL.md`             |
-| Process reference | Always `process-reference.md` | `process-reference.md` |
-| Reference files   | `lowercase_snake_case.md`     | `raid_references.md`   |
+| Item              | Convention                                                                   | Example                           |
+| ----------------- | ---------------------------------------------------------------------------- | --------------------------------- |
+| Skill folder      | `lowercase-kebab-case/`                                                      | `tpm-raid-log/`                   |
+| Skill file        | Always `SKILL.md`                                                            | `SKILL.md`                        |
+| Process reference | Always `references/process-reference.md` (the one hyphenated reference name) | `references/process-reference.md` |
+| Reference files   | `lowercase_snake_case.md`                                                    | `raid_references.md`              |
 
 ## What makes a good SKILL.md candidate
 
@@ -44,53 +47,57 @@ Before authoring, validate that the skill meets the following criteria:
 This is the one checklist for a new skill. Check the idea against [What makes a good SKILL.md candidate](#what-makes-a-good-skillmd-candidate) first; if you are not building it yourself, open a [skill request](.github/ISSUE_TEMPLATE/skill_request.yml) instead.
 
 1. **Scaffold.** From the repo root, run `pnpm run new:skill -- <name>` with a `lowercase-kebab-case` name of up to 64 characters (product skills use the `tpm-` prefix); it refuses a name that already exists. It copies [`templates/skill/`](templates/skill/) to `skills/<name>/` with the name and today's date filled in (`version: 1.0.0`, a `Triggers:` and `Not for:` stub, and an `Initial release.` changelog row), adds `skills/<name>` to [`marketplace.yaml`](marketplace.yaml), and adds a README Skills-table row with `TODO` text. Every `TODO` it leaves must be replaced before the PR.
-2. **Process reference first.** Write `process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
+2. **Process reference first.** Write `references/process-reference.md`: full human context, definitions, schemas, prompt templates, failure modes, related skills. This is the source of truth for the skill's content. See [process-reference.md requirements](#process-referencemd-requirements).
 3. **Agent skill second.** Write `SKILL.md`: imperative instructions for the agent and complete frontmatter, including a `description` whose `Triggers:` list no other skill uses. See [SKILL.md requirements](#skillmd-requirements) and [Skill discovery at scale](#skill-discovery-at-scale).
 4. **Reference files third (when needed).** Move heavy content out of `SKILL.md` into `references/*.md`: full schemas, detailed criteria tables, tooling field mappings, extended examples. Multi-agent persona prompts also go here; they are reference material loaded by the skill, not native Claude Code or Cursor subagent definitions.
-5. **Cross-link.** `process-reference.md` links `SKILL.md`. `SKILL.md` links `process-reference.md` and every file it depends on under `references/`.
-6. **Tests, and code (when needed).** Every skill ships tests in `skills/<name>/test/`; `pnpm validate:skills` fails without them. `pnpm run new:skill` copies [`templates/skill/test/`](templates/skill/test/) (`skill_smoke.py`, the shared structural harness, and a starter `test_skill.py`); keep `skill_smoke.py` byte-identical to the template. Extend the starter with contract tests for what this skill defines: parse its tables, derive its formulas, check its templates against its examples, and assert the rules that must agree across `SKILL.md`, `process-reference.md`, and `references/`. A test that passes with the doc reverted is not a test. Executable logic goes in `skills/<name>/scripts/`, and each script needs a test that names it (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). Do not add a vendored third-party bundle or a hardcoded hostname, and do not call the network from a script; see [Skill hygiene](#skill-hygiene). Use an MCP (the Google Slides MCP, for decks) in place of a bundled library.
+5. **Cross-link.** `references/process-reference.md` links `../SKILL.md`. `SKILL.md` links `references/process-reference.md` and names every other file under `references/`. `SKILL.md` is the only hub: a reference file links only to `../SKILL.md`, and names a sibling reference or `process-reference.md` in a code span (`pnpm validate:skills` fails on any other `.md` link in `references/`).
+6. **Tests, and code (when needed).** Every skill ships tests in `skills/<name>/tests/`; `pnpm validate:skills` fails without them. `pnpm run new:skill` copies [`templates/skill/tests/`](templates/skill/tests/) (`skill_smoke.py`, the shared structural harness, and a starter `test_skill.py`); keep `skill_smoke.py` byte-identical to the template. Extend the starter with contract tests for what this skill defines: parse its tables, derive its formulas, check its templates against its examples, and assert the rules that must agree across `SKILL.md`, `process-reference.md`, and `references/`. A test that passes with the doc reverted is not a test. Executable logic goes in `skills/<name>/scripts/`, and each script needs a test that names it (the runners pick up `test_*.py` and `*.test.js` automatically). The one existing exception, `tpm-highlights-video`, keeps its code under `references/` (see [AGENTS.md — Change map](AGENTS.md#change-map)). Do not add a vendored third-party bundle or a hardcoded hostname, and do not call the network from a script; see [Skill hygiene](#skill-hygiene). Use an MCP (the Google Slides MCP, for decks) in place of a bundled library.
 7. **Finish the README row.** Replace the scaffold's placeholder "What it does" and "Try saying..." text. The row must keep the literal path `skills/<name>/SKILL.md`; the validator checks this on PRs that add a skill.
 8. **Changelog.** Keep the scaffold's single `1.0.0` row, dated the same as `updated` (see [Changelog format](#changelog-format)).
 9. **Related skills.** Link related skills both ways under `## Related skills` (`RelatedSkillsTests` in `scripts/test_skill_packages.py` checks in-repo links).
 10. **Validate.** Run `pnpm run format` and `pnpm validate:skills`, then `pnpm run ci` before opening the PR.
 
-`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) keeps `skills/*/test/`, `evals/` directories, and Python bytecode out of the tarball, and the pack tests in [`scripts/test_pack_tarball.py`](scripts/test_pack_tarball.py) (run by `pnpm run test:python`) fail when a packed tarball contains any of them. Eval content must live in a lowercase `evals/` directory (never `Evals/` or `EVALS/`): the `files` negations are case-sensitive, so `pnpm validate:skills` rejects a differently cased `evals` directory in a skill folder. The layout is directory-only: the packer and the Workiva AI Marketplace sync strip `evals/` directories, so a root-level `evals.json` or `*.eval.*` file would ship; put it inside `evals/`. `pnpm run test:python` sets `REQUIRE_PNPM=1`, so a machine without `pnpm` fails the pack tests instead of skipping them.
+`marketplace.yaml` entries ship the skill in the release tarball, and `pnpm validate:skills` fails until the skill is listed (CI-only skills marked with `.no-process-reference` are exempt). Plugins may also declare an optional `logo:` path (for example `assets/logo.png`) that ships in the tarball for the Workiva AI Marketplace to surface in Cursor. The `files` list in [`package.json`](package.json) keeps `skills/*/tests/`, `evals/` directories, and Python bytecode out of the tarball, and the pack tests in [`scripts/test_pack_tarball.py`](scripts/test_pack_tarball.py) (run by `pnpm run test:python`) fail when a packed tarball contains any of them. Eval content must live in a lowercase `evals/` directory (never `Evals/` or `EVALS/`): the `files` negations are case-sensitive, so `pnpm validate:skills` rejects a differently cased `evals` directory in a skill folder. The layout is directory-only: the packer and the Workiva AI Marketplace sync strip `evals/` directories, so a root-level `evals.json` or `*.eval.*` file would ship; put it inside `evals/`. `pnpm run test:python` sets `REQUIRE_PNPM=1`, so a machine without `pnpm` fails the pack tests instead of skipping them.
 
 ### Content split between SKILL.md and references/
 
-| Belongs in `SKILL.md`                      | Belongs in `references/`                                |
-| ------------------------------------------ | ------------------------------------------------------- |
-| YAML frontmatter                           | Full field-level schema with acceptable values          |
-| Task detection logic                       | Detailed criteria tables (RAG, priority matrices, etc.) |
-| Key definitions (concise)                  | Tooling field mappings (JIRA, Monday.com, etc.)         |
-| Summary-level criteria                     | Distribution matrices and operationalizing guidance     |
-| Task instructions (imperative)             | Extended examples and sample outputs                    |
-| Quality rules                              | Checklists                                              |
-| Reference pointer (`> references/FILE.md`) |                                                         |
+| Belongs in `SKILL.md`                                     | Belongs in `references/`                                |
+| --------------------------------------------------------- | ------------------------------------------------------- |
+| YAML frontmatter                                          | Full field-level schema with acceptable values          |
+| Task detection logic                                      | Detailed criteria tables (RAG, priority matrices, etc.) |
+| Key definitions (concise)                                 | Tooling field mappings (JIRA, Monday.com, etc.)         |
+| Summary-level criteria                                    | Distribution matrices and operationalizing guidance     |
+| Task instructions (imperative)                            | Extended examples and sample outputs                    |
+| Quality rules                                             | Checklists                                              |
+| Prerequisites, Troubleshooting, Limitations (short lists) | Full failure-mode tables and recovery detail            |
+| Reference pointer (`> references/FILE.md`)                |                                                         |
 
-Failure modes belong in neither file; they go in `process-reference.md`.
+`SKILL.md` carries only the short recovery step for each failure under `## Troubleshooting`; the full failure-mode analysis goes in `process-reference.md`.
 
 State each behavior rule once, in `SKILL.md`: what the skill writes or posts and when, its approval steps, and its quality rules. `process-reference.md` links to those sections instead of restating them, so the two files cannot disagree about what the agent may do. Apply this to existing skills when you next edit them.
 
 ## SKILL.md requirements
 
 - YAML frontmatter with:
-  - **Required:** `name` (matching folder), `description` (see below), `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), and a `metadata:` mapping holding `author` (`TPM Skills Repository` for product skills) and `tags` (YAML list of discovery keywords). Keep `author` and `tags` under `metadata:`, never at the top level; SkillEvaluator scores them there and the validator rejects the top-level form.
+  - **Required:** `name` (matching folder), `description` (see below), and a `metadata:` mapping holding `version` (semver X.Y.Z), `updated` (`YYYY-MM-DD`), `author` (`TPM Skills Repository <tech-pmo@workiva.com>` for product skills; the `Name <email>` form is the one the skill evaluator accepts as a contact address, and the validator requires that address), and `tags` (YAML list of discovery keywords). Quote `version` and `updated` (`version: "1.2.3"`) so YAML keeps them strings. The spec allows extra fields only under `metadata`, so the validator rejects a top-level `author`, `tags`, `version` or `updated` (SkillEvaluator scores `author` and `tags` there, and flags the others as outside the spec). `pnpm run bump:skill` writes `metadata.version` and `metadata.updated`.
   - The validator parses frontmatter as real YAML, so quoting or indentation mistakes fail the check rather than being read loosely.
   - **CI-only exception:** a skill with the `.no-process-reference` marker may omit `updated` and `metadata` and use `allowed-tools` instead
-- A `description` of at most 1024 characters (Cursor's limit), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Lead with one or two third-person sentences on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then:
-  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
-  - `Not for: <case> (use tpm-other-skill).` — optional single sentence, plain text. Use it where a sibling skill covers a nearby request.
+- A `description` of 50 to 150 characters (the SkillEvaluator's recommended range; Cursor's own limit is 1024), with no `<` or `>` characters. By convention it is a `>-` folded scalar; the validator does not check the scalar style. Start with the trigger phrases, because some harnesses show only the first ~60 characters of a description in their skill list; the validator fails a description that does not start with `Triggers:` or whose first quoted phrase ends after character 60. Then one short third-person sentence on what the skill does ("Builds a checklist", not "Build a checklist"; hosts inject the description into the system prompt), then a `Not for:` sentence. The validator fails a description shorter than 50 or longer than 150 characters (`description_min_chars` and `description_max_chars` in `scripts/validate_skills.config.json`; do not raise the cap to make a description fit), because the SkillEvaluator flags a description over 200 characters as very long and a broad one with no `not for` or `do not use` phrase as missing negative triggers. Put the longer trigger list, scope detail and hand-offs in `## Purpose` and `## Task detection`:
+  - `Triggers: "phrase one", "phrase two", "/tpm-skill-name".` — required for every installable skill, and the first thing in the description: the `Triggers:` label, a comma-separated list of double-quoted phrases, ending with a period.
+  - A sentence on what the skill does — required after the list.
+  - `Not for: <case> (tpm-other-skill).` — a short sentence at the end, plain text, naming the nearest sibling case. The validator treats it as optional, but SkillEvaluator's negative-trigger check looks for `not for`, `do not use`, `instead use`, `except when` or `not when`, so write it for every skill.
 
   ```yaml
   description: >-
-    Builds a launch-readiness checklist for a program going to GA.
-    Triggers: "launch readiness checklist", "are we ready to launch", "/tpm-launch-checklist".
-    Not for: milestone and RACI planning (use tpm-program-plan).
+    Triggers: "launch readiness checklist", "/tpm-launch-checklist".
+    Builds a launch-readiness checklist.
+    Not for: milestone and RACI planning (tpm-program-plan).
   ```
 
 - Instructions written imperatively for the AI to execute — not explanatory prose for a human
-- As long as needed for reliable agent execution; move schemas, criteria tables, and long examples to `references/` so the agent layer stays scannable
+- At most 15,000 characters (`skill_md_max_chars` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json); the skill evaluator flags a skill over about 5,000 tokens and OpenClaw reads about 16,000 characters). Move schemas, criteria tables, long-form steps, and long examples to `references/` so the agent layer stays scannable
+- The sections `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a numbered or bulleted list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations`, in the order of `templates/skill/SKILL.md`. Put each fact under the one heading that owns it: inputs and access under Prerequisites, failure recovery under Troubleshooting, what the skill never does under Limitations
+- An `## Examples` section with two or three short examples (a typical request and its result, and a hand-off or edge case), built from synthetic data
 - Every prompt template in the process reference has been tested with realistic input
 - Quality standards are testable pass/fail, not aspirational
 - A skill that writes to Jira, Slack, GitHub, Monday, Confluence, or Google Drive is listed in `write_gates` in [`scripts/validate_skills.config.json`](scripts/validate_skills.config.json) and has a `## Write gate` section that names each of those systems and the dry run, confirmation, or pre-authorized mode it waits for. `pnpm validate:skills` fails when a listed skill lacks the section, and warns when an unlisted skill has a step that looks like a post or create in `SKILL.md`, `process-reference.md`, or a `references/` Markdown file
@@ -101,10 +108,10 @@ State each behavior rule once, in `SKILL.md`: what the skill writes or posts and
 
 With many skills installed, overlapping `description` triggers cause the wrong skill to auto-invoke. Write descriptions that are **distinct**:
 
-- Every installable skill lists its triggers as `Triggers: "phrase one", "phrase two".` inside `description` — double-quoted, comma-separated, ending with a period.
+- Every installable skill starts its `description` with `Triggers: "phrase one", "phrase two".` — double-quoted, comma-separated, ending with a period.
 - A phrase may appear in only one skill. The validator compares phrases case-insensitively across the library and fails on duplicates.
 - Make triggers skill-specific multi-word phrases. Avoid bare generic ones such as "consensus", "kickoff", "peer review", or "executive summary" that several skills could claim.
-- Where a sibling skill handles a nearby request, add one `Not for: <case> (use tpm-other-skill).` sentence after the triggers.
+- Where a sibling skill handles a nearby request, add one short `Not for: <case> (tpm-other-skill).` sentence after the triggers, and list the full set of nearby cases under `## Task detection`.
 - List primary triggers in `tags` and reserve the `description` for invocation logic, not a copy of the README blurb.
 
 ## process-reference.md requirements
@@ -112,12 +119,12 @@ With many skills installed, overlapping `description` triggers cause the wrong s
 - Write for a human TPM who needs context, examples, and copy-pasteable guidance; keep executable agent instructions in `SKILL.md`.
 - Include the sections relevant to the workflow: purpose, when to use it, definitions or schema, testable quality standards, AI usage guidance, failure modes, related skills, and changelog.
 - Keep a `**Version:**` line that matches `SKILL.md` frontmatter.
-- Link to the co-located `SKILL.md`.
+- Link to `../SKILL.md`. It is a reference file like any other, so it links no other `.md` file: name sibling references and sibling skills in code spans.
 - Treat it as the human-oriented source of truth; avoid duplicating detailed tables across both files.
 
 ### Changelog format
 
-Each skill has exactly one changelog: a `## Changelog` section in `process-reference.md` holding a pipe table. Do not keep a second changelog in `references/`.
+Each skill has exactly one changelog: a `## Changelog` section in `references/process-reference.md` holding a pipe table. Do not keep a second changelog in `references/`.
 
 ```markdown
 | Version | Date       | Author                | Changes                                         |
@@ -128,7 +135,7 @@ Each skill has exactly one changelog: a `## Changelog` section in `process-refer
 
 - The header is exactly `| Version | Date | Author | Changes |`. Bullet lists are not accepted.
 - Rows are sorted newest version first (descending semver); add each new version at the top.
-- `Date` is `YYYY-MM-DD`. The row for the current `version` has the same date as frontmatter `updated`.
+- `Date` is `YYYY-MM-DD`. The row for the current version has the same date as `metadata.updated`.
 - `Author` is never blank. New rows use `TPM Skills Repository`.
 - `Changes` says what changed for someone using the skill, not "catalog changelog for version X".
 
@@ -137,16 +144,17 @@ Each skill has exactly one changelog: a `## Changelog` section in `process-refer
 - Create `references/` only when the skill needs detailed material that would make `SKILL.md` hard to scan.
 - Use `lowercase_snake_case.md` for Markdown filenames.
 - Keep persona prompt sets here; they are supporting content, not native IDE subagent definitions.
-- Link every reference the skill depends on from `SKILL.md`; do not leave orphan files.
+- Name every reference file in `SKILL.md`, ideally as a link; do not leave orphan files. `SKILL.md` is the only hub.
+- A reference file links only to `../SKILL.md`. Name a sibling reference or `process-reference.md` (a reference file too) in a code span (`` `other_file.md#section` ``) and say when to load it from `SKILL.md`. The evaluator flags a chain of reference links as deeply nested references.
 
 ## Quality standards
 
 A skill package meets the bar when:
 
-- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and any supporting references it uses. `process-reference.md` references `SKILL.md`.
+- **All files exist and are cross-linked.** `SKILL.md` references `process-reference.md` and names every supporting reference. `process-reference.md` references `SKILL.md`. Reference files link only to `../SKILL.md`.
 - **Content split is clean.** No full schemas, detailed criteria tables, or failure modes in SKILL.md. No task detection logic or imperative instructions in the reference file.
 - **Agent SKILL.md stays scannable.** Heavy detail lives in `references/`; the agent layer holds imperative steps and pointers.
-- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `version`, `updated`, `metadata.author`, `metadata.tags`). The description is concise and specific enough to trigger contextual invocation (hard limit: 1024 characters).
+- **YAML frontmatter is complete.** Required keys are filled in (`name`, `description`, `metadata.author`, `metadata.tags`, `metadata.version`, `metadata.updated`). The description is concise and specific enough to trigger contextual invocation (50 to 150 characters, enforced by the validator).
 - **Agent skill instructions are imperative.** Written for Claude to execute — not explanatory prose written for a human to read.
 - **Quality standards are testable, not aspirational.** Each standard is a binary pass/fail a reviewer can apply.
 - **Failure modes are skill-specific.** If a failure mode could apply to any skill, it is not specific enough.
@@ -164,12 +172,12 @@ A skill package meets the bar when:
 
 ### Versioning a skill change
 
-Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/test/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
+Every PR that changes files in an existing skill folder bumps that skill's version. Changes only under `skills/<name>/tests/`, a lowercase `evals/` directory, or Python bytecode (`__pycache__/`, `*.pyc`) do not need a bump. The match is case-sensitive, like the packer's, so a change under `Evals/` still needs one.
 
 - **Patch** (`x.y.Z`) for wording or cleanup; **minor** (`x.Y.0`) for behavior changes.
-- Set frontmatter `updated` to the PR date, update the `**Version:**` line in `process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes all four edits and formats the files.
+- Set `metadata.version` and `metadata.updated` in the frontmatter, update the `**Version:**` line in `references/process-reference.md`, and add a changelog row at the top of the table (see [Changelog format](#changelog-format)). `pnpm run bump:skill -- <name> <patch|minor> "<what changed for the user>"` makes every one of those edits and formats the files.
 
-On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `version` did not go up, whose `updated` moved backwards, or whose `updated` did not change and is not the UTC date of any commit in the PR (so a second bump on the same day passes). Dates are UTC on both sides: `bump:skill` writes `updated` as the UTC day. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
+On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base and fails for each changed skill whose `metadata.version` did not go up, whose `metadata.updated` moved backwards, or whose `metadata.updated` did not change and is not the UTC date of any commit in the PR (so a second bump on the same day passes). Dates are UTC on both sides: `bump:skill` writes `updated` as the UTC day. A base commit from before the fields moved under `metadata:` is read from its top-level `version` and `updated`. New, deleted, and CI-only skills are skipped. For a typo-only edit that shouldn't ship a new version, add a `Skill-Version-Skip: <skill>` trailer (one line per skill) to any commit message in the PR.
 
 ### Releases
 
@@ -202,16 +210,20 @@ pnpm validate:skills
 
 CI runs the same checks. `scripts/validate_skills.py` parses each `SKILL.md` frontmatter (and `marketplace.yaml`) with the `yaml` npm package, so run `pnpm install` before the validators. It enforces:
 
-- required keys, semver `version`, and `YYYY-MM-DD` `updated`;
-- a `description` of at most 1024 characters with no `<` or `>`, containing a quoted `Triggers:` list (every installable skill) and an optional `Not for:` sentence;
+- required keys, semver `metadata.version`, and `YYYY-MM-DD` `metadata.updated`, and no top-level `version` or `updated`;
+- a `description` of 50 to 150 characters (never over Cursor's 1024) with no `<` or `>`, that starts with a quoted `Triggers:` list (every installable skill), then a sentence on what the skill does, then an optional `Not for:` sentence;
 - trigger phrases unique across the whole library, compared case-insensitively (`--strict-duplicate-triggers` turns a "Duplicate trigger phrase" warning into an error);
-- process-reference pairing, portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
+- process-reference pairing (`references/process-reference.md` exists and `SKILL.md` links it; a copy left at the skill root fails), portable relative links within skill packages, and reference naming and linkage (the link, changelog-heading, and `references/` naming checks skip `evals/` directories, which never ship), plus no `Evals/` or `EVALS/` directory in a skill folder;
+- a `description` in the third person, trigger phrases included: none of I, I'm, I'll, me, my, we, our, us, you, your (write "review this before sending it", not "before I send it");
+- a `SKILL.md` of at most `skill_md_max_chars` characters (15,000), non-empty `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (with a numbered or bulleted list), `## Examples`, `## Quality rules`, `## Troubleshooting` and `## Limitations` sections (the `## Instructions` section has a list item before its next `##` heading), and, when the skill ships `scripts/`, an `## Available Scripts` table (`| Script | Purpose |`) that lists every file under it;
+- `SKILL.md` names every file under `references/`, and no reference file links to another `.md` file except `../SKILL.md`;
+- no `skills/*/test/` or `automations/*/test/` directory (the folder is `tests/`);
 - the [changelog format](#changelog-format), including a row for the current version dated the same as `updated`;
-- tests: every skill ships a `test/` file that defines tests, every script has a test that names it, and each `test/skill_smoke.py` matches `templates/skill/test/skill_smoke.py` (`scripts/skill_test_coverage.py`);
+- tests: every skill ships a file under `tests/` that defines tests, every script has a test that names it, and each `tests/skill_smoke.py` matches `templates/skill/tests/skill_smoke.py` (`scripts/skill_test_coverage.py`);
 - a `## Write gate` section in every skill listed under `write_gates` in `scripts/validate_skills.config.json` (see [SKILL.md requirements](#skillmd-requirements));
-- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill, plus a warning when a new skill's `SKILL.md` has no `## Task detection` or `## Quality rules` heading.
+- on pull requests (`PR_BASE_SHA` and `PR_HEAD_SHA` set), a README row for every new skill and a [version bump](#versioning-a-skill-change) for every changed skill.
 
-`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `test/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's test/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+`pnpm validate:skills` runs `scripts/validate_skills.py --strict-duplicate-triggers` plus `scripts/validate_marketplace.py`. The marketplace check also fails on a `../` link or backticked `../` path in shipped Markdown that resolves to something the package leaves out, such as `tests/fixtures/`. It uses the same rule as the Workiva AI Marketplace's nightly sync, which stops every source's update when it finds one. Name an unshipped file in plain text instead (`the skill's tests/fixtures/ folder`). `DANGLING_LINKS` in that script lists allowed exceptions (none today) and must match `danglingLinks` for tpm in Workiva/ai-marketplace `scripts/skill-sources.ts`. This is the same gate CI runs before packaging the marketplace tarball (see [`marketplace.yaml`](marketplace.yaml) and the `checks / skills` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 What `pnpm run ci` runs, the commit hook, and Cursor Bugbot are covered in [CI and review bots](#ci-and-review-bots).
 
@@ -241,12 +253,12 @@ Other medium and low findings stay visible in the job summary and the uploaded `
 
 To reproduce locally on Linux or macOS (x86_64 or arm64), run `export TOOLS_DIR=$HOME/.cache/skill-evaluator` and `bash scripts/install-skill-evaluator.sh`, then `export PATH="$TOOLS_DIR/bin:$PATH" SKILLEVALUATOR_SKILLSPECTOR_PATH="$TOOLS_DIR/skillspector-venv/bin/skillspector" SKILLEVALUATOR_BANDIT_PATH="$TOOLS_DIR/skillevaluator-venv/bin/bandit"` and run `python3 scripts/skill_evaluator_gate.py` (about a minute for every skill). Reports land in `skill-evaluator-reports/<skill>/{checks,security}/`. `install-skill-evaluator.sh` always installs from pypi.org without credentials: it ignores any private uv or pip index (`UV_DEFAULT_INDEX`, `PIP_INDEX_URL`, a uv config file) set in your shell. Run it before you push any change under `skills/`; `pnpm run ci` does not.
 
-The `security` pass scans a staged copy of each skill without `scripts/`, `test/`, `tests/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or waiver file to silence a finding; reword the skill, or raise a gap in the scanner upstream. The policy overlay is the one policy file: it only raises severities, and a change to it needs a reviewer.
+The `security` pass scans a staged copy of each skill without `scripts/`, `tests/` and binary files. SkillSpector's bounded static parser cannot finish JavaScript template literals in code, and SkillEvaluator treats any unfinished scan as INCOMPLETE with no waiver. Code is covered by the `checks` pass (Bandit, Gitleaks, PII) and by the repo's own tests and hygiene gate. Do not add a baseline or waiver file to silence a finding; reword the skill, or raise a gap in the scanner upstream. The policy overlay is the one policy file: it only raises severities, and a change to it needs a reviewer.
 
 Conventions that keep a skill at 80 or above and clear of the promoted rules:
 
-- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` top-level. Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
-- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists them in an `## Available Scripts` table (`| Script | Purpose |`).
+- **Frontmatter:** `author` and `tags` under `metadata:` (the scorer deducts for them missing there). Keep `version` and `updated` under `metadata:` too, never at the top level (the validator rejects a top-level copy, and the spec flags it). Describe the skill in the third person and avoid "my", "your", "general", "various" and "things" in the `description`; each costs 15 points.
+- **Body:** an `## Instructions` heading holds the procedure (rename `## Steps`, or add a one-line `## Instructions` intro above the first `## Task N` or `## Step N` section). A skill with `scripts/` lists every script in an `## Available Scripts` table (`| Script | Purpose |`), and every skill has the `## Purpose`, `## Prerequisites`, `## Troubleshooting`, `## Limitations` and `## Examples` sections the evaluator expects (the validator checks all of them). Keep the `## Instructions` procedure a list: the scorer reads only the text up to the next `##` heading, so a bare sentence there scores as prose.
 - **Guardrail wording.** The scanner matches phrases, not intent. Say the same thing without these:
 
 | Do not write                                                                   | Write instead                                                                                             |
@@ -320,6 +332,19 @@ The Workiva/ai-marketplace sync scan flags a short list of things in a skill fol
 - **A script that phones home**: anything in `skills/<name>/scripts/` that calls `fetch`, imports `https`, `http`, `net`, `urllib`, `requests`, or `socket`, or runs `curl` or `wget` (from a shell line, or through `subprocess`, `exec`, `spawn`, or `os.system`). Read data through an MCP in the agent, write it to a file, and have the script read the file.
 
 A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` (for example in an HTML comment) and is skipped; a bare marker with no reason does not skip it. The network rule is a pattern scan for the common ways to call out (`fetch`, HTTP, socket, DNS, and `child_process` imports, Python network modules, `curl` and `wget` run from code), not a sandbox. `scripts/test_skill_hygiene.py` covers each rule and runs the scan over the checked-in skills.
+
+### Evaluator rules the validator keeps
+
+Every SkillEvaluator finding this repo has cleared has a rule in `pnpm validate:skills`, so a new skill cannot bring it back and a current skill cannot lose the fix. Each rule has a test in `scripts/test_validate_skills.py` (`EvaluatorRegressionTests`, `PackageRuleTests`, `StructureTests`), and the file-level ones live in [`scripts/skill_package_rules.py`](scripts/skill_package_rules.py) and [`scripts/skill_script_lint.py`](scripts/skill_script_lint.py). `templates/skill/tests/skill_smoke.py` (an identical copy in every skill) repeats the SKILL.md-level checks inside the skill, and the scaffold test proves `templates/skill/` passes them all.
+
+- `metadata.author` is `Name <tech-pmo@workiva.com>`; no other email address appears in a skill except placeholders on example.com, example.net or example.org.
+- `metadata.version` and `metadata.updated` live only under `metadata:`.
+- The description starts with `Triggers:` (first quoted phrase ends by character 60), is third person, and ends with a `Not for: <case>.` sentence. A description under 50 or over 150 characters fails the build.
+- No built-in command word from the SkillEvaluator's list (`review`, `release`, `status`, `write`, `get`, `run` and 46 more, copied into `scripts/skill_package_rules.py` and the smoke test) stands alone as a word in the same description clause as a `/<skill-name>` token, which is the `Triggers:` list: the evaluator reports it as a shadow command (rule TR2, medium). The match is on a whole whitespace-separated word, so a word at the very start or end of a quoted phrase (`"initiative review"`, `"status report"`) passes, and the same word inside a phrase (`"initiative review deck"`) fails. Reword the phrase and keep the old one in `## Task detection`. A test compares the copied list and regexes with SkillSpector when it is installed.
+- SKILL.md has non-empty `## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` (a list with an action verb: use, call, run, execute, pass, set, add, mark, update or keep), `## Examples`, `## Quality rules`, `## Troubleshooting` (naming an error or validation: error, fail, invalid, validate and similar) and `## Limitations`, and stays at or under 15,000 characters.
+- `process-reference.md` sits in `references/`; SKILL.md is the only hub; `references/` holds Markdown only (code goes in `scripts/`, data in `assets/`); fonts and their `OFL` licence sit under `references/vendor/`; no `test/` directory remains.
+- No variation selector (U+FE0F) in shipped text, and nothing the PII scan reads as a phone number (write a UTC offset as `+00:00`).
+- A skill with Python or shell scripts lists each in `## Available Scripts` and says `run_script` (running a script through the host shell). Each Python script has a function, a shebang, input validation, at most 6 levels of nesting, and no numeric literal outside an `UPPER_CASE` module constant (0, 1, 2 and -1 are exempt). The evaluator's own magic-number lint also flags the right-hand side of a named constant, so those lows stay; the rule enforces the repo's decision to name every number, not the evaluator's exact result.
 
 ### Shell portability
 

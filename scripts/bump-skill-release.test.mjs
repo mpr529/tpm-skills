@@ -36,20 +36,23 @@ const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 
 function skillFixture() {
   const root = mkdtempSync(join(tmpdir(), 'bump-skill-'));
-  mkdirSync(root, { recursive: true });
+  mkdirSync(join(root, 'references'), { recursive: true });
   writeFileSync(
     join(root, 'SKILL.md'),
     `---
 name: example
-version: 1.2.3
-updated: 2026-01-01
+metadata:
+  author: TPM Skills Repository <tech-pmo@workiva.com>
+  tags: [tpm]
+  version: "1.2.3"
+  updated: "2026-01-01"
 ---
 
 # Example
 `
   );
   writeFileSync(
-    join(root, 'process-reference.md'),
+    join(root, 'references', 'process-reference.md'),
     `# Example
 
 **Version:** 1.2.3
@@ -74,7 +77,7 @@ test('shippedSkillChanges matches validate_skills shipped-file rules', () => {
     shippedSkillChanges([
       'skills/tpm-debate/references/debate_references.md',
       'skills/tpm-critique/SKILL.md',
-      'skills/tpm-raid-log/test/test_x.py',
+      'skills/tpm-raid-log/tests/test_x.py',
       'skills/tpm-highlights-video/references/__pycache__/a.pyc',
       'skills/tpm-status-report/evals/evals.json',
       'skills/tpm-program-plan/references/evals/case.md',
@@ -92,9 +95,10 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   const release = bumpSkillRelease(root, 'Bump mermaid to 12.1.0.', { today: '2026-10-06' });
   assert.equal(release?.version, '1.2.4');
   const skill = readFileSync(join(root, 'SKILL.md'), 'utf8');
-  const process = readFileSync(join(root, 'process-reference.md'), 'utf8');
-  assert.match(skill, /^version: 1\.2\.4$/m);
-  assert.match(skill, /^updated: 2026-10-06$/m);
+  const process = readFileSync(join(root, 'references', 'process-reference.md'), 'utf8');
+  assert.doesNotMatch(skill, /^(version|updated):/m);
+  assert.match(skill, /^ {2}version: "1\.2\.4"$/m);
+  assert.match(skill, /^ {2}updated: "2026-10-06"$/m);
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
   assert.match(
     process,
@@ -112,7 +116,7 @@ test('bumpSkillRelease minor-bumps and resets the patch number', () => {
   });
   assert.equal(release?.version, '1.3.0');
   assert.match(
-    readFileSync(join(root, 'process-reference.md'), 'utf8'),
+    readFileSync(join(root, 'references', 'process-reference.md'), 'utf8'),
     /^\*\*Version:\*\* 1\.3\.0$/m
   );
   assert.throws(() => bumpSkillRelease(root, 'Other.', { level: 'major' }), /patch or minor/);
@@ -150,10 +154,11 @@ test('bump:skill CLI bumps the named skill', () => {
   );
   assert.equal(result.status, 0, result.stderr);
   const skill = readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8');
-  assert.match(skill, /^version: 1\.3\.0$/m);
-  assert.match(skill, /^updated: 2026-10-22$/m);
+  assert.doesNotMatch(skill, /^version:/m);
+  assert.match(skill, /^ {2}version: "1\.3\.0"$/m);
+  assert.match(skill, /^ {2}updated: "2026-10-22"$/m);
   assert.match(
-    readFileSync(join(repo, 'skills', 'tpm-example', 'process-reference.md'), 'utf8'),
+    readFileSync(join(repo, 'skills', 'tpm-example', 'references', 'process-reference.md'), 'utf8'),
     /\| 1\.3\.0 \| 2026-10-22 \| TPM Skills Repository \| Adds a dry run\. \|/
   );
   rmSync(repo, { recursive: true, force: true });
@@ -174,7 +179,7 @@ test('bump:skill CLI rejects bad input without writing', () => {
   }
   assert.match(
     readFileSync(join(repo, 'skills', 'tpm-example', 'SKILL.md'), 'utf8'),
-    /^version: 1\.2\.3$/m
+    /^ {2}version: "1\.2\.3"$/m
   );
   rmSync(repo, { recursive: true, force: true });
 });
@@ -336,4 +341,20 @@ test('the setup.py block readers use fixed patterns, never a RegExp built from i
     setupDepsIntegrity('DEPS = {\n    "a": "1.0.0",\n}\nINTEGRITY = {\n    "a": "x",\n}\n'),
     { a: 'x' }
   );
+});
+
+test('bumpSkillRelease refuses a SKILL.md whose metadata has no version', () => {
+  const root = skillFixture();
+  const skillPath = join(root, 'SKILL.md');
+  writeFileSync(
+    skillPath,
+    readFileSync(skillPath, 'utf8')
+      .replace(/^ {2}version: .*\n/m, '')
+      .replace(/^ {2}updated: .*\n/m, '')
+  );
+  assert.throws(
+    () => bumpSkillRelease(root, 'Adds a dry run.', { today: '2026-10-22' }),
+    /no metadata\.version/
+  );
+  rmSync(root, { recursive: true, force: true });
 });

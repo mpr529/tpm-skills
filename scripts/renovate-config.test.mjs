@@ -131,7 +131,7 @@ test('renovate bumps every scripts/setup.py DEPS pin and patch-bumps the skill',
   assert.deepEqual(rule.matchFileNames, ['skills/*/scripts/setup.py']);
   assert.deepEqual(rule.postUpgradeTasks.fileFilters, [
     'skills/*/SKILL.md',
-    'skills/*/process-reference.md',
+    'skills/*/references/process-reference.md',
     'skills/*/scripts/setup.py',
   ]);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -386,7 +386,7 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
     commands: ['pnpm run bump:hyperframes-skill'],
     fileFilters: [
       'skills/tpm-highlights-video/SKILL.md',
-      'skills/tpm-highlights-video/process-reference.md',
+      'skills/tpm-highlights-video/references/process-reference.md',
     ],
     executionMode: 'update',
   });
