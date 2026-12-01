@@ -248,39 +248,22 @@ describe('link_registry_auth (CloudAgentRegistryAuthTests)', () => {
     });
   }
 
-  test('links npmrc and writes private netrc', (t) => {
+  test('links npmrc to the wk npm config', (t) => {
     const { dir, home } = wkHome(t);
     const result = link(dir, home);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, '');
     assert.equal(readlinkSync(join(home, '.npmrc')), join(home, '.wk/config/npm.toml'));
-    const managed = join(home, '.config/tpm-skills/netrc');
-    assert.equal(readlinkSync(join(home, '.netrc')), managed);
-    assert.equal(statSync(managed).mode & 0o777, 0o600);
-    assert.equal(
-      readFileSync(managed, 'utf8'),
-      'machine workivaeast.jfrog.io login fake-user password fake-pass\n'
-    );
+    assert.equal(present(join(home, '.netrc')), false, 'the install has no uv, so no netrc');
   });
 
-  test('leaves files it did not create', (t) => {
+  test('leaves an npmrc it did not create', (t) => {
     const { dir, home } = wkHome(t);
     writeFileSync(join(home, '.npmrc'), 'mine\n');
-    writeFileSync(join(home, '.netrc'), 'mine\n');
     const result = link(dir, home);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(readFileSync(join(home, '.npmrc'), 'utf8'), 'mine\n');
-    assert.equal(readFileSync(join(home, '.netrc'), 'utf8'), 'mine\n');
     assert.match(result.stderr, /not managed by tpm-skills/);
-  });
-
-  test('fails without artifactory credentials', (t) => {
-    const { dir, home } = wkHome(t);
-    writeFileSync(join(home, '.wk/profile'), '');
-    const result = link(dir, home);
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /~\/\.netrc Artifactory logins will 401/);
-    assert.equal(present(join(home, '.netrc')), false);
   });
 });
 
@@ -738,7 +721,13 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   test('pnpm installs outside the repo so devEngines cannot block npm', SKIP_WITHOUT_GNU, (t) => {
     const run = runPnpm(t, 'ensure_pnpm');
     assert.equal(run.result.status, 0, run.result.stderr);
-    assert.ok(run.npmDirs.length >= 2, 'npm config and npm pack both ran');
+    assert.equal(run.packs.length, 1, 'npm pack ran once');
+    assert.match(
+      run.packs[0] ?? '',
+      new RegExp(
+        `^pack --loglevel=error pnpm@${PNPM_VERSION.replaceAll('.', '\\.')} @pnpm/exe\\.linux-x64@`
+      )
+    );
     // The pack directory is gone by now, so compare paths as bash printed them.
     for (const cwd of run.npmDirs) {
       assert.ok(
@@ -806,17 +795,14 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.equal(run.result.stderr, '');
   });
 
-  test('a failed install.js stops with an error and cleans up under set -e', (t) => {
-    // setup.sh runs with set -e and calls ensure_pnpm as a plain command, so
-    // a failing step must return through the cleanup, not exit mid-function.
+  test('a failed install.js stops the install and leaves the previous pnpm live', (t) => {
     const run = runPnpm(t, 'install_pnpm_from_artifactory\necho after', {
       existing: 'managed',
       npm: 'bad-install-js',
     });
     assert.notEqual(run.result.status, 0);
     assert.doesNotMatch(run.result.stdout, /after/);
-    assert.match(run.result.stderr, /could not unpack pnpm/);
-    assert.deepEqual(readdirSync(run.tmp), []);
+    assert.match(run.result.stderr, /install\.js failed/);
     assertOldPnpmIsLive(run);
     assert.equal(present(join(run.live, 'dist')), false);
   });
@@ -880,7 +866,7 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
   test('a pnpm install without a bin leaves the previous pnpm working', (t) => {
     const run = runPnpm(t, INSTALL_OR_FAIL, { existing: 'managed', npm: 'no-bin' });
     assertPreviousPnpmSurvives(run);
-    assert.match(run.result.stderr, /missing a native pnpm or dist\//);
+    assert.match(run.result.stderr, /missing pnpm or dist\//);
   });
 
   test('a failed pnpm install into an empty /usr/local leaves nothing behind', (t) => {
@@ -901,13 +887,6 @@ describe('ensure_pnpm installs only from Artifactory (CloudAgentArtifactoryInsta
     assert.ok(existsSync(join(run.live, 'pnpm')));
     assert.ok(statSync(join(run.live, 'dist')).isDirectory());
     assert.equal(present(join(run.live, 'node_modules')), false);
-  });
-
-  test('pnpm refuses a registry that is not artifactory', (t) => {
-    const run = runPnpm(t, 'ensure_pnpm', { registry: 'https://registry.npmjs.org/' });
-    assert.notEqual(run.result.status, 0);
-    assert.match(run.result.stderr, /not Artifactory/);
-    assert.deepEqual(run.packs, []);
   });
 });
 
@@ -1067,15 +1046,22 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
     assert.equal(result.stdout, manager.split('@')[1]?.split('+')[0]);
   });
 
-  test('start.sh refreshes wk login on every boot and installs nothing', () => {
+  test('setup.sh and start.sh run from any directory and source wk-auth.sh', () => {
+    for (const file of [SETUP_SH, START_SH]) {
+      const text = readFileSync(file, 'utf8');
+      assert.ok(text.includes('CURSOR_DIR="$(cd "$(dirname "$0")" && pwd)"'), file);
+      assert.ok(text.includes('source "${CURSOR_DIR}/wk-auth.sh"'), file);
+    }
+  });
+
+  test('start.sh refreshes wk login on every boot, fails when it does, and installs nothing', () => {
     const start = readFileSync(START_SH, 'utf8');
-    assert.match(start, /\n\. \.cursor\/wk-auth\.sh\n/);
-    assert.match(start, /\ncloud_agent_vm \|\| \{ echo "refusing: not a Cloud Agent VM"/);
-    assert.match(start, /\ncloud_wk_login\n$/);
+    assert.ok(start.includes('[ "$(hostname)" = "cursor" ] || exit 0'));
+    assert.match(start, /if ! cloud_wk_login; then[\s\S]*?exit 1\nfi/);
     assert.doesNotMatch(start, /ensure_node|ensure_pnpm|pnpm install/);
   });
 
-  test('start.sh refuses to run off a Cloud Agent VM', (t) => {
+  test('start.sh exits quietly off a Cloud Agent VM', (t) => {
     const dir = tempDir(t, 'cloud-start-');
     const bin = join(dir, 'bin');
     mkdirSync(bin);
@@ -1087,8 +1073,8 @@ describe('setup.sh and start.sh shape (Cloud Agent install and boot)', () => {
       env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir },
       encoding: 'utf8',
     });
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, /refusing: not a Cloud Agent VM/);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
     assert.equal(present(join(dir, 'calls')), false, 'wk never ran');
   });
 

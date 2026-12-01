@@ -269,7 +269,7 @@ test('every file and folder the AGENTS.md Executable skills table names exists',
         : [
             join(base, span),
             join(base, 'scripts', span),
-            join(base, 'test', span),
+            join(base, 'tests', span),
             join(root, span),
           ];
       if (!candidates.some((path) => existsSync(path))) {

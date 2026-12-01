@@ -130,8 +130,8 @@ github_token_usable() {
 
 # `--github` defaults to HOMEBREW_GITHUB_API_TOKEN, so passing the gh token that
 # way keeps it off the process list. It is set for wk alone and any inherited
-# copy is unset, so pnpm dependency scripts never see it. `--force` mints fresh
-# credentials instead of reusing one cached in the environment snapshot.
+# copy is unset, so dependency scripts never see it. `--force` mints
+# fresh credentials instead of reusing one cached in the environment snapshot.
 #
 # Boot replays the snapshot's ~/.config/gh/hosts.yml. That installation token
 # has usually expired, and Cursor replaces the file a few seconds after start.
@@ -169,39 +169,15 @@ wk_login() {
 }
 
 # Agent shells replay environment captured when the session started, which can
-# predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG and the
-# ARTIFACTORY_PRO_* values may be missing or stale there. pnpm reads ~/.npmrc,
-# and Artifactory clients that use ~/.netrc read it on every run, so both follow
-# each wk login. A ~/.npmrc or ~/.netrc this function did not create is left alone.
+# predate install or the boot-time wk login, so NPM_CONFIG_USERCONFIG may be
+# missing or stale there. pnpm reads ~/.npmrc on every run, so it follows each
+# wk login. A ~/.npmrc this function did not create is left alone.
 link_registry_auth() {
-  local npmrc="$HOME/.npmrc" netrc="$HOME/.netrc"
-  local npm_config="$HOME/.wk/config/npm.toml" managed="$HOME/.config/tpm-skills/netrc"
-  local creds
+  local npmrc="$HOME/.npmrc" npm_config="$HOME/.wk/config/npm.toml"
   if owned_or_absent "$npmrc" "$npm_config"; then
     ln -sfn "$npm_config" "$npmrc"
   else
     echo "$npmrc is not managed by tpm-skills; leaving it, so pnpm needs NPM_CONFIG_USERCONFIG" >&2
-  fi
-  creds="$(
-    set +u
-    unset ARTIFACTORY_PRO_USER ARTIFACTORY_PRO_PASS
-    # shellcheck source=/dev/null
-    . "$HOME/.wk/profile" >/dev/null 2>&1
-    if [ -n "${ARTIFACTORY_PRO_USER:-}" ] && [ -n "${ARTIFACTORY_PRO_PASS:-}" ]; then
-      printf 'machine workivaeast.jfrog.io login %s password %s\n' \
-        "$ARTIFACTORY_PRO_USER" "$ARTIFACTORY_PRO_PASS"
-    fi
-  )"
-  if [ -z "$creds" ]; then
-    echo "$HOME/.wk/profile has no ARTIFACTORY_PRO_USER/PASS; ~/.netrc Artifactory logins will 401" >&2
-    return 1
-  fi
-  mkdir -p "$(dirname "$managed")"
-  (umask 077 && printf '%s\n' "$creds" >"$managed.tmp" && mv -f "$managed.tmp" "$managed")
-  if owned_or_absent "$netrc" "$managed"; then
-    ln -sfn "$managed" "$netrc"
-  else
-    echo "$netrc is not managed by tpm-skills; leaving it, so ~/.netrc clients need ARTIFACTORY_PRO_*" >&2
   fi
 }
 
@@ -216,7 +192,7 @@ cloud_wk_login() {
   export PATH="/usr/local/cargo/bin:$HOME/.wk/bin:${PATH:-}"
   ensure_wk_cli || return 1
   write_cloud_env_file || return 1
-  prepend_cloud_agent_bashrc "$HOME/.bashrc" || return 1
+  prepend_cloud_agent_bashrc || return 1
   wk_login || return 1
   link_registry_auth || return 1
   # shellcheck source=/dev/null

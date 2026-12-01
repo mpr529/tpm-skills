@@ -17,9 +17,14 @@ function tryGit(args: string[]): string | null {
   }
 }
 
-function parseOrNull(yamlText: string): { version?: unknown } | null {
+interface Frontmatter {
+  version?: unknown;
+  metadata?: { version?: unknown };
+}
+
+function parseOrNull(yamlText: string): Frontmatter | null {
   try {
-    return parse(yamlText) as { version?: unknown } | null;
+    return parse(yamlText) as Frontmatter | null;
   } catch {
     return null;
   }
@@ -37,7 +42,9 @@ function skillVersions(ref: string): Map<string, string> {
     if (!match || match[1] === undefined) {
       continue;
     }
-    versions.set(name, String(parseOrNull(match[1])?.version ?? 'unknown'));
+    // A tag from before the field moved under `metadata:` still carries a top-level `version`.
+    const frontmatter = parseOrNull(match[1]);
+    versions.set(name, String(frontmatter?.metadata?.version ?? frontmatter?.version ?? 'unknown'));
   }
   return versions;
 }

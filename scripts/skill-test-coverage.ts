@@ -3,19 +3,19 @@
  * The skill validator calls `coverageErrors()` for every skill, so `pnpm validate:skills` (and
  * `pnpm run ci`) fail when:
  *
- * 1. A skill has no test file under `skills/<name>/test/` (`*.test.js`, `*.test.mjs`, `*.test.ts`,
+ * 1. A skill has no test file under `skills/<name>/tests/` (`*.test.js`, `*.test.mjs`, `*.test.ts`,
  *    `*.test.mts`).
  * 2. A test file defines no tests (an empty file, or only imports). A `registerPackageSmoke(...)`
  *    call counts, because the harness supplies the tests.
  * 3. A script under `skills/<name>/scripts/` (`.js`, `.mjs`, `.ts`, `.mts`) has no test that
  *    names it, either in the test file's name (`extract_jira.ts` is covered by
  *    `extract-jira.test.ts`) or in its text.
- * 4. A skill carries a `test/skill-smoke.ts` that differs from `templates/skill/test/skill-smoke.ts`.
+ * 4. A skill carries a `tests/skill-smoke.ts` that differs from `templates/skill/tests/skill-smoke.ts`.
  *    The harness is copied, not imported, because a skill ships alone; the copies must stay
  *    identical.
  *
- * A prompt-only skill starts from `templates/skill/test/`: `pnpm run new:skill` copies
- * `skill-smoke.ts` and the starter `skill.test.ts` into `skills/<name>/test/`; then add the
+ * A prompt-only skill starts from `templates/skill/tests/`: `pnpm run new:skill` copies
+ * `skill-smoke.ts` and the starter `skill.test.ts` into `skills/<name>/tests/`; then add the
  * contract tests for the tables, formulas, templates, and rules that skill defines.
  * `scripts/run_skill_node_tests.sh` (`pnpm run test:skills`) runs them.
  */
@@ -24,7 +24,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, sep } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
-const TEMPLATE_DIR = join(ROOT, 'templates', 'skill', 'test');
+const TEMPLATE_DIR = join(ROOT, 'templates', 'skill', 'tests');
 const TS_HARNESS_NAME = 'skill-smoke.ts';
 export const TS_HARNESS_TEMPLATE = join(TEMPLATE_DIR, TS_HARNESS_NAME);
 
@@ -76,7 +76,7 @@ function byParts(a: string, b: string): number {
 }
 
 function findTestFiles(skillPath: string): string[] {
-  const testDir = join(skillPath, 'test');
+  const testDir = join(skillPath, 'tests');
   if (!isDir(testDir)) return [];
   return readdirSync(testDir)
     .filter((name) => TEST_FILE_RE.test(name) && isFile(join(testDir, name)))
@@ -116,8 +116,8 @@ export function coverageErrors(
   const files = findTestFiles(skillPath);
   if (!files.length) {
     return [
-      `${prefix} ships no tests. Add skills/${skillDir}/test/skill.test.ts (or another *.test.ts): ` +
-        'start from templates/skill/test/skill.test.ts and skill-smoke.ts for a prompt-only ' +
+      `${prefix} ships no tests. Add skills/${skillDir}/tests/skill.test.ts (or another *.test.ts): ` +
+        'start from templates/skill/tests/skill.test.ts and skill-smoke.ts for a prompt-only ' +
         'skill, or test the scripts it ships ' +
         '(CONTRIBUTING.md, Adding a skill)',
     ];
@@ -127,7 +127,7 @@ export function coverageErrors(
     .filter((path) => !definesTests(path))
     .map(
       (path) =>
-        `${prefix} test/${basename(path)} defines no tests (expected \`test(...)\`, \`it(...)\` ` +
+        `${prefix} tests/${basename(path)} defines no tests (expected \`test(...)\`, \`it(...)\` ` +
         'or `registerPackageSmoke(...)`)'
     );
 
@@ -135,24 +135,24 @@ export function coverageErrors(
     if (!files.some((path) => namesScript(path, script))) {
       const rel = posixRelative(skillPath, script);
       errors.push(
-        `${prefix} ${rel} has no test: name it in a test file under test/ ` +
-          `(for example test/${stem(script)}.test.ts)`
+        `${prefix} ${rel} has no test: name it in a test file under tests/ ` +
+          `(for example tests/${stem(script)}.test.ts)`
       );
     }
   }
 
-  const harness = join(skillPath, 'test', TS_HARNESS_NAME);
+  const harness = join(skillPath, 'tests', TS_HARNESS_NAME);
   // A copy with no template to match has drifted too.
   if (isFile(harness) && !(isFile(tsHarnessTemplate) && sameBytes(harness, tsHarnessTemplate))) {
     errors.push(
-      `${prefix} test/${TS_HARNESS_NAME} differs from templates/skill/test/${TS_HARNESS_NAME}; ` +
+      `${prefix} tests/${TS_HARNESS_NAME} differs from templates/skill/tests/${TS_HARNESS_NAME}; ` +
         'edit the template, then copy it into every skill that ships it'
     );
   }
   for (const path of files) {
     if (TS_HARNESS_IMPORT_RE.test(readFileSync(path, 'utf8')) && !isFile(harness)) {
       errors.push(
-        `${prefix} test/${basename(path)} imports ./skill-smoke.ts but test/${TS_HARNESS_NAME} ` +
+        `${prefix} tests/${basename(path)} imports ./skill-smoke.ts but tests/${TS_HARNESS_NAME} ` +
           'is missing'
       );
     }

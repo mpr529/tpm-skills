@@ -84,7 +84,7 @@ describe('stage skill', () => {
     write(join(skill, 'references', 'vendor', 'lib.js'));
     write(join(skill, 'references', 'brand', 'font.woff2'), new Uint8Array([0xff, 0xfe, 0, 1]));
     write(join(skill, 'scripts', 'run.ts'));
-    write(join(skill, 'test', 'run.test.ts'));
+    write(join(skill, 'tests', 'run.test.ts'));
     write(join(skill, 'tests', 'other.ts'));
     const staged = stageSkill(skill, join(tmp, 'stage'));
     assert.deepEqual(filesUnder(staged), [

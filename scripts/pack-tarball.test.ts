@@ -61,7 +61,7 @@ function leakedMembers(members: Iterable<string>): string[] {
   for (const member of members) {
     const parts = member.split('/');
     if (
-      (parts.length > 3 && parts[1] === 'skills' && parts[3] === 'test') ||
+      (parts.length > 3 && parts[1] === 'skills' && parts[3] === 'tests') ||
       parts.some((part) => part.toLowerCase() === 'evals')
     ) {
       leaked.push(member);
@@ -161,7 +161,7 @@ describe('package files', () => {
 
   test('files exclude tests and evals', () => {
     const { files } = readPackageJson();
-    for (const entry of ['!skills/*/test', ...EVALS_NEGATIONS]) {
+    for (const entry of ['!skills/*/tests', ...EVALS_NEGATIONS]) {
       assert.ok(files.includes(entry), entry);
     }
     assert.ok(!files.some((entry) => /pycache|\.pyc/.test(entry)), 'no Python bytecode rules');
@@ -190,14 +190,14 @@ describe('package files', () => {
       'package/skills/a/references/evals.md',
       'package/skills/a/evals/evals.json',
       'package/skills/b/references/Evals/case.md',
-      'package/skills/c/test/c.test.ts',
+      'package/skills/c/tests/c.test.ts',
       'package/assets/EVALS/top.json',
     ]);
     assert.deepEqual(leakedMembers(members), [
       'package/assets/EVALS/top.json',
       'package/skills/a/evals/evals.json',
       'package/skills/b/references/Evals/case.md',
-      'package/skills/c/test/c.test.ts',
+      'package/skills/c/tests/c.test.ts',
     ]);
   });
 });

@@ -1,6 +1,6 @@
 # Live data file format
 
-`scripts/slides_requests.ts --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from [`initiatives.json`](initiatives.json).
+`scripts/slides_requests.ts --data <file> --out-dir <dir>` reads the Jira data fetched for one run from a JSON file. Curated content (groups, initiative keys, names, owners, `overview`, `tableSummary`) is not in this file; it comes from `assets/initiatives.json`.
 
 ## Shape
 
@@ -46,7 +46,7 @@ An initiative with an empty Status Update still renders ("No Status Update in Ji
 
 ## Sample
 
-The skill's `test/fixtures/live_data_sample.json` in the tpm-skills repository is a complete example (a May 2026 snapshot). The installed plugin does not include it. The unit tests use it. Do not publish a deck built from it.
+The skill's `tests/fixtures/live_data_sample.json` in the tpm-skills repository is a complete example (a May 2026 snapshot). The installed plugin does not include it. The unit tests use it. Do not publish a deck built from it.
 
 ## Brand images (`--assets`)
 

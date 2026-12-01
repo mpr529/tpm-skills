@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+CURSOR_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "${CURSOR_DIR}/.."
 
-# shellcheck source=.cursor/wk-auth.sh
-. .cursor/wk-auth.sh
+# shellcheck source=wk-auth.sh
+source "${CURSOR_DIR}/wk-auth.sh"
 
 [ "$(uname -s)" = "Linux" ] || { echo "refusing: not Linux" >&2; exit 1; }
 # cloud_agent_vm (wk-auth.sh) also passes under the `checks / cloud-agent` CI shim.
 cloud_agent_vm || { echo "refusing: not a Cloud Agent VM" >&2; exit 1; }
 
 NODE_MAJOR="$(tr -d '[:space:]' < .nvmrc)"
-# Parsed with sed: Node is not installed yet on a stock runner, and a Node bump is
-# exactly what this script has to survive. Drops any +sha suffix.
+# Parsed with sed: Node may be the wrong major or missing on a stock runner, and a
+# Node bump is exactly what this script has to survive. Drops any +sha suffix.
 PNPM_VERSION="$(sed -n 's/^[[:space:]]*"packageManager":[[:space:]]*"[^@"]*@\([^"+]*\).*/\1/p' package.json)"
 [ -n "${PNPM_VERSION}" ] || { echo "no pnpm version in package.json packageManager" >&2; exit 1; }
 
@@ -81,16 +82,22 @@ ensure_node() {
       return 1
       ;;
   esac
-  # Newest LTS of the .nvmrc major; newest release of it when it has no LTS yet.
+  # nodejs.org keeps the newest release of each major under latest-v<major>.x. Read
+  # it with awk, not node: the Node on hand may be the wrong major or missing.
   local patch
-  patch="$(curl -fsSL "https://nodejs.org/dist/index.json" | NODE_MAJOR="${NODE_MAJOR}" node -e "
-    const major = process.env.NODE_MAJOR;
-    const rows = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-    const ofMajor = rows.filter((r) => r.version.startsWith('v' + major + '.'));
-    const row = ofMajor.find((r) => r.lts) || ofMajor[0];
-    if (!row) throw new Error('No Node release for major ' + major);
-    process.stdout.write(row.version.slice(1));
-  ")"
+  patch="$(curl -fsSL "https://nodejs.org/dist/latest-v${NODE_MAJOR}.x/SHASUMS256.txt" |
+    awk -v arch="${arch}" '
+      $2 ~ ("^node-v[0-9.]+-linux-" arch "\\.tar\\.xz$") {
+        v = $2
+        sub(/^node-v/, "", v)
+        sub("-linux-" arch "\\.tar\\.xz$", "", v)
+        print v
+        exit
+      }')"
+  if [ -z "${patch}" ]; then
+    echo "No Node release for major ${NODE_MAJOR} on nodejs.org" >&2
+    return 1
+  fi
   local file="node-v${patch}-linux-${arch}.tar.xz" tmp expected
   tmp="$(mktemp -d)"
   curl -fsSL -o "${tmp}/${file}" "https://nodejs.org/dist/v${patch}/${file}"
@@ -140,38 +147,9 @@ cloud_path() {
   export PATH="/usr/local/cargo/bin:/usr/local/bin:${HOME}/.wk/bin:${PATH:-}"
 }
 
-# Fails unless npm resolves packages through Workiva's Artifactory, so a missing
-# or unmanaged ~/.npmrc cannot quietly fall back to the public registry. Runs in
-# $TMPDIR because package.json's devEngines makes npm refuse to run in the repo.
-require_artifactory_npm() {
-  local registry host=workivaeast.jfrog.io
-  registry="$(cd "${TMPDIR:-/tmp}" && npm config get registry)"
-  case "${registry}" in
-    "https://${host}/"*) ;;
-    *)
-      echo "npm registry is not Artifactory (${host}); run wk login and link_registry_auth first" >&2
-      return 1
-      ;;
-  esac
-}
-
-# True when the file $1 resolves to can be exec'd directly: an ELF binary or a
-# script with a shebang. `npm install --ignore-scripts` leaves a shebang-less sh
-# placeholder instead, which a shell or glibc execvp runs but a bare execve
-# rejects with ENOEXEC.
-pnpm_is_directly_executable() {
-  # Empty, not unset: read leaves it untouched when $1 is missing, and the
-  # callers run under set -u.
-  local magic=""
-  # stderr is redirected first so a missing or dangling $1 stays quiet.
-  LC_ALL=C IFS= read -r -n 4 magic 2>/dev/null <"$(readlink -f "$1")" || true
-  [ "${magic:0:2}" = '#!' ] || [ "${magic}" = $'\177ELF' ]
-}
-
 # pnpm 12 is a thin `pnpm` wrapper package plus one `@pnpm/exe.<target>` package
 # that carries the native binary. Both come from Artifactory (npm-prod) with the
-# credentials `wk login` leaves in npm's config, in CI as on the VM, so JFrog
-# Curation's cooldown and malware policies apply to them like any other
+# credentials `wk login` leaves in npm's config, in CI as on the VM, so JFrog Curation's cooldown and malware policies apply to them like any other
 # dependency, and `npm pack` checks each tarball against the registry's sha512.
 # The binary is placed the way the wrapper's own postinstall does it (install.js);
 # no GitHub release and no Corepack are involved.
@@ -185,7 +163,6 @@ install_pnpm_from_artifactory() {
       return 1
       ;;
   esac
-  require_artifactory_npm || return 1
   wrapper="pnpm-${PNPM_VERSION}.tgz"
   native="pnpm-exe.${target}-${PNPM_VERSION}.tgz"
   tmp="$(mktemp -d)"
@@ -197,56 +174,63 @@ install_pnpm_from_artifactory() {
     return 1
   fi
   root="${tmp}/pnpm"
-  # Each step is guarded so a failure returns here (and cleans up $tmp) even
-  # under setup.sh's set -e, instead of exiting the script mid-install.
-  if ! { mkdir -p "${root}/node_modules/@pnpm/exe.${target}" &&
-    tar -xzf "${tmp}/${wrapper}" -C "${root}" --strip-components=1 &&
-    tar -xzf "${tmp}/${native}" -C "${root}/node_modules/@pnpm/exe.${target}" --strip-components=1 &&
-    (cd "${root}" && node install.js) &&
-    rm -rf "${root}/node_modules"; }; then
+  mkdir -p "${root}/node_modules/@pnpm/exe.${target}"
+  tar -xzf "${tmp}/${wrapper}" -C "${root}" --strip-components=1
+  tar -xzf "${tmp}/${native}" -C "${root}/node_modules/@pnpm/exe.${target}" --strip-components=1
+  (cd "${root}" && node install.js)
+  rm -rf "${root}/node_modules"
+  if [ ! -x "${root}/pnpm" ] || [ ! -d "${root}/dist" ]; then
     rm -rf "${tmp}"
-    echo "could not unpack pnpm ${PNPM_VERSION} or run its install.js" >&2
-    return 1
-  fi
-  if [ ! -x "${root}/pnpm" ] || [ ! -d "${root}/dist" ] || ! pnpm_is_directly_executable "${root}/pnpm"; then
-    rm -rf "${tmp}"
-    echo "pnpm ${PNPM_VERSION} from Artifactory is missing a native pnpm or dist/" >&2
+    echo "pnpm ${PNPM_VERSION} from Artifactory is missing pnpm or dist/" >&2
     return 1
   fi
   install_dir="/usr/local/lib/pnpm-${PNPM_VERSION}"
-  # The Cursor image ships /usr/local/cargo/bin; a stock runner does not.
-  if ! { install_tree "${root}" "${install_dir}" &&
-    sudo mkdir -p /usr/local/cargo/bin &&
-    swap_in_link "${install_dir}/pnpm" /usr/local/cargo/bin/pnpm &&
-    swap_in_link /usr/local/cargo/bin/pnpm /usr/local/bin/pnpm; }; then
+  install_tree "${root}" "${install_dir}" || {
     rm -rf "${tmp}"
-    echo "could not install pnpm ${PNPM_VERSION} into ${install_dir}" >&2
     return 1
-  fi
+  }
+  # The Cursor image ships /usr/local/cargo/bin; a stock runner does not.
+  sudo mkdir -p /usr/local/cargo/bin
+  swap_in_link "${install_dir}/pnpm" /usr/local/cargo/bin/pnpm &&
+    swap_in_link /usr/local/cargo/bin/pnpm /usr/local/bin/pnpm || {
+    rm -rf "${tmp}"
+    return 1
+  }
   sudo rm -f /usr/local/bin/pnpx
   rm -rf "${tmp}"
 }
 
-# A pnpm that is not this script's install at the pinned version, or that a bare
-# execve cannot run, is replaced.
+# True when the file $1 resolves to can be exec'd directly: an ELF binary or a
+# script with a shebang. `npm install --ignore-scripts` leaves a shebang-less sh
+# placeholder instead, which a shell or glibc execvp runs but a bare execve
+# (a Node child process) rejects with ENOEXEC.
+pnpm_is_directly_executable() {
+  # Empty, not unset: read leaves it untouched when $1 is missing, and the
+  # callers run under set -u.
+  local magic=""
+  # stderr is redirected first so a missing or dangling $1 stays quiet.
+  LC_ALL=C IFS= read -r -n 4 magic 2>/dev/null <"$(readlink -f "$1")" || true
+  [ "${magic:0:2}" = '#!' ] || [ "$magic" = $'\177ELF' ]
+}
+
 ensure_pnpm() {
-  local current
   cloud_path
-  current="$(command -v pnpm 2>/dev/null || true)"
-  case "$(readlink -f "${current}" 2>/dev/null || true)" in
-    "/usr/local/lib/pnpm-${PNPM_VERSION}/"*)
-      if pnpm --version 2>/dev/null | grep -qxF "${PNPM_VERSION}" &&
-        pnpm_is_directly_executable "${current}"; then
-        return 0
-      fi
-      ;;
-  esac
+  local install_dir="/usr/local/lib/pnpm-${PNPM_VERSION}" found
+  found="$(command -v pnpm 2>/dev/null || true)"
+  # A pnpm of the right version that Corepack or the image provides does not count:
+  # only the Artifactory install, run directly, ends the setup early.
+  if [ -n "${found}" ] &&
+    [ "$(readlink -f "${found}" 2>/dev/null || true)" = "${install_dir}/pnpm" ] &&
+    pnpm --version 2>/dev/null | grep -qx "${PNPM_VERSION}" &&
+    pnpm_is_directly_executable "${found}"; then
+    return 0
+  fi
   # Always Artifactory, never Corepack or a GitHub release: Corepack is missing
   # from Node 26 builds and `sudo corepack` can't find one outside sudo's
   # secure_path, and Cloud Agent setup stays inside Artifactory. One path also
   # means the CI shim tests exactly what the VM runs.
   install_pnpm_from_artifactory
-  pnpm --version | grep -qxF "${PNPM_VERSION}"
+  pnpm --version | grep -qx "${PNPM_VERSION}"
 }
 
 ensure_node

@@ -1,6 +1,6 @@
 # Program plan — reference material
 
-Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in [`program_plan_schema.md`](program_plan_schema.md). Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); failure modes and prompt templates live in [`../process-reference.md`](../process-reference.md).
+Supporting detail for [`../SKILL.md`](../SKILL.md). Load when tooling mappings, import workflow, or extended criteria are needed. The plan schema itself, including the §6a Monday CSV, is in `program_plan_schema.md`. Quality rules live in [`../SKILL.md`](../SKILL.md#quality-rules); failure modes and prompt templates live in `process-reference.md`.
 
 ## Contents
 
@@ -61,7 +61,7 @@ Use this layering pattern for each customer stage:
 
 Workiva PMO programs use a three-level, link-based hierarchy. Levels are joined by the composition link type **`Contents`**, not by a Parent field.
 
-The `jira_*` tools named below are on the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_link_types`; Cursor: the same tool name on the Atlassian MCP server). Without that server, follow the fallback in [SKILL.md — Jira access](../SKILL.md#jira-access).
+The `jira_*` tools named below are on the Atlassian MCP server (Claude Code: `mcp__atlassian__<tool>`, e.g. `mcp__atlassian__jira_get_link_types`; Cursor: the same tool name on the Atlassian MCP server). Without that server, follow the fallback in [SKILL.md — Troubleshooting](../SKILL.md#troubleshooting).
 
 | Plan artifact | JIRA object | Field / convention |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Run this only after the user approves a dry run of the batch under [SKILL.md —
 
 ## Monday.com milestone import (operational)
 
-The CSV header row, column types, and CSV rules are defined once, in [`program_plan_schema.md`](program_plan_schema.md) §6a. This section covers only the import workflow and re-baselining.
+The CSV header row, column types, and CSV rules are defined once, in `program_plan_schema.md` §6a. This section covers only the import workflow and re-baselining.
 
 **Import workflow (recommended)**
 
@@ -188,8 +188,8 @@ Legend: **R** Responsible, **A** Accountable, **C** Consulted, **I** Informed �
 
 ## Related files
 
-- Process reference: [`../process-reference.md`](../process-reference.md)
+- Process reference: `process-reference.md`
 - Program plan schema (including §6a Monday CSV): `program_plan_schema.md`
-- Status reporting: `../../tpm-status-report/process-reference.md`
-- RAID: `../../tpm-raid-log/process-reference.md`
-- Product Brief skill (upstream): [`product-brief-workiva/SKILL.md`](https://github.com/Workiva/wk-product-skills/blob/master/product-brief-workiva/SKILL.md) in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — if the path changes, see **Upstream artifact** in [`../process-reference.md`](../process-reference.md)
+- Status reporting: `tpm-status-report`
+- RAID: `tpm-raid-log`
+- Product Brief skill (upstream): `product-brief-workiva/SKILL.md` in [Workiva/wk-product-skills](https://github.com/Workiva/wk-product-skills) — if the path changes, see **Upstream artifact** in `process-reference.md`

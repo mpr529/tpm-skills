@@ -1,18 +1,32 @@
 #!/usr/bin/env node
 /**
- * Validate TPM agent skills: YAML frontmatter (name, description, semver version,
- * YYYY-MM-DD updated), the `Triggers:` list in each description, the changelog
- * table, portable references, package pairing, and duplicate trigger phrases
- * across descriptions. Every paired skill has `## Task detection` and `## Quality rules`
- * in SKILL.md and `## Common failure modes` and `## Related skills` in process-reference.md,
- * and never reads another skill's `references/` or `scripts/` at run time.
+ * Validate TPM agent skills: YAML frontmatter (name, description, and under metadata the
+ * author, tags, semver version and YYYY-MM-DD updated), the `Triggers:` list in each description,
+ * the changelog table, portable references, package pairing, and duplicate trigger phrases
+ * across descriptions. Every paired skill has `## Purpose`, `## Task detection`,
+ * `## Prerequisites`, `## Instructions` (with a list), `## Examples`, `## Quality rules`,
+ * `## Troubleshooting` and `## Limitations` in SKILL.md and `## Common failure modes` and
+ * `## Related skills` in references/process-reference.md, and never reads another skill's
+ * `references/` or `scripts/` at run time.
  *
  * Skills listed under `write_gates` in the config must have a `## Write gate`
  * section naming each system they write to and the approval they wait for; an
  * unlisted skill with a step that looks like a post or create (in SKILL.md,
  * process-reference.md, or a references/ Markdown file) gets a warning.
  *
- * `scripts/skill-test-coverage.ts` fails a skill that ships no tests under `test/`, a test file
+ * Every SKILL.md keeps `version` and `updated` under `metadata:` only (the one place the
+ * agentskills.io spec allows extra fields) and fails on a top-level `version` or `updated`. It has
+ * an `## Examples` section, stays within `skill_md_max_chars` characters (config, 15,000), and
+ * lists every file under `scripts/` in an `## Available Scripts` table. A description names no
+ * first- or second-person words (I, me, my, we, our, us, you, your). A reference file links only to
+ * `../SKILL.md` (it names its siblings in code spans) and SKILL.md names every file under
+ * `references/`. `test/` is the old name for `tests/`, so a leftover `skills/<name>/test/` or
+ * `automations/<name>/test/` fails.
+ *
+ * `scripts/skill-package-rules.ts` and `scripts/skill-script-lint.ts` hold the file-level rules,
+ * each the answer to a SkillEvaluator finding this repo has cleared.
+ *
+ * `scripts/skill-test-coverage.ts` fails a skill that ships no tests under `tests/`, a test file
  * that defines none, a script no test names, or a test harness copy that differs from the template.
  *
  * `scripts/skill-hygiene.ts` also fails a skill that hardcodes an internal hostname
@@ -34,8 +48,9 @@
  *   version change in a feature PR double-bumps.
  *
  * Pairing rules (no validator edits for new skills):
- * - Each skill folder should contain a `process-reference.md` co-located with
- *   `SKILL.md` inside `skills/<skill-folder>/`.
+ * - Each skill folder should contain `references/process-reference.md`, named in
+ *   `SKILL.md`, inside `skills/<skill-folder>/`. A `process-reference.md` left at the
+ *   skill root fails (the evaluator rejects it there).
  * - CI-only / single-format skills: add empty file `skills/<name>/.no-process-reference`.
  *
  * Tunables: `scripts/validate_skills.config.json` (optional keys merge onto defaults).
@@ -55,6 +70,8 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { parseDocument } from 'yaml';
 
 import { allowlistErrors, hygieneErrors } from './skill-hygiene.ts';
+import { packageRuleErrors, shadowCommandErrors } from './skill-package-rules.ts';
+import { scriptLintErrors } from './skill-script-lint.ts';
 import { coverageErrors } from './skill-test-coverage.ts';
 
 export const REPO_ROOT = join(import.meta.dirname, '..');
@@ -85,6 +102,10 @@ const TABLE_SEPARATOR_CELL_RE = /^:?-{3,}:?$/;
 const FENCE_RE = /^\s*(```|~~~)/;
 const TRIGGERS_LABEL = 'Triggers:';
 const NOT_FOR_LABEL = 'Not for:';
+const PROCESS_REFERENCE = 'references/process-reference.md';
+const TRIGGER_WINDOW = 60;
+const AUTHOR_EMAIL = 'tech-pmo@workiva.com';
+const AUTHOR_PATTERN = new RegExp(`^[^<>@]*\\w[^<>@]*<${AUTHOR_EMAIL.replaceAll('.', '\\.')}>$`);
 const UPDATED_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION_SKIP_TRAILER_RE = /^Skill-Version-Skip:[ \t]*([a-z0-9-]+)[ \t]*$/gim;
 
@@ -145,6 +166,13 @@ export function pyStrip(text: string): string {
   while (start < end && isSpaceCode(text.charCodeAt(start))) start++;
   while (end > start && isSpaceCode(text.charCodeAt(end - 1))) end--;
   return text.slice(start, end);
+}
+
+/** Python's `str.lstrip()` with no arguments. */
+function pyLstrip(text: string): string {
+  let start = 0;
+  while (start < text.length && isSpaceCode(text.charCodeAt(start))) start++;
+  return text.slice(start);
 }
 
 /** Length in code points, like Python's `len(str)`. */
@@ -326,6 +354,10 @@ function skillDirsIn(skillsDir: string): string[] {
 
 export interface ValidateConfig {
   cursor_description_max: number;
+  skill_md_max_chars: number;
+  description_min_chars: number;
+  description_max_chars: number;
+  script_lint_exempt: Record<string, string>;
   write_gates: Record<string, string[]>;
   third_party_bundles_allowed: Record<string, string>;
 }
@@ -333,6 +365,10 @@ export interface ValidateConfig {
 export function loadValidateConfig(configPath: string = CONFIG_PATH): ValidateConfig {
   const cfg: Record<string, unknown> = {
     cursor_description_max: 1024,
+    skill_md_max_chars: 15000,
+    description_min_chars: 50,
+    description_max_chars: 150,
+    script_lint_exempt: {},
     write_gates: {},
     third_party_bundles_allowed: {},
   };
@@ -383,11 +419,12 @@ export function splitFrontmatter(text: string): [Record<string, unknown> | null,
 }
 
 /**
- * Parse `Triggers: "a", "b". Not for: ...` out of a description.
+ * Parse `Triggers: "a", "b". Summary. Not for: ...` out of a description.
  *
- * Returns [phrases, notForSentence, error]. The list must be double-quoted
- * phrases separated by commas and closed with a period; only an optional
- * `Not for:` sentence may follow it.
+ * Returns [phrases, notForSentence, error]. The description starts with the `Triggers:` list
+ * (some harnesses show only the first ~60 characters of a description, so the trigger comes
+ * first). The list must be double-quoted phrases separated by commas and closed with a period; a
+ * sentence on what the skill does follows it, then an optional `Not for:` sentence.
  */
 export function parseTriggers(description: string): [string[], string | null, string | null] {
   const count = description.split(TRIGGERS_LABEL).length - 1;
@@ -396,6 +433,15 @@ export function parseTriggers(description: string): [string[], string | null, st
   }
   if (count > 1)
     return [[], null, `description has ${count} \`Triggers:\` labels; use exactly one`];
+
+  if (!pyLstrip(description).startsWith(TRIGGERS_LABEL)) {
+    return [
+      [],
+      null,
+      'description must start with the `Triggers:` list ' +
+        '(some harnesses show only the first ~60 characters of a description)',
+    ];
+  }
 
   const malformed =
     '`Triggers:` must be followed by comma-separated double-quoted phrases ' +
@@ -410,6 +456,20 @@ export function parseTriggers(description: string): [string[], string | null, st
     if (end === -1) return [[], null, malformed];
     const phrase = pyStrip(text.slice(i + 1, end));
     if (!phrase) return [[], null, '`Triggers:` contains an empty phrase'];
+    if (phrases.length === 0) {
+      const firstPhraseEnd = pyLen(
+        description.slice(0, description.length - text.length + end + 1)
+      );
+      if (firstPhraseEnd > TRIGGER_WINDOW) {
+        return [
+          [],
+          null,
+          `the first trigger phrase ends at character ${firstPhraseEnd}; it must end ` +
+            `within the first ${TRIGGER_WINDOW} characters of the description ` +
+            '(some harnesses show only that much), so shorten it or lead with a shorter phrase',
+        ];
+      }
+    }
     phrases.push(phrase);
     i = end + 1;
     while (i < text.length && isSpace(text[i])) i++;
@@ -425,26 +485,26 @@ export function parseTriggers(description: string): [string[], string | null, st
   }
 
   const rest = pyStrip(text.slice(i));
-  if (!rest) return [phrases, null, null];
-  if (!rest.startsWith(NOT_FOR_LABEL)) {
-    const found = pyRepr([...rest].slice(0, 40).join(''));
+  const labelAt = rest.indexOf(NOT_FOR_LABEL);
+  const summary = labelAt === -1 ? rest : rest.slice(0, labelAt);
+  if (!pyStrip(summary)) {
     return [
       [],
       null,
-      `only an optional \`Not for:\` sentence may follow the Triggers list (found ${found})`,
+      'description needs a sentence on what the skill does after the `Triggers:` list',
     ];
   }
-  return [phrases, rest, null];
+  return [phrases, labelAt === -1 ? null : rest.slice(labelAt), null];
 }
 
-/** Check that SKILL.md links to the co-located process-reference.md. */
+/** Check that SKILL.md links to `references/process-reference.md`. */
 export function skillBodyLinksProcess(body: string): boolean {
-  return ['process-reference.md', './process-reference.md'].some((needle) => body.includes(needle));
+  return body.includes(PROCESS_REFERENCE);
 }
 
-const SELF_SKILL_LINK = /(?<![a-z0-9_/-])(?:\.\/)?SKILL\.md/;
+const SELF_SKILL_LINK = /(?<![A-Za-z0-9_/.-])\.\.\/SKILL\.md/;
 
-/** Check that process-reference.md links to its own SKILL.md (not a cross-skill reference). */
+/** Check that process-reference.md links to its own `../SKILL.md` (not a cross-skill reference). */
 export function processLinksSkill(processText: string): boolean {
   return SELF_SKILL_LINK.test(processText);
 }
@@ -677,10 +737,178 @@ export function suspectedWriteTargets(text: string): Set<string> {
   return targets;
 }
 
-/** `process-reference.md` and every Markdown file under `references/`, keyed by skill-relative path. */
+// Capital `I` only, and not `I.` (so "I.e." passes); lowercase `us` only (so "US" passes); the
+// other words in any case. Each word may carry a contraction suffix: I'm, you're, we've, they'd, we'll.
+export const SECOND_PERSON_RE = new RegExp(
+  "(?<![\\p{L}\\p{N}_'\\u2019])(?:" +
+    "I(?:['\\u2019](?:[mM]|[lL][lL]|[vV][eE]|[dD])|(?![.\\p{L}\\p{N}_'\\u2019]))" +
+    '|(?:[mM][eE]|[mM][yY]|[wW][eE]|[oO][uU][rR]|[yY][oO][uU]|[yY][oO][uU][rR])' +
+    "(?:['\\u2019](?:[rR][eE]|[vV][eE]|[dD]|[lL][lL]|[mM]))?" +
+    "|us(?:['\\u2019](?:[lL][lL]|[dD]))?" +
+    ")(?![\\p{L}\\p{N}_'\\u2019])",
+  'gu'
+);
+const INLINE_CODE_RE = /`[^`\n]*`/g;
+const SCRIPTS_TABLE_HEADING_RE = /^##[ \t]+Available Scripts[ \t]*$/m;
+const SCRIPTS_TABLE_HEADER_RE = /^\|[ \t]*Script[ \t]*\|[ \t]*Purpose[ \t]*\|/m;
+const LEGACY_TEST_PARENTS = ['skills', 'automations'];
+const ERROR_HANDLING_TERMS = [
+  'error',
+  'errors',
+  'exception',
+  'exceptions',
+  'invalid',
+  'fail',
+  'fails',
+  'failed',
+  'failure',
+  'failures',
+  'failing',
+  'validate',
+  'validates',
+  'validated',
+  'validating',
+  'validation',
+  'validations',
+];
+const ERROR_HANDLING_RE = new RegExp(`(?<!\\w)(?:${ERROR_HANDLING_TERMS.join('|')})(?!\\w)`, 'i');
+const INSTRUCTION_VERBS = [
+  'use',
+  'call',
+  'run',
+  'execute',
+  'pass',
+  'set',
+  'add',
+  'mark',
+  'update',
+  'keep',
+];
+const INSTRUCTION_VERB_RE = new RegExp(`(?<!\\w)(?:${INSTRUCTION_VERBS.join('|')})(?!\\w)`, 'i');
+
+/** First- and second-person words in a description, trigger phrases included. */
+export function descriptionPersonErrors(description: string): string[] {
+  const found = [
+    ...new Set([...description.matchAll(SECOND_PERSON_RE)].map((m) => m[0].toLowerCase())),
+  ].sort();
+  if (found.length === 0) return [];
+  return [
+    'description uses first- or second-person words (' +
+      found.map((word) => pyRepr(word)).join(', ') +
+      '); write it in the third person, trigger phrases included',
+  ];
+}
+
+/** Troubleshooting says what to do on an error; Instructions use imperative action verbs. */
+export function bodyGuidanceErrors(body: string): string[] {
+  const text = withoutFencedCode(body);
+  const errors: string[] = [];
+  const troubleshooting = h2Section(text, /^##[ \t]+Troubleshooting[ \t]*$/m);
+  if (troubleshooting !== null && !ERROR_HANDLING_RE.test(troubleshooting)) {
+    errors.push(
+      'SKILL.md `## Troubleshooting` never mentions an error or validation (use a word ' +
+        'such as error, fail, invalid or validate): say what to do when a tool call fails ' +
+        'or the data fails validation'
+    );
+  }
+  const instructions = h2Section(text, /^##[ \t]+Instructions[ \t]*$/m);
+  if (instructions !== null && !INSTRUCTION_VERB_RE.test(instructions)) {
+    errors.push(
+      'SKILL.md `## Instructions` has no action verb (use, call, run, execute, pass, set, ' +
+        'add, mark, update or keep); write the steps as imperatives'
+    );
+  }
+  return errors;
+}
+
+export function skillMdSizeErrors(text: string, maxChars: number): string[] {
+  const length = pyLen(text);
+  if (length <= maxChars) return [];
+  return [
+    `SKILL.md is ${length} characters, over the ${maxChars} limit ` +
+      '(scripts/validate_skills.config.json: skill_md_max_chars); ' +
+      'move long-form detail into a file under references/',
+  ];
+}
+
+/** A skill that ships `scripts/` lists every script file in `## Available Scripts`. */
+export function scriptsTableErrors(skillPath: string, body: string): string[] {
+  const scriptsDir = join(skillPath, 'scripts');
+  if (!isDir(scriptsDir)) return [];
+  const shipped = rglob(scriptsDir)
+    .filter((path) => isFile(path) && !path.split(sep).includes('__pycache__'))
+    .map((path) => posixRelative(skillPath, path))
+    .sort();
+  if (shipped.length === 0) return [];
+  const section = h2Section(withoutFencedCode(body), SCRIPTS_TABLE_HEADING_RE);
+  if (section === null) {
+    return ['SKILL.md has no `## Available Scripts` section listing the files under scripts/'];
+  }
+  if (!SCRIPTS_TABLE_HEADER_RE.test(section)) {
+    return ['`## Available Scripts` needs a `| Script | Purpose |` table'];
+  }
+  return shipped
+    .filter((rel) => !section.includes(rel))
+    .map((rel) => `\`## Available Scripts\` does not list ${rel}`);
+}
+
+/** SKILL.md is the only hub: it names every reference file, and reference files link only to it. */
+export function referenceHubErrors(skillPath: string, body: string): string[] {
+  const refsDir = join(skillPath, 'references');
+  if (!isDir(refsDir)) return [];
+  const skillMd = resolveExisting(join(skillPath, 'SKILL.md'));
+  const errors: string[] = [];
+  for (const ref of markdownFiles(refsDir)) {
+    const rel = posixRelative(skillPath, ref);
+    if (underEvals(relative(refsDir, ref).split(sep))) continue;
+    const name = basename(ref).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!new RegExp(`(?<![\\w.-])${name}(?![\\w-])`).test(body)) {
+      errors.push(`SKILL.md does not name ${rel}`);
+    }
+    const text = withoutFencedCode(readText(ref)).replace(INLINE_CODE_RE, '');
+    for (const match of text.matchAll(MARKDOWN_LINK_RE)) {
+      const raw = match[1]!;
+      const filePart = raw.split('#')[0]!;
+      if (/^[a-z][a-z0-9+.-]*:/.test(raw) || !filePart.endsWith('.md')) continue;
+      if (resolveExisting(join(dirname(ref), filePart)) !== skillMd) {
+        errors.push(
+          `${rel} links to ${raw}; a reference file links only to ` +
+            '../SKILL.md, so name other files in code spans instead'
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+/** `process-reference.md` moved into `references/`: the evaluator rejects it at a skill root. */
+export function legacyProcessReferenceErrors(skillsDir: string = SKILLS): string[] {
+  return skillDirsIn(skillsDir)
+    .filter((name) => isFile(join(skillsDir, name, 'process-reference.md')))
+    .map(
+      (name) =>
+        `skills/${name}/process-reference.md is the old location; move it to ${PROCESS_REFERENCE}`
+    );
+}
+
+/** `test/` was renamed `tests/`: the evaluator rejects `test/` at a skill root. */
+export function legacyTestDirErrors(repoRoot: string = REPO_ROOT): string[] {
+  const errors: string[] = [];
+  for (const parent of LEGACY_TEST_PARENTS) {
+    const parentDir = join(repoRoot, parent);
+    if (!isDir(parentDir)) continue;
+    for (const name of readdirSync(parentDir).sort()) {
+      if (isDir(join(parentDir, name, 'test'))) {
+        errors.push(`${parent}/${name}/test/ is the old name; rename it to tests/`);
+      }
+    }
+  }
+  return errors;
+}
+
+/** Every Markdown file under `references/` (process-reference.md included), keyed by skill-relative path. */
 export function skillReferenceTexts(skillPath: string): Record<string, string> {
-  const paths = [join(skillPath, 'process-reference.md')];
-  paths.push(...markdownFiles(join(skillPath, 'references')));
+  const paths = markdownFiles(join(skillPath, 'references'));
   const texts: Record<string, string> = {};
   for (const path of paths) {
     if (isFile(path)) texts[posixRelative(skillPath, path)] = readText(path);
@@ -688,10 +916,21 @@ export function skillReferenceTexts(skillPath: string): Record<string, string> {
   return texts;
 }
 
-const REQUIRED_SKILL_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
-  ['## Task detection', /^##[ \t]+Task detection[ \t]*$/m],
-  ['## Quality rules', /^##[ \t]+Quality rules[ \t]*$/m],
+const REQUIRED_SKILL_SECTIONS = [
+  'Purpose',
+  'Task detection',
+  'Prerequisites',
+  'Instructions',
+  'Examples',
+  'Quality rules',
+  'Troubleshooting',
+  'Limitations',
 ];
+const REQUIRED_SKILL_HEADINGS: ReadonlyArray<readonly [string, RegExp]> =
+  REQUIRED_SKILL_SECTIONS.map(
+    (name) => [`## ${name}`, new RegExp(`^##[ \\t]+${name}[ \\t]*$`, 'm')] as const
+  );
+const LIST_ITEM_RE = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S/m;
 const REQUIRED_PROCESS_HEADINGS: ReadonlyArray<readonly [string, RegExp]> = [
   ['## Common failure modes', /^##[ \t]+Common failure modes[ \t]*$/m],
   ['## Related skills', /^##[ \t]+Related skills[ \t]*$/m],
@@ -702,15 +941,29 @@ const CROSS_SKILL_FILE = /\.\.\/(tpm-[a-z0-9-]+)\/(?:references|scripts)\//g;
 export function structureErrors(skillBody: string, procText: string): string[] {
   const body = withoutFencedCode(skillBody);
   const proc = withoutFencedCode(procText);
-  return [
-    ...REQUIRED_SKILL_HEADINGS.filter(([, headingRe]) => !headingRe.test(body)).map(
-      ([label]) => `SKILL.md has no \`${label}\` section (see templates/skill/SKILL.md)`
-    ),
+  const errors: string[] = [];
+  for (const [label, headingRe] of REQUIRED_SKILL_HEADINGS) {
+    if (!headingRe.test(body)) {
+      errors.push(`SKILL.md has no \`${label}\` section (see templates/skill/SKILL.md)`);
+      continue;
+    }
+    const text = h2Section(body, headingRe) ?? '';
+    if (!pyStrip(text)) {
+      errors.push(`SKILL.md \`${label}\` section is empty`);
+    } else if (label === '## Instructions' && !LIST_ITEM_RE.test(text)) {
+      errors.push(
+        'SKILL.md `## Instructions` needs a numbered or bulleted list before the next ' +
+          '`##` heading (evaluators read only that part)'
+      );
+    }
+  }
+  errors.push(
     ...REQUIRED_PROCESS_HEADINGS.filter(([, headingRe]) => !headingRe.test(proc)).map(
       ([label]) =>
-        `process-reference.md has no \`${label}\` section (see templates/skill/process-reference.md)`
-    ),
-  ];
+        `process-reference.md has no \`${label}\` section (see templates/skill/${PROCESS_REFERENCE})`
+    )
+  );
+  return errors;
 }
 
 /** A skill ships alone, so it may link a sibling's SKILL.md but never read its files. */
@@ -807,11 +1060,11 @@ export function discoverSkillsWithProcess(
 ): Set<string> {
   const hasProcess = new Set<string>();
   for (const skillDir of skillDirsIn(skillsDir)) {
-    if (isFile(join(skillsDir, skillDir, 'process-reference.md'))) {
+    if (isFile(join(skillsDir, skillDir, PROCESS_REFERENCE))) {
       hasProcess.add(skillDir);
     } else if (!dualFormatExempt(skillDir, skillsDir)) {
       errors.push(
-        `[${skillDir}] Missing \`skills/${skillDir}/process-reference.md\`. ` +
+        `[${skillDir}] Missing \`skills/${skillDir}/${PROCESS_REFERENCE}\`. ` +
           'Add a process reference doc (see CONTRIBUTING.md), or add ' +
           `\`skills/${skillDir}/.no-process-reference\` if this skill is intentionally ` +
           'single-format (CI-only).'
@@ -827,7 +1080,9 @@ function validateDescription(
   desc: unknown,
   descMax: number,
   requireTriggers: boolean,
-  errors: string[]
+  errors: string[],
+  descMin = 0,
+  descTargetMax: number | null = null
 ): string[] {
   if (typeof desc !== 'string' || !pyStrip(desc)) {
     errors.push(`${prefix} description must be a non-empty string`);
@@ -838,15 +1093,37 @@ function validateDescription(
       `${prefix} description length ${pyLen(desc)} exceeds ` +
         `${descMax} (see scripts/validate_skills.config.json: cursor_description_max)`
     );
+  } else if (descTargetMax !== null && pyLen(desc) > descTargetMax) {
+    errors.push(
+      `${prefix} description is ${pyLen(desc)} characters; the SkillEvaluator recommends ` +
+        `${descMin}-${descTargetMax}, so it must be ${descTargetMax} or fewer ` +
+        '(scripts/validate_skills.config.json: description_max_chars). Keep the Triggers list, ' +
+        'one sentence and a short `Not for:` sentence; move extra triggers and detail into ' +
+        '## Purpose and ## Task detection'
+    );
+  }
+  if (pyLen(pyStrip(desc)) < descMin) {
+    errors.push(
+      `${prefix} description is ${pyLen(pyStrip(desc))} characters; it must be at least ` +
+        `${descMin} (scripts/validate_skills.config.json: description_min_chars)`
+    );
   }
   if (desc.includes('<') || desc.includes('>')) {
     errors.push(`${prefix} description must not contain \`<\` or \`>\``);
   }
+  errors.push(...descriptionPersonErrors(desc).map((err) => `${prefix} ${err}`));
   if (!requireTriggers) return [];
-  const [phrases, , triggerError] = parseTriggers(desc);
+  errors.push(...shadowCommandErrors(desc).map((err) => `${prefix} ${err}`));
+  const [phrases, notFor, triggerError] = parseTriggers(desc);
   if (triggerError) {
     errors.push(`${prefix} ${triggerError}`);
     return [];
+  }
+  if (!notFor || !pyStrip(notFor.slice(NOT_FOR_LABEL.length))) {
+    errors.push(
+      `${prefix} description must end with a short \`${NOT_FOR_LABEL} <nearest sibling case>.\` ` +
+        'sentence (SkillEvaluator flags a broad description with no negative trigger)'
+    );
   }
   const seen = new Set<string>();
   for (const phrase of phrases) {
@@ -868,7 +1145,7 @@ function validateChangelog(
   const headingFiles: string[] = [];
   for (const path of markdownFiles(pkg)) {
     const parts = relative(pkg, path).split(sep);
-    if (!parts.includes('test') && !underEvals(parts)) {
+    if (!parts.includes('tests') && !underEvals(parts)) {
       const count = countChangelogHeadings(readText(path));
       for (let index = 0; index < count; index++) headingFiles.push(parts.join('/'));
     }
@@ -933,10 +1210,20 @@ function metadataErrors(prefix: string, fm: Record<string, unknown>): string[] {
   if (hasMetadata && !Object.hasOwn(meta, 'author')) {
     errors.push(
       `${prefix} Frontmatter missing required key: metadata.author ` +
-        '(use author: TPM Skills Repository for product skills)'
+        `(use author: TPM Skills Repository <${AUTHOR_EMAIL}> for product skills)`
     );
   } else if (Object.hasOwn(meta, 'author') && (typeof author !== 'string' || !pyStrip(author))) {
     errors.push(`${prefix} Frontmatter metadata.author must be a non-empty string`);
+  } else if (
+    author !== undefined &&
+    author !== null &&
+    !AUTHOR_PATTERN.test(pyStrip(String(author)))
+  ) {
+    errors.push(
+      `${prefix} Frontmatter metadata.author ${pyRepr(author)} must be a name plus the ` +
+        `contact address in the form 'Name <${AUTHOR_EMAIL}>' ` +
+        '(the skill evaluator flags an author with no email)'
+    );
   }
   const tags = own(meta, 'tags');
   if (hasMetadata && !Object.hasOwn(meta, 'tags')) {
@@ -973,11 +1260,16 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
   let warnings: string[] = [];
   const cfg = loadValidateConfig(configPath);
   const descMax = Math.trunc(Number(cfg.cursor_description_max));
+  const skillMdMax = Math.trunc(Number(cfg.skill_md_max_chars));
+  const descMin = Math.trunc(Number(cfg.description_min_chars));
+  const descTargetMax = Math.trunc(Number(cfg.description_max_chars));
+  errors.push(...legacyTestDirErrors(repoRoot));
 
   if (!isDir(skillsDir)) {
     errors.push(`Missing skills directory: ${skillsDir}`);
     return { errors, warnings };
   }
+  errors.push(...legacyProcessReferenceErrors(skillsDir));
 
   const skillDirs = skillDirsIn(skillsDir);
   const skillsWithProcess = discoverSkillsWithProcess(errors, skillsDir);
@@ -1038,42 +1330,61 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
         fm['description'],
         descMax,
         !exempt,
-        errors
+        errors,
+        descMin,
+        descTargetMax
       )) {
         const key = phrase.toLowerCase();
         triggerToSkills.set(key, [...(triggerToSkills.get(key) ?? []), skillDir]);
       }
     }
 
+    const metadataFm = isMapping(own(fm, 'metadata'))
+      ? (own(fm, 'metadata') as Record<string, unknown>)
+      : {};
+    for (const key of ['version', 'updated']) {
+      if (Object.hasOwn(fm, key)) {
+        errors.push(
+          `${prefix} Frontmatter ${key} must sit under the metadata: mapping, not at the top level`
+        );
+      }
+    }
+
     let skillVersion: string | null = null;
-    const rawVersion = own(fm, 'version') ?? null;
+    const rawVersion = own(metadataFm, 'version') ?? null;
     if (rawVersion === null || !pyStrip(pyStr(rawVersion))) {
-      errors.push(`${prefix} Frontmatter missing required key: version`);
+      errors.push(`${prefix} Frontmatter missing required key: metadata.version`);
     } else {
       skillVersion = pyStrip(pyStr(rawVersion));
       if (typeof rawVersion !== 'string' || !VERSION_PATTERN.test(skillVersion)) {
-        errors.push(`${prefix} version ${pyRepr(skillVersion)} does not match semver X.Y.Z`);
+        errors.push(
+          `${prefix} metadata.version ${pyRepr(skillVersion)} does not match semver X.Y.Z`
+        );
       }
     }
 
     let updated: string | null = null;
-    if (!exempt) {
-      errors.push(...metadataErrors(prefix, fm));
-      const rawUpdated = own(fm, 'updated');
-      if (!Object.hasOwn(fm, 'updated')) {
-        errors.push(`${prefix} Frontmatter missing required key: updated`);
-      } else if (typeof rawUpdated !== 'string' || !isIsoDate(rawUpdated)) {
-        errors.push(`${prefix} updated should use YYYY-MM-DD (got ${pyRepr(rawUpdated)})`);
-      } else {
-        updated = rawUpdated;
-      }
+    const rawUpdated = own(metadataFm, 'updated') ?? null;
+    if (exempt && rawUpdated === null) {
+      // single-format skills may omit it
+    } else if (rawUpdated === null) {
+      errors.push(`${prefix} Frontmatter missing required key: metadata.updated`);
+    } else if (typeof rawUpdated !== 'string' || !isIsoDate(rawUpdated)) {
+      errors.push(`${prefix} metadata.updated should use YYYY-MM-DD (got ${pyRepr(rawUpdated)})`);
+    } else {
+      updated = rawUpdated;
     }
+
+    if (!exempt) errors.push(...metadataErrors(prefix, fm));
 
     const refsDir = join(pkg, 'references');
     const referenceDocs = markdownFiles(refsDir);
     for (const referenceDoc of referenceDocs) {
       if (underEvals(relative(refsDir, referenceDoc).split(sep))) continue;
-      if (!REFERENCE_MD_NAME_PATTERN.test(basename(referenceDoc))) {
+      if (
+        basename(referenceDoc) !== 'process-reference.md' &&
+        !REFERENCE_MD_NAME_PATTERN.test(basename(referenceDoc))
+      ) {
         errors.push(
           `${prefix} Reference Markdown filename must use lowercase_snake_case: ` +
             posixRelative(repoRoot, referenceDoc)
@@ -1095,6 +1406,12 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
       }
     }
 
+    errors.push(...skillMdSizeErrors(text, skillMdMax).map((err) => `${prefix} ${err}`));
+    errors.push(...scriptsTableErrors(pkg, body).map((err) => `${prefix} ${err}`));
+    errors.push(...referenceHubErrors(pkg, body).map((err) => `${prefix} ${err}`));
+    errors.push(...packageRuleErrors(skillDir, pkg, text));
+    errors.push(...scriptLintErrors(skillDir, pkg, cfg.script_lint_exempt));
+
     if (exempt) continue;
 
     const writeGates = cfg.write_gates;
@@ -1109,7 +1426,7 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
 
     if (!skillsWithProcess.has(skillDir)) continue;
 
-    const procText = readText(join(pkg, 'process-reference.md'));
+    const procText = readText(join(pkg, PROCESS_REFERENCE));
     const processVersionMatch = procText.match(PROCESS_VERSION_RE);
     if (!processVersionMatch) {
       errors.push(`${prefix} process-reference.md must declare **Version:** X.Y.Z`);
@@ -1124,17 +1441,18 @@ export function collectErrorsAndWarnings(options: CollectOptions = {}): {
     }
 
     if (!processLinksSkill(procText)) {
-      errors.push(`${prefix} process-reference.md must link to SKILL.md (or ./SKILL.md variant).`);
+      errors.push(`${prefix} process-reference.md must link to ../SKILL.md.`);
     }
 
     if (!skillBodyLinksProcess(body)) {
       errors.push(
-        `${prefix} SKILL.md must point to process-reference.md ` +
+        `${prefix} SKILL.md must point to ${PROCESS_REFERENCE} ` +
           '(canonical human doc; see CONTRIBUTING.md portable / cross-link rules).'
       );
     }
 
     errors.push(...structureErrors(body, procText).map((err) => `${prefix} ${err}`));
+    errors.push(...bodyGuidanceErrors(body).map((err) => `${prefix} ${err}`));
     errors.push(
       ...crossSkillFileErrors(skillDir, body, skillReferenceTexts(pkg)).map(
         (err) => `${prefix} ${err}`
@@ -1250,7 +1568,7 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
     if (parts.length < 3 || parts[0] !== 'skills') continue;
     const inner = parts.slice(2);
     if (
-      inner[0] === 'test' ||
+      inner[0] === 'tests' ||
       (inner.length === 1 && inner[0] === 'package.json') ||
       (inner.length === 2 && inner[0] === 'scripts' && inner[1] === 'tsconfig.json') ||
       inner.includes('evals')
@@ -1260,6 +1578,18 @@ export function shippedSkillChanges(paths: readonly string[]): Set<string> {
     skills.add(parts[1]!);
   }
   return skills;
+}
+
+/**
+ * `version` or `updated` from frontmatter: `metadata.<key>`, else the legacy top-level key.
+ *
+ * The top-level fallback reads a base commit from before the fields moved under `metadata:`;
+ * the head side never has one, because the validator rejects it.
+ */
+export function releaseField(fm: Record<string, unknown>, key: string): unknown {
+  const metadata = own(fm, 'metadata');
+  if (isMapping(metadata) && Object.hasOwn(metadata, key)) return metadata[key];
+  return own(fm, key);
 }
 
 /** Skill names from `Skill-Version-Skip: <skill>` commit-message trailers. */
@@ -1315,10 +1645,10 @@ export function versionBumpErrors(
     const [newValue] = loadYaml(splitFrontmatterRaw(now.stdout)[0] || '');
     const oldFm = isMapping(oldValue) ? oldValue : {};
     const newFm = isMapping(newValue) ? newValue : {};
-    const oldVersion = Object.hasOwn(oldFm, 'version') ? pyStr(oldFm['version']) : '';
-    const newVersion = Object.hasOwn(newFm, 'version') ? pyStr(newFm['version']) : '';
+    const oldVersion = pyStr(releaseField(oldFm, 'version') || '');
+    const newVersion = pyStr(releaseField(newFm, 'version') || '');
     const hint =
-      'Bump `version`, set `updated`, and add a changelog row — or, for a ' +
+      'Bump `metadata.version`, set `metadata.updated`, and add a changelog row — or, for a ' +
       `typo-only edit, add a \`Skill-Version-Skip: ${skill}\` trailer to a commit ` +
       'message in this PR.';
     if (VERSION_PATTERN.test(oldVersion) && VERSION_PATTERN.test(newVersion)) {
@@ -1329,8 +1659,8 @@ export function versionBumpErrors(
         );
       }
     }
-    const oldUpdated = own(oldFm, 'updated');
-    const newUpdated = own(newFm, 'updated');
+    const oldUpdated = releaseField(oldFm, 'updated');
+    const newUpdated = releaseField(newFm, 'updated');
     if (typeof oldUpdated === 'string' && typeof newUpdated === 'string') {
       if (newUpdated < oldUpdated) {
         errors.push(

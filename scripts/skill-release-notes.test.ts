@@ -17,10 +17,15 @@ function makeRepo() {
   git('config', 'user.name', 'Test User');
   git('config', 'commit.gpgsign', 'false');
   git('config', 'tag.gpgsign', 'false');
-  const writeSkill = (name: string, version: string, { ciOnly = false } = {}): void => {
+  const writeSkill = (
+    name: string,
+    version: string,
+    { ciOnly = false, legacy = false } = {}
+  ): void => {
     const dir = join(repo, 'skills', name);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\nversion: ${version}\n---\nBody\n`);
+    const fields = legacy ? `version: ${version}` : `metadata:\n  version: "${version}"`;
+    writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\n${fields}\n---\nBody\n`);
     if (ciOnly) writeFileSync(join(dir, '.no-process-reference'), '');
   };
   const commit = (message: string): void => {
@@ -58,6 +63,20 @@ test('lists version changes, added and removed skills since the previous tag', (
       '- tpm-new: added at 1.0.0',
     ].join('\n')
   );
+});
+
+test('reads a top-level version on the old ref and metadata.version on the new one', (t) => {
+  const { repo, git, writeSkill, commit, notes } = makeRepo();
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+
+  writeSkill('tpm-moved', '1.0.0', { legacy: true });
+  commit('release 0.1.0');
+  git('tag', 'v0.1.0');
+
+  writeSkill('tpm-moved', '1.0.1');
+  commit('moves the fields under metadata');
+
+  assert.equal(notes(), 'Skill changes v0.1.0..HEAD:\n- tpm-moved: 1.0.0 → 1.0.1');
 });
 
 test('uses the tag before HEAD when HEAD is itself tagged, and reports no changes', (t) => {

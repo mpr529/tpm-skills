@@ -329,7 +329,7 @@ test('renovate patch-bumps tpm-highlights-video when the HyperFrames pin changes
     commands: ['pnpm run bump:hyperframes-skill'],
     fileFilters: [
       'skills/tpm-highlights-video/SKILL.md',
-      'skills/tpm-highlights-video/process-reference.md',
+      'skills/tpm-highlights-video/references/process-reference.md',
     ],
     executionMode: 'update',
   });

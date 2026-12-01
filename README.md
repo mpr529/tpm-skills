@@ -28,8 +28,9 @@ tpm-skills/
 ├── skills/                  # Agent skill packages
 │   └── <skill-name>/
 │       ├── SKILL.md              # Agent-executable instructions
-│       ├── process-reference.md  # Human-readable companion doc
-│       └── references/           # Optional: detailed material and persona prompts
+│       ├── references/           # process-reference.md (human companion doc) and optional detail
+│       ├── scripts/              # Optional: the skill's code
+│       └── tests/                # The skill's tests
 ├── assets/                  # Marketplace plugin assets (e.g. logo.png for Cursor)
 ├── templates/skill/         # Starter package copied by `pnpm run new:skill`
 ├── scripts/                 # Validation, packaging, scaffolding, release, and vendor tooling
@@ -51,7 +52,7 @@ tpm-skills/
 
 ### Self-contained skill packages
 
-Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`) and a human-readable process reference (`process-reference.md`), plus `references/` when detailed supporting material is needed. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them.
+Each folder under `skills/` is a portable package that teaches an AI agent how to perform a specific TPM task. It contains the executable instructions (`SKILL.md`) and a human-readable process reference (`references/process-reference.md`), plus more files under `references/` when detailed supporting material is needed. Persona definitions are reference material, not native Claude Code or Cursor subagent definitions, so they stay inside the skill that uses them.
 
 `tpm-async-standup-threads` needs a Slack MCP in the host (Claude Code today) and stops if none is available.
 

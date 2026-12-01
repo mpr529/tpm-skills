@@ -333,16 +333,16 @@ describe('published links', () => {
   }
 
   test('link into test folder is reported', () => {
-    const errors = linkErrors('[sample](../test/fixtures/sample.json)', {
-      'skills/tpm-status-report/test/fixtures/sample.json': '{}',
+    const errors = linkErrors('[sample](../tests/fixtures/sample.json)', {
+      'skills/tpm-status-report/tests/fixtures/sample.json': '{}',
     });
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/tpm-status-report/test/fixtures/sample.json'));
+    assert.ok(errors[0]!.includes('skills/tpm-status-report/tests/fixtures/sample.json'));
     assert.ok(errors[0]!.includes('does not ship'));
   });
 
   test('backticked relative path into test folder is reported', () => {
-    assert.equal(linkErrors('See `../test/fixtures/sample.json`.').length, 1);
+    assert.equal(linkErrors('See `../tests/fixtures/sample.json`.').length, 1);
   });
 
   test('link into evals folder is reported', () => {
@@ -373,12 +373,12 @@ describe('published links', () => {
   });
 
   test('allowlisted dangling link passes', () => {
-    const target = 'skills/tpm-status-report/test/fixtures/sample.json';
-    assert.deepEqual(linkErrors('[s](../test/fixtures/sample.json)', {}, [target]), []);
+    const target = 'skills/tpm-status-report/tests/fixtures/sample.json';
+    assert.deepEqual(linkErrors('[s](../tests/fixtures/sample.json)', {}, [target]), []);
   });
 
   test('stale allowlist entry is reported', () => {
-    const errors = linkErrors('No links.', {}, ['skills/tpm-status-report/test/x.json']);
+    const errors = linkErrors('No links.', {}, ['skills/tpm-status-report/tests/x.json']);
     assert.equal(errors.length, 1);
     assert.ok(errors[0]!.includes('matches no dangling link'));
     assert.ok(errors[0]!.includes('scripts/validate-marketplace.ts'));
@@ -394,7 +394,7 @@ describe('published links', () => {
   test('is published leaves out test and evals', () => {
     assert.equal(isPublished('skills/tpm-a/SKILL.md'), true);
     assert.equal(isPublished('skills/tpm-a/references/test/x.md'), true);
-    assert.equal(isPublished('skills/tpm-a/test/x.md'), false);
+    assert.equal(isPublished('skills/tpm-a/tests/x.md'), false);
     assert.equal(isPublished('skills/tpm-a/references/evals/x.md'), false);
     assert.equal(isPublished('skills/tpm-a'), false);
     assert.equal(isPublished('assets/logo.png'), false);
@@ -423,11 +423,11 @@ describe('main', () => {
   });
 
   test('main applies dangling links', () => {
-    const target = 'skills/tpm-status-report/test/fixtures/sample.json';
+    const target = 'skills/tpm-status-report/tests/fixtures/sample.json';
     withRepo(VALID_MANIFEST, { 'tpm-status-report': false }, ({ manifest, root, skillsRoot }) => {
       const ref = join(skillsRoot, 'tpm-status-report', 'references', 'guide.md');
       mkdirSync(dirname(ref));
-      writeFileSync(ref, '[s](../test/fixtures/sample.json)');
+      writeFileSync(ref, '[s](../tests/fixtures/sample.json)');
       const out = capture();
       const err = capture();
       const code = main({

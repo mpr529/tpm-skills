@@ -1,0 +1,108 @@
+[
+  {
+    "args": [],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: the following arguments are required: command, files\n"
+  },
+  {
+    "args": [
+      "-h"
+    ],
+    "status": 0,
+    "stdout": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\n\nParse saved Jira search results for a sprint review.\n\npositional arguments:\n  {sprints,summarize}\n  files\n\noptions:\n  -h, --help            show this help message and exit\n  --sprint-field SPRINT_FIELD\n  --epic-field EPIC_FIELD\n  --points-field POINTS_FIELD\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "--help"
+    ],
+    "status": 0,
+    "stdout": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\n\nParse saved Jira search results for a sprint review.\n\npositional arguments:\n  {sprints,summarize}\n  files\n\noptions:\n  -h, --help            show this help message and exit\n  --sprint-field SPRINT_FIELD\n  --epic-field EPIC_FIELD\n  --points-field POINTS_FIELD\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "sprints"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: the following arguments are required: files\n"
+  },
+  {
+    "args": [
+      "summarize"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: the following arguments are required: files\n"
+  },
+  {
+    "args": [
+      "report",
+      "tests/fixtures/jira_sprint_field.json"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: argument command: invalid choice: 'report' (choose from 'sprints', 'summarize')\n"
+  },
+  {
+    "args": [
+      "sprints",
+      "tests/fixtures/jira_sprint_field.json",
+      "--nope"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: unrecognized arguments: --nope\n"
+  },
+  {
+    "args": [
+      "sprints",
+      "tests/fixtures/jira_sprint_field.json",
+      "--sprint-field"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: argument --sprint-field: expected one argument\n"
+  },
+  {
+    "args": [
+      "sprints",
+      "--sprint-field",
+      "--epic-field",
+      "x",
+      "tests/fixtures/jira_sprint_field.json"
+    ],
+    "status": 2,
+    "stdout": "",
+    "stderr": "usage: sprint_tools.py [-h] [--sprint-field SPRINT_FIELD]\n                       [--epic-field EPIC_FIELD] [--points-field POINTS_FIELD]\n                       {sprints,summarize} files [files ...]\nsprint_tools.py: error: argument --sprint-field: expected one argument\n"
+  },
+  {
+    "args": [
+      "summarize",
+      "tests/fixtures/jira_row_without_fields.json"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "sprint_tools: tests/fixtures/jira_row_without_fields.json: issue 1 has no key or fields; save the raw jira_search_issues result\n"
+  },
+  {
+    "args": [
+      "summarize",
+      "tests/fixtures/jira_row_without_key.json"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "sprint_tools: tests/fixtures/jira_row_without_key.json: issue 0 has no key or fields; save the raw jira_search_issues result\n"
+  },
+  {
+    "args": [
+      "sprints",
+      "tests/fixtures/jira_row_without_key.json"
+    ],
+    "status": 1,
+    "stdout": "",
+    "stderr": "sprint_tools: tests/fixtures/jira_row_without_key.json: issue 0 has no key or fields; save the raw jira_search_issues result\n"
+  }
+]

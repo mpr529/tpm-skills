@@ -42,7 +42,7 @@ export function shippedSkillChanges(paths: string[]): string[] {
     const skill = parts[1];
     if (parts.length < 3 || parts[0] !== 'skills' || skill === undefined) continue;
     const inner = parts.slice(2);
-    if (inner[0] === 'test' || inner.includes('evals')) continue;
+    if (inner[0] === 'tests' || inner.includes('evals')) continue;
     skills.add(skill);
   }
   return [...skills].sort();
@@ -79,16 +79,18 @@ function bumpVersion(version: string, level: string): string {
   throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
+// `version` and `updated` live under `metadata:`, the one place the agentskills.io spec allows
+// extra fields. The validator rejects a top-level copy, so only the indented keys are matched.
 type FrontmatterKey = 'version' | 'updated';
 
 const FRONTMATTER_READ: Record<FrontmatterKey, RegExp> = {
-  version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
-  updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  version: /^[ \t]+version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  updated: /^[ \t]+updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
 };
 
 const FRONTMATTER_WRITE: Record<FrontmatterKey, RegExp> = {
-  version: /^(version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
-  updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  version: /^([ \t]+version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  updated: /^([ \t]+updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
 };
 
 function frontmatterBlock(text: string): { whole: string; body: string } {
@@ -102,7 +104,7 @@ function frontmatterBlock(text: string): { whole: string; body: string } {
 function frontmatterField(text: string, key: FrontmatterKey): string {
   const field = frontmatterBlock(text).body.match(FRONTMATTER_READ[key]);
   if (!field?.[1]) {
-    throw new Error(`SKILL.md frontmatter has no ${key}`);
+    throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
   return field[1];
 }
@@ -111,7 +113,7 @@ function replaceFrontmatterField(text: string, key: FrontmatterKey, value: strin
   const { whole, body } = frontmatterBlock(text);
   const write = FRONTMATTER_WRITE[key];
   if (!write.test(body)) {
-    throw new Error(`SKILL.md frontmatter has no ${key}`);
+    throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
   const nextBlock = body.replace(write, `$1$2${value}$2`);
   return text.replace(whole, whole.replace(body, nextBlock));
@@ -136,7 +138,7 @@ export function bumpSkillRelease(
   const skillName = basename(skillRoot);
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
-  const processPath = `${skillRoot}/process-reference.md`;
+  const processPath = `${skillRoot}/references/process-reference.md`;
   const skillText = readFileSync(skillPath, 'utf8');
   const processText = readFileSync(processPath, 'utf8');
   const nextVersion = bumpVersion(frontmatterField(skillText, 'version'), options.level ?? 'patch');

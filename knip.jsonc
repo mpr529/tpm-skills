@@ -3,9 +3,9 @@
 
   "entry": [
     "automations/*/pick.ts",
-    "automations/*/test/*.test.ts",
+    "automations/*/tests/*.test.ts",
     "skills/*/scripts/*.{js,mjs,ts}",
-    "skills/*/test/*.test.ts",
+    "skills/*/tests/*.test.ts",
     "skills/*/references/composition/*.js",
     "scripts/vendor-*.ts",
     "scripts/check-vendor-manifest.ts",
@@ -15,10 +15,14 @@
   "project": [
     "automations/**/*.ts",
     "skills/*/scripts/*.{js,mjs,ts}",
-    "skills/*/test/*.ts",
+    "skills/*/tests/*.ts",
     "skills/*/references/composition/*.js",
     "scripts/*.ts",
     ".github/scripts/*.ts",
     "*.ts",
   ],
+  // skill-smoke.ts is one identical copy per skill; each skill imports only the helpers it needs.
+  "ignoreIssues": {
+    "skills/*/tests/skill-smoke.ts": ["exports", "types"],
+  },
 }

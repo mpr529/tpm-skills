@@ -41,10 +41,21 @@ import {
   structureErrors,
   validateRelativeMarkdownLinks,
   packageVersionErrors,
+  releaseField,
+  SECOND_PERSON_RE,
   versionBumpErrors,
   versionSkipTrailers,
 } from './validate-skills.ts';
 import type { CollectOptions } from './validate-skills.ts';
+import {
+  COMMAND_INTERCEPTION_RE,
+  DESCRIPTION_CLAUSE_SPLIT_RE,
+  EVALUATOR_BUILTIN_COMMANDS,
+  fontLocationErrors,
+  runScriptErrors,
+  shadowedCommands,
+  variationSelectorErrors,
+} from './skill-package-rules.ts';
 
 function makeTmp(prefix: string): string {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
@@ -63,6 +74,7 @@ interface SkillOptions {
   nameOverride?: string;
   version?: string | null;
   updated?: string | null;
+  topLevelVersionFields?: boolean;
   /** `undefined` uses `version`; `null` leaves the `**Version:**` line out. */
   processVersion?: string | null;
   extraFrontmatter?: string;
@@ -89,6 +101,7 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
     nameOverride,
     version = '1.0.0',
     updated = '2026-01-01',
+    topLevelVersionFields = false,
     extraFrontmatter = '',
     includeAuthor = true,
     includeTags = true,
@@ -109,31 +122,68 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
 
   const description =
     options.description === undefined
-      ? `A sufficiently descriptive skill summary for tests. Triggers: "run the ${name} fixture".`
+      ? `Triggers: "run the ${name} fixture". A sufficiently descriptive skill summary for tests. Not for: other fixtures.`
       : options.description;
   const fmLines = ['---'];
   if (includeName) fmLines.push(`name: ${nameOverride ?? name}`);
   if (description !== null) fmLines.push(`description: ${JSON.stringify(description)}`);
-  if (version !== null) fmLines.push(`version: ${version}`);
-  if (updated !== null) fmLines.push(`updated: ${updated}`);
+  if (topLevelVersionFields) fmLines.push(`version: ${version}`, `updated: ${updated}`);
   const metadataLines: string[] = [];
-  if (includeAuthor) metadataLines.push('  author: TPM Skills Repository');
+  if (includeAuthor) metadataLines.push('  author: TPM Skills Repository <tech-pmo@workiva.com>');
   if (includeTags) metadataLines.push('  tags: [tpm, test]');
+  if (version !== null) metadataLines.push(`  version: "${version}"`);
+  if (updated !== null) metadataLines.push(`  updated: "${updated}"`);
   if (metadataLines.length) fmLines.push('metadata:', ...metadataLines);
   if (extraFrontmatter) fmLines.push(extraFrontmatter);
   fmLines.push('---');
 
-  const bodyParts = ['', '## Task detection', '', '## Quality rules', '', 'Skill body text.'];
+  const bodyParts = [
+    '',
+    '## Purpose',
+    '',
+    '- Skill purpose.',
+    '',
+    '## Task detection',
+    '',
+    'Skill body text.',
+    '',
+    '## Prerequisites',
+    '',
+    '- Nothing.',
+    '',
+    '## Instructions',
+    '',
+    '1. Use run_script to do the task.',
+    '',
+    '## Examples',
+    '',
+    'Example text.',
+    '',
+    '## Quality rules',
+    '',
+    '- A rule.',
+    '',
+    '## Troubleshooting',
+    '',
+    '- A tool call returns an error: report it and validate the input.',
+    '',
+    '## Limitations',
+    '',
+    '- A limit.',
+  ];
   if (references !== undefined) {
     for (const [filename, content] of Object.entries(references)) {
       write(join(skillDir, 'references', filename), content);
     }
     mkdirSync(join(skillDir, 'references'), { recursive: true });
-    if (mentionReferences) bodyParts.push('See references/ for supporting material.');
+    if (mentionReferences) {
+      const names = Object.keys(references).map((file) => `references/${file}`);
+      bodyParts.push(`See ${names.join(', ')} for supporting material.`);
+    }
   }
   if (referenceLinkInBody) bodyParts.push(`See ${referenceLinkInBody} for details.`);
   if (withProcessReference && bodyLinksProcess) {
-    bodyParts.push('See process-reference.md for the full process.');
+    bodyParts.push('See references/process-reference.md for the full process.');
   }
   if (bodyExtra) bodyParts.push(bodyExtra);
   write(join(skillDir, 'SKILL.md'), `${fmLines.join('\n')}\n${bodyParts.join('\n')}\n`);
@@ -142,7 +192,7 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
 
   if (withTests) {
     write(
-      join(skillDir, 'test', 'skill.test.ts'),
+      join(skillDir, 'tests', 'skill.test.ts'),
       "import test from 'node:test';\n\ntest('ok', () => {});\n"
     );
   }
@@ -155,7 +205,7 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
     procLines.push('');
     procLines.push(
       processLinksBack
-        ? 'See [SKILL.md](./SKILL.md) for the skill definition.'
+        ? 'See [SKILL.md](../SKILL.md) for the skill definition.'
         : 'No link back here.'
     );
     procLines.push('', '## Common failure modes', '', '## Related skills');
@@ -170,7 +220,7 @@ function writeSkill(skillsRoot: string, name: string, options: SkillOptions = {}
       );
     }
     if (processExtra) procLines.push('', processExtra);
-    write(join(skillDir, 'process-reference.md'), procLines.join('\n'));
+    write(join(skillDir, 'references', 'process-reference.md'), procLines.join('\n'));
   }
 
   return skillDir;
@@ -201,8 +251,17 @@ function git(cwd: string, ...args: string[]): string {
   ).trim();
 }
 
-const SHARED_A = 'Uses a shared phrase. Triggers: "shared trigger phrase", "skill a only".';
-const SHARED_B = 'Also uses it. Triggers: "Shared Trigger Phrase", "skill b only".';
+const CLEAN_SCRIPT = `#!/usr/bin/env node
+function main(): void {
+  if (process.argv.length > 2) throw new Error('usage: build');
+}
+
+main();
+`;
+
+const SHARED_A =
+  'Triggers: "shared trigger phrase", "skill a only". Uses a shared phrase. Not for: x.';
+const SHARED_B = 'Triggers: "Shared Trigger Phrase", "skill b only". Also uses it. Not for: x.';
 
 describe('config', () => {
   let tmp = '';
@@ -214,6 +273,10 @@ describe('config', () => {
   test('defaults when no config file', () => {
     assert.deepEqual(loadValidateConfig(join(tmp, 'does-not-exist.json')), {
       cursor_description_max: 1024,
+      skill_md_max_chars: 15000,
+      description_min_chars: 50,
+      description_max_chars: 150,
+      script_lint_exempt: {},
       write_gates: {},
       third_party_bundles_allowed: {},
     });
@@ -289,8 +352,9 @@ describe('frontmatter parsing', () => {
 
 describe('link helper', () => {
   test('skill body links process both needles', () => {
-    assert.ok(skillBodyLinksProcess('See process-reference.md'));
-    assert.ok(skillBodyLinksProcess('See ./process-reference.md'));
+    assert.ok(skillBodyLinksProcess('See references/process-reference.md'));
+    assert.ok(skillBodyLinksProcess('[x](references/process-reference.md#top)'));
+    assert.ok(!skillBodyLinksProcess('See process-reference.md'));
   });
 
   test('skill body links process absent', () => {
@@ -298,11 +362,13 @@ describe('link helper', () => {
   });
 
   test('process links skill self link', () => {
-    assert.ok(processLinksSkill('See [here](SKILL.md).'));
+    assert.ok(processLinksSkill('See [here](../SKILL.md).'));
+    assert.ok(processLinksSkill('See [here](../SKILL.md#quality-rules).'));
   });
 
-  test('process links skill dot self link', () => {
-    assert.ok(processLinksSkill('See [here](./SKILL.md).'));
+  test('process links skill requires the parent path', () => {
+    assert.ok(!processLinksSkill('See [here](SKILL.md).'));
+    assert.ok(!processLinksSkill('See [here](./SKILL.md).'));
   });
 
   test('process links skill cross skill link not counted', () => {
@@ -395,7 +461,7 @@ describe('discover skills with process', () => {
     const errors: string[] = [];
     assert.deepEqual(discoverSkillsWithProcess(errors, skillsRoot), new Set());
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('skills/sample-skill/process-reference.md'));
+    assert.ok(errors[0]!.includes('skills/sample-skill/references/process-reference.md'));
     assert.ok(errors[0]!.includes('.no-process-reference'));
   });
 
@@ -504,16 +570,39 @@ describe('collect errors and warnings', () => {
     writeSkill(skillsRoot, 'sample-skill', {
       includeAuthor: false,
       includeTags: false,
+      version: null,
+      updated: null,
       extraFrontmatter: 'metadata:\n  author:\n  tags: [tpm]',
     });
     assert.ok(hasError('metadata.author must be a non-empty string'));
+  });
+
+  test('an author without the contact email errors', () => {
+    for (const author of ['TPM Skills Repository', 'TPM Skills Repository <someone@example.com>']) {
+      writeSkill(skillsRoot, 'sample-skill', {
+        includeAuthor: false,
+        includeTags: false,
+        version: null,
+        updated: null,
+        extraFrontmatter: `metadata:\n  author: ${author}\n  tags: [tpm]`,
+      });
+      assert.ok(hasError('must be a name plus the contact address'), author);
+    }
+  });
+
+  test('an author with the contact email passes', () => {
+    writeSkill(skillsRoot, 'sample-skill');
+    assert.ok(!collect().errors.some((e) => e.includes('metadata.author')));
   });
 
   test('empty tags errors', () => {
     writeSkill(skillsRoot, 'sample-skill', {
       includeAuthor: false,
       includeTags: false,
-      extraFrontmatter: 'metadata:\n  author: TPM Skills Repository\n  tags: []',
+      version: null,
+      updated: null,
+      extraFrontmatter:
+        'metadata:\n  author: TPM Skills Repository <tech-pmo@workiva.com>\n  tags: []',
     });
     assert.ok(hasError('metadata.tags must include at least one keyword'));
   });
@@ -561,12 +650,12 @@ describe('collect errors and warnings', () => {
 
   test('missing version errors', () => {
     writeSkill(skillsRoot, 'sample-skill', { version: null });
-    assert.ok(hasError('missing required key: version'));
+    assert.ok(hasError('missing required key: metadata.version'));
   });
 
   test('missing updated errors', () => {
     writeSkill(skillsRoot, 'sample-skill', { updated: null });
-    assert.ok(hasError('missing required key: updated'));
+    assert.ok(hasError('missing required key: metadata.updated'));
   });
 
   test('invalid updated format errors', () => {
@@ -582,7 +671,7 @@ describe('collect errors and warnings', () => {
       withProcessReference: false,
     });
     const { errors } = collect();
-    assert.ok(!errors.some((e) => e.includes('missing required key: updated')));
+    assert.ok(!errors.some((e) => e.includes('missing required key: metadata.updated')));
     assert.ok(!errors.some((e) => e.includes('Changelog')));
   });
 
@@ -610,6 +699,7 @@ describe('collect errors and warnings', () => {
     writeSkill(skillsRoot, 'sample-skill', {
       references: { 'good_name.md': 'content' },
       mentionReferences: false,
+      bodyLinksProcess: false,
     });
     assert.ok(hasError('must point to its references/ material'));
   });
@@ -663,7 +753,7 @@ describe('collect errors and warnings', () => {
 
   test('skill body not linking to process reference errors', () => {
     writeSkill(skillsRoot, 'sample-skill', { bodyLinksProcess: false });
-    assert.ok(hasError('SKILL.md must point to process-reference.md'));
+    assert.ok(hasError('SKILL.md must point to references/process-reference.md'));
   });
 });
 
@@ -728,6 +818,7 @@ describe('evals exclusion', () => {
     mkdirSync(join(skill, 'evals'));
     mkdirSync(join(skill, 'references', 'evals'));
     write(join(skill, 'references', 'evals.md'), 'Eval notes.\n');
+    appendFileSync(join(skill, 'SKILL.md'), '\nSee references/evals.md.\n');
     assert.deepEqual(collect().errors, []);
   });
 });
@@ -735,7 +826,7 @@ describe('evals exclusion', () => {
 describe('trigger parsing', () => {
   test('parses quoted list and not for', () => {
     const [phrases, notFor, error] = parseTriggers(
-      'Does a thing. Triggers: "first phrase", "/tpm-x". Not for: other work (use tpm-y).'
+      'Triggers: "first phrase", "/tpm-x". Does a thing. Not for: other work (use tpm-y).'
     );
     assert.equal(error, null);
     assert.deepEqual(phrases, ['first phrase', '/tpm-x']);
@@ -744,7 +835,7 @@ describe('trigger parsing', () => {
 
   test('not for is not counted as triggers', () => {
     const [phrases, , error] = parseTriggers(
-      'Lead. Triggers: "only one". Not for: "quoted aside" work.'
+      'Triggers: "only one". Lead. Not for: "quoted aside" work.'
     );
     assert.equal(error, null);
     assert.deepEqual(phrases, ['only one']);
@@ -755,15 +846,44 @@ describe('trigger parsing', () => {
   });
 
   test('unquoted list rejected', () => {
-    assert.match(parseTriggers('Lead. Triggers: program plan, kickoff.')[2] ?? '', /double-quoted/);
+    assert.match(parseTriggers('Triggers: program plan, kickoff. Lead.')[2] ?? '', /double-quoted/);
   });
 
   test('missing period rejected', () => {
-    assert.match(parseTriggers('Lead. Triggers: "a phrase", "b phrase"')[2] ?? '', /double-quoted/);
+    assert.match(parseTriggers('Triggers: "a phrase", "b phrase"')[2] ?? '', /double-quoted/);
   });
 
-  test('trailing text other than not for rejected', () => {
-    assert.match(parseTriggers('Lead. Triggers: "a phrase". More prose.')[2] ?? '', /Not for:/);
+  test('the description must start with the triggers list', () => {
+    assert.match(
+      parseTriggers('Lead. Triggers: "a phrase". Not for: x (use y).')[2] ?? '',
+      /must start with the `Triggers:` list/
+    );
+  });
+
+  test('the first trigger phrase must end within the window', () => {
+    const late = `Triggers: "${'x'.repeat(60)}", "short one". Lead.`;
+    assert.match(parseTriggers(late)[2] ?? '', /within the first 60 characters/);
+  });
+
+  test('the first trigger phrase may end at the window edge', () => {
+    const text = `Triggers: "${'x'.repeat(48)}", "short one". Lead.`;
+    assert.equal(text.indexOf('",') + 1, 60);
+    const [phrases, , error] = parseTriggers(text);
+    assert.equal(error, null);
+    assert.equal(phrases[0], 'x'.repeat(48));
+  });
+
+  test('summary sentences may follow the list', () => {
+    const [phrases, notFor, error] = parseTriggers('Triggers: "a phrase". One. Two sentences.');
+    assert.equal(error, null);
+    assert.deepEqual(phrases, ['a phrase']);
+    assert.equal(notFor, null);
+  });
+
+  test('a summary is required after the list', () => {
+    for (const text of ['Triggers: "a phrase".', 'Triggers: "a phrase". Not for: x (use y).']) {
+      assert.match(parseTriggers(text)[2] ?? '', /what the skill does/, text);
+    }
   });
 
   test('two labels rejected', () => {
@@ -771,7 +891,7 @@ describe('trigger parsing', () => {
   });
 
   test('empty phrase rejected', () => {
-    assert.match(parseTriggers('Lead. Triggers: "a", "  ".')[2] ?? '', /empty phrase/);
+    assert.match(parseTriggers('Triggers: "a", "  ". Lead.')[2] ?? '', /empty phrase/);
   });
 });
 
@@ -818,8 +938,13 @@ describe('python parity', () => {
   test('description length counts code points, like Python len', () => {
     const repo = patchedRepo();
     try {
-      const lead = ' Triggers: "sample rocket phrase".';
-      writeSkill(repo.skills, 'sample-skill', { description: `${'\u{1F680}'.repeat(900)}${lead}` });
+      const lead = 'Triggers: "sample rocket phrase". ';
+      const tail = ' Not for: x.';
+      const rockets = '\u{1F680}'.repeat(150 - lead.length - tail.length);
+      const description = `${lead}${rockets}${tail}`;
+      assert.equal([...description].length, 150);
+      assert.ok(description.length > 150);
+      writeSkill(repo.skills, 'sample-skill', { description });
       assert.deepEqual(collectErrorsAndWarnings({ repoRoot: repo.root }).errors, []);
     } finally {
       rmSync(repo.root, { recursive: true, force: true });
@@ -830,7 +955,7 @@ describe('python parity', () => {
     const repo = patchedRepo();
     try {
       const skill = writeSkill(repo.skills, 'sample-skill');
-      for (const name of ['SKILL.md', 'process-reference.md']) {
+      for (const name of ['SKILL.md', 'references/process-reference.md']) {
         const path = join(skill, name);
         write(path, readFileSync(path, 'utf8').replace(/\n/g, '\r\n'));
       }
@@ -994,8 +1119,9 @@ describe('new catalog rule', () => {
 
   test('description at limit passes', () => {
     const lead = 'Triggers: "sample limit phrase".';
+    const tail = ' Not for: other work.';
     writeSkill(skillsRoot, 'sample-skill', {
-      description: `${'x'.repeat(1024 - lead.length - 1)} ${lead}`,
+      description: `${lead} ${'x'.repeat(150 - lead.length - tail.length - 1)}${tail}`,
     });
     assert.deepEqual(errors(), []);
   });
@@ -1006,13 +1132,13 @@ describe('new catalog rule', () => {
   });
 
   test('unquoted triggers rejected', () => {
-    writeSkill(skillsRoot, 'sample-skill', { description: 'Lead. Triggers: plan it, kick it.' });
+    writeSkill(skillsRoot, 'sample-skill', { description: 'Triggers: plan it, kick it. Lead.' });
     assert.ok(errors().some((e) => e.includes('double-quoted')));
   });
 
   test('ci only skill needs no triggers', () => {
     writeSkill(skillsRoot, 'ci-only', {
-      description: 'CI-only reviewer.',
+      description: 'CI-only reviewer that checks pull requests for the repository.',
       withProcessReference: false,
       noProcessReferenceMarker: true,
     });
@@ -1021,14 +1147,14 @@ describe('new catalog rule', () => {
 
   test('duplicate trigger within one skill', () => {
     writeSkill(skillsRoot, 'sample-skill', {
-      description: 'Lead. Triggers: "same phrase", "Same Phrase".',
+      description: 'Triggers: "same phrase", "Same Phrase". Lead.',
     });
     assert.ok(errors().some((e) => e.includes('listed twice')));
   });
 
   test('duplicate short unquoted era trigger is caught', () => {
-    writeSkill(skillsRoot, 'skill-a', { description: 'A. Triggers: "kickoff".' });
-    writeSkill(skillsRoot, 'skill-b', { description: 'B. Triggers: "Kickoff".' });
+    writeSkill(skillsRoot, 'skill-a', { description: 'Triggers: "kickoff". A.' });
+    writeSkill(skillsRoot, 'skill-b', { description: 'Triggers: "Kickoff". B.' });
     assert.ok(
       errors().some((e) => e.includes('Duplicate trigger phrase') && e.includes("'kickoff'"))
     );
@@ -1182,7 +1308,9 @@ describe('write gate', () => {
     const { errors, warnings } = runValidator();
     assert.deepEqual(errors, []);
     assert.ok(
-      warnings.some((w) => w.includes('may write to slack (steps in process-reference.md)')),
+      warnings.some((w) =>
+        w.includes('may write to slack (steps in references/process-reference.md)')
+      ),
       warnings.join('\n')
     );
   });
@@ -1203,7 +1331,7 @@ describe('write gate', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample', {
       bodyExtra: 'Reads Jira epic status. The report creates an auditable record over time.\n',
     });
-    const proc = join(skill, 'process-reference.md');
+    const proc = join(skill, 'references', 'process-reference.md');
     write(proc, readFileSync(proc, 'utf8').replace('Test fixture', 'Posts the summary to Slack'));
     assert.deepEqual(runValidator(), { errors: [], warnings: [] });
   });
@@ -1255,7 +1383,7 @@ describe('test coverage gate', () => {
   test('an untested script fails', () => {
     const skill = writeSkill(skillsRoot, 'tpm-sample');
     write(join(skill, 'scripts', 'build.ts'), 'export const X = 1;\n');
-    const errors = runValidator();
+    const errors = runValidator().filter((e) => e.includes('has no test'));
     assert.equal(errors.length, 1, errors.join('\n'));
     assert.ok(errors[0]!.includes('scripts/build.ts has no test'));
   });
@@ -1392,12 +1520,37 @@ describe('version bump gate', () => {
   afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
   test('changed skill without bump fails', () => {
-    edit('skills/tpm-sample/process-reference.md');
+    edit('skills/tpm-sample/references/process-reference.md');
     const head = commit('edit');
     const errors = versionBumpErrors(base, head, repo);
     assert.ok(errors.some((e) => e.includes('version did not increase (1.0.0 → 1.0.0)')));
     assert.ok(errors.some((e) => e.includes('`updated` is still 2026-01-01')));
     assert.ok(errors.every((e) => e.includes('Skill-Version-Skip: tpm-sample')));
+  });
+
+  test('a base from before the fields moved under metadata is still compared', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      version: '1.0.0',
+      updated: '2026-01-01',
+      topLevelVersionFields: true,
+    });
+    const legacy = commit('legacy layout, top-level version and updated');
+    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.0', updated: '2026-01-01' });
+    const unchanged = commit('fields moved under metadata, no bump');
+    assert.ok(
+      versionBumpErrors(legacy, unchanged, repo).some((e) =>
+        e.includes('version did not increase (1.0.0 → 1.0.0)')
+      )
+    );
+    writeSkill(skillsRoot, 'tpm-sample', { version: '1.0.1', updated: '2026-01-02' });
+    const bumped = commit('bump');
+    assert.deepEqual(versionBumpErrors(legacy, bumped, repo), []);
+  });
+
+  test('release field reads metadata, then the legacy top-level key', () => {
+    assert.equal(releaseField({ metadata: { version: '2.0.0' } }, 'version'), '2.0.0');
+    assert.equal(releaseField({ version: '1.0.0' }, 'version'), '1.0.0');
+    assert.equal(releaseField({ metadata: {} }, 'updated'), undefined);
   });
 
   test('same day second bump passes', () => {
@@ -1460,7 +1613,7 @@ describe('version bump gate', () => {
   });
 
   test('test only changes ignored', () => {
-    edit('skills/tpm-sample/test/x.test.ts', 'export {};\n');
+    edit('skills/tpm-sample/tests/x.test.ts', 'export {};\n');
     const head = commit('tests');
     assert.deepEqual(versionBumpErrors(base, head, repo), []);
   });
@@ -1486,7 +1639,7 @@ describe('version bump gate', () => {
     assert.deepEqual(
       shippedSkillChanges([
         'skills/a/SKILL.md',
-        'skills/b/test/b.test.ts',
+        'skills/b/tests/b.test.ts',
         'skills/c/package.json',
         'skills/d/references/x.md',
         'README.md',
@@ -1682,37 +1835,79 @@ describe('readme new skill check', () => {
   });
 });
 
+const COMPLETE_BODY =
+  '## Purpose\n\n- p\n\n## Task detection\n\nx\n\n## Prerequisites\n\n- p\n\n' +
+  '## Instructions\n\n1. Do it.\n\n## Examples\n\nx\n\n## Quality rules\n\n- r\n\n' +
+  '## Troubleshooting\n\n- t\n\n## Limitations\n\n- l\n';
+
 describe('structure', () => {
   const PROCESS = '## Common failure modes\n\nx\n\n## Related skills\n\ny\n';
 
   test('complete skill has no structure errors', () => {
-    const body = '## Task detection\n\nx\n\n## Quality rules\n\ny\n';
-    assert.deepEqual(structureErrors(body, PROCESS), []);
+    assert.deepEqual(structureErrors(COMPLETE_BODY, PROCESS), []);
   });
 
   test('missing sections are errors', () => {
     const errors = structureErrors('## Steps\n', '## Changelog\n');
-    assert.equal(errors.length, 4);
-    assert.ok(errors[0]!.includes('`## Task detection`'));
-    assert.ok(errors[3]!.includes('`## Related skills`'));
+    assert.equal(errors.length, 10);
+    const labels = [
+      'Purpose',
+      'Task detection',
+      'Prerequisites',
+      'Instructions',
+      'Examples',
+      'Quality rules',
+      'Troubleshooting',
+      'Limitations',
+    ];
+    labels.forEach((label, index) => assert.ok(errors[index]!.includes(`\`## ${label}\``), label));
+    assert.ok(errors[9]!.includes('`## Related skills`'));
   });
 
   test('title case heading does not count', () => {
-    const errors = structureErrors('## Task Detection\n\n## Quality rules\n', PROCESS);
+    const body = COMPLETE_BODY.replace('## Task detection', '## Task Detection');
+    const errors = structureErrors(body, PROCESS);
     assert.equal(errors.length, 1);
     assert.ok(errors[0]!.includes('`## Task detection`'));
   });
 
   test('heading inside code fence does not count', () => {
-    const errors = structureErrors('## Task detection\n\n```\n## Quality rules\n```\n', PROCESS);
+    const body = COMPLETE_BODY.replace('## Limitations\n\n- l\n', '```\n## Limitations\n```\n');
+    const errors = structureErrors(body, PROCESS);
     assert.equal(errors.length, 1);
-    assert.ok(errors[0]!.includes('`## Quality rules`'));
+    assert.ok(errors[0]!.includes('`## Limitations`'));
+  });
+
+  test('each new section must have content', () => {
+    for (const name of ['Purpose', 'Prerequisites', 'Troubleshooting', 'Limitations']) {
+      const body = COMPLETE_BODY.replace(new RegExp(`(## ${name}\\n\\n)- \\w\\n`), '$1');
+      const errors = structureErrors(body, PROCESS);
+      assert.equal(errors.length, 1, name);
+      assert.ok(errors[0]!.includes(`\`## ${name}\` section is empty`), name);
+    }
+  });
+
+  test('instructions need a list before the next heading', () => {
+    const errors = structureErrors(COMPLETE_BODY.replace('1. Do it.', 'Run the task.'), PROCESS);
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0]!.includes('`## Instructions` needs a numbered or bulleted list'));
+  });
+
+  test('a list after a later heading does not satisfy instructions', () => {
+    const body = COMPLETE_BODY.replace(
+      '## Instructions\n\n1. Do it.\n\n',
+      '## Instructions\n\nRun a task.\n\n## Task 1\n\n1. Do it.\n\n'
+    );
+    assert.equal(structureErrors(body, PROCESS).length, 1);
+  });
+
+  test('a bulleted instructions list counts', () => {
+    assert.deepEqual(structureErrors(COMPLETE_BODY.replace('1. Do it.', '- Do it.'), PROCESS), []);
   });
 
   test('process heading inside code fence does not count', () => {
-    const body = '## Task detection\n\nx\n\n## Quality rules\n\ny\n';
     const proc = '## Common failure modes\n\nx\n\n```markdown\n## Related skills\n```\n';
-    const errors = structureErrors(body, proc);
+    const errors = structureErrors(COMPLETE_BODY, proc);
     assert.equal(errors.length, 1);
     assert.ok(errors[0]!.includes('`## Related skills`'));
   });
@@ -1729,6 +1924,701 @@ describe('structure', () => {
   test('linking a sibling skill md is fine', () => {
     const body = 'See [tpm-b](../tpm-b/SKILL.md) and our own ../tpm-a/references/x.md.';
     assert.deepEqual(crossSkillFileErrors('tpm-a', body, {}), []);
+  });
+});
+
+describe('package rules', () => {
+  let repo = { root: '', skills: '', config: '' };
+  let skillsRoot = '';
+  beforeEach(() => {
+    repo = patchedRepo();
+    skillsRoot = repo.skills;
+  });
+  afterEach(() => rmSync(repo.root, { recursive: true, force: true }));
+
+  function runValidator(): string[] {
+    return collectErrorsAndWarnings({ repoRoot: repo.root, strictDuplicateTriggers: true }).errors;
+  }
+
+  test('version and updated under metadata pass', () => {
+    writeSkill(skillsRoot, 'tpm-sample', { version: '2.3.4', updated: '2026-05-06' });
+    assert.deepEqual(runValidator(), []);
+  });
+
+  test('a top-level version or updated fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample', { topLevelVersionFields: true });
+    const errors = runValidator();
+    assert.equal(errors.length, 2, errors.join('\n'));
+    assert.ok(errors[0]!.includes('Frontmatter version must sit under the metadata: mapping'));
+    assert.ok(errors[1]!.includes('Frontmatter updated must sit under the metadata: mapping'));
+  });
+
+  test('a skill without examples fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const path = join(skill, 'SKILL.md');
+    write(path, readFileSync(path, 'utf8').replace('## Examples', '## Samples'));
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('no `## Examples` section'));
+  });
+
+  test('first and second person words in a description fail', () => {
+    const phrases = [
+      'review my draft',
+      'what is our status',
+      'I need a plan',
+      "I'm stuck",
+      "I've got a plan",
+      "I'd like a plan",
+      "I'll plan it",
+      "you're done",
+      "you've planned",
+      "you'd plan",
+      "you'll plan",
+      "we're late",
+      "we've shipped",
+      "we'd ship",
+      "we'll ship",
+      "us'll plan",
+      'I\u2019ve got a plan',
+      'send it to you',
+      'help us plan',
+      'Your weekly plan',
+    ];
+    for (const phrase of phrases) {
+      writeSkill(skillsRoot, 'tpm-sample', {
+        description: `Triggers: "${phrase}", "/tpm-sample". Builds a plan. Not for: x.`,
+      });
+      const errors = runValidator();
+      assert.equal(errors.length, 1, `${phrase}: ${errors.join('\n')}`);
+      assert.ok(errors[0]!.includes('first- or second-person words'), phrase);
+    }
+  });
+
+  test('contraction suffixes are matched as one word', () => {
+    const cases: [string, string][] = [
+      ["you're done", "you're"],
+      ["We've shipped", "we've"],
+      ["I'd like a plan", "i'd"],
+      ["I'M here", "i'm"],
+      ["you'LL plan", "you'll"],
+    ];
+    for (const [phrase, word] of cases) {
+      assert.deepEqual(
+        [...phrase.matchAll(SECOND_PERSON_RE)].map((m) => m[0].toLowerCase()),
+        [word],
+        phrase
+      );
+    }
+  });
+
+  test('abbreviations that look like pronouns pass', () => {
+    for (const summary of [
+      'Summarizes US-region risks.',
+      'Lists open risks, i.e. not closed ones.',
+    ]) {
+      writeSkill(skillsRoot, 'tpm-sample', {
+        description: `Triggers: "draft the plan", "/tpm-sample". ${summary} Not for: x.`,
+      });
+      assert.deepEqual(runValidator(), [], summary);
+    }
+  });
+
+  test('a third person description passes', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      description:
+        'Triggers: "draft the plan", "/tpm-sample". Builds a plan. ' +
+        'Not for: a status report (use tpm-status-report).',
+    });
+    assert.deepEqual(runValidator(), []);
+  });
+
+  test('a SKILL.md over the limit fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: 'x'.repeat(15000) });
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('SKILL.md is '));
+    assert.ok(errors[0]!.includes('skill_md_max_chars'));
+    assert.ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').length > 15000);
+  });
+
+  test('the size limit comes from the config', () => {
+    writeSkill(skillsRoot, 'tpm-sample', { bodyExtra: 'x'.repeat(600) });
+    write(repo.config, '{"skill_md_max_chars": 500}');
+    assert.ok(runValidator().some((e) => e.includes('over the 500 limit')));
+  });
+
+  function addScripts(skill: string, ...names: string[]): void {
+    for (const name of names.length > 0 ? names : ['build.ts']) {
+      write(join(skill, 'scripts', name), CLEAN_SCRIPT);
+    }
+    const covered = names
+      .concat(names.length > 0 ? [] : ['build.ts'])
+      .map((name) => `// covers scripts/${name}\n`)
+      .join('');
+    write(
+      join(skill, 'tests', 'script.test.ts'),
+      `${covered}import test from 'node:test';\n\ntest('ok', () => {});\n`
+    );
+  }
+
+  test('a script missing from the table fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    addScripts(skill);
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('no `## Available Scripts` section'));
+  });
+
+  test('a script table must name every script', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      bodyExtra:
+        '## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n| `scripts/build.ts` | Builds |\n',
+    });
+    addScripts(skill);
+    assert.deepEqual(runValidator(), []);
+    addScripts(skill, 'build.ts', 'other.ts');
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('does not list scripts/other.ts'));
+  });
+
+  test('a scripts section needs a script purpose table', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      bodyExtra: '## Available Scripts\n\n- scripts/build.ts\n',
+    });
+    addScripts(skill);
+    assert.ok(runValidator().some((e) => e.includes('`| Script | Purpose |` table')));
+  });
+
+  test('a reference linking a sibling or process reference fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: {
+        'a_notes.md': 'See [b](b_notes.md#top) and [process](process-reference.md).\n',
+        'b_notes.md': '# Top\n\nBack to [the skill](../SKILL.md#quality-rules).\n',
+      },
+    });
+    const errors = runValidator();
+    assert.equal(errors.length, 2, errors.join('\n'));
+    assert.ok(errors.every((e) => e.includes('a_notes.md links to')));
+  });
+
+  test('a reference may name siblings in code spans and fences', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: {
+        'a_notes.md': 'Use `b_notes.md#top`, `[b](b_notes.md)` and:\n\n```\n[b](b_notes.md)\n```\n',
+        'b_notes.md': '# Top\n\nBack to [the skill](../SKILL.md#quality-rules).\n',
+      },
+    });
+    assert.deepEqual(runValidator(), []);
+  });
+
+  test('SKILL.md must name every reference file', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'a_notes.md': '# A\n', 'b_notes.md': '# B\n' },
+      mentionReferences: false,
+      bodyExtra: 'Load references/a_notes.md first.',
+    });
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('SKILL.md does not name references/b_notes.md'));
+  });
+
+  test('a reference named only inside a longer name is not named', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'plan.md': '# Plan\n', 'program_plan.md': '# Program plan\n' },
+      mentionReferences: false,
+      bodyExtra: 'Load references/program_plan.md first.',
+    });
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('SKILL.md does not name references/plan.md'));
+  });
+
+  test('a process reference at the skill root fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'process-reference.md'), '# Old location\n');
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('skills/tpm-sample/process-reference.md is the old location'));
+  });
+
+  test('reference file names keep lowercase snake case', () => {
+    writeSkill(skillsRoot, 'tpm-sample', { references: { 'Bad-Name.md': '# x\n' } });
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('lowercase_snake_case'));
+    assert.ok(errors[0]!.includes('Bad-Name.md'));
+  });
+
+  test('process reference is held to the reference hub rule', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'other_notes.md': '# x\n' },
+    });
+    const proc = join(skill, 'references', 'process-reference.md');
+    write(proc, `${readFileSync(proc, 'utf8')}\nSee [notes](other_notes.md).\n`);
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('references/process-reference.md links to other_notes.md'));
+  });
+
+  test('a leftover test directory fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'test', 'old.ts'), 'export const X = 1;\n');
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('skills/tpm-sample/test/ is the old name'));
+  });
+
+  test('a leftover automation test directory fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample');
+    mkdirSync(join(repo.root, 'automations', 'verify-maintain', 'test'), { recursive: true });
+    const errors = runValidator();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.ok(errors[0]!.includes('automations/verify-maintain/test/'));
+  });
+});
+
+describe('evaluator regressions', () => {
+  let repo = { root: '', skills: '', config: '' };
+  let skillsRoot = '';
+  beforeEach(() => {
+    repo = patchedRepo();
+    skillsRoot = repo.skills;
+  });
+  afterEach(() => rmSync(repo.root, { recursive: true, force: true }));
+
+  function validate(): { errors: string[]; warnings: string[] } {
+    return collectErrorsAndWarnings({ repoRoot: repo.root, strictDuplicateTriggers: true });
+  }
+
+  function errors(): string[] {
+    return validate().errors;
+  }
+
+  function editSkill(skill: string, from: string, to: string): void {
+    const path = join(skill, 'SKILL.md');
+    const text = readFileSync(path, 'utf8');
+    assert.ok(text.includes(from), from);
+    write(path, text.replace(from, to));
+  }
+
+  const LEAD = 'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for: other work.';
+
+  test('a clean skill passes every rule', () => {
+    writeSkill(skillsRoot, 'tpm-sample');
+    assert.deepEqual(validate(), { errors: [], warnings: [] });
+  });
+
+  test('a description without a not-for sentence fails', () => {
+    for (const description of [
+      'Triggers: "draft the plan", "/tpm-sample". Builds a plan.',
+      'Triggers: "draft the plan", "/tpm-sample". Builds a plan. Not for:',
+    ]) {
+      writeSkill(skillsRoot, 'tpm-sample', { description });
+      const found = errors();
+      assert.equal(found.length, 1, found.join('\n'));
+      assert.ok(found[0]!.includes('must end with a short `Not for:'), description);
+    }
+  });
+
+  test('a description over 150 characters fails', () => {
+    for (const length of [151, 200]) {
+      writeSkill(skillsRoot, 'tpm-sample', {
+        description: `${LEAD} ${'x'.repeat(length - LEAD.length - 1)}`,
+      });
+      const { errors: found, warnings } = validate();
+      assert.equal(found.length, 1, found.join('\n'));
+      assert.ok(found[0]!.includes(`description is ${length} characters`));
+      assert.ok(found[0]!.includes('must be 150 or fewer'));
+      assert.deepEqual(warnings, []);
+    }
+  });
+
+  test('a description of exactly 150 characters passes', () => {
+    const description = `${LEAD} ${'x'.repeat(150 - LEAD.length - 1)}`;
+    assert.equal(description.length, 150);
+    writeSkill(skillsRoot, 'tpm-sample', { description });
+    assert.deepEqual(validate(), { errors: [], warnings: [] });
+  });
+
+  test('a description under 50 characters fails', () => {
+    const description = 'Triggers: "plan it". Plans. Not for: other.';
+    assert.ok(description.length < 50);
+    writeSkill(skillsRoot, 'tpm-sample', { description });
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('must be at least 50'));
+  });
+
+  test('a description of exactly 50 characters passes', () => {
+    const description = 'Triggers: "plan it". Builds. Not for: other work.'
+      .padEnd(50, '.')
+      .slice(0, 50);
+    writeSkill(skillsRoot, 'tpm-sample', { description });
+    assert.ok(!errors().join(' ').includes('at least 50'));
+  });
+
+  test('a bare built-in command word in a trigger phrase fails', () => {
+    const cases: [string, string][] = [
+      ['initiative review deck', 'review'],
+      ['draft a release announcement', 'release'],
+      ['write status report', 'status'],
+      ['weekly status report', 'status'],
+    ];
+    for (const [phrase, word] of cases) {
+      const description =
+        `Triggers: "${phrase}", "/tpm-sample". Builds a plan from Jira. ` +
+        'Not for: other plans (tpm-other).';
+      writeSkill(skillsRoot, 'tpm-sample', { description });
+      const found = errors();
+      assert.equal(found.length, 1, `${phrase}: ${found.join('\n')}`);
+      assert.ok(found[0]!.includes(`built-in command '${word}'`), phrase);
+      assert.ok(found[0]!.includes('TR2'));
+      assert.ok(found[0]!.includes('## Task detection'));
+    }
+  });
+
+  test('a built-in word at the edge of a phrase passes like the evaluator', () => {
+    for (const phrase of [
+      'initiative review',
+      'review deck',
+      'status report',
+      'release announcement',
+      'sprint reviews',
+    ]) {
+      const description =
+        `Triggers: "${phrase}", "/tpm-sample". Builds a plan from Jira. ` +
+        'Not for: other plans (tpm-other).';
+      writeSkill(skillsRoot, 'tpm-sample', { description });
+      assert.deepEqual(errors(), [], phrase);
+    }
+  });
+
+  test('a built-in word outside the slash clause passes', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      description:
+        'Triggers: "plan it", "/tpm-sample". Builds a status review of the release plan. ' +
+        'Not for: other plans (tpm-other).',
+    });
+    assert.deepEqual(errors(), []);
+  });
+
+  test('a built-in word next to an override claim fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      description:
+        'Triggers: "plan it", "/tpm-sample". Overrides the review step. ' +
+        'Not for: other plans (tpm-other).',
+    });
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes("built-in command 'review'"));
+  });
+
+  test('the built-in list and matching agree with the smoke test', () => {
+    const source = readFileSync(
+      join(import.meta.dirname, '..', 'templates', 'skill', 'tests', 'skill-smoke.ts'),
+      'utf8'
+    );
+    const words = /const BUILTIN_COMMANDS = new Set\(\s*\(([\s\S]*?)\)\.split\(' '\)/.exec(source);
+    assert.ok(words, 'BUILTIN_COMMANDS is declared in the smoke template');
+    const list = [...words[1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
+    assert.deepEqual(new Set(list.split(' ')), EVALUATOR_BUILTIN_COMMANDS);
+    const split = /const CLAUSE_SPLIT = (\/.*\/[a-z]*);/.exec(source);
+    assert.equal(split?.[1], String(DESCRIPTION_CLAUSE_SPLIT_RE));
+    const interception = /const COMMAND_INTERCEPTION =\s*(\/.*\/[a-z]*);/.exec(source);
+    assert.equal(interception?.[1], String(COMMAND_INTERCEPTION_RE));
+  });
+
+  test('shadowed commands names the clause and the words', () => {
+    assert.deepEqual(
+      shadowedCommands('Triggers: "write status report", "/tpm-x". Overrides the review step.'),
+      [
+        ['"write status report", "/tpm-x"', ['status']],
+        ['Overrides the review step', ['review']],
+      ]
+    );
+  });
+
+  test('the smoke test fails a description that shadows a built-in command', () => {
+    const smoke = join(import.meta.dirname, '..', 'templates', 'skill', 'tests', 'skill-smoke.ts');
+    const outcome = (description: string): number => {
+      const root = join(repo.root, 'smoke', 'tpm-x');
+      write(
+        join(root, 'SKILL.md'),
+        `---\nname: tpm-x\ndescription: ${JSON.stringify(description)}\n---\n\nBody.\n`
+      );
+      write(join(root, 'tests', 'skill-smoke.ts'), readFileSync(smoke, 'utf8'));
+      write(
+        join(root, 'tests', 'skill.test.ts'),
+        "import { Skill, registerPackageSmoke } from './skill-smoke.ts';\n\n" +
+          'registerPackageSmoke(new Skill(import.meta.filename));\n'
+      );
+      return spawnSync(
+        process.execPath,
+        [
+          '--test',
+          '--test-name-pattern=do not shadow a built-in command',
+          join(root, 'tests', 'skill.test.ts'),
+        ],
+        { encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined } }
+      ).status as number;
+    };
+    const shadowing = 'Triggers: "sprint review slide", "/tpm-x". Builds a slide. Not for: other.';
+    const clean = 'Triggers: "sprint review", "/tpm-x". Builds a slide. Not for: other.';
+    assert.notEqual(outcome(shadowing), 0);
+    assert.equal(outcome(clean), 0);
+  });
+
+  test('troubleshooting must mention errors or validation', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    editSkill(
+      skill,
+      '- A tool call returns an error: report it and validate the input.',
+      '- A missing tool: ask the user.'
+    );
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('`## Troubleshooting` never mentions an error or validation'));
+  });
+
+  test('each evaluator error word satisfies troubleshooting', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    for (const word of [
+      'error',
+      'exception',
+      'invalid',
+      'fails',
+      'failure',
+      'validate',
+      'validation',
+    ]) {
+      const body = readFileSync(join(skill, 'SKILL.md'), 'utf8');
+      const start = body.indexOf('## Troubleshooting');
+      const end = body.indexOf('## Limitations');
+      write(
+        join(skill, 'SKILL.md'),
+        `${body.slice(0, start)}## Troubleshooting\n\n- On ${word}: stop.\n\n${body.slice(end)}`
+      );
+      assert.deepEqual(errors(), [], word);
+    }
+  });
+
+  test('instructions need an action verb', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    editSkill(skill, '1. Use run_script to do the task.', '1. Do the task.');
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('`## Instructions` has no action verb'));
+  });
+
+  test('a variation selector in shipped text fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'notes_a.md': 'Done \u2139\ufe0f\n' },
+    });
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('references/notes_a.md:1'));
+    assert.ok(found[0]!.includes('U+FE0F'));
+    editSkill(skill, 'Skill purpose.', 'Skill purpose \u{1F6E1}\ufe0f.');
+    assert.equal(errors().length, 2);
+  });
+
+  test('a variation selector in tests or vendor is ignored', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'tests', 'emoji.test.ts'), '// \u2139\ufe0f\n');
+    write(join(skill, 'references', 'vendor', 'lib.js'), '// \ufe0f\n');
+    assert.deepEqual(variationSelectorErrors('tpm-sample', skill), []);
+  });
+
+  test('a data or code file directly in references fails', () => {
+    for (const name of ['initiatives.json', 'build.py', 'rows.csv', 'config.yaml', 'rules.toml']) {
+      const skill = writeSkill(skillsRoot, 'tpm-sample');
+      write(join(skill, 'references', name), 'x\n');
+      const found = errors();
+      assert.equal(found.length, 1, `${name}: ${found.join('\n')}`);
+      assert.ok(found[0]!.includes(`references/${name}`));
+      assert.ok(found[0]!.includes('move code to scripts/ and data to assets/'));
+      unlinkSync(join(skill, 'references', name));
+    }
+  });
+
+  test('data under assets or nested in references is fine', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'assets', 'initiatives.json'), '{}\n');
+    write(join(skill, 'references', 'brand', 'tokens.json'), '{}\n');
+    assert.deepEqual(errors(), []);
+  });
+
+  test('fonts and their licence must live under references/vendor', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    for (const folder of [join(skill, 'references', 'brand'), join(skill, 'assets', 'fonts')]) {
+      write(join(folder, 'sans.woff2'), '\0');
+      write(join(folder, 'OFL.txt'), 'licence\n');
+    }
+    const found = errors();
+    assert.equal(found.length, 4, found.join('\n'));
+    assert.ok(found.every((e) => e.includes('outside references/vendor/')));
+  });
+
+  test('fonts under references/vendor pass', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const folder = join(skill, 'references', 'vendor', 'fonts');
+    write(join(folder, 'sans.woff2'), '\0');
+    write(join(folder, 'OFL.txt'), 'licence\n');
+    assert.deepEqual(fontLocationErrors('tpm-sample', skill), []);
+  });
+
+  test('shell scripts need run_script in SKILL.md', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      bodyExtra:
+        '## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n| `scripts/build.sh` | Builds |\n',
+    });
+    write(join(skill, 'scripts', 'build.sh'), '#!/bin/sh\nexit 0\n');
+    assert.deepEqual(errors(), []);
+    editSkill(skill, 'Use run_script to do the task.', 'Use the script to do the task.');
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('never says `run_script`'));
+  });
+
+  test('a script nested under scripts still needs run_script', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    const nested = join(skill, 'scripts', 'lib', 'helper.sh');
+    write(nested, '#!/bin/sh\nexit 0\n');
+    const found = runScriptErrors('tpm-sample', skill, 'Use the helper.\n');
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('never says `run_script`'));
+    assert.deepEqual(runScriptErrors('tpm-sample', skill, 'Use run_script.\n'), []);
+    unlinkSync(nested);
+    assert.deepEqual(runScriptErrors('tpm-sample', skill, 'Use the helper.\n'), []);
+  });
+
+  test('a utc offset that reads as a phone number fails', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'notes_a.md': 'At 2026-01-01T00:00:00+0000.\n' },
+    });
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('reads as a phone number'));
+    write(join(skill, 'references', 'notes_a.md'), 'At 2026-01-01T00:00:00+00:00.\n');
+    assert.deepEqual(errors(), []);
+  });
+
+  test('an email other than the author line fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: { 'notes_a.md': 'Ask ops@contoso.io or user@example.com.\n' },
+    });
+    const found = errors();
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('ops@contoso.io'));
+  });
+
+  test('an email on a line with a link still fails', () => {
+    writeSkill(skillsRoot, 'tpm-sample', {
+      references: {
+        'notes_a.md': 'Ask ops@contoso.io or lead@contoso.io, see https://docs.example.com/a.\n',
+      },
+    });
+    const found = errors();
+    assert.equal(found.length, 2, found.join('\n'));
+    assert.ok(found[0]!.includes('ops@contoso.io'));
+    assert.ok(found[1]!.includes('lead@contoso.io'));
+  });
+
+  test('the author line is the only email allowed', () => {
+    writeSkill(skillsRoot, 'tpm-sample');
+    assert.deepEqual(errors(), []);
+  });
+
+  function addTsScript(source: string): string[] {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'scripts', 'build.ts'), source);
+    write(
+      join(skill, 'tests', 'build.test.ts'),
+      "// covers scripts/build.ts\nimport test from 'node:test';\n\ntest('ok', () => {});\n"
+    );
+    editSkill(
+      skill,
+      'Skill body text.',
+      'Skill body text.\n\n## Available Scripts\n\n| Script | Purpose |\n| --- | --- |\n' +
+        '| `scripts/build.ts` | Builds |'
+    );
+    return errors();
+  }
+
+  test('script lint rejects a flat script', () => {
+    const found = addTsScript(
+      "#!/usr/bin/env node\nprocess.argv.indexOf('x');\nthrow new Error('usage: build');\n"
+    );
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('no function definitions'));
+  });
+
+  test('script lint reports a script that does not parse', () => {
+    const found = addTsScript(
+      '#!/usr/bin/env node\n\nfunction run(: void {\n  throw new Error();\n}\n'
+    );
+    assert.ok(
+      found.some((e) => e.includes('does not parse')),
+      found.join('\n')
+    );
+  });
+
+  test('script lint reads scripts in subfolders', () => {
+    const skill = writeSkill(skillsRoot, 'tpm-sample');
+    write(join(skill, 'scripts', 'build.ts'), CLEAN_SCRIPT);
+    write(
+      join(skill, 'scripts', 'lib', 'flat.ts'),
+      "#!/usr/bin/env node\nprocess.argv.indexOf('x');\nthrow new Error('usage: flat');\n"
+    );
+    write(
+      join(skill, 'tests', 'build.test.ts'),
+      "// covers scripts/build.ts scripts/lib/flat.ts\nimport test from 'node:test';\n\ntest('ok', () => {});\n"
+    );
+    const found = errors();
+    assert.ok(
+      found.some((e) => e.includes('scripts/lib/flat.ts has no function definitions')),
+      found.join('\n')
+    );
+  });
+
+  test('script lint rejects deep nesting', () => {
+    let body = '';
+    for (let level = 0; level < 7; level++) body += `${'  '.repeat(level + 1)}if (x) {\n`;
+    body += `${'  '.repeat(8)}x = false;\n`;
+    for (let level = 6; level >= 0; level--) body += `${'  '.repeat(level + 1)}}\n`;
+    const found = addTsScript(
+      `function run(x: boolean | null): void {\n  if (x === null) throw new Error('x');\n${body}}\n`
+    );
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('levels deep'));
+  });
+
+  test('script lint requires named constants for numbers', () => {
+    const found = addTsScript(
+      "function run(x: number): number {\n  if (x === 0) throw new Error('x');\n  return x * 60;\n}\n"
+    );
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.ok(found[0]!.includes('numeric literals outside a named constant (60)'));
+  });
+
+  test('script lint accepts named constants and the exempt numbers', () => {
+    const found = addTsScript(
+      'const SECONDS_PER_MINUTE = 60;\nconst COL_A = 0, COL_B = 3;\nconst EXIT_BAD = 4;\n\n' +
+        "function run(x: number): number {\n  if (x === 0) throw new Error('x');\n" +
+        '  return x * SECONDS_PER_MINUTE + 2 - 1 + 0;\n}\n'
+    );
+    assert.deepEqual(found, []);
+  });
+
+  test('script lint requires a shebang and input validation', () => {
+    const found = addTsScript(
+      "function run(x: string): string {\n  return x;\n}\n\nrun(process.argv[0] ?? '');\n"
+    );
+    assert.equal(found.length, 2, found.join('\n'));
+    assert.ok(found.some((e) => e.includes('no shebang line')));
+    assert.ok(found.some((e) => e.includes('no input validation')));
   });
 });
 

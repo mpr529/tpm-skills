@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Parse Jira MCP search results for the tpm-sprint-review-slide skill.
  *
@@ -257,6 +258,9 @@ function numericId(value: string | null): number {
   return Number(value.trim().replaceAll('_', ''));
 }
 
+const UNKNOWN_STATE_RANK = 3;
+const SUMMARY_MAX_CHARS = 90;
+const LONG_OPTION_MIN_LEN = 3;
 const STATE_ORDER = new Map<string | null, number>([
   ['ACTIVE', 0],
   ['CLOSED', 1],
@@ -275,7 +279,7 @@ export function sprints(paths: string[], sprintField: string = DEFAULT_FIELDS.sp
       entry.issues += 1;
     }
   }
-  const order = (s: SprintRow) => STATE_ORDER.get(s.state) ?? 3;
+  const order = (s: SprintRow) => STATE_ORDER.get(s.state) ?? UNKNOWN_STATE_RANK;
   return [...byId.values()].sort(
     (a, b) => order(a) - order(b) || numericId(b.id) - numericId(a.id)
   );
@@ -353,7 +357,7 @@ export function summarize(
       points: pts ?? null,
       // Code points, not UTF-16 units, so an emoji is never cut in half.
       summary: Array.from(String(f.summary || ''))
-        .slice(0, 90)
+        .slice(0, SUMMARY_MAX_CHARS)
         .join(''),
     });
   }
@@ -377,7 +381,7 @@ function looksLikeOption(token: string): boolean {
 /** The long option `name` names exactly, or the only one it abbreviates (argparse `allow_abbrev`). */
 function resolveOption(name: string): string | undefined {
   if (LONG_OPTIONS.includes(name)) return name;
-  if (!name.startsWith('--') || name.length < 3) return undefined;
+  if (!name.startsWith('--') || name.length < LONG_OPTION_MIN_LEN) return undefined;
   const matches = LONG_OPTIONS.filter((option) => option.startsWith(name));
   return matches.length === 1 ? matches[0] : undefined;
 }

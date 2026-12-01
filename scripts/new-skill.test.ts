@@ -63,23 +63,23 @@ describe('new-skill scaffold', () => {
     assert.equal(proc.status, 0, proc.stderr);
     const skill = join(root, 'skills', NAME);
     assert.ok(existsSync(join(skill, 'SKILL.md')));
-    assert.ok(existsSync(join(skill, 'process-reference.md')));
+    assert.ok(existsSync(join(skill, 'references', 'process-reference.md')));
     assert.ok(!readFileSync(join(skill, 'SKILL.md'), 'utf8').includes('{{'));
-    const harness = join('test', 'skill-smoke.ts');
+    const harness = join('tests', 'skill-smoke.ts');
     assert.deepEqual(
       readFileSync(join(skill, harness)),
       readFileSync(join(repoRoot, 'templates', 'skill', harness))
     );
-    const starter = readFileSync(join(skill, 'test', 'skill.test.ts'), 'utf8');
+    const starter = readFileSync(join(skill, 'tests', 'skill.test.ts'), 'utf8');
     assert.ok(starter.includes(`Tests for the ${NAME} skill`), starter);
     assert.ok(!starter.includes('{{'));
-    assert.deepEqual(readdirSync(join(skill, 'test')).sort(), ['skill-smoke.ts', 'skill.test.ts']);
+    assert.deepEqual(readdirSync(join(skill, 'tests')).sort(), ['skill-smoke.ts', 'skill.test.ts']);
 
     // The starter runs the package smoke, which fails only on the TODO stubs an author replaces.
     const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
     const suite = spawnSync(
       'node',
-      ['--test', '--test-reporter=tap', join(skill, 'test', 'skill.test.ts')],
+      ['--test', '--test-reporter=tap', join(skill, 'tests', 'skill.test.ts')],
       { cwd: root, env, encoding: 'utf8' }
     );
     const failed = [...suite.stdout.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1]);
@@ -88,7 +88,7 @@ describe('new-skill scaffold', () => {
       ['quality rules are a checklist', 'no placeholder text', 'package smoke'],
       suite.stdout
     );
-    assert.match(suite.stdout, /^# pass 7$/m);
+    assert.match(suite.stdout, /^# pass 22$/m);
     assert.match(suite.stdout, /^# skipped 1$/m);
 
     const result = collectErrorsAndWarnings({ repoRoot: root, strictDuplicateTriggers: true });

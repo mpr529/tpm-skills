@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Pick out the cross-team asks that touch one initiative, and flag the ones that are slipping.
  *
@@ -86,32 +87,34 @@ const PRIORITY_ORDER: ReadonlyMap<string, number> = new Map([
   ['medium', 1],
   ['low', 2],
 ]);
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+const MONTH_ABBREV_LEN = 3;
 const MONTHS: ReadonlyMap<string, number> = new Map([
-  ['jan', 1],
-  ['january', 1],
-  ['feb', 2],
-  ['february', 2],
-  ['mar', 3],
-  ['march', 3],
-  ['apr', 4],
-  ['april', 4],
-  ['may', 5],
-  ['jun', 6],
-  ['june', 6],
-  ['jul', 7],
-  ['july', 7],
-  ['aug', 8],
-  ['august', 8],
-  ['sep', 9],
+  ...MONTH_NAMES.flatMap((name, index): [string, number][] => [
+    [name, index + 1],
+    [name.slice(0, MONTH_ABBREV_LEN), index + 1],
+  ]),
   ['sept', 9],
-  ['september', 9],
-  ['oct', 10],
-  ['october', 10],
-  ['nov', 11],
-  ['november', 11],
-  ['dec', 12],
-  ['december', 12],
 ]);
+const TWO_DIGIT_YEAR_LIMIT = 100;
+const TWO_DIGIT_YEAR_PIVOT = 70;
+const CENTURY_2000 = 2000;
+const CENTURY_1900 = 1900;
+const UNRANKED_PRIORITY = 3;
+const DEFAULT_SOON_DAYS = 45;
 
 export const COLUMNS: Readonly<Record<string, string[]>> = {
   quarter: ['quarter'],
@@ -288,17 +291,24 @@ export function readAsks(path: string): AskRow[] {
 export function parseDate(textValue: unknown): string | null {
   const s = norm(textValue);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (m) {
+    const [, isoYear, isoMonth, isoDay] = m;
+    return ymd(Number(isoYear), Number(isoMonth), Number(isoDay));
+  }
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
   if (m) {
-    let year = Number(m[3]);
-    if (year < 100) year += year < 70 ? 2000 : 1900;
-    return ymd(year, Number(m[1]), Number(m[2]));
+    const [, usMonth, usDay, rawYear] = m;
+    let year = Number(rawYear);
+    if (year < TWO_DIGIT_YEAR_LIMIT) {
+      year += year < TWO_DIGIT_YEAR_PIVOT ? CENTURY_2000 : CENTURY_1900;
+    }
+    return ymd(year, Number(usMonth), Number(usDay));
   }
   m = s.match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
   if (m) {
-    const month = MONTHS.get((m[1] ?? '').toLowerCase());
-    if (month) return ymd(Number(m[3]), month, Number(m[2]));
+    const [, monthName, namedDay, namedYear] = m;
+    const month = MONTHS.get((monthName ?? '').toLowerCase());
+    if (month) return ymd(Number(namedYear), month, Number(namedDay));
   }
   return null;
 }
@@ -459,7 +469,7 @@ function orderKey(a: Ask): [number, number, string, number, number] {
     a.needs_point ? 0 : 1,
     ranks.length ? Math.min(...ranks) : SLIPPING.length,
     a.need_by ?? '9999-12-31',
-    PRIORITY_ORDER.get(low(a.priority)) ?? 3,
+    PRIORITY_ORDER.get(low(a.priority)) ?? UNRANKED_PRIORITY,
     a.row ?? 0,
   ];
 }
@@ -467,7 +477,15 @@ function orderKey(a: Ask): [number, number, string, number, number] {
 function compareAsks(a: Ask, b: Ask): number {
   const x = orderKey(a);
   const y = orderKey(b);
-  return x[0] - y[0] || x[1] - y[1] || compareText(x[2], y[2]) || x[3] - y[3] || x[4] - y[4];
+  const [needsA, slipA, needByA, priorityA, rowA] = x;
+  const [needsB, slipB, needByB, priorityB, rowB] = y;
+  return (
+    needsA - needsB ||
+    slipA - slipB ||
+    compareText(needByA, needByB) ||
+    priorityA - priorityB ||
+    rowA - rowB
+  );
 }
 
 export function summarize(
@@ -671,7 +689,7 @@ export function main(argv: string[]): number {
       teams,
       label,
       today,
-      argInt(args, '--soon-days', 45),
+      argInt(args, '--soon-days', DEFAULT_SOON_DAYS),
       argText(args, '--sheet-url') ?? null
     );
     for (const warning of list(out['warnings'])) {

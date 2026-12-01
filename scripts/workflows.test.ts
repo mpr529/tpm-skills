@@ -589,9 +589,9 @@ test('cloud-agent job runs the real install script on every PR', () => {
   assert.ok(!runs.includes('wk login'));
   assert.ok(!runs.includes('corepack'));
   assert.doesNotMatch(runs, /\buvx?\b|UV_/, 'the Cloud Agent install has no uv');
-  assert.ok(runs.includes('/usr/local/lib/pnpm-${WANT_PNPM}/pnpm'), 'checks the Artifactory pnpm');
+  assert.ok(runs.includes('/pnpm-${want_pnpm}/pnpm$'), 'checks the Artifactory pnpm');
   assert.ok(runs.includes('"$HOME/.wk/config/npm.toml"'), 'checks the ~/.npmrc link');
-  assert.ok(runs.includes('"$HOME/.config/tpm-skills/netrc"'), 'checks the ~/.netrc link');
+  assert.ok(!runs.includes('.netrc'), 'no uv login is checked: the install has no uv');
   for (const step of steps) {
     const uses = step.uses ?? '';
     assert.ok(!uses.includes('cache'), uses);

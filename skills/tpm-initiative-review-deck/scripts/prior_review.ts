@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * Read the "next 2 weeks" focus rows out of a previous review deck.
  *
@@ -32,6 +33,12 @@ import {
 const HEADING = /where will your focus be in the next 2 weeks|focus for the next 2 weeks/i;
 const CARRIED = /\s*\[Carried over(?: (\d+)x)?\]\s*/i;
 const CARRIED_ALL = /\s*\[Carried over(?: (\d+)x)?\]\s*/gi;
+const EXIT_NOT_FOUND = 4;
+const COL_TYPE = 0;
+const COL_WHEN = 1;
+const COL_FOCUS = 2;
+const COL_WHO = 3;
+const MIN_ROW_CELLS = COL_WHO + 1;
 
 export interface FocusRow {
   type: string;
@@ -78,22 +85,22 @@ export function focusRows(presentation: unknown): FocusRow[] {
     if (!rows.length) continue;
     const out: FocusRow[] = [];
     for (const cells of rows.slice(1)) {
-      if (cells.length < 4 || !(cells[2] ?? '').trim()) continue;
-      const focus = cells[2] ?? '';
+      if (cells.length < MIN_ROW_CELLS || !(cells[COL_FOCUS] ?? '').trim()) continue;
+      const focus = cells[COL_FOCUS] ?? '';
       const m = focus.match(CARRIED);
       const carried = m ? (m[1] ? Number(m[1]) : 1) : 0;
       out.push({
-        type: (cells[0] ?? '').trim(),
-        when: (cells[1] ?? '').trim(),
+        type: (cells[COL_TYPE] ?? '').trim(),
+        when: (cells[COL_WHEN] ?? '').trim(),
         focus: focus.replace(CARRIED_ALL, ' ').trim(),
-        who: (cells[3] ?? '').trim(),
+        who: (cells[COL_WHO] ?? '').trim(),
         carried,
       });
     }
     return out;
   }
   throw new Failure(
-    4,
+    EXIT_NOT_FOUND,
     "no slide titled 'Focus for the next 2 weeks' (or the older 'Where will your focus be in the next 2 weeks?') with a table was found"
   );
 }
