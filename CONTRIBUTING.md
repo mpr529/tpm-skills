@@ -321,6 +321,15 @@ The Workiva/ai-marketplace sync scan flags a short list of things in a skill fol
 
 A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` (for example in an HTML comment) and is skipped; a bare marker with no reason does not skip it. The network rule is a pattern scan for the common ways to call out (`fetch`, HTTP, socket, DNS, and `child_process` imports, Python network modules, `curl` and `wget` run from code), not a sandbox. `scripts/test_skill_hygiene.py` covers each rule and runs the scan over the checked-in skills.
 
+### Shell portability
+
+Shell code runs on a Mac (bash 3.2, BSD tools), on Cursor Cloud Agent VMs (Linux, `/bin/sh` is dash) and in GitHub Actions (Linux, `/bin/sh` is bash). CI alone cannot catch a bashism or a bash 4 feature, so [`scripts/test_posix_shell.py`](scripts/test_posix_shell.py) (part of `pnpm run test:python`, so it needs no CI wiring) fails when:
+
+- A tracked `*.sh` file neither declares bash (shebang `#!/usr/bin/env bash`, or `# shellcheck shell=bash` for a sourced library such as `.cursor/lib.sh`) nor is free of bashisms (`[[ ]]`, arrays, `<<<`, `<( )`, `&>`, `pipefail`, `source`, and similar).
+- A tracked `*.sh` file or a fenced `sh`, `bash`, or `shell` block in `skills/**/*.md` uses bash 4 (`mapfile`, `readarray`, `declare -A`, `${x,,}`, `${x^^}`) or a GNU-only flag (`sed -i` without a suffix argument, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`). Write `sed -i.bak`, a temp file and `mv`, `grep -E`, and so on. `.cursor/` is exempt because it is cloud-agent setup that only runs on Linux.
+
+A line that must stay carries `portable-ok: <reason>` and is skipped; a bare marker is not. The test also runs each rule against a fixture, so a rule that stops matching fails.
+
 ### Vendored npm inside a skill
 
 Vendored bundles are closed to new skills (see [Skill hygiene](#skill-hygiene)). The one grandfathered bundle, GSAP in `tpm-highlights-video` under `skills/<name>/references/vendor/`, is registered in [`scripts/vendor-bundles.mjs`](scripts/vendor-bundles.mjs). An entry names the bundle, its vendor script under `scripts/`, `matchPackageNames` (the root `package.json` deps whose bumps regenerate it), and the target skills it ships into. A second skill that needs the same library gets its own copy by adding a target, never a path into the first skill's folder. Then, in the same PR:
