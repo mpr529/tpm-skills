@@ -208,7 +208,7 @@ describe('bundles', () => {
 
   test('ordinary scripts and docs pass', () => {
     write('scripts/build.js', "'use strict';\nconst fs = require('fs');\nfs.readFileSync(0);\n");
-    write('test/build.test.js', '// PptxGenJS is not used; JSZip neither.\n');
+    write('tests/build.test.js', '// PptxGenJS is not used; JSZip neither.\n');
     write('references/guide.md', 'Do not vendor PptxGenJS or JSZip.\n');
     assert.deepEqual(errors(), []);
   });
@@ -311,7 +311,7 @@ describe('network', () => {
   });
 
   test('only scripts are scanned and the marker skips a line', () => {
-    write('test/a.test.js', "assert.doesNotMatch(src, /fetch\\(/);\nfetch('x');\n");
+    write('tests/a.test.js', "assert.doesNotMatch(src, /fetch\\(/);\nfetch('x');\n");
     write('references/guide.md', 'curl https://example.com\n');
     write('scripts/ok.js', "fetch('x'); // hygiene-ignore: user-approved status ping\n");
     assert.deepEqual(errors(), []);

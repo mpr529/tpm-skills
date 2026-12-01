@@ -10,7 +10,7 @@
  * - Every installable skill is listed exactly once. CI-only skills (marked with
  *   `skills/<name>/.no-process-reference`) are exempt from marketplace listing.
  * - Every relative `../` path a published Markdown file points at, as a link or a backticked
- *   path, resolves to a file or folder the same plugin publishes. The package leaves out `test/`,
+ *   path, resolves to a file or folder the same plugin publishes. The package leaves out `tests/`,
  *   `evals/`, and bytecode (see `files` in package.json). This mirrors `checkComponentLinks` in
  *   Workiva/ai-marketplace `scripts/validate-marketplace.ts`, which fails the nightly Sync Skill
  *   Sources job on a link like that.
@@ -282,7 +282,7 @@ export function publishedLinkErrors({
         }
         errors.push(
           `[${pluginId}] ${source}: ${pyRepr(path)} resolves to ${target}, which the ` +
-            'published package does not ship (it leaves out test/, evals/, and ' +
+            'published package does not ship (it leaves out tests/, evals/, and ' +
             'bytecode). The AI Marketplace sync fails on it: drop the link and ' +
             'name the file in plain text, without a ./ or ../ prefix.'
         );
