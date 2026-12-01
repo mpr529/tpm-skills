@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -348,6 +359,14 @@ test('every job that runs steps sets a timeout', () => {
   }
 });
 
+/** True when `pnpm run <name>` appears and is not just the prefix of a longer script name. */
+function runsScript(text: string, name: string): boolean {
+  return text
+    .split(`pnpm run ${name}`)
+    .slice(1)
+    .some((rest) => /^(\s|$)/.test(rest));
+}
+
 test('ci runs the package.json test scripts', () => {
   const text = read('.github/workflows/ci.yml');
   const scripts = packageJsonScripts();
@@ -355,7 +374,7 @@ test('ci runs the package.json test scripts', () => {
   assert.ok(!('test:generate' in scripts), 'test:skills runs every skill suite');
   for (const name of ['test:node', 'test:skills']) {
     assert.ok(name in scripts, `package.json has ${name}`);
-    assert.ok(text.includes(`pnpm run ${name}\n`), `ci.yml runs pnpm run ${name}`);
+    assert.ok(runsScript(text, name), `ci.yml runs pnpm run ${name}`);
   }
   assert.equal(scripts['test'], 'pnpm run test:node && pnpm run test:skills');
   assert.equal(
@@ -364,6 +383,56 @@ test('ci runs the package.json test scripts', () => {
   );
   assert.ok(!text.includes('.test.mjs'));
   assert.ok(!text.includes("-p 'test_"));
+});
+
+function testSkillsLeg(): string {
+  const legs = read('.github/workflows/ci.yml')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.includes('pnpm run check:vendor'));
+  assert.equal(legs.length, 1);
+  const [leg = ''] = legs;
+  assert.ok(leg.includes('pnpm run test:skills'));
+  return leg;
+}
+
+test('ci runs check:vendor in the test:skills leg', () => {
+  testSkillsLeg();
+});
+
+test('the test:skills leg runs the skill tests when check:vendor fails, under bash and sh', () => {
+  const leg = testSkillsLeg();
+  const cases: [boolean, number][] = [
+    [true, 0],
+    [false, 1],
+    [false, 0],
+  ];
+  for (const shell of ['bash', 'sh']) {
+    for (const [lockfile, vendorStatus] of cases) {
+      const dir = mkdtempSync(join(tmpdir(), 'test-skills-leg-'));
+      try {
+        writeFileSync(join(dir, 'calls.log'), '');
+        const shim = join(dir, 'pnpm');
+        writeFileSync(
+          shim,
+          `#!/bin/sh\necho "$*" >> calls.log\n[ "$2" = check:vendor ] && exit ${vendorStatus}\nexit 0\n`
+        );
+        chmodSync(shim, 0o755);
+        if (lockfile) writeFileSync(join(dir, 'package-lock.json'), '{}');
+        const result = spawnSync(shell, ['-e', '-c', leg], {
+          cwd: dir,
+          env: { ...process.env, PATH: `${dir}:${process.env['PATH'] ?? ''}` },
+        });
+        const calls = readFileSync(join(dir, 'calls.log'), 'utf8').split('\n');
+        const where = `${shell} lockfile=${lockfile} vendor=${vendorStatus}`;
+        assert.ok(calls.includes('run test:skills'), where);
+        assert.equal(calls.includes('run check:vendor'), !lockfile, where);
+        assert.equal(result.status === 0, !lockfile && vendorStatus === 0, where);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
 });
 
 test('no job runs Ruff or a Python test', () => {

@@ -40,6 +40,7 @@ import {
   splitFrontmatterRaw,
   structureErrors,
   validateRelativeMarkdownLinks,
+  packageVersionErrors,
   versionBumpErrors,
   versionSkipTrailers,
 } from './validate-skills.ts';
@@ -1544,6 +1545,15 @@ describe('version bump gate', () => {
     appendFileSync(join(repo, rel), extra, 'utf8');
   }
 
+  function writePackageJson(version: string, devEnginesPnpm = '12.5.1'): void {
+    const manifest = {
+      name: '@workiva/tpm-skills',
+      version,
+      devEngines: { packageManager: { name: 'pnpm', version: devEnginesPnpm } },
+    };
+    writeFileSync(join(repo, 'package.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  }
+
   beforeEach(() => {
     repo = makeTmp('validate-skills-bump-');
     skillsRoot = join(repo, 'skills');
@@ -1561,6 +1571,7 @@ describe('version bump gate', () => {
         noProcessReferenceMarker: true,
       },
     });
+    writePackageJson('0.2.2');
     commit('base');
     base = git(repo, 'rev-parse', 'HEAD');
   });
@@ -1761,6 +1772,73 @@ describe('version bump gate', () => {
     } finally {
       for (const [key, value] of saved) process.env[key] = value;
     }
+  });
+
+  test('a package version change in a PR fails', () => {
+    writePackageJson('0.2.1');
+    const head = commit('Revert Bump version to 0.2.2');
+    const errors = packageVersionErrors({ baseSha: base, headSha: head, repoRoot: repo });
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0]?.includes('`version` changed in this PR (0.2.2 → 0.2.1)'));
+    assert.ok(errors[0]?.includes('Rosie'));
+  });
+
+  test('a package version bump in a PR fails', () => {
+    writePackageJson('0.2.3');
+    const head = commit('Bump version to 0.2.3');
+    assert.ok(packageVersionErrors({ baseSha: base, headSha: head, repoRoot: repo }).length > 0);
+  });
+
+  test('the package version check ignores other package json edits', () => {
+    writePackageJson('0.2.2', '12.6.0');
+    const head = commit('Update dependency pnpm');
+    assert.deepEqual(packageVersionErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
+  });
+
+  test('the package version check ignores Rosie commits after the branch point', () => {
+    git(repo, 'checkout', '-q', '-b', 'feature');
+    edit('README.md');
+    const head = commit('feature work');
+    git(repo, 'checkout', '-q', 'master');
+    writePackageJson('0.2.3');
+    const masterTip = commit('Bump version to 0.2.3');
+    assert.deepEqual(
+      packageVersionErrors({ baseSha: masterTip, headSha: head, repoRoot: repo }),
+      []
+    );
+    git(repo, 'checkout', '-q', 'feature');
+    git(repo, 'merge', '-q', '--no-edit', 'master');
+    const merged = git(repo, 'rev-parse', 'HEAD');
+    assert.deepEqual(
+      packageVersionErrors({ baseSha: masterTip, headSha: merged, repoRoot: repo }),
+      []
+    );
+  });
+
+  test('the package version check skips a missing or unreadable package json', () => {
+    writeFileSync(join(repo, 'package.json'), '{not json', 'utf8');
+    const head = commit('break package.json');
+    assert.deepEqual(packageVersionErrors({ baseSha: base, headSha: head, repoRoot: repo }), []);
+    git(repo, 'rm', '-q', 'package.json');
+    const gone = commit('remove package.json');
+    assert.deepEqual(packageVersionErrors({ baseSha: base, headSha: gone, repoRoot: repo }), []);
+  });
+
+  test('main reports a package version change on PR CI', () => {
+    writePackageJson('0.2.1');
+    const head = commit('Revert Bump version to 0.2.2');
+    const err: string[] = [];
+    const rc = main({
+      argv: [],
+      env: { PR_BASE_SHA: base, PR_HEAD_SHA: head },
+      repoRoot: repo,
+      skillsDir: skillsRoot,
+      configPath: join(repo, 'scripts', 'none.config.json'),
+      stdout: () => undefined,
+      stderr: (line) => err.push(line),
+    });
+    assert.equal(rc, 1);
+    assert.ok(err.join('\n').includes('ERROR: [package.json] `version` changed in this PR'));
   });
 
   test('version skip trailers parses multiple', () => {

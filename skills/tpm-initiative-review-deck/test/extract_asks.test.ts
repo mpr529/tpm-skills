@@ -272,6 +272,14 @@ describe('Flags', () => {
     assert.deepEqual(flags({ 'Need-By (date)': '2027-03-31' }, todo), []);
   });
 
+  test('a late ask whose ticket is not started shows both flags', () => {
+    const todo = [issue('AUTH-1', { cat: 'new', status: 'New' })];
+    const late = { 'Need-By (date)': '2026-11-01' };
+    assert.deepEqual(flags(late, todo), ['PAST NEED-BY', 'NOT STARTED']);
+    const started = [issue('AUTH-1', { cat: 'indeterminate', status: 'In Progress' })];
+    assert.deepEqual(flags(late, started), ['PAST NEED-BY']);
+  });
+
   test('uncommitted with a close need by', () => {
     const scoping = { 'Ask Status': 'Needs Scoping' };
     assert.deepEqual(flags({ ...scoping, 'Need-By (date)': '2026-12-15' }), ['NOT COMMITTED YET']);

@@ -4,8 +4,8 @@ description: >-
   Builds the bi-weekly initiative review deck for one TPMO initiative from live Jira, checks last review's focus against Jira when a previous deck exists, and builds the result as Google Slides in the Google Drive folder the user gives. Asks for the initiative ticket (TPMO-XXXX) and the Drive folder link. Can add a cross-team asks pre-read slide from the P&T Pillar to Pillar Asks List.
   Triggers: "initiative review deck", "generate initiative review", "bi-weekly initiative review", "prepare the initiative review for TPMO", "/tpm-initiative-review-deck".
   Not for: a stakeholder share-out of several named initiatives (no skill in this library covers that), the curated TPMO portfolio deck (use tpm-initiative-report), a pillar leadership review (use tpm-pillar-review-deck) or a written program status report (use tpm-status-report).
-version: 1.5.5
-updated: 2026-11-27
+version: 1.6.5
+updated: 2026-11-30
 metadata:
   author: TPM Skills Repository
   tags: [tpm, initiative-review, jira, google-slides, google-drive, pillar-review]

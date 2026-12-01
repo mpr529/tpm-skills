@@ -43,8 +43,22 @@ test('textOn returns white on dark brand colors', () => {
   assert.equal(generate.textOn('FCF4E8'), '333333');
 });
 
-test('coverMonthYear includes the current year', () => {
-  assert.ok(generate.coverMonthYear().includes(String(new Date().getFullYear())));
+test('coverMonthYear names the current month and year', () => {
+  const now = new Date();
+  const month = now.toLocaleString('en-US', { month: 'long' });
+  assert.equal(generate.coverMonthYear(), `${month} ${now.getFullYear()}`);
+});
+
+test('coverMonthYear follows the clock, so a hard-coded month fails', (t) => {
+  const cases: [Date, string][] = [
+    [new Date(2031, 1, 15), 'February 2031'],
+    [new Date(2029, 9, 1), 'October 2029'],
+  ];
+  for (const [now, expected] of cases) {
+    t.mock.timers.enable({ apis: ['Date'], now });
+    assert.equal(generate.coverMonthYear(), expected);
+    t.mock.timers.reset();
+  }
 });
 
 test('the cover date and deck title follow the clock', (t) => {
@@ -60,6 +74,18 @@ test('longestEpicName and computeSectionEpicFont stay bounded', () => {
     initiatives: [{ epics: [{ name: 'Short' }, { name: 'Also short' }] }],
   });
   assert.ok(font >= 7 && font <= 15, String(font));
+});
+
+test('epic names get one size per section: the largest that fits its longest name', () => {
+  const section = (...names: string[][]) => ({
+    initiatives: names.map((list) => ({ epics: list.map((name) => ({ name })) })),
+  });
+  const short = generate.computeSectionEpicFont(section(['Auth', 'Billing'], ['Search']));
+  assert.ok(short > 7, `short names should not floor at 7pt (got ${short})`);
+  const long = 'Migrate every reporting pipeline to the new warehouse schema';
+  const mixed = generate.computeSectionEpicFont(section(['Auth', 'Billing'], [long]));
+  assert.ok(mixed < short, `${mixed} should be below ${short}`);
+  assert.equal(mixed, generate.computeSectionEpicFont(section([long])));
 });
 
 const curated = generate.readJson(generate.CURATED_PATH, 'curated data') as Curated;
@@ -195,6 +221,132 @@ test('writeBatches writes plan.json and a batch per slide with the deck title', 
   for (const s of plan.slides) {
     const requests = readJson(join(dir, 'slides', s.batch), isArrayOf(isUnknown), s.batch);
     assert.equal(requests.length, s.requests);
+  }
+});
+
+test('the cover slide is dated for the current month and year', () => {
+  const { deck } = generate.buildDeck(groups);
+  const cover = deck.slides.find((s) => s.label === 'Cover');
+  assert.ok(cover);
+  assert.ok(textsOf(cover).includes(generate.coverMonthYear()));
+});
+
+const DRIVE_PAGE_SCALE = 0.75;
+
+function fontSizeOf(slide: Slide, text: string): number | undefined {
+  const insert = requestsOf(slide).find((r) => r.insertText?.text === text);
+  assert.ok(
+    insert?.insertText,
+    `${slide.label} has no text box holding ${JSON.stringify(text.slice(0, 40))}`
+  );
+  const { objectId } = insert.insertText;
+  const style = requestsOf(slide).find(
+    (r) => r.updateTextStyle?.objectId === objectId && r.updateTextStyle.textRange?.type === 'ALL'
+  );
+  assert.ok(style?.updateTextStyle, `${slide.label} sets no whole-box text style on ${objectId}`);
+  return style.updateTextStyle.style.fontSize?.magnitude;
+}
+
+test('overview and status update text are 10 pt, scaled to the 10-inch Drive page', () => {
+  const { deck } = generate.buildDeck(groups);
+  const withUpdate = groups
+    .flatMap((g) => g.initiatives)
+    .find((i) => generate.clean(i.statusUpdate));
+  assert.ok(withUpdate, 'the sample data has no initiative with a Status Update');
+  const slide = detailSlide(deck.slides, withUpdate.name);
+  assert.equal(fontSizeOf(slide, generate.clean(withUpdate.overview)), 10 * DRIVE_PAGE_SCALE);
+  assert.equal(fontSizeOf(slide, generate.clean(withUpdate.statusUpdate)), 10 * DRIVE_PAGE_SCALE);
+});
+
+const SLIDE_WIDTH_EMU = 9144000;
+const HALF_INCH_EMU = 457200;
+const hexOf = ({ rgbColor: c }: { rgbColor: { red?: number; green?: number; blue?: number } }) =>
+  [c.red, c.green, c.blue]
+    .map((channel) =>
+      Math.round((channel ?? 0) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')
+    .toUpperCase();
+
+test("every detail slide in a section uses that section's epic size", () => {
+  const section = structuredClone(firstGroup);
+  section.initiatives = section.initiatives.slice(0, 2);
+  for (const init of section.initiatives) {
+    init.epics = [
+      { name: 'Auth', status: 'Open' },
+      { name: 'Billing', status: 'Done' },
+    ];
+  }
+  const expected = generate.computeSectionEpicFont(section) * DRIVE_PAGE_SCALE;
+  const { deck } = generate.buildDeck([section]);
+  const details = deck.slides.filter((s) => s.label.startsWith('Detail: '));
+  assert.equal(details.length, 2);
+  for (const slide of details) {
+    const cellSizes = requestsOf(slide)
+      .filter((r) => r.updateTextStyle?.cellLocation)
+      .map((r) => r.updateTextStyle?.style.fontSize?.magnitude);
+    assert.ok(cellSizes.includes(expected), `${slide.label}: ${cellSizes} lacks ${expected}`);
+  }
+});
+
+test('summary and detail slides use the cream background and a full-width blue top bar', () => {
+  const { deck } = generate.buildDeck(groups);
+  const pages = deck.slides.filter((s) => /^(Summary|Detail): /.test(s.label));
+  assert.equal(pages.length, groups.length + groups.reduce((n, g) => n + g.initiatives.length, 0));
+  for (const slide of pages) {
+    const background = requestsOf(slide).find((r) => r.updatePageProperties);
+    assert.ok(background?.updatePageProperties, `${slide.label} sets no page background`);
+    const bgColor =
+      background.updatePageProperties.pageProperties.pageBackgroundFill.solidFill.color;
+    assert.equal(hexOf(bgColor), 'FCF4E8', slide.label);
+
+    const bars = requestsOf(slide).filter(
+      (r) =>
+        r.createShape?.elementProperties?.transform.translateY === 0 &&
+        r.createShape.elementProperties.size.width.magnitude === SLIDE_WIDTH_EMU &&
+        r.createShape.elementProperties.size.height.magnitude < HALF_INCH_EMU
+    );
+    assert.equal(bars.length, 1, `${slide.label} should have exactly one full-width top bar`);
+    const barId = bars[0]?.createShape?.objectId;
+    const fill = requestsOf(slide).find((r) => r.updateShapeProperties?.objectId === barId);
+    const barFill = fill?.updateShapeProperties?.shapeProperties.shapeBackgroundFill;
+    assert.ok(barFill && 'solidFill' in barFill, `${slide.label} never fills its top bar`);
+    assert.equal(hexOf(barFill.solidFill.color), '0074E8', slide.label);
+  }
+});
+
+test('overflowing tables are named in the warnings', () => {
+  const longEpics = structuredClone(groups);
+  const first = longEpics[0]?.initiatives[0];
+  assert.ok(first);
+  first.epics = Array.from({ length: 40 }, (_, i) => ({ name: `Epic ${i + 1}`, status: 'Open' }));
+  assert.ok(
+    generate
+      .buildDeck(longEpics)
+      .warnings.includes(`the epics table for ${first.name} (40 epics) runs past the bottom margin`)
+  );
+
+  const longSummary = [
+    { ...firstGroup, initiatives: Array.from({ length: 12 }, () => firstInitiative) },
+  ];
+  assert.ok(
+    generate
+      .buildDeck(longSummary)
+      .warnings.some((w) => /^the summary table for .+ runs past the bottom margin$/.test(w))
+  );
+});
+
+test('an initiative with no Status Update gets the fallback text on its detail slide', () => {
+  for (const blank of [null, '']) {
+    const copy = structuredClone(groups);
+    const init = copy[0]?.initiatives[0];
+    assert.ok(init);
+    init.statusUpdate = blank;
+    const { deck } = generate.buildDeck(copy);
+    const slide = detailSlide(deck.slides, init.name);
+    assert.ok(textsOf(slide).includes('No Status Update in Jira.'), String(blank));
   }
 });
 

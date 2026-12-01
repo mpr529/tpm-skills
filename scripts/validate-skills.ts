@@ -30,6 +30,8 @@
  *   either changes or is already the UTC date of a commit in the PR, so a second bump
  *   on the same day passes (skip one skill with a `Skill-Version-Skip: <skill>`
  *   commit-message trailer).
+ * - The root `package.json` `version` is unchanged. Rosie bumps it after merge, so a
+ *   version change in a feature PR double-bumps.
  *
  * Pairing rules (no validator edits for new skills):
  * - Each skill folder should contain a `process-reference.md` co-located with
@@ -1433,6 +1435,46 @@ export function versionBumpErrors({
   return errors;
 }
 
+/**
+ * Fail when the PR changes the root `package.json` `version`.
+ *
+ * Rosie commits `Bump version to X.Y.Z` on `master` after every merge, so a feature PR that
+ * edits the field double-bumps. Compares against the merge base, like `versionBumpErrors`, so
+ * Rosie's commits that landed on the base branch after the PR branched do not count as PR
+ * changes.
+ */
+export function packageVersionErrors({
+  baseSha,
+  headSha,
+  repoRoot = REPO_ROOT,
+}: {
+  baseSha: string;
+  headSha: string;
+  repoRoot?: string;
+}): string[] {
+  const mergeBase = git({ repoRoot, args: ['merge-base', baseSha, headSha] });
+  const base = mergeBase.status === 0 ? pyStrip(mergeBase.stdout) : baseSha;
+  const versions: unknown[] = [];
+  for (const rev of [base, headSha]) {
+    const shown = git({ repoRoot, args: ['show', `${rev}:package.json`] });
+    if (shown.status !== 0) return [];
+    try {
+      const parsed: unknown = JSON.parse(shown.stdout);
+      versions.push(isRecord(parsed) ? (parsed['version'] ?? null) : null);
+    } catch {
+      return [];
+    }
+  }
+  const [oldVersion, newVersion] = versions;
+  if (oldVersion === newVersion) return [];
+  return [
+    `[package.json] \`version\` changed in this PR (${pyStr(oldVersion)} → ${pyStr(newVersion)}). ` +
+      'Rosie commits `Bump version to X.Y.Z` on master after every merge, so a feature PR ' +
+      'must leave the root `version` alone; revert that line. Skill versions are the ones ' +
+      'to bump (`pnpm run bump:skill`).',
+  ];
+}
+
 const PROG = 'validate-skills.ts';
 const USAGE = `usage: ${PROG} [-h] [--strict-duplicate-triggers]`;
 const HELP = `${USAGE}
@@ -1509,6 +1551,7 @@ export function main({
     const repoRoot = roots.repoRoot ?? REPO_ROOT;
     errors.push(...readmeErrorsForNewSkills({ baseSha: base, headSha: head, repoRoot }));
     errors.push(...versionBumpErrors({ baseSha: base, headSha: head, repoRoot }));
+    errors.push(...packageVersionErrors({ baseSha: base, headSha: head, repoRoot }));
   }
 
   for (const warning of warnings) stderr(`WARNING: ${warning}`);

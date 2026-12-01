@@ -20,6 +20,7 @@ import {
   BPM,
   BRAND_DIR,
   BuildLog,
+  COMPOSITION_SRC,
   EXIT_INTERNAL,
   EXIT_MANIFEST,
   EXIT_OK,
@@ -98,6 +99,7 @@ import {
   scoreVolume,
   sectionColour,
   slugify,
+  themeVars,
   snapToBeat,
   snapshotTimes,
   spawnRunner,
@@ -1414,6 +1416,36 @@ describe('manifest validation', () => {
     assert.ok(manifest.lowerThirds && manifest.sectionCards);
   });
 
+  test('every documented v2 default is pinned', () => {
+    const manifest = fx.manifest();
+    assert.deepEqual(
+      { ...manifest.timing },
+      {
+        title_seconds: 5.0,
+        section_seconds: 2.5,
+        lower_third_in: 0.6,
+        lower_third_out: 5.0,
+        lower_third_fade: 0.3,
+        transition_seconds: 0.6,
+        end_slate_seconds: 5.0,
+      }
+    );
+    assert.deepEqual(
+      { ...manifest.audio },
+      { target_i: -16.0, target_tp: -1.5, target_lra: 11.0, fade_seconds: 0.2 }
+    );
+    assert.deepEqual(
+      [
+        manifest.titleCard,
+        manifest.sectionCards,
+        manifest.lowerThirds,
+        manifest.music,
+        manifest.theme,
+      ],
+      [true, true, true, false, 'light']
+    );
+  });
+
   test('explicit v1 timing is honoured', () => {
     const manifest = fx.manifest(null, { timing: { title_seconds: 4.0, section_seconds: 2.2 } });
     assert.equal(manifest.timing.title_seconds, 4.0);
@@ -1452,6 +1484,18 @@ describe('manifest validation', () => {
   test('slugify collapses punctuation and whitespace', () => {
     assert.equal(slugify('  Q3: Platform — Highlights!! '), 'q3-platform-highlights');
     assert.equal(slugify('!!!'), 'highlights');
+  });
+
+  test('a derived slug stays within the 64 character limit', () => {
+    const manifest = fx.manifest(null, { title: 'Quarterly platform highlights '.repeat(4) });
+    assert.ok(manifest.slug.length <= 64);
+    assert.match(manifest.slug, /^[a-z0-9-]+$/);
+  });
+
+  test('a slug cut at a hyphen does not end with one', () => {
+    const slug = slugify(`${'a'.repeat(63)} bc`);
+    assert.equal(slug, 'a'.repeat(63));
+    assert.ok(!slug.endsWith('-'));
   });
 
   test('a manifest supplied slug cannot escape the output root', () => {
@@ -1918,6 +1962,21 @@ describe('probe and plan', () => {
   });
 });
 
+/** WCAG 2.x contrast ratio between two `#RRGGBB` colours. */
+function contrastRatio(foreground: string, background: string): number {
+  const luminance = (hex: string): number => {
+    const [r = 0, g = 0, b = 0] = [0, 2, 4].map((i) => {
+      const c = Number.parseInt(hex.replace('#', '').slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [lighter = 0, darker = 0] = [luminance(foreground), luminance(background)].sort(
+    (a, b) => b - a
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 describe('brand', () => {
   test('display date', () => {
     assert.equal(displayDate('2026-09-10'), 'September 10, 2026');
@@ -1953,6 +2012,41 @@ describe('brand', () => {
   test('both themes define the same tokens', () => {
     const { themes } = loadTokens();
     assert.deepEqual(Object.keys(themes.light).sort(), Object.keys(themes.dark).sort());
+  });
+
+  test('every theme token is written as a CSS variable', () => {
+    const tokens = loadTokens();
+    for (const theme of ['light', 'dark'] as const) {
+      const css = themeVars(tokens, theme);
+      for (const [key, value] of Object.entries(tokens.themes[theme])) {
+        assert.ok(css.includes(`--${key.replaceAll('_', '-')}: ${value};`), `${theme} ${key}`);
+      }
+    }
+  });
+
+  test('text, muted and accent text meet AA contrast in both themes', () => {
+    for (const [theme, values] of Object.entries(loadTokens().themes)) {
+      for (const key of ['text', 'muted', 'accent_text']) {
+        const ratio = contrastRatio(values[key] ?? '', values['bg'] ?? '');
+        assert.ok(ratio >= 4.5, `${theme} ${key} on bg is ${ratio.toFixed(2)}:1`);
+      }
+    }
+  });
+
+  test('text uses accent text, never the fill accent', () => {
+    const css = readFileSync(path.join(COMPOSITION_SRC, 'theme.css'), 'utf8');
+    assert.ok(css.includes('var(--accent-text)'));
+    assert.equal(/(?<![\w-])color\s*:\s*var\(--accent\)/.test(css), false);
+  });
+
+  test('bundled Source Sans ships a file for every documented weight', () => {
+    assert.deepEqual(
+      FALLBACK_FACES.map(([, weight]) => weight),
+      [400, 600, 900]
+    );
+    for (const [name] of FALLBACK_FACES) {
+      assert.ok(existsSync(path.join(BRAND_DIR, 'fonts', name)), name);
+    }
   });
 
   test('font faces fall back to source sans', () => {
@@ -2892,6 +2986,142 @@ describe('check report', () => {
     assert.ok(!message.includes('found blocking error'));
     assert.ok(message.includes('HEVC recording detected'));
     assert.deepEqual(rendered, []);
+  });
+});
+
+describe('draft render run', () => {
+  let fx: ClipFixture;
+  let outputDir: string;
+  let manifestPath: string;
+  let manifestText: string;
+  let renderedDuration: number;
+  let loudness: number;
+  let executed: string[];
+  const checkReport = JSON.stringify({ ok: true, lint: { findings: [] } });
+
+  beforeEach(() => {
+    fx = new ClipFixture();
+    outputDir = path.join(fx.root, 'project');
+    manifestPath = path.join(fx.root, 'manifest.json');
+    manifestText = JSON.stringify(goodManifest(fx.clips));
+    writeFileSync(manifestPath, manifestText, 'utf8');
+    executed = [];
+    renderedDuration = 0;
+    loudness = -16.0;
+  });
+  afterEach(() => fx.cleanup());
+
+  function planned(): number {
+    const { manifest } = fx.validate(goodManifest(fx.clips), { infos: [info(), info()] });
+    return totalDuration(buildSegmentPlan(manifest, manifest.clipInfos));
+  }
+
+  function renderDraft(): { code: number; out: string[] } {
+    const raw = JSON.parse(manifestText) as JsonObject;
+    const { manifest, errors } = fx.validate(raw, { infos: [info(), info()] });
+    assert.deepEqual(errors, []);
+    const plan = buildSegmentPlan(manifest, manifest.clipInfos);
+    const tc: Toolchain = { media: mediaTools(), render: renderTools() };
+    const runner: Runner = (argv) =>
+      argv.includes('-show_streams')
+        ? result({
+            status: 0,
+            stdout: JSON.stringify({
+              streams: [
+                { codec_type: 'video', width: 1920, height: 1080 },
+                { codec_type: 'audio' },
+              ],
+              format: { duration: String(renderedDuration || totalDuration(plan)) },
+            }),
+          })
+        : result({ status: 0, stdout: checkReport });
+    const steps: Steps = {
+      runner,
+      prepareComposition: () => undefined,
+      execute: ({ command }: { command: Command }) => {
+        executed.push(command.label);
+        if (command.label === 'render.mp4') {
+          writeFileSync(path.join(outputDir, 'build', 'render.mp4'), 'reel');
+        }
+      },
+      checkFrameTiming: () => null,
+      measureLoudness: () => null,
+      measureIntegrated: () => loudness,
+      linkOrCopy: () => undefined,
+    };
+    const out: string[] = [];
+    const code = renderReel({
+      tc,
+      manifest,
+      plan,
+      outputDir,
+      args: {
+        force: false,
+        verbose: false,
+        quality: 'draft',
+        snapshots: false,
+        keepIntermediates: false,
+      },
+      emit: (line: string) => out.push(line),
+      steps,
+    });
+    return { code, out };
+  }
+
+  test('a draft render writes the reel and prints its path last', () => {
+    const { code, out } = renderDraft();
+    const output = path.join(outputDir, 'highlights.mp4');
+    assert.equal(code, EXIT_OK);
+    assert.equal(readFileSync(output, 'utf8'), 'reel');
+    assert.equal(out.at(-1), output);
+    assert.deepEqual(executed, ['render.mp4']);
+  });
+
+  test('the source manifest is never rewritten', () => {
+    renderDraft();
+    assert.equal(readFileSync(manifestPath, 'utf8'), manifestText);
+  });
+
+  test('a successful run removes the build folder', () => {
+    renderDraft();
+    assert.equal(existsSync(path.join(outputDir, 'build')), false);
+  });
+
+  test('a rendered duration within a quarter second is not warned', () => {
+    renderedDuration = planned() + 0.2;
+    const { code, out } = renderDraft();
+    assert.equal(code, EXIT_OK);
+    assert.equal(
+      out.some((line) => line.includes('differs from the planned')),
+      false
+    );
+  });
+
+  test('a rendered duration off by more than a quarter second is warned', () => {
+    const plannedSeconds = planned();
+    renderedDuration = plannedSeconds + 0.6;
+    const { out } = renderDraft();
+    assert.ok(
+      out.includes(
+        `warning: rendered duration ${renderedDuration.toFixed(2)}s differs from the planned ${plannedSeconds.toFixed(2)}s`
+      )
+    );
+    assert.equal(out.at(-1), path.join(outputDir, 'highlights.mp4'));
+  });
+
+  test('loudness within 3 LU of the target is not warned', () => {
+    loudness = -17.5;
+    const { out } = renderDraft();
+    assert.equal(
+      out.some((line) => line.includes('reel loudness')),
+      false
+    );
+  });
+
+  test('loudness more than 3 LU from the target is warned', () => {
+    loudness = -21.0;
+    const { out } = renderDraft();
+    assert.ok(out.includes('warning: reel loudness is -21.0 LUFS (target -16)'));
   });
 });
 

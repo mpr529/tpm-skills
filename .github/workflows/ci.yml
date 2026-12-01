@@ -70,9 +70,8 @@ jobs:
       id-token: write
     with:
       additional-checks: |
-        test ! -f package-lock.json && pnpm run check:vendor
         pnpm run test:node
-        pnpm run test:skills
+        rc=0; { test ! -f package-lock.json && pnpm run check:vendor; } || rc=1; pnpm run test:skills || rc=1; exit $rc
 
   # Dedicated job: zizmor ships on PyPI, not npm, so it runs through uvx, and the
   # gha-ts additional-checks PATH (Node's python3, no pip) cannot bootstrap uv.

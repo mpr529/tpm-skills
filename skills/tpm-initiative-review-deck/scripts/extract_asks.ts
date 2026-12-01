@@ -456,7 +456,8 @@ function flagsFor({
   if (status === 'flagged') flags.push('FLAGGED');
   if (needBy !== null && compareText(needBy, today) < 0 && status !== 'completed' && !done) {
     flags.push('PAST NEED-BY');
-  } else if (status === 'committed' && issue?.todo && soonDue) {
+  }
+  if (status === 'committed' && issue?.todo && soonDue) {
     flags.push('NOT STARTED');
   }
   if (OPEN_UNCOMMITTED.has(status) && soonDue) flags.push('NOT COMMITTED YET');

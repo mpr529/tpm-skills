@@ -72,7 +72,7 @@ CI's `checks / marketplace-sync-install` and `checks / marketplace-sync` pair pa
 
 ## Releases (`package.json` version)
 
-**Do not bump `version` in `package.json` in a feature PR.** After every merge to `master`, RMConsole/Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` and tags that release. A version change in the PR double-bumps (for example merge at `0.2.9`, then Rosie lands `0.2.10`).
+**Do not bump `version` in `package.json` in a feature PR.** After every merge to `master`, RMConsole/Rosie (`rmconsole-readonly-wk`) commits `Bump version to X.Y.Z` on `master` and tags that release. A version change in the PR double-bumps (for example merge at `0.2.9`, then Rosie lands `0.2.10`). PR CI fails a PR whose root `version` differs from its merge base (`packageVersionErrors` in `scripts/validate-skills.ts`).
 
 | Version field                                                     | Who bumps it     | When                                                                                                                                   |
 | ----------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,11 +91,34 @@ The Workiva/ai-marketplace sync scan flags the same few things in a skill folder
 
 A line that documents one of these rules, or a placeholder the scan cannot tell from a real host, carries `hygiene-ignore: <reason>` and is skipped; a bare marker with no reason is not.
 
+## Rules and what enforces them
+
+Each rule here is paired with what fails when an agent breaks it. "Reviewer only" means nothing fails: a repeat of one of those is fixed with a check, not more prose, and the row changes in the same PR. Drop a row once its mistake can no longer happen.
+
+| Rule                                                                                                                         | Enforced by                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A skill ships `SKILL.md`, `process-reference.md`, and `test/`; frontmatter, `Triggers:`, and changelog table are well formed | `pnpm validate:skills` (`scripts/validate-skills.ts`, `scripts/skill-test-coverage.ts`)                                     |
+| A change to a skill's shipped files bumps `version`, `updated`, and the changelog                                            | `pnpm validate:skills` in PR CI only (`versionBumpErrors`)                                                                  |
+| A feature PR never edits the root `package.json` `version` (Rosie bumps it after merge)                                      | `pnpm validate:skills` in PR CI only (`packageVersionErrors`)                                                               |
+| A skill never reads another skill's `references/` or `scripts/` at run time                                                  | `pnpm validate:skills` (`crossSkillFileErrors`)                                                                             |
+| Shared text and `slides_api.ts` copies stay identical across skills                                                          | the `shared blocks` and `shipped copies` suites in `scripts/skill-packages.test.ts` (`pnpm run test:node`)                  |
+| A skill that writes to Jira, Slack, GitHub, Monday, Confluence, or Drive has a `## Write gate` section                       | `pnpm validate:skills` for skills listed under `write_gates`; reviewer only for an unlisted one (the validator warns)       |
+| No hardcoded internal hosts, vendored JavaScript, or network calls in skill scripts                                          | `pnpm validate:skills` (`scripts/skill-hygiene.ts`)                                                                         |
+| Skill text passes SkillEvaluator (score 80, no HIGH finding)                                                                 | `checks / skill-evaluator` and `scripts/skill-evaluator-gate.ts`; not part of `pnpm run ci`                                 |
+| Tables under `skills/**/*.md` print compact                                                                                  | `pnpm run format`, `scripts/docs-drift.test.ts`                                                                             |
+| Sample data is synthetic (no person-shaped corporate addresses)                                                              | `scripts/sample-data.test.ts`                                                                                               |
+| Retired skill and tool names do not linger; README rows and REVIEW.md routing clusters match `skills/`                       | the `leftover references` suite in `scripts/skill-packages.test.ts`, `scripts/review-guide.test.ts`, `pnpm validate:skills` |
+| The "Executable skills" table above matches `skills/*/scripts/`                                                              | `scripts/docs-drift.test.ts` (`pnpm run test:node`)                                                                         |
+| Workflow files keep the repo's action pins, permissions, and checkout settings                                               | `scripts/workflows.test.ts`, `zizmor`                                                                                       |
+| Repo tooling and tests are strict TypeScript run by Node 26; the repo holds no Python                                        | `pnpm run typecheck`, `scripts/typescript-tooling.test.ts`, `scripts/no-python.test.ts`                                     |
+| No sensitive data in logs or skill instructions; no `.agents/` planning files committed                                      | `.cursor/BUGBOT.md` (Bugbot review only)                                                                                    |
+| MCP and subagent tools are named with both host spellings; a skill says what to do when its MCP server is missing            | Reviewer only ([REVIEW.md](REVIEW.md))                                                                                      |
+
 ## Working rules
 
 - Repo tooling and tests are TypeScript, run from source by Node type stripping (`node scripts/x.ts`): `.ts` import specifiers, erasable syntax only (no enums, namespaces, or parameter properties), and `strict: true` in every project with no suppression comments. `pnpm run typecheck` is `tsc -b`. A new `.js` or `.mjs` file fails `scripts/typescript-tooling.test.ts` unless it is on its allowlist with a reason; skill scripts that are still CommonJS are listed there as pending.
 - Keep edits inside the skill or file the task names. Mention unrelated stale content instead of fixing it in the same PR.
 - Keep [REVIEW.md](REVIEW.md) current in the same PR when you add, remove, or rename a skill, change a CI gate, validator rule, or test suite, or change a convention a reviewer checks (skill structure, versioning, the PR template, vendoring, confirm-first writes).
-- A skill change is not done until `pnpm validate:skills` passes. Every run checks the changelog row against `version`; the version-bump check runs only in PR CI, which sets `PR_BASE_SHA` and `PR_HEAD_SHA`, so a local pass does not prove the bump.
+- A skill change is not done until `pnpm validate:skills` passes. Every run checks the changelog row against `version`; the skill version-bump check and the root `package.json` `version` check run only in PR CI, which sets `PR_BASE_SHA` and `PR_HEAD_SHA`, so a local pass does not prove either.
 - Screenshots are welcome in a PR description, never required: example output, rendered artifacts, and anything visual a skill produces, plus before/after screenshots for anything touching UI. Use synthetic data only; do not expose real customer data, secrets, or internal URLs. Do not add a CI check for it ([CONTRIBUTING.md — Proposing a change](CONTRIBUTING.md#proposing-a-change)).
 - Name MCP and subagent tools with both host spellings (Claude Code and Cursor); do not assume a tool or model name exists in both hosts.
