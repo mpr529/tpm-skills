@@ -227,7 +227,8 @@ test('unattended run encodes nothing and never asks', () => {
 });
 
 test('branch pattern, and skip while any earlier cleanup PR is open', () => {
-  assertIncludes(prompt, 'git checkout -B cursor/no-comments-$(date -u +%Y%m) origin/master');
+  assertIncludes(prompt, 'git checkout -B "$(cat /tmp/no-comments-branch.txt)" origin/master');
+  assertIncludes(prompt, 'echo "cursor/no-comments-$(date -u +%Y%m%d%H%M%S)"');
   assertIncludes(flat, 'never put one into a command');
   assertIncludes(
     flat,
@@ -366,7 +367,7 @@ test('a dropped file is restored in its own fenced commit', () => {
 });
 
 test('posts to Slack only after the PR exists', () => {
-  const push = positionOf(prompt, 'git push -u origin cursor/no-comments-');
+  const push = positionOf(prompt, 'git push -u origin "$(cat /tmp/no-comments-branch.txt)"');
   const pr = positionOf(prompt, 'Open the pull request with the pull request tool');
   const slack = positionOf(prompt, 'post one message with the Slack tool');
   assert.ok(0 < push && push < pr && pr < slack);
@@ -437,4 +438,30 @@ test('README shows the paste-in stub, the schedule and the outcomes', () => {
   assertIncludes(readme, '`partial`');
   assertExcludes(readme, 'incomplete');
   assertIncludes(readme, 'Partial run: <T minus B> batches not covered this month.');
+});
+
+test('never merges a leftover remote branch into this month branch', () => {
+  const step1 = step('Step 1');
+  const step4 = step('Step 4: check and ship (only when files changed)');
+  const lsRemote = positionOf(
+    step1,
+    'git ls-remote --heads origin "cursor/no-comments-$(date -u +%Y%m)"'
+  );
+  assertIncludes(step1, '> /tmp/no-comments-remote-branch.txt || echo "git ls-remote failed"');
+  assertIncludes(step1, 'if [ -s /tmp/no-comments-remote-branch.txt ]; then');
+  assert.ok(lsRemote < positionOf(step1, 'git checkout -B'));
+  assertIncludes(step1, 'The branch is always created fresh from `origin/master`.');
+  assertIncludes(step1, 'you never fetch, check out, or merge that old branch');
+  assertIncludes(
+    step1,
+    'If `git ls-remote`, `git fetch`, or `pnpm install --frozen-lockfile` fails'
+  );
+  assertIncludes(step4, 'a rejected push means something else created it: the outcome is `failed`');
+  assertIncludes(
+    step4,
+    'Never fetch and merge a remote `cursor/no-comments-*` branch into this one'
+  );
+  assertExcludes(prompt, 'is rejected because the branch moved');
+  assert.doesNotMatch(prompt, /git fetch origin\b[^\n]*cursor\/no-comments/);
+  assertIncludes(readme, 'it never merges the old branch');
 });
