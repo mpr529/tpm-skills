@@ -1,6 +1,6 @@
 // Tests for automations/skill-review/PROMPT.md and its README.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -31,6 +31,24 @@ const { prompt: PROMPT, readme: README } = loadAutomation('skill-review');
 function read(path: string): string {
   return readFileSync(join(repoRoot, path), 'utf8');
 }
+
+// The snippets in the prompt are plain POSIX sh apart from the GNU `date -d` in WEEK_START, so the
+// tests run them under every shell that is installed (bash 3.2 on macOS, dash on Debian and Ubuntu).
+const SHELLS = ['bash', 'dash', 'sh'].filter(
+  (name) => spawnSync(name, ['-c', 'true'], { stdio: 'ignore' }).status === 0
+);
+
+function runInShell(
+  shell: string,
+  script: string,
+  args: string[] = [],
+  env?: NodeJS.ProcessEnv
+): SpawnSyncReturns<string> {
+  return spawnSync(shell, ['-c', script, shell, ...args], { encoding: 'utf8', env });
+}
+
+const GNU_DATE =
+  spawnSync('date', ['-u', '-d', '1 day ago', '+%Y'], { stdio: 'ignore' }).status === 0;
 
 function bashBlocks(): string[] {
   return [...PROMPT.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1] ?? '');
@@ -248,10 +266,8 @@ test('the final fence check prints every changed file that is not Markdown under
     .find((candidate) => candidate.startsWith('git diff --name-only origin/master | grep -v'));
   assert.ok(line, 'fence check not found');
   const filter = line.slice(line.indexOf('| ') + 2);
-  const run = (paths: string[]) =>
-    spawnSync('bash', ['-c', `printf '%s\\n' "$@" | ${filter}`, 'bash', ...paths], {
-      encoding: 'utf8',
-    });
+  const run = (shell: string, paths: string[]) =>
+    runInShell(shell, `printf '%s\\n' "$@" | ${filter}`, paths);
   const allowed = [
     'skills/tpm-example/SKILL.md',
     'skills/tpm-example/process-reference.md',
@@ -264,12 +280,14 @@ test('the final fence check prints every changed file that is not Markdown under
     'scripts/notes.md',
     'skills/README.md',
   ];
-  const clean = run(allowed);
-  assert.equal(clean.status, 0);
-  assert.equal(clean.stdout, '');
-  const dirty = run([...allowed, ...outside]);
-  assert.equal(dirty.status, 0);
-  assert.deepEqual(dirty.stdout.split('\n').filter(Boolean), outside);
+  for (const shell of SHELLS) {
+    const clean = run(shell, allowed);
+    assert.equal(clean.status, 0, shell);
+    assert.equal(clean.stdout, '', shell);
+    const dirty = run(shell, [...allowed, ...outside]);
+    assert.equal(dirty.status, 0, shell);
+    assert.deepEqual(dirty.stdout.split('\n').filter(Boolean), outside, shell);
+  }
 });
 
 test('passes the bump summary and commit message as plain words in single quotes', () => {
@@ -330,19 +348,27 @@ test('runs at most once a week even after a merged or closed PR', () => {
   assertIncludes(README, 'enforces once a week');
 });
 
-test("week start is this week's Monday at midnight UTC", () => {
-  const line = PROMPT.split('\n').find((candidate) => candidate.startsWith('WEEK_START=$(date'));
-  assert.ok(line, 'WEEK_START line not found');
-  const out = execFileSync('bash', ['-c', `${line}\necho "$WEEK_START"`], {
-    encoding: 'utf8',
-  }).trim();
-  assert.match(out, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
-  const start = new Date(out);
-  const now = new Date();
-  assert.equal(start.getUTCDay(), 1);
-  assert.ok(start.getTime() <= now.getTime());
-  assert.ok(now.getTime() - start.getTime() < 7 * 24 * 60 * 60 * 1000);
-});
+// WEEK_START uses GNU `date -d`, which is fine on the Linux cloud agent that runs the prompt. BSD date
+// (macOS) has no -d, so this test is skipped there and runs on Linux and in GitHub Actions.
+test(
+  "week start is this week's Monday at midnight UTC",
+  { skip: GNU_DATE ? false : 'needs GNU date (-d)' },
+  () => {
+    const line = PROMPT.split('\n').find((candidate) => candidate.startsWith('WEEK_START=$(date'));
+    assert.ok(line, 'WEEK_START line not found');
+    for (const shell of SHELLS) {
+      const done = runInShell(shell, `${line}\necho "$WEEK_START"`);
+      assert.equal(done.status, 0, `${shell}: ${done.stderr}`);
+      const out = done.stdout.trim();
+      assert.match(out, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/, shell);
+      const start = new Date(out);
+      const now = new Date();
+      assert.equal(start.getUTCDay(), 1, shell);
+      assert.ok(start.getTime() <= now.getTime(), shell);
+      assert.ok(now.getTime() - start.getTime() < 7 * 24 * 60 * 60 * 1000, shell);
+    }
+  }
+);
 
 test('puts judgment calls in the findings, not the diff', () => {
   assert.match(PROMPT, /Anything that changes what a skill triggers on/);
@@ -406,18 +432,21 @@ test('Step 1 healthy path exits 0 and still prints the skip markers', () => {
   for (const line of lines) {
     assert.ok(line.endsWith(' || true'), line);
   }
-  const run = (open: string, week: string) =>
-    spawnSync('bash', ['-c', lines.join('\n')], {
-      encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', OPEN_COUNT: open, WEEK_COUNT: week },
+  const run = (shell: string, open: string, week: string) =>
+    runInShell(shell, lines.join('\n'), [], {
+      PATH: process.env.PATH ?? '',
+      OPEN_COUNT: open,
+      WEEK_COUNT: week,
     });
-  const healthy = run('0', '0');
-  assert.equal(healthy.status, 0);
-  assert.equal(healthy.stdout, '');
-  const busy = run('1', '2');
-  assert.equal(busy.status, 0);
-  assertIncludes(busy.stdout, 'previous skill review PR still open');
-  assertIncludes(busy.stdout, 'skill review already ran this week');
+  for (const shell of SHELLS) {
+    const healthy = run(shell, '0', '0');
+    assert.equal(healthy.status, 0, shell);
+    assert.equal(healthy.stdout, '', shell);
+    const busy = run(shell, '1', '2');
+    assert.equal(busy.status, 0, shell);
+    assertIncludes(busy.stdout, 'previous skill review PR still open');
+    assertIncludes(busy.stdout, 'skill review already ran this week');
+  }
 });
 
 test('a same-day retry gets a time-suffixed branch and never merges the old one', () => {
@@ -453,28 +482,28 @@ test('a same-day retry gets a time-suffixed branch and never merges the old one'
     .flatMap((block) => block.split('\n'))
     .find((line) => line.startsWith('if [ -s /tmp/skill-review-remote-branch.txt ]'));
   assert.ok(choose, 'branch choice line not found');
-  const pick = (remote: string): string => {
+  const pick = (shell: string, remote: string): string => {
     const dir = mkdtempSync(join(tmpdir(), 'skill-review-branch-'));
     try {
       writeFileSync(join(dir, 'skill-review-remote-branch.txt'), remote);
-      const out = spawnSync(
-        'bash',
-        ['-c', `${choose.replaceAll('/tmp/', `${dir}/`)}\ncat ${dir}/skill-review-branch.txt`],
-        {
-          encoding: 'utf8',
-        }
+      const out = runInShell(
+        shell,
+        `${choose.replaceAll('/tmp/', `${dir}/`)}\ncat ${dir}/skill-review-branch.txt`
       );
-      assert.equal(out.status, 0, out.stderr);
+      assert.equal(out.status, 0, `${shell}: ${out.stderr}`);
       return out.stdout.trim();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   };
-  assert.match(pick(''), /^cursor\/skill-review-\d{8}$/);
-  assert.match(
-    pick('abc123\trefs/heads/cursor/skill-review-20261201\n'),
-    /^cursor\/skill-review-\d{14}$/
-  );
+  for (const shell of SHELLS) {
+    assert.match(pick(shell, ''), /^cursor\/skill-review-\d{8}$/, shell);
+    assert.match(
+      pick(shell, 'abc123\trefs/heads/cursor/skill-review-20261201\n'),
+      /^cursor\/skill-review-\d{14}$/,
+      shell
+    );
+  }
 });
 
 test('README says the run executes repo code, accepts the risk, and holds no extra secrets', () => {
