@@ -79,7 +79,7 @@ describe('stage skill', () => {
     const tmp = tempDir(t);
     const skill = join(tmp, 'skills', 'tpm-demo');
     write(join(skill, 'SKILL.md'), '# demo');
-    write(join(skill, 'process-reference.md'));
+    write(join(skill, 'references', 'process-reference.md'));
     write(join(skill, 'references', 'guide.md'));
     write(join(skill, 'references', 'vendor', 'lib.js'));
     write(join(skill, 'references', 'brand', 'font.woff2'), new Uint8Array([0xff, 0xfe, 0, 1]));
@@ -89,8 +89,8 @@ describe('stage skill', () => {
     const staged = stageSkill(skill, join(tmp, 'stage'));
     assert.deepEqual(filesUnder(staged), [
       'SKILL.md',
-      'process-reference.md',
       'references/guide.md',
+      'references/process-reference.md',
     ]);
     assert.equal(relative(join(tmp, 'stage'), staged), 'tpm-demo');
   });

@@ -368,7 +368,7 @@ describe('published links', () => {
   test('published targets and plain names pass', () => {
     const text =
       '[skill](../SKILL.md), `../references/`, [web](https://example.com/a/../b), ' +
-      '[anchor](#top), and the `test/fixtures/` folder are fine.';
+      '[anchor](#top), and the `tests/fixtures/` folder are fine.';
     assert.deepEqual(linkErrors(text), []);
   });
 

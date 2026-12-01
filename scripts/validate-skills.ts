@@ -1563,7 +1563,7 @@ function commitDatesUtc(revRange: string, repoRoot: string): Set<string> {
 }
 
 /**
- * Skill folders with changed files that ship in the tarball (not test/, evals/, a skill-root
+ * Skill folders with changed files that ship in the tarball (not tests/, evals/, a skill-root
  * package.json, or the repo-only scripts/tsconfig.json).
  */
 export function shippedSkillChanges(paths: readonly string[]): Set<string> {
