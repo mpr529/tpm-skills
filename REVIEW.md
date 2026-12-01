@@ -174,6 +174,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   uv is left only for third-party CI tools: `checks / workflow-lint` runs zizmor through `uvx`, and
   `checks / skill-evaluator` installs SkillEvaluator, SkillSpector, and Bandit with
   `scripts/install-skill-evaluator.sh`. Push back on Python code, a Python test, or uv anywhere else.
+- Shell code must stay portable to a Mac (bash 3.2, BSD tools), dash and Actions: `scripts/posix-shell.test.ts` (in `pnpm run test:node`) fails a `*.sh` file that neither declares bash nor avoids bashisms, and bash 4 or GNU-only flags (`sed -i` with no suffix, `date -d`, `stat -c`, `grep -P`, `readlink -f`, `timeout`) in `*.sh` files and skill shell blocks outside `.cursor/`. Push back on a `portable-ok:` marker with no real reason.
 - `checks / cloud-agent` in `ci.yml` runs the real `.cursor/setup.sh` (the `install` command in
   `.cursor/environment.json`) on every PR. Its only shim is `CLOUD_AGENT_CI=1`, which skips the
   `cursor` hostname check and nothing else; the wk install and `wk login` run with the job's
