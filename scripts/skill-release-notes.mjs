@@ -46,6 +46,13 @@ const args = process.argv.slice(2).filter((arg) => arg !== '--');
 const to = args[1] ?? 'HEAD';
 const from = args[0] ?? git(['describe', '--tags', '--abbrev=0', `${to}^`]).trim();
 
+for (const ref of [from, to]) {
+  if (tryGit(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]) === null) {
+    console.error(`Unknown ref ${ref}. Run git fetch --tags if it is a release tag.`);
+    process.exit(1);
+  }
+}
+
 const before = skillVersions(from);
 const after = skillVersions(to);
 const lines = [];

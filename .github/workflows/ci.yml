@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Workiva/gha-ts/setup-node@v1.9.2
+      - uses: Workiva/gha-ts/setup-node@v1.9.3
         with:
           run-install: true
 
@@ -58,17 +58,16 @@ jobs:
           NPM: workiva-tpm-skills-*.tgz
 
   checks:
-    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.2
+    uses: Workiva/gha-ts/.github/workflows/checks.yaml@v1.9.3
     # checks.yaml declares these at its workflow level; a caller must grant them.
     permissions:
       contents: read
       id-token: write
     with:
       additional-checks: |
-        test ! -f package-lock.json && pnpm run check:vendor
         pnpm run test:node
         pnpm run test:python
-        pnpm run test:skills
+        rc=0; { test ! -f package-lock.json && pnpm run check:vendor; } || rc=1; pnpm run test:skills || rc=1; exit $rc
         pnpm run test:generate
 
   # Dedicated job: gha-ts additional-checks PATH uses Node's python3 (no pip),
@@ -89,7 +88,7 @@ jobs:
         with:
           package-manager: uv
 
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.0
 
       - name: Unittest .github/scripts
         env:
@@ -101,7 +100,7 @@ jobs:
         run: bash scripts/lint-python.sh
 
       - name: Lint workflows (zizmor)
-        run: uvx zizmor@1.32.0 --offline --config .github/zizmor.yml .github/workflows
+        run: uvx zizmor@1.33.1 --offline --config .github/zizmor.yml .github/workflows
 
   # Blocking. Installs pinned scanners straight from pypi.org and github.com (checksum-verified
   # where a release asset is downloaded) and holds no credentials, so no OIDC or secrets here.
@@ -116,7 +115,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.0
 
       - name: Install pinned SkillEvaluator, SkillSpector and Gitleaks
         run: bash scripts/install-skill-evaluator.sh
