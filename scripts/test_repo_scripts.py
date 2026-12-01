@@ -252,17 +252,48 @@ class CiWorkflowTests(unittest.TestCase):
         for name in ("test:node", "test:python", "test:skills", "test:generate"):
             with self.subTest(script=name):
                 self.assertIn(name, scripts)
-                self.assertIn(f"pnpm run {name}\n", text)
+                self.assertRegex(text, rf"pnpm run {re.escape(name)}(\s|$)")
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
 
-    def test_ci_runs_check_vendor_in_the_test_skills_leg(self) -> None:
+    def _test_skills_leg(self) -> str:
         text = CI_WORKFLOW.read_text(encoding="utf-8")
         legs = [line.strip() for line in text.splitlines() if "pnpm run check:vendor" in line]
-        self.assertEqual(
-            legs,
-            ["test ! -f package-lock.json && pnpm run check:vendor && pnpm run test:skills"],
-        )
+        self.assertEqual(len(legs), 1)
+        self.assertIn("pnpm run test:skills", legs[0])
+        return legs[0]
+
+    def test_ci_runs_check_vendor_in_the_test_skills_leg(self) -> None:
+        self._test_skills_leg()
+
+    def test_test_skills_leg_runs_the_skill_tests_when_check_vendor_fails(self) -> None:
+        leg = self._test_skills_leg()
+        for lockfile, vendor_status in ((True, 0), (False, 1), (False, 0)):
+            with self.subTest(lockfile=lockfile, vendor_status=vendor_status):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    (root / "calls.log").write_text("", encoding="utf-8")
+                    shim = root / "pnpm"
+                    shim.write_text(
+                        "#!/bin/sh\n"
+                        'echo "$*" >> calls.log\n'
+                        f'[ "$2" = check:vendor ] && exit {vendor_status}\n'
+                        "exit 0\n",
+                        encoding="utf-8",
+                    )
+                    shim.chmod(0o755)
+                    if lockfile:
+                        (root / "package-lock.json").write_text("{}", encoding="utf-8")
+                    result = subprocess.run(
+                        ["bash", "-e", "-c", leg],
+                        cwd=root,
+                        env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"},
+                        check=False,
+                    )
+                    calls = (root / "calls.log").read_text(encoding="utf-8").splitlines()
+                    self.assertIn("run test:skills", calls)
+                    self.assertEqual("run check:vendor" in calls, not lockfile)
+                    self.assertEqual(result.returncode == 0, not lockfile and vendor_status == 0)
 
     def test_ci_lints_python_with_the_shared_script(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
