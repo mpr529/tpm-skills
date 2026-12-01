@@ -2178,6 +2178,7 @@ class RenderRunTests(ClipFixture):
             mock.patch.object(ASM, "resolve_media_tools", return_value=media_tools()),
             mock.patch.object(ASM, "resolve_render_tools", return_value=render_tools()),
             mock.patch.object(ASM, "probe_clip", side_effect=self.probe),
+            mock.patch.object(ASM, "install_build_deps", return_value=self.root / "node_modules"),
             mock.patch.object(ASM, "prepare_composition"),
             mock.patch.object(ASM, "_execute", side_effect=self.execute),
             mock.patch.object(
