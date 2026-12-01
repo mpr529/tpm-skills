@@ -62,13 +62,35 @@ verify() {
   }
 }
 
+# GitHub downloads from the CI runner have failed with curl error 22 (HTTP 618) and then passed
+# on the next run. curl's own --retry skips that status, so the downloads below add
+# --retry-all-errors, and --max-time turns a stalled transfer into a failure that is retried.
+CURL=(curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 300)
+
+# Runs a network step up to RETRY_ATTEMPTS times (default 3), sleeping attempt * RETRY_DELAY_SECONDS
+# (default 5) between tries, and returns the last exit status. The log names the last argument,
+# which is the URL, wheel, package or Python version being fetched.
+retry() {
+  local attempts="${RETRY_ATTEMPTS:-3}" delay="${RETRY_DELAY_SECONDS:-5}" attempt status
+  for ((attempt = 1; ; attempt++)); do
+    "$@" && return 0
+    status=$?
+    if ((attempt >= attempts)); then
+      echo "::error::failed after ${attempt} attempts (exit ${status}): ${*: -1}" >&2
+      return "$status"
+    fi
+    echo "attempt ${attempt} of ${attempts} failed (exit ${status}), retrying in $((attempt * delay))s: ${*: -1}" >&2
+    sleep $((attempt * delay))
+  done
+}
+
 wheel="skillspector-${SKILLSPECTOR_VERSION}-py3-none-any.whl"
-curl -fsSL --retry 3 -o "$tools/$wheel" \
+"${CURL[@]}" -o "$tools/$wheel" \
   "https://github.com/NVIDIA/SkillSpector/releases/download/v${SKILLSPECTOR_VERSION}/${wheel}"
 verify "$SKILLSPECTOR_SHA256" "$tools/$wheel"
 
 archive="gitleaks_${GITLEAKS_VERSION}_${gitleaks_platform}.tar.gz"
-curl -fsSL --retry 3 -o "$tools/$archive" \
+"${CURL[@]}" -o "$tools/$archive" \
   "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
 verify "$gitleaks_sha" "$tools/$archive"
 tar -xzf "$tools/$archive" -C "$tools/bin" gitleaks
@@ -83,12 +105,16 @@ uv_public() {
 }
 PYPI_INDEX="https://pypi.org/simple"
 
+# uv downloads a managed CPython from GitHub when the runner has none, so fetch it once, with
+# retries, before the two venvs need it.
+retry uv_public python install "$TOOL_PYTHON"
+
 uv_public venv --python "$TOOL_PYTHON" "$tools/skillspector-venv"
-uv_public pip install --python "$tools/skillspector-venv/bin/python" \
+retry uv_public pip install --python "$tools/skillspector-venv/bin/python" \
   --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" "$tools/$wheel"
 
 uv_public venv --python "$TOOL_PYTHON" "$tools/skillevaluator-venv"
-uv_public pip install --python "$tools/skillevaluator-venv/bin/python" \
+retry uv_public pip install --python "$tools/skillevaluator-venv/bin/python" \
   --default-index "$PYPI_INDEX" --exclude-newer "$PYPI_CUTOFF" \
   "skillevaluator @ git+https://github.com/NVIDIA/SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"
 
