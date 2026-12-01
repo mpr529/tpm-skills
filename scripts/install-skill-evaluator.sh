@@ -38,23 +38,35 @@ verify() {
   }
 }
 
+# Retries any failure, not only the statuses curl --retry covers: GitHub downloads from the
+# CI runner have failed with curl error 22 (HTTP 618) and then passed on the next run.
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    "$@" && return 0
+    echo "attempt ${attempt} failed, retrying: $1" >&2
+    sleep $((attempt * 5))
+  done
+  "$@"
+}
+
 wheel="skillspector-${SKILLSPECTOR_VERSION}-py3-none-any.whl"
-curl -fsSL --retry 3 -o "$tools/$wheel" \
+retry curl -fsSL --retry 3 -o "$tools/$wheel" \
   "https://github.com/NVIDIA/SkillSpector/releases/download/v${SKILLSPECTOR_VERSION}/${wheel}"
 verify "$SKILLSPECTOR_SHA256" "$tools/$wheel"
 
 archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-curl -fsSL --retry 3 -o "$tools/$archive" \
+retry curl -fsSL --retry 3 -o "$tools/$archive" \
   "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
 verify "$GITLEAKS_SHA256" "$tools/$archive"
 tar -xzf "$tools/$archive" -C "$tools/bin" gitleaks
 
 uv venv --python "$TOOL_PYTHON" "$tools/skillspector-venv"
-uv pip install --python "$tools/skillspector-venv/bin/python" \
+retry uv pip install --python "$tools/skillspector-venv/bin/python" \
   --exclude-newer "$PYPI_CUTOFF" "$tools/$wheel"
 
 uv venv --python "$TOOL_PYTHON" "$tools/skillevaluator-venv"
-uv pip install --python "$tools/skillevaluator-venv/bin/python" \
+retry uv pip install --python "$tools/skillevaluator-venv/bin/python" \
   --exclude-newer "$PYPI_CUTOFF" \
   "skillevaluator @ git+https://github.com/NVIDIA/SkillEvaluator.git@${SKILLEVALUATOR_COMMIT}"
 
