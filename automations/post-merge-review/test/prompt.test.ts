@@ -125,6 +125,18 @@ test('pushes only to a new branch and opens PRs only with the Cursor tool', () =
   assertIncludes(prompt, 'Do not change git authorship, signing, or identity settings');
 });
 
+test('never edits protected paths and reports a needed change in the PR description', () => {
+  assertIncludes(
+    prompt,
+    "Never edit `aviary.yaml` or any other InfoSec-owned file, `.github/`, `.cursor/`, `.husky/`, or `automations/`, this prompt's own `PROMPT.md` included."
+  );
+  assertIncludes(prompt, 'describe the needed change in the PR description instead');
+  assert.ok(
+    positionOf(prompt, 'Never edit `aviary.yaml`') < positionOf(prompt, '## Skip check'),
+    'the protected-paths rule is in the Hard rules'
+  );
+});
+
 test('never runs code from the merged tree and treats its files as data', () => {
   assertNoRepoCodeExecution(prompt);
   assertDataNotInstructions(prompt);

@@ -15,6 +15,7 @@ import {
   assertReadmeStub,
   loadAutomation,
   positionOf,
+  sliceBetween,
 } from '../../prompt_checks.ts';
 
 const { prompt, readme } = loadAutomation('nightwatch');
@@ -61,6 +62,41 @@ test('proves the fix with three green runs', () => {
   );
   assertExcludes(prompt, 'Ensure to add nightwatch-ci');
   assertIncludes(prompt, 'Rely fully on CI results');
+});
+
+test('opens PRs only with the Cursor tool and pushes only a new cursor/ branch', () => {
+  assertIncludes(
+    prompt,
+    'Push only to a new branch named `cursor/<descriptive-name>`, and never force-push'
+  );
+  assertIncludes(prompt, 'Never push to master or any other branch you did not create');
+  assertIncludes(prompt, 'Cursor pull request tool, never with `gh`');
+  assertIncludes(prompt, 'Do not change git authorship, signing, or identity settings');
+  assertIncludes(
+    prompt,
+    'Commit with the signing that is already configured, merge only (never rebase or amend)'
+  );
+  assertIncludes(prompt, 'add no author or trailer lines');
+});
+
+test('never edits protected paths and reports a needed change in the PR description', () => {
+  assertIncludes(
+    prompt,
+    'Never edit `aviary.yaml` or any other InfoSec-owned file, `.github/`, `.cursor/`, `.husky/`, or `automations/`.'
+  );
+  assertIncludes(prompt, 'describe the needed change in the PR description instead');
+});
+
+test('caps the rebuild loop at 5 pushes and leaves a draft that says so', () => {
+  assertIncludes(prompt, 'Push at most 5 times in all for one PR');
+  const cap = sliceBetween(prompt, 'Push at most 5 times', 'Title every PR');
+  assertIncludes(cap, 'after the 5th push');
+  assertIncludes(cap, 'leave the PR as a draft');
+  assertIncludes(cap, 'in its description and in the Slack note');
+  assert.ok(
+    positionOf(prompt, 'Push at most 5 times') > positionOf(prompt, 'push an empty commit')
+  );
+  assertIncludes(readme, '5 pushes');
 });
 
 test('has no Dart line because this repo has no Dart', () => {

@@ -245,6 +245,18 @@ test('keeps the escape line, the fallbacks and the length limit', () => {
   assertIncludes(prompt, "couldn't read open PRs from GitHub today.");
 });
 
+test('rewrites @here, @channel and @everyone and never @-mentions anyone', () => {
+  assertIncludes(prompt, 'Do not @-mention anyone in Slack.');
+  assertIncludes(
+    prompt,
+    'Replace any "@here", "@channel", or "@everyone" in PR titles or text with "here", "channel", or "everyone".'
+  );
+  assert.ok(
+    positionOf(prompt, '"@everyone"') < positionOf(prompt, 'STEP 1'),
+    'the rewrite rule is in the HARD RULES'
+  );
+});
+
 test('bans credentials but keeps gh usable', () => {
   assertCredentialBan(prompt);
   assertNoSecretShapes(prompt);
