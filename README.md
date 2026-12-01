@@ -33,7 +33,7 @@ tpm-skills/
 │       └── tests/                # The skill's tests
 ├── assets/                  # Marketplace plugin assets (e.g. logo.png for Cursor)
 ├── templates/skill/         # Starter package copied by `pnpm run new:skill`
-├── scripts/                 # Validation, packaging, scaffolding, release, and vendor tooling
+├── scripts/                 # Validation, packaging, scaffolding, and release tooling
 │   ├── validate-skills.ts        # Pre-PR validation
 │   ├── validate_skills.config.json
 │   └── validate-marketplace.ts

@@ -3,9 +3,11 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -16,12 +18,19 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  assertNoDependencies,
   bumpSkillRelease,
-  fingerprintFiles,
   formatRepoFiles,
   hyperframesPin,
-  maybeBumpSkillRelease,
+  hyperframesSummary,
+  type NpmExec,
+  npmIntegrity,
+  npmView,
+  setupDepsIntegrity,
+  setupDepsPins,
+  setupDepsSummary,
   shippedSkillChanges,
+  withSetupIntegrity,
 } from './bump-skill-release.ts';
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +98,7 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   const root = skillFixture();
   const release = bumpSkillRelease({
     skillRoot: root,
-    summary: 'Vendor mermaid 12.1.0.',
+    summary: 'Bump mermaid to 12.1.0.',
     options: { today: '2026-10-06' },
   });
   assert.equal(release?.version, '1.2.4');
@@ -101,12 +110,12 @@ test('bumpSkillRelease patch-bumps frontmatter, version line, and changelog', ()
   assert.match(process, /^\*\*Version:\*\* 1\.2\.4$/m);
   assert.match(
     process,
-    /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Vendor mermaid 12\.1\.0\. \|/
+    /\| 1\.2\.4 \| 2026-10-06 \| TPM Skills Repository \| Bump mermaid to 12\.1\.0\. \|/
   );
   assert.equal(
     bumpSkillRelease({
       skillRoot: root,
-      summary: 'Vendor mermaid 12.1.0.',
+      summary: 'Bump mermaid to 12.1.0.',
       options: { today: '2026-10-07' },
     }),
     null
@@ -216,33 +225,139 @@ test('formatRepoFiles names the missing install instead of shelling out', () => 
   rmSync(root, { recursive: true, force: true });
 });
 
-test('maybeBumpSkillRelease skips an unchanged vendor fingerprint', () => {
-  const root = skillFixture();
-  const bundle = join(root, 'bundle.js');
-  writeFileSync(bundle, 'same\n');
-  const before = fingerprintFiles([bundle]);
-  assert.equal(
-    maybeBumpSkillRelease({
-      skillRoot: root,
-      watchPaths: [bundle],
-      before,
-      summary: 'Vendor mermaid 12.1.0.',
-      today: '2026-10-06',
-    }),
-    null
-  );
-  assert.match(readFileSync(join(root, 'SKILL.md'), 'utf8'), /^ {2}version: "1\.2\.3"$/m);
-
-  writeFileSync(bundle, 'changed\n');
-  const release = maybeBumpSkillRelease({
-    skillRoot: root,
-    watchPaths: [bundle],
-    before,
-    summary: 'Vendor mermaid 12.1.0.',
-    today: '2026-10-06',
+test('setupDepsPins reads the setup.ts DEPS block', () => {
+  const text =
+    "export const X = 1;\n\nexport const DEPS: Readonly<Record<string, string>> = {\n  gsap: '3.15.1',\n  '@fontsource/source-sans-3': '5.3.1',\n};\n";
+  assert.deepEqual(setupDepsPins(text), {
+    gsap: '3.15.1',
+    '@fontsource/source-sans-3': '5.3.1',
   });
-  assert.equal(release?.version, '1.2.4');
-  rmSync(root, { recursive: true, force: true });
+  assert.throws(() => setupDepsPins('no pins\n'), /DEPS/);
+});
+
+test('setupDepsPins reads every shipped setup.ts', () => {
+  const skills = join(SCRIPTS, '..', 'skills');
+  for (const skill of readdirSync(skills)) {
+    const setup = join(skills, skill, 'scripts', 'setup.ts');
+    if (!existsSync(setup)) continue;
+    const pins = setupDepsPins(readFileSync(setup, 'utf8'));
+    assert.ok(Object.keys(pins).length > 0, `${skill}: no pins in scripts/setup.ts`);
+    for (const version of Object.values(pins)) assert.match(version, /^\d+\.\d+\.\d+$/);
+  }
+});
+
+const GSAP_SHA = `sha512-${'A'.repeat(86)}==`;
+const FONT_SHA = `sha512-${'B'.repeat(86)}==`;
+const SETUP_TEXT = `export const X = 1;
+
+export const DEPS: Readonly<Record<string, string>> = {
+  gsap: '3.15.1',
+  '@fontsource/source-sans-3': '5.3.1',
+};
+
+export const INTEGRITY: Readonly<Record<string, string>> = {
+  gsap: '${GSAP_SHA}',
+  '@fontsource/source-sans-3':
+    '${FONT_SHA}',
+};
+
+export const TIMEOUT = 300;
+`;
+
+test('setupDepsPins ignores the INTEGRITY block and setupDepsIntegrity reads it', () => {
+  assert.deepEqual(setupDepsPins(SETUP_TEXT), {
+    gsap: '3.15.1',
+    '@fontsource/source-sans-3': '5.3.1',
+  });
+  assert.deepEqual(setupDepsIntegrity(SETUP_TEXT), {
+    gsap: GSAP_SHA,
+    '@fontsource/source-sans-3': FONT_SHA,
+  });
+  assert.throws(() => setupDepsIntegrity('export const DEPS = {\n};\n'), /INTEGRITY/);
+});
+
+test('withSetupIntegrity rewrites only the INTEGRITY block', () => {
+  const fresh = `sha512-${'C'.repeat(86)}==`;
+  const text = withSetupIntegrity(SETUP_TEXT, { ...setupDepsIntegrity(SETUP_TEXT), gsap: fresh });
+  assert.equal(setupDepsIntegrity(text)['gsap'], fresh);
+  assert.equal(setupDepsIntegrity(text)['@fontsource/source-sans-3'], FONT_SHA);
+  assert.deepEqual(setupDepsPins(text), setupDepsPins(SETUP_TEXT));
+  assert.ok(text.endsWith('};\n\nexport const TIMEOUT = 300;\n'));
+  assert.throws(() => withSetupIntegrity(SETUP_TEXT, { gsap: fresh }), /source-sans-3/);
+});
+
+test('npmIntegrity returns a sha512 from npm view and rejects anything else', () => {
+  const calls: string[] = [];
+  const view = (name: string, version: string): string => {
+    calls.push(`${name}@${version}`);
+    return `${GSAP_SHA}\n`;
+  };
+  assert.equal(npmIntegrity('gsap', '3.15.1', view), GSAP_SHA);
+  assert.deepEqual(calls, ['gsap@3.15.1']);
+  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => 'not-a-hash'), /sha512/);
+  assert.throws(() => npmIntegrity('gsap', '3.15.1', () => ''), /sha512/);
+});
+
+test('npmView runs npm outside the repo so its devEngines cannot block it', () => {
+  const calls: { command: string; args: string[]; cwd: string }[] = [];
+  const exec: NpmExec = (command, args, options) => {
+    calls.push({ command, args, cwd: options.cwd });
+    return GSAP_SHA;
+  };
+  assert.equal(
+    npmView({ name: 'gsap', version: '3.15.1', field: 'dist.integrity', exec }),
+    GSAP_SHA
+  );
+  assert.deepEqual(calls, [
+    { command: 'npm', args: ['view', 'gsap@3.15.1', 'dist.integrity'], cwd: tmpdir() },
+  ]);
+  let dir = calls[0]?.cwd ?? '';
+  while (dirname(dir) !== dir) {
+    assert.ok(!existsSync(join(dir, 'package.json')), `${dir}/package.json would steer npm`);
+    dir = dirname(dir);
+  }
+});
+
+test('every shipped setup.ts has a sha512 INTEGRITY for each DEPS pin', () => {
+  const skills = join(SCRIPTS, '..', 'skills');
+  for (const skill of readdirSync(skills)) {
+    const setup = join(skills, skill, 'scripts', 'setup.ts');
+    if (!existsSync(setup)) continue;
+    const text = readFileSync(setup, 'utf8');
+    const integrity = setupDepsIntegrity(text);
+    assert.deepEqual(Object.keys(integrity).sort(), Object.keys(setupDepsPins(text)).sort());
+    for (const digest of Object.values(integrity)) {
+      assert.match(digest, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    }
+  }
+});
+
+test('changelog summaries say what changed, not "vendor"', () => {
+  assert.equal(hyperframesSummary('0.9.1'), 'Bump hyperframes to 0.9.1.');
+  assert.equal(
+    setupDepsSummary({ gsap: '3.15.2', '@fontsource/source-sans-3': '5.3.2' }),
+    'Install gsap 3.15.2 and @fontsource/source-sans-3 5.3.2 at build.'
+  );
+  for (const script of ['bump-hyperframes-skill.ts', 'bump-setup-deps-skills.ts']) {
+    assert.doesNotMatch(readFileSync(join(SCRIPTS, script), 'utf8'), /Vendor/);
+  }
+});
+
+test('assertNoDependencies accepts a package with none and rejects one with some', () => {
+  assertNoDependencies('gsap', '3.15.1', () => '\n');
+  assertNoDependencies('gsap', '3.15.1', () => '{}');
+  assert.throws(
+    () => assertNoDependencies('left-pad', '1.0.0', () => "{ 'a': '^1.0.0' }"),
+    /has dependencies/
+  );
+});
+
+test('the setup.ts block readers use fixed patterns, never a RegExp built from input', () => {
+  assert.doesNotMatch(readFileSync(join(SCRIPTS, 'bump-skill-release.ts'), 'utf8'), /new RegExp\(/);
+  const text =
+    "export const DEPS = {\n  a: '1.0.0',\n};\nexport const INTEGRITY = {\n  a: 'x',\n};\n";
+  assert.deepEqual(setupDepsPins(text), { a: '1.0.0' });
+  assert.deepEqual(setupDepsIntegrity(text), { a: 'x' });
 });
 
 test('bumpSkillRelease refuses a SKILL.md whose metadata has no version', () => {

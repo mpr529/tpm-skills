@@ -21,6 +21,6 @@ jobs:
         ^pnpm run renovate:lockfile$
         ^pnpm run format$
         ^pnpm run sync:nvmrc$
-        ^pnpm run vendor$
         ^pnpm run bump:hyperframes-skill$
+        ^pnpm run bump:setup-deps-skills$
         ^pnpm run bump:oxfmt-skills$

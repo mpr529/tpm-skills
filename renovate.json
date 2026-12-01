@@ -47,6 +47,16 @@
     },
     {
       "customType": "regex",
+      "description": "Bump the npm packages a skill's scripts/setup.ts installs into the build folder (DEPS pins); a post-upgrade task refreshes their INTEGRITY hashes",
+      "managerFilePatterns": ["/^skills/[^/]+/scripts/setup\\.ts$/"],
+      "matchStrings": [
+        "^  (?<depName>[a-z][\\w-]*): '(?<currentValue>\\d[^']*)',$",
+        "^  '(?<depName>[^']+)': '(?<currentValue>\\d[^']*)',$"
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
       "description": "Bump the zizmor version CI runs through uvx, and the local command in .github/zizmor.yml",
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/", "/^\\.github/zizmor\\.yml$/"],
       "matchStrings": ["uvx zizmor@(?<currentValue>[^\\s]+)"],
@@ -55,21 +65,6 @@
     }
   ],
   "packageRules": [
-    {
-      "description": "Rebuild every committed vendor bundle after lock file maintenance: transitive bumps under pinned vendor libs (gsap) change the bundles.",
-      "matchUpdateTypes": ["lockFileMaintenance"],
-      "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
-        "fileFilters": [
-          "skills/tpm-highlights-video/vendor-manifest.json",
-          "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/third_party_notices.md",
-          "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/references/process-reference.md"
-        ],
-        "executionMode": "update"
-      }
-    },
     {
       "description": "One PR for Corepack packageManager + devEngines pnpm",
       "matchPackageNames": ["pnpm"],
@@ -126,17 +121,14 @@
       }
     },
     {
-      "description": "Rebuild every committed vendor bundle after a vendored package bump (scripts/vendor-bundles.ts)",
-      "matchPackageNames": ["gsap", "@fontsource/source-sans-3"],
-      "matchFileNames": ["package.json"],
+      "description": "Patch-bump each skill whose scripts/setup.ts DEPS pins changed",
+      "matchFileNames": ["skills/*/scripts/setup.ts"],
       "postUpgradeTasks": {
-        "commands": ["pnpm install --frozen-lockfile", "pnpm run vendor"],
+        "commands": ["pnpm run bump:setup-deps-skills"],
         "fileFilters": [
-          "skills/tpm-highlights-video/vendor-manifest.json",
-          "skills/tpm-highlights-video/references/vendor/**",
-          "skills/tpm-highlights-video/references/third_party_notices.md",
-          "skills/tpm-highlights-video/SKILL.md",
-          "skills/tpm-highlights-video/references/process-reference.md"
+          "skills/*/SKILL.md",
+          "skills/*/references/process-reference.md",
+          "skills/*/scripts/setup.ts"
         ],
         "executionMode": "update"
       }

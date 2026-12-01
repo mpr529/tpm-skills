@@ -21,7 +21,10 @@ import { describe, test } from 'node:test';
 
 import {
   BuildLog,
+  FALLBACK_FACES,
+  FONT_PACKAGE,
   FrameTimingUnknown,
+  GSAP_FILE,
   buildSegmentPlan,
   chapterSummary,
   compositionHtml,
@@ -79,12 +82,37 @@ function ported(text: string): string {
   return text
     .replaceAll('assemble.py', 'assemble.ts')
     .replaceAll('synth.mjs', 'synth.ts')
+    .replaceAll(
+      'npm registry for the npx calls only',
+      'npm registry for the npm and npx calls only'
+    )
     .replaceAll('Node.js 22+', 'Node.js 26+')
     .replaceAll('nvm install 22', 'nvm install 26')
     .replace(
       /^ {4}sudo (?:apt-get|dnf) install -y nodejs\n {4}needs sudo: the user runs this one; --install stops here$/gm,
       '    nvm install 26\n    nvm is a shell function: the user runs this one; --install stops here'
+    )
+    .replace(
+      '  HyperFrames from the public registry for this command only.\n',
+      '  HyperFrames and the build packages from the public registry for this\n  command only.\n'
+    )
+    .replace(/^( {2}brand font: )/m, (_, label: string) => `${BUILD_DEPS_CHECK_LINES}${label}`)
+    .replace(
+      /^( {2}Commands \(composition = <root>\/out\/build\/composition\)\n)/m,
+      (_, header: string) => `${header}${buildDepsCommandLine(text)}`
     );
+}
+
+const BUILD_DEPS_CHECK_LINES =
+  '  npm:           <root>/bin/npm\n' +
+  '  build deps:    gsap@3.15.1, @fontsource/source-sans-3@5.3.1 (installed into build/deps/ at render)\n';
+
+/** The `[build deps]` line the dry run now lists first, derived from the recorded npx calls. */
+function buildDepsCommandLine(text: string): string {
+  const npm = text.includes('<root>/bin/npx') ? '<root>/bin/npm' : 'npm';
+  const registry = text.match(/npx -y --registry (\S+)/)?.[1];
+  const scope = registry ? ` --registry ${registry} --@fontsource:registry=${registry}` : '';
+  return `    [build deps] ${npm} ci --prefix <root>/out/build/deps --ignore-scripts --no-audit --no-fund --prefer-offline${scope}\n`;
 }
 
 /** JSON printed by Python (`5.0`, `", "` separators) compared by value instead of by text. */
@@ -207,7 +235,8 @@ const RUNNERS: Record<string, Runner> = {
 
 /** Lays out every file any recorded case reads; each case gets its own copy. */
 function world(name: string, root: string): void {
-  for (const tool of ['ffmpeg', 'ffprobe', 'node', 'npx']) stub(path.join(root, 'bin', tool));
+  for (const tool of ['ffmpeg', 'ffprobe', 'node', 'npm', 'npx'])
+    stub(path.join(root, 'bin', tool));
   project(root, MANIFEST_OVERRIDES[name]);
   if (name === 'existing output') {
     mkdirSync(path.join(root, 'out'));
@@ -381,10 +410,18 @@ describe('composition goldens recorded from the python assembler', () => {
           nodeVersion: '26.13.1',
           npx: '/fake/bin/npx',
           npxCommand: ['/fake/bin/npx'],
+          npm: '/fake/bin/npm',
+          npmCommand: ['/fake/bin/npm'],
           registry: null,
           doctor: [],
         },
       };
+      const modules = path.join(root, 'deps', 'node_modules');
+      mkdirSync(path.join(modules, 'gsap', 'dist'), { recursive: true });
+      writeFileSync(path.join(modules, ...GSAP_FILE), 'gsap');
+      const fonts = path.join(modules, FONT_PACKAGE, 'files');
+      mkdirSync(fonts, { recursive: true });
+      for (const [name] of FALLBACK_FACES) writeFileSync(path.join(fonts, name), name);
       const executed: JsonObject[] = [];
       const steps: Steps = {
         runner: () => assert.fail('nothing may run'),
@@ -414,11 +451,12 @@ describe('composition goldens recorded from the python assembler', () => {
         },
         measureIntegrated: () => -12.5,
         linkOrCopy,
+        installBuildDeps: () => modules,
         prepareComposition,
       };
       const comp = path.join(root, 'out', 'build', 'composition');
       const log = new BuildLog(path.join(root, 'out', 'build-log.txt'));
-      prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps });
+      prepareComposition({ tc, manifest, plan, comp, log, verbose: false, steps, modules });
 
       const expected = parseJson(ported(golden('prepare.json')), isRecord, 'prepare.json');
       const files = readdirSync(comp, { recursive: true, encoding: 'utf8' })

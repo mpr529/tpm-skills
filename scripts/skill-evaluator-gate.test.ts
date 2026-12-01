@@ -75,13 +75,12 @@ function filesUnder(dir: string): string[] {
 }
 
 describe('stage skill', () => {
-  test('stage drops code, vendor and binary files', (t) => {
+  test('stage drops code and binary files', (t) => {
     const tmp = tempDir(t);
     const skill = join(tmp, 'skills', 'tpm-demo');
     write(join(skill, 'SKILL.md'), '# demo');
     write(join(skill, 'references', 'process-reference.md'));
     write(join(skill, 'references', 'guide.md'));
-    write(join(skill, 'references', 'vendor', 'lib.js'));
     write(join(skill, 'references', 'brand', 'font.woff2'), new Uint8Array([0xff, 0xfe, 0, 1]));
     write(join(skill, 'scripts', 'run.ts'));
     write(join(skill, 'tests', 'run.test.ts'));

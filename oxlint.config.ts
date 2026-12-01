@@ -45,7 +45,7 @@ const config = workiva({
       rules: { 'eslint/max-params': 'off' },
     },
   ],
-  ignorePatterns: ['**/node_modules/**', 'skills/**/references/vendor/**', '**/.pnpm-store/**'],
+  ignorePatterns: ['**/node_modules/**', '**/.pnpm-store/**'],
 });
 
 // The preset's `OxlintConfig` type omits `$schema`, so it is added after the call.
