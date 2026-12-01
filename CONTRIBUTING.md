@@ -173,7 +173,7 @@ On pull-request CI, `pnpm validate:skills` diffs the PR against its merge base a
 
 ### Releases
 
-**Marketplace release version:** do not edit `version` in root [`package.json`](package.json) in a feature PR. Rosie (`rmconsole-readonly-wk`) bumps it on `master` after every merge and tags that release. See [AGENTS.md — Releases](AGENTS.md#releases-packagejson-version).
+**Marketplace release version:** do not edit `version` in root [`package.json`](package.json) in a feature PR. Rosie (`rmconsole-readonly-wk`) bumps it on `master` after every merge and tags that release. `pnpm validate:skills` fails a PR that does. See [AGENTS.md — Releases](AGENTS.md#releases-packagejson-version).
 
 To see which skills a release changed, run `pnpm run release-notes [-- <from> [<to>]]`. `<to>` defaults to `HEAD` and `<from>` to the newest tag before `<to>`. It prints one line per installable skill whose `version` changed (`tpm-x: 1.0.0 → 1.1.0`), plus skills added or removed, or `- none`.
 

@@ -213,3 +213,80 @@ test('every skill with TypeScript scripts states the engines.node floor', () => 
     `Say "${floor}" in SKILL.md and process-reference.md, name the .ts scripts, or list the skill as pending with its phase.`
   );
 });
+
+// ---------------------------------------------------------------------------
+// The AGENTS.md "Executable skills" table is hand-kept, so it must match
+// `skills/*/scripts/`.
+// ---------------------------------------------------------------------------
+
+const EXECUTABLE_SKILLS_LEAD_IN = 'Executable skills and how their tests run:';
+const FILE_OR_DIR_SPAN = /^[A-Za-z0-9_./-]+(?:\.(?:ts|js|mjs|json)|\/)$/;
+
+function executableSkillRows(): Map<string, string> {
+  const after = read('AGENTS.md').split(EXECUTABLE_SKILLS_LEAD_IN)[1] ?? '';
+  const rows = new Map<string, string>();
+  for (const line of after.trim().split('\n')) {
+    if (!line.startsWith('|')) break;
+    const name = line.match(/^\|\s*`(tpm-[a-z0-9-]+)`\s*\|/)?.[1];
+    if (name) rows.set(name, line);
+  }
+  return rows;
+}
+
+function skillsShipping(file: RegExp): Set<string> {
+  const shipping = new Set<string>();
+  for (const skill of readdirSync(join(root, 'skills'))) {
+    const dir = join(root, 'skills', skill, 'scripts');
+    if (existsSync(dir) && readdirSync(dir).some((name) => file.test(name))) shipping.add(skill);
+  }
+  return shipping;
+}
+
+function symmetricDifference(left: Iterable<string>, right: Iterable<string>): string[] {
+  const a = new Set(left);
+  const b = new Set(right);
+  return [...a, ...b].filter((name) => a.has(name) !== b.has(name)).sort();
+}
+
+test('the AGENTS.md Executable skills table lists every skill that ships scripts', () => {
+  const shipping = skillsShipping(/./);
+  assert.ok(shipping.size > 0);
+  assert.deepEqual(
+    symmetricDifference(executableSkillRows().keys(), shipping),
+    [],
+    'add or remove these skills in the AGENTS.md "Executable skills" table'
+  );
+});
+
+test('every file and folder the AGENTS.md Executable skills table names exists', () => {
+  const problems: string[] = [];
+  for (const [skill, row] of executableSkillRows()) {
+    for (const [, span = ''] of row.matchAll(/`([^`]+)`/g)) {
+      if (!FILE_OR_DIR_SPAN.test(span)) continue;
+      const base = join(root, 'skills', skill);
+      const candidates = span.startsWith('skills/')
+        ? [join(root, span)]
+        : [
+            join(base, span),
+            join(base, 'scripts', span),
+            join(base, 'test', span),
+            join(root, span),
+          ];
+      if (!candidates.some((path) => existsSync(path))) {
+        problems.push(`AGENTS.md names \`${span}\` for ${skill}, but it does not exist`);
+      }
+    }
+  }
+  assertNoProblems(problems, 'Fix the AGENTS.md "Executable skills" table.');
+});
+
+test('the AGENTS.md Executable skills table names slides_api.ts for exactly the skills that ship it', () => {
+  const named = [...executableSkillRows()]
+    .filter(([, row]) => row.includes('slides_api.ts'))
+    .map(([skill]) => skill);
+  assert.deepEqual(
+    symmetricDifference(named, skillsShipping(/^slides_api\.ts$/)),
+    [],
+    'slides_api.ts rows drifted from skills/'
+  );
+});

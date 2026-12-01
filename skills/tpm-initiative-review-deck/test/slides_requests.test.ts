@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 
 import * as generate from '../scripts/slides_requests.ts';
+import type { Capability } from '../scripts/slides_requests.ts';
 import type {
   CellLocation,
   Deck,
@@ -1018,6 +1019,49 @@ test('capability tables stripe every other row gray and keep health fills', () =
   assert.ok(slides.some((s) => s.colors.has('EEEEEE')));
   const status = build(groupedData()).slides.find((s) => /Landing/.test(s.text));
   assert.ok(status!.colors.has('EEEEEE'));
+});
+
+test('the everything-else slides hold up to five rows a page, spread evenly, as the deck contract says', () => {
+  const base = merged();
+  const template = base.capabilities[0];
+  assert.ok(template);
+  const capsOf = (count: number): Capability[] =>
+    Array.from({ length: count }, (_, i) => ({
+      ...template,
+      key: `TPMO-${5001 + i}`,
+      name: `Capability ${i + 1}`,
+      status: 'In Progress',
+      rag: null,
+      status_update: null,
+      roles: [],
+    }));
+  const perPage = (caps: Capability[], groups: { label: string; keys: string[] }[] | null) => {
+    const { slideTitles, slides } = build({ ...base, capabilities: caps, groups });
+    const pages = slides.filter((_, i) =>
+      slideTitles[i]?.startsWith('On track, not started, on hold and done')
+    );
+    for (const c of caps) {
+      const shown = pages.filter((page) => page.text.includes(c.key)).length;
+      assert.equal(shown, 1, `${c.key} is on ${shown} pages`);
+    }
+    return pages.map((page) => caps.filter((c) => page.text.includes(c.key)).length);
+  };
+  assert.deepEqual(perPage(capsOf(10), null), [5, 5]);
+  assert.deepEqual(perPage(capsOf(11), null), [4, 4, 3]);
+  const eleven = capsOf(11);
+  const groups = [
+    { label: 'Alpha', keys: eleven.slice(0, 6).map((c) => c.key) },
+    { label: 'Beta', keys: eleven.slice(6).map((c) => c.key) },
+  ];
+  assert.deepEqual(perPage(eleven, groups), [3, 3, 4, 1]);
+  const contract = fs.readFileSync(
+    path.join(import.meta.dirname, '../references/deck_contract.md'),
+    'utf8'
+  );
+  assert.match(
+    contract,
+    /Up to five rows per slide, spread evenly across the slides; a group label row counts toward the five\./
+  );
 });
 
 test('a key followed by bare numbers links each number', () => {
