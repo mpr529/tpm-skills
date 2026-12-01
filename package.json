@@ -1,6 +1,6 @@
 {
   "name": "@workiva/tpm-skills",
-  "version": "0.2.188",
+  "version": "0.2.189",
   "description": "Workiva TPM skills for the Workiva AI Marketplace, plus repo tooling.",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -33,20 +33,17 @@
     "test:github": "bash scripts/run-github-python-tests.sh",
     "sync:nvmrc": "node scripts/sync-nvmrc.mjs",
     "renovate:lockfile": "pnpm install --no-frozen-lockfile",
-    "vendor": "node scripts/vendor.mjs",
     "bump:skill": "node scripts/bump-skill.mjs",
     "bump:hyperframes-skill": "node scripts/bump-hyperframes-skill.mjs",
+    "bump:setup-deps-skills": "node scripts/bump-setup-deps-skills.mjs",
     "bump:oxfmt-skills": "node scripts/bump-oxfmt-skills.mjs",
-    "check:vendor": "node scripts/run-check-vendor.mjs",
     "new:skill": "node scripts/new-skill.mjs",
     "release-notes": "node scripts/skill-release-notes.mjs",
-    "ci:verify": "pnpm run lint && pnpm run lint:py && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills && pnpm run check:vendor",
+    "ci:verify": "pnpm run lint && pnpm run lint:py && pnpm run depcheck && pnpm run typecheck && pnpm test && pnpm validate:skills",
     "ci": "pnpm install --frozen-lockfile && node scripts/ci-format.mjs && pnpm run ci:verify"
   },
   "devDependencies": {
-    "@fontsource/source-sans-3": "5.3.1",
     "@workiva/oxlint-config": "^0.2.1",
-    "gsap": "3.15.1",
     "husky": "^9.1.7",
     "knip": "^6.23.0",
     "lint-staged": "^17.0.8",

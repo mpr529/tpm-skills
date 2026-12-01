@@ -5,8 +5,6 @@
     "automations/*/pick.mjs",
     "skills/*/scripts/*.{js,mjs}",
     "skills/*/references/composition/*.js",
-    "scripts/vendor-*.mjs",
-    "scripts/check-vendor-manifest.mjs",
     "scripts/yaml-to-json.mjs",
   ],
   "project": [
