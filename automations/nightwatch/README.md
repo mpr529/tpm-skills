@@ -1,0 +1,41 @@
+# Nightwatch automation
+
+A weekday watch for flaky tests. It looks at builds on master and tagged branches from the past 24 hours (on Monday, since Friday 7:00 AM Central, so the weekend is covered), opens a PR titled `chore(cursor-nightwatch): <what changed>` (no Jira key) when it finds a flaky test, waits for CI to pass three times in a row, links the failed builds in the PR, and tells #pmo-app-alerts. It skips the day when a `chore(cursor-nightwatch):` PR (or an older one with `nightwatch-ci` in the title) is already open, or a fix already exists.
+
+## Setup
+
+The automation lives in Cursor, not in this repo. Its settings are the only part that is not in git.
+
+- **Trigger:** schedule, weekdays at 7 AM America/Chicago (`0 7 * * 1-5`). The prompt looks back 24 hours, and on Monday back to Friday 7:00 AM Central, so run it once per weekday and no more often.
+- **Environment:** the `tpm-skills` cloud agent environment ([`19d6cebd-c64b-11f1-ac31-5e2d0494121f`](https://cursor.com/dashboard/cloud-agents/environments/e/19d6cebd-c64b-11f1-ac31-5e2d0494121f)).
+- **Repository:** Workiva/tpm-skills, branch `master`.
+- **Tools:** `git` and `gh` (it pushes a new `cursor/` branch; `gh` only reads), the Cursor pull request tool (the only way it opens or drafts a PR), and the Slack MCP (to post to #pmo-app-alerts when a PR is ready for review). It validates a fix by CI results only, so it waits on three green CI runs, and it stops after 5 pushes in all (the fix plus empty rebuild commits), leaving the PR a draft with a note in the description and the Slack message. It never edits `aviary.yaml` or other InfoSec-owned files, `.github/`, `.cursor/`, `.husky/`, or `automations/`; a needed change there goes in the PR description. It never comments on a pull request: everything goes in the new PR's description and the Slack note.
+
+### Pointing the automation at the prompt
+
+The automation reads `PROMPT.md` from master, so a change to the prompt goes live when its PR merges; there is no saved prompt to sync. Paste each stub only after the PR that adds `PROMPT.md` has merged. In the Cursor automation's settings, replace the prompt with this text:
+
+```text
+Your instructions are in automations/nightwatch/PROMPT.md on the master branch of Workiva/tpm-skills. In the tpm-skills checkout, run `git fetch origin master` and read the file with `git show origin/master:automations/nightwatch/PROMPT.md`. Follow it exactly as written; it is the whole prompt for this run. If you cannot read it, stop and report that, and change nothing.
+```
+
+## Credentials
+
+The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK_*` env var values, `~/.netrc`, `~/.npmrc`, `~/.wk/profile`, `gh auth token`, `git credential`, and `env` or `printenv` dumps. It still runs `git` and `gh` normally; they sign in on their own. Do not add a token to the prompt or to the automation's settings text.
+
+## Files
+
+| File                   | Purpose                                                                                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                           |
+| `tests/prompt.test.ts` | Checks that the prompt is standalone and names this repo only, the skip and 24-hour rules, the three-green-runs rule, the PR and Slack steps, the credential bans, and that this README shows the paste-in text. |
+
+The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
+
+The prompt names no repo files, so it changes only with the process: how Nightwatch finds flaky builds, proves a fix, or reports. It deliberately says nothing about Dart: tpm-skills is Node and Python, and the run relies on CI results.
+
+## Tests
+
+```bash
+node --test automations/nightwatch/tests/prompt.test.ts   # also part of pnpm run test:node
+```

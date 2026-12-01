@@ -102,7 +102,9 @@ In order:
   reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `tests/`
   needs a version bump, every fix needs a test that failed first, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
-  opens or a run fails (no @-mentions), and a Slack failure never changes the outcome.
+  opens or a run fails (no @-mentions), and a Slack failure never changes the outcome. The prompt automations (`cloud-build`, `slack-digest`,
+  `nightwatch`, `post-merge-review`) test through `automations/*/tests/prompt.test.ts` and the shared
+  `automations/prompt_checks.ts` (`pnpm run test:node`); keep it TypeScript, with no Python test.
 
 ### Security, secrets & logging
 
@@ -122,7 +124,7 @@ In order:
   new post, create, and transition steps by reading.
 - A skill that needs an MCP server says which one and what to do when it is missing.
 - Scheduled or unattended modes name exactly what they are pre-approved to do.
-- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `tests/prompt.test.ts`, built on `automations/prompt_checks.ts`; `verify-maintain` uses `tests/prompt.test.mjs`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three. A prompt that runs an installed plugin skill (No Comments runs pstack's `no-comments`) must invoke the installed copy; a vendored copy of the skill in the repo is a finding.
+- A Cursor automation under `automations/<name>/` (`PROMPT.md`, `README.md`, and a prompt test: `tests/prompt.test.ts`, built on `automations/prompt_checks.ts`; `verify-maintain` still uses `tests/prompt.test.mjs`) goes live on merge. Check that the prompt keeps the credential bans, its read-only or post-only limits, and a bumped `promptVersion`, and that the README's paste-in stub is unchanged and the prompt test still matches the prompt. A new automation brings all three. A prompt that runs an installed plugin skill (No Comments runs pstack's `no-comments`) must invoke the installed copy; a vendored copy of the skill in the repo is a finding.
 
 ### UI & accessibility
 
