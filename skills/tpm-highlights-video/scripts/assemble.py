@@ -1326,8 +1326,9 @@ class ClipAssets:
 def score_volume(card_lufs: float | None, target_i: float) -> float:
     """Gain that puts the music's card sections at the reel's loudness target.
 
-    The bed under clips is about 18 dB below the cards inside the score itself,
-    so one static gain keeps narration clear. Never boosts past unity.
+    Inside the score the bed under clips is at least 18 dB below the cards: the pad
+    drops about 18 dB and the drums, bass and plucks stop. So one static gain keeps
+    narration clear. Never boosts past unity.
     """
     if card_lufs is None or not math.isfinite(card_lufs):
         return 0.6

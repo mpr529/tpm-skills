@@ -84,7 +84,6 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
   is green.
 - A heavy table or schema in `SKILL.md` that belongs in `references/`, or runtime content outside the
   skill folder.
-- A `package.json` `version` bump in a feature PR (Rosie bumps it after merge).
 
 ## Do not flag
 
@@ -94,6 +93,7 @@ For `.github/workflows/*.yml`, add a **blocking** Bug when a change:
 | Validator pairing / README-row / changelog-table / marketplace listing   | `pnpm validate:skills`                        |
 | `Triggers:` format (quoted phrases, period, no duplicates across skills) | `pnpm validate:skills`                        |
 | Missing version bump or `updated` date on a changed skill                | `pnpm validate:skills`                        |
+| A root `package.json` `version` change in a feature PR                   | `pnpm validate:skills` in PR CI               |
 | Changelog header, row order, dates, or author values                     | `pnpm validate:skills`                        |
 | Unsigned commits or Rosie “all commits reviewed”                         | Other bots own those                          |
 | Knip “unused” husky/oxfmt without reading `knip.jsonc`                   | Intentional ignores                           |
