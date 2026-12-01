@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { assertExcludes, assertIncludes, positionOf, sliceBetween } from '../../prompt_checks.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '..');
@@ -811,7 +812,89 @@ test('it skips git hooks on every checkout, reset, commit, and push', () => {
   }
   assert.ok(readme.includes('## Checks'));
   assert.ok(
-    readme.includes('this is allowed only because the run reads no pull request or comment text')
+    readme.includes(
+      "Because no pull request or comment text reaches it, it may run the repo's checks on the VM"
+    )
   );
   assert.doesNotMatch(readme, /## No code execution|runs no repository code, but/);
+});
+
+test('a check that fails for a reason other than the run edits is run on a clean master, then fails the run', () => {
+  const step5 = sliceBetween(prompt, '## Step 5: ship', '## Step 6').replace(/\s+/g, ' ');
+  const rule = sliceBetween(
+    step5,
+    "A check can fail for a reason other than the run's edits:",
+    '3. Record where'
+  );
+  for (const required of [
+    'it already fails on `origin/master`, or its tool cannot run on this VM',
+    'If a check still fails after every file the run edited is dropped, or you cannot name an edit of yours that causes it',
+    'run that same check on a clean `origin/master`',
+    '`git -c core.hooksPath=/dev/null worktree add --detach /tmp/ts-best-practices-clean origin/master`',
+    '`pnpm install --frozen-lockfile` and the failing command',
+    'If it fails there too, or the tool cannot run, the outcome is `failed`: push nothing, open no pull request, go to "If the run fails"',
+    "`NOT CLEAN: <the check's name> fails on origin/master or cannot run on this VM`",
+    'Never open the pull request with a failing check and never edit around it',
+    'If the check passes on the clean `origin/master`, an edit of yours is the cause',
+    '`git worktree remove /tmp/ts-best-practices-clean`',
+  ]) {
+    assertIncludes(rule, required);
+  }
+  assert.ok(
+    positionOf(step5, 'every file the run edited is dropped') < positionOf(step5, 'worktree add')
+  );
+  assert.ok(
+    positionOf(step5, 'worktree add') < positionOf(step5, 'the outcome is `failed`: push nothing')
+  );
+  assert.ok(
+    positionOf(step5, 'the outcome is `failed`: push nothing') <
+      positionOf(step5, '3. Record where')
+  );
+  assertExcludes(prompt, 'pre-existing');
+  assertIncludes(
+    sliceBetween(prompt, '## Step 3', '## Step 4').replace(/\s+/g, ' '),
+    'If a check fails and no edit of yours is the cause, follow Step 5, item 2.'
+  );
+  assert.match(sliceBetween(prompt, '## Final message'), /`NOT CLEAN: <one sentence saying why>`/);
+  assert.match(
+    sliceBetween(prompt, '## Final message'),
+    /For `partial` and `failed`, the second line/
+  );
+  assertIncludes(
+    sliceBetween(prompt, '## If the run fails', '## Final message'),
+    'Do not commit, push, or open a pull request'
+  );
+});
+
+test('the README and REVIEW.md accept the risk of running the repo checks on the VM, as the other automations do', () => {
+  const checks = sliceBetween(readme, '## Checks', '## Credentials').replace(/\s+/g, ' ');
+  assertIncludes(
+    checks,
+    "The run executes the repo's own `master` code and its own edits: `pnpm run typecheck`, `pnpm run test:skills`, `pnpm run ci`, and the SkillEvaluator gate. That risk is accepted because it is the same code CI runs, and the automation's environment must hold no extra secrets beyond the logins it needs for `git`, `gh`, and Slack."
+  );
+  assertIncludes(
+    checks,
+    'ends the run `failed` with a `NOT CLEAN:` line naming the check, and nothing is pushed'
+  );
+  assertIncludes(checks, 'Merged code can carry comments written by many people');
+  assertExcludes(readme, "someone else's pull request");
+  const rules = sliceBetween(prompt, '## Hard rules', '## Step 1').replace(/\s+/g, ' ');
+  assertIncludes(
+    rules,
+    "the code they run is merged repo code plus this run's own edits, the same code CI runs"
+  );
+  assertIncludes(
+    rules,
+    "the automation's environment must hold no extra secrets beyond the logins it needs for `git`, `gh`, and Slack"
+  );
+  assertExcludes(rules, "not text written by anyone else's pull request");
+  const review = read('REVIEW.md').replace(/\s+/g, ' ');
+  assertIncludes(
+    review,
+    'a risk accepted because it is the same code CI runs and the environment must hold no extra secrets'
+  );
+  assertIncludes(
+    review,
+    "a check that fails for a reason other than the run's edits ends the run `failed`"
+  );
 });
