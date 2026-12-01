@@ -46,7 +46,7 @@ NONPORTABLE: list[Rule] = [
     rule(r"\b(mapfile|readarray)\b|declare\s+-A\b", "bash 4+; macOS ships bash 3.2"),
     rule(r"\$\{\w+(,,?|\^\^?)\}", "bash 4+ case change `${x,,}` / `${x^^}`; use `tr`"),
     rule(
-        r"\bsed\b[^|;&\n]*(\s-\w*i(?=\s)(?!\s+(''|\"\"))|--in-place)",
+        r"\bsed\b[^|;&\n]*(\s-\w*i(?=\s|$)(?!\s+(''|\"\"))|--in-place)",
         "`sed -i` without a suffix argument is GNU-only; write `-i.bak` or a temp file",
     ),
     rule(r"\bdate\b[^|;&\n]*\s(-d|--date)\b", "GNU `date -d`; BSD uses `-j -f` or `-v`"),
@@ -63,6 +63,10 @@ BASH_DECLARATION = re.compile(
     r"\A#!\s*/usr/bin/env bash\b|^#\s*shellcheck\s+shell=bash\b", re.MULTILINE
 )
 FENCE = re.compile(r"^[ \t]*```(?:sh|bash|shell)[ \t]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
+DECLARE_BASH_HINT = (
+    "declare bash with `#!/usr/bin/env bash` (change a `#!/bin/bash` shebang to it), "
+    "or `# shellcheck shell=bash` for a sourced lib"
+)
 IGNORE = re.compile(r"portable-ok: \S")
 
 
@@ -149,6 +153,12 @@ class PosixShellRuleTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(len(check_bash_declaration(f"#!/bin/sh\n{line}\n")), 1)
 
+    def test_shebang_other_than_env_bash_is_not_a_declaration(self) -> None:
+        code = '#!/bin/bash\n[[ -n "$x" ]]\n'
+        self.assertFalse(declares_bash(code))
+        self.assertEqual(len(check_bash_declaration(code)), 1)
+        self.assertIn("#!/bin/bash", DECLARE_BASH_HINT)
+
     def test_declared_bash_file_may_use_bashisms(self) -> None:
         self.assertEqual(
             check_bash_declaration('#!/usr/bin/env bash\nset -euo pipefail\n[[ -n "$x" ]]\n'), []
@@ -177,6 +187,8 @@ class PosixShellRuleTests(unittest.TestCase):
             "sed -i 's/a/b/' f",
             "sed -E -i 's/a/b/' f",
             "sed --in-place 's/a/b/' f",
+            "sed -i",
+            "sed -n -i",
             "date -d yesterday",
             "date -u -d @0 +%s",
             "stat -c %a dir",
@@ -195,6 +207,8 @@ class PosixShellRuleTests(unittest.TestCase):
         good = [
             "sed -i '' 's/a/b/' f",
             "sed -i.bak 's/a/b/' f",
+            "sed -i'.bak' 's/a/b/' f",
+            "sed -i.bak",
             "sed 's/a/b/' f > f.tmp && mv f.tmp f",
             "sed -n 1p f",
             "date -u +%Y-%m-%d",
@@ -245,7 +259,7 @@ class PosixShellRepoTests(unittest.TestCase):
         self.assertEqual(
             findings,
             [],
-            "declare bash with `#!/usr/bin/env bash` (or `# shellcheck shell=bash` for a sourced lib)",
+            DECLARE_BASH_HINT,
         )
 
     def test_shell_code_avoids_bash_4_and_gnu_only_flags(self) -> None:
