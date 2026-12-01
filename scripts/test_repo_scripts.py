@@ -298,9 +298,16 @@ class CiWorkflowTests(unittest.TestCase):
         for name in ("test:node", "test:python", "test:skills", "test:generate"):
             with self.subTest(script=name):
                 self.assertIn(name, scripts)
-                self.assertIn(f"pnpm run {name}\n", text)
+                self.assertRegex(text, rf"pnpm run {re.escape(name)}(\s|$)")
         self.assertNotIn(".test.mjs", text)
         self.assertNotIn("-p 'test_", text)
+
+    def test_each_additional_check_is_its_own_leg_and_none_runs_check_vendor(self) -> None:
+        text = CI_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("check:vendor", text)
+        legs = [line.strip() for line in text.splitlines() if "pnpm run test:skills" in line]
+        self.assertEqual(legs, ["pnpm run test:skills"])
+        self.assertIn("test ! -f package-lock.json", [line.strip() for line in text.splitlines()])
 
     def test_ci_lints_python_with_the_shared_script(self) -> None:
         steps = job_steps(load_workflow(CI_WORKFLOW), "github-python-tests")
