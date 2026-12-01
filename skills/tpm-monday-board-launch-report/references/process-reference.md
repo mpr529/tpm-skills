@@ -2,7 +2,7 @@
 
 > **Format:** TPM Process Reference (prompt-template / wiki variant) For the agent skill (Claude Code and Cursor), see [SKILL.md](../SKILL.md). This repository package is the source of truth; update installed copies through the Workiva AI Marketplace.
 
-**Version:** 1.1.2 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
+**Version:** 1.2.1 **PDLC Phases:** Planning · Development & Execution · Release & Launch  
 **Skill tier:** Foundational  
 **AI-boost type:** Draft generation · Triage · Summarization
 
@@ -77,7 +77,7 @@ Deliverables:
    - Then this intro (substitute board name only):
      HI! This is a list of your items from the **[BOARD_DISPLAY_NAME]** Monday Board. Please follow these links and provide updates for each item. Thank you!
    - Subsections: In progress, Past due, Upcoming (use *none* only when that assignee has rows elsewhere)
-5) Apply hierarchy rules: Done parent drops all subitems; container parents use subitems only; dedupe IP vs past due.
+5) Apply hierarchy rules: a terminal parent (Done, Abandoned, Duplicate) drops all its subitems; container parents use subitems only; dedupe IP vs past due.
 6) End with a one-line note of any boards/tools limitations hit (e.g. MCP complexity cap).
 
 Tone: concise, operational. Audience: TPM pasting sections to owners.
@@ -113,7 +113,7 @@ Do not list every item—structure only.
 ```
 Using the Monday Board Launch Report rules, for board [BOARD_TITLE] and today [DATE]:
 Produce **only** the **Past due** bullets, grouped by assignee, with links.
-Still apply Done-parent subtree removal and terminal exclusions.
+Still apply terminal-parent subtree removal and terminal exclusions.
 Include the standard per-assignee intro paragraph under each name (omit assignees
 with no past-due rows).
 ```
@@ -160,8 +160,8 @@ footer so recipients understand the delta.
 | **Board search capped** | `search` returns a truncated list without the target board | Broaden the term, or ask the TPM to narrow the workspace or title |
 | **Column IDs from the wrong board** | Odd statuses, empty columns, API errors | Always call `get_board_info` for **this** `boardId` before `get_board_items_page` |
 | **REQUEST_MAX_COMPLEXITY_EXCEEDED** | 422 / complexity error from MCP | Reduce `limit`; pass explicit `columnIds`; paginate |
-| **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn’t Done |
-| **Stale work under Done parent** | Subitems still “open” but parent marked Done | By design, subtree is hidden—if that’s wrong, fix Monday parent status, not the report |
+| **Container double-count** | Parent and subitems both listed for same workstream | Re-apply hierarchy rules: subitems-only when parent has children and isn’t terminal |
+| **Stale work under a terminal parent** | Subitems still “open” but parent marked Done, Abandoned, or Duplicate | By design, subtree is hidden—if that’s wrong, fix Monday parent status, not the report |
 | **In progress too narrow** | Many “active” rows missing (e.g. Blocked) | TPM defines expanded status list (see AI prompt #5) and documents in program norms |
 | **Ambiguous statuses** | Board status labels don't map cleanly to In progress or terminal | Quote the actual labels from `get_board_info` column settings in an output footnote |
 | **“Today” ambiguity** | Off-by-one on week boundary | State `today` explicitly at top of report; align timezone with team |
@@ -180,7 +180,8 @@ footer so recipients understand the delta.
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
-| 1.1.2 | 2026-11-24 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
+| 1.2.1 | 2026-12-01 | TPM Skills Repository | Added an Examples section to SKILL.md, moved process-reference.md into references/, started the description with the Triggers list, moved version and updated under metadata, references link only to SKILL.md and the tests folder is now tests/. No change to what the skill does. Also added Purpose, Prerequisites, Troubleshooting and Limitations sections and a list-format Instructions section to SKILL.md, moving that content out of other headings. Added the TPM PMO contact address to `metadata.author`, and the validator now checks it and that the first trigger phrase ends within 60 characters. Shortened the description to about 150 characters with a Not for: sentence (detail moved into Purpose and Task detection) and added error-handling and validation guidance to Troubleshooting. |
+| 1.2.0 | 2026-12-01 | TPM Skills Repository | A terminal parent (Done, Abandoned, Duplicate, or the board's equivalent) now drops its whole subtree, so open subitems under an abandoned or duplicate parent no longer appear in the report. Hierarchy rule 1, quality rule 3, the reference definitions and the process prompts say the same. |
 | 1.1.1 | 2026-11-17 | TPM Skills Repository | process-reference.md tables print compact instead of padded; no change to what the skill does. Moves author and tags under metadata, adds an Instructions heading, rewords guardrail sentences so SkillEvaluator's autonomy, tool-access, persistence and package-runner rules do not match them, and prints every table compact; no change to what the skill does. |
 | 1.1.0 | 2026-10-29 | TPM Skills Repository | Adds Task detection, Quality rules and Related skills sections. Stops when the Monday MCP server is missing. Definitions, schema and prompt templates are kept in one place each. |
 | 1.0.4 | 2026-10-12 | TPM Skills Repository | Failure modes live only in this process reference; the agent skill and its reference file no longer keep their own lists. |
