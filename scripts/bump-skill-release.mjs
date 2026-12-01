@@ -32,7 +32,7 @@ export function shippedSkillChanges(paths) {
     if (parts.length < 3 || parts[0] !== 'skills') continue;
     const inner = parts.slice(2);
     if (
-      inner[0] === 'test' ||
+      inner[0] === 'tests' ||
       inner.includes('evals') ||
       inner.includes('__pycache__') ||
       path.endsWith('.pyc')
@@ -77,14 +77,16 @@ function bumpVersion(version, level) {
   throw new Error(`bump level must be patch or minor, got ${level}`);
 }
 
+// `version` and `updated` live under `metadata:`, the one place the agentskills.io spec allows
+// extra fields. The validator rejects a top-level copy, so only the indented keys are matched.
 const FRONTMATTER_READ = {
-  version: /^version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
-  updated: /^updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  version: /^[ \t]+version:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
+  updated: /^[ \t]+updated:\s*['"]?([^\n'"]+?)['"]?\s*$/m,
 };
 
 const FRONTMATTER_WRITE = {
-  version: /^(version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
-  updated: /^(updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  version: /^([ \t]+version:\s*)(['"]?)[^\n'"]+\2\s*$/m,
+  updated: /^([ \t]+updated:\s*)(['"]?)[^\n'"]+\2\s*$/m,
 };
 
 function frontmatterPatterns(key) {
@@ -103,7 +105,7 @@ function frontmatterField(text, key) {
   }
   const field = frontmatter[1].match(frontmatterPatterns(key).read);
   if (!field) {
-    throw new Error(`SKILL.md frontmatter has no ${key}`);
+    throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
   return field[1];
 }
@@ -115,7 +117,7 @@ function replaceFrontmatterField(text, key, value) {
   }
   const { write } = frontmatterPatterns(key);
   if (!write.test(frontmatter[1])) {
-    throw new Error(`SKILL.md frontmatter has no ${key}`);
+    throw new Error(`SKILL.md frontmatter has no metadata.${key}`);
   }
   const nextBlock = frontmatter[1].replace(write, `$1$2${value}$2`);
   return text.replace(frontmatter[0], frontmatter[0].replace(frontmatter[1], nextBlock));
@@ -136,7 +138,7 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   const skillName = basename(skillRoot);
   const today = options.today ?? new Date().toISOString().slice(0, 10);
   const skillPath = `${skillRoot}/SKILL.md`;
-  const processPath = `${skillRoot}/process-reference.md`;
+  const processPath = `${skillRoot}/references/process-reference.md`;
   const skillText = readFileSync(skillPath, 'utf8');
   const processText = readFileSync(processPath, 'utf8');
   const nextVersion = bumpVersion(frontmatterField(skillText, 'version'), options.level ?? 'patch');

@@ -10,7 +10,7 @@ owns each rule; it does not copy them.
 
 1. [AGENTS.md](AGENTS.md): the change map (what has to move together, and the command that proves
    it), executable skills and their tests, and the release rules.
-2. [CONTRIBUTING.md](CONTRIBUTING.md): skill structure, `SKILL.md` and `process-reference.md`
+2. [CONTRIBUTING.md](CONTRIBUTING.md): skill structure, `SKILL.md` and `references/process-reference.md`
    requirements, versioning, and the quality standards.
 3. [`.cursor/BUGBOT.md`](.cursor/BUGBOT.md): the blocking rules for sensitive data in logs and skill
    instructions, committed secrets, and workflow secret handling, plus the secret inventory. Apply
@@ -24,6 +24,9 @@ doc it links, trust the live file and report this file as stale (🔵 Info).
 In order:
 
 1. **Routing.** A skill's `description`, `Triggers:`, and `Not for:` decide when an agent loads it.
+   The `description` starts with the `Triggers:` list and its first quoted phrase ends within the first 60 characters (the validator checks both). `metadata.author` is `TPM Skills Repository <tech-pmo@workiva.com>` (the validator checks it).
+   Keep the description between 50 and 150 characters (the validator fails anything outside that range; do not raise the cap) and end it with a short `Not for:` sentence; the full trigger list and hand-offs belong in `## Purpose` and `## Task detection`, not the description.
+   No built-in command word from the evaluator's list may stand alone inside the `Triggers:` list (the validator and the smoke test fail it as TR2, shadow command); put the longer phrase in `## Task detection`.
    Triggers must be specific and must not overlap in meaning with a sibling skill (see the routing
    clusters below). `pnpm validate:skills` only catches exact duplicate phrases.
 2. **Agent safety.** A skill that writes to Jira, Slack, GitHub, Monday, or a shared file shows a dry
@@ -31,13 +34,17 @@ In order:
    a token, or put one in a URL (BUGBOT rule 6). Skills may name the env var and header shape, never
    ask for the value.
 3. **Content split.** `SKILL.md` is short, imperative steps. Full schemas, templates, and failure
-   modes go in `process-reference.md` or `references/`, and every `references/` path resolves.
+   modes go in `references/process-reference.md` or another `references/` file, and every `references/` path resolves.
+   `SKILL.md` stays at or under 15,000 characters, has the required sections (`## Purpose`, `## Task detection`, `## Prerequisites`, `## Instructions` as a list, `## Examples`, `## Quality rules`, `## Troubleshooting`, `## Limitations`), names every file under
+   `references/`, and lists every script in an `## Available Scripts` table. A reference file links
+   only to `../SKILL.md` and names siblings in code spans. The `description` is third person, trigger
+   phrases included (the validator checks all of these).
    Quality rules are pass or fail, and failure modes are specific to the skill
    ([CONTRIBUTING.md — Quality standards](CONTRIBUTING.md#quality-standards)).
 4. **Host portability.** Skills run in Claude Code and Cursor. MCP and subagent tools are named in
    both hosts' spellings, and no step assumes a model or tool exists in only one host.
 5. **Executable code with its tests.** Skill logic lives in that skill's `scripts/` with tests in its
-   `test/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
+   `tests/` (every skill ships tests), never under repo `scripts/`, and no skill reads another skill's files at run time
    ([AGENTS.md — Change map](AGENTS.md#change-map)).
 
 ## Before you review
@@ -64,7 +71,7 @@ In order:
 - Edge cases a TPM will hit: no results from Jira or Monday, a missing MCP server, a partial run.
   The skill says what to do instead of inventing data.
 - `references/` files the change links exist and say what `SKILL.md` claims they say.
-- `SKILL.md` and `process-reference.md` do not disagree about posting, writes, approval, or quality
+- `SKILL.md` and `references/process-reference.md` do not disagree about posting, writes, approval, or quality
   rules. `SKILL.md` owns them
   ([CONTRIBUTING.md — Content split](CONTRIBUTING.md#content-split-between-skillmd-and-references)).
   A contradiction about what the skill writes or what approval it waits for is a 🔴; other drift
@@ -73,7 +80,7 @@ In order:
 ### Tests & coverage
 
 - New behavior in `scripts/`, `skills/*/scripts/`, or `.github/scripts/` has a test in the matching
-  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/test/`, `automations/*/test/*.test.{mjs,ts}`, `.github/scripts/test_*.py`).
+  suite (`scripts/test_*.py`, `scripts/*.test.mjs`, `skills/*/tests/`, `automations/*/tests/*.test.{mjs,ts}`, `.github/scripts/test_*.py`).
   Every runner discovers its files by glob, so no new test needs a `package.json` or `ci.yml` edit;
   a PR that adds a test file name to either list is a 🟡.
 - There is no coverage gate, so check by reading: a test that passes with the change reverted is
@@ -82,17 +89,17 @@ In order:
   `evals.json` or `*.eval.*`); `files` negations and the version-bump skip stay case-sensitive.
   `test:python` sets `REQUIRE_PNPM=1`, so a PR that removes it lets the pack tests skip: 🔴.
 - Every skill ships tests; `pnpm validate:skills` fails a skill with none. A prompt-only skill's
-  `test/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
+  `tests/test_skill.py` is `skill_smoke.PackageSmoke` plus contract tests for the tables, formulas,
   templates, and rules the skill defines. Check that a changed doc rule or table still has a test
   that fails when it breaks, and that a test is not weakened to make a changed doc pass. Each
-  `test/skill_smoke.py` is an identical copy of `templates/skill/test/skill_smoke.py`.
+  `tests/skill_smoke.py` is an identical copy of `templates/skill/tests/skill_smoke.py`.
 - `automations/verify-maintain/` holds the weekday test-upkeep automation. A change to its
   `PROMPT.md` bumps `promptVersion`; the prompt keeps the credential bans and the one-PR rule
-  (`automations/*/test/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
-  fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/test/`);
+  (`automations/*/tests/*.test.mjs`). Its PRs (`chore(cursor-verify): <skill> tests, drift and bug
+  fixes`) stay inside one `skills/<skill>/` folder plus template fixes (`templates/skill/tests/`);
   a diff that touches the repo `scripts/`, `.github/`, `aviary.yaml`, or other InfoSec-owned files is
   🔴, because CI and validator bugs stay report-only; a template fix must
-  reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `test/`
+  reach every skill's identical `skill_smoke.py` copy, any change under a skill outside `tests/`
   needs a version bump, every fix needs a test that failed first, and the body lists fixes under
   Tests, Drift, Harness bugs, Skill bugs. The prompt posts to Slack #pmo-app-alerts only when a PR
   opens or a run fails (no @-mentions), and a Slack failure never changes the outcome.
@@ -129,7 +136,7 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
 
 ### Docs, changelog & versioning
 
-- A changed skill bumps `version`, `updated`, and the `**Version:**` line, and adds a top changelog
+- A changed skill bumps `metadata.version` and `metadata.updated` (a top-level `version` or `updated` is a 🔴), and the `**Version:**` line, and adds a top changelog
   row. The validator enforces this, so only check that the bump size fits: patch for wording, minor
   for behavior ([CONTRIBUTING.md — Versioning a skill change](CONTRIBUTING.md#versioning-a-skill-change)).
 - A new skill follows [CONTRIBUTING.md — Adding a skill](CONTRIBUTING.md#adding-a-skill): the
@@ -165,14 +172,14 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   commit), SkillSpector and Gitleaks (checksum-verified release assets) from pypi.org and
   github.com with no credentials, then runs `scripts/skill_evaluator_gate.py`: SkillEvaluator
   Tier 1 with `--no-llm` and `--min-score 80` on each skill, with the `scripts/skill_evaluator_policy.yaml` overlay that promotes `RP1`, `PE2`, `EA1` and `RA2` to HIGH, as two passes (every check except `security` on the skill
-  as shipped; `security` on a staged copy without `scripts/`, `test/`, `references/vendor/` and
+  as shipped; `security` on a staged copy without `scripts/`, `tests/`, `references/vendor/` and
   binary files, because SkillSpector's static parser cannot finish code and SkillEvaluator treats
-  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author` or `tags` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
+  an unfinished scan as INCOMPLETE). Push back on a waiver or baseline file, a lowered `--min-score`, a weaker or removed policy override, a top-level `author`, `tags`, `version` or `updated` in `SKILL.md` frontmatter, a padded Markdown table under `skills/` (Oxfmt prints them compact; `SkillTablePaddingTests` enforces it), a
   `continue-on-error`, a credential or OIDC grant, an unpinned install, a skill's own prose reworded
   to hide a finding, or a pin bump without `pnpm run test:python`. A new HIGH finding or an
   INCOMPLETE security scan is fixed in the skill text; the usual causes and fixes are in
   [CONTRIBUTING.md — SkillEvaluator check](CONTRIBUTING.md#skillevaluator-check).
-- `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `test/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool in the agent session (no `pip`, `uv`, `npx`, `pnpm install`, scanner, or test suite; Tier 1 is left to `checks / skill-evaluator` on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/prompt.test.ts` still matches the prompt.
+- `automations/skill-review/` is the weekly Skill Review Cursor automation (`PROMPT.md`, `README.md`, and a TypeScript prompt test, `tests/prompt.test.ts`, built on `automations/prompt_checks.ts` and run by `pnpm run test:node`; keep it TypeScript, with no Python test), and it goes live on merge. Check that the prompt keeps the credential bans and the no-API-key rule, installs and runs no third-party tool in the agent session (no `pip`, `uv`, `npx`, `pnpm install`, scanner, or test suite; Tier 1 is left to `checks / skill-evaluator` on its fix PR), limits its edits to low-risk text in Markdown files under `skills/` (patch bump and changelog row per skill, a plain-words single-quoted summary, no non-Markdown file, no baseline, waiver, or policy change), keeps judgment calls in the PR body, and has a bumped `promptVersion`, and that the README's paste-in stub is unchanged and `test/prompt.test.ts` still matches the prompt.
 - The `marketplace-sync-install` + `marketplace-sync` pair in `ci.yml` packs this repo and runs
   Workiva/ai-marketplace's `sync:skills` and `validate:marketplace` against its `master` on every PR
   and push to `master` (not tags). It fails the build `merge-requirements` waits on. An error that
@@ -215,9 +222,10 @@ For skills that produce HTML, slides, or video (`tpm-initiative-report`,
   third-party bundle, or a script that calls the network. A new `third_party_bundles_allowed` entry
   in `scripts/validate_skills.config.json` or a `hygiene-ignore` marker needs a real reason; push back
   on one that only silences the check ([AGENTS.md — Skill hygiene](AGENTS.md#skill-hygiene)).
+- The evaluator-regression rules (`scripts/skill_package_rules.py`, `scripts/skill_script_lint.py` and the checks in `scripts/validate_skills.py`) fail a skill that loses a cleared SkillEvaluator fix: author email, `Not for:`, the standard sections, error and validation wording in Troubleshooting, action verbs in Instructions, variation selectors, code or data in `references/`, fonts outside `references/vendor/`, built-in command words in the `Triggers:` list (TR2), `run_script`, phone-number-like text, stray emails, and script lint. A PR that deletes or weakens one of these rules or its test needs a stated reason ([CONTRIBUTING.md — Evaluator rules the validator keeps](CONTRIBUTING.md#evaluator-rules-the-validator-keeps)).
 - A change to the one vendored bundle (GSAP) moves the AGENTS.md vendor row together: the
   `scripts/vendor-bundles.mjs` entry and the two vendor `packageRules` in `renovate.json`.
-- The three Slides skills each ship an identical `scripts/slides_api.js` and `test/slides_api.test.js`
+- The three Slides skills each ship an identical `scripts/slides_api.js` and `tests/slides_api.test.js`
   (a skill never reads another skill's scripts); `ShippedCopyTests` fails when they drift, so edit
   all three together.
 
@@ -254,7 +262,7 @@ changes a description or triggers, compare it against its row; when it adds a sk
 - Style and formatting. Oxfmt formats on commit and CI fails on any diff.
 - What `pnpm validate:skills` enforces: frontmatter keys, trigger format and uniqueness, version
   bumps, a root `package.json` `version` change (Rosie bumps it after merge), changelog shape, README rows, the marketplace listing, and `../` links or backticked paths
-  in shipped Markdown that point at files the package leaves out (`test/`, `evals/`). If the gate is
+  in shipped Markdown that point at files the package leaves out (`tests/`, `evals/`). If the gate is
   green, do not re-raise them. A change to `DANGLING_LINKS` in `scripts/validate_marketplace.py`
   needs the same change to `danglingLinks` in Workiva/ai-marketplace `scripts/skill-sources.ts`.
 - What oxlint, Ruff (`pnpm run lint:py`, rules in `ruff.toml`), Knip (read `knip.jsonc` first),

@@ -17,7 +17,7 @@ An error from `append_values` or `update_values` does not mean nothing was writt
 1. **Do not retry.** A retry would need fresh `draft_id` values (IDs are never reused), so a blind retry duplicates every row that did land.
 2. **Read back.** Read `Drafts!A:W` and find each of your rows by `draft_id`.
 3. **Report exactly which landed.** If all of them did, report the write as a success with a one-line note: "The sheet reported an error, but all N drafts were written." If some did not, name them and offer to write only those, with new `draft_id` values, after the user says yes.
-4. **Check the payload.** If the error names protected cells, check that every row was 19 values and that nothing was sent to columns T to W or row 1 (see [draft_columns.md](draft_columns.md#headers)).
+4. **Check the payload.** If the error names protected cells, check that every row was 19 values and that nothing was sent to columns T to W or row 1 (see `draft_columns.md#headers`).
 
 ## Check the result
 
@@ -28,7 +28,7 @@ An error from `append_values` or `update_values` does not mean nothing was writt
    - **`withdrawn` is `TRUE`:** withdrawn. It is not shown; report it as withdrawn.
    - **`proposed_at` more than 14 days ago:** expired. It is no longer shown; report it as expired and offer to redraft.
    - **Otherwise pending.** Problems listed in `feedback`: fix them in place (below), then ask the user to reload the ledger; a fixed draft appears as soon as Heads Up reads it.
-3. **A pending draft the user cannot see, with blank `feedback`.** This is rare once the ledger has been opened. Do not tell the user to wait for `feedback`. Check the row yourself: every value allowed and in its column (see [draft_columns.md](draft_columns.md)), a new risk's title, description, impact and source filled, `target` an enrolled, non-archived ledger or a live risk, and `draft_id` not repeated. Fix what you find as below. If nothing is wrong, check that the user opened the ledger the draft is on and is its drafter or the ledger's assignee, then ask them to reload.
+3. **A pending draft the user cannot see, with blank `feedback`.** This is rare once the ledger has been opened. Do not tell the user to wait for `feedback`. Check the row yourself: every value allowed and in its column (see `draft_columns.md`), a new risk's title, description, impact and source filled, `target` an enrolled, non-archived ledger or a live risk, and `draft_id` not repeated. Fix what you find as below. If nothing is wrong, check that the user opened the ledger the draft is on and is its drafter or the ledger's assignee, then ask them to reload.
 
 ## Fixing a draft
 

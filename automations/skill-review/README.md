@@ -29,7 +29,7 @@ The final message starts with `Outcome: <outcome>` and carries the full findings
 
 It fixes only low-risk text in the Markdown files of a skill (`.md` under `skills/<name>/`; a non-Markdown file such as code under `references/` is reported, never edited): broken in-repo links, stale names, typos, padded tables (Oxfmt on the changed skill files only), and wording that SkillSpector reads the wrong way (the guardrail phrasing and the `RP1` pin rule in [AGENTS.md](../../AGENTS.md)). Each skill it changes gets one `pnpm run bump:skill -- <name> patch` and its own commit.
 
-It never edits `scripts/`, the policy overlay, workflows, `aviary.yaml`, or a skill's `scripts/` and `test/`, and never adds a baseline or waiver. Rewritten triggers, merging or splitting overlapping skills, hand-off changes, conflicting rules, and any cut to the description budget go in the findings for a person to decide.
+It never edits `scripts/`, the policy overlay, workflows, `aviary.yaml`, or a skill's `scripts/` and `tests/`, and never adds a baseline or waiver. Rewritten triggers, merging or splitting overlapping skills, hand-off changes, conflicting rules, and any cut to the description budget go in the findings for a person to decide.
 
 ## Credentials
 
@@ -37,15 +37,15 @@ The prompt uses no credentials. It bans reading `JIRA_*`, `GOOGLE_*`, and `SLACK
 
 ## Files
 
-| File                  | Purpose                                                                                                                                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROMPT.md`           | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                   |
-| `test/prompt.test.ts` | Checks that the prompt runs no Tier 1 install or gate, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
+| File                   | Purpose                                                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMPT.md`            | The automation prompt. Bump `promptVersion` whenever its text changes.                                                                                                                                                                   |
+| `tests/prompt.test.ts` | Checks that the prompt runs no Tier 1 install or gate, the overlap, rubric and budget steps, the low-risk fix limits and version bump, the draft and merge-only rules, the Slack reporting, the credential bans, and this README's stub. |
 
 The shared assertions live in [`../prompt_checks.ts`](../prompt_checks.ts).
 
 ## Tests
 
 ```bash
-node --test automations/skill-review/test/prompt.test.ts   # also part of pnpm run test:node
+node --test automations/skill-review/tests/prompt.test.ts   # also part of pnpm run test:node
 ```

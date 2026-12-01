@@ -64,7 +64,7 @@ class RepoShellScriptTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/test_*.py suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/test_*.py suites found", proc.stderr)
 
     def test_run_skill_tests_succeeds_on_repo_with_require_flag(self) -> None:
         env = {**os.environ, "RUN_SKILL_TESTS_REQUIRE_SUITES": "1"}
@@ -98,12 +98,12 @@ class SkillNodeTestDiscoveryTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("no skills/*/test/*.test.js suites found", proc.stderr)
+        self.assertIn("no skills/*/tests/*.test.js suites found", proc.stderr)
 
     def test_run_skill_node_tests_require_suites_fails_when_required_suite_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            test_dir = root / "skills" / "tpm-other" / "test"
+            test_dir = root / "skills" / "tpm-other" / "tests"
             test_dir.mkdir(parents=True)
             (test_dir / "other.test.js").write_text(
                 "const test = require('node:test');\ntest('ok', () => {});\n",
@@ -1441,14 +1441,14 @@ class NewSkillScaffoldTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         skill = self.root / "skills" / self.NAME
         self.assertTrue((skill / "SKILL.md").is_file())
-        self.assertTrue((skill / "process-reference.md").is_file())
+        self.assertTrue((skill / "references" / "process-reference.md").is_file())
         self.assertNotIn("{{", (skill / "SKILL.md").read_text(encoding="utf-8"))
-        harness = Path("test") / "skill_smoke.py"
+        harness = Path("tests") / "skill_smoke.py"
         self.assertEqual(
             (skill / harness).read_bytes(),
             (REPO_ROOT / "templates" / "skill" / harness).read_bytes(),
         )
-        starter = (skill / "test" / "test_skill.py").read_text(encoding="utf-8")
+        starter = (skill / "tests" / "test_skill.py").read_text(encoding="utf-8")
         self.assertIn(f"Tests for the {self.NAME} skill", starter)
         self.assertNotIn("{{", starter)
 

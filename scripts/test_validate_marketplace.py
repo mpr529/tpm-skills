@@ -300,15 +300,15 @@ class PublishedLinkTests(unittest.TestCase):
 
     def test_link_into_test_folder_is_reported(self) -> None:
         errors = self._errors(
-            "[sample](../test/fixtures/sample.json)",
-            {"skills/tpm-status-report/test/fixtures/sample.json": "{}"},
+            "[sample](../tests/fixtures/sample.json)",
+            {"skills/tpm-status-report/tests/fixtures/sample.json": "{}"},
         )
         self.assertEqual(len(errors), 1)
-        self.assertIn("skills/tpm-status-report/test/fixtures/sample.json", errors[0])
+        self.assertIn("skills/tpm-status-report/tests/fixtures/sample.json", errors[0])
         self.assertIn("does not ship", errors[0])
 
     def test_backticked_relative_path_into_test_folder_is_reported(self) -> None:
-        errors = self._errors("See `../test/fixtures/sample.json`.")
+        errors = self._errors("See `../tests/fixtures/sample.json`.")
         self.assertEqual(len(errors), 1)
 
     def test_link_into_evals_folder_is_reported(self) -> None:
@@ -331,17 +331,17 @@ class PublishedLinkTests(unittest.TestCase):
     def test_published_targets_and_plain_names_pass(self) -> None:
         text = (
             "[skill](../SKILL.md), `../references/`, [web](https://example.com/a/../b), "
-            "[anchor](#top), and the `test/fixtures/` folder are fine."
+            "[anchor](#top), and the `tests/fixtures/` folder are fine."
         )
         self.assertEqual(self._errors(text), [])
 
     def test_allowlisted_dangling_link_passes(self) -> None:
-        target = "skills/tpm-status-report/test/fixtures/sample.json"
-        errors = self._errors("[s](../test/fixtures/sample.json)", dangling=(target,))
+        target = "skills/tpm-status-report/tests/fixtures/sample.json"
+        errors = self._errors("[s](../tests/fixtures/sample.json)", dangling=(target,))
         self.assertEqual(errors, [])
 
     def test_stale_allowlist_entry_is_reported(self) -> None:
-        errors = self._errors("No links.", dangling=("skills/tpm-status-report/test/x.json",))
+        errors = self._errors("No links.", dangling=("skills/tpm-status-report/tests/x.json",))
         self.assertEqual(len(errors), 1)
         self.assertIn("matches no dangling link", errors[0])
 
@@ -375,7 +375,7 @@ class MainTests(unittest.TestCase):
             self.assertIn("validate_marketplace: OK", out.getvalue())
 
     def test_main_applies_dangling_links(self) -> None:
-        target = "skills/tpm-status-report/test/fixtures/sample.json"
+        target = "skills/tpm-status-report/tests/fixtures/sample.json"
         with _repo(VALID_MANIFEST, {"tpm-status-report": False}) as (
             manifest,
             root,
@@ -383,7 +383,7 @@ class MainTests(unittest.TestCase):
         ):
             ref = skills_root / "tpm-status-report" / "references" / "guide.md"
             ref.parent.mkdir(parents=True)
-            ref.write_text("[s](../test/fixtures/sample.json)", encoding="utf-8")
+            ref.write_text("[s](../tests/fixtures/sample.json)", encoding="utf-8")
             patches = [
                 mock.patch.object(validate_marketplace, "MANIFEST_PATH", manifest),
                 mock.patch.object(validate_marketplace, "REPO_ROOT", root),
