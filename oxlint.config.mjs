@@ -20,10 +20,5 @@ export default workiva({
   env: {
     node: true,
   },
-  ignorePatterns: [
-    '**/node_modules/**',
-    'skills/**/references/vendor/**',
-    '**/.venv/**',
-    '**/.pnpm-store/**',
-  ],
+  ignorePatterns: ['**/node_modules/**', '**/.venv/**', '**/.pnpm-store/**'],
 });

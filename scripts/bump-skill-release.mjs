@@ -1,21 +1,10 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 const AUTHOR = 'TPM Skills Repository';
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
-
-export function fingerprintFiles(paths) {
-  const hash = createHash('sha256');
-  for (const path of paths) {
-    hash.update(path);
-    hash.update('\0');
-    hash.update(existsSync(path) ? readFileSync(path) : 'missing');
-    hash.update('\0');
-  }
-  return hash.digest('hex');
-}
 
 export function hyperframesPin(text) {
   const match = text.match(/^HYPERFRAMES_VERSION = "([^"]+)"/m);
@@ -23,6 +12,142 @@ export function hyperframesPin(text) {
     throw new Error('HYPERFRAMES_VERSION assignment not found');
   }
   return match[1];
+}
+
+/**
+ * The `DEPS` pins in a skill's `scripts/setup.py`, as `{ name: version }`.
+ *
+ * @param {string} text
+ */
+export function setupDepsPins(text) {
+  return setupBlock(text, 'DEPS');
+}
+
+/**
+ * The `INTEGRITY` sha512 values in a skill's `scripts/setup.py`, as `{ name: integrity }`.
+ *
+ * @param {string} text
+ */
+export function setupDepsIntegrity(text) {
+  return setupBlock(text, 'INTEGRITY');
+}
+
+const SETUP_BLOCKS = {
+  DEPS: /^DEPS = \{\n((?: {4}.*\n)*?)\}/m,
+  INTEGRITY: /^INTEGRITY = \{\n((?: {4}.*\n)*?)\}/m,
+};
+
+/**
+ * @param {string} text
+ * @param {'DEPS' | 'INTEGRITY'} name
+ */
+function setupBlock(text, name) {
+  const pattern = SETUP_BLOCKS[name];
+  if (!pattern) {
+    throw new Error(`unknown setup.py block: ${name}`);
+  }
+  const block = text.match(pattern);
+  if (!block) {
+    throw new Error(`${name} = { ... } block not found`);
+  }
+  const entries = {};
+  for (const [, key, value] of block[1].matchAll(/^ {4}"([^"]+)": "([^"]+)",$/gm)) {
+    entries[key] = value;
+  }
+  return entries;
+}
+
+/**
+ * `text` with the `INTEGRITY` block rewritten to `integrity`, one line per `DEPS` pin.
+ *
+ * @param {string} text
+ * @param {Record<string, string>} integrity
+ */
+export function withSetupIntegrity(text, integrity) {
+  const names = Object.keys(setupDepsPins(text));
+  const missing = names.filter((name) => !integrity[name]);
+  if (missing.length > 0) {
+    throw new Error(`no integrity for ${missing.join(', ')}`);
+  }
+  const lines = names.map((name) => `    "${name}": "${integrity[name]}",\n`).join('');
+  if (!/^INTEGRITY = \{\n/m.test(text)) {
+    throw new Error('INTEGRITY = { ... } block not found');
+  }
+  return text.replace(/^INTEGRITY = \{\n(?: {4}.*\n)*?\}/m, () => `INTEGRITY = {\n${lines}}`);
+}
+
+const INTEGRITY_RE = /^sha512-[A-Za-z0-9+/]{86}==$/;
+
+/**
+ * The registry's sha512 tarball integrity for `name@version`, from `npm view`.
+ *
+ * @param {string} name
+ * @param {string} version
+ * @param {(name: string, version: string) => string} [view]
+ */
+export function npmIntegrity(name, version, view = npmViewIntegrity) {
+  const integrity = view(name, version).trim();
+  if (!INTEGRITY_RE.test(integrity)) {
+    throw new Error(`npm view ${name}@${version} did not return a sha512 integrity: ${integrity}`);
+  }
+  return integrity;
+}
+
+function npmViewIntegrity(name, version) {
+  return npmView(name, version, 'dist.integrity');
+}
+
+/**
+ * Runs `npm view` from the temp dir. npm reads the nearest package.json, and this repo's
+ * devEngines requires pnpm, so `npm view` from the repo root (where Renovate runs the
+ * post-upgrade task) exits EBADDEVENGINES.
+ *
+ * @param {string} name
+ * @param {string} version
+ * @param {string} field
+ * @param {typeof execFileSync} [exec]
+ */
+export function npmView(name, version, field, exec = execFileSync) {
+  return exec('npm', ['view', `${name}@${version}`, field], {
+    cwd: tmpdir(),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+/**
+ * Throws when `name@version` has runtime dependencies. The lockfile `setup.py` writes lists
+ * the pins only, so a package with dependencies would install without them.
+ *
+ * @param {string} name
+ * @param {string} version
+ * @param {(name: string, version: string) => string} [view]
+ */
+export function assertNoDependencies(
+  name,
+  version,
+  view = (n, v) => npmView(n, v, 'dependencies')
+) {
+  const listed = view(name, version).trim();
+  if (listed !== '' && listed !== '{}') {
+    throw new Error(
+      `${name}@${version} has dependencies (${listed}); setup.py's lockfile lists the pins only`
+    );
+  }
+}
+
+/** @param {string} version */
+export function hyperframesSummary(version) {
+  return `Bump hyperframes to ${version}.`;
+}
+
+/**
+ * @param {Record<string, string>} changed `{ name: version }` of the pins that changed
+ */
+export function setupDepsSummary(changed) {
+  return `Install ${Object.entries(changed)
+    .map(([name, pin]) => `${name} ${pin}`)
+    .join(' and ')} at build.`;
 }
 
 export function shippedSkillChanges(paths) {
@@ -46,7 +171,7 @@ export function shippedSkillChanges(paths) {
 
 /**
  * Runs the installed Oxfmt binary directly. `pnpm exec` would first install pnpm's config
- * dependencies, which fails without registry credentials after a vendor script has already
+ * dependencies, which fails without registry credentials after a bump script has already
  * rewritten its files, leaving the tree dirty.
  *
  * @param {string} repoRoot
@@ -179,9 +304,4 @@ export function bumpSkillRelease(skillRoot, summary, options = {}) {
   writeFileSync(processPath, nextProcess);
   console.log(`Bumped ${skillName} to ${nextVersion} (${summary})`);
   return { version: nextVersion, files: [skillPath, processPath] };
-}
-
-export function maybeBumpSkillRelease({ skillRoot, watchPaths, before, summary, today }) {
-  if (fingerprintFiles(watchPaths) === before) return null;
-  return bumpSkillRelease(skillRoot, summary, { today });
 }

@@ -16,11 +16,11 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import json
 import math
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -46,9 +46,15 @@ HERE = Path(__file__).resolve().parent
 REFERENCES = HERE.parent / "references"
 COMPOSITION_SRC = REFERENCES / "composition"
 BRAND_DIR = REFERENCES / "brand"
-VENDOR_DIR = REFERENCES / "vendor"
-FONTS_DIR = VENDOR_DIR / "fonts"
 SYNTH_SCRIPT = HERE / "synth.mjs"
+SETUP_SCRIPT = HERE / "setup.py"
+
+_SETUP_SPEC = importlib.util.spec_from_file_location("tpm_highlights_setup", SETUP_SCRIPT)
+SETUP = importlib.util.module_from_spec(_SETUP_SPEC)
+_SETUP_SPEC.loader.exec_module(SETUP)
+
+GSAP_FILE = ("gsap", "dist/gsap.min.js")
+FONT_PACKAGE = "@fontsource/source-sans-3"
 
 CANVAS_W = 1920
 CANVAS_H = 1080
@@ -153,6 +159,7 @@ class RenderTools:
     npx: str
     registry: str | None
     doctor: tuple[tuple[str, bool, str], ...] = ()
+    npm: str = "npm"
 
 
 @dataclass(frozen=True)
@@ -263,7 +270,7 @@ def node_version(node: str, *, runner=None) -> tuple[int, int, int] | None:
 
 
 def npm_registry(args, env) -> str | None:
-    """Registry override for the npx calls only. Never touches the user's npm config."""
+    """Registry override for the npm and npx calls only. Never touches the user's npm config."""
     return getattr(args, "npm_registry", None) or env.get("TPM_HIGHLIGHTS_NPM_REGISTRY") or None
 
 
@@ -351,11 +358,21 @@ def resolve_render_tools(
                 needed="npx (ships with Node.js)",
             )
         )
+    npm = SETUP.find_npm(node, which=which)
+    if not npm:
+        raise ToolchainError(
+            install_help(
+                "`npm` is missing.",
+                found=f"`node` at {node}, but no `npm`",
+                needed="npm (ships with Node.js)",
+            )
+        )
     render = RenderTools(
         node=node,
         node_version=".".join(str(v) for v in version),
         npx=npx,
         registry=npm_registry(args, env),
+        npm=npm,
     )
     if not run_doctor:
         return render
@@ -365,7 +382,9 @@ def resolve_render_tools(
         tail = (
             ""
             if proc is None
-            else " ".join((proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:])
+            else SETUP.redact_urls(
+                " ".join((proc.stderr or "").strip().splitlines()[-ERROR_TAIL_LINES:])
+            )
         )
         raise ToolchainError(
             install_help(
@@ -395,6 +414,7 @@ def resolve_render_tools(
         npx=render.npx,
         registry=render.registry,
         doctor=doctor,
+        npm=render.npm,
     )
 
 
@@ -403,7 +423,8 @@ def _registry_hint(stderr_tail: str) -> str:
         return (
             "\n\n  npm could not log in to your configured registry. Either refresh that\n"
             "  login, or re-run with --npm-registry https://registry.npmjs.org to fetch\n"
-            "  HyperFrames from the public registry for this command only."
+            "  HyperFrames and the build packages from the public registry for this\n"
+            "  command only."
         )
     return ""
 
@@ -1117,8 +1138,8 @@ def section_colour(tokens: dict, index: int) -> dict:
 
 
 def font_faces(fonts_dir: Path | None = None) -> list[tuple[str, int]]:
-    """Adelle Sans when its files are present, otherwise the bundled Source Sans 3."""
-    fonts_dir = fonts_dir or FONTS_DIR
+    """Adelle Sans when its files are present, otherwise Source Sans 3 from npm."""
+    fonts_dir = fonts_dir or BRAND_DIR / "fonts"
     if all((fonts_dir / name).is_file() for name, _ in ADELLE_FACES):
         return list(ADELLE_FACES)
     return list(FALLBACK_FACES)
@@ -1962,7 +1983,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--keep-intermediates", action="store_true", help="keep the build/ directory"
     )
-    parser.add_argument("--npm-registry", metavar="URL", help="npm registry for the npx calls only")
+    parser.add_argument(
+        "--npm-registry", metavar="URL", help="npm registry for the npm and npx calls only"
+    )
     parser.add_argument("--ffmpeg", help="override the ffmpeg binary")
     parser.add_argument("--ffprobe", help="override the ffprobe binary")
     parser.add_argument(
@@ -2092,7 +2115,7 @@ def install_plan_report(steps: list[InstallStep]) -> str:
     lines = ["tpm-highlights-video: --install would run (nothing has been run):"]
     for step in steps:
         lines.append(f"  {step.item}:")
-        lines.append("    " + shlex.join(step.argv))
+        lines.append("    " + SETUP.display_command(step.argv))
         if step.needs_sudo:
             lines.append("    needs sudo: the user runs this one; --install stops here")
         if step.note:
@@ -2114,11 +2137,11 @@ def run_install(
         if step.needs_sudo:
             raise ToolchainError(
                 f"tpm-highlights-video: installing {step.item} needs sudo, so it was not run.\n\n"
-                f"  Ask the user to run:  {shlex.join(step.argv)}\n"
+                f"  Ask the user to run:  {SETUP.display_command(step.argv)}\n"
                 "  then re-run --install."
             )
         emit(f"tpm-highlights-video: installing {step.item}")
-        emit("  " + shlex.join(step.argv))
+        emit("  " + SETUP.display_command(step.argv))
         try:
             proc = runner(step.argv, check=False, cwd=neutral_cwd())
         except OSError as exc:
@@ -2149,15 +2172,21 @@ def toolchain_report(tc: Toolchain) -> str:
         f"  ffprobe:       {tc.media.ffprobe}",
         f"  node:          {tc.render.node} (v{tc.render.node_version})",
         f"  hyperframes:   {HYPERFRAMES_VERSION} via {tc.render.npx}"
-        + (f" (registry {tc.render.registry})" if tc.render.registry else ""),
+        + (f" (registry {SETUP.redact_urls(tc.render.registry)})" if tc.render.registry else ""),
     ]
     for name, ok, detail in tc.render.doctor:
         lines.append(f"  doctor {name + ':':<8} {'ok' if ok else 'FAIL'}  {detail}")
+    lines.append(f"  npm:           {tc.render.npm}")
+    lines.append(f"  build deps:    {deps_summary()} (installed into build/deps/ at render)")
     faces = font_faces()
     lines.append(
         f"  brand font:    {'Adelle Sans' if faces == list(ADELLE_FACES) else 'Source Sans 3 (Adelle stand-in)'}"
     )
     return "\n".join(lines)
+
+
+def deps_summary() -> str:
+    return ", ".join(f"{name}@{pin}" for name, pin in SETUP.DEPS.items())
 
 
 def main(argv=None, *, env=None, out=None) -> int:
@@ -2249,7 +2278,7 @@ def run(args, *, env, emit) -> int:
 
 
 def _quote_argv(argv: list[str]) -> str:
-    return shlex.join(argv)
+    return SETUP.display_command(argv)
 
 
 def dry_run_report(
@@ -2281,6 +2310,10 @@ def dry_run_report(
     ]
     lines += [f"    {line}" for line in chapter_summary(manifest, plan).rstrip().splitlines()]
     lines += ["", f"  Commands (composition = {comp})"]
+    deps = build_dir / "deps"
+    lines.append(
+        f"    [build deps] {_quote_argv(SETUP.deps_argv(tc.render.npm, deps, tc.render.registry))}"
+    )
     for segment in plan:
         if segment.kind != "clip":
             continue
@@ -2350,10 +2383,12 @@ def _execute(
         sys.stderr.write(proc.stderr)
     log.command(command, command.cwd, (datetime.now() - started).total_seconds())
     if proc.returncode != 0:
-        tail = "\n".join(
-            ((proc.stderr or "") + "\n" + (proc.stdout or ""))
-            .strip()
-            .splitlines()[-BUILD_LOG_TAIL_LINES:]
+        tail = SETUP.redact_urls(
+            "\n".join(
+                ((proc.stderr or "") + "\n" + (proc.stdout or ""))
+                .strip()
+                .splitlines()[-BUILD_LOG_TAIL_LINES:]
+            )
         )
         log.record(f"  FAILED (exit {proc.returncode})\n{tail}")
         log.save()
@@ -2398,6 +2433,28 @@ def summarize_check(stdout: str) -> tuple[int, int, list[str], bool]:
     return len(errors), len(warnings), messages, True
 
 
+def install_build_deps(render: RenderTools, dest: Path, log: BuildLog, *, verbose: bool) -> Path:
+    """GSAP and Source Sans 3 from npm into `dest/node_modules`; returns that folder."""
+    command = Command(
+        label="build deps", argv=SETUP.deps_argv(render.npm, dest, render.registry), cwd=dest
+    )
+    started = datetime.now()
+    try:
+        modules = SETUP.install_deps(
+            dest, npm=render.npm, registry=render.registry, verbose=verbose
+        )
+    except SETUP.SetupError as exc:
+        log.record(f"[{command.label}] FAILED\n{exc}")
+        log.save()
+        raise ToolchainError(
+            f"tpm-highlights-video: could not install {deps_summary()}.\n\n{exc}"
+            + _registry_hint(str(exc))
+            + f"\n\n  Full log: {log.path}"
+        ) from exc
+    log.command(command, dest, (datetime.now() - started).total_seconds())
+    return modules
+
+
 def prepare_composition(
     tc: Toolchain,
     manifest: Manifest,
@@ -2405,21 +2462,28 @@ def prepare_composition(
     comp: Path,
     log: BuildLog,
     *,
+    modules: Path,
     verbose: bool,
 ) -> None:
-    """Write every asset the composition needs, then its index.html."""
+    """Write every asset the composition needs, then its index.html.
+
+    `modules` is the `node_modules` folder `install_build_deps` filled.
+    """
     assets_dir = comp / "assets"
     for sub in ("js", "fonts", "clips", "audio", "stills"):
         (assets_dir / sub).mkdir(parents=True, exist_ok=True)
     # npm reads the nearest package.json even for npx. A stub here stops an
     # output folder inside a repo (with its own devEngines) from breaking npx.
     (comp / "package.json").write_text('{"private": true}\n', encoding="utf-8")
-    shutil.copyfile(VENDOR_DIR / "gsap.min.js", assets_dir / "js" / "gsap.min.js")
+    shutil.copyfile(modules.joinpath(*GSAP_FILE), assets_dir / "js" / "gsap.min.js")
     shutil.copyfile(COMPOSITION_SRC / "reel.js", assets_dir / "reel.js")
     shutil.copyfile(COMPOSITION_SRC / "theme.css", assets_dir / "theme.css")
     faces = font_faces()
+    fonts_src = (
+        BRAND_DIR / "fonts" if faces == list(ADELLE_FACES) else modules / FONT_PACKAGE / "files"
+    )
     for name, _ in faces:
-        shutil.copyfile(FONTS_DIR / name, assets_dir / "fonts" / name)
+        shutil.copyfile(fonts_src / name, assets_dir / "fonts" / name)
     log.record(f"brand font: {', '.join(name for name, _ in faces)}")
 
     tokens = load_tokens()
@@ -2573,7 +2637,8 @@ def _render_body(
     comp = build_dir / "composition"
     if comp.exists():
         shutil.rmtree(comp)
-    prepare_composition(tc, manifest, plan, comp, log, verbose=verbose)
+    modules = install_build_deps(tc.render, build_dir / "deps", log, verbose=verbose)
+    prepare_composition(tc, manifest, plan, comp, log, modules=modules, verbose=verbose)
 
     check = Command(label="hyperframes check", argv=check_argv(tc.render), cwd=comp)
     started = datetime.now()
