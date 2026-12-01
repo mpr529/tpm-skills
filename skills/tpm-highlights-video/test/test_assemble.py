@@ -1277,9 +1277,7 @@ class BrandTests(unittest.TestCase):
 
     def test_installed_source_sans_covers_every_documented_weight(self):
         self.assertEqual([weight for _, weight in ASM.FALLBACK_FACES], [400, 600, 900])
-        required = {
-            rel for package, rel in ASM.SETUP.REQUIRED_FILES if package == ASM.FONT_PACKAGE
-        }
+        required = {rel for package, rel in ASM.SETUP.REQUIRED_FILES if package == ASM.FONT_PACKAGE}
         for name, weight in ASM.FALLBACK_FACES:
             with self.subTest(weight=weight):
                 self.assertIn(f"files/{name}", required)
